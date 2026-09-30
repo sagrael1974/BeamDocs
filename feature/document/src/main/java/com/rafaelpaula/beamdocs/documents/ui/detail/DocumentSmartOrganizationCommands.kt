@@ -183,9 +183,10 @@ class DocumentSmartOrganizationCommands @Inject constructor(
     suspend fun ignoreSuggestion(
         doc: DocumentDetailUiModel,
         proposedFolderName: String?,
-        suggestedName: String?
+        suggestedName: String?,
+        includeName: Boolean = true
     ): SmartOrganizationResult {
-        val nameKeys = nameFingerprintKeys(doc, suggestedName, doc.suggestedName)
+        val nameKeys = if (includeName) nameFingerprintKeys(doc, suggestedName, doc.suggestedName) else emptyList()
         val proposedFolder = proposedFolderName?.trim()?.takeIf { it.isNotBlank() }
             ?: visibleSmartFolderName(doc)
         if (nameKeys.isEmpty() && proposedFolder == null) return SmartOrganizationResult.NoOp
@@ -201,7 +202,7 @@ class DocumentSmartOrganizationCommands @Inject constructor(
                         .storageKey()
                 )
             }
-            documentsRepository.updateSmartMetadata(doc.id, doc.category, null)
+            if (includeName) documentsRepository.updateSmartMetadata(doc.id, doc.category, null)
             smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.IGNORED)
             SmartOrganizationResult.Applied
         }

@@ -759,8 +759,23 @@ safety filter; a generic label such as `Faktura` appears only when the shared
 decision chose it. A header with a type but no shared name stays READY and
 offers its folder alone, a MEDIUM-trust card for review. Names, addresses,
 access codes, barcodes, identifiers and medical details stay out of PostScan
-names through that shared policy. Where a document came from (scan or import)
-never hides a label.
+names through that shared policy.
+
+**Supersedes the source-visibility clause of pre-save S3, R1 (2026-09-30,
+Rafael):** imported PDFs in PostScan preserve their editable source filename
+with existing extension/fallback behavior. The source policy suppresses all
+three name proposals (correction memory, full OCR and pre-save) before the
+card, sheet and save consume them. Smart suggests only a qualified folder;
+the imported review sheet contains folder choices and no name field. Applying
+or rejecting a folder preserves the current filename/manual edit and produces
+no name acceptance, rejection or correction learning. Folder-only rejection
+uses an explicit field scope and leaves the name available to Detail untouched.
+After Apply the folder review closes even while full OCR remains pending.
+Manual draft names and folder decisions survive late analysis and state
+recreation. No folder proposal (including an ambiguous decision) leaves the
+document without a Smart proposal; Save never creates a folder. Scans retain
+their existing name proposals. This rule is PostScan-only: Detail still uses
+the normal naming policy for saved imports, and saved names are not rewritten.
 
 Receipt suggestions must use document structure, not only issuer extraction.
 When OCR contains explicit fiscal receipt context such as `PARAGON FISKALNY`,

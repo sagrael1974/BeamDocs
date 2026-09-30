@@ -5,6 +5,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
@@ -111,6 +113,35 @@ class SavePostScanReviewUseCaseTest {
         verify(settingsRepository, never()).recordSmartSuggestionAccepted(any(), any())
         verify(settingsRepository, never()).recordSmartSuggestionIgnored(any(), any())
         verify(documentsRepository, never()).updateSmartMetadata(any(), any(), any())
+    }
+
+    @Test
+    fun `import never records an invisible name acceptance even from a stale caller`() = runTest {
+        whenever(documentsRepository.commitPendingDocumentWithinLimit(7L, DocumentCreationLimit.Free()))
+            .thenReturn(DocumentCreationResult.Committed(7L))
+        whenever(remindersRepository.getDocumentReminders(7L)).thenReturn(emptyList())
+        val result = useCase(input().copy(sourceType = SOURCE_TYPE_IMPORT,
+            currentName = "original-uuid", name = "original-uuid", folderOutcome = PostScanSmartOutcome.NONE))
+        assertTrue(result is PostScanReviewResult.Saved)
+        verify(documentsRepository, never()).renameDocumentWithNameSource(any(), any(), any())
+        verify(settingsRepository, never()).recordSmartSuggestionAccepted(any(), any())
+        verify(settingsRepository, never()).recordSmartSuggestionIgnored(any(), any())
+        verify(documentsRepository, never()).updateSmartMetadata(any(), any(), any())
+    }
+
+    @Test
+    fun `import manual edit stays a user name with no title learning while folder acceptance still records`() = runTest {
+        whenever(documentsRepository.commitPendingDocumentWithinLimit(7L, DocumentCreationLimit.Free()))
+            .thenReturn(DocumentCreationResult.Committed(7L))
+        whenever(remindersRepository.getDocumentReminders(7L)).thenReturn(emptyList())
+        val result = useCase(input(nameOutcome = PostScanSmartOutcome.CORRECTED)
+            .copy(sourceType = SOURCE_TYPE_IMPORT))
+        assertTrue(result is PostScanReviewResult.Saved)
+        assertEquals(null, (result as PostScanReviewResult.Saved).value.correctedTitle)
+        verify(documentsRepository).renameDocumentWithNameSource(7L, "Invoice August", DocumentNameSource.USER)
+        verify(settingsRepository, never()).recordSmartSuggestionAccepted(7L, "name-key")
+        verify(settingsRepository, never()).recordSmartSuggestionIgnored(7L, "name-key")
+        verify(settingsRepository).recordSmartSuggestionAccepted(7L, "folder-key")
     }
 
     @Test

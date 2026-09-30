@@ -61,6 +61,18 @@ class DocumentSmartOrganizationCommandsTest {
     }
 
     @Test
+    fun `explicit folder-only rejection never decides or clears the invisible name`() = runTest {
+        val doc = document().copy(sourceType = "import")
+        val result = commands.ignoreSuggestion(doc, "Invoices", suggestedName = null, includeName = false)
+        assertEquals(SmartOrganizationResult.Applied, result)
+        verify(settingsRepository).recordSmartSuggestionIgnored(DOCUMENT_ID,
+            SmartSuggestionFingerprint.forFolder("Invoices", CONFIDENCE).storageKey())
+        verify(settingsRepository, never()).recordSmartSuggestionIgnored(DOCUMENT_ID,
+            SmartSuggestionFingerprint.forName(SUGGESTED_NAME, CONFIDENCE).storageKey())
+        verify(documentsRepository, never()).updateSmartMetadata(any(), any(), any())
+    }
+
+    @Test
     fun `an accepted folder suggestion demotes the corrected rule before the move`() = runTest {
         givenExistingFolder(id = 11L, name = "Bills")
 

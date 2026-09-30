@@ -40,7 +40,8 @@ internal fun PostScanReviewContent(
         folders = state.folders,
         selectedFolderId = draft.selectedFolderId,
         smartSuggestionState = draft.smartSuggestionState,
-        smartNameDecision = draft.smartNameDecision
+        smartNameDecision = draft.smartNameDecision,
+        smartFolderDecision = draft.smartFolderDecision
     )
 
     LaunchedEffect(state.createdFolderId) {

@@ -67,7 +67,9 @@ sealed class DocumentDetailAction {
      */
     data class IgnoreSmartSuggestion(
         val proposedFolderName: String? = null,
-        val suggestedName: String? = null
+        val suggestedName: String? = null,
+        /** Folder-only PostScan review must not decide a name available only in Detail. */
+        val includeName: Boolean = true
     ) : DocumentDetailAction()
 
     /** Legacy alias kept for older call sites during the Smart suggestion migration. */

@@ -183,7 +183,8 @@ class DocumentDetailViewModel @Inject constructor(
                     events = eventEmitter,
                     doc = doc,
                     proposedFolderName = action.proposedFolderName,
-                    suggestedName = action.suggestedName
+                    suggestedName = action.suggestedName,
+                    includeName = action.includeName
                 )
                 if (result == SmartOrganizationResult.Applied) {
                     markSmartSuggestionHandled(doc.id)

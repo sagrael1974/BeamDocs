@@ -81,9 +81,7 @@ internal fun PostScanSmartSuggestionSheet(
     val initialFolderOption = remember(folderInput) { postScanSmartSheetInitialFolderOption(folderInput) }
     // Slice 4: the field is never empty when the document has a name. Falls back to
     // the current draft when there is no suggested name.
-    val initialDraftName = remember(suggestedName, input.currentName) {
-        suggestedName?.trim()?.takeIf { it.isNotBlank() } ?: input.currentName
-    }
+    val initialDraftName = input.initialName
     var draftName by remember(initialDraftName) { mutableStateOf(initialDraftName) }
     var selectedFolderOption by remember(initialFolderOption) { mutableStateOf(initialFolderOption) }
     val canConfirm = !isAnalyzing && (
@@ -93,10 +91,10 @@ internal fun PostScanSmartSuggestionSheet(
             selectedFolderOption == PostScanSmartFolderOption.NoFolder
         )
     val confirm = {
-        val nameEdited = draftName.trim() != initialDraftName.trim()
+        val nameResult = input.nameResult(draftName)
         actions.onConfirm(
-            draftName.trim(),
-            if (nameEdited) PostScanSheetDecision.Corrected else PostScanSheetDecision.Confirmed,
+            nameResult.name,
+            nameResult.decision,
             postScanSmartSheetFolderResult(folderInput, selectedFolderOption)
         )
     }
@@ -122,9 +120,9 @@ internal fun PostScanSmartSuggestionSheet(
                 .padding(bottom = BeamUi.space24),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
-            SmartSheetHeader(isAnalyzing = isAnalyzing)
+            SmartSheetHeader(isAnalyzing = isAnalyzing, allowsNameSuggestion = input.allowsNameSuggestion)
 
-            PostScanNameField(
+            if (input.allowsNameSuggestion) PostScanNameField(
                 value = draftName,
                 onValueChange = { draftName = it },
                 enabled = !isAnalyzing,
@@ -174,7 +172,7 @@ internal fun PostScanSmartSuggestionSheet(
 }
 
 @Composable
-private fun SmartSheetHeader(isAnalyzing: Boolean) {
+private fun SmartSheetHeader(isAnalyzing: Boolean, allowsNameSuggestion: Boolean) {
     val palette = BeamColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -198,6 +196,8 @@ private fun SmartSheetHeader(isAnalyzing: Boolean) {
     Text(
         text = if (isAnalyzing) {
             stringResource(R.string.smart_analyzing_body)
+        } else if (!allowsNameSuggestion) {
+            stringResource(R.string.smart_postscan_banner_body)
         } else {
             stringResource(R.string.smart_postscan_sheet_body)
         },

@@ -99,7 +99,8 @@ private fun PostScanReviewSmartSheet(
             selectedFolderId = draft.selectedFolderId,
             explicitNoFolder = draft.smartSuggestionState == PostScanSmartSuggestionState.ExplicitNoFolder,
             isAnalyzing = suggestion.isAnalyzing,
-            proposedFolderId = suggestion.folderId
+            proposedFolderId = suggestion.folderId,
+            allowsNameSuggestion = suggestion.allowsNameSuggestion
         ),
         folders = folders,
         actions = PostScanSmartSheetActions(
@@ -121,11 +122,15 @@ private fun PostScanReviewSmartSheet(
             // fingerprint (both keys) so the suggestion does not return in Detail.
             // A permanent effect, distinct from cancel.
             onReject = {
-                draft.name = document.displayName
-                draft.smartNameDecision = PostScanSheetDecision.Rejected
+                if (suggestion.allowsNameSuggestion) {
+                    draft.name = document.displayName
+                    draft.smartNameDecision = PostScanSheetDecision.Rejected
+                    actions.onIgnoreSmartSuggestion(null, suggestion.name, true)
+                } else {
+                    draft.smartFolderDecision = PostScanSheetDecision.Rejected
+                    actions.onIgnoreSmartSuggestion(suggestion.folderName, null, false)
+                }
                 draft.smartSuggestionState = PostScanSmartSuggestionState.Dismissed
-                // Rejecting the name must not decide a possible folder proposal.
-                actions.onIgnoreSmartSuggestion(null, suggestion.name)
                 overlays.showSmartSuggestionSheet = false
                 runCatching { overlays.smartStripFocusRequester.requestFocus() }
             },

@@ -177,6 +177,26 @@ konsumentów R1 ustalić przy prześledzeniu zastosowania i zapisu, przed edycj�
   niezmienione. Pierwsze dwie próby bramki przekroczyły limit benchmarków
   25 ms; końcowy przebieg po wyłączeniu emulatora przeszedł bez zmiany progów.
 
+### R1 — import zachowuje nazwę i przegląda folder (2026-09-30)
+
+- Wdrożono wspólną politykę `PostScanNamingPolicy` w prezentacji PostScan
+  i w `SavePostScanReviewUseCase`. Dla importu nazwa pliku pozostaje nazwą
+  edytowalną; sugestie nazw z OCR, pre-save i uczenia nie trafiają do karty
+  ani arkusza. Arkusz zatwierdza wyłącznie decyzję folderu.
+- Zapis ignoruje niewidoczne decyzje nazwy także od starszego wywołującego;
+  ręczna zmiana nazwy pozostaje zmianą użytkownika. Akceptacja i odrzucenie
+  folderu kończą stan karty. Odrzucenie folderu nie odrzuca ukrytej nazwy.
+- Nazwa, folder i ich decyzje przetrwają późniejsze uzupełnienie OCR oraz
+  odtworzenie kompozycji; zmiana identyfikatora dokumentu tworzy nowy draft.
+- Kontrakt R1 promowano do Project Memory i App Flow. Detail nadal używa
+  istniejącej polityki; dodano tylko jawny zakres odmowy dla wywołań PostScan.
+- Weryfikacja: testy JVM prezentacji, zapisów i odmowy; pełna bramka Kotlin;
+  niezależny przegląd kodu; 8/8 testów na A065 / Android 16 (przywracanie
+  stanu oraz arkusz PL/DE przy 100%, 150%, 200% czcionki).
+- Nie wykonano pełnego przejścia import → zapis → ponowne otwarcie dokumentu
+  w aplikacji ani instalacji nowego APK aplikacji. Testy arkusza i zapisu są
+  oddzielne; ten wynik nie zastępuje końcowego QA całego przepływu.
+
 ## Stan slice'ów
 
 | Slice | Stan |

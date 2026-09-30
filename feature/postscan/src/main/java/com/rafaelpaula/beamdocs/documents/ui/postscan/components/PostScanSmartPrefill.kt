@@ -2,6 +2,8 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
+import com.rafaelpaula.beamdocs.documents.domain.naming.PostScanNamingPolicy
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartOutcome
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartNamePrivacyUiState
 
@@ -35,7 +37,8 @@ internal data class PostScanSmartSuggestion(
      */
     val namePrivacyKeptPrivate: Boolean,
     /** The existing folder [folderName] was decided for; `null` for a new-folder proposal. */
-    val folderId: Long? = null
+    val folderId: Long? = null,
+    val allowsNameSuggestion: Boolean = true
 ) {
     val hasAnything: Boolean get() = name != null || folderName != null
 }
@@ -61,15 +64,19 @@ internal fun postScanSmartSuggestion(
     ocrStatus: OcrStatus,
     preSaveHeaderRunning: Boolean,
     namePrivacyState: SmartNamePrivacyUiState?,
-    proposedFolderId: Long? = null
+    proposedFolderId: Long? = null,
+    sourceType: String = SOURCE_TYPE_SCAN
 ): PostScanSmartSuggestion {
+    val allowsNameSuggestion = PostScanNamingPolicy.allowsNameSuggestion(sourceType)
     fun distinctFromBaseline(value: String?): String? =
-        value?.trim()?.takeIf { it.isNotBlank() && !it.equals(baselineName.trim(), ignoreCase = false) }
+        value?.trim()?.takeIf {
+            allowsNameSuggestion && it.isNotBlank() && !it.equals(baselineName.trim(), ignoreCase = false)
+        }
 
     val learned = distinctFromBaseline(learnedTitleProposal)?.takeIf { canAutoPrefillLearnedTitle }
     val fullOcr = distinctFromBaseline(suggestedName)
     val header = distinctFromBaseline(preSaveHeaderName)
-    val keptPrivate = namePrivacyState == SmartNamePrivacyUiState.KeptPrivate
+    val keptPrivate = allowsNameSuggestion && namePrivacyState == SmartNamePrivacyUiState.KeptPrivate
 
     // Priority: the user's own learned title (principle 5) outranks a fresh
     // model suggestion, which outranks the pre-save header guess.
@@ -125,7 +132,8 @@ internal fun postScanSmartSuggestion(
         trust = trust,
         isAnalyzing = isAnalyzing,
         namePrivacyKeptPrivate = keptPrivate,
-        folderId = proposedFolderId?.takeIf { folderName != null }
+        folderId = proposedFolderId?.takeIf { folderName != null },
+        allowsNameSuggestion = allowsNameSuggestion
     )
 }
 

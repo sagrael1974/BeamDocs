@@ -38,8 +38,22 @@ data class PostScanSmartSheetInput(
     val explicitNoFolder: Boolean,
     val isAnalyzing: Boolean,
     /** The existing folder [proposedFolderName] was decided for; `null` for a new-folder proposal. */
-    val proposedFolderId: Long? = null
-)
+    val proposedFolderId: Long? = null,
+    val allowsNameSuggestion: Boolean = true
+) {
+    val initialName: String
+        get() = if (allowsNameSuggestion) suggestedName?.trim()?.takeIf { it.isNotBlank() } ?: currentName
+            else currentName
+
+    fun nameResult(draftName: String): PostScanSmartSheetNameResult = when {
+        !allowsNameSuggestion -> PostScanSmartSheetNameResult(currentName, PostScanSheetDecision.None)
+        draftName.trim() != initialName.trim() ->
+            PostScanSmartSheetNameResult(draftName.trim(), PostScanSheetDecision.Corrected)
+        else -> PostScanSmartSheetNameResult(draftName.trim(), PostScanSheetDecision.Confirmed)
+    }
+}
+
+data class PostScanSmartSheetNameResult(val name: String, val decision: PostScanSheetDecision)
 
 /**
  * The sheet's three decisions. Reject carries a permanent effect (an ignored
