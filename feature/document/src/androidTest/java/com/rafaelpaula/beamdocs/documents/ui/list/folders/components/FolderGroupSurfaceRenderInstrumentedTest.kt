@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
@@ -95,6 +97,35 @@ class FolderGroupSurfaceRenderInstrumentedTest {
         }
     }
 
+    /** `surfaceMuted` is the dark group fill itself, so the folder icon tile used to vanish there. */
+    @Test
+    fun folderIconTile_standsOffTheGroupFillInBothThemes() {
+        val theme = mutableStateOf(ThemeMode.LIGHT)
+        composeRule.setContent {
+            ScannerAppTheme(themeMode = theme.value) {
+                CompositionLocalProvider(LocalDensity provides Density(SceneDensity)) {
+                    Box(
+                        modifier = Modifier.size(RowWidth, RowHeight).folderGroupSurface(FolderGroupPosition.SINGLE),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        FolderHubFolderIcon(isSystemFolder = false, modifier = Modifier.testTag(ICON))
+                    }
+                }
+            }
+        }
+        listOf(ThemeMode.LIGHT to SurfaceLight, ThemeMode.DARK to SurfaceLowDark).forEach { (mode, groupFill) ->
+            composeRule.runOnIdle { theme.value = mode }
+            composeRule.waitForIdle()
+            val tile = capture(ICON)
+            // Middle of the left edge: inside the rounded tile, clear of the glyph.
+            val sample = tile[2, tile.height / 2]
+            assertTrue(
+                "$mode folder icon tile must differ from the group fill, was $sample",
+                sample.distanceTo(groupFill) > Tolerance
+            )
+        }
+    }
+
     private fun render(themeMode: ThemeMode, canvas: Color) {
         composeRule.setContent {
             ScannerAppTheme(themeMode = themeMode) {
@@ -173,6 +204,7 @@ class FolderGroupSurfaceRenderInstrumentedTest {
     private companion object {
         const val GROUP = "folder-group"
         const val SINGLE = "folder-single"
+        const val ICON = "folder-icon"
         const val SceneDensity = 2f
         const val CornerPx = 32
         const val Tolerance = 0.02f

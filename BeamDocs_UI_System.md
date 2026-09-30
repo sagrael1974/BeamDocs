@@ -14,8 +14,11 @@ shell. The remaining QA and review work is tracked in
   number, `Primary` or `Secondary`, and `Modifier`; no data access, calculation
   or independent click target. Minimum height 28dp, SemiBold 13/18sp, growing
   with text and padding. One digit is circular; longer counts are capsules,
-  never `99+`. Primary uses `primary/onPrimary` for reminders; Secondary uses
-  `secondary/onSecondary` for unfiled documents; text contrast >= 4.5:1.
+  never `99+`. Primary uses `primaryCont/onPrimaryCont` for reminders;
+  Secondary uses `secondaryCont/onSecondaryCont` for unfiled documents; text
+  contrast >= 4.5:1. **Supersedes** the solid `primary`/`secondary` fills of
+  the morning version (Rafael, 2026-09-30 evening): the solid discs were the
+  loudest mark on Foldery in both themes and outweighed their labels.
 - Foldery shortcuts use one vertically centred row: icon, wrapping name,
   badge at the end. Keep gradient, padding and surfaces, full-width tiles from
   150% font scale, existing visibility/order/navigation and one touch/TalkBack
@@ -217,6 +220,12 @@ is a 64 dp capsule (`bottomNavSelectedItemWidth`) around the icon; the label
 sits below it (beside it in `RowPerItem`). The shell snackbar host sits above
 the highest layer on screen, measured by the slot, not above the stable
 reserve.
+
+Top edge (2026-09-30): Start, Foldery, Favorites and Settings put their
+header in `BeamTopLevelHeaderFrame` (status-bar inset + 8 dp, page background).
+Start had lost the 8 dp when its header moved out of the list, so its title and
+actions sat 8 dp higher than on the other tabs. `SharedSurfaceOwnershipTest`
+guards the frame.
 
 Supersedes, as the target:
 - the bottom-shell edge fade (2026-09-15, corrected 2026-09-18) and content
@@ -764,6 +773,11 @@ Rules:
   on straight edges on a device at normal scale, raise only
   `groupBorderWidth` to `borderThin` after ruling out a clipping defect; never
   compensate with a darker colour or a shadow.
+- **Fills inside a group (2026-09-30):** a folder icon tile, a loading
+  placeholder and the swipe reveal take `BeamSurface.groupInset`, one step
+  above the group (`surfaceLow` in light, `surface` in dark). `surfaceMuted`
+  is the dark group fill itself, so the icon tile was invisible in dark mode
+  while light mode showed it. Light mode is unchanged.
 - **Optional row lines are reserved, not dropped (landed 2026-09-17):** a list
   row that hides an optional line becomes shorter than its neighbours, and the
   raggedness grows with the font scale (68dp against 87.5dp at scale 2).
@@ -1025,6 +1039,8 @@ Start / Home:
   while the soft keyboard is visible, the IME takes the first Back.
 - Populated Start groups top actions in one borderless tonal pill: left
   `Importuj PDF` using `BeamIcons.Import`, right Search using `BeamIcons.Search`.
+  `BeamIcons.Import` is an arrow into a tray (2026-09-30, chosen from an A065
+  render); the page-with-arrow glyph read as Export.
   Use equal 48dp touch targets, neutral icon color and no visible labels inside
   the pill. The pill should feel like a utility cluster, not a CTA.
 - Recent document cards need enough surface contrast in both light and dark
@@ -1119,6 +1135,10 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implementation in this slice):**
   depth treatment, not through a saturated fill, icon recolor or Smart/PRO-style
   Steel status. Smart-created and manually created folders use the same row
   treatment.
+- One folder symbol (2026-09-30, Rafael chose it from an A065 render): custom
+  folder rows use `BeamIcons.Folder`, the same icon as the Foldery tab and the
+  document cards; the custom folder-with-lines glyph is gone. Unsortiert keeps
+  `BeamIcons.Archive` because it is not a folder.
 - `Bez folderu` remains the existing unfiled filter/state. It should be exposed
   through the smart/quick organization layer, not as a heavy standalone root
   section unless a separate product decision changes the Foldery hierarchy.

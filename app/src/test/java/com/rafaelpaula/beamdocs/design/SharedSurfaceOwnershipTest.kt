@@ -103,6 +103,22 @@ class SharedSurfaceOwnershipTest {
         }
     }
 
+    /**
+     * Start lost the shared 8 dp under the status bar when its header left the list
+     * (2026-09-24), so switching tabs moved the header. Every top-level destination
+     * header now sits in the one frame instead of restating it.
+     */
+    @Test
+    fun `every top-level destination header sits in the shared frame`() {
+        assertOwnerNames(HeaderFrameOwner, ".statusBarsPadding()", ".padding(top = BeamUi.space8)")
+        RootTopBarOwners.forEach { owner ->
+            val calls = KotlinSourceAnalyzer.analyze(owner, ownerSource(owner)).memberUsages
+                .filter { usage -> !usage.isCallableReference }
+                .map { usage -> usage.name }
+            assertTrue("$owner must render its header in BeamTopLevelHeaderFrame.", "BeamTopLevelHeaderFrame" in calls)
+        }
+    }
+
     private fun assertOwnerNames(ownerPath: String, vararg fragments: String) {
         val source = ownerSource(ownerPath)
         fragments.forEach { fragment ->
@@ -142,6 +158,14 @@ class SharedSurfaceOwnershipTest {
         private const val DialogOwner = "$Components/BeamDialog.kt"
         private const val DestructiveDialogOwner = "$Components/BeamDestructiveConfirmDialog.kt"
         private const val SnackbarOwner = "$Components/BeamSnackbarHost.kt"
+
+        private const val HeaderFrameOwner = "$Components/BeamRootHeader.kt"
+        private const val DocumentLists = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list"
+        private val RootTopBarOwners = listOf(
+            "$DocumentLists/home/HomeTopBar.kt",
+            "$DocumentLists/components/DocumentsRootTopBars.kt",
+            "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/SettingsScreen.kt"
+        )
 
         private const val FolderGroupOwner =
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubGroupSurface.kt"

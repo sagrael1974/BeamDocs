@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -53,6 +54,25 @@ fun BeamDocsWordmark(
         color = color,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
+    )
+}
+
+/**
+ * The frame of every top-level destination header (Start, Foldery, Favorites,
+ * Settings): below the status bar, [BeamUi.space8] from it, on the page
+ * background. One owner, so switching tabs never moves the header.
+ */
+@Composable
+fun BeamTopLevelHeaderFrame(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .statusBarsPadding()
+            .padding(top = BeamUi.space8),
+        color = MaterialTheme.colorScheme.background,
+        content = content
     )
 }
 

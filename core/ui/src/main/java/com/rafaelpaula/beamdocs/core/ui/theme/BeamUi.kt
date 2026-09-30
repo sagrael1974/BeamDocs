@@ -92,6 +92,18 @@ object BeamSurface {
             if (palette.isDark) palette.surfaceLow else palette.surface
         }
 
+    /**
+     * A fill inside a group row (a folder icon tile, a loading placeholder, the swipe
+     * reveal): one step above [groupContainer] in both themes. `surfaceMuted` is the
+     * group fill itself in dark mode, so anything drawn with it inside a group vanished.
+     */
+    val groupInset: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = BeamColors.current.let { palette ->
+            if (palette.isDark) palette.surface else palette.surfaceLow
+        }
+
     val groupBorderColor: Color
         @Composable
         @ReadOnlyComposable

@@ -3,11 +3,8 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -23,6 +20,7 @@ import androidx.compose.ui.unit.sp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDocsWordmark
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
+import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeaderFrame
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamBrandTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -48,12 +46,7 @@ internal fun HomeTopBar(
     importAction: DocumentsImportAction?
 ) {
     val selectionActive = selectionCount > 0
-    Surface(
-        modifier = Modifier
-            .statusBarsPadding()
-            .testTag(DocumentListTestTags.TopBar),
-        color = MaterialTheme.colorScheme.background
-    ) {
+    BeamTopLevelHeaderFrame(modifier = Modifier.testTag(DocumentListTestTags.TopBar)) {
         BeamTopLevelHeader(
             titleContent = {
                 if (selectionActive) {

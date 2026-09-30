@@ -116,10 +116,9 @@ class ColorMigrationGuardTest {
             "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/components/BeamCountBadge.kt"
         )
         assertContains(countBadge, "text = count.toString()")
-        assertContains(countBadge, "Primary -> palette.primary")
-        assertContains(countBadge, "Primary -> palette.onPrimary")
-        assertContains(countBadge, "Secondary -> palette.secondary")
-        assertContains(countBadge, "Secondary -> palette.onSecondary")
+        // 2026-09-30 evening: tonal containers replace the solid primary/secondary fills.
+        assertContains(countBadge, "Primary -> primaryCont to onPrimaryCont")
+        assertContains(countBadge, "Secondary -> secondaryCont to onSecondaryCont")
         assertDoesNotContain(folderShortcutRow, "palette.warning")
 
         // The secondary-ink rule for folder content belongs to the folder hub, not to
@@ -139,7 +138,8 @@ class ColorMigrationGuardTest {
         )
         assertMatches(
             folderIcon,
-            Regex("""color = palette\.surfaceMuted""")
+            // 2026-09-30: surfaceMuted is the dark group fill itself; the tile vanished.
+            Regex("""color = BeamSurface\.groupInset""")
         )
         // The prohibition covers the whole folder hub, screen and extracted parts alike.
         val folderHubSources = folderHubSources()

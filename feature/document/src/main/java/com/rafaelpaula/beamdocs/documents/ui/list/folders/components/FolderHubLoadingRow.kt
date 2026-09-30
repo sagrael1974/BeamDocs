@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 internal fun androidx.compose.foundation.lazy.LazyListScope.folderLoadingRows() {
@@ -106,6 +107,6 @@ private fun FolderHubSkeletonBlock(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(radius))
-            .background(palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.48f else 0.82f))
+            .background(BeamSurface.groupInset.copy(alpha = if (palette.isDark) 0.48f else 0.82f))
     )
 }
