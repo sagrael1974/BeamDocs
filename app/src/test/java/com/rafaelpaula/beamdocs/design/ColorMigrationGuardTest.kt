@@ -138,7 +138,8 @@ class ColorMigrationGuardTest {
         )
         assertMatches(
             folderIcon,
-            Regex("""color = palette\.surfaceMuted""")
+            // 2026-09-30: surfaceMuted is the dark group fill itself; the tile vanished.
+            Regex("""color = BeamSurface\.groupInset""")
         )
         // The prohibition covers the whole folder hub, screen and extracted parts alike.
         val folderHubSources = folderHubSources()

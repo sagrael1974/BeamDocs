@@ -38,7 +38,7 @@ internal fun FolderHubFolderIcon(
     Surface(
         modifier = modifier.size(BeamUi.folderRowIconContainer),
         shape = RoundedCornerShape(BeamRadius.lg),
-        color = palette.surfaceMuted,
+        color = BeamSurface.groupInset,
         contentColor = palette.iconSecondary
     ) {
         Box(

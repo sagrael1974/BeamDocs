@@ -773,6 +773,11 @@ Rules:
   on straight edges on a device at normal scale, raise only
   `groupBorderWidth` to `borderThin` after ruling out a clipping defect; never
   compensate with a darker colour or a shadow.
+- **Fills inside a group (2026-09-30):** a folder icon tile, a loading
+  placeholder and the swipe reveal take `BeamSurface.groupInset`, one step
+  above the group (`surfaceLow` in light, `surface` in dark). `surfaceMuted`
+  is the dark group fill itself, so the icon tile was invisible in dark mode
+  while light mode showed it. Light mode is unchanged.
 - **Optional row lines are reserved, not dropped (landed 2026-09-17):** a list
   row that hides an optional line becomes shorter than its neighbours, and the
   raggedness grows with the font scale (68dp against 87.5dp at scale 2).

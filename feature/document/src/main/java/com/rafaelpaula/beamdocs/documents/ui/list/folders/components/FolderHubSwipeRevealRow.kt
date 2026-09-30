@@ -37,6 +37,7 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
@@ -147,7 +148,7 @@ private fun FolderRevealOptionsSurface(
         modifier = modifier
             .width(revealVisibleWidth)
             .heightIn(min = BeamUi.folderHubRowMinHeight),
-        color = palette.surfaceMuted.copy(alpha = if (palette.isDark) 0.86f else 0.72f),
+        color = BeamSurface.groupInset.copy(alpha = if (palette.isDark) 0.86f else 0.72f),
         contentColor = palette.primary,
         shape = RoundedCornerShape(
             topStart = 0.dp,
