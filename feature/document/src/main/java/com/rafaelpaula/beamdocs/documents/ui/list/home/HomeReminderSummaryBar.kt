@@ -33,8 +33,10 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DOCUMENT_META_SEPARATOR
+import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderDueWording
 import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
 import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderSummary
+import com.rafaelpaula.beamdocs.documents.ui.reminders.reminderDueWording
 
 /**
  * Home's one entry into the due-date screen.
@@ -61,14 +63,14 @@ internal fun HomeReminderSummaryBar(
     val mostUrgent = summary.mostUrgent
     val isOverdue = mostUrgent.status == ReminderStatus.OVERDUE
     val screenTitle = stringResource(R.string.reminders_screen_title)
-    val nextLine = when (reminderSummaryLine(mostUrgent.status)) {
-        ReminderSummaryLine.Overdue ->
+    val nextLine = when (reminderDueWording(mostUrgent.status)) {
+        ReminderDueWording.Overdue ->
             stringResource(R.string.reminder_status_overdue) +
                 DOCUMENT_META_SEPARATOR +
                 mostUrgent.compactDueDate
-        ReminderSummaryLine.Today -> stringResource(R.string.home_reminders_next_today)
-        ReminderSummaryLine.Tomorrow -> stringResource(R.string.home_reminders_next_tomorrow)
-        ReminderSummaryLine.OnDate ->
+        ReminderDueWording.Today -> stringResource(R.string.home_reminders_next_today)
+        ReminderDueWording.Tomorrow -> stringResource(R.string.home_reminders_next_tomorrow)
+        ReminderDueWording.OnDate ->
             stringResource(R.string.home_reminders_next_date, mostUrgent.compactDueDate)
     }
     val countLabel = pluralStringResource(
@@ -137,20 +139,3 @@ internal fun HomeReminderSummaryBar(
         }
     }
 }
-
-/** Which sentence the bar's second line uses for the most urgent due date. */
-internal enum class ReminderSummaryLine { Overdue, Today, Tomorrow, OnDate }
-
-/**
- * Overdue is named in words as well as in the overdue colour the card pill uses. Today and tomorrow
- * read as words because a bare date makes the reader do the arithmetic; anything
- * later keeps the compact date the card pill shows.
- */
-internal fun reminderSummaryLine(status: ReminderStatus): ReminderSummaryLine =
-    when (status) {
-        ReminderStatus.OVERDUE -> ReminderSummaryLine.Overdue
-        ReminderStatus.TODAY -> ReminderSummaryLine.Today
-        ReminderStatus.TOMORROW -> ReminderSummaryLine.Tomorrow
-        ReminderStatus.UPCOMING,
-        ReminderStatus.LATER -> ReminderSummaryLine.OnDate
-    }
