@@ -379,3 +379,28 @@ Weryfikacja:
   na A065. Test instrumentacyjny obejmuje jasną linię, zamianę warstw,
   wyszukiwanie, cele dotyku i kotwicę snackbara, ale nie zastępuje kontroli
   całej aplikacji w tych stanach.
+
+### Slice 5 — końcowe QA i review, 2026-09-30
+
+- PASS na A065: cztery zakładki w jasnym motywie (Start, Ordner, Favoriten,
+  Einstellungen) otwierają właściwe ekrany, a zaznaczenie przechodzi za
+  wybraną zakładką. Zrzuty zapisano lokalnie w ignorowanym
+  `qa-luma-readability-baseline/slice5-final/`. Jasna linia nad dolnym
+  shellem pozostaje. Sprawdzono też Start w ciemnym motywie: grafitowa
+  powierzchnia obejmuje pasek i dolny inset, bez górnej linii; badge,
+  metadane i statusy są widoczne razem bez obcięcia.
+- PASS: po zmianie motywu drzewo UI nadal pokazuje pojedynczy cel paska
+  przypomnień z opisem nazwy, pełnej liczby i terminu. Ręczny odsłuch
+  TalkBack pominięto na prośbę Rafaela, ponieważ TalkBack zacina A065;
+  nie oznacza to potwierdzenia odsłuchu. Pozostają zielone testy semantyki.
+- Snackbar: `BottomShellSlotInstrumentedTest` na A065 sprawdził kotwicę
+  względem Skanuj, paska zaznaczenia i ukrytego shellu. Nie wykonano
+  zrzutu snackbara w pełnej aplikacji; pozycja rzeczywistego komunikatu
+  pozostaje niezweryfikowana wizualnie.
+- PASS przed tą aktualizacją dokumentacji: pełny gate Kotlin, gate docs
+  i `git diff --check` (slice 4). Zmiany w slice 5 są wyłącznie w planie;
+  PASS po zapisie: `codex_check.ps1 -Mode docs` i `git diff --check`.
+- Zakres commitów od bazy `e25752c9`: wyłącznie plan/UI System,
+  `core:ui`, prezentacja `feature:document` i shell `app` oraz ich testy.
+  Bez zmian OCR i chronionych zachowań; bez nowych naruszeń rozmiarów,
+  zależności i granic warstw. Nie merge'ować do `main` przed review.
