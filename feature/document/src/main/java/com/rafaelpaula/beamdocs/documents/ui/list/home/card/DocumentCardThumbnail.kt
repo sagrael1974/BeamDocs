@@ -79,17 +79,23 @@ private fun SelectedThumbnailIndicator(modifier: Modifier = Modifier) {
     }
 }
 
-/** The favorite star as a badge on the card surface, so it stays readable on a bright PDF page. */
+/**
+ * The favorite star, bare on the page: no badge behind it. The gold fill carries it on dark print
+ * and the gold-brown outline on white paper.
+ */
 @Composable
 private fun FavoriteThumbnailIndicator(modifier: Modifier = Modifier) {
     val palette = BeamColors.current
-    DocumentThumbnailCornerIcon(
-        icon = BeamIcons.FavoriteFilled,
-        contentDescription = stringResource(R.string.favorites),
-        containerColor = palette.badgeFavoriteContainer,
-        contentColor = palette.badgeFavoriteContent,
+    val description = stringResource(R.string.favorites)
+    Box(
         modifier = modifier
-    )
+            .padding(BeamUi.space4)
+            .size(BeamUi.iconMd)
+            .semantics { contentDescription = description }
+    ) {
+        Icon(imageVector = BeamIcons.FavoriteFilled, contentDescription = null, tint = palette.favoriteStarFill)
+        Icon(imageVector = BeamIcons.Favorite, contentDescription = null, tint = palette.favoriteStarOutline)
+    }
 }
 
 @Composable

@@ -708,11 +708,14 @@ Rules:
   Steel.
 - Favorite, success and processing are separate semantic states. **2026-09-15
   supersedes the olive-gold favorite hue:** the saved-document star is a
-  gold-brown `badgeFavoriteContent` taken from the shared warning family
+  gold-brown star taken from the shared warning family
   (`Warning*`), never Sage, so it stays calm beside CTA, FAB and selected
-  navigation states. Since the card-columns stage 1 it sits in a thumbnail badge
-  whose `badgeFavoriteContainer` is the card surface, and reaches 3:1 on it in
-  both themes (`DocumentListStatusContractTest`).
+  navigation states. **2026-09-30 supersedes the surface badge:** the star
+  sits bare on the thumbnail, a `favoriteStarFill` (dark `Warning`) inside a
+  `favoriteStarOutline` (light `Warning`), the same pair in both themes because
+  the page under it is paper in both. The surface disc read as a hole in the
+  page in dark mode. Fill or outline reaches 3:1 on white paper and on the
+  thumbnail placeholder (`DocumentListStatusContractTest`).
 - Success, including `Podpisano`, uses the success/Sage family only for small
   status markers, chips and labels. Do not use Steel for signed/success and
   do not create large green success surfaces.
@@ -1214,9 +1217,9 @@ Ulubione:
 - **2026-09-15 (card columns, `PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md` stage 1)
   supersedes two parts of the 2026-08-10 badge decision and of the marker-pill
   entry below:** the favorite returns to the thumbnail as its bottom-left badge
-  (`DocumentThumbnailCornerIcon`, same size and hairline border as the OCR badge,
-  `BeamIcons.FavoriteFilled` in `badgeFavoriteContent` on
-  `badgeFavoriteContainer` = the card surface, description `Ulubione`). OCR keeps
+  (~~`DocumentThumbnailCornerIcon` on the card surface~~, **2026-09-30:** a bare
+  20 dp star, fill plus outline, see the favorite entry above; description
+  `Ulubione`). OCR keeps
   the top-left, the selection check the bottom-right; signed copy and deadline
   stay words in chips outside the thumbnail. The badge takes no width from the
   name, and `documentCardStarPlacement` is gone. The card has two columns: the

@@ -19,27 +19,40 @@ class DocumentListStatusContractTest {
     fun deadlineAndFavoriteRolesComeFromTheWarningFamily() {
         assertEquals(WarningContainerLight, BeamPaletteLight.badgeDeadlineContainer)
         assertEquals(WarningLight, BeamPaletteLight.badgeDeadlineContent)
-        assertEquals(WarningLight, BeamPaletteLight.badgeFavoriteContent)
 
         assertEquals(WarningContainerDark, BeamPaletteDark.badgeDeadlineContainer)
         assertEquals(WarningDark, BeamPaletteDark.badgeDeadlineContent)
-        assertEquals(WarningDark, BeamPaletteDark.badgeFavoriteContent)
     }
 
-    /** The star badge sits on a PDF page, so it brings the neutral card surface with it. */
+    /** The star sits bare on a PDF page, which is paper in both themes, so one warning pair serves both. */
     @Test
-    fun theFavoriteBadgeContainerIsTheCardSurface() {
-        assertEquals(BeamPaletteLight.surface, BeamPaletteLight.badgeFavoriteContainer)
-        assertEquals(BeamPaletteDark.surface, BeamPaletteDark.badgeFavoriteContainer)
+    fun theFavoriteStarIsTheSameWarningPairInBothThemes() {
+        listOf(BeamPaletteLight, BeamPaletteDark).forEach { palette ->
+            assertEquals(WarningDark, palette.favoriteStarFill)
+            assertEquals(WarningLight, palette.favoriteStarOutline)
+        }
+    }
+
+    /**
+     * White paper needs the outline, the thumbnail's placeholder surface in dark mode needs the fill;
+     * one of the two reaches 3:1 on either.
+     */
+    @Test
+    fun theBareStarReachesThreeToOneOnPaperAndOnThePlaceholder() {
+        listOf("light" to BeamPaletteLight, "dark" to BeamPaletteDark).forEach { (mode, palette) ->
+            listOf("paper" to Color.White, "placeholder" to palette.surfaceRaised).forEach { (name, background) ->
+                val best = maxOf(contrast(background, palette.favoriteStarFill), contrast(background, palette.favoriteStarOutline))
+                assertTrue("$mode favorite star on $name must reach 3.0, was $best", best >= 3.0)
+            }
+        }
     }
 
     @Test
-    fun statusTextReachesAaAndTheStarReachesThreeToOneOnItsBadge() {
+    fun statusTextReachesAa() {
         listOf("light" to BeamPaletteLight, "dark" to BeamPaletteDark).forEach { (mode, palette) ->
             assertContrastAtLeast("$mode deadline", palette.badgeDeadlineContainer, palette.badgeDeadlineContent, 4.5)
             assertContrastAtLeast("$mode overdue", palette.overdueContainer, palette.overdueContent, 4.5)
             assertContrastAtLeast("$mode signed copy", palette.surfaceMuted, palette.textSub, 4.5)
-            assertContrastAtLeast("$mode favorite star", palette.badgeFavoriteContainer, palette.badgeFavoriteContent, 3.0)
         }
     }
 
@@ -66,9 +79,13 @@ class DocumentListStatusContractTest {
     }
 
     private fun assertContrastAtLeast(name: String, background: Color, foreground: Color, minimum: Double) {
+        val ratio = contrast(background, foreground)
+        assertTrue("$name contrast must reach $minimum, was $ratio", ratio >= minimum)
+    }
+
+    private fun contrast(background: Color, foreground: Color): Double {
         val lighter = maxOf(background.luminance(), foreground.luminance()).toDouble()
         val darker = minOf(background.luminance(), foreground.luminance()).toDouble()
-        val ratio = (lighter + 0.05) / (darker + 0.05)
-        assertTrue("$name contrast must reach $minimum, was $ratio", ratio >= minimum)
+        return (lighter + 0.05) / (darker + 0.05)
     }
 }
