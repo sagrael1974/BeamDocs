@@ -1039,6 +1039,8 @@ Start / Home:
   while the soft keyboard is visible, the IME takes the first Back.
 - Populated Start groups top actions in one borderless tonal pill: left
   `Importuj PDF` using `BeamIcons.Import`, right Search using `BeamIcons.Search`.
+  `BeamIcons.Import` is an arrow into a tray (2026-09-30, chosen from an A065
+  render); the page-with-arrow glyph read as Export.
   Use equal 48dp touch targets, neutral icon color and no visible labels inside
   the pill. The pill should feel like a utility cluster, not a CTA.
 - Recent document cards need enough surface contrast in both light and dark

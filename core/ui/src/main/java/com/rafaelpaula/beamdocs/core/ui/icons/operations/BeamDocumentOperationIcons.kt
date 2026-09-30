@@ -25,10 +25,15 @@ internal object BeamDocumentOperationIcons {
         moveTo(15f, 13.5f); curveTo(15f, 15.16f, 13.66f, 16.5f, 12f, 16.5f)
     }
 
+    /**
+     * An arrow into a tray (2026-09-30, Rafael's pick from an A065 render). The old
+     * page with an arrow inside it read as Export, which is the same page with the
+     * arrow reversed.
+     */
     val Import = outlineOperationIcon("BeamImport") {
-        documentOutline()
-        moveTo(12f, 2.5f); verticalLineTo(11.5f)
-        moveTo(8.5f, 8f); lineTo(12f, 11.5f); lineTo(15.5f, 8f)
+        moveTo(12f, 3.5f); verticalLineTo(14f)
+        moveTo(8f, 10f); lineTo(12f, 14f); lineTo(16f, 10f)
+        moveTo(4.5f, 14.5f); verticalLineTo(19.5f); horizontalLineTo(19.5f); verticalLineTo(14.5f)
     }
 
     val Export = outlineOperationIcon("BeamExport") {
