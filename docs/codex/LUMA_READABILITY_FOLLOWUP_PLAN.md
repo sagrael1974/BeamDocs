@@ -292,4 +292,25 @@ Weryfikacja:
 - Ręczny odsłuch TalkBack nie był wykonywany; pojedynczy opis i dwa cele
   akcji zostały sprawdzone w testach semantyki. Macierz całego shellu
   pozostaje w kolejnych slice'ach, a nie weryfikacji samych skrótów.
-- Slice'y 2-5: oczekują.
+- Na koniec slice 1 slice'y 2-5 oczekiwały.
+
+### Slice 2 — kod ukończony 2026-09-30, QA urządzeniowe oczekuje
+
+- `HomeReminderSummaryBar`: nazwa i miętowy `BeamCountBadge` są osobnymi
+  elementami nagłówka. `FlowRow` przenosi badge do kolejnej linii, gdy brakuje
+  szerokości; tekst nazwy i terminu może się zawijać. Termin ma 13/18 sp,
+  Normal i zachowuje dotychczasowy kolor stanu. Ciemny motyw nie rysuje obrysu;
+  jasny zachowuje dotychczasowy. Dzwonek, chevron, tło i jeden cel dotyku
+  pozostały. Nie zmieniono wyboru terminu ani lokalizowanych komunikatów.
+- Semantyka całego przycisku podaje nazwę, pełny licznik i termin jeden raz.
+  Test instrumentacyjny sprawdza jutro, dziś, późniejszą datę, zaległość,
+  większy licznik i kliknięcie; test jednostkowy zachowuje mapowanie statusów.
+- PASS: kompilacja `:feature:document:compileDebugKotlin` i
+  `:feature:document:compileDebugAndroidTestKotlin`, pełny
+  `codex_check.ps1 -Mode kotlin` (w tym `ReminderSummaryLineTest`) oraz
+  `git diff --check`. Nie dodano zależności ani naruszeń rozmiarów lub warstw.
+- `HomeReminderSummaryBarInstrumentedTest`, wizualna macierz PL/DE/EN,
+  100/150/200%, oba motywy i ręczny odsłuch TalkBack oczekują na uzgodnione
+  okno QA ze wspólnym telefonem. Gate kompiluje test, lecz nie uruchamia go.
+  Do czasu tego sprawdzenia slice 2 nie ma pełnego potwierdzenia wizualnego.
+- Slice'y 3-5: oczekują.

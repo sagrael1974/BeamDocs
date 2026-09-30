@@ -3,6 +3,8 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -22,8 +24,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamCountBadge
+import com.rafaelpaula.beamdocs.core.ui.components.BeamCountBadgeVariant
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -46,6 +50,7 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderSummary
  * The surface stays a row, not a document card: `BeamDocs_UI_System.md` forbids a
  * helper surface next to a document list from reusing the card silhouette.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HomeReminderSummaryBar(
     summary: ReminderSummary,
@@ -56,7 +61,6 @@ internal fun HomeReminderSummaryBar(
     val mostUrgent = summary.mostUrgent
     val isOverdue = mostUrgent.status == ReminderStatus.OVERDUE
     val screenTitle = stringResource(R.string.reminders_screen_title)
-    val title = screenTitle + DOCUMENT_META_SEPARATOR + summary.count
     val nextLine = when (reminderSummaryLine(mostUrgent.status)) {
         ReminderSummaryLine.Overdue ->
             stringResource(R.string.reminder_status_overdue) +
@@ -84,7 +88,7 @@ internal fun HomeReminderSummaryBar(
         color = palette.surfaceMuted,
         contentColor = palette.text,
         shape = RoundedCornerShape(BeamRadius.lg),
-        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+        border = if (palette.isDark) null else BorderStroke(BeamUi.borderHairline, palette.borderSoft)
     ) {
         Row(
             modifier = Modifier.padding(
@@ -102,18 +106,23 @@ internal fun HomeReminderSummaryBar(
                     .size(BeamUi.iconMd)
                     .clearAndSetSemantics {}
             )
-            // Neither line may lose its end to an ellipsis at large text: the end of
-            // the first is the count, the end of the second the date. Both wrap.
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.text
-                )
+            Column(modifier = Modifier.weight(1f).clearAndSetSemantics {}) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+                    verticalArrangement = Arrangement.spacedBy(BeamUi.space4),
+                    itemVerticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = screenTitle,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.text
+                    )
+                    BeamCountBadge(count = summary.count, variant = BeamCountBadgeVariant.Primary)
+                }
                 Text(
                     text = nextLine,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
                     color = if (isOverdue) palette.overdueContent else palette.textSub
                 )
             }
