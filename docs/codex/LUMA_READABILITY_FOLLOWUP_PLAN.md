@@ -348,3 +348,34 @@ Weryfikacja:
   przez Git. Bez zmian OCR, tras, danych,
   zachowania przypomnień i zależności; brak nowych naruszeń rozmiarów i warstw.
 - Slice'y 4-5: oczekują.
+
+### Slice 4 — kod i podstawowa weryfikacja urządzeniowa ukończone 2026-09-30
+
+- `BottomShellSurfaceDark` ma osobny token `#181A1D`; `bottomNavContainer`
+  pozostał bez zmian dla Detail. `BottomShellSlot` w ciemnym motywie rysuje
+  grafit również pod systemowym insetem i nie rysuje górnej linii. W jasnym
+  motywie zachowuje tło strony i linię. Ta sama powierzchnia obejmuje warstwę
+  zaznaczenia; pusty slot nadal nie rysuje powierzchni. Przy widocznym ciemnym
+  shellu wyłączono systemową nakładkę kontrastową paska trzech przycisków;
+  poprzednia wartość okna wraca, gdy shell jest ukryty.
+- Zaktualizowano kontrakt właściciela powierzchni oraz test pikselowy dla
+  ciemnego shellu, insetu, przejścia do zaznaczenia i ukrytego slotu, wraz z
+  przywróceniem systemowej nakładki kontrastowej.
+- PASS: pełny `codex_check.ps1 -Mode kotlin`, `:app:assembleDebug`,
+  `BottomShellSlotInstrumentedTest` na A065 (11 testów) oraz
+  `NavigationRailInstrumentedTest` (7 testów). Pierwszy gate wykrył
+  nieaktualne założenie testu kontraktowego; po jego aktualizacji cały gate
+  przeszedł. Zrzut rzeczywistego Start: ignorowany
+  `qa-luma-readability-baseline/slice4-start-dark-de-100.png` — DE, ciemny,
+  100%, portrait, gesty. Widoczny jednolity pasek i inset bez górnej linii;
+  nie ma przesunięcia listy ani zmiany przycisku Skanuj.
+- Kontrola rzeczywistego paska trzech przycisków ujawniła systemowy scrim
+  (`26/27/32` RGB zamiast `24/26/29`) mimo wypełnienia insetu. Po poprawce
+  zrzut `qa-luma-readability-baseline/slice4-threebutton-fixed-dark-de-100.png`
+  potwierdza `24/26/29` RGB zarówno pod zakładkami, jak i pod przyciskami.
+  Po zrzucie przywrócono gesty (`navigation_mode = 2`) i otwarto BeamDocs.
+- Do zamknięcia QA: ręczny odsłuch TalkBack z slice 2 oraz pełna macierz shellu
+  (jasny motyw, zakładki i snackbar)
+  na A065. Test instrumentacyjny obejmuje jasną linię, zamianę warstw,
+  wyszukiwanie, cele dotyku i kotwicę snackbara, ale nie zastępuje kontroli
+  całej aplikacji w tych stanach.

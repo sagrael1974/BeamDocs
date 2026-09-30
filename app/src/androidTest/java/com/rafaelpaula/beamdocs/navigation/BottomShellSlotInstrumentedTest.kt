@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.navigation
 
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -44,6 +45,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.theme.BottomShellSurfaceDark
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
@@ -173,6 +175,53 @@ class BottomShellSlotInstrumentedTest {
     }
 
     @Test
+    fun darkShellAndNavigationInsetUseGraphiteWithoutTopLineThroughSelectionSwap() {
+        val originalContrastEnforcement = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            composeRule.activity.window.isNavigationBarContrastEnforced
+        } else null
+        scene.themeMode = ThemeMode.DARK
+        composeRule.setContent { ShellOverList(scene) }
+        val shellBefore = shellBounds()
+        val listBefore = listBounds()
+
+        fun assertGraphite() {
+            val shell = shellBounds()
+            val pixels = composeRule.onRoot().captureToImage().toPixelMap()
+            with(composeRule.density) {
+                val x = (shell.left + 4.dp).roundToPx()
+                val top = shell.top.roundToPx()
+                (0..3).forEach { dy ->
+                    assertColorNear("dark shell top row $dy", BottomShellSurfaceDark, pixels[x, top + dy])
+                }
+                assertColorNear("dark shell beside tabs", BottomShellSurfaceDark, pixels[x, (shell.bottom - 12.dp).roundToPx()])
+                assertColorNear("dark navigation inset", BottomShellSurfaceDark, pixels[x, pixels.height - 2])
+            }
+        }
+
+        composeRule.waitForIdle()
+        assertGraphite()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            assertEquals(false, composeRule.activity.window.isNavigationBarContrastEnforced)
+        }
+        composeRule.runOnIdle { scene.selection.value = selectionChrome(mutableIntStateOf(0)) }
+        composeRule.waitForIdle()
+        assertEquals(shellBefore, shellBounds())
+        assertEquals(listBefore, listBounds())
+        assertGraphite()
+
+        composeRule.runOnIdle { scene.normalShellVisible.value = false; scene.selection.value = null }
+        composeRule.waitForIdle()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            assertEquals(originalContrastEnforcement, composeRule.activity.window.isNavigationBarContrastEnforced)
+        }
+        val pixels = composeRule.onRoot().captureToImage().toPixelMap()
+        with(composeRule.density) {
+            val x = (shellBefore.left + 4.dp).roundToPx()
+            assertColorNear("hidden dark shell", scene.background, pixels[x, shellBefore.top.roundToPx() + 2])
+        }
+    }
+
+    @Test
     fun slotWithoutALiveLayerKeepsItsHeightAndPaintsNothing() {
         composeRule.setContent { ShellOverList(scene) }
         val shellBefore = shellBounds()
@@ -296,6 +345,7 @@ class BottomShellSlotInstrumentedTest {
 
 /** Mutable inputs of the scene, set before or during a test. */
 private class ShellScene {
+    var themeMode: ThemeMode = ThemeMode.LIGHT
     val selection: MutableState<DocumentSelectionChrome?> = mutableStateOf(null)
     val normalShellVisible: MutableState<Boolean> = mutableStateOf(true)
     val anchor = BottomShellSnackbarAnchor()
@@ -317,7 +367,7 @@ private fun rowTag(index: Int) = "row_$index"
 /** The shell's real structure: tabs as the bottom bar, Scan as the floating action, content above. */
 @Composable
 private fun ShellOverList(scene: ShellScene) {
-    ScannerAppTheme(themeMode = ThemeMode.LIGHT) {
+    ScannerAppTheme(themeMode = scene.themeMode) {
         val background = MaterialTheme.colorScheme.background
         val line = BeamColors.current.bottomNavBorder
         val navigationBarPx = WindowInsets.navigationBars.getBottom(LocalDensity.current)

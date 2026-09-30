@@ -144,6 +144,7 @@ val BottomNavScanBottomLight = PrimaryLight
 val BottomNavScanContentLight = Color(0xFFFFFFFF)
 
 val BottomNavContainerDark = SurfaceRaisedDark
+val BottomShellSurfaceDark = Color(0xFF181A1D)
 val BottomNavBorderDark = BorderSoftDark
 val BottomNavContentDark = OnSurfaceVariantDark
 val BottomNavSelectedContainerDark = PrimaryContainerDark
