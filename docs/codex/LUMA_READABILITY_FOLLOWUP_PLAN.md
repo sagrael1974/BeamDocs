@@ -292,4 +292,115 @@ Weryfikacja:
 - Ręczny odsłuch TalkBack nie był wykonywany; pojedynczy opis i dwa cele
   akcji zostały sprawdzone w testach semantyki. Macierz całego shellu
   pozostaje w kolejnych slice'ach, a nie weryfikacji samych skrótów.
-- Slice'y 2-5: oczekują.
+- Na koniec slice 1 slice'y 2-5 oczekiwały.
+
+### Slice 2 — kod i macierz wizualna ukończone 2026-09-30, odsłuch TalkBack oczekuje
+
+- `HomeReminderSummaryBar`: nazwa i miętowy `BeamCountBadge` są osobnymi
+  elementami nagłówka. `FlowRow` przenosi badge do kolejnej linii, gdy brakuje
+  szerokości; tekst nazwy i terminu może się zawijać. Termin ma 13/18 sp,
+  Normal i zachowuje dotychczasowy kolor stanu. Ciemny motyw nie rysuje obrysu;
+  jasny zachowuje dotychczasowy. Dzwonek, chevron, tło i jeden cel dotyku
+  pozostały. Nie zmieniono wyboru terminu ani lokalizowanych komunikatów.
+- Semantyka całego przycisku podaje nazwę, pełny licznik i termin jeden raz.
+  Test instrumentacyjny sprawdza jutro, dziś, późniejszą datę, zaległość,
+  większy licznik i kliknięcie; test jednostkowy zachowuje mapowanie statusów.
+- PASS: kompilacja `:feature:document:compileDebugKotlin` i
+  `:feature:document:compileDebugAndroidTestKotlin`, pełny
+  `codex_check.ps1 -Mode kotlin` (w tym `ReminderSummaryLineTest`) oraz
+  `git diff --check`. Nie dodano zależności ani naruszeń rozmiarów lub warstw.
+- PASS na A065: `HomeReminderSummaryBarInstrumentedTest` — 7 testów. APK z
+  commita `aac6fc21` zbudowano i zainstalowano z zachowaniem danych; po testach
+  otwarto aplikację na telefonie. Na Start drzewo UI potwierdziło obecność
+  paska przypomnień. Poniższa macierz wizualna została wykonana później;
+  ręczny odsłuch TalkBack nadal oczekuje.
+- Macierz Start PL/DE/EN × 100/150/200% × jasny/ciemny motyw została
+  zebrana na A065 po instalacji APK ze slice 3. Obrazy i drzewa UI są w
+  ignorowanym `qa-luma-readability-baseline/slice3-matrix/` (18 par
+  `start-<język>-<motyw>-<skala>`). Język i motyw zmieniano przez Ustawienia
+  BeamDocs, ponieważ aplikacja zapisuje je niezależnie od systemowego locale
+  i motywu. W każdym stanie drzewo potwierdziło pasek oraz nagłówek Start;
+  kontrola obrazów nie wykazała obcięcia nazwy, badge'a ani terminu.
+  Testowy termin pozostawał „jutro”; innych stanów terminu nie odtwarzano
+  ręcznie w tej macierzy (ich kontrakt sprawdzają testy slice 2).
+- Ręczny odsłuch TalkBack nadal oczekuje. Testy semantyki potwierdzają jeden
+  opis przycisku, ale nie zastępują odsłuchu na urządzeniu.
+
+### Slice 3 — kod i QA wizualne ukończone 2026-09-30
+
+- Tylko nagłówek Start „Ostatnio dodane” używa `BeamSectionHeader` ze stylem
+  Medium 20/26 sp. W `BeamDocumentListType` metadane mają Normal 14/20 sp,
+  statusy Medium 13/18 sp, a nagłówki dat Medium 14/20 sp. Tytuł 16/22 sp
+  Medium, kolory, odstępy, kolejność treści i logika zawijania są bez zmian.
+- PASS: pełny `codex_check.ps1 -Mode kotlin`, `git diff --check`,
+  `:app:assembleDebug`; APK zainstalowano na A065 przez `adb install -r` bez
+  czyszczenia danych. PASS na A065: 6 testów dużego tekstu, tytułu i nagłówka
+  oraz 12 testów markerów/statusów, w tym zawijanie przy 200%.
+- Wizualnie sprawdzono macierz Start opisaną wyżej oraz jasny DE/100% na
+  ekranach folderu, Ulubionych, wyszukiwania i Przypomnień, w tym menu wiersza.
+  W prawdziwych danych były oba statusy (termin i podpisana kopia), krótki
+  tytuł i folder; długi tytuł/folder oraz zaległy status sprawdzono testami
+  komponentów, bez zmiany danych testowych na telefonie. Długi folder zachowuje
+  dotychczasowy limit dwóch linii z ellipsą; liczba stron przechodzi pod niego.
+- Po QA przywrócono `font_scale = 1.0`, systemowy DE i ciemny motyw.
+  BeamDocs uruchomiono ponownie na Start; po końcowym teście telefon wygasił
+  i zablokował ekran, z aplikacją pod blokadą. Artefakty QA są ignorowane
+  przez Git. Bez zmian OCR, tras, danych,
+  zachowania przypomnień i zależności; brak nowych naruszeń rozmiarów i warstw.
+- Slice'y 4-5: oczekują.
+
+### Slice 4 — kod i podstawowa weryfikacja urządzeniowa ukończone 2026-09-30
+
+- `BottomShellSurfaceDark` ma osobny token `#181A1D`; `bottomNavContainer`
+  pozostał bez zmian dla Detail. `BottomShellSlot` w ciemnym motywie rysuje
+  grafit również pod systemowym insetem i nie rysuje górnej linii. W jasnym
+  motywie zachowuje tło strony i linię. Ta sama powierzchnia obejmuje warstwę
+  zaznaczenia; pusty slot nadal nie rysuje powierzchni. Przy widocznym ciemnym
+  shellu wyłączono systemową nakładkę kontrastową paska trzech przycisków;
+  poprzednia wartość okna wraca, gdy shell jest ukryty.
+- Zaktualizowano kontrakt właściciela powierzchni oraz test pikselowy dla
+  ciemnego shellu, insetu, przejścia do zaznaczenia i ukrytego slotu, wraz z
+  przywróceniem systemowej nakładki kontrastowej.
+- PASS: pełny `codex_check.ps1 -Mode kotlin`, `:app:assembleDebug`,
+  `BottomShellSlotInstrumentedTest` na A065 (11 testów) oraz
+  `NavigationRailInstrumentedTest` (7 testów). Pierwszy gate wykrył
+  nieaktualne założenie testu kontraktowego; po jego aktualizacji cały gate
+  przeszedł. Zrzut rzeczywistego Start: ignorowany
+  `qa-luma-readability-baseline/slice4-start-dark-de-100.png` — DE, ciemny,
+  100%, portrait, gesty. Widoczny jednolity pasek i inset bez górnej linii;
+  nie ma przesunięcia listy ani zmiany przycisku Skanuj.
+- Kontrola rzeczywistego paska trzech przycisków ujawniła systemowy scrim
+  (`26/27/32` RGB zamiast `24/26/29`) mimo wypełnienia insetu. Po poprawce
+  zrzut `qa-luma-readability-baseline/slice4-threebutton-fixed-dark-de-100.png`
+  potwierdza `24/26/29` RGB zarówno pod zakładkami, jak i pod przyciskami.
+  Po zrzucie przywrócono gesty (`navigation_mode = 2`) i otwarto BeamDocs.
+- Do zamknięcia QA: ręczny odsłuch TalkBack z slice 2 oraz pełna macierz shellu
+  (jasny motyw, zakładki i snackbar)
+  na A065. Test instrumentacyjny obejmuje jasną linię, zamianę warstw,
+  wyszukiwanie, cele dotyku i kotwicę snackbara, ale nie zastępuje kontroli
+  całej aplikacji w tych stanach.
+
+### Slice 5 — końcowe QA i review, 2026-09-30
+
+- PASS na A065: cztery zakładki w jasnym motywie (Start, Ordner, Favoriten,
+  Einstellungen) otwierają właściwe ekrany, a zaznaczenie przechodzi za
+  wybraną zakładką. Zrzuty zapisano lokalnie w ignorowanym
+  `qa-luma-readability-baseline/slice5-final/`. Jasna linia nad dolnym
+  shellem pozostaje. Sprawdzono też Start w ciemnym motywie: grafitowa
+  powierzchnia obejmuje pasek i dolny inset, bez górnej linii; badge,
+  metadane i statusy są widoczne razem bez obcięcia.
+- PASS: po zmianie motywu drzewo UI nadal pokazuje pojedynczy cel paska
+  przypomnień z opisem nazwy, pełnej liczby i terminu. Ręczny odsłuch
+  TalkBack pominięto na prośbę Rafaela, ponieważ TalkBack zacina A065;
+  nie oznacza to potwierdzenia odsłuchu. Pozostają zielone testy semantyki.
+- Snackbar: `BottomShellSlotInstrumentedTest` na A065 sprawdził kotwicę
+  względem Skanuj, paska zaznaczenia i ukrytego shellu. Nie wykonano
+  zrzutu snackbara w pełnej aplikacji; pozycja rzeczywistego komunikatu
+  pozostaje niezweryfikowana wizualnie.
+- PASS przed tą aktualizacją dokumentacji: pełny gate Kotlin, gate docs
+  i `git diff --check` (slice 4). Zmiany w slice 5 są wyłącznie w planie;
+  PASS po zapisie: `codex_check.ps1 -Mode docs` i `git diff --check`.
+- Zakres commitów od bazy `e25752c9`: wyłącznie plan/UI System,
+  `core:ui`, prezentacja `feature:document` i shell `app` oraz ich testy.
+  Bez zmian OCR i chronionych zachowań; bez nowych naruszeń rozmiarów,
+  zależności i granic warstw. Nie merge'ować do `main` przed review.

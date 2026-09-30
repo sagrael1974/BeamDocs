@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.navigation
 
+import android.app.Activity
+import android.os.Build
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.MaterialTheme
@@ -14,10 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.theme.BottomShellSurfaceDark
 import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 import com.rafaelpaula.beamdocs.documents.ui.contract.BulkActionBar
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
@@ -27,9 +31,9 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
  * tabs and document-selection actions. Both layers stay measured so entering
  * selection never changes the slot height or the content bounds it reports.
  *
- * Destinations end above this slot. It sits on the page background with one
- * hairline along its top, so the bottom frame speaks the same calm language as
- * the Start header (Rafael, 2026-09-24). Scan is not part of the slot: it
+ * Destinations end above this slot. Light mode sits on the page background with a
+ * top hairline; dark mode uses its own graphite surface without a line. Scan
+ * is not part of the slot: it
  * floats above the tabs as the shell Scaffold's action, see
  * [ShellScanFloatingAction]. The surface and the line are painted only while a
  * layer is on screen: a slot with no live layer (search, Detail sliding over,
@@ -57,8 +61,19 @@ internal fun BottomShellSlot(
     val reducedMotion = rememberBeamReducedMotionEnabled()
     val navigationLayer = shellLayerMotion(active = navigationActive, reducedMotion = reducedMotion)
     val selectionLayer = shellLayerMotion(active = selectionActive, reducedMotion = reducedMotion)
-    val surfaceColor = MaterialTheme.colorScheme.background
+    val isDark = BeamColors.current.isDark
+    val surfaceColor = if (isDark) BottomShellSurfaceDark else MaterialTheme.colorScheme.background
     val lineColor = BeamColors.current.bottomNavBorder
+    val view = LocalView.current
+    // Three-button navigation otherwise adds a system contrast scrim over the graphite inset.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && isDark && (navigationActive || selectionActive)) {
+        DisposableEffect(view) {
+            val window = (view.context as Activity).window
+            val wasEnforced = window.isNavigationBarContrastEnforced
+            window.isNavigationBarContrastEnforced = false
+            onDispose { window.isNavigationBarContrastEnforced = wasEnforced }
+        }
+    }
     if (snackbarAnchor != null) {
         DisposableEffect(snackbarAnchor) {
             onDispose {
@@ -91,14 +106,16 @@ internal fun BottomShellSlot(
                 val alpha = shellSurfaceAlpha(navigationLayer, selectionLayer)
                 if (alpha > 0f) {
                     drawRect(color = surfaceColor, alpha = alpha)
-                    val line = BeamUi.borderHairline.toPx()
-                    drawLine(
-                        color = lineColor,
-                        start = Offset(0f, line / 2),
-                        end = Offset(size.width, line / 2),
-                        strokeWidth = line,
-                        alpha = alpha
-                    )
+                    if (!isDark) {
+                        val line = BeamUi.borderHairline.toPx()
+                        drawLine(
+                            color = lineColor,
+                            start = Offset(0f, line / 2),
+                            end = Offset(size.width, line / 2),
+                            strokeWidth = line,
+                            alpha = alpha
+                        )
+                    }
                 }
             }
             .navigationBarsPadding()

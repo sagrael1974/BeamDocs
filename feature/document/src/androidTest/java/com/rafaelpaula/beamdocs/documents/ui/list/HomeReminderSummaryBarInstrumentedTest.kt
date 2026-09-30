@@ -1,10 +1,11 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -30,7 +31,7 @@ class HomeReminderSummaryBarInstrumentedTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun theFirstLineNamesTheTotal() {
+    fun theBarAnnouncesTheFullCountOnce() {
         composeRule.setContent {
             ScannerAppTheme {
                 HomeReminderSummaryBar(
@@ -40,7 +41,9 @@ class HomeReminderSummaryBarInstrumentedTest {
             }
         }
 
-        composeRule.onNodeWithText("${string(R.string.reminders_screen_title)} · 7").assertIsDisplayed()
+        val description = description(7, string(R.string.home_reminders_next_date, "31.08"))
+        composeRule.onNodeWithContentDescription(description).assertIsDisplayed()
+        composeRule.onAllNodes(hasContentDescription(description)).assertCountEquals(1)
     }
 
     @Test
@@ -73,7 +76,7 @@ class HomeReminderSummaryBarInstrumentedTest {
         }
 
         val overdue = string(R.string.reminder_status_overdue)
-        composeRule.onNodeWithText("$overdue · 31.08").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(description(1, "$overdue · 31.08")).assertIsDisplayed()
     }
 
     @Test
@@ -87,7 +90,25 @@ class HomeReminderSummaryBarInstrumentedTest {
             }
         }
 
-        composeRule.onNodeWithText(string(R.string.home_reminders_next_tomorrow)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(
+            description(1, string(R.string.home_reminders_next_tomorrow))
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun todayReadsAsAWord() {
+        composeRule.setContent {
+            ScannerAppTheme {
+                HomeReminderSummaryBar(
+                    summary = ReminderSummary(count = 1, mostUrgent = reminder(ReminderStatus.TODAY)),
+                    onClick = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription(
+            description(1, string(R.string.home_reminders_next_today))
+        ).assertIsDisplayed()
     }
 
     @Test
@@ -102,10 +123,35 @@ class HomeReminderSummaryBarInstrumentedTest {
         }
 
         val expected = composeRule.activity.getString(R.string.home_reminders_next_date, "31.08")
-        composeRule.onNodeWithText(expected).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(description(1, expected)).assertIsDisplayed()
+    }
+
+    @Test
+    fun largeCountIsAnnouncedWithoutAbbreviation() {
+        composeRule.setContent {
+            ScannerAppTheme {
+                HomeReminderSummaryBar(
+                    summary = ReminderSummary(count = 1000, mostUrgent = reminder(ReminderStatus.UPCOMING)),
+                    onClick = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription(
+            description(1000, string(R.string.home_reminders_next_date, "31.08"))
+        ).assertIsDisplayed()
     }
 
     private fun string(id: Int): String = composeRule.activity.getString(id)
+
+    private fun string(id: Int, value: String): String = composeRule.activity.getString(id, value)
+
+    private fun description(count: Int, dueLine: String): String =
+        "${string(R.string.reminders_screen_title)}, " +
+            "${composeRule.activity.resources.getQuantityString(
+                R.plurals.cd_home_reminders_bar_count, count, count
+            )}, " +
+            dueLine
 
     private fun reminder(status: ReminderStatus) = DocumentReminderUiModel(
         reminderId = "reminder-1",

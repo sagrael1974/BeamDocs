@@ -58,7 +58,18 @@ class DocumentCardLargeTextInstrumentedTest {
     @Test
     fun theCardGrowsAroundItsTextAt200Percent() = assertNothingIsClipped(fontScale = 2f)
 
-    private fun assertNothingIsClipped(fontScale: Float) {
+    @Test
+    fun aLongFolderKeepsItsPageCountAt200Percent() = assertNothingIsClipped(
+        fontScale = 2f,
+        folderName = LongFolderName,
+        captureName = "card-long-folder-200.png"
+    )
+
+    private fun assertNothingIsClipped(
+        fontScale: Float,
+        folderName: String = FolderName,
+        captureName: String = "card-font-${(fontScale * 100).toInt()}.png"
+    ) {
         composeRule.setContent {
             val base = LocalDensity.current
             CompositionLocalProvider(
@@ -67,7 +78,7 @@ class DocumentCardLargeTextInstrumentedTest {
                 ScannerAppTheme {
                     Box(modifier = Modifier.width(CardWidth).testTag(SceneTag)) {
                         HomeDocumentCard(
-                            document = document(),
+                            document = document(folderName),
                             callbacks = DocumentCardCallbacks(onClick = {}, onLongClick = {}, onAction = {}),
                             modifier = Modifier.testTag(CardTag)
                         )
@@ -81,7 +92,8 @@ class DocumentCardLargeTextInstrumentedTest {
         val signedCopy = composeRule.activity.getString(R.string.document_card_signed_copy)
 
         val shownName = documentCardTitleForDisplay(Name)
-        listOf(shownName, FolderName, signedCopy).forEach { text ->
+        val pageCount = composeRule.activity.resources.getQuantityString(R.plurals.page_count, 3, 3)
+        listOf(shownName, folderName, pageCount, signedCopy).forEach { text ->
             val node = composeRule.onNodeWithText(text, substring = true, useUnmergedTree = true)
             node.assertIsDisplayed()
             val bounds = node.getUnclippedBoundsInRoot()
@@ -91,7 +103,18 @@ class DocumentCardLargeTextInstrumentedTest {
                 bounds.bottom.value <= contentBottom.value + onePixel
             )
             val layout = textLayout(node)
-            assertTrue("'$text' is squeezed below its text height", !layout.didOverflowHeight)
+            // Folder names keep their existing two-line ellipsis budget; the page count must
+            // still move below and remain whole when the folder itself is longer than that.
+            if (text != LongFolderName) {
+                assertTrue("'$text' is squeezed below its text height", !layout.didOverflowHeight)
+            }
+        }
+        if (folderName == LongFolderName) {
+            val folderBottom = composeRule.onNodeWithText(folderName, useUnmergedTree = true)
+                .getUnclippedBoundsInRoot().bottom
+            val pageTop = composeRule.onNodeWithText(pageCount, substring = true, useUnmergedTree = true)
+                .getUnclippedBoundsInRoot().top
+            assertTrue("page count must move below the long folder", pageTop >= folderBottom)
         }
 
         val nameLayout = textLayout(composeRule.onNodeWithText(shownName, useUnmergedTree = true))
@@ -105,7 +128,7 @@ class DocumentCardLargeTextInstrumentedTest {
             (card.bottom - card.top) > DocumentCardMetrics().outerMinHeight
         )
 
-        saveCapture("card-font-${(fontScale * 100).toInt()}.png")
+        saveCapture(captureName)
     }
 
     private fun assertInside(label: String, bounds: DpRect, card: DpRect) {
@@ -132,7 +155,7 @@ class DocumentCardLargeTextInstrumentedTest {
         }
     }
 
-    private fun document() = DocumentUiModel(
+    private fun document(folderName: String) = DocumentUiModel(
         id = 1L,
         fileName = "invoice.pdf",
         displayName = Name,
@@ -143,7 +166,7 @@ class DocumentCardLargeTextInstrumentedTest {
         formattedSize = "1 MB",
         ocrStatus = OcrStatus.DONE,
         extractedText = null,
-        folderName = FolderName,
+        folderName = folderName,
         folderId = 7L,
         isSignedCopy = true,
         isFavorite = true
@@ -154,6 +177,7 @@ class DocumentCardLargeTextInstrumentedTest {
         const val CardTag = "large_text_card"
         const val Name = "Nordwind Versorgung · Rechnung"
         const val FolderName = "Rechnungen"
+        const val LongFolderName = "Rechnungen und Versicherungsunterlagen"
         val CardWidth = 328.dp
     }
 }
