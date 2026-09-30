@@ -1,10 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
-import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
-import com.rafaelpaula.beamdocs.documents.domain.naming.extractors.IssuerFieldExtractor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -57,25 +54,6 @@ class IssuerValueGuardTest {
         listOf("Pagina Media", "Seite Eins GmbH", "Beam Labs GmbH").forEach { value ->
             assertFalse(value, IssuerValueGuard.isPageNumber(value))
         }
-    }
-
-    @Test
-    fun `a recipient label is never an issuer`() {
-        listOf("Nabywca", "Nabywca:", "Odbiorca", "Bill to:", "Empfänger", "Destinataire", "Cliente", "Klant")
-            .forEach { value ->
-                assertTrue(value, IssuerValueGuard.isRecipientLabel(value))
-            }
-        listOf("Kunde & Partner GmbH", "Client Services Ltd", "Beam Labs GmbH").forEach { value ->
-            assertFalse(value, IssuerValueGuard.isRecipientLabel(value))
-        }
-    }
-
-    @Test
-    fun `both issuer extractors skip a recipient label`() {
-        val text = cleaner.cleanToDocumentText("Faktura korygująca nr KOR/27/2026\nNABYWCA\nData wystawienia: 14.03.2026")
-
-        assertNotEquals("NABYWCA", IssuerExtractor().extractWithoutOverrides(text))
-        assertNotEquals("NABYWCA", IssuerFieldExtractor(PrivacySafetyEvaluator()).extract(text)?.value)
     }
 
     @Test

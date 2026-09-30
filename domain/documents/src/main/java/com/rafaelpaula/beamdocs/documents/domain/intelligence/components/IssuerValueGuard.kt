@@ -24,12 +24,6 @@ internal object IssuerValueGuard {
     /** A page counter (`Page 1 of 2`, `Strona 1 z 1`, `Seite 1 von 1`) is layout, never an issuer. */
     fun isPageNumber(value: String): Boolean = PAGE_NUMBER.matches(normalize(value).trim())
 
-    /**
-     * A label that introduces the recipient (`Nabywca`, `Bill to:`, `Empfänger`) names nobody, least
-     * of all the issuer. One definition with the title rule ([TitleLocalContext.isRecipientLabel]).
-     */
-    fun isRecipientLabel(value: String): Boolean = TitleLocalContext.isRecipientLabel(value)
-
     private fun normalize(value: String): String =
         Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
             .replace(COMBINING_MARKS, "")

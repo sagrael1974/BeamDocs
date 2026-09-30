@@ -265,7 +265,7 @@ konsumentów R1 ustalić przy prześledzeniu zastosowania i zapisu, przed edycj�
 | Slice | Zmiana | Pliki | Nie zmienia |
 |---|---|---|---|
 | R3a — rdzeń nagłówka z numerem | ✅ Wdrożone w kształcie z sekcji „R3a — rdzeń nagłówka z numerem”; kształt (2) poniżej odrzucony po pomiarze, doszło złożenie-etykieta numeru. Pierwotna propozycja: Ogon odcinamy tylko jako ostatni element linii i tylko w dwóch kształtach: (1) marker numeru (`nr`, `Nr.`, `No.`, `numer`, `Nummer`, `#`, `n°` — lista gramatyki) + identyfikator; (2) bez markera wyłącznie długi identyfikator liczbowy: po zamaskowaniu dat i okresów co najmniej 6 cyfr. Krótkie oznaczenia z cyfrą (`PIT-37`, `B2B`, `W-8BEN`, `A1`), rok, data i okres nie są ogonem: linia zachowuje dzisiejszą odmowę `FIELD_VALUE`, więc nic nowego nie przechodzi. Kandydatem jest rdzeń przed ogonem; musi mieć słowo rodziny i przejść wszystkie dotychczasowe odmowy. Rdzeń będący ogólną etykietą (`Faktura`, `Faktura VAT`, `Rechnung`) pozostaje ogólnym nagłówkiem: wygrywa wystawca jak dotąd. Numer nie trafia do nazwy | `GenericDocumentHeaderGrammar.kt` (jedna gramatyka identyfikatora), `DocumentTitleCandidateExtractor.kt` + wydzielenie odmów do osobnego typu przed rozbudową, testy | progi 0,75/0,10, prywatność, Detailed, krótkie formy |
-| R3b — odmowy pól i zdań | ✅ Wdrożone, zob. „R3b — dokończenie zdania i etykieta odbiorcy”. Dokończenie zdania odmawiamy tylko przy komplecie sygnałów: kandydat zaczyna się małą literą, a linia nad nim jest tekstem ciągłym (co najmniej 5 słów, bez znaku końca zdania). Przy ramkach „linia nad nim” to sąsiad wizualny z `TitleLocalContext.neighbours` (ta sama kolumna, bliski odstęp) z tym samym lewym brzegiem; linia z innej kolumny albo oddzielona odstępem nie liczy się. Bez ramek: poprzednia linia w kolejności czytania. Sama mała litera ani sam brak kropki wyżej nie odmawiają. Osobno: etykieta odbiorcy nie jest wystawcą (wspólne `TitleLocalContext.isRecipientLabel` w `IssuerValueGuard`) | odmowy tytułu, `IssuerValueGuard.kt`, testy | kolejność fallbacków, progi wystawcy |
+| R3b — odmowy pól i zdań | ✅ Wdrożone (bez etykiety odbiorcy jako wystawcy — wycięta przez koszt czasu), zob. „R3b — dokończenie zdania”. Dokończenie zdania odmawiamy tylko przy komplecie sygnałów: kandydat zaczyna się małą literą, a linia nad nim jest tekstem ciągłym (co najmniej 5 słów, bez znaku końca zdania). Przy ramkach „linia nad nim” to sąsiad wizualny z `TitleLocalContext.neighbours` (ta sama kolumna, bliski odstęp) z tym samym lewym brzegiem; linia z innej kolumny albo oddzielona odstępem nie liczy się. Bez ramek: poprzednia linia w kolejności czytania. Sama mała litera ani sam brak kropki wyżej nie odmawiają. Osobno: etykieta odbiorcy nie jest wystawcą (wspólne `TitleLocalContext.isRecipientLabel` w `IssuerValueGuard`) | odmowy tytułu, `IssuerValueGuard.kt`, testy | kolejność fallbacków, progi wystawcy |
 | R3c — wyróżnienie, osobny pomiar | Pomiar wykonany, reguły brak; zob. „R3c — względna wysokość linii: pomiar”. Najpierw pomiar, bez reguły: względna wysokość linii tytułu i linii konkurencyjnych na 480 + 60 przypadkach smoke, obie ścieżki. Rodziny dzielone na strojenie i walidację przed doborem progu; oryginały tylko do walidacji. Dopiero potem propozycja: wysokość pomaga w kwalifikacji (linia rodziny poza limitem) i w rankingu, a bliski wynik dwóch tytułów nadal oznacza abstencję | sonda i raport; kod produkcyjny po osobnej zgodzie | wycinek 40% (R2) |
 | R3d — strefa nagłówka bez ramek, osobny pomiar | Pomiar wykonany, reguły brak; zob. „R3d — strefa nagłówka bez ramek: pomiar”. Decyzja w pełnej ścieżce: czy dane nagłówka pisma (adres, osoba, data, tabela) mają zużywać limit 15 linii oraz czy i czym rozstrzygać remis sąsiednich linii rodziny. Pomiar na zestawach tekstowych contract/tuning/holdout przed propozycją reguły | raport JVM; kod produkcyjny po osobnej zgodzie | — |
 
@@ -348,7 +348,7 @@ Memory dla R3a (cyfra w nagłówku nie odrzuca już rdzenia z własnym tytułem)
   R3a/R3b, do osobnej decyzji. Nazwisko pisane małymi literami jest
   nieodróżnialne od dopełnienia tytułu także po osłonie.
 
-### R3b — dokończenie zdania i etykieta odbiorcy (2026-09-30, zgoda Rafaela)
+### R3b — dokończenie zdania (2026-09-30, zgoda Rafaela; część o etykiecie odbiorcy wycięta niżej)
 
 - Dokończenie zdania (`TitleCandidateRefusals.continuesSentence`, kod
   `BODY_ONLY`): kandydat zaczyna się małą literą **i** linia nad nim jest
@@ -370,9 +370,19 @@ Memory dla R3a (cyfra w nagłówku nie odrzuca już rdzenia z własnym tytułem)
   zredagowanych jest jedna, pod otwartą linią 8 słów. Razem z oryginałem (9
   słów) to dwa punkty, oba powyżej progu; dla wartości 2–7 nie ma ani dowodu
   za, ani przeciw. Próg zostaje oznaczony w kodzie jako hipoteza.
-- Etykieta odbiorcy nie jest wystawcą: `IssuerValueGuard.isRecipientLabel`
-  deleguje do `TitleLocalContext.isRecipientLabel` (jedna definicja) i jest
-  wołany przez oba ekstraktory wystawcy. Test pada bez tej zmiany.
+- **Etykieta odbiorcy jako wystawca: wycięta z R3b (decyzja Rafaela
+  2026-09-30).** Zbudowana była (`IssuerValueGuard.isRecipientLabel` wołany
+  przez oba ekstraktory wystawcy, test padał bez niej), ale podniosła p95
+  `DocumentIntelligenceCorpusGateTest` z 17–19 do 23–26 ms przy limicie 25 ms
+  (pomiary przeplatane, `--no-build-cache`, `main` vs branch); pełna bramka
+  Kotlin padała dwa razy, czysty `main` przechodził. Bisect: R3b ≈ 24 ms,
+  bez tych dwóch wywołań 19–23 ms. Trzy próby obniżenia kosztu (odrzucenie po
+  długości i liczbie słów, szybka ścieżka ASCII w `NamingTextKeys`, wcześniejsze
+  wyjście w `coreBeforeNumber`) nie pomogły, dwie pogorszyły wynik. Przyczyna
+  kosztu nie jest wyizolowana (szum ±3 ms). Skutek: `Nabywca` jako nazwa z
+  pełnej ścieżki może wrócić tam, gdzie nagłówek nie jest tytułem; dla korekty
+  z oryginału tytuł wygrywa dzięki R3a. Poprawka po stronie wystawcy to
+  osobny, otwarty slice.
 - Oryginały, sonda prywatna po zmianie (kody): karta, pełna ścieżka — linia z
   pozycji 13 ma `BODY_ONLY`, nazwa z wystawcy (wcześniej fragment zdania);
   pre-save bez zmian (wystawca). Korekta — tytuł w obu ścieżkach jak po R3a;

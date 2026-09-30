@@ -337,7 +337,6 @@ private fun isIssuerNoise(value: String): Boolean {
     if (ISSUER_NOISE.any { normalized.contains(it) }) return true
     if (IssuerValueGuard.isPaymentTerm(value)) return true
     if (IssuerValueGuard.isPageNumber(value)) return true
-    if (IssuerValueGuard.isRecipientLabel(value)) return true
     val digits = value.count(Char::isDigit)
     return digits > value.length / 3
 }

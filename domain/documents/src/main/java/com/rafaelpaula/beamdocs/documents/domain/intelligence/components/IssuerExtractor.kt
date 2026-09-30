@@ -60,7 +60,6 @@ class IssuerExtractor @Inject constructor() {
                     ?.takeUnless(ReceiptQualityGuards::isBlockedReceiptIssuer)
                     ?.takeUnless(IssuerValueGuard::isPaymentTerm)
                     ?.takeUnless(IssuerValueGuard::isPageNumber)
-                    ?.takeUnless(IssuerValueGuard::isRecipientLabel)
                     ?: return@mapNotNull null
                 IssuerCandidate(line = line, value = candidate)
             }
