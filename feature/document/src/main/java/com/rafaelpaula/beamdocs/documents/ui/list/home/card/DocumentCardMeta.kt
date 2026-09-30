@@ -32,13 +32,14 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 /**
  * The text column beside a card's thumbnail: the name, the folder and the page count, then the
  * statuses. Everything but the thumbnail starts at this column's edge, so nothing else ever sits
- * under the thumbnail. The favorite marker is not here - it is a thumbnail badge and takes no width
- * from the name.
+ * under the thumbnail. The favorite star leads the statuses, so it takes no width from the name and
+ * covers nothing on the page.
  */
 @Composable
 internal fun DocumentCardHeadline(
     document: DocumentUiModel,
     reminder: DocumentReminderUiModel?,
+    showFavoriteMarker: Boolean,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
@@ -52,7 +53,11 @@ internal fun DocumentCardHeadline(
                 pageCount = document.pageCount
             )
         }
-        DocumentCardStatusRegion(reminder = reminder, isSignedCopy = document.isSignedCopy)
+        DocumentCardStatusRegion(
+            reminder = reminder,
+            isSignedCopy = document.isSignedCopy,
+            isFavorite = showFavoriteMarker
+        )
     }
 }
 

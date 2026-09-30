@@ -168,9 +168,10 @@ val BadgeSuccessContainerLight = PrimaryContainerLight
 val BadgeSuccessContentLight = PrimaryLight
 val BadgeProcessingContainerLight = SecondaryContainerLight
 val BadgeProcessingContentLight = SecondaryLight
-// The favorite star sits on a PDF thumbnail, so its badge is the card surface, not a tinted pill.
-val BadgeFavoriteContainerLight = SurfaceLight
-val BadgeFavoriteContentLight = WarningLight
+// The favorite star sits bare on a PDF page, which is paper in both themes: a gold fill inside a
+// gold-brown outline, the same pair in light and dark.
+val FavoriteStarFill = WarningDark
+val FavoriteStarOutline = WarningLight
 val BadgeErrorContainerLight = Color(0xFFFCE8E6)
 val BadgeErrorContentLight = ErrorLight
 
@@ -183,7 +184,5 @@ val BadgeSuccessContainerDark = PrimaryContainerDark
 val BadgeSuccessContentDark = PrimaryDark
 val BadgeProcessingContainerDark = SecondaryContainerDark
 val BadgeProcessingContentDark = SecondaryDark
-val BadgeFavoriteContainerDark = SurfaceDark
-val BadgeFavoriteContentDark = WarningDark
 val BadgeErrorContainerDark = Color(0xFF4A1F1D)
 val BadgeErrorContentDark = Color(0xFFFFB4AB)

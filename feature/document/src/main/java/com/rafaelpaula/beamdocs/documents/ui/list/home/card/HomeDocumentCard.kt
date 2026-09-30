@@ -139,7 +139,6 @@ internal fun HomeDocumentRow(
         DocumentCardThumbnail(
             document = document,
             isSelected = selection.isSelected,
-            showFavoriteMarker = document.isFavorite && presentation.showsFavoriteMarker,
             size = metrics.stableThumbnailSize,
             onThumbnailLoadFailed = {
                 document.thumbnailRef?.let { ref ->
@@ -151,6 +150,7 @@ internal fun HomeDocumentRow(
         DocumentCardHeadline(
             document = document,
             reminder = reminder,
+            showFavoriteMarker = document.isFavorite && presentation.showsFavoriteMarker,
             modifier = Modifier.weight(1f)
         )
         DocumentTrailingSlot(

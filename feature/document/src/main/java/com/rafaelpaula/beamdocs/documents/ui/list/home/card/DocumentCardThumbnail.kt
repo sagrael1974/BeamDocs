@@ -28,14 +28,13 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 
 /**
- * The thumbnail of a document card plus its corner badges: OCR top-left, favorite bottom-left, the
- * selection check bottom-right.
+ * The thumbnail of a document card plus its corner badges: OCR top-left, the selection check
+ * bottom-right. The favorite star is not here - it leads the status region, off the page.
  */
 @Composable
 internal fun DocumentCardThumbnail(
     document: DocumentUiModel,
     isSelected: Boolean,
-    showFavoriteMarker: Boolean,
     size: Dp,
     modifier: Modifier = Modifier,
     onThumbnailLoadFailed: () -> Unit = {}
@@ -51,9 +50,6 @@ internal fun DocumentCardThumbnail(
             )
         }
         DocumentThumbnailStatusIndicators(ocrStatus = document.ocrStatus)
-        if (showFavoriteMarker) {
-            FavoriteThumbnailIndicator(modifier = Modifier.align(Alignment.BottomStart))
-        }
         if (isSelected) {
             SelectedThumbnailIndicator(modifier = Modifier.align(Alignment.BottomEnd))
         }
@@ -77,19 +73,6 @@ private fun SelectedThumbnailIndicator(modifier: Modifier = Modifier) {
             tint = MaterialTheme.colorScheme.onPrimary
         )
     }
-}
-
-/** The favorite star as a badge on the card surface, so it stays readable on a bright PDF page. */
-@Composable
-private fun FavoriteThumbnailIndicator(modifier: Modifier = Modifier) {
-    val palette = BeamColors.current
-    DocumentThumbnailCornerIcon(
-        icon = BeamIcons.FavoriteFilled,
-        contentDescription = stringResource(R.string.favorites),
-        containerColor = palette.badgeFavoriteContainer,
-        contentColor = palette.badgeFavoriteContent,
-        modifier = modifier
-    )
 }
 
 @Composable

@@ -112,7 +112,7 @@ class DocumentReminderPillInstrumentedTest {
         composeRule.setContent {
             ScannerAppTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.width(360.dp).background(BackgroundLight).testTag(SCENE)) {
-                    DocumentCardStatusRegion(reminder = null, isSignedCopy = true)
+                    DocumentCardStatusRegion(reminder = null, isSignedCopy = true, isFavorite = false)
                 }
             }
         }
@@ -162,7 +162,8 @@ class DocumentReminderPillInstrumentedTest {
                 Box(modifier = Modifier.width(width)) {
                     DocumentCardStatusRegion(
                         reminder = reminder,
-                        isSignedCopy = false
+                        isSignedCopy = false,
+                        isFavorite = false
                     )
                 }
             }
