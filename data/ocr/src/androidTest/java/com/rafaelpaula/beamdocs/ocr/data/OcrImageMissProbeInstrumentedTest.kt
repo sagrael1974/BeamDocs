@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguage
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisResult
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentCandidateSet
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentUnderstandingEngine
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.ConfidenceScorer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentCandidateExtractor
@@ -63,7 +64,7 @@ class OcrImageMissProbeInstrumentedTest {
     fun measureExplicitPrivateInputsWithoutContentOutput() {
         assumeTrue(arguments.getString("privateProbe") == "true")
         val dir = File(context.filesDir, "private-probe")
-        val report = StringBuilder("PRIVATE_PROBE codes_and_geometry_only\n")
+        val report = StringBuilder("PRIVATE_PROBE v2 codes_and_geometry_only\n")
         val cues = listOf("visa classic", "", "faktura korygująca", "änderungsbescheid")
         repeat(4) { index ->
             val file = File(dir, "case-$index.pdf")
@@ -77,29 +78,9 @@ class OcrImageMissProbeInstrumentedTest {
                     } else {
                         val text = OcrStructuredDocumentText.of(extraction, textCleaner).documentText
                         val detected = if (path == "full") runBlocking { languageDetector.detect(text) } else null
-                        val candidates = candidateExtractor.extract(text, entityReader.read(text).entities, detected)
-                        val analysis = understandingEngine.understand(candidateSet = candidates,
-                            namingMode = DocumentNamingMode.PRIVATE,
-                            nameLanguage = DocumentNameLanguageResolver.resolve(if (index == 2) "pl" else "de")).analysis
-                        val decision = analysis.nameDecision
-                        val name = decision.suggestedName
-                        val nameKind = when {
-                            name == null -> "NONE"
-                            cues[index].isNotBlank() && name.contains(cues[index], ignoreCase = true) -> "TITLE_CORE"
-                            name.equals("Nabywca", ignoreCase = true) -> "BUYER_LABEL"
-                            name.contains("diese Abrechnung bereit", ignoreCase = true) -> "BODY_FRAGMENT"
-                            decision.basis.toString() == "ISSUER" -> "ISSUER"
-                            else -> "OTHER"
-                        }
-                        val line = text.lines.firstOrNull {
-                            cues[index].isNotBlank() && it.raw.contains(cues[index], ignoreCase = true)
-                        }
+                        val probe = PrivateProbe(path, cues[index], if (index == 2) "pl" else "de", detected)
                         report.append("case=$index path=$path source=${extraction.source} lines=${text.lines.size} ")
-                        report.append("cue=${line != null} cue_index=${line?.lineIndex} top=${line?.bounds?.top} ")
-                        report.append("bottom=${line?.bounds?.bottom} cue_digits=${line?.raw?.any(Char::isDigit)} ")
-                        report.append("title_admitted=${candidates.selected.entities.documentTitle != null} ")
-                        report.append("basis=${decision.basis} privacy=${decision.privacySafety.band} name_kind=$nameKind ")
-                        report.append("header_status=${if (path == "presave") PreSaveHeaderProposal.of(analysis, 0L).status else null}\n")
+                        report.append(privateFacts(probe, text))
                     }
                 }
             } finally {
@@ -110,13 +91,193 @@ class OcrImageMissProbeInstrumentedTest {
         File(dir, "private-probe-codes.txt").writeText(report.toString())
     }
 
+    private class PrivateProbe(
+        val path: String,
+        val cue: String,
+        val language: String,
+        val detected: DetectedLanguage?
+    )
+
+    /** Codes, counts and geometry of one private reading; never a line's text. */
+    private fun privateFacts(probe: PrivateProbe, text: OcrDocumentText): String {
+        val sb = StringBuilder()
+        val page = firstPageLines(text)
+        val cueLine = page.firstOrNull { probe.cue.isNotBlank() && it.raw.contains(probe.cue, ignoreCase = true) }
+        val (title, outcome) = privateOutcome(probe, text)
+        sb.append("page_lines=${page.size} boxed=${page.count { it.bounds != null }} $outcome\n")
+        sb.append("  cue ${lineFacts(cueLine, page)}\n")
+        val winner = title?.let { value ->
+            page.firstOrNull { it.raw.contains(value, ignoreCase = true) || value.contains(it.raw.trim(), ignoreCase = true) }
+        }
+        sb.append("  winner is_cue=${winner != null && winner == cueLine} ${lineFacts(winner, page)}\n")
+        page.filter { it.bounds != null }.sortedByDescending { it.bounds!!.bottom - it.bounds!!.top }.take(3)
+            .forEachIndexed { rank, line -> sb.append("  tall${rank + 1} is_cue=${line == cueLine} ${lineFacts(line, page)}\n") }
+        sb.append(titleCandidates(text, cueLine))
+        if (cueLine != null && cueLine.raw.any(Char::isDigit)) {
+            val stripped = cueLine.raw.replace(NumberTail, "").trim()
+            val core = cueLine.copy(raw = stripped, normalized = stripped.lowercase(Locale.US))
+            val withCore = text.copy(lines = text.lines.map { if (it === cueLine) core else it })
+            sb.append("  cf_strip core_words=${words(stripped)} core_digits=${stripped.any(Char::isDigit)} ")
+            sb.append("${privateOutcome(probe, withCore).second}\n")
+            sb.append(titleCandidates(withCore, core))
+            val position = page.indexOf(cueLine)
+            listOf(position - CounterfactualPosition, position).filter { it > 0 }.distinct().forEach { surplus ->
+                val dropped = page.take(surplus).toSet()
+                val near = withCore.copy(lines = withCore.lines.filterNot { it in dropped })
+                sb.append("  cf_strip_top dropped=$surplus ${privateOutcome(probe, near).second}\n")
+                sb.append(titleCandidates(near, core))
+            }
+            sb.append("  tail ${tailFacts(cueLine.raw)}\n")
+        }
+        return sb.toString()
+    }
+
+    /**
+     * The title extractor's own verdict on [text], as closed codes: every candidate's position,
+     * refusal and evidence codes and score, and the kinds of the lines around the cue. The
+     * extractor is internal to the domain module, so the probe reads it reflectively; candidate
+     * text is never read.
+     */
+    private fun titleCandidates(text: OcrDocumentText, cueLine: OcrTextLine?): String {
+        fun Any.read(name: String): Any? = javaClass.getMethod(name).invoke(this)
+        val components = "com.rafaelpaula.beamdocs.documents.domain.intelligence.components"
+        val extractor = Class.forName("$components.DocumentTitleCandidateExtractor")
+        val extraction = extractor.getMethod("extract", OcrDocumentText::class.java)
+            .invoke(extractor.getDeclaredConstructor().newInstance(), text)!!
+        val page = firstPageLines(text)
+        val sb = StringBuilder("    candidates abstention=${extraction.read("getAbstention")} ")
+        sb.append("title=${extraction.read("getTitle") != null}\n")
+        (extraction.read("getCandidates") as List<*>).filterNotNull().forEach { candidate ->
+            val first = candidate.read("getFirstLineIndex") as Int
+            val count = candidate.read("getLineCount") as Int
+            val position = page.indexOfFirst { it.lineIndex == first }
+            val holdsCue = cueLine != null && page.drop(position).take(count).any { it.lineIndex == cueLine.lineIndex }
+            sb.append("      pos=$position lines=$count is_cue=$holdsCue admitted=${candidate.read("isAdmitted")} ")
+            sb.append("score=${(candidate.read("getConfidence")?.read("getValue") as Float?)?.let(::f)} ")
+            sb.append("short_form=${candidate.read("getShortForm") != null} ")
+            sb.append("blocks=${candidate.read("getBlocks")} evidence=${candidate.read("getEvidence")}\n")
+            if (!holdsCue) sb.append("        line ${lineFacts(page.getOrNull(position), page)}\n")
+        }
+        if (cueLine != null) {
+            val context = Class.forName("$components.TitleLocalContext")
+            val instance = context.getField("INSTANCE").get(null)
+            val kind = context.getMethod("kind", String::class.java)
+            val position = page.indexOfFirst { it.lineIndex == cueLine.lineIndex }
+            val around = (position - 2..position + 2).map { index ->
+                page.getOrNull(index)?.let { "${index - position}:${kind.invoke(instance, it.raw)}" }
+            }
+            val before = page.take(position).groupingBy { kind.invoke(instance, it.raw).toString() }.eachCount()
+            sb.append("    cue_context $around kinds_before=${before.toSortedMap()}\n")
+        }
+        return sb.toString()
+    }
+
+    private fun privateOutcome(probe: PrivateProbe, text: OcrDocumentText): Pair<String?, String> {
+        val candidates = candidateExtractor.extract(text, entityReader.read(text).entities, probe.detected)
+        val analysis = understandingEngine.understand(
+            candidateSet = candidates,
+            namingMode = DocumentNamingMode.PRIVATE,
+            nameLanguage = DocumentNameLanguageResolver.resolve(probe.language)
+        ).analysis
+        val decision = analysis.nameDecision
+        val name = decision.suggestedName
+        val nameKind = when {
+            name == null -> "NONE"
+            probe.cue.isNotBlank() && name.contains(probe.cue, ignoreCase = true) -> "TITLE_CORE"
+            name.equals("Nabywca", ignoreCase = true) -> "BUYER_LABEL"
+            name.contains("diese Abrechnung bereit", ignoreCase = true) -> "BODY_FRAGMENT"
+            decision.basis.toString() == "ISSUER" -> "ISSUER"
+            else -> "OTHER"
+        }
+        val entities = candidates.selected.entities
+        val status = if (probe.path == "presave") PreSaveHeaderProposal.of(analysis, 0L).status else null
+        return entities.documentTitle to "type=${candidates.selected.type} title_admitted=${entities.documentTitle != null} " +
+            "short_form=${entities.documentTitleShortForm != null} issuer=${entities.issuer != null} " +
+            "basis=${decision.basis} privacy=${decision.privacySafety.band} name_kind=$nameKind " +
+            "name_chars=${name?.length} header_status=$status"
+    }
+
+    private fun firstPageLines(text: OcrDocumentText): List<OcrTextLine> {
+        val firstPage = text.lines.mapNotNull { it.pageIndex }.minOrNull()
+        return text.lines
+            .filter { it.pageIndex == firstPage || it.pageIndex == null }
+            .filter { it.raw.isNotBlank() }
+            .sortedBy { it.lineIndex }
+    }
+
+    private fun lineFacts(line: OcrTextLine?, page: List<OcrTextLine>): String {
+        if (line == null) return "found=false"
+        val position = page.indexOf(line)
+        val raw = line.raw.trim()
+        val letters = raw.filter(Char::isLetter)
+        val heights = page.mapNotNull { it.bounds }.map { it.bottom - it.top }.sorted()
+        val box = line.bounds
+        val height = box?.let { it.bottom - it.top }
+        val previous = page.getOrNull(position - 1)
+        val next = page.getOrNull(position + 1)
+        return "found=true pos=$position words=${words(raw)} chars=${raw.length} digits=${raw.any(Char::isDigit)} " +
+            "colon=${raw.contains(':')} starts_lower=${raw.firstOrNull()?.isLowerCase()} ends_stop=${raw.last() in SentenceEnd} " +
+            "caps=${letters.isNotEmpty() && letters.count(Char::isUpperCase) >= letters.length * 0.8f} " +
+            "top=${box?.top?.let(::f)} left=${box?.left?.let(::f)} right=${box?.right?.let(::f)} h=${height?.let(::f)} " +
+            "h_rank=${height?.let { h -> heights.count { it > h } + 1 }} " +
+            "h_vs_median=${height?.let { h -> f(h / heights[heights.size / 2]) }} " +
+            "gap_above_h=${gap(previous, line)} gap_below_h=${gap(line, next)} " +
+            "prev_words=${previous?.raw?.let(::words)} prev_colon=${previous?.raw?.trim()?.endsWith(':')} " +
+            "prev_ends_stop=${previous?.raw?.trim()?.lastOrNull()?.let { it in SentenceEnd }} " +
+            "next_words=${next?.raw?.let(::words)} next_starts_lower=${next?.raw?.trim()?.firstOrNull()?.isLowerCase()}"
+    }
+
+    /** The shape of what follows the words of a numbered header; never the identifier itself. */
+    private fun tailFacts(raw: String): String {
+        val tokens = raw.trim().split(' ').filter { it.isNotBlank() }
+        val first = tokens.indexOfFirst { it.any(Char::isDigit) }
+        val identifier = tokens[first]
+        val marker = tokens.getOrNull(first - 1)?.lowercase(Locale.ROOT)?.trimEnd('.', ':')
+        val shape = when {
+            DateShape.matches(identifier) -> "DATE"
+            YearShape.matches(identifier) -> "YEAR"
+            identifier.all(Char::isDigit) -> "DIGITS"
+            identifier.any(Char::isLetter) -> "LETTERS_AND_DIGITS"
+            else -> "DIGITS_AND_SEPARATORS"
+        }
+        val components = "com.rafaelpaula.beamdocs.documents.domain.intelligence.components"
+        val grammar = Class.forName("$components.GenericDocumentHeaderGrammar")
+        val core = grammar.getMethod("coreBeforeNumber", String::class.java)
+            .invoke(grammar.getField("INSTANCE").get(null), raw) as String?
+        val refusals = Class.forName("$components.TitleCandidateRefusals")
+        val nameGuard = core?.let {
+            refusals.getMethod("coreMayNameAPerson", String::class.java).invoke(refusals.getField("INSTANCE").get(null), it)
+        }
+        val before = tokens.take(first)
+        val isNumberLabel = grammar.getDeclaredMethod("isNumberLabel", String::class.java).apply { isAccessible = true }
+        val labels = before.map { isNumberLabel.invoke(grammar.getField("INSTANCE").get(null), it) }
+        return "grammar_cut=${core != null} name_guard=$nameGuard number_label_words=$labels words_before=${before.size} " +
+            "upper_first_before=${before.count { it.first().isUpperCase() }} " +
+            "lower_first_before=${before.count { it.first().isLowerCase() }} " +
+            "first_digit_token=$first tokens=${tokens.size} marker=${marker in NumberMarkers} " +
+            "marker_attached=${NumberMarkers.any { identifier.lowercase(Locale.ROOT).startsWith("$it.") }} " +
+            "id_chars=${identifier.length} id_digits=${identifier.count(Char::isDigit)} " +
+            "id_letters=${identifier.count(Char::isLetter)} id_shape=$shape id_grammar=${IdentifierShape.matches(identifier)} " +
+            "tokens_after=${tokens.size - first - 1}"
+    }
+
+    /** The white space between two lines in reading order, in heights of the lower box. */
+    private fun gap(upper: OcrTextLine?, lower: OcrTextLine?): String? {
+        val a = upper?.bounds ?: return null
+        val b = lower?.bounds ?: return null
+        val height = b.bottom - b.top
+        return if (height <= 0f) null else f((b.top - a.bottom) / height)
+    }
+
+    private fun words(value: String): Int = value.split(' ').count { word -> word.any(Char::isLetterOrDigit) }
+
     @Test
     fun dumpSelectedCases() {
         assumeTrue(arguments.getString("privateProbe") != "true")
         assumeTrue(Build.VERSION.SDK_INT >= 35)
         val filters = (arguments.getString("probeCases") ?: DefaultCases)
             .split(',').map { it.trim() }.filter { it.isNotEmpty() }
-        val cases = (ImageSmokeCorpus.cases + ImageSmokeRevisionTemplates.cases)
+        val cases = (ImageSmokeCorpus.cases + ImageSmokeRevisionTemplates.cases + ImageSmokeRevisionTemplates.numberedHeaderCases)
             .filter { case -> filters.any { case.id.contains(it) } }
         require(cases.isNotEmpty()) { "No synthetic cases selected" }
         val pages = OcrImageQualityPages(OcrImageQualityFont.load())
@@ -183,6 +344,7 @@ class OcrImageMissProbeInstrumentedTest {
             }
         }
         text.structuralSegments.forEach { sb.append("  SEG $it\n") }
+        sb.append(titleCandidates(text, null))
         val candidateSet: DocumentCandidateSet = candidateExtractor.extract(
             text = text,
             detectedEntities = entityReader.read(text).entities,
@@ -215,6 +377,15 @@ class OcrImageMissProbeInstrumentedTest {
 
     private companion object {
         const val ReportFile = "ocr-image-miss-probe.txt"
+        const val CounterfactualPosition = 10
+        val SentenceEnd = setOf('.', '!', '?', ',', ';')
+        val NumberMarkers = setOf("nr", "no", "numer", "nummer", "number", "#")
+        val DateShape = Regex("""\d{1,4}[./-]\d{1,2}[./-]\d{2,4}""")
+        val YearShape = Regex("""(?:19|20)\d{2}""")
+        val IdentifierShape = Regex("""[\p{L}\p{N}/._-]{1,24}""")
+
+        /** A number marker, if any, and everything from the first token with a digit on. */
+        val NumberTail = Regex("""\s*(?:\b(?:nr|no|numer|nummer|number)\b\.?:?\s*)?\S*\d.*$""", RegexOption.IGNORE_CASE)
         const val DefaultCases = "spaced_caps_decision,two_column_title,manual_cover," +
             "nl_title_inside_recipient,de_title_above_iban"
     }

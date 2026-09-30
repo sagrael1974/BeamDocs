@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence.components
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.GenericDocumentHeaderGrammar.HeaderClass
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class GenericDocumentHeaderGrammarTest {
@@ -82,6 +83,91 @@ class GenericDocumentHeaderGrammarTest {
         assertEquals(HeaderClass.GENERIC, GenericDocumentHeaderGrammar.classify("Invoice " + "1".repeat(24)))
         assertEquals(HeaderClass.NOT_GENERIC, GenericDocumentHeaderGrammar.classify("Invoice ABC"))
         assertEquals(HeaderClass.NOT_GENERIC, GenericDocumentHeaderGrammar.classify("Invoice " + "1".repeat(25)))
+    }
+
+    // Closing document number (R3a)
+
+    @Test
+    fun `a marker and an identifier at the end are cut from the header`() {
+        mapOf(
+            "Faktura korygująca nr KOR/27/2026" to "Faktura korygująca",
+            "Umowa najmu Nr. 12/2026" to "Umowa najmu",
+            "Änderungsbescheid Nr. 4711" to "Änderungsbescheid",
+            "Kontoauszug #4711" to "Kontoauszug",
+            "Steuerbescheid Nr.12" to "Steuerbescheid",
+            "Avis d'échéance n° 88" to "Avis d'échéance",
+            "Faktura VAT nr FV/12/2026" to "Faktura VAT"
+        ).forEach { (header, core) ->
+            assertEquals(header, core, GenericDocumentHeaderGrammar.coreBeforeNumber(header))
+        }
+    }
+
+    @Test
+    fun `a number label and its identifier are cut with the connector that leads to them`() {
+        mapOf(
+            "Änderungsbescheid zur Kundennummer 204815937K" to "Änderungsbescheid",
+            "Bestätigung Vertragsnummer 12345678" to "Bestätigung",
+            "Umowa najmu Aktenzeichen 12/2026" to "Umowa najmu"
+        ).forEach { (header, core) ->
+            assertEquals(header, core, GenericDocumentHeaderGrammar.coreBeforeNumber(header))
+        }
+    }
+
+    @Test
+    fun `a number that nothing marks is never cut however long it is`() {
+        listOf("Bescheid 123456789", "Änderungsbescheid zum Wohngeld A123456789", "Umowa najmu 12/2026").forEach { header ->
+            assertNull(header, GenericDocumentHeaderGrammar.coreBeforeNumber(header))
+        }
+    }
+
+    @Test
+    fun `a designation a year a date or a period is not a number to cut`() {
+        listOf(
+            "Deklaracja PIT-37",
+            "Umowa B2B",
+            "Formularz W-8BEN",
+            "Bescheinigung A1",
+            "Rozliczenie 2025",
+            "Rechnung vom 12.03.2026",
+            "Wyciąg 01/2026",
+            "Abrechnung 2025-2026",
+            "Rozliczenie 2025/2026",
+            "Faktura za montaż kuchni",
+            "Kontoauszug"
+        ).forEach { header ->
+            assertNull(header, GenericDocumentHeaderGrammar.coreBeforeNumber(header))
+        }
+    }
+
+    @Test
+    fun `a number that spans several words is never cut in part`() {
+        listOf(
+            "Umowa nr FV 12/2026",
+            "Umowa najmu nr 12 34",
+            "Bescheid 123 456 789",
+            "Umowa nr A 1234567",
+            "Bescheid 2026 123456789",
+            "Umowa nr 12/2026 z dnia",
+            "Nr 123456"
+        ).forEach { header ->
+            assertNull(header, GenericDocumentHeaderGrammar.coreBeforeNumber(header))
+        }
+    }
+
+    @Test
+    fun `a number label is a field and keeps its number`() {
+        listOf(
+            "Rechnungsnummer 123456789",
+            "Numer umowy 1234567",
+            "Vertragsnummer: 12345678",
+            "Aktenzeichen 123456789",
+            "Statement number: 12345",
+            "Änderungsbescheid Nr.: 4711",
+            "Änderungsbescheid Kundennummer: 204815937K",
+            "Bestätigungscode 123456"
+        ).forEach { header ->
+            assertNull(header, GenericDocumentHeaderGrammar.coreBeforeNumber(header))
+        }
     }
 
     @Test

@@ -16,7 +16,8 @@ class VisualTitleRevisionProbeTest {
             println("R0 ${template.id} title=${result.title} abstention=${result.abstention} " +
                 "candidates=${result.candidates.map { it.text to it.blocks }}")
             if (template.id.contains("correction")) {
-                assertTrue(result.candidates.any { TitleBlockReason.FIELD_VALUE in it.blocks })
+                // R3a: the number no longer refuses the header; the buyer label right above it still does.
+                assertEquals(setOf(TitleBlockReason.RECIPIENT_CONTEXT), result.candidates.single().blocks)
             }
         }
     }
