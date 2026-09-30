@@ -47,7 +47,7 @@ data class PostScanReviewActions(
     val onSave: (PostScanReviewSaveRequest) -> Unit,
     val onCreateFolder: (name: String) -> Unit,
     val onFolderCreatedConsumed: () -> Unit,
-    val onIgnoreSmartSuggestion: (proposedFolderName: String?, suggestedName: String?) -> Unit,
+    val onIgnoreSmartSuggestion: (proposedFolderName: String?, suggestedName: String?, includeName: Boolean) -> Unit,
     val onRequestDiscardConfirmation: () -> Unit,
     val onDismissDiscardConfirmation: () -> Unit,
     val onReady: () -> Unit

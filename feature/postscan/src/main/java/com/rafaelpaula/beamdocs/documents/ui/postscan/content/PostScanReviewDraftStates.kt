@@ -6,6 +6,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
@@ -38,22 +39,22 @@ internal class PostScanReviewDraftStates(
 
 /**
  * The keys are the ones each field carried before it moved into the holder: the
- * name and the folder re-seed when the persisted document changes them, every
- * decision flag resets only when the reviewed document itself changes.
+ * Draft fields and decisions survive recreation. A late document reload never
+ * replaces the user's edits; a different document starts a fresh draft.
  */
 @Composable
 internal fun rememberPostScanReviewDraftStates(
     document: DocumentDetailUiModel
 ): PostScanReviewDraftStates = PostScanReviewDraftStates(
-    nameState = remember(document.id, document.displayName) {
+    nameState = rememberSaveable(document.id) {
         mutableStateOf(document.displayName)
     },
-    folderIdState = remember(document.id, document.folderId) {
+    folderIdState = rememberSaveable(document.id) {
         mutableStateOf(document.folderId)
     },
-    nameDecisionState = remember(document.id) { mutableStateOf(PostScanSheetDecision.None) },
-    folderDecisionState = remember(document.id) { mutableStateOf(PostScanSheetDecision.None) },
-    suggestionVisibilityState = remember(document.id) {
+    nameDecisionState = rememberSaveable(document.id) { mutableStateOf(PostScanSheetDecision.None) },
+    folderDecisionState = rememberSaveable(document.id) { mutableStateOf(PostScanSheetDecision.None) },
+    suggestionVisibilityState = rememberSaveable(document.id) {
         mutableStateOf(PostScanSmartSuggestionState.None)
     }
 )

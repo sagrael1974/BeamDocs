@@ -37,8 +37,9 @@ class DocumentDetailSmartActions @Inject constructor(
         events: DocumentDetailEventEmitter,
         doc: DocumentDetailUiModel,
         proposedFolderName: String?,
-        suggestedName: String?
-    ) = smartOrganization.ignoreSuggestion(doc, proposedFolderName, suggestedName)
+        suggestedName: String?,
+        includeName: Boolean = true
+    ) = smartOrganization.ignoreSuggestion(doc, proposedFolderName, suggestedName, includeName)
         .emitOutcome(
             events = events,
             failureCode = "ignore_smart_suggestion_failed",

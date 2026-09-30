@@ -336,6 +336,21 @@ Current product decisions:
   `Bill to Jordan Pellow`); words before a family word are not read, so
   `Property Tax Assessment Notice` stays a title. The clean-text name report
   is identical with and without the rule.
+  **Supersedes source visibility from pre-save S3, R1 (2026-09-30, Rafael):**
+  PostScan imports keep the editable source file name with the existing extension
+  and fallback handling. No name proposal from full OCR, pre-save or correction
+  memory is shown, applied or learned there; Smart reviews folders only.
+  `PostScanNamingPolicy` in `:domain:documents` owns the source decision for the
+  PostScan model and save boundary. The card and sheet consume that model; the
+  imported sheet has no name field, applying/rejecting its folder preserves a
+  manual name and records no invisible name decision. Explicit folder-only
+  rejection carries `includeName = false` through the shared action so Detail's
+  stored name and name fingerprints are not decided by it. Draft fields and
+  decisions survive state recreation and late document updates. Scan naming,
+  folder classification/thresholds, original PDFs and historical names stay
+  unchanged. Detail's own name proposals remain enabled for imports; global
+  suppression in Detail is an unresolved, separate decision. Plan:
+  `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`, revision R0/R1.
   **Extends the concrete-title source, pre-save S4.3 (2026-09-28, Rafael's S4
   plan):** a recognised title may show a controlled short form instead of its
   printed text. `DocumentTitleShortForms` is a closed table, one entry per

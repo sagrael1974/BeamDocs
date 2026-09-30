@@ -97,7 +97,8 @@ internal fun rememberPostScanReviewSmart(
             suggestionGate = suggestionGate,
             learnedTitleProposal = learnedTitleProposalRaw
         ),
-        proposedFolderId = folderProposal?.existingFolderId
+        proposedFolderId = folderProposal?.existingFolderId,
+        sourceType = document.sourceType
     )
     return PostScanReviewSmart(
         suggestion = suggestion,
@@ -198,7 +199,8 @@ internal fun postScanReviewPresentation(
     folders: List<FolderItem>,
     selectedFolderId: Long?,
     smartSuggestionState: PostScanSmartSuggestionState,
-    smartNameDecision: PostScanSheetDecision
+    smartNameDecision: PostScanSheetDecision,
+    smartFolderDecision: PostScanSheetDecision = PostScanSheetDecision.None
 ): PostScanReviewPresentation {
     val suggestion = smart.suggestion
     // Slice 7: the same persisted-suggestion visibility gate as Detail, so a
@@ -208,7 +210,7 @@ internal fun postScanReviewPresentation(
         SmartSuggestionUiInput(
             ocrDone = document.ocrStatus == OcrStatus.DONE,
             analysisConfidence = document.analysisConfidence,
-            suggestedName = document.suggestedName,
+            suggestedName = suggestion.name,
             currentName = document.displayName,
             proposedFolderName = suggestion.folderName,
             currentFolderId = selectedFolderId,
@@ -236,7 +238,7 @@ internal fun postScanReviewPresentation(
             ?.takeIf { canShowFolderProposal },
         stripRole = postScanSmartStripRole(
             state = smartSuggestionState,
-            sheetDecision = smartNameDecision,
+            sheetDecision = if (suggestion.allowsNameSuggestion) smartNameDecision else smartFolderDecision,
             policyAllowsStrip = postScanPolicyAllowsStrip(
                 policyShouldShow = smartUiDecision.shouldShow,
                 ocrDone = document.ocrStatus == OcrStatus.DONE,

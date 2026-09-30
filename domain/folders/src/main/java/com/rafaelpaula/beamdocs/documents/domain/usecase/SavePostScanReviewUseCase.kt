@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
+import com.rafaelpaula.beamdocs.documents.domain.naming.PostScanNamingPolicy
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
@@ -32,19 +33,22 @@ class SavePostScanReviewUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(input: PostScanReviewInput): PostScanReviewResult {
         return try {
+            val nameOutcome = input.nameOutcome.takeIf {
+                PostScanNamingPolicy.allowsNameSuggestion(input.sourceType)
+            } ?: PostScanSmartOutcome.NONE
             val trimmedName = input.name.trim()
-            val titleWasCorrected = input.nameOutcome == PostScanSmartOutcome.CORRECTED &&
+            val titleWasCorrected = nameOutcome == PostScanSmartOutcome.CORRECTED &&
                 trimmedName.isNotBlank() && trimmedName != input.currentName
             if (trimmedName.isNotBlank() && trimmedName != input.currentName) {
                 documentsRepository.renameDocumentWithNameSource(
                     input.documentId,
                     trimmedName,
-                    input.nameOutcome.toDocumentNameSource()
+                    nameOutcome.toDocumentNameSource()
                 )
             }
-            recordSmartOutcome(input.documentId, input.nameOutcome, input.nameOutcomeFingerprintKeys)
+            recordSmartOutcome(input.documentId, nameOutcome, input.nameOutcomeFingerprintKeys)
             recordSmartOutcome(input.documentId, input.folderOutcome, input.folderOutcomeFingerprintKeys)
-            if (input.nameOutcome.isResolved || input.folderOutcome.isResolved) {
+            if (nameOutcome.isResolved || input.folderOutcome.isResolved) {
                 documentsRepository.updateSmartMetadata(input.documentId, input.category, null)
             }
 

@@ -268,11 +268,12 @@ private fun rememberPostScanReviewActions(
                 progress.createdFolderId = null
                 progress.finishFolderCreation()
             },
-            onIgnoreSmartSuggestion = { proposedFolderName, suggestedName ->
+            onIgnoreSmartSuggestion = { proposedFolderName, suggestedName, includeName ->
                 controller.onAction(
                     DocumentDetailAction.IgnoreSmartSuggestion(
                         proposedFolderName = proposedFolderName,
-                        suggestedName = suggestedName
+                        suggestedName = suggestedName,
+                        includeName = includeName
                     )
                 )
             },

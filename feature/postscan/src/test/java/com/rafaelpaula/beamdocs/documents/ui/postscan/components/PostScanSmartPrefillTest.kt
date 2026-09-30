@@ -405,9 +405,11 @@ class PostScanSmartPrefillTest {
         assertTrue(source.contains("suggestedName = suggestedName"))
         assertTrue(
             overlaysSource.contains(
-                "actions.onIgnoreSmartSuggestion(null, suggestion.name)"
+                "actions.onIgnoreSmartSuggestion(null, suggestion.name, true)"
             )
         )
+        assertTrue(overlaysSource.contains("actions.onIgnoreSmartSuggestion(suggestion.folderName, null, false)"))
+        assertTrue(source.contains("includeName = includeName"))
         assertTrue(
             overlaysSource.contains(
                 "draft.smartSuggestionState = PostScanSmartSuggestionState.Dismissed"

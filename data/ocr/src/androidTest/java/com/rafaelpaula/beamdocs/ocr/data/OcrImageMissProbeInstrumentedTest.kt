@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.testutils.common.quality.ImageSmokeCase
 import com.rafaelpaula.beamdocs.testutils.common.quality.ImageSmokeCorpus
+import com.rafaelpaula.beamdocs.testutils.common.quality.ImageSmokeRevisionTemplates
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.runBlocking
@@ -36,8 +37,9 @@ import org.junit.runner.RunWith
  * decided (type, title, short form, issuer, name basis, privacy reasons, confidence). It exists to
  * attribute raster misses to a cause instead of guessing from the smoke report's codes.
  *
- * Only the generated templates of [ImageSmokeCorpus] are read; every value in the dump is a
- * synthetic fixture value. The dump goes to the additional test output file only, never logcat.
+ * The content dump reads generated templates only; every value is synthetic. A separate opt-in
+ * private probe reports codes and geometry only and deletes its explicitly supplied input copies.
+ * The synthetic dump goes to the additional test output file only, never logcat.
  * Select cases with the runner argument `probeCases` (comma-separated substrings of case ids).
  */
 @RunWith(AndroidJUnit4::class)
@@ -58,11 +60,65 @@ class OcrImageMissProbeInstrumentedTest {
     )
 
     @Test
+    fun measureExplicitPrivateInputsWithoutContentOutput() {
+        assumeTrue(arguments.getString("privateProbe") == "true")
+        val dir = File(context.filesDir, "private-probe")
+        val report = StringBuilder("PRIVATE_PROBE codes_and_geometry_only\n")
+        val cues = listOf("visa classic", "", "faktura korygująca", "änderungsbescheid")
+        repeat(4) { index ->
+            val file = File(dir, "case-$index.pdf")
+            require(file.isFile) { "Missing explicit private input" }
+            try {
+                val full = runBlocking { manager.extract(file.absolutePath) }
+                val header = runBlocking { PreSaveHeaderPageReader.read(file, headerRecognizer) }
+                listOf("full" to full, "presave" to header).forEach { (path, extraction) ->
+                    if (extraction == null) {
+                        report.append("case=$index path=$path no_extraction\n")
+                    } else {
+                        val text = OcrStructuredDocumentText.of(extraction, textCleaner).documentText
+                        val detected = if (path == "full") runBlocking { languageDetector.detect(text) } else null
+                        val candidates = candidateExtractor.extract(text, entityReader.read(text).entities, detected)
+                        val analysis = understandingEngine.understand(candidateSet = candidates,
+                            namingMode = DocumentNamingMode.PRIVATE,
+                            nameLanguage = DocumentNameLanguageResolver.resolve(if (index == 2) "pl" else "de")).analysis
+                        val decision = analysis.nameDecision
+                        val name = decision.suggestedName
+                        val nameKind = when {
+                            name == null -> "NONE"
+                            cues[index].isNotBlank() && name.contains(cues[index], ignoreCase = true) -> "TITLE_CORE"
+                            name.equals("Nabywca", ignoreCase = true) -> "BUYER_LABEL"
+                            name.contains("diese Abrechnung bereit", ignoreCase = true) -> "BODY_FRAGMENT"
+                            decision.basis.toString() == "ISSUER" -> "ISSUER"
+                            else -> "OTHER"
+                        }
+                        val line = text.lines.firstOrNull {
+                            cues[index].isNotBlank() && it.raw.contains(cues[index], ignoreCase = true)
+                        }
+                        report.append("case=$index path=$path source=${extraction.source} lines=${text.lines.size} ")
+                        report.append("cue=${line != null} cue_index=${line?.lineIndex} top=${line?.bounds?.top} ")
+                        report.append("bottom=${line?.bounds?.bottom} cue_digits=${line?.raw?.any(Char::isDigit)} ")
+                        report.append("title_admitted=${candidates.selected.entities.documentTitle != null} ")
+                        report.append("basis=${decision.basis} privacy=${decision.privacySafety.band} name_kind=$nameKind ")
+                        report.append("header_status=${if (path == "presave") PreSaveHeaderProposal.of(analysis, 0L).status else null}\n")
+                    }
+                }
+            } finally {
+                file.delete()
+            }
+        }
+        // Private content and candidate strings never enter this report or logcat.
+        File(dir, "private-probe-codes.txt").writeText(report.toString())
+    }
+
+    @Test
     fun dumpSelectedCases() {
+        assumeTrue(arguments.getString("privateProbe") != "true")
         assumeTrue(Build.VERSION.SDK_INT >= 35)
         val filters = (arguments.getString("probeCases") ?: DefaultCases)
             .split(',').map { it.trim() }.filter { it.isNotEmpty() }
-        val cases = ImageSmokeCorpus.cases.filter { case -> filters.any { case.id.contains(it) } }
+        val cases = (ImageSmokeCorpus.cases + ImageSmokeRevisionTemplates.cases)
+            .filter { case -> filters.any { case.id.contains(it) } }
+        require(cases.isNotEmpty()) { "No synthetic cases selected" }
         val pages = OcrImageQualityPages(OcrImageQualityFont.load())
         val out = StringBuilder("IMAGE_MISS_PROBE v1 cases=${cases.size}\n")
         cases.forEach { out.append(probe(it, pages)) }
