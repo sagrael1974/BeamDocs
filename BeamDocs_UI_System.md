@@ -5,8 +5,9 @@
 **Supersedes** the shortcut count layout in the 2026-09-06 Foldery polish,
 Start's combined reminder label/count, the 2026-09-23 metadata/status sizes,
 the 2026-09-25 day-heading size and the dark background/top hairline of the
-2026-09-24 fixed bottom shell. This is an accepted target; slice 0 records the
-contract only. Production rendering changes in slices 1-4 of
+2026-09-24 fixed bottom shell. Slice 1 landed 2026-09-30: shared count badge
+and Foldery shortcuts. Start summary, list typography and dark shell remain
+the accepted target for slices 2-4 of
 `docs/codex/LUMA_READABILITY_FOLLOWUP_PLAN.md`.
 
 - `BeamCountBadge` is a presentation-only count in `core:ui`: supplied full
@@ -18,7 +19,9 @@ contract only. Production rendering changes in slices 1-4 of
 - Foldery shortcuts use one vertically centred row: icon, wrapping name,
   badge at the end. Keep gradient, padding and surfaces, full-width tiles from
   150% font scale, existing visibility/order/navigation and one touch/TalkBack
-  target that announces the name and full count. Ordinary folder rows keep
+  target that announces the name and full count. At standard text, keep the
+  two tiles side by side where they fit; the badge provides intrinsic sizing
+  for the existing FlowRow. Ordinary folder rows keep
   their existing document-count metadata; this does not add bubbles to them.
 - Start's reminder summary separates its name and Primary badge from the
   deadline line. The badge wraps within the heading when needed; no name,

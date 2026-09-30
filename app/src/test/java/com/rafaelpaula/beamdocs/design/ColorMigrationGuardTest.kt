@@ -106,14 +106,20 @@ class ColorMigrationGuardTest {
             folderShortcutRow,
             Regex("""BeamSurface\.groupContainer""")
         )
-        // The reminder shortcut used to carry an amber dot that only meant "a future
-        // reminder exists". `805e48ee` replaced it with the visible count, which says
-        // the same thing in a non-colour channel. The guard was left describing the
-        // dot and has been failing since; it now pins the replacement instead.
-        assertMatches(
-            folderShortcutRow,
-            Regex("""text = presentation\.visibleCount\.toString\(\)""")
+        // 2026-09-30 readability: the shared badge owns the full number; shortcuts
+        // keep their primary/secondary mapping and never use warning for existence.
+        assertContains(folderShortcutRow, "BeamCountBadge(")
+        assertContains(folderShortcutRow, "count = presentation.visibleCount")
+        assertContains(folderShortcutRow, "UNFILED -> BeamCountBadgeVariant.Secondary")
+        assertContains(folderShortcutRow, "REMINDERS -> BeamCountBadgeVariant.Primary")
+        val countBadge = source(
+            "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/components/BeamCountBadge.kt"
         )
+        assertContains(countBadge, "text = count.toString()")
+        assertContains(countBadge, "Primary -> palette.primary")
+        assertContains(countBadge, "Primary -> palette.onPrimary")
+        assertContains(countBadge, "Secondary -> palette.secondary")
+        assertContains(countBadge, "Secondary -> palette.onSecondary")
         assertDoesNotContain(folderShortcutRow, "palette.warning")
 
         // The secondary-ink rule for folder content belongs to the folder hub, not to

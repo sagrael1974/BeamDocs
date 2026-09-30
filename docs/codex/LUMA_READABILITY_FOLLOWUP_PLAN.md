@@ -237,4 +237,59 @@ Pliki są celowo poza Git — zachować lokalny worktree i katalog QA do slice 5
 - PL/EN, jasny motyw, 150/200%, landscape i nawigacja trzema przyciskami
   pozostają macierzą weryfikacji slice'ów wdrożeniowych; zapisany baseline
   dokumentuje konkretnie DE/ciemny/100%/portrait/gesty, nie pełną macierz.
-- Slice'y 1-5: oczekują; żaden element nowego renderowania nie jest wdrożony.
+- Na koniec slice 0: slice'y 1-5 oczekiwały; renderowanie nie było jeszcze zmienione.
+### Slice 1 — zakończony 2026-09-30
+
+- `core:ui`: prezentacyjny `BeamCountBadge` z wariantami `Primary`/`Secondary`
+  i osobnym `BeamCountBadgeTokens` (28 dp minimum, SemiBold 13/18 sp).
+  Jednocyfrowa liczba jest okrągła; dłuższa mieści się w kapsułce. Badge
+  rośnie wraz z tekstem; nie ma akcji, odczytu danych ani skracania `99+`.
+- `FolderHubShortcutRow`: ikona, nazwa i badge w jednym wierszu kafelka,
+  wyśrodkowane pionowo. Zachowane gradient, padding, granice, jeden cel
+  dotyku i jeden opis nazwy oraz pełnej liczby. Istniejący `FlowRow` i próg
+  150% pozostają; w standardowym układzie oba kafelki są obok siebie.
+- Badge udostępnia pomiary intrinsic dla `FlowRow`. Pełne porównanie z
+  baseline ujawniło początkowe, niezamierzone ułożenie pionowe przy 100%:
+  brak tych pomiarów zawyżał potrzebną szerokość. Poprawiono właściciela
+  pomiaru, a test urządzeniowy zabezpiecza dwa kafelki w jednym rzędzie
+  przy bazowej szerokości dla PL/DE/EN, razem z pełną etykietą i liczbą.
+- Zaktualizowany `ColorMigrationGuardTest`: kontrakt śledzi gotową liczbę
+  przekazaną do badge i primary/secondary zamiast dawnego lokalnego Text.
+- Kontekst: AI Lessons, Project Memory (bez edycji), Development Rules,
+  UI System, App Flow, COMMANDS, playbook planowania i zatwierdzony plan;
+  skill `beamdocs-screen-architect` do mapowania właścicieli komponentów.
+
+Weryfikacja:
+
+- PASS: pełny `codex_check.ps1 -Mode kotlin`, także po końcowym uzupełnieniu
+  asercji; wszystkie źródła testów, w tym androidTest, i testy wszystkich
+  modułów. Początkowy błąd starego kontraktu koloru naprawiony w tym slice.
+- PASS: `FolderHubSortTest` (36 testów), `CountBadgeContrastTest`.
+  Kontrast primary/secondary: jasny 5.91:1 / 6.14:1, ciemny 9.01:1 / 8.78:1.
+- PASS na A065: `BeamCountBadgeInstrumentedTest` — 1, 9, 10, 60, 1000,
+  oba warianty, jasny/ciemny i 100/150/200%; pełne glify, rozmiary,
+  kółko/kapsułka, wzrost wysokości i brak osobnej akcji.
+- PASS na A065: `FolderHubShortcutRowInstrumentedTest` — 18 stanów
+  PL/DE/EN × jasny/ciemny × 100/150/200%, szerokość treści 288 dp,
+  liczby 1000/60; brak obcinania, poprawna kolejność/cel kliknięć i pojedynczy
+  opis semantyczny. Dodatkowy test 379 dp / 100% / liczby 1/1 utrzymuje
+  dwa kafelki obok siebie w PL/DE/EN i kontroluje całe nazwy oraz liczby.
+  Skala i język są wstrzykiwane w scenie testowej; ustawienia telefonu nie
+  są zmieniane. Przy bardzo wąskiej treści istniejący FlowRow może zawinąć
+  kafelki wcześniej, jeżeli pełna treść nie mieści się w dwóch kolumnach.
+- PASS: `:app:assembleDebug`, instalacja poprawionego APK i porównanie
+  pełnych Folderów z bazowym obrazem: DE/ciemny/100%, 1080 × 2412 px,
+  420 dpi, listy od góry, te same dane testowe. Oba kafelki ponownie
+  w jednym rzędzie: bounds `[42,336][529,474]` i `[550,336][1038,474]`.
+  Telefon pozostaje na Folderach z poprawionym buildem do oceny Rafaela.
+- Lokalne obrazy: `qa-luma-readability-slice1/` — 6 zestawów badge,
+  18 stanów macierzy, 3 dodatkowe sceny bazowej szerokości i pełne Foldery
+  (`folders-dark-de-100.png`); APK, PNG i drzewa UI poza Git.
+- PASS: scoped diff, `git diff --check`; 3 pliki produkcyjne, 4 pliki testów
+  i 3 pliki dokumentacji. Brak zmian OCR, domenowych liczników, danych,
+  lokalizacji, tras, przypomnień, Start i dolnego shellu. Bez nowych
+  zależności, podnoszenia ratchetów i naruszeń rozmiarów/granic warstw.
+- Ręczny odsłuch TalkBack nie był wykonywany; pojedynczy opis i dwa cele
+  akcji zostały sprawdzone w testach semantyki. Macierz całego shellu
+  pozostaje w kolejnych slice'ach, a nie weryfikacji samych skrótów.
+- Slice'y 2-5: oczekują.

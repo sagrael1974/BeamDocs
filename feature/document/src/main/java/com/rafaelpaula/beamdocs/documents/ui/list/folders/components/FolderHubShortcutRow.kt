@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.documents.ui.list.folders.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -30,6 +29,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
+import com.rafaelpaula.beamdocs.core.ui.components.BeamCountBadge
+import com.rafaelpaula.beamdocs.core.ui.components.BeamCountBadgeVariant
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -116,22 +117,21 @@ private fun FolderHubShortcutTile(
                     .clearAndSetSemantics {}
             )
             Spacer(Modifier.width(BeamUi.space8))
-            Column(
+            Text(
+                text = label,
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
-            ) {
-                Text(
-                    text = label,
-                    style = BeamType.buttonLabel,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.textPrimary
-                )
-                Text(
-                    text = presentation.visibleCount.toString(),
-                    style = BeamType.cardMeta,
-                    color = palette.textSub
-                )
-            }
+                style = BeamType.buttonLabel,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.textPrimary
+            )
+            Spacer(Modifier.width(BeamUi.space8))
+            BeamCountBadge(
+                count = presentation.visibleCount,
+                variant = when (shortcut.kind) {
+                    FolderHubShortcutKind.UNFILED -> BeamCountBadgeVariant.Secondary
+                    FolderHubShortcutKind.REMINDERS -> BeamCountBadgeVariant.Primary
+                }
+            )
         }
     }
 }
