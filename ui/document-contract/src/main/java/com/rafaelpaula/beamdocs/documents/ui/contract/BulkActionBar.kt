@@ -56,7 +56,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
  * label. Height may grow, which is safe because both shell layers stay measured
  * inside `BottomShellSlot`.
  *
- * The bar is a calm floating surface: no selection fill, outline or caption.
+ * In light mode the bar is a calm floating surface; in dark mode it has no surface of its own and
+ * sits flat on the shell's graphite like the tabs (2026-09-30). No selection fill, outline or caption.
  * The selected count and the exit from selection live in the top bar. It offers
  * `Udostępnij`, `Przenieś` and `Więcej`, all in the same ink; `Usuń` lives in the
  * More sheet, the only place that carries the error accent.
@@ -105,6 +106,7 @@ fun BulkActionBar(
         }
     }
     val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
+    val floats = !BeamColors.current.isDark
 
     Box(
         modifier = modifier
@@ -117,8 +119,15 @@ fun BulkActionBar(
                 .fillMaxWidth()
                 .widthIn(max = 520.dp)
                 .heightIn(min = minimumShellHeight)
-                .shadow(BeamElevation.raised, shellShape, clip = false)
-                .background(BeamSurface.surfaceFloating, shellShape)
+                .then(
+                    if (floats) {
+                        Modifier
+                            .shadow(BeamElevation.raised, shellShape, clip = false)
+                            .background(BeamSurface.surfaceFloating, shellShape)
+                    } else {
+                        Modifier
+                    }
+                )
                 .padding(horizontal = BeamUi.space6, vertical = BeamUi.space6),
             contentAlignment = Alignment.Center
         ) {

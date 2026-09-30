@@ -88,12 +88,14 @@ class SharedSurfaceOwnershipTest {
     }
 
     /**
-     * The selection bar is a calm floating surface (2026-09-19, `SELECTION_ACTION_BAR_PLAN.md`):
-     * the Sage selection fill, its outline and the mode caption it used to carry must not return.
+     * The selection bar is a calm floating surface (2026-09-19, `SELECTION_ACTION_BAR_PLAN.md`) in
+     * light mode and sits flat on the dark shell's graphite (2026-09-30): the Sage selection fill,
+     * its outline and the mode caption it used to carry must not return.
      */
     @Test
     fun `the selection action bar sits on the floating surface without selection chrome`() {
         assertOwnerNames(BulkActionBarOwner, ".background(BeamSurface.surfaceFloating, shellShape)")
+        assertOwnerNames(BulkActionBarOwner, "val floats = !BeamColors.current.isDark")
         val source = ownerSource(BulkActionBarOwner)
         listOf("selectedContainer", "selectedBorder", "bulk_selection_caption").forEach { fragment ->
             assertTrue(
