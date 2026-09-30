@@ -266,8 +266,8 @@ konsumentów R1 ustalić przy prześledzeniu zastosowania i zapisu, przed edycj�
 |---|---|---|---|
 | R3a — rdzeń nagłówka z numerem | ✅ Wdrożone w kształcie z sekcji „R3a — rdzeń nagłówka z numerem”; kształt (2) poniżej odrzucony po pomiarze, doszło złożenie-etykieta numeru. Pierwotna propozycja: Ogon odcinamy tylko jako ostatni element linii i tylko w dwóch kształtach: (1) marker numeru (`nr`, `Nr.`, `No.`, `numer`, `Nummer`, `#`, `n°` — lista gramatyki) + identyfikator; (2) bez markera wyłącznie długi identyfikator liczbowy: po zamaskowaniu dat i okresów co najmniej 6 cyfr. Krótkie oznaczenia z cyfrą (`PIT-37`, `B2B`, `W-8BEN`, `A1`), rok, data i okres nie są ogonem: linia zachowuje dzisiejszą odmowę `FIELD_VALUE`, więc nic nowego nie przechodzi. Kandydatem jest rdzeń przed ogonem; musi mieć słowo rodziny i przejść wszystkie dotychczasowe odmowy. Rdzeń będący ogólną etykietą (`Faktura`, `Faktura VAT`, `Rechnung`) pozostaje ogólnym nagłówkiem: wygrywa wystawca jak dotąd. Numer nie trafia do nazwy | `GenericDocumentHeaderGrammar.kt` (jedna gramatyka identyfikatora), `DocumentTitleCandidateExtractor.kt` + wydzielenie odmów do osobnego typu przed rozbudową, testy | progi 0,75/0,10, prywatność, Detailed, krótkie formy |
 | R3b — odmowy pól i zdań | ✅ Wdrożone, zob. „R3b — dokończenie zdania i etykieta odbiorcy”. Dokończenie zdania odmawiamy tylko przy komplecie sygnałów: kandydat zaczyna się małą literą, a linia nad nim jest tekstem ciągłym (co najmniej 5 słów, bez znaku końca zdania). Przy ramkach „linia nad nim” to sąsiad wizualny z `TitleLocalContext.neighbours` (ta sama kolumna, bliski odstęp) z tym samym lewym brzegiem; linia z innej kolumny albo oddzielona odstępem nie liczy się. Bez ramek: poprzednia linia w kolejności czytania. Sama mała litera ani sam brak kropki wyżej nie odmawiają. Osobno: etykieta odbiorcy nie jest wystawcą (wspólne `TitleLocalContext.isRecipientLabel` w `IssuerValueGuard`) | odmowy tytułu, `IssuerValueGuard.kt`, testy | kolejność fallbacków, progi wystawcy |
-| R3c — wyróżnienie, osobny pomiar | Najpierw pomiar, bez reguły: względna wysokość linii tytułu i linii konkurencyjnych na 480 + 60 przypadkach smoke, obie ścieżki. Rodziny dzielone na strojenie i walidację przed doborem progu; oryginały tylko do walidacji. Dopiero potem propozycja: wysokość pomaga w kwalifikacji (linia rodziny poza limitem) i w rankingu, a bliski wynik dwóch tytułów nadal oznacza abstencję | sonda i raport; kod produkcyjny po osobnej zgodzie | wycinek 40% (R2) |
-| R3d — strefa nagłówka bez ramek, osobny pomiar | Decyzja w pełnej ścieżce: czy dane nagłówka pisma (adres, osoba, data, tabela) mają zużywać limit 15 linii oraz czy i czym rozstrzygać remis sąsiednich linii rodziny. Pomiar na zestawach tekstowych contract/tuning/holdout przed propozycją reguły | raport JVM; kod produkcyjny po osobnej zgodzie | — |
+| R3c — wyróżnienie, osobny pomiar | Pomiar wykonany, reguły brak; zob. „R3c — względna wysokość linii: pomiar”. Najpierw pomiar, bez reguły: względna wysokość linii tytułu i linii konkurencyjnych na 480 + 60 przypadkach smoke, obie ścieżki. Rodziny dzielone na strojenie i walidację przed doborem progu; oryginały tylko do walidacji. Dopiero potem propozycja: wysokość pomaga w kwalifikacji (linia rodziny poza limitem) i w rankingu, a bliski wynik dwóch tytułów nadal oznacza abstencję | sonda i raport; kod produkcyjny po osobnej zgodzie | wycinek 40% (R2) |
+| R3d — strefa nagłówka bez ramek, osobny pomiar | Pomiar wykonany, reguły brak; zob. „R3d — strefa nagłówka bez ramek: pomiar”. Decyzja w pełnej ścieżce: czy dane nagłówka pisma (adres, osoba, data, tabela) mają zużywać limit 15 linii oraz czy i czym rozstrzygać remis sąsiednich linii rodziny. Pomiar na zestawach tekstowych contract/tuning/holdout przed propozycją reguły | raport JVM; kod produkcyjny po osobnej zgodzie | — |
 
 Uwagi z przeglądu przekazane przez Rafaela 2026-09-30, uwzględnione powyżej: diagnoza pełnej ścieżki
 decyzji przed wdrożeniem, identyfikator odróżniony od treści tytułu,
@@ -391,11 +391,80 @@ Memory dla R3a (cyfra w nagłówku nie odrzuca już rdzenia z własnym tytułem)
   sesji z „Performance” na „Slient”; ten sam test na zatwierdzonym stanie R3a,
   który godzinę wcześniej przeszedł pełną bramkę, daje pod tym planem 33–35
   ms. To nie jest więc koszt R3b, ale bramka R3b nie jest zielona, dopóki nie
-  zostanie powtórzona pod planem „Performance”.
+  zostanie powtórzona pod planem „Performance”. Powtórka po slice'ie
+  pomiarowym, nadal pod „Slient”: padają tylko dwa limity czasu p95
+  (`DocumentIntelligenceCorpusGateTest` 27,3 ms i
+  `DocumentIntelligenceBenchmarkTest` 26,6 ms przy limicie 25 ms); bramki
+  jakości w tych testach przeszły.
 - Ograniczenie karty (świadomie odłożone): wizualny nagłówek karty to nazwa
   produktu bez słowa rodziny, więc przy polityce A nie jest kandydatem.
   Wystawca jest bezpiecznym wynikiem zastępczym, nie realizacją celu
   „rzeczywisty wizualny nagłówek”.
+
+### R3c — względna wysokość linii: pomiar (2026-09-30, bez reguły)
+
+- Źródło: zrzut sondy dla wszystkich 550 przypadków syntetycznych (480
+  bazowych + 60 R0 + 10 `r3_`), obie ścieżki, A065 / Android 16; sonda
+  wypisuje teraz także kody kandydatów tytułu. Analiza poza repozytorium
+  (skrypt w katalogu roboczym sesji, zrzut w `qa-ocr-image/`).
+- Podział przed obejrzeniem liczb: 18 rodzin szablonów przypisanych do
+  strojenia (10) albo walidacji (8) skrótem nazwy rodziny; wszystkie języki i
+  renderingi rodziny w jednym zbiorze. Przypadki to szablon × rendering, nie
+  niezależne dokumenty.
+- Wysokość linii tytułu wobec mediany linii strony (tylko przypadki z ramkami,
+  w których linia tytułu została znaleziona tekstowo):
+
+  | Zbiór / ścieżka | Linia tytułu: p10 / p50 / p90 | Inne linie rodziny: p50 / p90 / max | Tytuł najwyższą linią |
+  |---|---|---|---|
+  | strojenie, pełna | 1,15 / 1,58 / 2,00 (n=107) | 1,04 / 1,50 / 1,95 (n=132) | 78/107 |
+  | strojenie, pre-save | 1,03 / 1,50 / 1,92 (n=134) | 1,05 / 1,50 / 1,93 (n=165) | 93/134 |
+  | walidacja, pełna | 1,31 / 1,58 / 2,00 (n=120) | 0,94 / 1,17 / 1,51 (n=52) | 112/120 |
+  | walidacja, pre-save | 1,17 / 1,50 / 1,93 (n=139) | 0,95 / 1,12 / 1,59 (n=65) | 130/139 |
+
+- Wnioski z pomiaru:
+  1. Rozkłady się nakładają: w zbiorze strojenia 10% linii konkurencyjnych
+     ma co najmniej 1,5 × medianę, czyli tyle, ile mediana tytułów. Żaden
+     próg wysokości nie oddziela tytułu od innej linii rodziny.
+  2. Tytuł nie jest najwyższą linią w 27–31% przypadków strojenia i 6–7% w
+     walidacji. „Największy napis” nie jest tytułem z definicji.
+  3. Kwalifikacji poza limitem linii nie da się zmierzyć: w żadnym z 550
+     przypadków tytuł nie stoi na pozycji 15 lub dalszej.
+  4. Remisy, w których jednym z kandydatów jest tytuł, występują wyłącznie w
+     rodzinie `r0_card`, która trafiła do walidacji; w strojeniu nie ma ani
+     jednego. Progu rozstrzygania remisu nie ma więc na czym dostroić. W tej
+     jednej rodzinie tytuł jest wyższy od rywala (co najmniej 1,5 ×) w 8 z 12
+     remisów pełnej ścieżki i 5 z 9 pre-save; w pozostałych 4 i 4 rywal jest
+     wyższy (tytuł 0,63–0,73 wysokości rywala) — wybór po wysokości byłby tam
+     błędny. To warianty z celowo większym napisem rozpraszającym.
+- Stan: brak podstaw do propozycji reguły R3c. Potrzebne najpierw dane:
+  rodziny z tytułem za limitem linii oraz z remisem dwóch linii rodziny o
+  różnej i o zbliżonej wysokości, po obu stronach podziału. Wniosek zgodny z
+  uwagą z przeglądu: wysokość może pomagać, bliski wynik zostaje abstencją.
+
+### R3d — strefa nagłówka bez ramek: pomiar (2026-09-30, bez reguły)
+
+- Raport `HeaderZoneShapeReportTest` (liczniki i kody, bez treści) na trzech
+  zestawach tekstowych:
+
+  | Zestaw | Dokumenty | Ponad 15 linii | Kandydaci rodziny za limitem | Odmowa wyłącznie z limitu | Z tego w strefie, gdyby dane nagłówka pisma nie zużywały limitu | Remisy | Remisy sąsiednich linii |
+  |---|---|---|---|---|---|---|---|
+  | syntetyczny tekstowy | 144 | 0 | 0 | 0 | 0 | 0 | 0 |
+  | teksty szablonów obrazowych | 110 | 0 | 0 | 0 | 0 | 4 | 4 |
+  | zredagowane dokumenty | 74 | 6 | 7 | 1 | 0 | 9 | 0 |
+
+- Wniosek: istniejące zestawy nie zawierają struktury zmierzonej w decyzji
+  (19 linii nagłówka pisma przed tytułem, remis z sąsiednią linią rodziny pod
+  numerowanym nagłówkiem). Wszystkie 254 dokumenty syntetyczne mają mniej niż
+  10 linii; w zredagowanych jest jeden kandydat odrzucony wyłącznie limitem i
+  nie wszedłby do strefy po pominięciu danych nagłówka. Żaden remis nie
+  dotyczy linii z odciętym numerem.
+- Reguły R3d nie da się więc ani dostroić, ani zwalidować na obecnych danych.
+  Warunek wstępny propozycji: nowe rodziny fixture'ów o zmierzonej strukturze
+  (długi nagłówek pisma, tytuł za limitem, linia rodziny tuż pod nim),
+  podzielone na strojenie i walidację przed doborem reguły. Do tego czasu
+  decyzja w pełnej ścieżce bez ramek zostaje przy wystawcy jako stan, nie cel.
+- 9 remisów w zredagowanych dokumentach to istniejące abstencje niezwiązane z
+  R3; nie były analizowane w tym zakresie.
 
 ## Stan slice'ów
 

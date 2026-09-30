@@ -344,6 +344,7 @@ class OcrImageMissProbeInstrumentedTest {
             }
         }
         text.structuralSegments.forEach { sb.append("  SEG $it\n") }
+        sb.append(titleCandidates(text, null))
         val candidateSet: DocumentCandidateSet = candidateExtractor.extract(
             text = text,
             detectedEntities = entityReader.read(text).entities,
