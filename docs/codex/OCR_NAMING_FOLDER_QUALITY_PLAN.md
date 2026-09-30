@@ -111,6 +111,72 @@ konsumentów R1 ustalić przy prześledzeniu zastosowania i zapisu, przed edycj�
 - Etapy osobno commitowane i odwracalne; bez migracji i zmian historycznych
   nazw. Bieżąca rewizja jest dokumentacyjna: bramka `-Mode docs`.
 
+### R0 — pomiar syntetyczny (2026-09-30)
+
+- `ImageSmokeRevisionTemplates`: osobne 12 układów × 5 renderingów = 60
+  przypadków; bazowe 480 bez zmian. Cztery rodziny: korekta PL z numerem,
+  decyzja DE, rozliczenie karty DE i etykieta zwrotna DE; wariant normalny,
+  większy napis rozpraszający i nagłówek poniżej 40% strony. Renderuje je
+  istniejący `OcrImageQualityPages`. Oczekiwania zapisano przed pomiarem.
+- Sonda `probeCases=r0_`, telefon A065 / Android 16, obie ścieżki, bez zmian
+  produkcyjnych. Wynik silnika / wynik pre-save (każda rodzina: 15 przypadków):
+
+  | Rodzina | Pełny OCR | Pre-save |
+  |---|---|---|
+  | Korekta | 0 poprawnych, 5 wystawców, 10 abstencji | 0 poprawnych, 1 wystawca, 14 abstencji |
+  | Änderungsbescheid | 14 poprawnych, 1 błąd odczytu | 10 poprawnych, 5 abstencji |
+  | Karta | 0 poprawnych, 15 abstencji | 0 poprawnych, 6 fragmentów zdania, 9 abstencji |
+  | Etykieta zwrotna | 15 poprawnych abstencji | 15 poprawnych abstencji |
+
+- Odczyt: we wszystkich 20 wariantach `below_crop` pre-save nie widzi
+  nagłówka; pełny odczyt widzi niżej położony tekst. W decyzji 5/5 utraconych
+  nazw pochodzi z tego wycinka. Jeden błąd pełnego OCR to `Änderungstbescheid`
+  (rozmyty wariant z większym napisem), nie wybór instytucji.
+- Kandydaci i odmowy: replay tekstu syntetycznego na JVM
+  (`VisualTitleRevisionProbeTest`) pokazuje `FIELD_VALUE` i
+  `RECIPIENT_CONTEXT` dla korekty (numer i poprzedzające `Nabywca`),
+  `AMBIGUOUS_CANDIDATES` dla dwóch linii karty i brak kandydata dla etykiety.
+  Osobny test z ramkami potwierdza: zwiększenie wysokości pojedynczego
+  nagłówka z 0,015 do 0,04 strony nie zmienia jego punktacji.
+- Podstawa i sugestia: sonda zapisuje linie z ramkami, encje, podstawę nazwy,
+  prywatność i `PreSaveHeaderProposal` do dodatkowego pliku testu, bez logcat.
+  Fragment karty przechodzi w pre-save w 6 przypadkach (5 `below_crop` i
+  normalny rozmyty), gdy drugi tytuł nie konkuruje. To odtworzony mechanizm
+  wyboru fragmentu, nie dowód przyczyny prywatnego dokumentu.
+- Granice: replay JVM nie jest OCR ani replayem zmierzonych ramek; pełna
+  nazwa silnika nie oznacza pokazania jej przez UI. Brak danych prywatnego
+  PDF i nieodtworzony wynik `Nabywca` jako nazwa oraz instytucja zamiast
+  poprawnie odczytanego `Änderungsbescheid`. Ten mały korpus nie stroi progów.
+  Weryfikacja syntetyczna: sonda urządzeniowa i testy JVM. Wyniki prywatnych
+  oryginałów, dostarczonych później, opisano osobno poniżej.
+
+### R0 — dostarczone oryginały (2026-09-30)
+
+- Cztery PDF przekazane przez Rafaela odczytano lokalnie na A065 / Android 16.
+  Pełna ścieżka korzystała z natywnej warstwy tekstowej; pre-save z OCR obrazu.
+  Raport zawiera wyłącznie kody wyniku, liczby linii i geometrię. PDF nie są
+  fixture'ami repozytorium; kopie sondy usunięto po odczycie.
+- Rozliczenie karty: pełny odczyt wybiera fragment zdania, pre-save wystawcę.
+  Wizualny nagłówek jest odczytany w obu ścieżkach; w pre-save zajmuje
+  około 34,3–35,5% wysokości strony, ale nie jest dopuszczonym tytułem.
+- Korekta: pełny odczyt odtwarza wynik `Nabywca`, pre-save wybiera wystawcę.
+  Rzeczywisty nagłówek z numerem jest odczytany, ale odrzucony jako tytuł.
+  W pre-save zajmuje około 5,7–7,0% wysokości strony.
+- Decyzja urzędowa: obie ścieżki wybierają wystawcę. Nagłówek z numerem jest
+  odczytany, lecz odrzucony; w pre-save zajmuje około 38,2–39,9% strony.
+  Dla tego oryginału nie potwierdzono ucięcia przez wycinek 40%.
+- Etykieta zwrotna: obie ścieżki wstrzymują sugestię nazwy. Brak mocnego
+  tytułu odpowiada charakterowi układu.
+- Wniosek do R2/R3: synthetic `below_crop` dowodzi ograniczenia wycinka,
+  ale dostarczone trzy błędne nazwy wymagają przede wszystkim korekty
+  dopuszczania i rankingu tytułów. Nie należy zwiększać wycinka na podstawie
+  tych oryginałów. R1 nie zmienia odczytu ani rankingu skanów.
+- Weryfikacja R0: 60 syntetycznych przypadków na urządzeniu, cztery prywatne
+  oryginały w obu ścieżkach, testy JVM i pełna bramka `-Mode kotlin` przeszły.
+  Bazowego korpusu 480 renderingów nie powtarzano: reguły OCR pozostają
+  niezmienione. Pierwsze dwie próby bramki przekroczyły limit benchmarków
+  25 ms; końcowy przebieg po wyłączeniu emulatora przeszedł bez zmiany progów.
+
 ## Stan slice'ów
 
 | Slice | Stan |
