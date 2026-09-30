@@ -14,8 +14,11 @@ shell. The remaining QA and review work is tracked in
   number, `Primary` or `Secondary`, and `Modifier`; no data access, calculation
   or independent click target. Minimum height 28dp, SemiBold 13/18sp, growing
   with text and padding. One digit is circular; longer counts are capsules,
-  never `99+`. Primary uses `primary/onPrimary` for reminders; Secondary uses
-  `secondary/onSecondary` for unfiled documents; text contrast >= 4.5:1.
+  never `99+`. Primary uses `primaryCont/onPrimaryCont` for reminders;
+  Secondary uses `secondaryCont/onSecondaryCont` for unfiled documents; text
+  contrast >= 4.5:1. **Supersedes** the solid `primary`/`secondary` fills of
+  the morning version (Rafael, 2026-09-30 evening): the solid discs were the
+  loudest mark on Foldery in both themes and outweighed their labels.
 - Foldery shortcuts use one vertically centred row: icon, wrapping name,
   badge at the end. Keep gradient, padding and surfaces, full-width tiles from
   150% font scale, existing visibility/order/navigation and one touch/TalkBack

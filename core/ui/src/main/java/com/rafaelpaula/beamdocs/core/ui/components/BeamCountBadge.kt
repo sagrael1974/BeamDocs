@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Layout
@@ -18,6 +19,7 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamCountBadgeTokens
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /** The owner supplies the full count and owns the surrounding action's semantics. */
@@ -29,15 +31,7 @@ fun BeamCountBadge(
     variant: BeamCountBadgeVariant,
     modifier: Modifier = Modifier
 ) {
-    val palette = BeamColors.current
-    val container = when (variant) {
-        BeamCountBadgeVariant.Primary -> palette.primary
-        BeamCountBadgeVariant.Secondary -> palette.secondary
-    }
-    val content = when (variant) {
-        BeamCountBadgeVariant.Primary -> palette.onPrimary
-        BeamCountBadgeVariant.Secondary -> palette.onSecondary
-    }
+    val (container, content) = BeamColors.current.countBadgeColors(variant)
     Layout(
         modifier = modifier.background(container, RoundedCornerShape(percent = 50)),
         content = {
@@ -52,6 +46,17 @@ fun BeamCountBadge(
         measurePolicy = CountBadgeMeasurePolicy
     )
 }
+
+/**
+ * Tonal container/content pairs: the count supports its label and never
+ * outweighs it. The solid primary/secondary fills were the loudest mark on
+ * Foldery and Start.
+ */
+internal fun BeamPalette.countBadgeColors(variant: BeamCountBadgeVariant): Pair<Color, Color> =
+    when (variant) {
+        BeamCountBadgeVariant.Primary -> primaryCont to onPrimaryCont
+        BeamCountBadgeVariant.Secondary -> secondaryCont to onSecondaryCont
+    }
 
 /** FlowRow asks for intrinsic widths before assigning a weighted tile its column. */
 private object CountBadgeMeasurePolicy : MeasurePolicy {
