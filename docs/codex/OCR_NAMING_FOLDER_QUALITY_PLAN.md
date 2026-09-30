@@ -196,6 +196,9 @@ konsumentów R1 ustalić przy prześledzeniu zastosowania i zapisu, przed edycj�
 - Nie wykonano pełnego przejścia import → zapis → ponowne otwarcie dokumentu
   w aplikacji ani instalacji nowego APK aplikacji. Testy arkusza i zapisu są
   oddzielne; ten wynik nie zastępuje końcowego QA całego przepływu.
+- QA Rafaela (2026-09-30): potwierdzone dla importów. Potwierdzenie nie obejmuje
+  skanów ani zmian rankingu tytułów; zakres R0/R1 pozostaje bez rozszerzenia.
+  Commit aplikacyjny objęty potwierdzeniem: `b12933f1`.
 
 ## Stan slice'ów
 
