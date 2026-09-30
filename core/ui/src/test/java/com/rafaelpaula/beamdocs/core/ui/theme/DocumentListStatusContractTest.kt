@@ -34,13 +34,13 @@ class DocumentListStatusContractTest {
     }
 
     /**
-     * White paper needs the outline, the thumbnail's placeholder surface in dark mode needs the fill;
-     * one of the two reaches 3:1 on either.
+     * White paper and the light card need the outline, the dark card and placeholder the fill;
+     * one of the two reaches 3:1 on each.
      */
     @Test
-    fun theBareStarReachesThreeToOneOnPaperAndOnThePlaceholder() {
+    fun theBareStarReachesThreeToOneOnPaperCardAndPlaceholder() {
         listOf("light" to BeamPaletteLight, "dark" to BeamPaletteDark).forEach { (mode, palette) ->
-            listOf("paper" to Color.White, "placeholder" to palette.surfaceRaised).forEach { (name, background) ->
+            listOf("paper" to Color.White, "placeholder" to palette.surfaceRaised, "card" to palette.surface).forEach { (name, background) ->
                 val best = maxOf(contrast(background, palette.favoriteStarFill), contrast(background, palette.favoriteStarOutline))
                 assertTrue("$mode favorite star on $name must reach 3.0, was $best", best >= 3.0)
             }

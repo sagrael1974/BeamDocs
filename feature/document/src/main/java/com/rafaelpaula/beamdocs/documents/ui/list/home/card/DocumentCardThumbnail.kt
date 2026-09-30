@@ -28,14 +28,13 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 
 /**
- * The thumbnail of a document card plus its corner badges: OCR top-left, favorite bottom-left, the
- * selection check bottom-right.
+ * The thumbnail of a document card plus its corner badges: OCR top-left, the selection check
+ * bottom-right. The favorite star is not here - it leads the status region, off the page.
  */
 @Composable
 internal fun DocumentCardThumbnail(
     document: DocumentUiModel,
     isSelected: Boolean,
-    showFavoriteMarker: Boolean,
     size: Dp,
     modifier: Modifier = Modifier,
     onThumbnailLoadFailed: () -> Unit = {}
@@ -51,9 +50,6 @@ internal fun DocumentCardThumbnail(
             )
         }
         DocumentThumbnailStatusIndicators(ocrStatus = document.ocrStatus)
-        if (showFavoriteMarker) {
-            FavoriteThumbnailIndicator(modifier = Modifier.align(Alignment.BottomStart))
-        }
         if (isSelected) {
             SelectedThumbnailIndicator(modifier = Modifier.align(Alignment.BottomEnd))
         }
@@ -76,25 +72,6 @@ private fun SelectedThumbnailIndicator(modifier: Modifier = Modifier) {
             modifier = Modifier.padding(BeamUi.space4 / 2),
             tint = MaterialTheme.colorScheme.onPrimary
         )
-    }
-}
-
-/**
- * The favorite star, bare on the page: no badge behind it. The gold fill carries it on dark print
- * and the gold-brown outline on white paper.
- */
-@Composable
-private fun FavoriteThumbnailIndicator(modifier: Modifier = Modifier) {
-    val palette = BeamColors.current
-    val description = stringResource(R.string.favorites)
-    Box(
-        modifier = modifier
-            .padding(BeamUi.space4)
-            .size(BeamUi.iconMd)
-            .semantics { contentDescription = description }
-    ) {
-        Icon(imageVector = BeamIcons.FavoriteFilled, contentDescription = null, tint = palette.favoriteStarFill)
-        Icon(imageVector = BeamIcons.Favorite, contentDescription = null, tint = palette.favoriteStarOutline)
     }
 }
 
