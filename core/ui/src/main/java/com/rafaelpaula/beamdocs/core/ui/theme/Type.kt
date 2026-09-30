@@ -166,11 +166,15 @@ val AppTypography = Typography(
 object BeamDocumentListType {
     /** Medium, not the SemiBold of `titleMedium`: the name leads its row, the section heading leads the page. */
     val cardTitle: TextStyle = AppTypography.titleMedium.copy(fontWeight = FontWeight.Medium)
-    val cardMeta: TextStyle = AppTypography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp)
-    val cardStatus: TextStyle = AppTypography.bodySmall.copy(fontWeight = FontWeight.Medium)
-    val dayHeading: TextStyle = AppTypography.bodyMedium.copy(
+    val cardMeta: TextStyle = AppTypography.bodySmall.copy(fontSize = 14.sp, lineHeight = 20.sp)
+    val cardStatus: TextStyle = AppTypography.bodySmall.copy(
         fontSize = 13.sp,
         lineHeight = 18.sp,
+        fontWeight = FontWeight.Medium
+    )
+    val dayHeading: TextStyle = AppTypography.bodyMedium.copy(
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
         fontWeight = FontWeight.Medium
     )
 }

@@ -294,7 +294,7 @@ Weryfikacja:
   pozostaje w kolejnych slice'ach, a nie weryfikacji samych skrótów.
 - Na koniec slice 1 slice'y 2-5 oczekiwały.
 
-### Slice 2 — kod ukończony 2026-09-30, QA wizualne oczekuje
+### Slice 2 — kod i macierz wizualna ukończone 2026-09-30, odsłuch TalkBack oczekuje
 
 - `HomeReminderSummaryBar`: nazwa i miętowy `BeamCountBadge` są osobnymi
   elementami nagłówka. `FlowRow` przenosi badge do kolejnej linii, gdy brakuje
@@ -311,8 +311,40 @@ Weryfikacja:
   `git diff --check`. Nie dodano zależności ani naruszeń rozmiarów lub warstw.
 - PASS na A065: `HomeReminderSummaryBarInstrumentedTest` — 7 testów. APK z
   commita `aac6fc21` zbudowano i zainstalowano z zachowaniem danych; po testach
-  otwarto aplikację na telefonie. Na Start drzewo UI potwierdza obecność paska
-  przypomnień. Wizualna macierz PL/DE/EN, 100/150/200%, oba motywy i ręczny
-  odsłuch TalkBack nadal oczekują. Do tego czasu slice 2 nie ma pełnego
-  potwierdzenia wizualnego.
-- Slice'y 3-5: oczekują.
+  otwarto aplikację na telefonie. Na Start drzewo UI potwierdziło obecność
+  paska przypomnień. Poniższa macierz wizualna została wykonana później;
+  ręczny odsłuch TalkBack nadal oczekuje.
+- Macierz Start PL/DE/EN × 100/150/200% × jasny/ciemny motyw została
+  zebrana na A065 po instalacji APK ze slice 3. Obrazy i drzewa UI są w
+  ignorowanym `qa-luma-readability-baseline/slice3-matrix/` (18 par
+  `start-<język>-<motyw>-<skala>`). Język i motyw zmieniano przez Ustawienia
+  BeamDocs, ponieważ aplikacja zapisuje je niezależnie od systemowego locale
+  i motywu. W każdym stanie drzewo potwierdziło pasek oraz nagłówek Start;
+  kontrola obrazów nie wykazała obcięcia nazwy, badge'a ani terminu.
+  Testowy termin pozostawał „jutro”; innych stanów terminu nie odtwarzano
+  ręcznie w tej macierzy (ich kontrakt sprawdzają testy slice 2).
+- Ręczny odsłuch TalkBack nadal oczekuje. Testy semantyki potwierdzają jeden
+  opis przycisku, ale nie zastępują odsłuchu na urządzeniu.
+
+### Slice 3 — kod i QA wizualne ukończone 2026-09-30
+
+- Tylko nagłówek Start „Ostatnio dodane” używa `BeamSectionHeader` ze stylem
+  Medium 20/26 sp. W `BeamDocumentListType` metadane mają Normal 14/20 sp,
+  statusy Medium 13/18 sp, a nagłówki dat Medium 14/20 sp. Tytuł 16/22 sp
+  Medium, kolory, odstępy, kolejność treści i logika zawijania są bez zmian.
+- PASS: pełny `codex_check.ps1 -Mode kotlin`, `git diff --check`,
+  `:app:assembleDebug`; APK zainstalowano na A065 przez `adb install -r` bez
+  czyszczenia danych. PASS na A065: 6 testów dużego tekstu, tytułu i nagłówka
+  oraz 12 testów markerów/statusów, w tym zawijanie przy 200%.
+- Wizualnie sprawdzono macierz Start opisaną wyżej oraz jasny DE/100% na
+  ekranach folderu, Ulubionych, wyszukiwania i Przypomnień, w tym menu wiersza.
+  W prawdziwych danych były oba statusy (termin i podpisana kopia), krótki
+  tytuł i folder; długi tytuł/folder oraz zaległy status sprawdzono testami
+  komponentów, bez zmiany danych testowych na telefonie. Długi folder zachowuje
+  dotychczasowy limit dwóch linii z ellipsą; liczba stron przechodzi pod niego.
+- Po QA przywrócono `font_scale = 1.0`, systemowy DE i ciemny motyw.
+  BeamDocs uruchomiono ponownie na Start; po końcowym teście telefon wygasił
+  i zablokował ekran, z aplikacją pod blokadą. Artefakty QA są ignorowane
+  przez Git. Bez zmian OCR, tras, danych,
+  zachowania przypomnień i zależności; brak nowych naruszeń rozmiarów i warstw.
+- Slice'y 4-5: oczekują.

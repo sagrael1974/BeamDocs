@@ -46,9 +46,9 @@ class DocumentListStatusContractTest {
     @Test
     fun cardAndHeadingTextRolesMatchTheSpec() {
         assertStyle(BeamDocumentListType.cardTitle, size = 16, lineHeight = 22, weight = FontWeight.Medium)
-        assertStyle(BeamDocumentListType.cardMeta, size = 13, lineHeight = 18, weight = FontWeight.Normal)
-        assertStyle(BeamDocumentListType.cardStatus, size = 12, lineHeight = 16, weight = FontWeight.Medium)
-        assertStyle(BeamDocumentListType.dayHeading, size = 13, lineHeight = 18, weight = FontWeight.Medium)
+        assertStyle(BeamDocumentListType.cardMeta, size = 14, lineHeight = 20, weight = FontWeight.Normal)
+        assertStyle(BeamDocumentListType.cardStatus, size = 13, lineHeight = 18, weight = FontWeight.Medium)
+        assertStyle(BeamDocumentListType.dayHeading, size = 14, lineHeight = 20, weight = FontWeight.Medium)
 
         // The card owns its title role; the shared Material slot keeps serving other surfaces.
         assertEquals(15.sp, AppTypography.titleSmall.fontSize)
