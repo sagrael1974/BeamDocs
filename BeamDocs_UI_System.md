@@ -1,5 +1,52 @@
 # BeamDocs UI System
 
+## 2026-09-30 list readability, counts and dark bottom shell (accepted target)
+
+**Supersedes** the shortcut count layout in the 2026-09-06 Foldery polish,
+Start's combined reminder label/count, the 2026-09-23 metadata/status sizes,
+the 2026-09-25 day-heading size and the dark background/top hairline of the
+2026-09-24 fixed bottom shell. This is an accepted target; slice 0 records the
+contract only. Production rendering changes in slices 1-4 of
+`docs/codex/LUMA_READABILITY_FOLLOWUP_PLAN.md`.
+
+- `BeamCountBadge` is a presentation-only count in `core:ui`: supplied full
+  number, `Primary` or `Secondary`, and `Modifier`; no data access, calculation
+  or independent click target. Minimum height 28dp, SemiBold 13/18sp, growing
+  with text and padding. One digit is circular; longer counts are capsules,
+  never `99+`. Primary uses `primary/onPrimary` for reminders; Secondary uses
+  `secondary/onSecondary` for unfiled documents; text contrast >= 4.5:1.
+- Foldery shortcuts use one vertically centred row: icon, wrapping name,
+  badge at the end. Keep gradient, padding and surfaces, full-width tiles from
+  150% font scale, existing visibility/order/navigation and one touch/TalkBack
+  target that announces the name and full count. Ordinary folder rows keep
+  their existing document-count metadata; this does not add bubbles to them.
+- Start's reminder summary separates its name and Primary badge from the
+  deadline line. The badge wraps within the heading when needed; no name,
+  number or date clipping. Keep bell, chevron, fill and one button/TalkBack
+  announcement. Remove the outline only in dark mode. Deadline: Normal
+  13/18sp in the existing secondary or overdue colour. The badge remains
+  primary when overdue; deadline copy and colour communicate that state.
+- Only Start's Recently added heading becomes Medium 20/26sp through
+  `BeamSectionHeader`'s existing style parameter. Shared `BeamDocumentListType`
+  metadata becomes Normal 14/20sp, status Medium 13/18sp and date-group heading
+  Medium 14/20sp across every saved-document list. Titles stay Medium 16/22sp.
+  Keep colours, spacing, information order, status wrapping, folder/page-count
+  reflow, thumbnails, row separators, top text alignment and favorite star.
+- The dark `BottomShellSlot` gets a separate neutral graphite surface token,
+  `#181A1D`, without a top line, including its system navigation inset and
+  selection layer. Do not change `bottomNavContainer` used by Detail. Light
+  mode keeps its surface and line. Keep slot measurement/height, insets,
+  visibility motion, snackbar placement, tab indicator and Scan. A hidden slot
+  still measures, but paints no surface and intercepts no interactions. The
+  landscape rail and Detail are outside this surface change.
+
+This contract changes presentation only: no OCR/naming, domain counts,
+reminder scheduling, notifications, routes, scan/import/save or persisted data.
+Thumbnail frame changes are outside scope. Verify PL/DE/EN, both themes,
+100/150/200% font scale, single TalkBack announcements and 48dp touch targets.
+Baseline and completion evidence belong in the follow-up plan; screenshots
+and APKs stay outside Git.
+
 ## 2026-09-25 top-level empty states
 
 Start, the Foldery root and Ulubione use one restrained illustration family:
