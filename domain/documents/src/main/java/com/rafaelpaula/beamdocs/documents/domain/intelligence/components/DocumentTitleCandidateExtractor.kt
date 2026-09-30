@@ -16,7 +16,10 @@ internal enum class TitleEvidence {
     HEADER_ZONE,
     HEADER_SEGMENT,
     TOP_OF_PAGE,
-    JOINED_LINES
+    JOINED_LINES,
+
+    /** The candidate is a header without its closing document number (plan R3a). */
+    NUMBER_CUT
 }
 
 /** Why a title candidate was refused. Closed codes, safe for diagnostics. */
@@ -96,7 +99,10 @@ internal data class TitleExtraction(
  * Two neighbouring lines of one OCR block may form one title when the first
  * ends on a connector or the second continues in lowercase; a capital title
  * block of up to three lines is rebuilt from the page layout by
- * [TitleBlockReconstructor] (pre-save S4.1).
+ * [TitleBlockReconstructor] (pre-save S4.1). A header that closes with its marked
+ * document number is a candidate without it
+ * ([GenericDocumentHeaderGrammar.coreBeforeNumber], plan R3a), unless its other
+ * words could name a person or an admitted title already stands above it.
  *
  * Geometry is optional. When a line has a page-relative box, a line in the
  * lower half of the page is body text; a missing or invalid box leaves the
@@ -119,10 +125,19 @@ internal class DocumentTitleCandidateExtractor {
         while (index < pageLines.size) {
             val parts = TitleBlockReconstructor.block(pageLines, index, ::canJoin)
             val line = parts.first()
-            val display = TitleBlockReconstructor.display(parts)
+            val printed = TitleBlockReconstructor.display(parts)
+            // A header that closes with its document number is judged, and shown, without it (R3a).
+            val core = GenericDocumentHeaderGrammar.coreBeforeNumber(printed)
+                ?.takeUnless(TitleCandidateRefusals::coreMayNameAPerson)
+            val display = core ?: printed
             if (DocumentTitleVocabulary.hasFamilyWord(display)) {
-                val evidence = evidence(line, index, parts.size > 1, headerBlocks)
-                val blocks = TitleCandidateRefusals.of(display, parts, pageLines, index, text, firstPage)
+                val evidence = evidence(line, index, parts.size > 1, headerBlocks) +
+                    setOfNotNull(TitleEvidence.NUMBER_CUT.takeIf { core != null })
+                // Under a title the page already has, a numbered line is a reference to another
+                // document (a statement row, `Faktura korygująca nr 12/2026`), not a second heading.
+                val reference = core != null && candidates.any { it.isAdmitted && TitleEvidence.NUMBER_CUT !in it.evidence }
+                val blocks = TitleCandidateRefusals.of(display, parts, pageLines, index, text, firstPage, core) +
+                    setOfNotNull(TitleBlockReason.BODY_ONLY.takeIf { reference })
                 val subject = pageLines.getOrNull(index + parts.size)
                     ?.takeIf { TitleBlockReconstructor.isSubjectLine(parts.last(), it) }
                 candidates += TitleCandidate(

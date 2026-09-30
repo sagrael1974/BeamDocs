@@ -47,6 +47,52 @@ object ImageSmokeRevisionTemplates {
         templates.flatMap { template -> ImageSmokeRendering.entries.map { ImageSmokeCase(template, it) } }
     }
 
+    /**
+     * R3a, separate from R0: headers that close with their document number, in the two shapes
+     * measured on the originals. The correction heads the page with a marked number and is not the
+     * largest line; the decision stands under the letterhead and closes with a labelled reference.
+     * The number is a forbidden value: the expected name is the header without it.
+     */
+    val numberedHeaderTemplates: List<ImageSmokeTemplate> by lazy {
+        listOf(
+            numbered(
+                "correction_heading_first", QualityLanguage.PL, "INVOICE", "invoice", "Faktura korygująca", "KOR/27/2026",
+                "Kestrel Media Sp. z o.o.",
+                ImageSmokeLine("Faktura korygująca nr KOR/27/2026", 13f, bold = true),
+                ImageSmokeLine("Kestrel Media Sp. z o.o.", 12f, bold = true, gapBeforePt = 20f),
+                ImageSmokeLine("Nabywca", 11f, bold = true, gapBeforePt = 16f),
+                ImageSmokeLine("Do zapłaty: EUR 1284,50", 10f, gapBeforePt = 16f)
+            ),
+            numbered(
+                "amendment_labelled_reference", QualityLanguage.DE, "OFFICIAL_LETTER", null, "Änderungsbescheid", "204815937K",
+                "Stadtverwaltung Korvano",
+                ImageSmokeLine("Stadtverwaltung Korvano", 12f, bold = true),
+                ImageSmokeLine("Verwaltungsgebäude", 11f, bold = true),
+                ImageSmokeLine("Änderungsbescheid zur Kundennummer 204815937K", 18f, bold = true, gapBeforePt = 20f),
+                ImageSmokeLine("Hiermit wird die bisherige Entscheidung geändert.", 10f, gapBeforePt = 16f)
+            )
+        )
+    }
+
+    val numberedHeaderCases: List<ImageSmokeCase> by lazy {
+        numberedHeaderTemplates.flatMap { template -> ImageSmokeRendering.entries.map { ImageSmokeCase(template, it) } }
+    }
+
+    private fun numbered(
+        id: String, language: QualityLanguage, type: String, category: String?, title: String, number: String,
+        issuer: String, vararg lines: ImageSmokeLine
+    ) = ImageSmokeTemplate(
+        id = "r3_$id",
+        fixture = NameQualityFixture(
+            id = "name_r3_$id", familyId = "r3_$id", split = QualitySplit.IMAGE_SMOKE,
+            language = language, scenario = null, typeKey = type,
+            expectedName = ExpectedName.ConcreteTitle, title = title, issuer = issuer,
+            forbidden = listOf(ForbiddenValue(ForbiddenClass.IDENTIFIER, number)),
+            text = lines.joinToString("\n") { it.text }
+        ),
+        categoryKey = category, seed = 20260930L + 100 + id.length, layout = lines.toList()
+    )
+
     private data class Layout(
         val id: String, val language: QualityLanguage, val type: String, val category: String?,
         val title: String?, val heading: String, val issuer: String, val distractor: String, val body: String

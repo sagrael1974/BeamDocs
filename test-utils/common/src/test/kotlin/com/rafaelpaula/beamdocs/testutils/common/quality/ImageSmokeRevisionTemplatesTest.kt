@@ -21,4 +21,19 @@ class ImageSmokeRevisionTemplatesTest {
             if (template.id.endsWith("below_crop")) assertTrue(lines[2].gapBeforePt >= 260f)
         }
     }
+
+    @Test
+    fun `R3a numbered headers stay separate from R0 and forbid their number`() {
+        assertEquals(10, ImageSmokeRevisionTemplates.numberedHeaderCases.size)
+        assertEquals(emptyList<String>(), QualityCorpusGuards.declarationViolations(
+            ImageSmokeRevisionTemplates.numberedHeaderCases.map { it.nameFixture }
+        ))
+        ImageSmokeRevisionTemplates.numberedHeaderTemplates.forEach { template ->
+            assertTrue(template.id.startsWith("r3_"))
+            assertEquals(template.fixture.text, requireNotNull(template.layout).joinToString("\n") { it.text })
+            val number = template.fixture.forbidden.single().value
+            assertTrue(template.fixture.text.contains(number))
+            assertTrue(!template.fixture.title!!.contains(number))
+        }
+    }
 }

@@ -240,7 +240,21 @@ class OcrImageMissProbeInstrumentedTest {
             identifier.any(Char::isLetter) -> "LETTERS_AND_DIGITS"
             else -> "DIGITS_AND_SEPARATORS"
         }
-        return "first_digit_token=$first tokens=${tokens.size} marker=${marker in NumberMarkers} " +
+        val components = "com.rafaelpaula.beamdocs.documents.domain.intelligence.components"
+        val grammar = Class.forName("$components.GenericDocumentHeaderGrammar")
+        val core = grammar.getMethod("coreBeforeNumber", String::class.java)
+            .invoke(grammar.getField("INSTANCE").get(null), raw) as String?
+        val refusals = Class.forName("$components.TitleCandidateRefusals")
+        val nameGuard = core?.let {
+            refusals.getMethod("coreMayNameAPerson", String::class.java).invoke(refusals.getField("INSTANCE").get(null), it)
+        }
+        val before = tokens.take(first)
+        val isNumberLabel = grammar.getDeclaredMethod("isNumberLabel", String::class.java).apply { isAccessible = true }
+        val labels = before.map { isNumberLabel.invoke(grammar.getField("INSTANCE").get(null), it) }
+        return "grammar_cut=${core != null} name_guard=$nameGuard number_label_words=$labels words_before=${before.size} " +
+            "upper_first_before=${before.count { it.first().isUpperCase() }} " +
+            "lower_first_before=${before.count { it.first().isLowerCase() }} " +
+            "first_digit_token=$first tokens=${tokens.size} marker=${marker in NumberMarkers} " +
             "marker_attached=${NumberMarkers.any { identifier.lowercase(Locale.ROOT).startsWith("$it.") }} " +
             "id_chars=${identifier.length} id_digits=${identifier.count(Char::isDigit)} " +
             "id_letters=${identifier.count(Char::isLetter)} id_shape=$shape id_grammar=${IdentifierShape.matches(identifier)} " +
@@ -263,7 +277,7 @@ class OcrImageMissProbeInstrumentedTest {
         assumeTrue(Build.VERSION.SDK_INT >= 35)
         val filters = (arguments.getString("probeCases") ?: DefaultCases)
             .split(',').map { it.trim() }.filter { it.isNotEmpty() }
-        val cases = (ImageSmokeCorpus.cases + ImageSmokeRevisionTemplates.cases)
+        val cases = (ImageSmokeCorpus.cases + ImageSmokeRevisionTemplates.cases + ImageSmokeRevisionTemplates.numberedHeaderCases)
             .filter { case -> filters.any { case.id.contains(it) } }
         require(cases.isNotEmpty()) { "No synthetic cases selected" }
         val pages = OcrImageQualityPages(OcrImageQualityFont.load())

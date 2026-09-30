@@ -36,6 +36,59 @@ internal object GenericDocumentHeaderGrammar {
         return if (isIdentifier(identifier)) HeaderClass.GENERIC else HeaderClass.BROKEN_NUMBER
     }
 
+    /**
+     * The words of [header] in front of its closing document number, or null when the header does
+     * not end in one (plan R3a). Whether those words are a title is the title rules' business; a
+     * core that is a generic label (`Faktura VAT nr FV/12/2026`) still [classify]s as generic.
+     *
+     * The number is cut whole or not at all. It is the last word of the line, one identifier of
+     * this grammar, and something in the line must say it is a number:
+     * - a number marker in front of it (`nr KOR/27/2026`, `No. 17`) or touching it (`#4711`,
+     *   `Nr.12`);
+     * - a number-label compound in front of it (`Kundennummer 204815937K`), cut together with
+     *   the connector that leads to it (`zur Kundennummer ...`).
+     *
+     * A word with a digit and nothing that marks it (`PIT-37`, `B2B`, `W-8BEN`, a year, a date, a
+     * period, a bare reference) is title or field text, never a number to cut: its shape alone
+     * does not tell. A marker or label with a colon (`Nr.: 4711`) writes a field. Nothing is cut
+     * either when a digit, a marker or a number label would stay in the core: then the number
+     * spans several words or the line is a field, and the line keeps its digits.
+     */
+    fun coreBeforeNumber(header: String): String? {
+        val words = NamingTextKeys.display(header).split(' ')
+        val last = matchKey(words.last())
+        val before = words.getOrNull(words.size - 2)
+        val core = when {
+            isIdentifier(last) && before != null && isMarker(before) -> words.dropLast(2)
+            isIdentifier(last) && before != null && !before.endsWith(':') && isNumberLabelCompound(before) ->
+                words.dropLast(2).let { rest ->
+                    if (TitleCandidateRefusals.endsOnConnector(rest.joinToString(" "))) rest.dropLast(1) else rest
+                }
+            markers.any { !it.last().isLetter() && last.startsWith(it) && isIdentifier(last.removePrefix(it)) } ->
+                words.dropLast(1)
+            else -> return null
+        }
+        if (core.isEmpty() || core.any { word -> word.any(Char::isDigit) || isNumberLabel(word) }) return null
+        return core.joinToString(" ")
+    }
+
+    /** A marker with a colon (`Nr.: 4711`) writes a field, not a heading, and is not one here. */
+    private fun isMarker(word: String): Boolean = matchKey(word) in markers
+
+    /** A word that labels a number rather than names a document: a marker or a `-nummer` compound. */
+    private fun isNumberLabel(word: String): Boolean =
+        isNumberLabelCompound(word) || matchKey(word).split(NON_LETTER).any { it in numberLabelWords }
+
+    /**
+     * A compound that names the number it introduces (`Kundennummer`, `Aktenzeichen`). Only such a
+     * label, or a marker, lets a number be cut; a loose word (`ref`, `id`, `code`) more often
+     * points at another document from a body line (`Factura domiciliada ref 2026-55`).
+     */
+    private fun isNumberLabelCompound(word: String): Boolean =
+        matchKey(word).split(NON_LETTER).any { part ->
+            numberLabelEndings.any { part.length > it.length && part.endsWith(it) }
+        }
+
     private fun isIdentifier(value: String): Boolean =
         IDENTIFIER.matches(value) && value.any(Char::isDigit)
 
@@ -52,6 +105,14 @@ internal object GenericDocumentHeaderGrammar {
     private fun matchKey(value: String): String = NamingTextKeys.dictionaryKey(value)
 
     private val IDENTIFIER = Regex("[\\p{L}\\p{N}/._-]{1,24}")
+    private val NON_LETTER = Regex("[^\\p{L}]+")
+
+    /** Number labels in dictionary-key form: whole words, and endings of compounds. */
+    private val numberLabelWords = setOf(
+        "no", "nr", "num", "number", "numer", "numeru", "nummer", "numero", "n", "id", "ref", "code", "kod", "zeichen",
+        "kenmerk"
+    )
+    private val numberLabelEndings = listOf("nummer", "number", "zeichen", "code", "kode", "referenz", "reference")
 
     /** Longest first, so `faktura vat` wins over `faktura`. */
     private val labels = listOf(

@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextStructuralSegment
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextStructuralSegmentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.GenericDocumentHeaderGrammar.HeaderClass
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentTitleVocabulary
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingSensitivity
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingSensitivityEvidence
 import com.rafaelpaula.beamdocs.documents.domain.naming.NamingTextKeys
@@ -22,7 +23,8 @@ internal object TitleCandidateRefusals {
         pageLines: List<OcrTextLine>,
         position: Int,
         text: OcrDocumentText,
-        firstPage: Int?
+        firstPage: Int?,
+        core: String? = null
     ): Set<TitleBlockReason> = buildSet {
         val key = NamingTextKeys.dictionaryKey(display)
         val allWords = words(display)
@@ -49,7 +51,9 @@ internal object TitleCandidateRefusals {
         if (segmentOf(text, firstPage, first)?.type == OcrTextStructuralSegmentType.FOOTER) {
             add(TitleBlockReason.BODY_ONLY)
         }
-        addAll(TitleLocalContext.refusals(parts, pageLines, position))
+        // A header judged without its number ([core], R3a) is read without it here too: the digits of
+        // the cut number are no table row.
+        addAll(TitleLocalContext.refusals(parts, pageLines, position, ownText = core))
     }
 
     private fun segmentOf(text: OcrDocumentText, firstPage: Int?, line: OcrTextLine): OcrTextStructuralSegment? {
@@ -58,6 +62,19 @@ internal object TitleCandidateRefusals {
             segment.pageIndex == (line.pageIndex ?: firstPage) &&
                 block in segment.startBlockIndex..segment.endBlockIndex
         }
+    }
+
+    /**
+     * Whether the words of a numbered header's [core] beside its title-family words could be a
+     * person's name: an initial, or more than one capitalised word (`Rechnung für MAX MUSTERMANN`,
+     * `Umowa J. Pellow`). Such a header keeps its number and with it its field refusal (R3a,
+     * policy A): cutting the number must not turn a line with a name into a title. A name written
+     * without capitals is not told from a qualifier (`Umowa najmu lokalu`) here.
+     */
+    fun coreMayNameAPerson(core: String): Boolean {
+        val others = core.split(' ').filterNot(DocumentTitleVocabulary::hasFamilyWord)
+        return others.any(INITIAL::matches) ||
+            others.count { word -> word.firstOrNull(Char::isLetter)?.isUpperCase() == true } > 1
     }
 
     /** Whether [value] ends on a word a title does not end on. */
@@ -74,6 +91,8 @@ internal object TitleCandidateRefusals {
     private const val SHORT_SENTENCE_WORDS = 3
     private const val BODY_TOP_LIMIT = 0.5f
     private val SENTENCE_END = setOf('.', '!', '?', ',', ';')
+    private val INITIAL = Regex("\\p{Lu}\\.")
+
 
     /** Words a title does not end on: the line continues into a sentence or a party name. */
     private val CONNECTORS = setOf(

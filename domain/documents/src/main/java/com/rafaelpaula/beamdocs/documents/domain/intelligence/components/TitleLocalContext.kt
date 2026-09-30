@@ -29,9 +29,15 @@ internal object TitleLocalContext {
     /** What a line looks like to the title rule. Signals, not recognition. */
     enum class LineKind { RECIPIENT_LABEL, PAYMENT, ADDRESS, AMOUNT, TABLE_ROW, DATE, PERSON, WEAK_PERSON, OTHER }
 
-    fun refusals(candidate: List<OcrTextLine>, pageLines: List<OcrTextLine>, position: Int): Set<TitleBlockReason> =
+    /** [ownText] replaces the candidate's printed lines when the candidate is only a part of them. */
+    fun refusals(
+        candidate: List<OcrTextLine>,
+        pageLines: List<OcrTextLine>,
+        position: Int,
+        ownText: String? = null
+    ): Set<TitleBlockReason> =
         buildSet {
-            when (kind(candidate.joinToString(" ") { it.raw })) {
+            when (kind(ownText ?: candidate.joinToString(" ") { it.raw })) {
                 LineKind.PAYMENT -> add(TitleBlockReason.PAYMENT_TERMS)
                 LineKind.ADDRESS -> add(TitleBlockReason.ADDRESS_LIKE)
                 LineKind.AMOUNT, LineKind.TABLE_ROW -> add(TitleBlockReason.TABLE_LIKE)

@@ -351,6 +351,28 @@ Current product decisions:
   unchanged. Detail's own name proposals remain enabled for imports; global
   suppression in Detail is an unresolved, separate decision. Plan:
   `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`, revision R0/R1.
+  **Supersedes "a digit makes a header a field", R3a (2026-09-30, Rafael):**
+  a header that closes with its own document number is a title candidate
+  without the number (`Faktura korygująca nr KOR/27/2026` ->
+  `Faktura korygująca`). The number is cut whole or not at all
+  (`GenericDocumentHeaderGrammar.coreBeforeNumber`): it is the last word of
+  the line, one identifier of the header grammar, and the line itself marks
+  it - a number marker in front of it or touching it (`nr`, `No.`, `#4711`),
+  or a number-label compound in front of it (`Kundennummer`, `Aktenzeichen`),
+  cut together with the connector that leads to it. Nothing else is a number
+  to cut: a designation with a digit (`PIT-37`, `B2B`), a year, a date, a
+  period or an unmarked reference of any length keeps today's field refusal,
+  and so does a marker or label with a colon, a number spread over several
+  words and a line whose remaining words hold a digit or a number label. The
+  core passes every existing title rule; a core that is a generic label
+  (`Faktura VAT nr FV/12/2026`) stays a generic header, so the issuer still
+  wins there. Two guards are specific to the cut: a core whose words beside
+  the title-family words could name a person (an initial, or more than one
+  capitalised word) keeps its number, and a numbered line below a title the
+  page already admitted is a reference to another document, not a second
+  heading. The number never reaches a name; Detailed keeps its own
+  document-number rule. Thresholds, privacy table, short forms and the
+  15-line header zone are unchanged.
   **Extends the concrete-title source, pre-save S4.3 (2026-09-28, Rafael's S4
   plan):** a recognised title may show a controlled short form instead of its
   printed text. `DocumentTitleShortForms` is a closed table, one entry per

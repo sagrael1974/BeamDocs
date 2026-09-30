@@ -264,7 +264,7 @@ konsumentów R1 ustalić przy prześledzeniu zastosowania i zapisu, przed edycj�
 
 | Slice | Zmiana | Pliki | Nie zmienia |
 |---|---|---|---|
-| R3a — rdzeń nagłówka z numerem | Ogon odcinamy tylko jako ostatni element linii i tylko w dwóch kształtach: (1) marker numeru (`nr`, `Nr.`, `No.`, `numer`, `Nummer`, `#`, `n°` — lista gramatyki) + identyfikator; (2) bez markera wyłącznie długi identyfikator liczbowy: po zamaskowaniu dat i okresów co najmniej 6 cyfr. Krótkie oznaczenia z cyfrą (`PIT-37`, `B2B`, `W-8BEN`, `A1`), rok, data i okres nie są ogonem: linia zachowuje dzisiejszą odmowę `FIELD_VALUE`, więc nic nowego nie przechodzi. Kandydatem jest rdzeń przed ogonem; musi mieć słowo rodziny i przejść wszystkie dotychczasowe odmowy. Rdzeń będący ogólną etykietą (`Faktura`, `Faktura VAT`, `Rechnung`) pozostaje ogólnym nagłówkiem: wygrywa wystawca jak dotąd. Numer nie trafia do nazwy | `GenericDocumentHeaderGrammar.kt` (jedna gramatyka identyfikatora), `DocumentTitleCandidateExtractor.kt` + wydzielenie odmów do osobnego typu przed rozbudową, testy | progi 0,75/0,10, prywatność, Detailed, krótkie formy |
+| R3a — rdzeń nagłówka z numerem | ✅ Wdrożone w kształcie z sekcji „R3a — rdzeń nagłówka z numerem”; kształt (2) poniżej odrzucony po pomiarze, doszło złożenie-etykieta numeru. Pierwotna propozycja: Ogon odcinamy tylko jako ostatni element linii i tylko w dwóch kształtach: (1) marker numeru (`nr`, `Nr.`, `No.`, `numer`, `Nummer`, `#`, `n°` — lista gramatyki) + identyfikator; (2) bez markera wyłącznie długi identyfikator liczbowy: po zamaskowaniu dat i okresów co najmniej 6 cyfr. Krótkie oznaczenia z cyfrą (`PIT-37`, `B2B`, `W-8BEN`, `A1`), rok, data i okres nie są ogonem: linia zachowuje dzisiejszą odmowę `FIELD_VALUE`, więc nic nowego nie przechodzi. Kandydatem jest rdzeń przed ogonem; musi mieć słowo rodziny i przejść wszystkie dotychczasowe odmowy. Rdzeń będący ogólną etykietą (`Faktura`, `Faktura VAT`, `Rechnung`) pozostaje ogólnym nagłówkiem: wygrywa wystawca jak dotąd. Numer nie trafia do nazwy | `GenericDocumentHeaderGrammar.kt` (jedna gramatyka identyfikatora), `DocumentTitleCandidateExtractor.kt` + wydzielenie odmów do osobnego typu przed rozbudową, testy | progi 0,75/0,10, prywatność, Detailed, krótkie formy |
 | R3b — odmowy pól i zdań | Dokończenie zdania odmawiamy tylko przy komplecie sygnałów: kandydat zaczyna się małą literą, a linia nad nim jest tekstem ciągłym (co najmniej 5 słów, bez znaku końca zdania). Przy ramkach „linia nad nim” to sąsiad wizualny z `TitleLocalContext.neighbours` (ta sama kolumna, bliski odstęp) z tym samym lewym brzegiem; linia z innej kolumny albo oddzielona odstępem nie liczy się. Bez ramek: poprzednia linia w kolejności czytania. Sama mała litera ani sam brak kropki wyżej nie odmawiają. Osobno: etykieta odbiorcy nie jest wystawcą (wspólne `TitleLocalContext.isRecipientLabel` w `IssuerValueGuard`) | odmowy tytułu, `IssuerValueGuard.kt`, testy | kolejność fallbacków, progi wystawcy |
 | R3c — wyróżnienie, osobny pomiar | Najpierw pomiar, bez reguły: względna wysokość linii tytułu i linii konkurencyjnych na 480 + 60 przypadkach smoke, obie ścieżki. Rodziny dzielone na strojenie i walidację przed doborem progu; oryginały tylko do walidacji. Dopiero potem propozycja: wysokość pomaga w kwalifikacji (linia rodziny poza limitem) i w rankingu, a bliski wynik dwóch tytułów nadal oznacza abstencję | sonda i raport; kod produkcyjny po osobnej zgodzie | wycinek 40% (R2) |
 | R3d — strefa nagłówka bez ramek, osobny pomiar | Decyzja w pełnej ścieżce: czy dane nagłówka pisma (adres, osoba, data, tabela) mają zużywać limit 15 linii oraz czy i czym rozstrzygać remis sąsiednich linii rodziny. Pomiar na zestawach tekstowych contract/tuning/holdout przed propozycją reguły | raport JVM; kod produkcyjny po osobnej zgodzie | — |
@@ -282,6 +282,71 @@ Każdy slice: testy negatywne nazwisk i pól przez pełną analizę do pokazanej
 nazwy, `codex_check.ps1 -Mode kotlin`, `ocr_image_qa.ps1` (480 bazowych + 60
 R0 osobno), ponowna sonda prywatna, osobny commit. Wpis `Supersedes` w Project
 Memory dla R3a (cyfra w nagłówku nie odrzuca już rdzenia z własnym tytułem).
+
+### R3a — rdzeń nagłówka z numerem (2026-09-30, zgoda Rafaela)
+
+- Reguła (`GenericDocumentHeaderGrammar.coreBeforeNumber`): numer odcinamy w
+  całości albo wcale. Jest ostatnim słowem linii, jednym identyfikatorem
+  gramatyki nagłówków, a sama linia musi go oznaczać: marker przed nim lub
+  przyklejony do niego (`nr KOR/27/2026`, `No. 17`, `#4711`, `Nr.12`) albo
+  złożenie-etykieta numeru przed nim (`Kundennummer`, `Aktenzeichen`), odcinane
+  razem z prowadzącym do niego łącznikiem (`zur Kundennummer ...`). Marker lub
+  etykieta z dwukropkiem to pole; numer rozłożony na kilka słów, cyfra albo
+  etykieta numeru pozostająca w rdzeniu — brak cięcia, linia zachowuje
+  `FIELD_VALUE`. Rdzeń przechodzi wszystkie dotychczasowe odmowy; ogólna
+  etykieta (`Faktura VAT nr ...`) pozostaje `GENERIC_HEADER`.
+- **Hipoteza 6 cyfr odrzucona, nie wdrożona.** Pomiar kształtu ogona na
+  oryginałach: korekta = marker + identyfikator (3 cyfry); decyzja = łącznik +
+  złożenie-etykieta + identyfikator (9 cyfr i litera), a nie goły numer. Żaden
+  zmierzony nagłówek nie ma nieoznaczonego numeru, więc długość nie jest
+  niczym poparta. Raport `NumberedHeaderShapeReportTest` (liczniki, bez
+  treści): w 74 zredagowanych dokumentach jest 29 linii rodziny zakończonych
+  nieoznaczonym słowem z cyfrą i wiarygodnym rdzeniem (2–4 cyfry: 11; 6–8
+  cyfr: 18); próg 6 cyfr zacząłby ciąć 18 z nich bez żadnego dowodu, że to
+  nagłówki. Nieoznaczony numer dowolnej długości
+  (`Bescheid 123456789`, `PIT-37`, `B2B`, rok, data, okres) zostaje tekstem.
+- Dwie osłony właściwe dla cięcia, obie wymuszone pomiarem:
+  1. Osoba: rdzeń, którego słowa poza słowami rodziny mogą być nazwiskiem
+     (inicjał albo więcej niż jedno słowo wielką literą), zachowuje numer.
+     Test negatywny nazwisk przez pełną analizę do pokazanej nazwy: 13 form
+     × 4 układy, 0 przecieków; bez osłony pierwszy pomiar dał 55 przecieków
+     na 60 (15 form × 4 układy).
+  2. Odwołanie: numerowana linia pod tytułem już dopuszczonym na stronie to
+     odwołanie do innego dokumentu (wiersz wyciągu), nie drugi nagłówek.
+     Bez tej osłony zredagowany `es_bank_noise` tracił tytuł
+     (`AMBIGUOUS_CANDIDATES`); luźne słowo (`ref`, `id`, `code`) w ogóle nie
+     oznacza numeru do cięcia.
+- Wydzielenie przed rozbudową: `TitleCandidateRefusals` (przeniesiony tekst,
+  bez zmiany zachowania, commit `6e38a28f`). Nowy kod dowodu `NUMBER_CUT`.
+- Oryginały, sonda prywatna po zmianie (kody): korekta — tytuł w obu
+  ścieżkach (rdzeń 18 znaków, HIGH; pełna ścieżka nie pokazuje już etykiety
+  odbiorcy); decyzja — numer odcięty, zostaje samo `BODY_ONLY` z limitu linii,
+  nazwa nadal z wystawcy w obu ścieżkach; karta i etykieta bez zmian.
+- Zestawy tekstowe (`NameQualityReportTest`): raport identyczny wiersz po
+  wierszu z bazowym (contract 68/80, tuning 17/24, holdout 20/24, przecieki
+  0). Te zestawy nie zawierają konkretnego nagłówka z numerem, więc nie
+  potwierdzają poprawy; potwierdzają brak regresji.
+- Syntetyczne obrazy, sonda A065 (szablon × rendering, nie niezależne
+  dokumenty): R0 60 przypadków bez zmiany co do przypadku, w tym korekta R0
+  0/15 — jej szablon stawia `Nabywca` bezpośrednio nad nagłówkiem, czego
+  oryginał nie ma, i odmowa `RECIPIENT_CONTEXT` jest tam zamierzona. Nowe
+  `r3_` (2 szablony × 5 renderingów, osobno od R0): korekta z nagłówkiem na
+  górze 5/5 w obu ścieżkach; decyzja z etykietą numeru — pełna 2/5 (2 błędne
+  odczyty `Ä`, 1 abstencja), pre-save 4/5 (1 błędny odczyt). Numer nie trafił
+  do żadnej nazwy.
+- Smoke bazowy 480 (`20260930-153510` wobec `20260930-085807`): bez zmiany co
+  do przypadku w nazwach i folderach obu ścieżek — pełna 413 poprawnych, 18
+  błędnych tytułów, 1 błędny wystawca, 48 abstencji; pre-save 426 / 4 / 1 /
+  49; przecieki 0. Bazowy korpus nie ma konkretnych nagłówków z numerem, więc
+  to dowód braku regresji, nie poprawy.
+- Otwarte znalezisko prywatności, istniejące na `main` przed R3a i niezależne
+  od numeru: linia nagłówka „słowo rodziny + nazwisko” (`Zaświadczenie dla
+  ...`, `Rechnung für ...`, `Umowa ...`) pokazuje nazwisko w 13–15 z 15 form
+  w 4 układach; wspólna reguła `PrivacySafetyEvaluator` łapie tylko 2–3 słowa
+  pisane `Xxxx Xxxx` na końcu wartości. R3a tej luki nie poszerza (osłona 1),
+  ale jej nie zamyka: to zmiana wspólnej polityki prywatności, poza zakresem
+  R3a/R3b, do osobnej decyzji. Nazwisko pisane małymi literami jest
+  nieodróżnialne od dopełnienia tytułu także po osłonie.
 
 ## Stan slice'ów
 
