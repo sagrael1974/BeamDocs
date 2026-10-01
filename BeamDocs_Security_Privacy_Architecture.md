@@ -320,6 +320,15 @@ Out of scope unless explicitly approved:
   `SuggestedNameBasis` code of a stored Smart name, never document text; a
   stand-alone title is stored only after the same privacy evaluation (HIGH
   name and final band) and carries no issuer, type or confidence.
+  Accepted risk 2026-10-01 (Rafael): a title whose header reads "family word +
+  person name" (`Zaświadczenie dla J. Kowalskiego`, `Rechnung für ...`) may
+  show the name when person-name protection does not catch its form; the
+  protection reliably catches only a trailing 2-3 word `Xxxx Xxxx` name. This
+  is not treated as a leak: the user scans their own papers, the name already
+  sits in the local PDF, titles are never logged and leave the device only
+  through a share the user starts. The protection itself is unchanged, so the
+  outcome depends on the name's form; widening or narrowing it is a separate
+  product decision.
 - Weak classifications must not become confident suggestions due only to random
   issuer/date/entity evidence.
 - Debug and QA exports must be redacted before leaving the device workflow.
