@@ -317,6 +317,11 @@ data class BeamPalette(
     val folderChipContainer: Color,
     val folderChipContent: Color,
     val documentThumbnailBorder: Color,
+    /**
+     * RGB scale for a document page thumbnail. In dark mode white paper is dimmed so it is not the
+     * brightest thing on the screen (2026-10-01); light mode shows the page as it is.
+     */
+    val thumbnailBrightness: Float,
     val badgePendingContent: Color,
     val badgeDeadlineContainer: Color,
     val badgeDeadlineContent: Color,
@@ -410,6 +415,7 @@ internal val BeamPaletteDark = BeamPalette(
     folderChipContainer = FolderChipContainerDark,
     folderChipContent = FolderChipContentDark,
     documentThumbnailBorder = DocumentThumbnailBorderDark,
+    thumbnailBrightness = 0.9f,
     badgePendingContent = BadgePendingContentDark,
     badgeDeadlineContainer = BadgeDeadlineContainerDark,
     badgeDeadlineContent = BadgeDeadlineContentDark,
@@ -503,6 +509,7 @@ internal val BeamPaletteLight = BeamPalette(
     folderChipContainer = FolderChipContainerLight,
     folderChipContent = FolderChipContentLight,
     documentThumbnailBorder = DocumentThumbnailBorderLight,
+    thumbnailBrightness = 1f,
     badgePendingContent = BadgePendingContentLight,
     badgeDeadlineContainer = BadgeDeadlineContainerLight,
     badgeDeadlineContent = BadgeDeadlineContentLight,

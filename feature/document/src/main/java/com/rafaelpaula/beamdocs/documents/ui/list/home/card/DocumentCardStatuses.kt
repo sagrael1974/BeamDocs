@@ -14,15 +14,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -34,7 +35,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
@@ -66,8 +66,9 @@ internal fun documentCardStatuses(
 
 /**
  * The status region under a card's folder line, in the text column. It wraps within that column when
- * its chips do not fit and is absent when there is nothing to show. A chip is a plain label: no
- * border, shadow or button role.
+ * its marks do not fit and is absent when there is nothing to show. A mark is an icon and coloured
+ * text with no pill behind it, like Luma's clock and amber time (2026-10-01): no border, shadow,
+ * container or button role.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -87,38 +88,37 @@ internal fun DocumentCardStatusRegion(
         modifier = modifier
             .fillMaxWidth()
             .padding(top = BeamUi.space8),
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space8),
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
         statuses.forEach { status ->
             when (status) {
                 DocumentCardStatus.Favorite -> DocumentFavoriteStar()
-                DocumentCardStatus.Deadline -> reminder?.let { DocumentDeadlineChip(reminder = it) }
-                DocumentCardStatus.SignedCopy -> DocumentSignedCopyChip()
+                DocumentCardStatus.Deadline -> reminder?.let { DocumentDeadlineMark(reminder = it) }
+                DocumentCardStatus.SignedCopy -> DocumentSignedCopyMark()
             }
         }
     }
 }
 
 /**
- * The due date of one document. A future or today's date is the muted amber chip: today and
- * tomorrow in words, like Start's reminder bar ([reminderDueWording]), later dates as the compact
- * date; overdue keeps the overdue colours and names the state in words. A screen reader hears the
- * state and the full date once: the chip carries the description and its visible text is hidden
- * from accessibility, while staying in the semantics tree for tests.
+ * The due date of one document. A future or today's date reads in amber: today and tomorrow in
+ * words, like Start's reminder bar ([reminderDueWording]), later dates as the compact date; overdue
+ * keeps the overdue colour and names the state in words. A screen reader hears the state and the
+ * full date once: the mark carries the description and its visible text is hidden from
+ * accessibility, while staying in the semantics tree for tests.
  */
 @Composable
-private fun DocumentDeadlineChip(reminder: DocumentReminderUiModel) {
+private fun DocumentDeadlineMark(reminder: DocumentReminderUiModel) {
     val palette = BeamColors.current
     val style = BeamType.documentCardStatus
     if (reminder.status != ReminderStatus.OVERDUE) {
-        DocumentStatusChip(
-            containerColor = palette.badgeDeadlineContainer,
+        DocumentStatusMark(
             contentColor = palette.badgeDeadlineContent,
             description = reminder.formattedDueDate
         ) {
-            ReminderIcon(tint = palette.badgeDeadlineContent)
+            StatusIcon(imageVector = BeamIcons.Reminder)
             Text(
                 text = when (reminderDueWording(reminder.status)) {
                     ReminderDueWording.Today -> stringResource(R.string.reminder_status_today)
@@ -126,7 +126,7 @@ private fun DocumentDeadlineChip(reminder: DocumentReminderUiModel) {
                     ReminderDueWording.Overdue,
                     ReminderDueWording.OnDate -> reminder.compactDueDate
                 },
-                modifier = SpokenByTheChip,
+                modifier = SpokenByTheMark,
                 style = style,
                 maxLines = 1,
                 softWrap = false
@@ -135,18 +135,17 @@ private fun DocumentDeadlineChip(reminder: DocumentReminderUiModel) {
         return
     }
     val statusLabel = stringResource(R.string.reminder_status_overdue)
-    DocumentStatusChip(
-        containerColor = palette.overdueContainer,
+    DocumentStatusMark(
         contentColor = palette.overdueContent,
         description = "$statusLabel, ${reminder.formattedDueDate}"
     ) {
-        ReminderIcon(tint = palette.overdueContent)
+        StatusIcon(imageVector = BeamIcons.Reminder)
         StatusLabelAndValue(label = statusLabel, value = reminder.compactDueDate, style = style)
     }
 }
 
 /**
- * The favorite star, bare beside the chips: no chip behind it, because it is a mark, not a label. The
+ * The favorite star, first among the marks. The
  * gold fill carries it on the dark card and the gold-brown outline on the light one.
  */
 @Composable
@@ -164,64 +163,57 @@ private fun DocumentFavoriteStar() {
 }
 
 /**
- * An existing signed copy, in words. It says nothing about verifying an electronic signature.
- * `surfaceRaised`, not `surfaceMuted`: on the light page background the muted fill all but vanished
- * (2026-09-30).
+ * An existing signed copy: the signature icon and words in `textSub`. It says nothing about verifying
+ * an electronic signature.
  */
 @Composable
-private fun DocumentSignedCopyChip() {
-    val palette = BeamColors.current
-    DocumentStatusChip(
-        containerColor = palette.surfaceRaised,
-        contentColor = palette.textSub,
-        description = null
-    ) {
+private fun DocumentSignedCopyMark() {
+    DocumentStatusMark(contentColor = BeamColors.current.textSub, description = null) {
+        StatusIcon(imageVector = BeamIcons.Signature)
         Text(text = stringResource(R.string.document_card_signed_copy), style = BeamType.documentCardStatus)
     }
 }
 
+/**
+ * One status: icon and text in [contentColor], straight on the card. The minimum height stays from
+ * the chip it replaced, so the card does not jump.
+ */
 @Composable
-private fun DocumentStatusChip(
-    containerColor: Color,
+private fun DocumentStatusMark(
     contentColor: Color,
     description: String?,
     content: @Composable RowScope.() -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .heightIn(min = BeamUi.documentMetadataItemMinHeight)
-            .then(
-                if (description == null) {
-                    Modifier
-                } else {
-                    Modifier.semantics { contentDescription = description }
-                }
-            ),
-        color = containerColor,
-        contentColor = contentColor,
-        shape = RoundedCornerShape(BeamRadius.pill)
-    ) {
+    CompositionLocalProvider(LocalContentColor provides contentColor) {
         Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.compactPillPaddingVertical),
+            modifier = Modifier
+                .heightIn(min = BeamUi.documentMetadataItemMinHeight)
+                .then(
+                    if (description == null) {
+                        Modifier
+                    } else {
+                        Modifier.semantics { contentDescription = description }
+                    }
+                ),
             verticalAlignment = Alignment.CenterVertically,
             content = content
         )
     }
 }
 
+/** The status icon takes the mark's colour from [LocalContentColor]. */
 @Composable
-private fun ReminderIcon(tint: Color) {
+private fun StatusIcon(imageVector: ImageVector) {
     Icon(
-        imageVector = BeamIcons.Reminder,
+        imageVector = imageVector,
         contentDescription = null,
-        tint = tint,
         modifier = Modifier.size(BeamUi.documentChipIcon)
     )
     Spacer(Modifier.width(BeamUi.space4))
 }
 
 /**
- * A label and its value inside one chip, e.g. `Po terminie · 31.08`. Neither half may be lost to an
+ * A label and its value inside one mark, e.g. `Po terminie · 31.08`. Neither half may be lost to an
  * ellipsis - the label is the state, the value the date - so when the pair does not fit on one line
  * the value moves under the label.
  */
@@ -243,15 +235,15 @@ private fun StatusLabelAndValue(label: String, value: String, style: TextStyle) 
             )
         }
         if (staysOnOneLine) {
-            Text(text = singleLineText, modifier = SpokenByTheChip, style = style, maxLines = 1, softWrap = false)
+            Text(text = singleLineText, modifier = SpokenByTheMark, style = style, maxLines = 1, softWrap = false)
             return@BoxWithConstraints
         }
         Column {
-            Text(text = label, modifier = SpokenByTheChip, style = style)
-            Text(text = value, modifier = SpokenByTheChip, style = style)
+            Text(text = label, modifier = SpokenByTheMark, style = style)
+            Text(text = value, modifier = SpokenByTheMark, style = style)
         }
     }
 }
 
-/** Visible chip text whose meaning the chip already announces in its content description. */
-private val SpokenByTheChip = Modifier.semantics { hideFromAccessibility() }
+/** Visible mark text whose meaning the mark already announces in its content description. */
+private val SpokenByTheMark = Modifier.semantics { hideFromAccessibility() }

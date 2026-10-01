@@ -1,5 +1,59 @@
 # BeamDocs UI System
 
+## 2026-10-01 dimmed thumbnails in dark mode (accepted)
+
+Rafael chose 90 % after real Compose renders on A065
+(`docs/codex/LUMA_THIRD_PASS_PLAN.md`, S2/S5).
+
+- `BeamPalette.thumbnailBrightness`: light `1.0`, dark `0.9`. `BeamThumbnail`
+  scales the page image's RGB by it (`ColorFilter.colorMatrix`), so white paper
+  is no longer the brightest thing on a dark screen. Light mode draws no filter.
+- The filter is on the drawn image, not the Coil request: the cache key is
+  unchanged. Placeholder, loading fill and corner badges are not dimmed.
+- Contract: light = 1.0, dark within 0.8-0.95 (`BeamThumbnailDimmingTest`).
+
+## 2026-10-01 card statuses are bare marks (accepted)
+
+Rafael chose variant 1 after real Compose renders on A065
+(`docs/codex/LUMA_THIRD_PASS_PLAN.md`, S2/S4). **Supersedes** every status
+chip below: the deadline, overdue and signed-copy pills (#152 variant B), the
+`surfaceRaised` signed-copy fill and "no signature icon" for the signed copy.
+
+- A status is an icon and text in one colour straight on the card, like
+  Luma's clock and amber time: no container, border, shadow or button role
+  (`DocumentStatusMark`). Deadline: bell + `badgeDeadlineContent`; overdue:
+  bell + `overdueContent`; signed copy: `BeamIcons.Signature` + `textSub`.
+  Icons are `documentChipIcon` (16 dp) with `space4` to the text.
+- Marks sit `space12` apart, without a ` · ` separator: the separator was left
+  alone at a line end at 200 %. The star still leads the row.
+- Text, order, `reminderDueWording`, TalkBack descriptions, the overdue
+  label/date wrap and the row's minimum height are unchanged.
+- `documentCardStatus` is 14/20 sp Medium, the meta size
+  (`statusReadsAtTheMetaSize`). Content colours reach 4.5:1 on the page and the
+  card in both themes (`bareStatusTextReachesAaOnPageAndCard`).
+  `badgeDeadlineContainer` and `overdueContainer` stay in the palette but have
+  no production consumer left; removing them is a separate token cleanup.
+
+## 2026-10-01 day heading names its weekday (accepted)
+
+Rafael chose variant A18 after real Compose renders on A065
+(`docs/codex/LUMA_THIRD_PASS_PLAN.md`, S2/S3). **Supersedes** the
+`documentListDayHeading` size of the 2026-09-30 entry below and the
+"colour only" wording of the 2026-09-25 Today/Yesterday entry.
+
+- Today and Yesterday headings add their weekday after a slash:
+  `Heute / Donnerstag`, `Dzisiaj / Czwartek`. The first word keeps its
+  `textPrimary`; ` / ` and the weekday read in `textSub`. Older days keep their
+  date only (`28. Sept.`, `14. Nov. 2025`) and "no document date" is unchanged.
+- The weekday comes from `DocumentDayFormat.weekday` (`java.time`, standalone
+  full name, first letter raised for Polish) in the configuration locale; the
+  slash is a mark, not a string resource.
+- TalkBack hears `Heute, Donnerstag`, never the slash; the heading semantics
+  stay.
+- `documentListDayHeading` is 18/24 sp Medium, larger than the 16 sp card
+  title, as in Luma (`dayHeadingOutranksTheCardTitle`). Wrapping at 200 %
+  stays; spacing tokens are unchanged.
+
 ## 2026-09-30 list readability, counts and dark bottom shell (accepted target)
 
 **Supersedes** the shortcut count layout in the 2026-09-06 Foldery polish,

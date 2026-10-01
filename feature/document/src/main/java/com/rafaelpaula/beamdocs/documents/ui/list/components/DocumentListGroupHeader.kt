@@ -7,8 +7,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -18,26 +22,50 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDayFormat
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListGap
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListRelativeDay
+import java.util.Locale
 
 /**
  * The one renderer for every saved-document list heading: a plain, non-sticky semantic heading that
  * wraps rather than truncates. Its words follow the current configuration, so a language change
  * relabels it in place while the row keeps its key.
+ *
+ * Today and Yesterday name their weekday after a slash, `Heute / Donnerstag`; the slash and the
+ * weekday read in the secondary colour. A screen reader hears `Heute, Donnerstag`, not the slash.
  */
 @Composable
 internal fun DocumentListGroupHeader(
     header: DocumentListItem.Header,
     modifier: Modifier = Modifier
 ) {
+    val palette = BeamColors.current
+    val label = documentListHeaderLabel(header)
+    val text = buildAnnotatedString {
+        append(label.primary)
+        label.weekday?.let { weekday ->
+            withStyle(SpanStyle(color = palette.textSub)) {
+                append(DAY_HEADING_SEPARATOR)
+                append(weekday)
+            }
+        }
+    }
     Text(
-        text = documentListHeaderLabel(header),
+        text = text,
         modifier = modifier
             .fillMaxWidth()
-            .semantics { heading() },
+            .semantics {
+                heading()
+                label.weekday?.let { contentDescription = "${label.primary}, $it" }
+            },
         style = BeamType.documentListDayHeading,
-        color = if (header.isCurrentDay) BeamColors.current.textPrimary else BeamColors.current.textSub
+        color = if (header.isCurrentDay) palette.textPrimary else palette.textSub
     )
 }
+
+/** A heading's words: the day itself and, for Today and Yesterday, its weekday. */
+internal data class DocumentListHeaderLabel(val primary: String, val weekday: String? = null)
+
+/** A typographic mark between the day and its weekday, not a translated word. */
+internal const val DAY_HEADING_SEPARATOR = " / "
 
 /**
  * Today and Yesterday read in the primary text colour so the newest groups are easy to find; every
@@ -58,18 +86,32 @@ internal val DocumentListGap.spacing: Dp
     }
 
 @Composable
-private fun documentListHeaderLabel(header: DocumentListItem.Header): String = when (header) {
-    is DocumentListItem.DateAddedHeader -> when (header.relativeDay) {
-        DocumentListRelativeDay.Today -> stringResource(R.string.document_list_today)
-        DocumentListRelativeDay.Yesterday -> stringResource(R.string.document_list_yesterday)
-        DocumentListRelativeDay.CurrentYear -> {
-            val locale = LocalConfiguration.current.locales[0]
-            remember(header.day, locale) { DocumentDayFormat.formatWithinYear(header.day, locale) }
-        }
-        DocumentListRelativeDay.FullDate -> {
-            val locale = LocalConfiguration.current.locales[0]
-            remember(header.day, locale) { DocumentDayFormat.format(header.day, locale) }
-        }
+private fun documentListHeaderLabel(header: DocumentListItem.Header): DocumentListHeaderLabel {
+    val locale = LocalConfiguration.current.locales[0]
+    val today = stringResource(R.string.document_list_today)
+    val yesterday = stringResource(R.string.document_list_yesterday)
+    val undated = stringResource(R.string.sort_group_without_document_date)
+    return remember(header, locale, today, yesterday, undated) {
+        documentListHeaderLabel(header, locale, today = today, yesterday = yesterday, undated = undated)
     }
-    DocumentListItem.UndatedDocumentDateHeader -> stringResource(R.string.sort_group_without_document_date)
+}
+
+/** The words of [header] in [locale]; the three labels are the already-resolved string resources. */
+internal fun documentListHeaderLabel(
+    header: DocumentListItem.Header,
+    locale: Locale,
+    today: String,
+    yesterday: String,
+    undated: String
+): DocumentListHeaderLabel = when (header) {
+    is DocumentListItem.DateAddedHeader -> when (header.relativeDay) {
+        DocumentListRelativeDay.Today ->
+            DocumentListHeaderLabel(today, DocumentDayFormat.weekday(header.day, locale))
+        DocumentListRelativeDay.Yesterday ->
+            DocumentListHeaderLabel(yesterday, DocumentDayFormat.weekday(header.day, locale))
+        DocumentListRelativeDay.CurrentYear ->
+            DocumentListHeaderLabel(DocumentDayFormat.formatWithinYear(header.day, locale))
+        DocumentListRelativeDay.FullDate -> DocumentListHeaderLabel(DocumentDayFormat.format(header.day, locale))
+    }
+    DocumentListItem.UndatedDocumentDateHeader -> DocumentListHeaderLabel(undated)
 }

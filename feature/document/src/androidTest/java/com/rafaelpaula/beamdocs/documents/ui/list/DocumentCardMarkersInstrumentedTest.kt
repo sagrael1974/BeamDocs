@@ -39,9 +39,9 @@ import org.junit.runner.RunWith
 
 /**
  * The card has two columns: the thumbnail with its corner badges, and one text column for the name,
- * the folder line and the status chips. The favorite star is the thumbnail's bottom-left badge, clear
- * of the selection check; nothing but the thumbnail sits under the thumbnail, no line is reserved
- * under a short name, and the menu stands on the thumbnail's centre.
+ * the folder line and the status marks. The favorite star leads the status row at the name column
+ * (#153); nothing but the thumbnail sits under the thumbnail, no line is reserved under a short name,
+ * and the menu stands on the thumbnail's centre.
  */
 @RunWith(AndroidJUnit4::class)
 class DocumentCardMarkersInstrumentedTest {
@@ -59,32 +59,24 @@ class DocumentCardMarkersInstrumentedTest {
         get() = 1f / composeRule.activity.resources.displayMetrics.density
 
     @Test
-    fun theStarIsTheThumbnailBottomLeftBadgeAndClearOfTheSelectionCheck() {
-        composeRule.setContent {
-            CardScene(selection = DocumentCardSelection(isSelected = true, isSelectionMode = true))
-        }
+    fun theStarLeadsTheStatusRowAtTheNameColumn() {
+        composeRule.setContent { CardScene() }
 
-        val thumbnail = thumbnailBounds()
         val star = star().getUnclippedBoundsInRoot()
-        val centreX = (thumbnail.left + thumbnail.right) / 2
-        val centreY = (thumbnail.top + thumbnail.bottom) / 2
-        assertTrue("star $star is not in the bottom-left quarter of $thumbnail",
-            star.left >= thumbnail.left && star.right <= centreX &&
-                star.top >= centreY && star.bottom <= thumbnail.bottom
-        )
-        // The check is the bottom-right badge: iconMd inside a space4 inset.
-        val checkLeft = thumbnail.right - BeamUi.space4 - BeamUi.iconMd
-        assertTrue("star ends at ${star.right}, into the check starting at $checkLeft", star.right <= checkLeft)
+        assertEquals(name().getUnclippedBoundsInRoot().left.value, star.left.value, onePixel)
+        assertTrue("star $star is not beside the thumbnail", star.left >= thumbnailBounds().right)
     }
 
     @Test
-    fun theSignedCopyChipStartsAtTheNameColumn() {
+    fun theSignedCopyMarkFollowsTheStarWithoutAPill() {
         composeRule.setContent { CardScene() }
 
-        val nameLeft = name().getUnclippedBoundsInRoot().left
-        // The chip text sits a space8 padding inside the chip.
-        val chipLeft = signedCopy().getUnclippedBoundsInRoot().left - BeamUi.space8
-        assertEquals(nameLeft.value, chipLeft.value, onePixel)
+        // The star leads the row; the bare signed-copy mark follows a space12 gap, and its text follows
+        // the signature icon and a space4 gap. No pill padding sits in between.
+        val starRight = star().getUnclippedBoundsInRoot().right
+        val textLeft = signedCopy().getUnclippedBoundsInRoot().left
+        val expected = starRight + BeamUi.space12 + BeamUi.documentChipIcon + BeamUi.space4
+        assertEquals(expected.value, textLeft.value, 2 * onePixel)
     }
 
     @Test
