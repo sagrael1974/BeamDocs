@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.classifier.DocumentCategoryKeys
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentDueDateCandidate
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentDisplayNameResolver
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import java.text.SimpleDateFormat
@@ -31,7 +32,9 @@ data class DocumentDetailUiModel(
     val id: Long,
     val fileName: String,
     val nameSource: DocumentNameSource = DocumentNameSource.USER,
-    val displayName: String,      // fileName without .pdf – for TopAppBar
+    val displayName: String,      // fileName without .pdf, title-cased – for TopAppBar
+    /** The name as stored, before the title casing of [displayName]. Saving compares against it. */
+    val storedName: String = displayName,
     val fallbackDisplayName: String = displayName,
     val formattedDate: String,
     /**
@@ -120,11 +123,13 @@ fun DocumentItem.toDetailUiModel(
     val smartReady = ocrStatus == OcrStatus.DONE
     val safeCategory = category.takeIf { smartReady }
     val fallbackDisplayName = scanFallbackDisplayName(createdAt)
+    val storedName = DisplayNameFormatter.fromPdfFileName(fileName).ifBlank { fallbackDisplayName }
     return DocumentDetailUiModel(
         id = id,
         fileName = fileName,
         nameSource = nameSource,
-        displayName = DisplayNameFormatter.fromPdfFileName(fileName).ifBlank { fallbackDisplayName },
+        displayName = DocumentDisplayNameResolver.storedTitle(storedName, nameSource),
+        storedName = storedName,
         fallbackDisplayName = fallbackDisplayName,
         formattedDate = dateFormatter.format(Date(createdAt)),
         formattedDocumentDate = analysisDate.takeIf { smartReady }?.let(::formatDocumentDate),

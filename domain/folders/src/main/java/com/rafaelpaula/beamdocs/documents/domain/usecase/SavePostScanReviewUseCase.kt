@@ -7,11 +7,13 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
 import com.rafaelpaula.beamdocs.documents.domain.naming.PostScanNamingPolicy
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
+import com.rafaelpaula.beamdocs.documents.domain.naming.TitleFirstLetter
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 
@@ -36,14 +38,18 @@ class SavePostScanReviewUseCase @Inject constructor(
             val nameOutcome = input.nameOutcome.takeIf {
                 PostScanNamingPolicy.allowsNameSuggestion(input.sourceType)
             } ?: PostScanSmartOutcome.NONE
-            val trimmedName = input.name.trim()
-            val titleWasCorrected = nameOutcome == PostScanSmartOutcome.CORRECTED &&
-                trimmedName.isNotBlank() && trimmedName != input.currentName
+            val locale = Locale.getDefault()
+            val trimmedName = TitleFirstLetter.apply(input.name.trim(), locale)
+            // An untouched name that only gains its capital letter keeps its source: an import stays
+            // GENERATED, as it did before the casing rule existed.
+            val nameWasEdited = trimmedName.isNotBlank() &&
+                trimmedName != TitleFirstLetter.apply(input.currentName, locale)
+            val titleWasCorrected = nameOutcome == PostScanSmartOutcome.CORRECTED && nameWasEdited
             if (trimmedName.isNotBlank() && trimmedName != input.currentName) {
                 documentsRepository.renameDocumentWithNameSource(
                     input.documentId,
                     trimmedName,
-                    nameOutcome.toDocumentNameSource()
+                    if (nameWasEdited) nameOutcome.toDocumentNameSource() else input.currentNameSource
                 )
             }
             recordSmartOutcome(input.documentId, nameOutcome, input.nameOutcomeFingerprintKeys)
@@ -127,7 +133,9 @@ class SavePostScanReviewUseCase @Inject constructor(
 
 data class PostScanReviewInput(
     val documentId: Long,
+    /** The name as stored, before the title casing the review shows. */
     val currentName: String,
+    val currentNameSource: DocumentNameSource,
     val category: String?,
     val analysisConfidence: Float?,
     val isPending: Boolean,

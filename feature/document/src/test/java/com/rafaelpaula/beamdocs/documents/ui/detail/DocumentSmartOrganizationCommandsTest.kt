@@ -199,6 +199,17 @@ class DocumentSmartOrganizationCommandsTest {
     }
 
     @Test
+    fun `an accepted lowercase name is saved with a capital first letter`() = runTest {
+        commands.applySmartName(document(), name = "acme invoice")
+
+        verify(documentsRepository).renameDocumentWithNameSource(
+            DOCUMENT_ID,
+            "Acme invoice",
+            DocumentNameSource.SMART_APPLIED
+        )
+    }
+
+    @Test
     fun `accepting the name the document already has skips the rename`() = runTest {
         commands.applySmartName(document(), name = DISPLAY_NAME)
 

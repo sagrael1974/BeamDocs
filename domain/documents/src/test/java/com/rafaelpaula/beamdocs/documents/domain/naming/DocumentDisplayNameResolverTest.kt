@@ -146,6 +146,58 @@ class DocumentDisplayNameResolverTest {
         }
     }
 
+    @Test
+    fun `every name source starts the title with a capital letter`() {
+        DocumentNameSource.entries.forEach { source ->
+            val title = DocumentDisplayNameResolver.resolve(
+                displayName = "bilet do kina",
+                suggestedName = null,
+                nameSource = source,
+                ocrStatus = OcrStatus.DONE,
+                analysisConfidence = 0.7f,
+                namingFinalPrivacyBand = PrivacySafetyBand.HIGH
+            )
+
+            assertEquals(source.name, "Bilet do kina", title)
+        }
+    }
+
+    @Test
+    fun `a mixed case first word keeps its casing for every name source`() {
+        DocumentNameSource.entries.forEach { source ->
+            assertEquals(
+                source.name,
+                "iPhone rachunek",
+                DocumentDisplayNameResolver.storedTitle("iPhone rachunek", source)
+            )
+        }
+    }
+
+    @Test
+    fun `USER and SMART_APPLIED keep the rest of the name as stored`() {
+        listOf(DocumentNameSource.USER, DocumentNameSource.SMART_APPLIED).forEach { source ->
+            assertEquals(source.name, "Faktura ABC", DocumentDisplayNameResolver.storedTitle("faktura ABC", source))
+            assertEquals(source.name, "FAKTURA", DocumentDisplayNameResolver.storedTitle("FAKTURA", source))
+        }
+    }
+
+    @Test
+    fun `GENERATED stored title keeps the all caps normalization and adds the first letter rule`() {
+        assertEquals("Faktura", DocumentDisplayNameResolver.storedTitle("FAKTURA", DocumentNameSource.GENERATED))
+        assertEquals(
+            "Faktura ABC",
+            DocumentDisplayNameResolver.storedTitle("faktura ABC", DocumentNameSource.GENERATED)
+        )
+    }
+
+    @Test
+    fun `stored title never shows the Smart suggestion`() {
+        assertEquals(
+            DISPLAY_NAME,
+            DocumentDisplayNameResolver.storedTitle(DISPLAY_NAME, DocumentNameSource.GENERATED)
+        )
+    }
+
     private fun document() = DocumentItem(
         id = 1L,
         fileName = "$DISPLAY_NAME.pdf",

@@ -103,7 +103,8 @@ class DocumentDetailPostScanActions @Inject constructor(
         action: DocumentDetailAction.SavePostScanReview
     ) = PostScanReviewInput(
         documentId = doc.id,
-        currentName = doc.displayName,
+        currentName = doc.storedName,
+        currentNameSource = doc.nameSource,
         category = doc.category,
         analysisConfidence = doc.analysisConfidence,
         isPending = doc.isPending,
