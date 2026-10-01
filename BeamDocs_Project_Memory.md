@@ -215,10 +215,9 @@ Current product decisions:
   `DisplayNameFormatter`) plus `.pdf`; underscores, spacing and casing stay.
   No signing suffix (the resource `signed_copy_file_name` is gone); the status
   comes from `signatureSourceDocumentId`. The de-duplicated physical file name
-  is never the title. Existing copies are not renamed. Known gap: for an
-  original with a generated name the list may show a Smart title, while the
-  copy (`nameSource = USER`) shows the persisted name; matching them is a
-  separate product decision.
+  is never the title. Existing copies are not renamed. The former gap (an
+  original with a generated name showing a Smart title while its copy showed
+  the persisted name) closed on 2026-10-01: the list shows stored names only.
 - **Supersedes 2026-09-26 (OCR naming quality), Rafael:** approved as a new
   Document Intelligence scope above the Quality Pass freeze. New Smart name
   proposals pick exactly one source, in order: a concrete safe title (kept in
@@ -789,9 +788,21 @@ Current product decisions:
   becomes `Bilet.pdf`). Name fields use `KeyboardCapitalization.Sentences`.
   Known gap: sort by name compares the raw stored `fileName` case-sensitively,
   so a legacy lowercase name can sort apart from how it is shown.
+- **Supersedes "a `GENERATED` name may show a safe Smart suggestion" (2026-10-01,
+  `codex/list-title-stored-name`, variant A approved by Rafael 2026-10-01):**
+  the list title and the shared file name are always the stored name, for
+  every `nameSource`. A Smart suggestion becomes the title only when the user
+  accepts it (PostScan or Detail), which renames the document. Before, a
+  `GENERATED` name was shown as the suggestion once full OCR finished with a
+  detected confidence and a HIGH privacy band, so a scan saved without
+  accepting looked renamed in the list and in shared files while Detail kept
+  offering the same suggestion. `DocumentDisplayNameResolver.resolve` now
+  equals `storedTitle`; search matches the stored title. Unchanged: Detail
+  still offers an unaccepted suggestion, ignore/accept memory, casing rules,
+  and nothing is renamed or migrated in Room.
 - Shared PDFs carry the document list title as their file name (2026-09-24,
   `codex/share-display-name` S1-S4): `qa-a` reaches the recipient as
-  `qa-a.pdf`, also for Smart Naming titles, and the name survives a BeamDocs
+  `qa-a.pdf`, also for an accepted Smart name, and the name survives a BeamDocs
   process restart for 10 minutes. `DocumentDisplayNameResolver` in
   `:domain:documents` decides the title for the list and for every share
   mapper; `PdfExportFileNamePolicy` in `:core:storage` turns it into the file
