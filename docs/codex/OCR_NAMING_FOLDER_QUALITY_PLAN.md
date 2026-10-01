@@ -479,7 +479,7 @@ Memory dla R3a (cyfra w nagłówku nie odrzuca już rdzenia z własnym tytułem)
 ## Zamknięcie tematu OCR — Z1–Z5 (2026-10-01, zgoda Rafaela)
 
 Status: plan zatwierdzony 2026-10-01 („zgodę masz”), **w toku** — Z1 ✅
-(R4 odroczone, §Wynik Z1). Cel:
+(R4 odroczone, §Wynik Z1), Z2 ✅ (§Wynik Z2). Cel:
 każdy otwarty punkt tematu OCR/nazw kończy się wdrożeniem z pomiarem albo
 jawnym wpisem „nie robimy, bo …” z liczbami w tym pliku. Nic nie zostaje
 w zawieszeniu. Po Z5 temat jest zamknięty; nowe prace nad nazwami wymagają
@@ -490,7 +490,7 @@ nowej decyzji Rafaela.
 | # | Punkt | Stan na 2026-10-01 |
 |---|---|---|
 | 1 | QA skanów R3 (korekta, karta, decyzja) | czeka na Rafaela, idzie do Z5 |
-| 2 | Etykieta odbiorcy jako wystawca (`Nabywca`) | poprawka R3b wycięta przez koszt p95 (~18 → ~24 ms, limit 25), przyczyna niewyizolowana |
+| 2 | Etykieta odbiorcy jako wystawca (`Nabywca`) | ✅ zamknięte w Z2: strażnik przywrócony, koszt p95 był artefaktem zimnej JVM (§Wynik Z2) |
 | 3 | R2 — wycinek 40% pre-save | tylko syntetyczny dowód ucięcia (`below_crop`), brak decyzji |
 | 4 | R3c/R3d — wysokość, limit 15 linii, remis | pomiar bez reguły; brak rodzin fixture do doboru progów |
 | 5 | R4 — pogrubienie | ✅ zamknięte w Z1: odroczone, brak sygnału w adapterach (§Wynik Z1) |
@@ -523,7 +523,9 @@ Zamknięte bez zmian kodu (2026-10-01): nazwisko w tytule nagłówka
 - Pomiar p95: tymczasowy `println` p95 w `DocumentIntelligenceCorpusGateTest`
   (nigdy nie commitować), `:app:cleanTestDebugUnitTest :app:testDebugUnitTest
   --tests "*DocumentIntelligenceCorpusGateTest*" --no-build-cache -i`,
-  przeplatane uruchomienia `main`/gałąź; szum ±3 ms.
+  przeplatane uruchomienia `main`/gałąź; szum ±3 ms. Od Z2 bramki mierzą
+  drugi, rozgrzany przebieg; czas pojedynczego przypadku na zimno nie jest
+  dowodem kosztu (§Wynik Z2).
 - Image smoke: `scripts/ocr_image_qa.ps1` (~14 min, uruchamiać odłączony,
   przed startem `adb shell input keyevent KEYCODE_WAKEUP`), raport
   `qa-ocr-image/<ts>/report.txt`.
@@ -575,6 +577,52 @@ Rozważone i odrzucone w tym zakresie:
 
 Powrót do R4 tylko z nową decyzją Rafaela, gdy któryś adapter zacznie
 zwracać styl fontu albo zmieni się kierunek produktu co do SDK.
+
+### Wynik Z2 — etykieta odbiorcy nie jest wystawcą (2026-10-01)
+
+Decyzja Rafaela: wariant A. **Supersedes** wycięcie strażnika z R3b
+(2026-09-30) i pomiar p95 na zimno w obu bramkach czasu.
+
+Izolacja kosztu (plan zasilania „Performance”, przeplatane uruchomienia,
+44 przypadki PL/DE/EN):
+
+| | p95 zimny przebieg (stara bramka) | p95 rozgrzany przebieg |
+|---|---|---|
+| `main` | 15,7–28,7 ms w 10 uruchomieniach, 3/10 ponad 25 ms | 11,0–12,5 ms (3 uruchomienia) |
+| strażnik | 24,2–33,9 ms w 10 uruchomieniach | 11,3–13,6 ms (3 uruchomienia) |
+
+- Różnica na zimno siedzi w dwóch przypadkach (niemieckie faktury
+  dentystyczne z monitora, ostatnie w manifeście): +12 ms każdy, mediana
+  z 4 par. Strażnik jest tam wołany 26–46 razy na przypadek i niczego nie
+  odrzuca. Pauzy GC 1–3 ms, w innych przypadkach. Wniosek: kompilacja JIT
+  HotSpot w pojedynczym zimnym przebiegu, którego ART na urządzeniu nie ma.
+- Bramki `DocumentIntelligenceCorpusGateTest` i
+  `DocumentIntelligenceBenchmarkTest` liczą manifest raz bez pomiaru
+  i mierzą drugi przebieg. Limit 25 ms bez zmian.
+
+Wdrożenie: `IssuerValueGuard.isRecipientLabel` (deleguje do
+`TitleLocalContext.isRecipientLabel`) w obu ekstraktorach wystawcy, test
+`both issuer extractors skip a recipient label` pada bez obu wywołań.
+
+Weryfikacja:
+
+- Pełny gate kotlin zielony; obie bramki czasu 3/3 zielone ze strażnikiem.
+- `NameQualityReportTest`: contract 68/80, tuning 17/24, holdout 20/24,
+  przecieki 0 (bez zmian).
+- Sonda prywatna v3 (9 oryginałów, wskazówki jako argumenty instrumentacji,
+  w repo nic o plikach), strażnik vs te same wywołania usunięte: 1 z 18
+  odczytów się zmienia — korekta, pełna ścieżka: wystawca
+  `RECIPIENT_LABEL` → `OTHER`. Nazwa korekty bez zmian (tytuł w obu
+  ścieżkach). Pre-save korekty już wcześniej `OTHER`.
+- Image smoke vs `20260930-085807`: `20261001-134236` identyczny przypadek po przypadku
+  (480/480 wierszy, wszystkie pola poza czasem), pełna ścieżka i pre-save;
+  przecieki 0.
+
+Obserwacje z sondy dla Z3/Z4 (bez zmian w Z2, tylko kody): decyzja
+podatkowa w pełnej ścieżce dostaje nazwę typu (`GENERIC_TYPE`, w języku
+UI), a pre-save krótką formę tytułu; dwa pliki mają
+przyjęty tytuł, a nazwa idzie z wystawcy (pełna ścieżka); tytuł opłat
+mieszkaniowych nie jest przyjmowany w żadnej ścieżce.
 
 ## Stan slice'ów
 
