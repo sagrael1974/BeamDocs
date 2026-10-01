@@ -172,9 +172,10 @@ object BeamDocumentListType {
         lineHeight = 18.sp,
         fontWeight = FontWeight.Medium
     )
+    /** Larger than [cardTitle], as in Luma: the day opens its group of documents (2026-10-01). */
     val dayHeading: TextStyle = AppTypography.bodyMedium.copy(
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
+        fontSize = 18.sp,
+        lineHeight = 24.sp,
         fontWeight = FontWeight.Medium
     )
 }

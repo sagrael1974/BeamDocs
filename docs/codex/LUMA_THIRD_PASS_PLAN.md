@@ -136,6 +136,16 @@ PL/DE, 100/200%. Warianty do wyboru przez Rafaela:
 
 Wynik: litery wyborów zapisane w tym planie. Probe usunięty przed commitem.
 
+**Wybór Rafaela (2026-10-01, rendery z A065 na syntetycznej bibliotece):**
+
+- Nagłówek: **A18**. Dzień tygodnia tylko przy Heute/Gestern (`Heute / Donnerstag`); starsze dni
+  bez zmian (`28. Sept.`). Rozmiar 18 sp. Odrzucone: 16 i 20 sp, data jako druga część (B),
+  dni bieżącego tygodnia jako `Montag / 28. Sept.` (C).
+- Status: **1**, odstęp 12 dp bez separatora. Separator ` · ` (2) przy 200 % zostawiał kropkę
+  samą na końcu linii.
+- Miniatura: jeszcze bez wyboru, decyzja przed S5. Probe zostaje lokalnie na
+  `probe/luma-third-pass` (nigdy nie pushowany), do usunięcia po S5.
+
 ### S3. Nagłówek dnia z dwóch części
 
 - `DocumentListGroupHeader`: `AnnotatedString`, pierwsza część w obecnym kolorze, ` / ` i druga

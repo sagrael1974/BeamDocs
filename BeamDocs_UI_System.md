@@ -1,5 +1,25 @@
 # BeamDocs UI System
 
+## 2026-10-01 day heading names its weekday (accepted)
+
+Rafael chose variant A18 after real Compose renders on A065
+(`docs/codex/LUMA_THIRD_PASS_PLAN.md`, S2/S3). **Supersedes** the
+`documentListDayHeading` size of the 2026-09-30 entry below and the
+"colour only" wording of the 2026-09-25 Today/Yesterday entry.
+
+- Today and Yesterday headings add their weekday after a slash:
+  `Heute / Donnerstag`, `Dzisiaj / Czwartek`. The first word keeps its
+  `textPrimary`; ` / ` and the weekday read in `textSub`. Older days keep their
+  date only (`28. Sept.`, `14. Nov. 2025`) and "no document date" is unchanged.
+- The weekday comes from `DocumentDayFormat.weekday` (`java.time`, standalone
+  full name, first letter raised for Polish) in the configuration locale; the
+  slash is a mark, not a string resource.
+- TalkBack hears `Heute, Donnerstag`, never the slash; the heading semantics
+  stay.
+- `documentListDayHeading` is 18/24 sp Medium, larger than the 16 sp card
+  title, as in Luma (`dayHeadingOutranksTheCardTitle`). Wrapping at 200 %
+  stays; spacing tokens are unchanged.
+
 ## 2026-09-30 list readability, counts and dark bottom shell (accepted target)
 
 **Supersedes** the shortcut count layout in the 2026-09-06 Foldery polish,
