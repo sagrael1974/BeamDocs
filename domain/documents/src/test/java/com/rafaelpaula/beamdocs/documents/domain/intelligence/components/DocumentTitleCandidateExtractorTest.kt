@@ -141,6 +141,39 @@ class DocumentTitleCandidateExtractorTest {
     }
 
     @Test
+    fun `letterhead data does not use up the header zone`() {
+        val letterhead = listOf(
+            "ul. Klonowa 12, 00-950 Nowe Pole", "Data wystawienia: 2026-03-14", "Nabywca:",
+            "ul. Lipowa 3, 00-951 Nowe Pole", "Do zapłaty: PLN 1 284,50", "Data doręczenia: 2026-03-16",
+            "ul. Klonowa 12, 00-950 Nowe Pole", "Data wysłania: 2026-03-15", "Termin płatności: 2026-03-30",
+            "ul. Polna 8, 00-952 Nowe Pole"
+        )
+        val text = (1..7).map { "Urząd Miasta Nowe Pole" }
+        val result = extract(*(letterhead + text + "Decyzja w sprawie podatku od nieruchomości").toTypedArray())
+
+        assertEquals("Decyzja w sprawie podatku od nieruchomości", result.title)
+    }
+
+    @Test
+    fun `a family word after fifteen lines of text stays body only behind a letterhead`() {
+        val letterhead = listOf("ul. Klonowa 12, 00-950 Nowe Pole", "Data wystawienia: 2026-03-14", "Nabywca:")
+        val text = (1..15).map { "Zeile $it" }
+        val result = extract(*(letterhead + text + "Kontoauszug").toTypedArray())
+
+        assertNull(result.title)
+        assertEquals(setOf(TitleBlockReason.BODY_ONLY), result.candidates.single().blocks)
+    }
+
+    @Test
+    fun `lines that read as names count as text in the header zone`() {
+        val nouns = (1..15).map { "Einkauf Wochenende" }
+        val result = extract(*(nouns + "Kontoauszug").toTypedArray())
+
+        assertNull(result.title)
+        assertTrue(TitleBlockReason.BODY_ONLY in result.candidates.single().blocks)
+    }
+
+    @Test
     fun `two different admitted titles are ambiguous and yield none`() {
         val result = extract("Kontoauszug", "Nebenkostenabrechnung")
 

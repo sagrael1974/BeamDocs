@@ -388,6 +388,13 @@ Current product decisions:
   HotSpot JIT tiering in a cold, single test pass, not the guard: on a warm
   pass main and the guard are equal. The Smart p95 gates time a warm pass
   since then (below).
+  **Supersedes the 15-line header zone count, Z4/R3d (2026-10-01, Rafael):**
+  a title candidate is in the zone when fewer than fifteen lines above it
+  are text; address, date, payment, amount, table and recipient-label lines
+  no longer use the zone up (`TitleHeaderZone`). A line that reads as a
+  person counts as text. Only the refusal changes: layout score,
+  thresholds and ranking are unchanged, and a tie between two admitted
+  titles stays an abstention (no R3c height or order rule).
   **Extends the concrete-title source, pre-save S4.3 (2026-09-28, Rafael's S4
   plan):** a recognised title may show a controlled short form instead of its
   printed text. `DocumentTitleShortForms` is a closed table, one entry per

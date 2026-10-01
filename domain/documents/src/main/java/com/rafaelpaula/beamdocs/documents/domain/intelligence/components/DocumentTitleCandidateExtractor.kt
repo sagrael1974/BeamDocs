@@ -95,7 +95,8 @@ internal data class TitleExtraction(
  * A line becomes a candidate only when it carries a title-family word from
  * [DocumentTitleVocabulary]; being near the top is evidence, never enough on its
  * own. Candidates come from the first [TitleCandidateRefusals.HEADER_LINE_LIMIT] non-empty lines of
- * the first page; later lines are reported as [TitleBlockReason.BODY_ONLY].
+ * the first page, not counting letterhead data ([TitleHeaderZone], Z4); later lines are reported as
+ * [TitleBlockReason.BODY_ONLY].
  * Two neighbouring lines of one OCR block may form one title when the first
  * ends on a connector or the second continues in lowercase; a capital title
  * block of up to three lines is rebuilt from the page layout by
@@ -120,6 +121,7 @@ internal class DocumentTitleCandidateExtractor {
             .filter { it.raw.isNotBlank() }
             .sortedBy { it.lineIndex }
         val headerBlocks = headerBlockRange(text, firstPage)
+        val zone = TitleHeaderZone(pageLines)
         val candidates = mutableListOf<TitleCandidate>()
         var index = 0
         while (index < pageLines.size) {
@@ -136,7 +138,9 @@ internal class DocumentTitleCandidateExtractor {
                 // Under a title the page already has, a numbered line is a reference to another
                 // document (a statement row, `Faktura korygująca nr 12/2026`), not a second heading.
                 val reference = core != null && candidates.any { it.isAdmitted && TitleEvidence.NUMBER_CUT !in it.evidence }
-                val blocks = TitleCandidateRefusals.of(display, parts, pageLines, index, text, firstPage, core) +
+                val blocks = TitleCandidateRefusals.of(
+                    display, parts, pageLines, index, text, firstPage, core, zone.position(index)
+                ) +
                     setOfNotNull(TitleBlockReason.BODY_ONLY.takeIf { reference })
                 val subject = pageLines.getOrNull(index + parts.size)
                     ?.takeIf { TitleBlockReconstructor.isSubjectLine(parts.last(), it) }

@@ -25,12 +25,14 @@ internal object TitleCandidateRefusals {
         position: Int,
         text: OcrDocumentText,
         firstPage: Int?,
-        core: String? = null
+        core: String? = null,
+        zonePosition: Int = position
     ): Set<TitleBlockReason> = buildSet {
         val key = NamingTextKeys.dictionaryKey(display)
         val allWords = words(display)
         val first = parts.first()
-        if (position >= HEADER_LINE_LIMIT) add(TitleBlockReason.BODY_ONLY)
+        // The header zone is counted without letterhead data ([TitleHeaderZone], Z4/R3d).
+        if (zonePosition >= HEADER_LINE_LIMIT) add(TitleBlockReason.BODY_ONLY)
         if (first.bounds?.let { it.top > BODY_TOP_LIMIT } == true) add(TitleBlockReason.BODY_ONLY)
         if (allWords.size > MAX_TITLE_WORDS) add(TitleBlockReason.BODY_ONLY)
         if (endsOnConnector(display)) add(TitleBlockReason.BODY_ONLY)
