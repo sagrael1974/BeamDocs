@@ -479,7 +479,8 @@ Memory dla R3a (cyfra w nagłówku nie odrzuca już rdzenia z własnym tytułem)
 ## Zamknięcie tematu OCR — Z1–Z5 (2026-10-01, zgoda Rafaela)
 
 Status: plan zatwierdzony 2026-10-01 („zgodę masz”), **w toku** — Z1 ✅
-(R4 odroczone, §Wynik Z1), Z2 ✅ (§Wynik Z2). Cel:
+(R4 odroczone, §Wynik Z1), Z2 ✅ (§Wynik Z2),
+Z3 ✅ (R2 bez zmian, §Wynik Z3). Cel:
 każdy otwarty punkt tematu OCR/nazw kończy się wdrożeniem z pomiarem albo
 jawnym wpisem „nie robimy, bo …” z liczbami w tym pliku. Nic nie zostaje
 w zawieszeniu. Po Z5 temat jest zamknięty; nowe prace nad nazwami wymagają
@@ -491,7 +492,7 @@ nowej decyzji Rafaela.
 |---|---|---|
 | 1 | QA skanów R3 (korekta, karta, decyzja) | czeka na Rafaela, idzie do Z5 |
 | 2 | Etykieta odbiorcy jako wystawca (`Nabywca`) | ✅ zamknięte w Z2: strażnik przywrócony, koszt p95 był artefaktem zimnej JVM (§Wynik Z2) |
-| 3 | R2 — wycinek 40% pre-save | tylko syntetyczny dowód ucięcia (`below_crop`), brak decyzji |
+| 3 | R2 — wycinek 40% pre-save | ✅ zamknięte w Z3: bez zmian, większy wycinek psuje prawdziwe oryginały (§Wynik Z3) |
 | 4 | R3c/R3d — wysokość, limit 15 linii, remis | pomiar bez reguły; brak rodzin fixture do doboru progów |
 | 5 | R4 — pogrubienie | ✅ zamknięte w Z1: odroczone, brak sygnału w adapterach (§Wynik Z1) |
 | 6 | QA folder-only i import | nie wykonane na urządzeniu, idzie do Z5 |
@@ -623,6 +624,47 @@ podatkowa w pełnej ścieżce dostaje nazwę typu (`GENERIC_TYPE`, w języku
 UI), a pre-save krótką formę tytułu; dwa pliki mają
 przyjęty tytuł, a nazwa idzie z wystawcy (pełna ścieżka); tytuł opłat
 mieszkaniowych nie jest przyjmowany w żadnej ścieżce.
+
+### Wynik Z3 — R2 bez zmian (2026-10-01)
+
+Decyzja: **wycinek pre-save zostaje 40% górnej części pierwszej strony przy
+960 px**. Większy wycinek poprawia przypadki syntetyczne, ale na prawdziwych
+oryginałach nie daje żadnego zysku i psuje dwa z dziewięciu; warunek
+„zysk bez regresji” nie jest spełniony. Bez zmian w kodzie.
+
+Pomiar na A065 / Android 16, zmiana tylko `HEADER_HEIGHT_RATIO` (szerokość
+960 px, rozdzielczość tekstu ta sama), plan zasilania „Performance”:
+
+| | 40% (dziś) | 60% | 100% (cała strona) |
+|---|---|---|---|
+| Rewizje R0, 60 przypadków: decyzja `below_crop` (5) | 5 abstencji | 5 tytułów | 5 tytułów |
+| Rewizje R0: karta `below_crop` (5) | 5 błędnych nazw (fragment zdania) | 5 abstencji | 5 abstencji |
+| Rewizje R0: pozostałe 50 | — | bez zmian | bez zmian |
+| Czas pre-save na 60 przypadkach, mediana / p95 | 146 / 181 ms | 150 / 179 ms | 205 / 244 ms |
+| Bitmapa A4 | ~0,52 MP | ~0,78 MP | ~1,3 MP |
+| Smoke 480, nazwy pre-save (poprawne / pokazane / błędne / przecieki) | 386 / 391 / 5 / 0 | nie mierzono | 386 / 391 / 5 / 0 |
+| Smoke 480, foldery pre-save poprawne | 452 | nie mierzono | 476 (+24, rodzina „tytuł na krawędzi wycinka”) |
+| Oryginały prywatne (9), pre-save | wzorzec | 2 gorsze, 7 bez zmian | 2 gorsze, 7 bez zmian |
+
+Oryginały prywatne, tylko kody (sonda v3, `name_kind`, `basis`):
+
+- decyzja podatkowa: dziś krótka forma tytułu (najlepszy wynik według
+  wzorca); przy 60% tytuł bez krótkiej formy (7 znaków), przy 100% wystawca;
+- decyzja niemiecka (`Änderungsbescheid`): dziś wystawca (do przyjęcia); przy
+  60% i 100% przyjęty tytuł spoza nagłówka (19 znaków, bez słowa tytułu),
+  najpewniej błędna linia z treści;
+- pozostałe siedem bez zmian nazwy (u jednego tytuł przestaje być przyjęty,
+  nazwa nadal od wystawcy).
+
+Wniosek: przy większym wycinku z nagłówkiem konkurują linie treści pisma.
+To problem dopuszczania i rankingu tytułów (R3, Z4), nie zasięgu odczytu.
+Zysk folderów (+24) dotyczy tylko syntetycznej rodziny ustawionej względem
+krawędzi 40% i nie równoważy regresji nazw na prawdziwych pismach.
+„Zapisz” nie czeka na pre-save w żadnym wariancie (App Flow), więc czas nie
+był tu czynnikiem rozstrzygającym.
+
+Powrót do R2 tylko z nową decyzją Rafaela, np. gdy ranking tytułów (Z4)
+przestanie przyjmować linie z treści pisma.
 
 ## Stan slice'ów
 
