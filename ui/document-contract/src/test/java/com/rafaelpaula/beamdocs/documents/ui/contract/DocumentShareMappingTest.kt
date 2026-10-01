@@ -65,17 +65,17 @@ class DocumentShareMappingTest {
     }
 
     @Test
-    fun `a generated name with a safe Smart suggestion is shared under the suggestion`() {
+    fun `a generated name with an unaccepted Smart suggestion is shared under the stored name`() {
         val shareable = smartDocument().toShareableDocument()
 
-        assertEquals("Allegro · Faktura", shareable?.displayName)
+        assertEquals("Scan 2026-09-24", shareable?.displayName)
     }
 
     @Test
-    fun `the detail mapper hands over every Smart Naming input`() {
+    fun `the detail mapper shares under the same stored name`() {
         val detail = smartDocument().toDetailUiModel()
 
-        assertEquals("Allegro · Faktura", detail.toDomainForShare().toShareableDocument()?.displayName)
+        assertEquals("Scan 2026-09-24", detail.toDomainForShare().toShareableDocument()?.displayName)
     }
 
     private fun smartDocument() = document(fileName = "Scan_2026-09-24.pdf").copy(

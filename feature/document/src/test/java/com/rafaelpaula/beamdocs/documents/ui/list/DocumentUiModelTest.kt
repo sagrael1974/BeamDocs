@@ -32,7 +32,7 @@ class DocumentUiModelTest {
     }
 
     @Test
-    fun `toUiModel resolves list title without changing display name`() {
+    fun `toUiModel keeps the stored name as list title despite a safe suggestion`() {
         val uiModel = DocumentItem(
             id = 1L,
             fileName = "Scan 2026-07-05.pdf",
@@ -48,7 +48,7 @@ class DocumentUiModelTest {
         ).toUiModel()
 
         assertEquals("Scan 2026-07-05", uiModel.displayName)
-        assertEquals("Faktura 2026-07-05", uiModel.listTitle)
+        assertEquals("Scan 2026-07-05", uiModel.listTitle)
     }
 
     @Test

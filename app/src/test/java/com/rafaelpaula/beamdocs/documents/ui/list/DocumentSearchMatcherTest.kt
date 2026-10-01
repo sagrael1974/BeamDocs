@@ -20,14 +20,7 @@ class DocumentSearchMatcherTest {
         analysisConfidence: Float? = null,
         namingFinalPrivacyBand: PrivacySafetyBand? = null
     ): DocumentUiModel {
-        val listTitle = DocumentDisplayNameResolver.resolve(
-            displayName = displayName,
-            suggestedName = suggestedName,
-            nameSource = nameSource,
-            ocrStatus = ocrStatus,
-            analysisConfidence = analysisConfidence,
-            namingFinalPrivacyBand = namingFinalPrivacyBand
-        )
+        val listTitle = DocumentDisplayNameResolver.storedTitle(displayName, nameSource)
         return DocumentUiModel(
             id = 1L,
             fileName = "Document.pdf",
@@ -122,7 +115,7 @@ class DocumentSearchMatcherTest {
     }
 
     @Test
-    fun testMatch_GeneratedSafeTitle_MatchesListTitle() {
+    fun testMatch_GeneratedSafeSuggestion_DoesNotMatchUntilAccepted() {
         val doc = createDummyDocument(
             displayName = "Scan 2026",
             suggestedName = "Faktura Orange",
@@ -132,7 +125,8 @@ class DocumentSearchMatcherTest {
             namingFinalPrivacyBand = PrivacySafetyBand.HIGH
         )
 
-        assertTrue(DocumentSearchMatcher.matchesSearchQuery(doc, "Orange", null))
+        assertFalse(DocumentSearchMatcher.matchesSearchQuery(doc, "Orange", null))
+        assertTrue(DocumentSearchMatcher.matchesSearchQuery(doc, "Scan", null))
     }
 
     @Test
