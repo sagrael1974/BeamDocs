@@ -960,8 +960,8 @@ Reminder state rules:
 
 - no reminder shows neutral `Przypomnij` / bell treatment
 - scheduled reminder shows the saved local date with subtle accent treatment
-- overdue reminder uses dedicated `overdueContainer` and `overdueContent`
-  tokens, without a decorative border
+- overdue reminder uses the dedicated `overdueContent` token, without a
+  container or decorative border
 - today is not overdue; yesterday is overdue, calculated from the local device
   calendar date or an injected test date
 - deleting a reminder requires confirmation and removes it from Detail and the

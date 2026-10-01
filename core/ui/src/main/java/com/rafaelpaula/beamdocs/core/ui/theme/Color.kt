@@ -160,10 +160,8 @@ val WarningAmber = WarningDark
 val InfoBlue = SecondaryDark
 
 val BadgePendingContentLight = WarningLight
-// Saved-document deadline chip and favorite star: the muted amber of the shared warning family.
-val BadgeDeadlineContainerLight = WarningContainerLight
+// Saved-document deadline mark: the muted amber of the shared warning family.
 val BadgeDeadlineContentLight = WarningLight
-val OverdueContainerLight = Color(0xFFFFEDE5)
 val OverdueContentLight = Color(0xFF8C2B12)
 val BadgeSuccessContainerLight = PrimaryContainerLight
 val BadgeSuccessContentLight = PrimaryLight
@@ -177,9 +175,7 @@ val BadgeErrorContainerLight = Color(0xFFFCE8E6)
 val BadgeErrorContentLight = ErrorLight
 
 val BadgePendingContentDark = OnSurfaceVariantDark
-val BadgeDeadlineContainerDark = WarningContainerDark
 val BadgeDeadlineContentDark = WarningDark
-val OverdueContainerDark = Color(0xFF3A2118)
 val OverdueContentDark = Color(0xFFFFB89C)
 val BadgeSuccessContainerDark = PrimaryContainerDark
 val BadgeSuccessContentDark = PrimaryDark
