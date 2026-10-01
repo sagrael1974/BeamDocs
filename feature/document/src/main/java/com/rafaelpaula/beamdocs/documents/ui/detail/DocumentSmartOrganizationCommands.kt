@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
+import com.rafaelpaula.beamdocs.documents.domain.naming.TitleFirstLetter
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderLearningInput
@@ -14,6 +15,7 @@ import com.rafaelpaula.beamdocs.documents.domain.usecase.ResolveTargetFolderUseC
 import com.rafaelpaula.beamdocs.documents.domain.usecase.SuggestedExistingFolder
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionFingerprint
+import java.util.Locale
 import javax.inject.Inject
 
 /**
@@ -50,14 +52,15 @@ class DocumentSmartOrganizationCommands @Inject constructor(
         name: String
     ): SmartOrganizationResult {
         val trimmed = name.trim().takeIf { it.isNotBlank() } ?: return SmartOrganizationResult.NoOp
+        val storedName = titleCased(trimmed)
         return runCommand {
-            if (trimmed != doc.displayName) {
+            if (storedName != doc.displayName) {
                 documentsRepository.renameDocumentWithNameSource(
                     doc.id,
-                    trimmed,
+                    storedName,
                     DocumentNameSource.SMART_APPLIED
                 )
-                recordTitleCorrectionIfChanged(doc, trimmed)
+                recordTitleCorrectionIfChanged(doc, storedName)
             }
             documentsRepository.updateSmartMetadata(doc.id, doc.category, null)
             smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.APPLIED)
@@ -116,17 +119,18 @@ class DocumentSmartOrganizationCommands @Inject constructor(
     ): SmartOrganizationResult = runCommand {
         val trimmed = name.trim()
         val matchesSuggestion = trimmed.isNotBlank() && trimmed == doc.suggestedName?.trim()
-        if (trimmed.isNotBlank() && trimmed != doc.displayName) {
+        val storedName = titleCased(trimmed)
+        if (storedName.isNotBlank() && storedName != doc.displayName) {
             documentsRepository.renameDocumentWithNameSource(
                 doc.id,
-                trimmed,
+                storedName,
                 if (matchesSuggestion) {
                     DocumentNameSource.SMART_APPLIED
                 } else {
                     DocumentNameSource.USER
                 }
             )
-            recordTitleCorrectionIfChanged(doc, trimmed)
+            recordTitleCorrectionIfChanged(doc, storedName)
         }
         val effectiveCategory = category ?: doc.category
         val targetFolderId = folderName
@@ -163,13 +167,14 @@ class DocumentSmartOrganizationCommands @Inject constructor(
         doc: DocumentDetailUiModel,
         name: String
     ): SmartOrganizationResult = runCommand {
+        val storedName = titleCased(name)
         documentsRepository.renameDocumentWithNameSource(
             doc.id,
-            name,
+            storedName,
             DocumentNameSource.SMART_APPLIED
         )
         smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.APPLIED)
-        recordTitleCorrectionIfChanged(doc, name)
+        recordTitleCorrectionIfChanged(doc, storedName)
         SmartOrganizationResult.Applied
     }
 
@@ -314,6 +319,8 @@ class DocumentSmartOrganizationCommands @Inject constructor(
                 .storageKey()
         )
     }
+
+    private fun titleCased(name: String): String = TitleFirstLetter.apply(name, Locale.getDefault())
 
     private fun visibleSmartFolderName(doc: DocumentDetailUiModel): String? = doc.preferredFolderName
 

@@ -121,7 +121,7 @@ class SavePostScanReviewUseCaseTest {
             .thenReturn(DocumentCreationResult.Committed(7L))
         whenever(remindersRepository.getDocumentReminders(7L)).thenReturn(emptyList())
         val result = useCase(input().copy(sourceType = SOURCE_TYPE_IMPORT,
-            currentName = "original-uuid", name = "original-uuid", folderOutcome = PostScanSmartOutcome.NONE))
+            currentName = "Original-uuid", name = "Original-uuid", folderOutcome = PostScanSmartOutcome.NONE))
         assertTrue(result is PostScanReviewResult.Saved)
         verify(documentsRepository, never()).renameDocumentWithNameSource(any(), any(), any())
         verify(settingsRepository, never()).recordSmartSuggestionAccepted(any(), any())
@@ -145,6 +145,52 @@ class SavePostScanReviewUseCaseTest {
     }
 
     @Test
+    fun `an untouched lowercase import name is saved with a capital letter and keeps its source`() = runTest {
+        whenever(documentsRepository.commitPendingDocumentWithinLimit(7L, DocumentCreationLimit.Free()))
+            .thenReturn(DocumentCreationResult.Committed(7L))
+        whenever(remindersRepository.getDocumentReminders(7L)).thenReturn(emptyList())
+
+        val result = useCase(
+            input(nameOutcome = PostScanSmartOutcome.NONE, folderOutcome = PostScanSmartOutcome.NONE).copy(
+                sourceType = SOURCE_TYPE_IMPORT,
+                currentName = "bilet",
+                currentNameSource = DocumentNameSource.GENERATED,
+                name = "Bilet"
+            )
+        )
+
+        assertTrue(result is PostScanReviewResult.Saved)
+        assertEquals(null, (result as PostScanReviewResult.Saved).value.correctedTitle)
+        verify(documentsRepository).renameDocumentWithNameSource(7L, "Bilet", DocumentNameSource.GENERATED)
+    }
+
+    @Test
+    fun `a lowercase name the user typed is saved with a capital letter as a user name`() = runTest {
+        whenever(documentsRepository.commitPendingDocumentWithinLimit(7L, DocumentCreationLimit.Free()))
+            .thenReturn(DocumentCreationResult.Committed(7L))
+        whenever(remindersRepository.getDocumentReminders(7L)).thenReturn(emptyList())
+
+        val result = useCase(
+            input(nameOutcome = PostScanSmartOutcome.CORRECTED).copy(name = "  faktura ABC ")
+        )
+
+        assertTrue(result is PostScanReviewResult.Saved)
+        assertEquals("Faktura ABC", (result as PostScanReviewResult.Saved).value.correctedTitle)
+        verify(documentsRepository).renameDocumentWithNameSource(7L, "Faktura ABC", DocumentNameSource.USER)
+    }
+
+    @Test
+    fun `a name that already matches the stored name is not renamed`() = runTest {
+        whenever(documentsRepository.commitPendingDocumentWithinLimit(7L, DocumentCreationLimit.Free()))
+            .thenReturn(DocumentCreationResult.Committed(7L))
+        whenever(remindersRepository.getDocumentReminders(7L)).thenReturn(emptyList())
+
+        useCase(input(nameOutcome = PostScanSmartOutcome.NONE).copy(currentName = "iPhone rachunek", name = "iPhone rachunek"))
+
+        verify(documentsRepository, never()).renameDocumentWithNameSource(any(), any(), any())
+    }
+
+    @Test
     fun `returns failed when a critical write fails`() = runTest {
         doThrow(IllegalStateException("write failed"))
             .whenever(documentsRepository)
@@ -164,6 +210,7 @@ class SavePostScanReviewUseCaseTest {
     ) = PostScanReviewInput(
         documentId = 7L,
         currentName = "Scan",
+        currentNameSource = DocumentNameSource.GENERATED,
         category = "invoice",
         analysisConfidence = 0.91f,
         isPending = true,

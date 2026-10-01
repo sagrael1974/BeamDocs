@@ -49,9 +49,19 @@ class DocumentShareMappingTest {
 
     @Test
     fun `a user name is shared as the stored name without its extension`() {
-        val shareable = document(fileName = "qa-a.pdf").toShareableDocument()
+        val shareable = document(fileName = "QA-a.pdf").toShareableDocument()
 
-        assertEquals("qa-a", shareable?.displayName)
+        assertEquals("QA-a", shareable?.displayName)
+    }
+
+    @Test
+    fun `a lowercase stored name is shared with the capital letter the list shows`() {
+        listOf(DocumentNameSource.USER, DocumentNameSource.SMART_APPLIED, DocumentNameSource.GENERATED)
+            .forEach { source ->
+                val shareable = document(fileName = "bilet.pdf").copy(nameSource = source).toShareableDocument()
+
+                assertEquals(source.name, "Bilet", shareable?.displayName)
+            }
     }
 
     @Test

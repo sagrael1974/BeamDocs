@@ -773,6 +773,22 @@ Current product decisions:
   valid canonical PDF path under the allowed FileProvider roots and a read-only
   share grant; prepared share state is cleared when Detail backgrounds or
   disposes for App Lock/background safety.
+- **Supersedes "`USER`/`SMART_APPLIED` names are shown as stored" (2026-10-01,
+  `codex/title-first-letter`, Luma third pass S1, variant A approved by Rafael
+  2026-09-30):** every document title starts with a capital letter.
+  `TitleFirstLetter` in `:domain:documents` is the one rule: when the first word
+  that contains letters has only lowercase letters, its first letter is
+  title-cased in the configuration locale; `iPhone`/`eBay` and the rest of the
+  name are unchanged. Saving calls it (PostScan save for scan and import,
+  Detail rename, Smart name apply/edit), and so does showing:
+  `DocumentDisplayNameResolver` applies it for every `nameSource`, and
+  `storedTitle` gives Detail, the viewer and the rename prefill the same casing
+  as the list without the Smart suggestion. Existing rows are not migrated.
+  An untouched import name that only gains its capital keeps its `nameSource`
+  (an import stays `GENERATED`). Shared copies follow the list (`bilet.pdf`
+  becomes `Bilet.pdf`). Name fields use `KeyboardCapitalization.Sentences`.
+  Known gap: sort by name compares the raw stored `fileName` case-sensitively,
+  so a legacy lowercase name can sort apart from how it is shown.
 - Shared PDFs carry the document list title as their file name (2026-09-24,
   `codex/share-display-name` S1-S4): `qa-a` reaches the recipient as
   `qa-a.pdf`, also for Smart Naming titles, and the name survives a BeamDocs
