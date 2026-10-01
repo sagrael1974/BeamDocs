@@ -64,9 +64,11 @@ class OcrImageMissProbeInstrumentedTest {
     fun measureExplicitPrivateInputsWithoutContentOutput() {
         assumeTrue(arguments.getString("privateProbe") == "true")
         val dir = File(context.filesDir, "private-probe")
-        val report = StringBuilder("PRIVATE_PROBE v2 codes_and_geometry_only\n")
-        val cues = listOf("visa classic", "", "faktura korygująca", "änderungsbescheid")
-        repeat(4) { index ->
+        val report = StringBuilder("PRIVATE_PROBE v3 codes_and_geometry_only\n")
+        // Cues come with the run (`-e cases N -e cue0 … -e issuer0 … -e lang0 …`), so nothing about a
+        // private input is written into the repository.
+        val count = arguments.getString("cases")!!.toInt()
+        repeat(count) { index ->
             val file = File(dir, "case-$index.pdf")
             require(file.isFile) { "Missing explicit private input" }
             try {
@@ -78,7 +80,13 @@ class OcrImageMissProbeInstrumentedTest {
                     } else {
                         val text = OcrStructuredDocumentText.of(extraction, textCleaner).documentText
                         val detected = if (path == "full") runBlocking { languageDetector.detect(text) } else null
-                        val probe = PrivateProbe(path, cues[index], if (index == 2) "pl" else "de", detected)
+                        val probe = PrivateProbe(
+                            path = path,
+                            cue = arguments.getString("cue$index").orEmpty(),
+                            issuerCue = arguments.getString("issuer$index").orEmpty(),
+                            language = arguments.getString("lang$index")!!,
+                            detected = detected
+                        )
                         report.append("case=$index path=$path source=${extraction.source} lines=${text.lines.size} ")
                         report.append(privateFacts(probe, text))
                     }
@@ -94,6 +102,7 @@ class OcrImageMissProbeInstrumentedTest {
     private class PrivateProbe(
         val path: String,
         val cue: String,
+        val issuerCue: String,
         val language: String,
         val detected: DetectedLanguage?
     )
@@ -190,11 +199,23 @@ class OcrImageMissProbeInstrumentedTest {
             else -> "OTHER"
         }
         val entities = candidates.selected.entities
+        val issuerKind = when {
+            entities.issuer == null -> "NONE"
+            probe.issuerCue.isNotBlank() && entities.issuer!!.contains(probe.issuerCue, ignoreCase = true) -> "CUE"
+            recipientLabel(entities.issuer!!) -> "RECIPIENT_LABEL"
+            else -> "OTHER"
+        }
         val status = if (probe.path == "presave") PreSaveHeaderProposal.of(analysis, 0L).status else null
         return entities.documentTitle to "type=${candidates.selected.type} title_admitted=${entities.documentTitle != null} " +
-            "short_form=${entities.documentTitleShortForm != null} issuer=${entities.issuer != null} " +
+            "short_form=${entities.documentTitleShortForm != null} issuer=$issuerKind " +
             "basis=${decision.basis} privacy=${decision.privacySafety.band} name_kind=$nameKind " +
-            "name_chars=${name?.length} header_status=$status"
+            "name_chars=${name?.length} name_digits=${name?.any(Char::isDigit)} header_status=$status"
+    }
+
+    private fun recipientLabel(value: String): Boolean {
+        val context = Class.forName("com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TitleLocalContext")
+        val instance = context.getField("INSTANCE").get(null)
+        return context.getMethod("isRecipientLabel", String::class.java).invoke(instance, value) as Boolean
     }
 
     private fun firstPageLines(text: OcrDocumentText): List<OcrTextLine> {
