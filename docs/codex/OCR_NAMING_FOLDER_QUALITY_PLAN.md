@@ -480,7 +480,8 @@ Memory dla R3a (cyfra w nagłówku nie odrzuca już rdzenia z własnym tytułem)
 
 Status: plan zatwierdzony 2026-10-01 („zgodę masz”), **w toku** — Z1 ✅
 (R4 odroczone, §Wynik Z1), Z2 ✅ (§Wynik Z2),
-Z3 ✅ (R2 bez zmian, §Wynik Z3). Cel:
+Z3 ✅ (R2 bez zmian, §Wynik Z3),
+Z4 ✅ (R3d wdrożone, R3c bez reguły, §Wynik Z4). Cel:
 każdy otwarty punkt tematu OCR/nazw kończy się wdrożeniem z pomiarem albo
 jawnym wpisem „nie robimy, bo …” z liczbami w tym pliku. Nic nie zostaje
 w zawieszeniu. Po Z5 temat jest zamknięty; nowe prace nad nazwami wymagają
@@ -493,7 +494,7 @@ nowej decyzji Rafaela.
 | 1 | QA skanów R3 (korekta, karta, decyzja) | czeka na Rafaela, idzie do Z5 |
 | 2 | Etykieta odbiorcy jako wystawca (`Nabywca`) | ✅ zamknięte w Z2: strażnik przywrócony, koszt p95 był artefaktem zimnej JVM (§Wynik Z2) |
 | 3 | R2 — wycinek 40% pre-save | ✅ zamknięte w Z3: bez zmian, większy wycinek psuje prawdziwe oryginały (§Wynik Z3) |
-| 4 | R3c/R3d — wysokość, limit 15 linii, remis | pomiar bez reguły; brak rodzin fixture do doboru progów |
+| 4 | R3c/R3d — wysokość, limit 15 linii, remis | ✅ zamknięte w Z4: R3d wdrożone (strefa bez danych nagłówka pisma), R3c i remis bez reguły (§Wynik Z4) |
 | 5 | R4 — pogrubienie | ✅ zamknięte w Z1: odroczone, brak sygnału w adapterach (§Wynik Z1) |
 | 6 | QA folder-only i import | nie wykonane na urządzeniu, idzie do Z5 |
 
@@ -665,6 +666,57 @@ był tu czynnikiem rozstrzygającym.
 
 Powrót do R2 tylko z nową decyzją Rafaela, np. gdy ranking tytułów (Z4)
 przestanie przyjmować linie z treści pisma.
+### Wynik Z4 — strefa nagłówka bez danych pisma (2026-10-01)
+
+Decyzja Rafaela („wdroż”): **R3d wdrożone**, **R3c bez reguły**.
+**Supersedes** liczenie limitu 15 linii łącznie z danymi nagłówka pisma.
+
+- Reguła (`TitleHeaderZone`): kandydat jest w strefie nagłówka, gdy nad nim
+  stoi mniej niż 15 linii tekstu. Adres, data, płatność, kwota, wiersz
+  tabeli i etykieta odbiorcy (`TitleLocalContext.kind`) nie zużywają limitu.
+  Linia wyglądająca na osobę liczy się jako tekst. Zmienia się tylko odmowa
+  `BODY_ONLY`; punktacja układu, progi i ranking bez zmian. Rodzaje linii
+  czytane leniwie, tylko za limitem (wersja liczona z góry podniosła ciepłe
+  p95 do 26,1 ms przy limicie 25).
+- Remis dwóch przyjętych tytułów zostaje abstencją. Kolejność „nagłówek nad
+  rywalem” ma dowód tylko z jednego oryginału, a wysokość nie oddziela
+  tytułu od innych linii rodziny (§R3c). Niemiecka decyzja zostaje przy
+  wystawcy.
+
+Rodziny (`TitleZoneFamilies`, 8 języków, podział zapisany w pliku przed
+pomiarem: wariant a = strojenie, wariant b = walidacja):
+
+| Rodzina | Oczekiwane | Przed: strojenie / walidacja | Po: strojenie / walidacja |
+|---|---|---|---|
+| `letterhead_title` — tytuł pod długim nagłówkiem pisma | tytuł | 0/8 / 0/8 | 8/8 / 8/8 |
+| `letterhead_title_rival` — rywal tuż pod tytułem | tytuł (hipoteza) | 0/8 / 0/8 | 0/8 / 0/8 (abstencja tytułu, wystawca) |
+| `body_family_far` — słowo rodziny po ≥15 liniach tekstu | wystawca | 7/8 / 8/8 | 7/8 / 8/8 |
+
+- Strojenie: pierwsza wersja liczyła osobę jako dane nagłówka i przepuściła
+  linię z treści w `body_family_far_a_de` (niemieckie rzeczowniki jako
+  osoby). Osoba liczy się więc jako tekst. Uwaga do czystości podziału:
+  pierwszy wydruk pokazywał oba zbiory naraz, więc błąd w `_b_de` był
+  widoczny przy tej poprawce; reguła nie ma progu do dobrania.
+- Pierwsza wersja rodziny z rywalem miała rywala ogólnego („Invoice”),
+  odrzucanego jako nagłówek ogólny — bez remisu; poprawiona przed pomiarem
+  reguły na konkretny tytuł innej rodziny (remis 0,78 = 0,78 jak w
+  oryginale).
+
+Weryfikacja:
+
+- Testy: tytuł pod długim nagłówkiem, słowo rodziny po 15 liniach za
+  krótkim nagłówkiem, linie-nazwy liczone jako tekst; pierwszy pada bez
+  strefy, trzeci gdy osoba jest daną nagłówka.
+- `NameQualityReportTest` 68/80, 17/24, 20/24, przecieki 0 (bez zmian);
+  `TitleZoneReportTest` 0 przecieków na 48 przypadkach (osoba, adres, konto,
+  numer, kwota zabronione); raport strefy nagłówka na trzech korpusach bez
+  zmian; pełna bramka kotlin zielona (bramki czasu włącznie).
+- Sonda prywatna (9 oryginałów, 18 odczytów): 2 lepsze, 0 gorszych —
+  decyzja podatkowa w pełnej ścieżce: krótka forma tytułu zamiast nazwy
+  typu (`GENERIC_TYPE` → `CONCRETE_TITLE`); polisa w pre-save: tytuł
+  zamiast wystawcy. Niemiecka decyzja: wystawca (remis), bez zmian.
+- Image smoke vs `20261001-134236`: `20261001-211627` identyczny przypadek po przypadku
+  (480/480, wszystkie pola poza czasem), pełna ścieżka i pre-save; przecieki 0.
 
 ## Stan slice'ów
 
