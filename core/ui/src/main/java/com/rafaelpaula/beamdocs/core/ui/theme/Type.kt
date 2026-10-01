@@ -167,9 +167,10 @@ object BeamDocumentListType {
     /** Medium, not the SemiBold of `titleMedium`: the name leads its row, the section heading leads the page. */
     val cardTitle: TextStyle = AppTypography.titleMedium.copy(fontWeight = FontWeight.Medium)
     val cardMeta: TextStyle = AppTypography.bodySmall.copy(fontSize = 14.sp, lineHeight = 20.sp)
+    /** The meta size, as in Luma: a bare status reads as part of the card's text (2026-10-01). */
     val cardStatus: TextStyle = AppTypography.bodySmall.copy(
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
         fontWeight = FontWeight.Medium
     )
     /** Larger than [cardTitle], as in Luma: the day opens its group of documents (2026-10-01). */

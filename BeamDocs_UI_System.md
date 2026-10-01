@@ -1,5 +1,27 @@
 # BeamDocs UI System
 
+## 2026-10-01 card statuses are bare marks (accepted)
+
+Rafael chose variant 1 after real Compose renders on A065
+(`docs/codex/LUMA_THIRD_PASS_PLAN.md`, S2/S4). **Supersedes** every status
+chip below: the deadline, overdue and signed-copy pills (#152 variant B), the
+`surfaceRaised` signed-copy fill and "no signature icon" for the signed copy.
+
+- A status is an icon and text in one colour straight on the card, like
+  Luma's clock and amber time: no container, border, shadow or button role
+  (`DocumentStatusMark`). Deadline: bell + `badgeDeadlineContent`; overdue:
+  bell + `overdueContent`; signed copy: `BeamIcons.Signature` + `textSub`.
+  Icons are `documentChipIcon` (16 dp) with `space4` to the text.
+- Marks sit `space12` apart, without a ` · ` separator: the separator was left
+  alone at a line end at 200 %. The star still leads the row.
+- Text, order, `reminderDueWording`, TalkBack descriptions, the overdue
+  label/date wrap and the row's minimum height are unchanged.
+- `documentCardStatus` is 14/20 sp Medium, the meta size
+  (`statusReadsAtTheMetaSize`). Content colours reach 4.5:1 on the page and the
+  card in both themes (`bareStatusTextReachesAaOnPageAndCard`).
+  `badgeDeadlineContainer` and `overdueContainer` stay in the palette but have
+  no production consumer left; removing them is a separate token cleanup.
+
 ## 2026-10-01 day heading names its weekday (accepted)
 
 Rafael chose variant A18 after real Compose renders on A065
