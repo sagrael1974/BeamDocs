@@ -1,5 +1,17 @@
 # BeamDocs UI System
 
+## 2026-10-01 dimmed thumbnails in dark mode (accepted)
+
+Rafael chose 90 % after real Compose renders on A065
+(`docs/codex/LUMA_THIRD_PASS_PLAN.md`, S2/S5).
+
+- `BeamPalette.thumbnailBrightness`: light `1.0`, dark `0.9`. `BeamThumbnail`
+  scales the page image's RGB by it (`ColorFilter.colorMatrix`), so white paper
+  is no longer the brightest thing on a dark screen. Light mode draws no filter.
+- The filter is on the drawn image, not the Coil request: the cache key is
+  unchanged. Placeholder, loading fill and corner badges are not dimmed.
+- Contract: light = 1.0, dark within 0.8-0.95 (`BeamThumbnailDimmingTest`).
+
 ## 2026-10-01 card statuses are bare marks (accepted)
 
 Rafael chose variant 1 after real Compose renders on A065

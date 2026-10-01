@@ -143,8 +143,8 @@ Wynik: litery wyborów zapisane w tym planie. Probe usunięty przed commitem.
   dni bieżącego tygodnia jako `Montag / 28. Sept.` (C).
 - Status: **1**, odstęp 12 dp bez separatora. Separator ` · ` (2) przy 200 % zostawiał kropkę
   samą na końcu linii.
-- Miniatura: jeszcze bez wyboru, decyzja przed S5. Probe zostaje lokalnie na
-  `probe/luma-third-pass` (nigdy nie pushowany), do usunięcia po S5.
+- Miniatura: **90 %** (Rafael, 2026-10-01, po S3/S4). Probe `probe/luma-third-pass` usunięty
+  po S5.
 
 ### S3. Nagłówek dnia z dwóch części
 

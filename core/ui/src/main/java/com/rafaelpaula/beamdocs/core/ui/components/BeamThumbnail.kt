@@ -9,9 +9,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import coil.compose.SubcomposeAsyncImage
@@ -33,6 +36,9 @@ fun BeamThumbnail(
 ) {
     val palette = BeamColors.current
     val thumbnailShape = RoundedCornerShape(BeamUi.thumbnailRadius)
+    val brightness = palette.thumbnailBrightness
+    // The filter sits on the drawn image, not in the request, so Coil's cache key does not change.
+    val dimming = remember(brightness) { thumbnailDimming(brightness) }
     Box(
         modifier = modifier
             .size(size)
@@ -45,6 +51,7 @@ fun BeamThumbnail(
                 model = thumbnailUri,
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
+                colorFilter = dimming,
                 modifier = Modifier.fillMaxSize(),
                 loading = {
                     Box(
@@ -75,6 +82,14 @@ fun BeamThumbnail(
         )
     }
 }
+
+/** No filter at full brightness; below it, the page's RGB scaled by [brightness], alpha untouched. */
+internal fun thumbnailDimming(brightness: Float): ColorFilter? =
+    if (brightness >= 1f) {
+        null
+    } else {
+        ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(brightness, brightness, brightness, 1f) })
+    }
 
 @Composable
 private fun PdfPlaceholder() {
