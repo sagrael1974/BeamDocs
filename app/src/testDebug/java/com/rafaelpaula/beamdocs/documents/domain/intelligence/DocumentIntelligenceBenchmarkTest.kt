@@ -33,21 +33,10 @@ class DocumentIntelligenceBenchmarkTest {
     @Test
     fun `should report smart recognition benchmark from manifest`() {
         val cases = DocumentIntelligenceManifest.readApproved(javaClass)
-        val rows = cases.map { case ->
-            val fixtureText = DocumentIntelligenceManifest.readFixture(javaClass, case.fileName)
-            val startedAtNanos = System.nanoTime()
-            val text = textCleaner.cleanToDocumentText(fixtureText)
-            val detectedEntities = entityReader.read(text).entities
-            val candidateSet = candidateExtractor.extract(text, detectedEntities)
-            val modelSignal = modelClassifier.classify(text, candidateSet)
-            val runtimeAvailable = modelClassifier.runtimeAvailable
-            val understanding = understandingEngine.understand(
-                candidateSet = candidateSet,
-                modelSignal = modelSignal
-            )
-            val elapsedMillis = nanosToMillis(System.nanoTime() - startedAtNanos)
-            BenchmarkRow.from(case, candidateSet, understanding, runtimeAvailable, elapsedMillis)
-        }
+        // One unmeasured pass first: a cold pass times HotSpot class loading and JIT tiering, which the
+        // device's ART never runs (OCR plan, Z2).
+        cases.forEach { case -> measure(case) }
+        val rows = cases.map { case -> measure(case) }
 
         val passed = rows.count { it.passed }
         val mediumConfidence = rows.filter { it.confidenceBand == ConfidenceBand.MEDIUM }
@@ -68,6 +57,22 @@ class DocumentIntelligenceBenchmarkTest {
             qualityGates.failureSummary(),
             qualityGates.passed(enforceLatency = performanceGatesEnabled())
         )
+    }
+
+    private fun measure(case: DocumentIntelligenceManifestCase): BenchmarkRow {
+        val fixtureText = DocumentIntelligenceManifest.readFixture(javaClass, case.fileName)
+        val startedAtNanos = System.nanoTime()
+        val text = textCleaner.cleanToDocumentText(fixtureText)
+        val detectedEntities = entityReader.read(text).entities
+        val candidateSet = candidateExtractor.extract(text, detectedEntities)
+        val modelSignal = modelClassifier.classify(text, candidateSet)
+        val runtimeAvailable = modelClassifier.runtimeAvailable
+        val understanding = understandingEngine.understand(
+            candidateSet = candidateSet,
+            modelSignal = modelSignal
+        )
+        val elapsedMillis = nanosToMillis(System.nanoTime() - startedAtNanos)
+        return BenchmarkRow.from(case, candidateSet, understanding, runtimeAvailable, elapsedMillis)
     }
 
     private data class BenchmarkRow(

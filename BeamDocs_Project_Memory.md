@@ -379,10 +379,15 @@ Current product decisions:
   body text. Both signs are needed. With page geometry the line above is the
   visual neighbour in the same column with the same left edge, never just the
   previous line in reading order; without geometry it is the reading order.
-  Fallback order and thresholds unchanged. A recipient label as issuer
-  (`Nabywca`) is deliberately not refused here: the guard was built, cost
-  about 6 ms of the corpus p95 gate (limit 25 ms) and was removed by
-  Rafael's decision; it stays an open, separate issuer-side fix.
+  Fallback order and thresholds unchanged.
+  **Supersedes the R3b recipient-label removal, Z2 (2026-10-01, Rafael,
+  variant A):** a recipient label (`Nabywca`, `Bill to:`, `Empfänger`) is
+  never an issuer; both issuer extractors ask
+  `IssuerValueGuard.isRecipientLabel`, one definition with the title rule
+  in `TitleLocalContext`. The p95 cost that removed it on 2026-09-30 was
+  HotSpot JIT tiering in a cold, single test pass, not the guard: on a warm
+  pass main and the guard are equal. The Smart p95 gates time a warm pass
+  since then (below).
   **Extends the concrete-title source, pre-save S4.3 (2026-09-28, Rafael's S4
   plan):** a recognised title may show a controlled short form instead of its
   printed text. `DocumentTitleShortForms` is a closed table, one entry per
@@ -2176,6 +2181,11 @@ Current Smart/OCR baseline:
   expected Smart type/category/confidence bounds and Smart pipeline p95 latency
   (`<=25 ms`). The gate reports only aggregate/sanitized metrics through test
   failures and does not write raw OCR text or entity values.
+  **Supersedes the cold-pass timing, Z2 (2026-10-01, Rafael):** this gate and
+  `DocumentIntelligenceBenchmarkTest` run the manifest once unmeasured and
+  time the second pass; the 25 ms limit is unchanged. A cold pass timed
+  HotSpot class loading and JIT tiering, which ART on the device never runs,
+  and put clean main over the limit in 3 of 10 runs.
 - Slice 10 completed the local OCR v1 Go/No-Go audit. Migration/entity SQL,
   atomic document+artifact+derived-cache writes, source triage metadata,
   layout-hash cache linkage, privacy-safe derived payloads and redacted QA
