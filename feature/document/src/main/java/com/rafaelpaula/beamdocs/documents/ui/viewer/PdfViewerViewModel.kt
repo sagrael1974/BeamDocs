@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.viewer
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentDisplayNameResolver
 import com.rafaelpaula.beamdocs.core.file.PdfPageOpenResult
 import com.rafaelpaula.beamdocs.core.file.PdfPageRenderPriority
 import com.rafaelpaula.beamdocs.core.file.PdfPageRepository
@@ -195,7 +196,10 @@ class RepositoryPdfViewerDocumentResolver @Inject constructor(
         return PdfViewerDocument(
             id = document.id,
             fileName = document.fileName,
-            displayName = DisplayNameFormatter.fromPdfFileName(document.fileName),
+            displayName = DocumentDisplayNameResolver.storedTitle(
+                DisplayNameFormatter.fromPdfFileName(document.fileName),
+                document.nameSource
+            ),
             pdfPath = pdfPath,
             thumbnailUri = document.thumbnailUri,
             pageCount = document.pageCount

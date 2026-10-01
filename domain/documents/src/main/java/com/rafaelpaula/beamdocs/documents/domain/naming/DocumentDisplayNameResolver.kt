@@ -10,7 +10,8 @@ import java.util.Locale
  * The one title a saved document goes by: the list shows it and a shared copy carries it.
  *
  * A `GENERATED` name may show a safe Smart suggestion; `USER` and `SMART_APPLIED` names are shown
- * as stored. This is presentation only: nothing here renames the document or writes to Room.
+ * as stored. Every title starts with a capital letter ([TitleFirstLetter]). This is presentation
+ * only: nothing here renames the document or writes to Room.
  */
 object DocumentDisplayNameResolver {
 
@@ -37,7 +38,7 @@ object DocumentDisplayNameResolver {
         namingFinalPrivacyBand: PrivacySafetyBand?
     ): String {
         if (nameSource != DocumentNameSource.GENERATED) {
-            return displayName
+            return storedTitle(displayName, nameSource)
         }
 
         val safeSuggestedName = suggestedName?.trim().orEmpty()
@@ -48,17 +49,30 @@ object DocumentDisplayNameResolver {
             safeSuggestedName != displayName
 
         val resolvedTitle = if (canUseSuggestedName) safeSuggestedName else displayName
-        return normalizeGeneratedTitleCasing(resolvedTitle)
+        return storedTitle(resolvedTitle, nameSource)
     }
 
-    private fun normalizeGeneratedTitleCasing(title: String): String {
-        val trimmed = title.trim()
+    /**
+     * The stored name with the title casing [resolve] applies, but never a Smart suggestion: Detail,
+     * the viewer and the rename dialog show this, so their casing matches the list.
+     */
+    fun storedTitle(displayName: String, nameSource: DocumentNameSource): String {
+        val locale = Locale.getDefault()
+        val trimmed = displayName.trim()
+        val cased = if (nameSource == DocumentNameSource.GENERATED) {
+            normalizeGeneratedTitleCasing(trimmed, locale)
+        } else {
+            trimmed
+        }
+        return TitleFirstLetter.apply(cased, locale)
+    }
+
+    private fun normalizeGeneratedTitleCasing(trimmed: String, locale: Locale): String {
         if (trimmed.isEmpty()) return trimmed
 
         val letters = trimmed.filter { it.isLetter() }
         if (letters.isEmpty()) return trimmed
 
-        val locale = Locale.getDefault()
         val shouldNormalize = letters.all { it.isUpperCase() } || letters.all { it.isLowerCase() }
         if (!shouldNormalize) return trimmed
 

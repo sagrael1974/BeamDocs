@@ -435,6 +435,33 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
+    fun `manual rename saves a lowercase name with a capital first letter`() = runTest(dispatcher) {
+        val document = DocumentItem(
+            id = 7L,
+            fileName = "Scan.pdf",
+            fileUri = "secure/scan.bdpdf",
+            thumbnailUri = "secure/scan.bdthumb",
+            createdAt = 1L,
+            pageCount = 1
+        )
+        val documentsRepository = FakeDocumentsRepository(document)
+        val viewModel = createViewModel(
+            documentsRepository = documentsRepository,
+            settingsRepository = FakeDocumentSettingsRepository()
+        )
+
+        viewModel.loadDocument(7L)
+        runCurrent()
+        viewModel.onAction(DocumentDetailAction.RenameConfirm("bilet PKP"))
+        runCurrent()
+
+        assertEquals(
+            listOf(RenameCall(7L, "Bilet PKP", DocumentNameSource.USER)),
+            documentsRepository.renameCalls
+        )
+    }
+
+    @Test
     fun `changing document type updates analysis metadata and records type correction`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,

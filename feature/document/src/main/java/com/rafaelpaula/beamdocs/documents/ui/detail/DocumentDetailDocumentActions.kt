@@ -3,11 +3,13 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.naming.TitleFirstLetter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
+import java.util.Locale
 import javax.inject.Inject
 
 /**
@@ -46,9 +48,10 @@ class DocumentDetailDocumentActions @Inject constructor(
         doc: DocumentDetailUiModel,
         newName: String
     ) {
+        val storedName = TitleFirstLetter.apply(newName, Locale.getDefault())
         try {
-            repository.renameDocument(doc.id, newName)
-            smartOrganization.recordTitleCorrectionIfChanged(doc, newName)
+            repository.renameDocument(doc.id, storedName)
+            smartOrganization.recordTitleCorrectionIfChanged(doc, storedName)
         } catch (e: Exception) {
             errorTracker.logNonFatal(e, "rename_document_failed")
             events.send(DocumentDetailEvent.ShowError(R.string.error_rename_failed))
