@@ -39,9 +39,9 @@ import org.junit.runner.RunWith
 
 /**
  * The card has two columns: the thumbnail with its corner badges, and one text column for the name,
- * the folder line and the status marks. The favorite star leads the status row at the name column
- * (#153); nothing but the thumbnail sits under the thumbnail, no line is reserved under a short name,
- * and the menu stands on the thumbnail's centre.
+ * the folder line and the status marks. The favorite star ends the folder line, after the page
+ * count (2026-10-01); nothing but the thumbnail sits under the thumbnail, no line is reserved under a
+ * short name, and the menu stands on the thumbnail's centre.
  */
 @RunWith(AndroidJUnit4::class)
 class DocumentCardMarkersInstrumentedTest {
@@ -59,23 +59,25 @@ class DocumentCardMarkersInstrumentedTest {
         get() = 1f / composeRule.activity.resources.displayMetrics.density
 
     @Test
-    fun theStarLeadsTheStatusRowAtTheNameColumn() {
+    fun theStarFollowsThePageCountOnTheFolderLine() {
         composeRule.setContent { CardScene() }
 
         val star = star().getUnclippedBoundsInRoot()
-        assertEquals(name().getUnclippedBoundsInRoot().left.value, star.left.value, onePixel)
-        assertTrue("star $star is not beside the thumbnail", star.left >= thumbnailBounds().right)
+        val pages = pageCount().getUnclippedBoundsInRoot()
+        assertEquals(pages.right.value + BeamUi.space8.value, star.left.value, 2 * onePixel)
+        // Same line: the star is centred on the page-count text, not on a row of its own.
+        assertEquals(((pages.top + pages.bottom) / 2).value, ((star.top + star.bottom) / 2).value, 2 * onePixel)
     }
 
     @Test
-    fun theSignedCopyMarkFollowsTheStarWithoutAPill() {
+    fun theSignedCopyMarkLeadsTheStatusRowAtTheNameColumn() {
         composeRule.setContent { CardScene() }
 
-        // The star leads the row; the bare signed-copy mark follows a space12 gap, and its text follows
-        // the signature icon and a space4 gap. No pill padding sits in between.
-        val starRight = star().getUnclippedBoundsInRoot().right
+        // The star left the status row, so the bare signed-copy mark starts at the name column: its
+        // text follows the signature icon and a space4 gap, with no pill padding.
+        val nameLeft = name().getUnclippedBoundsInRoot().left
         val textLeft = signedCopy().getUnclippedBoundsInRoot().left
-        val expected = starRight + BeamUi.space12 + BeamUi.documentChipIcon + BeamUi.space4
+        val expected = nameLeft + BeamUi.documentChipIcon + BeamUi.space4
         assertEquals(expected.value, textLeft.value, 2 * onePixel)
     }
 
@@ -199,6 +201,13 @@ class DocumentCardMarkersInstrumentedTest {
      */
     private fun star() =
         composeRule.onNodeWithContentDescription(favoritesLabel, useUnmergedTree = true)
+
+    private fun pageCount() =
+        composeRule.onNodeWithText(
+            composeRule.activity.resources.getQuantityString(R.plurals.page_count, 3, 3),
+            substring = true,
+            useUnmergedTree = true
+        )
 
     private fun signedCopy() =
         composeRule.onNodeWithText(signedCopyLabel, useUnmergedTree = true)

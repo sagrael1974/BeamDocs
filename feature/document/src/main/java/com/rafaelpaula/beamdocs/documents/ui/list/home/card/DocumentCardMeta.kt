@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home.card
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,11 +20,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
@@ -32,8 +37,8 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 /**
  * The text column beside a card's thumbnail: the name, the folder and the page count, then the
  * statuses. Everything but the thumbnail starts at this column's edge, so nothing else ever sits
- * under the thumbnail. The favorite star leads the statuses, so it takes no width from the name and
- * covers nothing on the page.
+ * under the thumbnail. The favorite star ends the folder line, so it takes no width from the name,
+ * covers nothing on the page and needs no line of its own.
  */
 @Composable
 internal fun DocumentCardHeadline(
@@ -50,13 +55,13 @@ internal fun DocumentCardHeadline(
             DocumentCardTitle(title = document.listTitle)
             DocumentFolderAndPages(
                 folderName = document.folderName ?: stringResource(R.string.unfiled_documents),
-                pageCount = document.pageCount
+                pageCount = document.pageCount,
+                showStar = showFavoriteMarker
             )
         }
         DocumentCardStatusRegion(
             reminder = reminder,
-            isSignedCopy = document.isSignedCopy,
-            isFavorite = showFavoriteMarker
+            isSignedCopy = document.isSignedCopy
         )
     }
 }
@@ -87,47 +92,81 @@ private fun DocumentCardTitle(title: String) {
 /**
  * The folder and the page count on one line while they fit. When they do not, the count moves under
  * the folder, which may then take two lines; neither half is shortened to keep the other beside it.
+ * A favorite's star follows the page count and moves with it.
  */
 @Composable
 private fun DocumentFolderAndPages(
     folderName: String,
-    pageCount: Int
+    pageCount: Int,
+    showStar: Boolean
 ) {
     val pageText = pluralStringResource(R.plurals.page_count, pageCount, pageCount)
     val style = BeamType.documentCardMeta
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
     val singleLineText = folderName + DOCUMENT_META_SEPARATOR + pageText
-    val leadingWidth = BeamUi.documentChipIcon + BeamUi.space4
-    val metaColor = MaterialTheme.colorScheme.onSurfaceVariant
+    // The folder icon before the text and, for a favorite, the star after it.
+    val iconsWidth = BeamUi.documentChipIcon + BeamUi.space4 +
+        if (showStar) BeamUi.space8 + BeamUi.iconMd else Dp(0f)
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val staysOnOneLine = remember(singleLineText, style, density, constraints.maxWidth, leadingWidth) {
+        val staysOnOneLine = remember(singleLineText, style, density, constraints.maxWidth, iconsWidth) {
             documentMetaFitsOneLine(
                 measuredWidthPx = textMeasurer.measure(
                     text = AnnotatedString(singleLineText),
                     style = style,
                     maxLines = 1,
                     softWrap = false
-                ).size.width + with(density) { leadingWidth.roundToPx() },
+                ).size.width + with(density) { iconsWidth.roundToPx() },
                 availableWidthPx = constraints.maxWidth
             )
         }
         if (staysOnOneLine) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 DocumentFolderLabel(folderName = folderName, maxLines = 1)
-                Text(text = DOCUMENT_META_SEPARATOR + pageText, style = style, color = metaColor, maxLines = 1)
+                PageCountAndStar(text = DOCUMENT_META_SEPARATOR + pageText, showStar = showStar)
             }
             return@BoxWithConstraints
         }
         Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
             DocumentFolderLabel(folderName = folderName, maxLines = 2)
-            Text(
-                text = pageText,
-                style = style,
-                color = metaColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            PageCountAndStar(text = pageText, showStar = showStar)
+        }
+    }
+}
+
+/**
+ * The favorite star at the end of the folder line, kept with the page count when the line wraps
+ * (2026-10-01, supersedes leading the status region). It is bare: a mark, not a label. The gold fill
+ * carries it on the dark card and the gold-brown outline on the light one.
+ */
+@Composable
+private fun DocumentFavoriteStar() {
+    val palette = BeamColors.current
+    val description = stringResource(R.string.favorites)
+    Box(
+        modifier = Modifier
+            .size(BeamUi.iconMd)
+            .semantics { contentDescription = description }
+    ) {
+        Icon(imageVector = BeamIcons.FavoriteFilled, contentDescription = null, tint = palette.favoriteStarFill)
+        Icon(imageVector = BeamIcons.Favorite, contentDescription = null, tint = palette.favoriteStarOutline)
+    }
+}
+
+/** The page count, then the star when the document is a favorite. */
+@Composable
+private fun PageCountAndStar(text: String, showStar: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = text,
+            style = BeamType.documentCardMeta,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (showStar) {
+            Spacer(Modifier.width(BeamUi.space8))
+            DocumentFavoriteStar()
         }
     }
 }
