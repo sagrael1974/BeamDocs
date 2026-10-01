@@ -55,6 +55,9 @@ class DocumentIntelligenceCorpusGateTest {
             realRedactedCases.size >= MIN_REDACTED_REAL_CASES
         )
 
+        // One unmeasured pass first: a cold pass times HotSpot class loading and JIT tiering, which the
+        // device's ART never runs, and swung main's p95 from 16 to 29 ms between runs (OCR plan, Z2).
+        cases.forEach { case -> evaluate(case) }
         val rows = cases.map { case -> evaluate(case) }
         rows.forEach { row ->
             assertEquals("Type mismatch for ${row.case.caseId}", row.case.expectedType, row.result.documentType)
