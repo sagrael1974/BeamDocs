@@ -1,5 +1,21 @@
 # BeamDocs UI System
 
+## 2026-10-01 favorite star ends the folder line (accepted)
+
+Rafael chose variant C at 20 dp after real Compose renders on A065 (star in
+the status row, at the meta-line end at 16 dp, at 20 dp). **Supersedes** the
+2026-09-30 placement (#153): the star no longer leads the status region.
+
+- The star follows the page count, `space8` after it, at `iconMd` (20 dp) with
+  the unchanged `favoriteStarFill`/`favoriteStarOutline` pair:
+  `Rachunki · 1 Seite ★`. When the folder line wraps, the star moves with the
+  page count to the second line; neither is shortened.
+- A card whose only status was the star loses that line; the status region now
+  holds only the deadline and the signed copy (`documentCardStatuses`).
+- Known cost: at 200 % the star's width wraps the folder line a little sooner.
+- TalkBack hears `Favoriten` after the page count. `FavoritesList` still drops
+  the star.
+
 ## 2026-10-01 dimmed thumbnails in dark mode (accepted)
 
 Rafael chose 90 % after real Compose renders on A065
@@ -25,7 +41,8 @@ chip below: the deadline, overdue and signed-copy pills (#152 variant B), the
   bell + `overdueContent`; signed copy: `BeamIcons.Signature` + `textSub`.
   Icons are `documentChipIcon` (16 dp) with `space4` to the text.
 - Marks sit `space12` apart, without a ` · ` separator: the separator was left
-  alone at a line end at 200 %. The star still leads the row.
+  alone at a line end at 200 %. The star left the row the same day (see the
+  favorite-star entry above).
 - Text, order, `reminderDueWording`, TalkBack descriptions, the overdue
   label/date wrap and the row's minimum height are unchanged.
 - `documentCardStatus` is 14/20 sp Medium, the meta size
@@ -771,9 +788,9 @@ Rules:
   navigation states. **2026-09-30 supersedes the surface badge:** the star
   is a bare 20 dp mark, a `favoriteStarFill` (dark `Warning`) inside a
   `favoriteStarOutline` (light `Warning`), the same pair in both themes. The
-  surface disc read as a hole in the page in dark mode. **Placement,
+  surface disc read as a hole in the page in dark mode. ~~**Placement,
   2026-09-30:** the star leads the card's status region, before the deadline
-  chip, with no chip behind it; it no longer covers the thumbnail. Fill or
+  chip, with no chip behind it; it no longer covers the thumbnail.~~ **Superseded 2026-10-01:** the star ends the folder line (entry at top). Fill or
   outline reaches 3:1 on white paper, the card surface and the thumbnail
   placeholder (`DocumentListStatusContractTest`).
 - Success, including `Podpisano`, uses the success/Sage family only for small

@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home.card
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -44,22 +43,19 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.reminderDueWording
 
 /** A card's statuses in reading order. */
 internal enum class DocumentCardStatus {
-    Favorite,
     Deadline,
     SignedCopy
 }
 
 /**
- * The favorite star comes first, then the deadline, then the signed copy. An empty list means the
- * card has no status region.
+ * The deadline comes first, then the signed copy. An empty list means the card has no status region.
+ * The favorite star is not a status: it ends the folder line (2026-10-01).
  */
 internal fun documentCardStatuses(
-    isFavorite: Boolean,
     hasDeadline: Boolean,
     isSignedCopy: Boolean
 ): List<DocumentCardStatus> =
     buildList {
-        if (isFavorite) add(DocumentCardStatus.Favorite)
         if (hasDeadline) add(DocumentCardStatus.Deadline)
         if (isSignedCopy) add(DocumentCardStatus.SignedCopy)
     }
@@ -75,11 +71,9 @@ internal fun documentCardStatuses(
 internal fun DocumentCardStatusRegion(
     reminder: DocumentReminderUiModel?,
     isSignedCopy: Boolean,
-    isFavorite: Boolean,
     modifier: Modifier = Modifier
 ) {
     val statuses = documentCardStatuses(
-        isFavorite = isFavorite,
         hasDeadline = reminder != null,
         isSignedCopy = isSignedCopy
     )
@@ -94,7 +88,6 @@ internal fun DocumentCardStatusRegion(
     ) {
         statuses.forEach { status ->
             when (status) {
-                DocumentCardStatus.Favorite -> DocumentFavoriteStar()
                 DocumentCardStatus.Deadline -> reminder?.let { DocumentDeadlineMark(reminder = it) }
                 DocumentCardStatus.SignedCopy -> DocumentSignedCopyMark()
             }
@@ -141,24 +134,6 @@ private fun DocumentDeadlineMark(reminder: DocumentReminderUiModel) {
     ) {
         StatusIcon(imageVector = BeamIcons.Reminder)
         StatusLabelAndValue(label = statusLabel, value = reminder.compactDueDate, style = style)
-    }
-}
-
-/**
- * The favorite star, first among the marks. The
- * gold fill carries it on the dark card and the gold-brown outline on the light one.
- */
-@Composable
-private fun DocumentFavoriteStar() {
-    val palette = BeamColors.current
-    val description = stringResource(R.string.favorites)
-    Box(
-        modifier = Modifier
-            .size(BeamUi.iconMd)
-            .semantics { contentDescription = description }
-    ) {
-        Icon(imageVector = BeamIcons.FavoriteFilled, contentDescription = null, tint = palette.favoriteStarFill)
-        Icon(imageVector = BeamIcons.Favorite, contentDescription = null, tint = palette.favoriteStarOutline)
     }
 }
 

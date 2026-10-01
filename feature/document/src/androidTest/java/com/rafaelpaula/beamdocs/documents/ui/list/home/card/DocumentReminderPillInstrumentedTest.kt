@@ -106,13 +106,13 @@ class DocumentReminderPillInstrumentedTest {
         composeRule.onAllNodesWithText(COMPACT_DATE, useUnmergedTree = true).assertCountEquals(0)
     }
 
-    /** The signed-copy chip once took `surfaceMuted`, which all but vanished on the light page. */
+    /** Since 2026-10-01 a status is a bare mark: the page shows through between icon and text. */
     @Test
-    fun signedCopyChipStandsOffTheLightPage() {
+    fun signedCopyMarkHasNoFillOnTheLightPage() {
         composeRule.setContent {
             ScannerAppTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.width(360.dp).background(BackgroundLight).testTag(SCENE)) {
-                    DocumentCardStatusRegion(reminder = null, isSignedCopy = true, isFavorite = false)
+                    DocumentCardStatusRegion(reminder = null, isSignedCopy = true)
                 }
             }
         }
@@ -123,8 +123,8 @@ class DocumentReminderPillInstrumentedTest {
         ).getUnclippedBoundsInRoot()
         val pixels = composeRule.onNodeWithTag(SCENE).captureToImage().toPixelMap()
         val density = composeRule.density.density
-        // Inside the chip's start padding, level with the label: chip fill, not text.
-        val x = ((label.left - scene.left).value * density - 4f).toInt()
+        // In the space4 gap between the signature icon and the label: page, not a fill.
+        val x = ((label.left - scene.left).value * density - 2f).toInt()
         val y = (((label.top + label.bottom) / 2f - scene.top).value * density).toInt()
         val fill = pixels[x, y]
         val distance = maxOf(
@@ -132,7 +132,7 @@ class DocumentReminderPillInstrumentedTest {
             abs(fill.green - BackgroundLight.green),
             abs(fill.blue - BackgroundLight.blue)
         )
-        assertTrue("signed-copy chip fill $fill must stand off the page", distance > 0.03f)
+        assertTrue("signed-copy mark must have no fill, saw $fill", distance < 0.01f)
     }
 
     private fun overdue(): String = composeRule.activity.getString(R.string.reminder_status_overdue)
@@ -162,8 +162,7 @@ class DocumentReminderPillInstrumentedTest {
                 Box(modifier = Modifier.width(width)) {
                     DocumentCardStatusRegion(
                         reminder = reminder,
-                        isSignedCopy = false,
-                        isFavorite = false
+                        isSignedCopy = false
                     )
                 }
             }

@@ -93,26 +93,22 @@ class DocumentCardTest {
     }
 
     @Test
-    fun `statuses read favorite, deadline, then signed copy, and a card without any has no region`() {
+    fun `statuses read deadline, then signed copy, and a card without any has no region`() {
         assertEquals(
-            listOf(DocumentCardStatus.Favorite, DocumentCardStatus.Deadline, DocumentCardStatus.SignedCopy),
-            documentCardStatuses(isFavorite = true, hasDeadline = true, isSignedCopy = true)
-        )
-        assertEquals(
-            listOf(DocumentCardStatus.Favorite),
-            documentCardStatuses(isFavorite = true, hasDeadline = false, isSignedCopy = false)
+            listOf(DocumentCardStatus.Deadline, DocumentCardStatus.SignedCopy),
+            documentCardStatuses(hasDeadline = true, isSignedCopy = true)
         )
         assertEquals(
             listOf(DocumentCardStatus.Deadline),
-            documentCardStatuses(isFavorite = false, hasDeadline = true, isSignedCopy = false)
+            documentCardStatuses(hasDeadline = true, isSignedCopy = false)
         )
         assertEquals(
             listOf(DocumentCardStatus.SignedCopy),
-            documentCardStatuses(isFavorite = false, hasDeadline = false, isSignedCopy = true)
+            documentCardStatuses(hasDeadline = false, isSignedCopy = true)
         )
         assertEquals(
             emptyList<DocumentCardStatus>(),
-            documentCardStatuses(isFavorite = false, hasDeadline = false, isSignedCopy = false)
+            documentCardStatuses(hasDeadline = false, isSignedCopy = false)
         )
     }
 }
