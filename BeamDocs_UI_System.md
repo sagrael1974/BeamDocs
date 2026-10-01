@@ -31,8 +31,8 @@ chip below: the deadline, overdue and signed-copy pills (#152 variant B), the
 - `documentCardStatus` is 14/20 sp Medium, the meta size
   (`statusReadsAtTheMetaSize`). Content colours reach 4.5:1 on the page and the
   card in both themes (`bareStatusTextReachesAaOnPageAndCard`).
-  `badgeDeadlineContainer` and `overdueContainer` stay in the palette but have
-  no production consumer left; removing them is a separate token cleanup.
+  `badgeDeadlineContainer` and `overdueContainer` lost their last consumer and
+  were removed (2026-10-01); only the `*Content` colours remain.
 
 ## 2026-10-01 day heading names its weekday (accepted)
 
@@ -787,10 +787,10 @@ Rules:
   `badgeError*` instead of choosing a hue locally. New badge pairs must have
   explicit light and dark values and pass WCAG AA contrast for small text.
 - Overdue reminder UI must use dedicated BeamDocs tokens, not Material
-  `errorContainer` / `error` fallbacks. Use `overdueContainer` and
-  `overdueContent`: light `#FFEDE5` / `#8C2B12`, dark `#3A2118` / `#FFB89C`.
-  Status chips carry no border, so the former `overdueBorder` token was
-  removed (supersedes the three-token overdue rule). These tokens represent a
+  `errorContainer` / `error` fallbacks. Use `overdueContent`: light `#8C2B12`,
+  dark `#FFB89C`. Status marks carry no container or border, so the former
+  `overdueBorder` and (2026-10-01) `overdueContainer` tokens were removed
+  (supersedes the three-token overdue rule). These tokens represent a
   time-sensitive reminder state, not a destructive action or processing error.
   The rule covers every surface that names the overdue state: the Start due-date
   summary bar tints its bell and `Po terminie · <date>` line with
@@ -1332,10 +1332,10 @@ Ulubione:
   both dates stay in the document information sheet.
 - The saved-reminder marker means a saved document deadline/reminder, not OCR
   processing, recency or a generic time state. Use the same calendar language as
-  Detail (`Event`) with `badgeDeadlineContainer` and `badgeDeadlineContent`, which
+  Detail (`Event`) with `badgeDeadlineContent`, which
   since 2026-09-15 map to the muted amber warning family; do not use
   Sage/primary, premium or decorative clock coloring for this marker.
-  The overdue variant keeps `overdueContainer` / `overdueContent` and adds the
+  The overdue variant keeps `overdueContent` and adds the
   state in words: `Po terminie · 31.08`, with the state and the full date in its
   content description. Neither half may be lost to an ellipsis - when the pair
   does not fit on one line the date moves under the state, measured the way the

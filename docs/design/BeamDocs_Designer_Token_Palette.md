@@ -92,9 +92,7 @@ document surfaces and restrained Sage for primary workflow emphasis.
 | `badgePendingContent` | `#8A5A1F` | Pending badge content. |
 | `badgePdfContainer` | `#E3EAF3` | PDF/file-type badge. |
 | `badgePdfContent` | `#314A66` | PDF/file-type badge content. |
-| `badgeDeadlineContainer` | `#E9ECF4` | Reminder/deadline badge. |
 | `badgeDeadlineContent` | `#3F4B66` | Reminder/deadline content. |
-| `overdueContainer` | `#FFEDE5` | Overdue reminder only. |
 | `overdueContent` | `#8C2B12` | Overdue reminder content. |
 | `badgeSuccessContainer` | `#DDEBE6` | Done/success badge. |
 | `badgeSuccessContent` | `#2F6F5E` | Done/success badge content. |
@@ -159,9 +157,7 @@ with Sage reserved for primary actions and selected interactive states.
 | `badgePendingContent` | `#B6C1D0` | Pending badge content. |
 | `badgePdfContainer` | `#253243` | PDF/file-type badge. |
 | `badgePdfContent` | `#B8CBE3` | PDF/file-type badge content. |
-| `badgeDeadlineContainer` | `#252A36` | Reminder/deadline badge. |
 | `badgeDeadlineContent` | `#B9C3DA` | Reminder/deadline content. |
-| `overdueContainer` | `#3A2118` | Overdue reminder only. |
 | `overdueContent` | `#FFB89C` | Overdue reminder content. |
 | `badgeSuccessContainer` | `#183C33` | Done/success badge. |
 | `badgeSuccessContent` | `#8FC7B8` | Done/success badge content. |

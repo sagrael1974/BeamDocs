@@ -17,10 +17,7 @@ class DocumentListStatusContractTest {
 
     @Test
     fun deadlineAndFavoriteRolesComeFromTheWarningFamily() {
-        assertEquals(WarningContainerLight, BeamPaletteLight.badgeDeadlineContainer)
         assertEquals(WarningLight, BeamPaletteLight.badgeDeadlineContent)
-
-        assertEquals(WarningContainerDark, BeamPaletteDark.badgeDeadlineContainer)
         assertEquals(WarningDark, BeamPaletteDark.badgeDeadlineContent)
     }
 
