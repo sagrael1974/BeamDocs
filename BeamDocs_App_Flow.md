@@ -456,11 +456,15 @@ continues until the user chooses to discard. The timer never deletes a document,
 never changes the source PDF, and does not release acquisition before a session
 and its review route exist. Fast imports retain their normal preview handoff.
 
-PDF import uses Android Storage Access Framework with
-`ActivityResultContracts.OpenDocument()` / `ACTION_OPEN_DOCUMENT` and the
-`application/pdf` MIME type, then follows the same save/review path. After a URI
-is selected, BeamDocs still verifies that it looks like a PDF by MIME type or
-`.pdf` display name before copying and running the existing PDF structure
+PDF import uses the Android content picker with
+`ActivityResultContracts.GetContent()` / `ACTION_GET_CONTENT` and the direct
+`application/pdf` MIME type (supersedes `OpenDocument`, 2026-10-02, Rafael), then
+follows the same save/review path. The temporary read grant is sufficient because
+the import copies the selected content into app storage before review; it does
+not retain source URI access. The starting location and list/grid presentation
+remain system-controlled; this contract does not guarantee a Recents start.
+After a URI is selected, BeamDocs still verifies that it looks like a PDF by
+MIME type or `.pdf` display name before copying and running the existing PDF structure
 validation. Do not use `EXTRA_INITIAL_URI` as a product fix for Android
 DocumentsUI remembering its last folder; device pickers may ignore it or loosen
 the visible file filter. On Start, import should stay discoverable through the
