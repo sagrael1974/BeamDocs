@@ -406,6 +406,13 @@ Current product decisions:
   person counts as text. Only the refusal changes: layout score,
   thresholds and ranking are unchanged, and a tie between two admitted
   titles stays an abstention (no R3c height or order rule).
+  **OCR naming topic closed, Z5 (2026-10-05, Rafael):** device QA of Z1-Z4
+  and of the import rule passed on A065 ("wszystko pasuje"). New naming
+  work needs a new decision from Rafael. Known and not acted on: ML Kit can
+  read a letter-spaced capital title with mixed case (`DECYzJA`), and
+  without geometry such a line keeps no short form. Imports no longer get a
+  name proposal anywhere, so this is visible only on scans. Details:
+  `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`, Wynik Z5.
   **Extends the concrete-title source, pre-save S4.3 (2026-09-28, Rafael's S4
   plan):** a recognised title may show a controlled short form instead of its
   printed text. `DocumentTitleShortForms` is a closed table, one entry per

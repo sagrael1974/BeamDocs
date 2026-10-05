@@ -478,10 +478,11 @@ Memory dla R3a (cyfra w nagłówku nie odrzuca już rdzenia z własnym tytułem)
 
 ## Zamknięcie tematu OCR — Z1–Z5 (2026-10-01, zgoda Rafaela)
 
-Status: plan zatwierdzony 2026-10-01 („zgodę masz”), **w toku** — Z1 ✅
-(R4 odroczone, §Wynik Z1), Z2 ✅ (§Wynik Z2),
+Status: plan zatwierdzony 2026-10-01 („zgodę masz”), **zamknięty
+2026-10-05** — Z1 ✅ (R4 odroczone, §Wynik Z1), Z2 ✅ (§Wynik Z2),
 Z3 ✅ (R2 bez zmian, §Wynik Z3),
-Z4 ✅ (R3d wdrożone, R3c bez reguły, §Wynik Z4). Cel:
+Z4 ✅ (R3d wdrożone, R3c bez reguły, §Wynik Z4), Z5 ✅ (QA Rafaela, import
+tylko z folderem także w Detail, §Wynik Z5). Cel:
 każdy otwarty punkt tematu OCR/nazw kończy się wdrożeniem z pomiarem albo
 jawnym wpisem „nie robimy, bo …” z liczbami w tym pliku. Nic nie zostaje
 w zawieszeniu. Po Z5 temat jest zamknięty; nowe prace nad nazwami wymagają
@@ -491,12 +492,12 @@ nowej decyzji Rafaela.
 
 | # | Punkt | Stan na 2026-10-01 |
 |---|---|---|
-| 1 | QA skanów R3 (korekta, karta, decyzja) | czeka na Rafaela, idzie do Z5 |
+| 1 | QA skanów R3 (korekta, karta, decyzja) | ✅ zamknięte w Z5: QA Rafaela na A065 (§Wynik Z5) |
 | 2 | Etykieta odbiorcy jako wystawca (`Nabywca`) | ✅ zamknięte w Z2: strażnik przywrócony, koszt p95 był artefaktem zimnej JVM (§Wynik Z2) |
 | 3 | R2 — wycinek 40% pre-save | ✅ zamknięte w Z3: bez zmian, większy wycinek psuje prawdziwe oryginały (§Wynik Z3) |
 | 4 | R3c/R3d — wysokość, limit 15 linii, remis | ✅ zamknięte w Z4: R3d wdrożone (strefa bez danych nagłówka pisma), R3c i remis bez reguły (§Wynik Z4) |
 | 5 | R4 — pogrubienie | ✅ zamknięte w Z1: odroczone, brak sygnału w adapterach (§Wynik Z1) |
-| 6 | QA folder-only i import | nie wykonane na urządzeniu, idzie do Z5 |
+| 6 | QA folder-only i import | ✅ zamknięte w Z5: QA wykazało nazwę w Detail; Detail dla importu proponuje tylko folder (#166, §Wynik Z5) |
 
 Zamknięte bez zmian kodu (2026-10-01): nazwisko w tytule nagłówka
 („słowo rodziny + osoba”) przyjęte jako ryzyko — zob. Security/Privacy,
@@ -718,6 +719,33 @@ Weryfikacja:
 - Image smoke vs `20261001-134236`: `20261001-211627` identyczny przypadek po przypadku
   (480/480, wszystkie pola poza czasem), pełna ścieżka i pre-save; przecieki 0.
 
+### Wynik Z5 — QA na urządzeniu i zamknięcie (2026-10-05)
+
+Build `main` 51b1cc68 (Z1–Z4), potem gałąź #166, na A065. Lista QA:
+A' import tylko z folderem, B skan korekty, C skan decyzji podatkowej,
+D skan polisy, E maksymalna czcionka.
+
+- A' (pierwsze przejście, build Z4): po imporcie PostScan zostawił nazwę
+  pliku i zaproponował tylko folder — zgodnie z R1. Detail po pełnym OCR
+  zaproponował jednak nazwę („DECYzJA”). Rafael (2026-10-05): import nie
+  dostaje propozycji nazwy także w Detail. Wdrożone w #166
+  (`SourceNamingPolicy`, wpisy `Supersedes` w App Flow i Project Memory),
+  scalone 2026-10-05 (2e4a659c).
+- Przy pierwszym przejściu folder przyszedł w innym języku niż UI: istniejący
+  folder biblioteki wygrywa niezależnie od języka (slice 5). Rafael uznał to
+  za ten przypadek; dalsze QA na wyczyszczonej aplikacji.
+- Rafael 2026-10-05: „wszystko pasuje” — A'–E zaliczone na buildzie #166.
+- Znane, bez działania: ML Kit czyta rozstrzelone „D E C Y Z J A” w aplikacji
+  z małym „z”, sonda prywatna z tego samego pliku czytała „DECYZJA”;
+  przyczyny różnicy nie ustalono. Bez geometrii taka linia zostaje
+  jednoliniowym tytułem bez krótkiej formy (tymczasowy test JVM, usunięty).
+  Dla importu nazwa nie jest już proponowana; dla skanów QA C zaliczone.
+  Normalizacja mieszanej wielkości liter w linii wersalików i krótka forma
+  bez geometrii wymagają nowej decyzji Rafaela.
+
+Temat OCR/nazw jest zamknięty. Nowe prace nad nazwami wymagają nowej
+decyzji Rafaela.
+
 ## Stan slice'ów
 
 | Slice | Stan |
@@ -737,6 +765,7 @@ Weryfikacja:
 | Pre-save S1 — geometria nagłówka | ✅ zakres zatwierdzony 2026-09-27 (Rafael); nagłówek przed zapisem z geometrią w układzie strony, wspólne `OcrStructuredDocumentText`, smoke pre-save (raport v2, 280 przypadków): 91/280, przecieki 0, bez zmiany wobec starego wejścia — wynik zasłaniają bramka typu i własny filtr pre-save (S2/S3). §Pre-save |
 | Pre-save S2 — nazwa bez typu | ✅ zakres zatwierdzony 2026-09-27 (Rafael), rozszerzony o wystawcę z kotwicą roli; smoke: pre-save 124/280 (było 91), 0 błędnych, przecieki 0, pełna ścieżka bez zmian co do przypadku. §Wyniki S2 |
 | Pre-save S3 — tylko wspólna polityka | ✅ zakres zatwierdzony 2026-09-27 (Rafael), z poprawką `PrivacySafetyEvaluator` (osoba po słowie rodziny tytułu); smoke: pre-save 234/280 poprawnych (było 124), 1 błędna, przecieki 0, pokrycie 83,93 %, abstencja 45; pełna ścieżka bez zmian co do przypadku. §Wyniki S3 |
+| Z1–Z5 — zamknięcie tematu OCR | ✅ zamknięty 2026-10-05: Z1 R4 odroczone (#162), Z2 odbiorca nie jest wystawcą + rozgrzane bramki p95 (#163), Z3 R2 bez zmian (#164), Z4 R3d strefa nagłówka (#165), Z5 QA Rafaela na A065 i import tylko z folderem w Detail (#166). §Zamknięcie tematu OCR |
 
 Nie oznaczać QA jako zaliczonego bez dowodu.
 

@@ -131,7 +131,7 @@ class DetailImportFolderOnlyInstrumentedTest {
     )
 
     private companion object {
-        const val FILE_NAME = "Steuer"
+        const val FILE_NAME = "Tax notice"
         const val SUGGESTED_NAME = "Decyzja podatkowa"
         const val FOLDER_NAME = "Podatki"
     }
