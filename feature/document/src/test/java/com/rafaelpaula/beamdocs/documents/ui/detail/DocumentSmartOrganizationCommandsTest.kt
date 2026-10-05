@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
@@ -12,6 +13,7 @@ import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUse
 import com.rafaelpaula.beamdocs.documents.domain.usecase.ResolveTargetFolderUseCase
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionFingerprint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -70,6 +72,79 @@ class DocumentSmartOrganizationCommandsTest {
         verify(settingsRepository, never()).recordSmartSuggestionIgnored(DOCUMENT_ID,
             SmartSuggestionFingerprint.forName(SUGGESTED_NAME, CONFIDENCE).storageKey())
         verify(documentsRepository, never()).updateSmartMetadata(any(), any(), any())
+    }
+
+    @Test
+    fun `ignoring an import never decides its name, even when the caller includes it`() = runTest {
+        val doc = document(preferredFolderName = "Invoices").copy(sourceType = SOURCE_TYPE_IMPORT)
+
+        val result = commands.ignoreSuggestion(doc, null, suggestedName = "Learned name", includeName = true)
+
+        assertEquals(SmartOrganizationResult.Applied, result)
+        verify(settingsRepository).recordSmartSuggestionIgnored(DOCUMENT_ID,
+            SmartSuggestionFingerprint.forFolder("Invoices", CONFIDENCE).storageKey())
+        verify(settingsRepository, never()).recordSmartSuggestionIgnored(DOCUMENT_ID,
+            SmartSuggestionFingerprint.forName("Learned name", CONFIDENCE).storageKey())
+        verify(settingsRepository, never()).recordSmartSuggestionIgnored(DOCUMENT_ID,
+            SmartSuggestionFingerprint.forName(SUGGESTED_NAME, CONFIDENCE).storageKey())
+        verify(documentsRepository, never()).updateSmartMetadata(any(), any(), any())
+    }
+
+    @Test
+    fun `an import applies its folder and keeps its own name`() = runTest {
+        givenExistingFolder(id = 11L, name = "Invoices")
+        val doc = document(preferredFolderName = "Invoices", suggestedFolderId = 11L)
+            .copy(sourceType = SOURCE_TYPE_IMPORT)
+
+        val result = commands.applyEditedSuggestion(
+            doc = doc,
+            name = SUGGESTED_NAME,
+            category = null,
+            folderName = "Invoices",
+            visibleProposedFolderName = "Invoices"
+        )
+
+        assertEquals(SmartOrganizationResult.Applied, result)
+        verify(documentsRepository, never()).renameDocumentWithNameSource(any(), any(), any())
+        verify(correctionMemoryRepository, never()).recordTitleCorrection(any(), any(), any(), any())
+        verify(settingsRepository, never()).recordSmartSuggestionAccepted(DOCUMENT_ID,
+            SmartSuggestionFingerprint.forName(SUGGESTED_NAME, CONFIDENCE).storageKey())
+        verify(settingsRepository).recordSmartSuggestionAccepted(DOCUMENT_ID,
+            SmartSuggestionFingerprint.forFolder("Invoices", CONFIDENCE).storageKey())
+        verify(documentsRepository).updateSmartMetadata(DOCUMENT_ID, CATEGORY, SUGGESTED_NAME)
+        verify(documentsRepository).moveDocumentsToFolder(listOf(DOCUMENT_ID), 11L)
+    }
+
+    @Test
+    fun `a scan's edited suggestion still applies and accepts the name`() = runTest {
+        val result = commands.applyEditedSuggestion(
+            doc = document(),
+            name = SUGGESTED_NAME,
+            category = null,
+            folderName = null,
+            visibleProposedFolderName = null
+        )
+
+        assertEquals(SmartOrganizationResult.Applied, result)
+        verify(documentsRepository).renameDocumentWithNameSource(
+            DOCUMENT_ID,
+            SUGGESTED_NAME,
+            DocumentNameSource.SMART_APPLIED
+        )
+        verify(settingsRepository).recordSmartSuggestionAccepted(DOCUMENT_ID,
+            SmartSuggestionFingerprint.forName(SUGGESTED_NAME, CONFIDENCE).storageKey())
+        verify(documentsRepository).updateSmartMetadata(DOCUMENT_ID, CATEGORY, null)
+    }
+
+    @Test
+    fun `a cancelled write is rethrown, not reported as a failure`() = runTest {
+        whenever(documentsRepository.renameDocumentWithNameSource(any(), any(), any()))
+            .thenThrow(CancellationException("left the screen"))
+
+        val thrown = runCatching { commands.applySmartName(document(), name = "Acme invoice") }
+            .exceptionOrNull()
+
+        assertTrue(thrown is CancellationException)
     }
 
     @Test

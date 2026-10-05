@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionFingerprint
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 
 /**
  * Smart Organization on an opened document: accepting, editing, ignoring and forgetting what the
@@ -109,6 +110,9 @@ class DocumentSmartOrganizationCommands @Inject constructor(
     /**
      * Accepts the suggestion after the user edited it. A name equal to the proposal still counts as
      * accepted; anything else is the user's own name and is recorded as an edit.
+     *
+     * An import reviews its folder alone: [name] is not applied, and nothing about the stored name
+     * proposal is accepted, learned or cleared.
      */
     suspend fun applyEditedSuggestion(
         doc: DocumentDetailUiModel,
@@ -117,10 +121,11 @@ class DocumentSmartOrganizationCommands @Inject constructor(
         folderName: String?,
         visibleProposedFolderName: String?
     ): SmartOrganizationResult = runCommand {
+        val nameInScope = doc.allowsNameSuggestion
         val trimmed = name.trim()
         val matchesSuggestion = trimmed.isNotBlank() && trimmed == doc.suggestedName?.trim()
         val storedName = titleCased(trimmed)
-        if (storedName.isNotBlank() && storedName != doc.displayName) {
+        if (nameInScope && storedName.isNotBlank() && storedName != doc.displayName) {
             documentsRepository.renameDocumentWithNameSource(
                 doc.id,
                 storedName,
@@ -139,11 +144,17 @@ class DocumentSmartOrganizationCommands @Inject constructor(
             ?.let {
                 resolveTargetFolder(effectiveCategory, doc.analysisConfidence, it, doc.suggestedExistingFolder())
             }
-        documentsRepository.updateSmartMetadata(doc.id, effectiveCategory, null)
-        smartNamingShadowStatsRecorder.recordEvent(
-            if (matchesSuggestion) SmartNamingShadowEvent.APPLIED else SmartNamingShadowEvent.EDITED
+        documentsRepository.updateSmartMetadata(
+            doc.id,
+            effectiveCategory,
+            doc.suggestedName.takeUnless { nameInScope }
         )
-        recordAcceptedNameFingerprint(doc, fallbackName = null)
+        if (nameInScope) {
+            smartNamingShadowStatsRecorder.recordEvent(
+                if (matchesSuggestion) SmartNamingShadowEvent.APPLIED else SmartNamingShadowEvent.EDITED
+            )
+            recordAcceptedNameFingerprint(doc, fallbackName = null)
+        }
         recordAcceptedFolderFingerprint(
             doc = doc,
             fallbackFolderName = folderName ?: visibleProposedFolderName
@@ -183,7 +194,8 @@ class DocumentSmartOrganizationCommands @Inject constructor(
      *
      * The same name can surface under two strings on two surfaces: post-scan shows
      * `learnedTitleProposal`, detail shows [DocumentDetailUiModel.suggestedName]. A fingerprint is
-     * recorded for every distinct value so the ignore carries across both.
+     * recorded for every distinct value so the ignore carries across both. An import never shows a
+     * name, so ignoring one decides only its folder, whatever [includeName] says.
      */
     suspend fun ignoreSuggestion(
         doc: DocumentDetailUiModel,
@@ -191,7 +203,8 @@ class DocumentSmartOrganizationCommands @Inject constructor(
         suggestedName: String?,
         includeName: Boolean = true
     ): SmartOrganizationResult {
-        val nameKeys = if (includeName) nameFingerprintKeys(doc, suggestedName, doc.suggestedName) else emptyList()
+        val nameInScope = includeName && doc.allowsNameSuggestion
+        val nameKeys = if (nameInScope) nameFingerprintKeys(doc, suggestedName, doc.suggestedName) else emptyList()
         val proposedFolder = proposedFolderName?.trim()?.takeIf { it.isNotBlank() }
             ?: visibleSmartFolderName(doc)
         if (nameKeys.isEmpty() && proposedFolder == null) return SmartOrganizationResult.NoOp
@@ -207,7 +220,7 @@ class DocumentSmartOrganizationCommands @Inject constructor(
                         .storageKey()
                 )
             }
-            if (includeName) documentsRepository.updateSmartMetadata(doc.id, doc.category, null)
+            if (nameInScope) documentsRepository.updateSmartMetadata(doc.id, doc.category, null)
             smartNamingShadowStatsRecorder.recordEvent(SmartNamingShadowEvent.IGNORED)
             SmartOrganizationResult.Applied
         }
@@ -334,6 +347,8 @@ class DocumentSmartOrganizationCommands @Inject constructor(
         block: suspend () -> SmartOrganizationResult
     ): SmartOrganizationResult = try {
         block()
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         SmartOrganizationResult.Failed(e)
     }

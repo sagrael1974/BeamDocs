@@ -206,7 +206,8 @@ private fun smartRowContent(
 /**
  * Modal bottom sheet for reviewing and editing the Smart suggestion.
  *
- * UI-only: the sheet exposes only the visible Smart draft (name and folder).
+ * UI-only: the sheet exposes only the visible Smart draft (name and folder; an
+ * import's draft is its folder alone).
  * The document category remains an internal signal passed through on apply.
  * Local edits live only while the sheet is on screen – closing
  * via Apply, Cancel, Ignore, Back, scrim or drag discards them, so a cancelled
@@ -223,7 +224,7 @@ internal fun SmartSuggestionEditSheet(
     onDismiss: () -> Unit
 ) {
     var name by remember(document.id, document.suggestedName) {
-        mutableStateOf(document.suggestedName ?: document.displayName)
+        mutableStateOf(document.suggestedName?.takeIf { document.allowsNameSuggestion } ?: document.displayName)
     }
     var folderName by remember(document.id, proposedFolderName) { mutableStateOf(proposedFolderName) }
 
@@ -258,22 +259,25 @@ internal fun SmartSuggestionEditSheet(
         ) {
             SmartEditHeader()
 
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(R.string.rename_hint)) },
-                singleLine = true,
-                isError = name.isBlank(),
-                trailingIcon = {
-                    Icon(
-                        imageVector = BeamIcons.Edit,
-                        contentDescription = null,
-                        tint = palette.iconSecondary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
+            // An import reviews its folder only; the name stays the file's own.
+            if (document.allowsNameSuggestion) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.rename_hint)) },
+                    singleLine = true,
+                    isError = name.isBlank(),
+                    trailingIcon = {
+                        Icon(
+                            imageVector = BeamIcons.Edit,
+                            contentDescription = null,
+                            tint = palette.iconSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
             SmartFolderChoiceGroup(
                 selectedFolderName = folderName,

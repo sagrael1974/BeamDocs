@@ -34,25 +34,28 @@ internal fun DetailDocumentControlPanel(
     val proposedFolderName = document.preferredFolderName
         ?: document.proposedNewFolderCategoryKey?.let { categoryFolderName(it) }
     val analysisSummary = AnalysisSummaryUi.rememberSummary(document)
+    // An import keeps its file name: its stored proposal never reaches the row.
+    val suggestedName = document.suggestedName.takeIf { document.allowsNameSuggestion }
+    val isStandaloneTitle = document.isStandaloneTitleSuggestion && document.allowsNameSuggestion
     val suggestionGate = AnalysisSummaryUi.buildSuggestionGate(
         ocrStatus = document.ocrStatus,
         confidence = document.analysisConfidence,
         hasAnalysisSummary = analysisSummary != null,
-        suggestedName = document.suggestedName,
+        suggestedName = suggestedName,
         currentName = document.displayName,
         hasCategoryLabel = categoryLabel != null,
-        isStandaloneTitle = document.isStandaloneTitleSuggestion
+        isStandaloneTitle = isStandaloneTitle
     )
     val smartDecision = SmartSuggestionUiPolicy.evaluate(
         SmartSuggestionUiInput(
             ocrDone = document.ocrStatus == OcrStatus.DONE,
             analysisConfidence = document.analysisConfidence,
-            suggestedName = document.suggestedName,
+            suggestedName = suggestedName,
             currentName = document.displayName,
             proposedFolderName = proposedFolderName,
             currentFolderId = document.folderId,
             category = document.category,
-            isStandaloneTitle = document.isStandaloneTitleSuggestion,
+            isStandaloneTitle = isStandaloneTitle,
             ignoredFingerprintKeys = document.ignoredSmartFingerprintKeys,
             acceptedFingerprintKeys = document.acceptedSmartFingerprintKeys
         )
