@@ -463,6 +463,11 @@ follows the same save/review path. The temporary read grant is sufficient becaus
 the import copies the selected content into app storage before review; it does
 not retain source URI access. The starting location and list/grid presentation
 remain system-controlled; this contract does not guarantee a Recents start.
+On A065 / Android 16, device QA on 2026-10-05 confirmed that changing the launch
+contract alone preserves the remembered Downloads folder. Switching to Recents
+and cancelling also preserves Downloads. Selecting a PDF from Recents updates
+the remembered location, which survives cancellation and an app restart. A later
+selection from another folder can change that location again.
 After a URI is selected, BeamDocs still verifies that it looks like a PDF by
 MIME type or `.pdf` display name before copying and running the existing PDF structure
 validation. Do not use `EXTRA_INITIAL_URI` as a product fix for Android

@@ -540,7 +540,9 @@ Current product decisions:
   `ActivityResultContracts.GetContent()` with direct `application/pdf`, matching
   the action observed in Tiny Scanner. The starting location remains owned by
   the system picker; always starting in Recents is not guaranteed. Temporary
-  read access suffices for the immediate app-private copy. Import defensively
+  read access suffices for the immediate app-private copy. A065 / Android 16 QA
+  on 2026-10-05 confirmed that selecting a PDF from Recents persists that view;
+  switching views and cancelling alone does not. Import defensively
   verifies the selected URI by MIME type or
   `.pdf` display name before copying it into BeamDocs storage. Do not add a
   custom all-files PDF browser or broad storage permission just to bypass
