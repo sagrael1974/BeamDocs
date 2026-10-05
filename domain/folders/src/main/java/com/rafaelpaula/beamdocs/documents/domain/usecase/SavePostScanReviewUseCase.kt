@@ -5,8 +5,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
-import com.rafaelpaula.beamdocs.documents.domain.naming.PostScanNamingPolicy
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
+import com.rafaelpaula.beamdocs.documents.domain.naming.SourceNamingPolicy
 import com.rafaelpaula.beamdocs.documents.domain.naming.TitleFirstLetter
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
@@ -36,7 +36,7 @@ class SavePostScanReviewUseCase @Inject constructor(
     suspend operator fun invoke(input: PostScanReviewInput): PostScanReviewResult {
         return try {
             val nameOutcome = input.nameOutcome.takeIf {
-                PostScanNamingPolicy.allowsNameSuggestion(input.sourceType)
+                SourceNamingPolicy.allowsNameSuggestion(input.sourceType)
             } ?: PostScanSmartOutcome.NONE
             val locale = Locale.getDefault()
             val trimmedName = TitleFirstLetter.apply(input.name.trim(), locale)

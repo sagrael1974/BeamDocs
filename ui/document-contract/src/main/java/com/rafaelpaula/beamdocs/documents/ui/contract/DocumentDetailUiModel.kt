@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.documents.domain.classifier.DocumentCategoryKeys
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentDueDateCandidate
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentDisplayNameResolver
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
+import com.rafaelpaula.beamdocs.documents.domain.naming.SourceNamingPolicy
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import java.text.SimpleDateFormat
 import java.time.Instant
@@ -97,7 +98,11 @@ data class DocumentDetailUiModel(
     val reminder: DocumentDetailReminderUiModel? = null,
     val canCreateA4Copy: Boolean = false,
     val isPending: Boolean = false
-)
+) {
+    /** False for an import: Smart proposes only its folder, never a name ([SourceNamingPolicy]). */
+    val allowsNameSuggestion: Boolean
+        get() = SourceNamingPolicy.allowsNameSuggestion(sourceType)
+}
 
 private val dateFormatter = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault())
 private val fallbackNameFormatter = DateTimeFormatter.ISO_LOCAL_DATE

@@ -777,6 +777,16 @@ document without a Smart proposal; Save never creates a folder. Scans retain
 their existing name proposals. This rule is PostScan-only: Detail still uses
 the normal naming policy for saved imports, and saved names are not rewritten.
 
+**Supersedes the PostScan-only clause of R1 (2026-10-05, Rafael):** Detail
+applies the same source rule to saved imports. Its Smart row and review sheet
+offer only a qualified folder, and the sheet has no name field. Applying or
+ignoring that folder never renames the document and records no name
+acceptance, rejection, correction or naming statistic; the stored name
+proposal stays as it was. The rule follows the document's stored source type,
+so imports saved earlier lose their Detail name proposal too. Manual rename is
+unchanged, saved names are not rewritten, and scans keep their name proposals
+in PostScan and Detail.
+
 Receipt suggestions must use document structure, not only issuer extraction.
 When OCR contains explicit fiscal receipt context such as `PARAGON FISKALNY`,
 tax/payment markers and receipt layout evidence, it should classify as a receipt

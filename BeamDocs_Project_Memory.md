@@ -339,17 +339,28 @@ Current product decisions:
   PostScan imports keep the editable source file name with the existing extension
   and fallback handling. No name proposal from full OCR, pre-save or correction
   memory is shown, applied or learned there; Smart reviews folders only.
-  `PostScanNamingPolicy` in `:domain:documents` owns the source decision for the
-  PostScan model and save boundary. The card and sheet consume that model; the
+  `SourceNamingPolicy` (named `PostScanNamingPolicy` until 2026-10-05) in
+  `:domain:documents` owns the source decision for the PostScan model and save
+  boundary. The card and sheet consume that model; the
   imported sheet has no name field, applying/rejecting its folder preserves a
   manual name and records no invisible name decision. Explicit folder-only
   rejection carries `includeName = false` through the shared action so Detail's
   stored name and name fingerprints are not decided by it. Draft fields and
   decisions survive state recreation and late document updates. Scan naming,
   folder classification/thresholds, original PDFs and historical names stay
-  unchanged. Detail's own name proposals remain enabled for imports; global
-  suppression in Detail is an unresolved, separate decision. Plan:
-  `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`, revision R0/R1.
+  unchanged. Plan: `docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`, revision
+  R0/R1.
+  **Supersedes "Detail's own name proposals remain enabled for imports" from R1
+  (2026-10-05, Rafael):** Detail proposes only a folder for imports, as PostScan
+  does. `SourceNamingPolicy` is the one decision for both surfaces, exposed as
+  `DocumentDetailUiModel.allowsNameSuggestion`. Detail's Smart row and gate never
+  receive an import's stored name or stand-alone title, and its review sheet has
+  no name field. `DocumentSmartOrganizationCommands` enforces the rule at its
+  boundary: apply/ignore on an import never renames, records no name
+  fingerprint, title correction or shadow-naming event, and keeps the stored
+  `suggestedName` (type changes still write it back). The rule follows the stored
+  source type, so it covers imports saved before it. Manual rename, folder
+  classification, scan naming and saved names stay unchanged.
   **Supersedes "a digit makes a header a field", R3a (2026-09-30, Rafael):**
   a header that closes with its own document number is a title candidate
   without the number (`Faktura korygująca nr KOR/27/2026` ->

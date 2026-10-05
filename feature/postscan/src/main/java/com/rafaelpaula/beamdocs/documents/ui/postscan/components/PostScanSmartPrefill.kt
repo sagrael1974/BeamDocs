@@ -3,7 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionThresholds
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
-import com.rafaelpaula.beamdocs.documents.domain.naming.PostScanNamingPolicy
+import com.rafaelpaula.beamdocs.documents.domain.naming.SourceNamingPolicy
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartOutcome
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartNamePrivacyUiState
 
@@ -67,7 +67,7 @@ internal fun postScanSmartSuggestion(
     proposedFolderId: Long? = null,
     sourceType: String = SOURCE_TYPE_SCAN
 ): PostScanSmartSuggestion {
-    val allowsNameSuggestion = PostScanNamingPolicy.allowsNameSuggestion(sourceType)
+    val allowsNameSuggestion = SourceNamingPolicy.allowsNameSuggestion(sourceType)
     fun distinctFromBaseline(value: String?): String? =
         value?.trim()?.takeIf {
             allowsNameSuggestion && it.isNotBlank() && !it.equals(baselineName.trim(), ignoreCase = false)
