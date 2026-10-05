@@ -84,7 +84,7 @@ internal fun rememberScanFlowLaunchers(
         )
     }
     val importPdfLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
+        contract = ActivityResultContracts.GetContent()
     ) { uri ->
         scanFlow.pendingImportLaunch = false
         scanFlow.externalCaptureCoverVisible = false
@@ -122,7 +122,7 @@ internal fun rememberScanFlowLaunchers(
                 // from the app. Arming App Lock here would hand the file back behind a lock
                 // screen, the same way share and print are already trusted.
                 startTrustedExternalActivity()
-                importPdfLauncher.launch(arrayOf(PDF_MIME_TYPE))
+                importPdfLauncher.launch(PDF_MIME_TYPE)
             },
             scanLauncher = scanLauncher,
             scannerClient = scannerClient

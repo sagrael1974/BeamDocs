@@ -535,12 +535,18 @@ Current product decisions:
   `SCANNER_MODE_FULL` for on-device crop/rotate/cleanup, but quality still
   requires real-device QA and is not a pixel-perfect guarantee for every
   document, shadow or stain.
-- PDF import is secondary but discoverable. Import uses the Android Storage
-  Access Framework through `ActivityResultContracts.OpenDocument()` with
-  `application/pdf`, then defensively verifies the selected URI by MIME type or
+- PDF import is secondary but discoverable. **Supersedes the OpenDocument
+  launch, 2026-10-02, Rafael:** import uses the Android content picker through
+  `ActivityResultContracts.GetContent()` with direct `application/pdf`, matching
+  the action observed in Tiny Scanner. The starting location remains owned by
+  the system picker; always starting in Recents is not guaranteed. Temporary
+  read access suffices for the immediate app-private copy. A065 / Android 16 QA
+  on 2026-10-05 confirmed that selecting a PDF from Recents persists that view;
+  switching views and cancelling alone does not. Import defensively
+  verifies the selected URI by MIME type or
   `.pdf` display name before copying it into BeamDocs storage. Do not add a
   custom all-files PDF browser or broad storage permission just to bypass
-  Android DocumentsUI remembering its last folder; prefer the safe SAF picker
+  Android DocumentsUI remembering its last folder; prefer the system picker
   and existing PDF structure validation.
 - PostScanReview is a check/decide/save screen. OCR runs in the background and
   must not block preview, share, print, discard or save. For new
@@ -2518,7 +2524,7 @@ Engineering rules:
   `Timber` exceptions limited to app bootstrap and the `PrivacyLogger`
   boundary, and reports violations with module, relative file and named pattern.
 - Architecture Hardening Stage 2 Slice 2 closed the scan/import PDF URI
-  boundary without behavior changes. The app-level `OpenDocument` callback wraps
+  boundary without behavior changes. The app-level PDF picker callback wraps
   the selected Android `Uri` in `OperationalUri` immediately, and
   `ScanViewModel.importPdf` now accepts only `OperationalUri` so scan UI state
   and ViewModel APIs do not expose raw SAF URIs.
