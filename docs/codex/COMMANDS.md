@@ -180,6 +180,16 @@ powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode release
 
 ## Device QA
 
+The root `gradle.properties` must keep
+`android.injected.androidTest.leaveApksInstalledAfterRun=true`.
+`DeviceQaInstallSafetyContractTest` guards this setting. AGP's default connected
+test cleanup uninstalls the target and test APKs; uninstalling BeamDocs removes
+its local data. A matching APK signature and `adb install -r` do not protect
+against that later cleanup. Never override this property to `false` on a device
+with existing BeamDocs data. Verify signing before install and preserve App Lock.
+The option and its default are documented in the
+[AGP cleanup issue](https://issuetracker.google.com/issues/295039976).
+
 List devices:
 
 ```powershell

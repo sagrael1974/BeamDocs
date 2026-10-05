@@ -22,6 +22,10 @@ it must not become a second product or UI specification.
 
 ## Agent And Harness
 
+- `docs/codex/DETAIL_ENTRY_SMOOTHNESS_PLAN.md` - plan płynnego wejścia PDF →
+  Detail; kontrakt zachowania, osobny benchmark 350 ms i porównywalny baseline
+  slice 0. Status wykonania i wyniki są zapisane w sekcji 6 planu.
+
 - `docs/codex/LUMA_THIRD_PASS_PLAN.md` - plan: wielka pierwsza litera tytułu,
   status bez pigułek, nagłówek dnia z dwóch części, przygaszone miniatury w dark.
   Status: plan 2026-09-30, nic nie wdrożone.
