@@ -1069,3 +1069,66 @@ zależności i granice warstw bez zmian.
 regresji pozostaje nieustalona. Następna izolacja wymaga jawnego oznaczenia F3,
 sprawdzenia fixture przed startem i stabilnych warunków termicznych; nie należy
 akceptować slice 1 na podstawie samej poprawy layoutu w B.
+
+#### Próg szumu i skład spóźnionych klatek — 2026-10-06
+
+Wyłącznie lokalna analiza zachowanych raportów; **bez telefonu, buildów i
+zmian kodu**. Uwzględniono wszystkie 14 bloków 120 Hz po 25 wejść: kontrolę
+bieżącej sesji (S1), zachowane B (S2), kontrolę kolejności F3 (S3) oraz
+Scaffold-only i deferred. Fixture S1/S2 to F2 lub niepotwierdzony; wyniki
+podano osobno dla bloków, a łączone tylko jako test różnicy wariantów.
+
+**Różnica łącznego deadline mieści się w szumie.** Deadline 350 ms tego samego
+APK w różnych blokach: baseline 245/256/256/245/265 (rozstęp 20),
+checkpoint 269/251/263/253/259 (rozstęp 18). Różnica par z tej samej sesji
+(checkpoint − baseline, permutacja per wejście): S1 A +24 (p 0.12),
+S1 B −5 (p 0.78), S2 B +7 (p 0.71), S3 A +8 (p 0.63), S3 B −6 (p 0.68).
+95% przedział bootstrap jednej pary 25 wejść ma szerokość około ±27 klatek
+(~±10%). Dwa bloki **tego samego** baseline różnią się nawet o +20 (p 0.21).
+Łącznie, blok jako jednostka: +5.6 na blok (+2.2%), p 0.29. Wcześniejsze
+„A +24 / B −5” i „A +8 / B −6” nie są więc dowodem regresji, ale też nie
+dowodzą jej braku: przy SD ~2 klatek na wejście wykrycie efektu ~2% wymaga
+rzędu tysiąca wejść na wariant. Kolejne pary po 25 prób nie rozstrzygną tego
+pytania.
+
+**Skład spóźnionych klatek, średnio na wejście (baseline → checkpoint,
+po 125 wejść):**
+
+| Klasa | Baseline | Checkpoint | Zmiana | p |
+|---|---:|---:|---:|---:|
+| Wszystkie spóźnione | 10.14 | 10.36 | +2.2% | 0.40 |
+| `AlreadyDrawn` (Dropped Frame) | 6.72 | 6.60 | −1.8% | 0.56 |
+| Z buforem | 3.42 | 3.76 | +10.1% | 0.045 |
+| Główne `doFrame` po deadline | 4.03 | 3.57 | −11.5% | 0.0007 |
+| Max layout (ms) | 10.08 | 6.84 | −32.2% | <0.0001 |
+
+Około **66% spóźnionych klatek to `AlreadyDrawn`**: ~166 na blok, bez zmiany
+między wariantami. Ta klasa nie zależy od kosztu layoutu (mechanizm opisany
+wyżej). Cel −30% oznacza ≤177 na blok; sama klasa `AlreadyDrawn` wynosi
+~166, więc osiągnięcie celu wymagałoby usunięcia prawie wszystkich pozostałych
+spóźnionych klatek. Slice 1 istotnie zmniejsza koszt głównego wątku, ale
+równocześnie rośnie liczba spóźnionych klatek z buforem, których główny
+`doFrame` kończy się przed deadline (bloki: baseline 32/40/48/35/49,
+checkpoint 52/53/48/48/48; p 0.078). Mediany etapów tych klatek
+(`render`, start delay, koniec po `DrawFrames`) są zgodne między wariantami;
+nie wskazują droższego RenderThread ani GPU.
+
+**Trop do izolacji, nie przyczyna.** Systemowa klasyfikacja
+`App Deadline Missed` wśród spóźnionych klatek: baseline 30/34/33/25/31,
+wszystkie warianty z wydzielonym `DocumentDetailScaffold` (checkpoint,
+Scaffold-only, deferred) 33–40 w każdym z 9 bloków; +5.1 na blok,
+permutacja bloków p 0.003 (same pary S1–S3: p 0.023). Bloki Scaffold-only
+i deferred nie miały przeplatanego baseline. Przyrost dotyczy drugiej klatki
+wejścia (ciężka kompozycja, ~100–160 ms, +1.7 na blok) oraz późnych klatek
+z RenderThread ~10 ms około 220 ms (+3 na blok). Liczba tych klatek
+RenderThread waha się jednak silnie między blokami tego samego APK
+(baseline 0.52–1.04 na wejście); zależy od tego, czy zdarzenie mieści się
+w oknie. Nie przypisano jej konkretnej operacji.
+
+**Wniosek:** obecne kryteria „≥30% mniej deadline” i „bez regresji” nie mają
+zdefiniowanej tolerancji szumu dla count, a ich dominującą część stanowi klasa,
+na którą slice 1 i 2 nie wpływają. To decyzja o kryteriach, a nie kolejny
+wariant kodu; kryteriów nie zmieniono. Status: **slice 1 checkpoint, nie
+Done; slice 2 nierozpoczęty.** Skrypt `qa-detail-motion/noise_floor.py` i wynik
+`noise-floor-analysis.txt` tylko lokalnie; eksportują liczby i klasy techniczne,
+bez nazw, treści, URI i identyfikatorów dokumentów.
