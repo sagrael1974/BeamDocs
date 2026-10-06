@@ -925,3 +925,63 @@ Eksperymentalny worktree Scaffold-only jest zarchiwizowany z odzyskiwalnym
 snapshotem, a jego lokalny branch ma nazwę
 `archive/codex/detail-scaffold-isolation`. **Slice 1 nadal checkpoint, nie
 Done. Slice 2 pozostaje nierozpoczęty.**
+
+#### Analiza zachowanych bloków B — 2026-10-06
+
+Punkt wyjścia: `codex/detail-entry-smoothness`, HEAD `0db14c24`, czyste drzewo.
+Wykonano wyłącznie lokalną analizę istniejących śladów; **bez nowych testów,
+buildów, instalacji ani kontaktu z telefonem**. Przerwa w testach pozostaje
+w mocy. Analiza nie zastępuje brakujących A ani pełnej kontroli kolejności.
+
+Oba katalogi kontroli mają po 25 unikalnych śladów B, indeksy 0–24, bez A.
+Dla wszystkich 50 zachowanych wejść: kontrola marker/PDF-open/layout/
+FrameTimeline PASS, brak zgłoszonego data loss. Niezależna diagnoza zgadza się
+z niezmienionym reporterem dla count i pełnego rozkładu overrun w obu oknach
+oraz max layout w 350 ms. Wszystkie spóźnione klatki mają dopasowane po tokenie
+główne `doFrame` i `DrawFrames`. Vsync ma wyłącznie 8.333333 ms, a expected
+budget wszystkich wybranych app frames wynosi 11.666667 ms.
+
+| APK / blok | Okno | Wejścia | Max layout p50 / p95 (ms) | Deadline: spóźnione / wszystkie | Spóźnione (%) | Overrun p50 / p95 (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| Baseline B | 220 ms | 25 | 8.477 / 13.198 | 143 / 336 | 42.560 | -4.347 / 16.040 |
+| Checkpoint B | 220 ms | 25 | 7.040 / 8.279 | 165 / 350 | 47.143 | -2.412 / 13.919 |
+| Baseline B | 350 ms | 25 | 8.477 / 13.198 | 256 / 807 | 31.722 | -4.494 / 10.001 |
+| Checkpoint B | 350 ms | 25 | 7.040 / 8.279 | 263 / 809 | 32.509 | -4.454 / 9.962 |
+
+W tej zachowanej parze B mediana max layout spada o **16.95%**, poniżej celu
+25%; deadline count rośnie o **7 (+2.73%)** w 350 ms i **22 (+15.38%)** w
+220 ms. Nie uzyskano redukcji deadline ani podstawy do akceptacji. Wyniki nie
+zastępują poprzednich runów; nie łączyć ich w jedną próbę ani nie traktować
+samego spadku p95 overrun jako zaliczenia kryterium count.
+
+W 350 ms wzrost rozkłada się na **-3 AlreadyDrawn (167 → 164)** oraz **+10
+z buforem (89 → 99)**. Małych przekroczeń ≤1 ms jest 25 → 26; wszystkie
+kończą główne `doFrame` przed expected deadline. Zakończenia głównego
+`doFrame` po deadline to 91 → 92. Wzrost tej pary nie powtarza więc samego
+wcześniejszego wzrostu małych `AlreadyDrawn`; nie ustala produkcyjnej przyczyny.
+Obserwowane natywne `TextLayout:initLayout`: baseline 1600, zero poza
+`AndroidOwner:measureAndLayout`; checkpoint 500, z czego 200 poza tą fazą.
+To odpowiada zachowanej implementacji eager checkpointu, nie wycofanemu
+kandydatowi deferred.
+
+Marker: baseline 349.523–351.149 ms, checkpoint 349.912–351.326 ms;
+raport przycina oba do nominalnych okien. Błędy parsera: **133 / 148**.
+W obu wariantach występują `power_rail_empty_packet`,
+`track_event_state_invalid_track_uuid` i
+`track_descriptor_conflicting_reservation`; baseline ma dodatkowo trzy
+`systrace_parse_failure`. Nie odrzucono żadnej próby. Zgodność wymaganych
+torów z reporterem nie dowodzi kompletności pozostałych torów runtime.
+
+Artefakty tylko lokalnie: `qa-detail-motion/counter_b_analysis.py` i
+`deadline-control-counter-B-analysis.json`. Raport eksportuje liczby oraz
+techniczne klasyfikacje; bez nazw warstw/dokumentów, OCR, URI i treści.
+Do Git trafia wyłącznie ten plan. Docs gate i scoped diff PASS; pełnego gate
+Kotlin ani testów urządzeniowych nie powtarzano, bo nie zmieniano kodu Android
+i obowiązuje przerwa w testach. Granice warstw, zależności i rozmiaru bez zmian.
+
+**Slice 1 nadal checkpoint, nie Done; slice 2 nierozpoczęty.** Przyczyna
+regresji pozostaje nieustalona. Zachowane B mają kolejność baseline →
+checkpoint; bez A nie można sprawdzić wpływu jej odwrócenia. Po jawnym
+wznowieniu testów przez Rafaela ewentualna kompletna kontrola musi zachować
+osobny katalog i natychmiastowe pobranie dla każdej instrumentacji. Animacje
+220/120 ms, F2 i stan telefonu pozostają bez zmian.
