@@ -805,3 +805,123 @@ Wynik rozdzieli wpływ tej granicy od współdzielenia metryk; zgodny wynik
 pojedynczej sesji nie wystarczy do przypisania przyczyny konkretnej linii.
 Kryteria i animacje pozostają bez zmian; nie wprowadzać poprawki janku
 opartej tylko na hipotezie.
+
+Kontrolny wariant **Scaffold-only**: build i instrumentacja 25 A / 25 B PASS.
+Zgodność count/overrun/layout z reporterem oraz profil 120 Hz / expected budget
+11.666667 ms PASS dla wszystkich 50 śladów. Wyniki 350 ms:
+
+| Blok | Max layout p50 / p95 (ms) | Deadline: spóźnione / wszystkie | Spóźnione (%) | Overrun p50 / p95 (ms) |
+|---|---:|---:|---:|---:|
+| A | 8.401 / 12.642 | 248 / 792 | 31.313 | -4.554 / 10.129 |
+| B | 11.089 / 12.943 | 241 / 790 | 30.506 | -4.565 / 10.880 |
+
+A jest blisko kontrolnego baseline 245, a poniżej checkpointu 269; B nie
+powtarza pogorszenia. To zawęża hipotezę do eager pomiaru metryk, ale kolejny
+run zamiast przeplatanej kontroli nadal nie dowodzi przyczynowości. APK
+zachowano lokalnie (`scaffold-isolation-benchmarkRelease.apk`, SHA256
+`15a78ca68fc22cdfc49d57a9da794602792656c98796f6803773c0b25b225009`).
+Worktree z dwoma plikami eksperymentalnymi zarchiwizowano z odzyskiwalnym
+snapshotem. Przywrócono debug; F2 otwiera PDF, Back kończy na Start z jednym
+dokumentem i niezmienioną pierwszą instalacją. Bateria na końcu 45% / 29°C.
+
+Następny kontrolowany kandydat w slice 1: provider zachowuje po jednym
+zapamiętanym `State<DetailLayoutMetrics>` na drzewo. Obliczenie szerokości
+etykiet i geometrii przez `derivedStateOf` zaczyna się przy pierwszym odczycie
+komponentu, zamiast podczas kompozycji wejścia ekranu. Nie ma timera,
+fallbacku ani ponownego pomiaru u każdego konsumenta. Cache szerokości jest
+niezależny od wymiarów okna; font/etykiety/density/kierunek nadal go invalidują.
+Przed akceptacją: pełny gate Kotlin, istniejąca macierz providera/geometrii
+i kontrola fazy pomiaru z trace, buildy debug/benchmarkRelease, niezmienione
+25 A / 25 B na F2, kontrola odświeżania oraz niezależny review. Kandydat nie
+jest jeszcze poprawką potwierdzoną pomiarem; brak redukcji regresji oznacza
+odrzucenie hipotezy, nie zmianę kryteriów.
+
+Kontrola fazy w zachowanych śladach: checkpoint A/B ma po 500 natywnych
+`TextLayout:initLayout` (20 na wejście), z czego po 200 (8 na wejście)
+**poza** ancestor `AndroidOwner:measureAndLayout`. Scaffold-only A/B ma
+po 1600 (64 na wejście), wszystkie wewnątrz tej fazy. To potwierdza zarówno
+redukcję liczby pomiarów, jak i zmianę miejsca ich wykonania w checkpointcie;
+nie przypisuje jeszcze tej fazie przyczynowo dodatkowych deadline.
+Lokalne raporty `deadline-control-*-text-phase.json` zawierają tylko liczby.
+
+Kandydat: ponowiony pełny gate Kotlin **PASS**, buildy debug/benchmarkRelease
+i izolowanego androidTest **PASS**, niezależny read-only review aktualnego
+diffu względem `940b88c8` bez potwierdzonych findingów. Do samodzielnego testu
+pierwszego odczytu nie wprowadzono adaptera zamkniętego API font resolvera;
+pozostała istniejąca macierz sześciu testów, a fazę sprawdzi trace. Testy te
+nie pokrywają bezpośrednio asynchronicznej zmiany fontu; to jawna granica.
+Dokładny debug checkpointu zachowano lokalnie przed aktualizacją telefonu
+(`slice1-checkpoint-debug.apk`, SHA256
+`3c6ba49934b0c6d75f731a35300137acb6a759babc0a532aed8fbba4fedb03e0`).
+
+Macierz urządzeniowa kandydata na A065: **231/231 PASS** (10 klas), w tym
+sześć testów wspólnych metryk, landscape/dock labels, OCR, signing recreation,
+viewer oraz obie naprawione klasy standalone. Testy działają w izolowanym APK
+modułu; nie zastępują pełnego workflow aplikacji. Log tylko lokalnie:
+`slice1-deferred-metrics-device-tests.txt`. Animacje, routy, zachowanie OCR,
+podpisów i Back nie były zmieniane.
+
+Kontrola kandydata **deferred metrics** zakończona: instrumentacja 25 A / 25 B
+PASS, 50 kompletnych śladów bez data loss; reporter i niezależna walidacja obu
+okien PASS. Każdy ślad ma Vsync 8.333333 ms i expected budget 11.666667 ms.
+
+| Blok | Okno | Max layout p50 / p95 (ms) | Deadline: spóźnione / wszystkie | Spóźnione (%) | Overrun p50 / p95 (ms) |
+|---|---:|---:|---:|---:|---:|
+| A | 220 ms | 8.380 / 10.371 | 160 / 338 | 47.337 | -2.323 / 16.882 |
+| B | 220 ms | 8.142 / 9.701 | 162 / 346 | 46.821 | -2.569 / 11.337 |
+| A | 350 ms | 8.380 / 10.371 | 261 / 805 | 32.422 | -4.413 / 10.421 |
+| B | 350 ms | 8.142 / 9.701 | 269 / 813 | 33.087 | -4.426 / 9.871 |
+
+Faza zmieniona zgodnie z hipotezą: po 500 natywnych pomiarów w A i B
+(20 na wejście), **zero poza** `AndroidOwner:measureAndLayout`. Mimo to
+deadline 350 ms pozostaje powyżej kontrolnego baseline 245/256 w obu blokach;
+B jest także powyżej checkpointu 251. **Kandydat odrzucony**, cztery pliki
+kodu/testu przywrócone do `940b88c8`; patch i APK pozostają tylko lokalnie.
+Nie utożsamiać poprawnego przesunięcia fazy z naprawą janku ani zaliczeniem
+akceptacji. `trace_error_count` A/B 63/45; nie usuwano prób.
+
+Przywrócono dokładny debug checkpointu; na Start nadal jeden dokument F2,
+pierwsza instalacja `2026-10-05 22:46:10`, bateria 48% / 30°C, USB.
+Następna kontrola izoluje kolejność sesji, bez nowej zmiany produkcyjnej:
+checkpoint A → baseline A → baseline B → checkpoint B, po 25 prób w każdym
+bloku. To odwraca kolejność wariantów między A i B. Nie zmienia kryteriów,
+animacji ani stanu danych. Odbudowany benchmark checkpointu ma SHA256
+`756240ad9695ae8133e073e2fd8ca1dda5c5f14cc3728b46185eacdc93718e70`.
+
+#### Przerwa i przekazanie — 2026-10-06
+
+Na prośbę Rafaela po trwającej kontroli **nie uruchamiać kolejnych testów**;
+praca wstrzymana do wznowienia. Cztery osobne instrumentacje kontroli
+kolejności zakończyły się `OK (1 test)` każda (100 wejść łącznie). Jednak
+użycie tego samego `additionalTestOutputDir` dla A i B oraz pobranie dopiero
+na końcu było błędem zbierania: ponowne uruchomienie instrumentacji usunęło
+ślady A. Lokalnie pozostało tylko **25 B baseline + 25 B checkpointu**,
+po zero A. Nie uznawać tego za kompletną kontrolę kolejności i nie mieszać
+jej z poprzednimi sesjami. Logi A/B są zachowane, ale nie zastępują trace.
+Nie wykonano analizy nowych śladów ani ponownych prób po prośbie o przerwę.
+
+Artefakty: `qa-detail-motion/deadline-control-counter-baseline/` oraz
+`deadline-control-counter-slice1/`, cztery `*-instrumentation.txt`.
+Po wznowieniu najpierw przeanalizować zachowane B; ewentualna nowa kompletna
+kontrola musi mieć osobny katalog **dla każdej instrumentacji** i pobranie
+natychmiast po każdym bloku. Nowe testy dopiero po wznowieniu przez Rafaela.
+
+Stan kodu: checkpoint `7958673a`, diagnoza `5c7a7155`, naprawa dwóch hostów
+testowych `940b88c8`. Kandydat deferred został wycofany; nie pozostawiono
+żadnej nowej zmiany produkcyjnej. Naprawione klasy mają 9/9 PASS i pełny gate
+Kotlin PASS. Odrzucony kandydat miał gate/buildy PASS, 231 testów PASS i 50
+kompletnych prób benchmarka, lecz nie naprawił deadline. Przyczyna regresji
+pozostaje nieustalona; nie przypisywać jej samemu ustawieniu 120 Hz ani
+zmienionej fazie tekstu. Pełne workflow UI, cold-open i Baseline Profile nie
+były uruchamiane. Dla tego zapisu wykonano tylko scoped diff / diff-check;
+nowego docs gate nie uruchamiano ze względu na prośbę o przerwę.
+
+Telefon po ostatniej instrumentacji dostał dokładny zachowany debug
+checkpointu przez `install -r` i uruchomienie MainActivity na Start. Bez
+odinstalowania, czyszczenia danych i zmiany ustawień Rafaela. F2 zachowany;
+nie uruchamiano dodatkowego workflow QA po prośbie o przerwę. PR #169 nadal
+OPEN, base `main`, head `9e594cba`, CI SUCCESS; lokalnych commitów nie pushowano.
+Eksperymentalny worktree Scaffold-only jest zarchiwizowany z odzyskiwalnym
+snapshotem, a jego lokalny branch ma nazwę
+`archive/codex/detail-scaffold-isolation`. **Slice 1 nadal checkpoint, nie
+Done. Slice 2 pozostaje nierozpoczęty.**
