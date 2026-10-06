@@ -170,6 +170,28 @@ Przy baseline release bez spóźnionych klatek nie wymagać niemożliwego spadku
 
 Nie sumować nakładających się czasów profilu CPU. Nie mieszać wejścia z Back ani page-ready z settled, które obejmuje crossfade.
 
+**Decyzja Rafaela 2026-10-06 — supersedes kryterium deadline powyżej.**
+Powód: analiza „Próg szumu i skład spóźnionych klatek” w sekcji 6. Surowy
+licznik nie miał tolerancji szumu, a ~66% jego wartości stanowią `AlreadyDrawn`,
+na które koszt layoutu nie wpływa. Obowiązuje:
+
+- **Klatki przypisane aplikacji:** spóźniona klatka (overrun > 0, okno 350 ms)
+  z systemowym `jank_type` zawierającym `App Deadline Missed` **lub**
+  z głównym `Choreographer#doFrame` zakończonym po expected deadline.
+  Cel **≥30% spadku** dotyczy tej klasy, a nie surowego licznika.
+- **Surowy licznik overrun > 0** raportujemy dalej informacyjnie, zawsze
+  z podziałem: `AlreadyDrawn`, z buforem + główny wątek po deadline,
+  z buforem + główny wątek przed deadline.
+- **„Bez regresji”** dla surowego licznika i klasy aplikacji: co najmniej
+  **4 przeplatane rundy** wariantów w jednej sesji, z rotowaną kolejnością,
+  po 25 wejść na blok. Estymata to różnica średniej liczby spóźnionych klatek
+  na wejście (wariant − baseline), 95% przedział bootstrap z losowaniem wejść
+  w obrębie bloków. Górna granica musi wynosić **≤ +5%** średniej baseline.
+  Jeżeli przekracza próg, brak regresji nie jest wykazany.
+- Kryterium layoutu (−25% mediany max `measureAndLayout`) i tolerancja
+  miniatury/page-ready pozostają bez zmian. Wyniki z różnych sesji lub
+  fixture'ów nie są łączone w jedną estymatę.
+
 Po każdym slice z kodem Android uruchomić:
 
 ```powershell
@@ -1132,3 +1154,10 @@ wariant kodu; kryteriów nie zmieniono. Status: **slice 1 checkpoint, nie
 Done; slice 2 nierozpoczęty.** Skrypt `qa-detail-motion/noise_floor.py` i wynik
 `noise-floor-analysis.txt` tylko lokalnie; eksportują liczby i klasy techniczne,
 bez nazw, treści, URI i identyfikatorów dokumentów.
+
+**Decyzja 2026-10-06:** Rafael przyjął nowe kryteria (sekcja 4, supersedes)
+oraz serię na urządzeniu: przeplatane baseline / Scaffold-only / checkpoint
+w jednej sesji na F3, wszystkie sześć kolejności (6 rund × 3 bloki × 25 wejść),
+osobny katalog i natychmiastowe pobranie po każdym bloku. Seria sprawdza
+jednocześnie „bez regresji” checkpointu i trop granicy Scaffolda. Kod Android,
+benchmark i animacje bez zmian.
