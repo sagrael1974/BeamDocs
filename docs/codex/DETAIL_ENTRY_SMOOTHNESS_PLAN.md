@@ -214,8 +214,8 @@ stan przed rozpoczęciem slice 0; aktualny status znajduje się tutaj.
 
 | Slice | Status | SHA / dowód |
 |---|---|---|
-| 0 | Done — infrastruktura, 2 × 25 F2, pomiar pomocniczy debug, pełny gate | kod aplikacji: `38b57066e1ab4cf925a310c65583ec947d4ce3da`; commit infrastruktury: `git log -1 -- docs/codex/DETAIL_ENTRY_SMOOTHNESS_PLAN.md` |
-| 1 | nie rozpoczęto | — |
+| 0 | Done — infrastruktura, 2 × 25 F2, pomiar pomocniczy debug, pełny gate | kod aplikacji: `38b57066e1ab4cf925a310c65583ec947d4ce3da`; infrastruktura: `9e594cba65e74652d3413105f4f04ebe973b7261` |
+| 1 | Checkpoint, **nie Done** — implementacja/gate/QA PASS; warunek deadline nie spełniony | sekcja 7; zachowanie zmian zatwierdził Rafael |
 | 2 | nie rozpoczęto | — |
 | 3 | warunkowy, nie rozpoczęto | decyzja dopiero po pomiarze slice 2 |
 | 4 | nie rozpoczęto | — |
@@ -420,3 +420,185 @@ Następny krok: slice 1 według sekcji 3. Zachować F2 i jego ustawienia do
 porównania. Nie publikować prywatnych trace ani kopii APK; opis PR może
 zawierać powyższe anonimowe liczby. Właścicielski kontrakt zachowania Detail
 pozostaje bez zmian do wdrożenia właściwych slice'ów.
+
+## 7. Slice 1 — 2026-10-06
+
+Punkt wyjścia: czysty branch `codex/detail-entry-smoothness`, HEAD
+`9e594cba65e74652d3413105f4f04ebe973b7261`. PR #169 sprawdzono przed zmianami:
+otwarty, baza `main`, zgodny HEAD. Kontekst właścicielski i harness z sekcji 5
+przeczytano przed implementacją.
+
+### Implementacja i granice
+
+- Wewnętrzny `@Immutable DetailLayoutMetrics` z jednym providerem na aktualne
+  drzewo Screen albo legacy OpeningShell. Wspólne etykiety i ich cztery pomiary
+  zasilają istniejące, niezmienione polityki workspace i docka.
+- Helpery `rememberDetailWorkspaceLayout`, `rememberDetailBottomChrome` oraz
+  etykiety raila czytają provider. Brak fallbacku ponownie mierzącego tekst;
+  brak providera jest błędem kontraktu.
+- Memoizacja uwzględnia etykiety, styl, density/font scale, okno, kierunek,
+  resolver fontu i rozstrzygnięty typeface. Portret nie przeszukuje szerokości
+  bocznego workspace, co sprawdza dodatkowy test czystej polityki.
+- Istniejący Scaffold wydzielono do wewnętrznego `DocumentDetailScaffold`, aby
+  zachować limit 120 linii composable. To przeniesienie tej samej zawartości,
+  nie wspólny host Loading/Success: wymiana OpeningShell pozostaje do slice 2.
+- Zmiany produkcyjne wyłącznie w `feature:document`, w powyższych komponentach
+  i wejściach ekranu. Bez zmian Route, animacji 220/120 ms, Back, reguł OCR,
+  podpisów, App Lock, zasobów, publicznych API i zależności. Bez nowych
+  wyjątków rozmiaru ani ratchet baseline.
+
+### Weryfikacja implementacji
+
+- Scoped build `:feature:document:compileDebugAndroidTestKotlin` i
+  `:feature:document:testDebugUnitTest`: PASS. Dotychczasowe testy geometrii
+  pozostają zielone; workspace obejmuje dodatkowy guard portretu.
+- A065: 6 testów providera, 144 testy landscape i 72 istniejące testy
+  dock labels/OCR/signing recreation/viewer: **222 PASS** w osobnych finałowych
+  uruchomieniach, zawsze z `leaveApksInstalledAfterRun=true`.
+- Macierz geometrii: PL/DE/EN, font 100/150/200%, portrait/landscape; landscape
+  zawiera wysokości 280/220 dp i stany OCR/podpisywania. To konfiguracje
+  syntetyczne w testach Compose na fizycznym telefonie, nie zmiany ustawień
+  systemowych ani pełna macierz rzeczywistych workflow.
+- Testy providera sprawdzają wspólną instancję, nieistotną rekompozycję,
+  zmiany font scale/etykiet/okna/typografii oraz zgodność z dotychczasowymi
+  politykami. Density i RTL przy równoważnych wynikach zachowują geometrię.
+  Nie ma osobnego testu asynchronicznego załadowania fontu ani licznika
+  wywołań measurera; invalidacja typeface jest jawna w implementacji.
+- Pierwszą błędną asercję tożsamości przy równoważnej geometrii poprawiono
+  na asercję wartości. Pierwszy łączny run zatrzymał się po 57 testach;
+  przerwano go i zatrzymano wyłącznie proces testowy. Osobne powtórzenia
+  wszystkich klas zakończyły się PASS, bez czyszczenia danych aplikacji.
+- Pełny `codex_check.ps1 -Mode kotlin`: **PASS** z
+  `GRADLE_OPTS=-Dorg.gradle.parallel=false -Dorg.gradle.workers.max=1`.
+  Nie pominięto żadnego zadania, testu ani progu. Dwa wcześniejsze pełne
+  uruchomienia i próba izolowana przekroczyły niezmieniony próg corpus p95
+  25 ms (29.559/29.041/27.581 ms). Kod tego pipeline nie był zmieniany;
+  pomyślny gate nie dowodzi dokładnej przyczyny rozrzutu. Logi zachowano
+  lokalnie, także wynik serial gate i XML corpus z 0 failures/errors.
+- `:app:assembleBenchmarkRelease`, `:app:assembleDebug` i
+  `:benchmark:compileBenchmarkReleaseKotlin`: PASS.
+- Niezależny read-only review (`requesting-code-review`): brak wykazanych
+  defektów/regresji; powyższe braki testów fontu pozostają ograniczeniem.
+
+| Wariant slice 1 | SHA-256 APK |
+|---|---|
+| `benchmarkRelease` | `d01595b3437dc1fe7d04fb94a7c84eb7fa741aa6d3d6bc98751ff7a3a87f1343` |
+| `debug` | `3c6ba49934b0c6d75f731a35300137acb6a759babc0a532aed8fbba4fedb03e0` |
+
+Podpis obu APK sprawdzono jako zgodny z zachowanym APK i instalacją F2.
+Pierwsza próba benchmarka została odrzucona przed iteracjami przez
+`LOW-BATTERY` (23%; wymagane co najmniej 25%). Nie wyłączano zabezpieczenia.
+Po naładowaniu i ponownym podłączeniu A065 (36%, 33°C przed / 30°C po)
+uruchomiono te same 25 A + 25 B na F2, DE, font 100%, 120 Hz, animator 1.0.
+Oba testy benchmarka i reporter zakończyły się PASS. Zachowano dokładnie 50
+śladów z jednego runu; wszystkie spełniają marker/layout/PDF-open/FrameTimeline/
+deadline, bez zgłoszonej utraty danych. Surowe artefakty pozostają lokalne.
+
+### Pierwszy pomiar release F2
+
+| Blok | Okno | Wejścia | Max layout p50 / p95 (ms) | Deadline: spóźnione / wszystkie | Spóźnione (%) | Frame overrun p50 / p95 (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| A | 220 ms | 25 | 7.342 / 9.191 | 102 / 283 | 36.042 | -7.797 / 11.769 |
+| A | 350 ms | 25 | 7.342 / 9.191 | 128 / 603 | 21.227 | -8.336 / 9.191 |
+| B | 220 ms | 25 | 7.320 / 8.347 | 94 / 283 | 33.216 | -8.052 / 11.858 |
+| B | 350 ms | 25 | 7.320 / 8.347 | 117 / 597 | 19.598 | -8.310 / 8.335 |
+
+Względem baseline F2 mediana max layout spadła o **36.28% A / 33.91% B**.
+Liczba spóźnionych klatek w 350 ms ma wynik mieszany: **112 → 128 A** oraz
+**118 → 117 B**. Redukcja layoutu nie jest dowodem redukcji janku; cel ≥30%
+mniej spóźnionych klatek nie został osiągnięty. Zlecono drugie pełne 25 A + 25 B
+w celu sprawdzenia powtarzalności, bez zmiany APK, fixture'a i parametrów.
+Ocena powtórzenia poniżej; pierwszy run pozostaje częścią wyniku.
+
+Znaczniki: A 349.592–356.249 ms / B 349.619–351.389 ms, zawsze przycięte do
+nominalnych okien. Błędy parsera A 71 / B 44; w reprezentatywnych śladach
+`power_rail_empty_packet` i `track_event_state_invalid_track_uuid`. Tak jak
+w baseline, nie wnioskować o power rails ani pełnym runtime Compose.
+Lokalny raport: `qa-detail-motion/slice1-F2-release-report.json`.
+
+AndroidX FrameTimingMetric (pełny measureBlock): A frame CPU p50/p95
+5.368/15.258 ms, overrun -8.353/7.818 ms; B 5.431/14.803 ms i -8.430/7.519 ms.
+Nie mieszać tych wartości z przyciętym raportem powyżej.
+
+### Powtórzenie release F2 i decyzja o checkpoint
+
+| Blok | Okno | Wejścia | Max layout p50 / p95 (ms) | Deadline: spóźnione / wszystkie | Spóźnione (%) | Frame overrun p50 / p95 (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| A | 220 ms | 25 | 7.405 / 9.004 | 102 / 301 | 33.887 | -6.011 / 10.543 |
+| A | 350 ms | 25 | 7.405 / 9.004 | 129 / 611 | 21.113 | -8.380 / 6.408 |
+| B | 220 ms | 25 | 7.613 / 9.265 | 101 / 282 | 35.816 | -7.163 / 11.782 |
+| B | 350 ms | 25 | 7.613 / 9.265 | 118 / 591 | 19.966 | -8.323 / 5.735 |
+
+Powtórzenie: benchmark i reporter **PASS**, kolejne osobne 25 A + 25 B,
+łącznie **100 prób slice 1**, bez mieszania śladów. Znaczniki A
+349.970–351.041 ms / B 349.559–351.467 ms; brak zgłoszonej utraty danych,
+błędy parsera A 67 / B 45. Reprezentatywne błędy dotyczą tych samych torów
+power rail / track-event UUID. Raport lokalny:
+`qa-detail-motion/slice1-F2-repeat-release-report.json`.
+
+Mediana max layout spadła o **35.73% A / 31.27% B**. Pogorszenie liczby
+spóźnionych klatek w A powtórzyło się: **112 → 129 (+15.18%)**;
+B **118 → 118**. Cel redukcji layoutu został osiągnięty w obu runach,
+lecz cel redukcji spóźnionych klatek i warunek slice 1 „pomiar bez regresji”
+nie zostały spełnione. Nie zastępować count ani progu deadline inną metryką.
+
+Pomocniczy rozkład klatek z okna 350 ms:
+
+| Blok / run | Spóźnione ≤1 ms | Spóźnione >1 ms | Spóźnione >8.333 ms |
+|---|---:|---:|---:|
+| A baseline | 19 | 93 | 54 |
+| A slice 1 pierwszy | 45 | 83 | 32 |
+| A slice 1 powtórzenie | 44 | 85 | 23 |
+| B baseline | 23 | 95 | 45 |
+| B slice 1 pierwszy | 40 | 77 | 30 |
+| B slice 1 powtórzenie | 41 | 77 | 23 |
+
+Więcej drobnych przekroczeń towarzyszy mniejszej liczbie dużych opóźnień;
+to opis rozkładu, nie ustalenie przyczyny ani alternatywne kryterium Done.
+AndroidX FrameTimingMetric dla powtórzenia: A CPU p50/p95 5.356/14.867 ms,
+overrun -8.562/6.650 ms; B 5.488/15.078 ms i -8.402/5.847 ms.
+
+**Decyzja Rafaela po obu pomiarach:** zachować zmiany jako osobny checkpoint,
+**bez statusu Done**. To nie akceptacja regresji ani zmiana progów planu.
+Commit kodu, testów i wyników można wskazać bez samoodwołującego SHA:
+`git log -1 --format=%H --fixed-strings --grep='perf(document): checkpoint shared Detail layout metrics'`.
+Następny krok: wyjaśnić drobne przekroczenia deadline przed akceptacją slice 1;
+nie rozpoczynać automatycznie slice 2 na podstawie zielonego gate Kotlin.
+
+### Pomocniczy debug F2
+
+Po aktualizacji do nowego debug przez `adb install -r`: warm-up + 5 wejść,
+1500 ms w Detail i 1500 ms po Back, te same znaczniki i bezpieczny eksport
+co w baseline. Następnie osobne powtórzenie warm-up + 5 w tej samej sesji.
+W obu runach zachowano sześć kompletnych zestawów zdarzeń, a statystyki
+pomijają pierwszy warm-up. Miniaturę i bitmapę Ready rozdzielono.
+
+| Zdarzenie | Baseline p50 / p95 (ms) | Pierwszy run p50 / p95 (ms) | Powtórzenie p50 / p95 (ms) |
+|---|---:|---:|---:|
+| pierwszy draw shellu | 49 / 53.2 | 49 / 61.4 | 38 / 40.6 |
+| miniatura | 49 / 53.2 | 50 / 61.4 | 39 / 40.6 |
+| Success composed | 75 / 81.6 | 82 / 99.4 | 68 / 73.8 |
+| pierwszy draw preview (thumbnail) | 124 / 135.2 | 142 / 158.0 | 103 / 112.8 |
+| pierwszy draw loaded dock | 128 / 139.0 | 145 / 162.8 | 106 / 115.8 |
+| `pdf_page_0_state_ready` | 162 / 187.6 | 199 / 232.0 | 145 / 160.6 |
+| `pdf_page_0_shown` (z crossfade) | 291 / 309.6 | 321 / 355.0 | 266 / 281.6 |
+
+Miniatura w obu runach mieści się w tolerancji. Pierwszy run przekracza
+tolerancję page-ready, ale pogorszenie nie powtórzyło się. Mała próba i
+rozgrzewanie sesji ograniczają wnioski; nie dowodzi to konkretnej przyczyny
+rozrzutu ani czasów release. Oba runy zachowano, bez odrzucania wolniejszego.
+
+Data pierwszej instalacji po benchmarku i aktualizacji debug pozostała
+`2026-10-05 22:46:10`; Start nadal zawiera jeden zapisany PDF F2, wszystkie
+wejścia debug osiągnęły `pdf_page_0_state_ready`, a każde zakończono Back.
+Nie odinstalowywano ani nie czyszczono danych. Nie zmieniano App Lock,
+ustawień języka/fontu ani ochrony zrzutów; bez screenrecord/Simpleperf.
+Po drugim benchmarku ponownie zaktualizowano do debug slice 1, potwierdzono
+gotową stronę PDF i Back do Start z jednym F2. Pierwsza instalacja jest nadal
+identyczna; końcowy odczyt aktywnego trybu display potwierdza 120 Hz, locale
+systemowy `de-DE`, bez override języka aplikacji. A065 pozostawiono na Start.
+
+Pełne rzeczywiste workflow (predictive/cancelled Back, podpisana kopia,
+share/reminder, App Lock/background), reduced motion, inne fixture'y,
+cold-open i Baseline Profile nie były wykonane. Pozostają do kolejnych
+slice'ów; ten slice współdzieli pomiary, bez zmiany tych ścieżek.

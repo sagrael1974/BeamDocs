@@ -25,27 +25,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.layout.BeamLabelledBarLayout
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
@@ -247,38 +241,6 @@ internal fun DetailRailAction(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center
             )
-        }
-    }
-}
-
-/** The four rail labels, in rail order. */
-@Composable
-internal fun detailRailActionLabels(): List<String> = listOf(
-    stringResource(R.string.post_scan_action_share),
-    stringResource(R.string.sign_document_action_short),
-    stringResource(R.string.post_scan_action_add_reminder),
-    stringResource(R.string.post_scan_action_more)
-)
-
-/**
- * Measured label widths the fit policy compares against the room a column has,
- * so a long translation reflows the dock instead of truncating it.
- */
-@Composable
-internal fun rememberDetailRailLabelWidths(actionLabels: List<String>): List<Dp> {
-    val density = LocalDensity.current
-    val actionLabelStyle = MaterialTheme.typography.labelMedium
-    val textMeasurer = rememberTextMeasurer()
-    return remember(actionLabels, density, actionLabelStyle) {
-        actionLabels.map { label ->
-            with(density) {
-                textMeasurer.measure(
-                    text = AnnotatedString(label),
-                    style = actionLabelStyle,
-                    maxLines = 1,
-                    softWrap = false
-                ).size.width.toDp() + BeamUi.space8
-            }
         }
     }
 }
