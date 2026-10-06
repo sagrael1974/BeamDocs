@@ -776,3 +776,32 @@ i buildy nie były powtarzane, bo nie zmieniono Android code ani testów.
 Pełne workflow UI, cold-open i Baseline Profile nadal nieuruchomione.
 Granice rozmiaru, zależności i warstw pozostają bez zmian. **Checkpoint,
 nie Done; slice 2 pozostaje nierozpoczęty.**
+
+#### Korekta slice 1 i izolacja składników — rozpoczęte 2026-10-06
+
+Rafael wskazał analizę i poprawienie slice 1 jako dalszy kierunek. Niezależny
+read-only review diffu `9e594cba → 7958673a` wykazał pominięte providery w
+testowych hostach `DetailImportFolderOnlyInstrumentedTest.PanelScene` i
+`SignedCopyMarkerInstrumentedTest.DockScene`. Odtworzenie obu klas na A065:
+**5 failures**, wszystkie dotknięte przypadki przerywa brak
+`ProvideDetailLayoutMetrics`. Poprzednie 222 PASS nie obejmowały tych klas;
+nie oznaczały uruchomienia wszystkich androidTest. Naprawa obejmuje tylko
+otoczenie obu samodzielnych paneli istniejącym providerem, bez fallbacku.
+Weryfikacja: pełny gate Kotlin **PASS** przy serial Gradle; build izolowanego
+APK `:feature:document:assembleDebugAndroidTest` **PASS**; obie klasy na A065
+**9/9 PASS**, bez komunikatu o brakującym providerze. To naprawa hostów
+testowych, nie dowód naprawienia regresji janku. Zmiany: wyłącznie dwa pliki
+androidTest i ten plan; brak zmian produkcyjnych lub wyjątków rozmiaru.
+
+Review nie ustalił produkcyjnej przyczyny regresji deadline. Hipoteza do
+izolacji: zmieniona granica kompozycji przy wydzieleniu Scaffolda oraz
+przeniesienie pomiaru etykiet na wejście drzewa są dwoma osobnymi składnikami
+slice 1. Przygotowano izolowany worktree z baseline `9e594cba` i wyłącznie
+wydzieleniem obecnego `DocumentDetailScaffold`; stare metryki i oba hosty
+pozostają. Nie jest to poprawka produkcyjna ani slice 2. Przed interpretacją
+zbudować APK, sprawdzić podpis, zachować F2 przez `install -r`, wykonać
+niezmienione 25 A / 25 B i skontrolować profil odświeżania z trace.
+Wynik rozdzieli wpływ tej granicy od współdzielenia metryk; zgodny wynik
+pojedynczej sesji nie wystarczy do przypisania przyczyny konkretnej linii.
+Kryteria i animacje pozostają bez zmian; nie wprowadzać poprawki janku
+opartej tylko na hipotezie.
