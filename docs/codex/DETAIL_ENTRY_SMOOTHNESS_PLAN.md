@@ -602,3 +602,177 @@ Pełne rzeczywiste workflow (predictive/cancelled Back, podpisana kopia,
 share/reminder, App Lock/background), reduced motion, inne fixture'y,
 cold-open i Baseline Profile nie były wykonane. Pozostają do kolejnych
 slice'ów; ten slice współdzieli pomiary, bez zmiany tych ścieżek.
+
+### Diagnostyka deadline — 2026-10-06, po checkpoint
+
+Punkt wyjścia: lokalny `7958673a`, czyste drzewo. PR #169 ponownie sprawdzono:
+**OPEN**, baza `main`, CI slice 0 **SUCCESS**. Checkpoint nie został wypchnięty.
+Ta diagnoza nie zmienia kodu aplikacji, reportera, parametrów benchmarka ani
+kryteriów akceptacji. Nie rozpoczęto slice 2.
+
+Przeanalizowano lokalnie wszystkie **150 istniejących śladów F2**: 50 baseline,
+50 pierwszego pomiaru slice 1 i 50 powtórzenia. Każdy blok ma własne 25 prób;
+nie połączono runów w jeden wynik. Nowy eksport zachowuje tylko liczby i
+techniczne etykiety; nazwy warstw, dokumentów, ścieżki i treść nie są eksportowane.
+Znaczniki chwilowe `Frame skipped: AlreadyDrawn` uwzględniono z `dur = 0`.
+
+Kontrola wobec oryginalnych trzech raportów **PASS**: dla każdego wejścia
+liczba klatek, liczba przekroczeń i pełny rozkład overrun w obu oknach 220/350 ms
+oraz max layout w 350 ms są zgodne. Nie wykluczono żadnej klatki ani próby.
+Actual/expected mają jednoznaczne dopasowanie w badanych śladach. Wszystkie
+klatki z dodatnim overrun mają powiązany po tokenie główny `Choreographer#doFrame`
+i `DrawFrames`; uwzględniono systemowy wariant nazwy `resynced to`.
+
+#### Co zwiększa count
+
+| Blok / run, 350 ms | Deadline >0, razem | Bez nowego bufora, `AlreadyDrawn`, deadline >0 | Z buforem, deadline >0 | Małe >0 i ≤1 ms: `AlreadyDrawn` / z buforem | Główne `doFrame` kończące się po expected deadline |
+|---|---:|---:|---:|---:|---:|
+| A baseline | 112 | 72 | 40 | 12 / 7 | 60 |
+| A slice 1 pierwszy | 128 | 78 | 50 | 26 / 19 | 35 |
+| A slice 1 powtórzenie | 129 | 92 | 37 | 31 / 13 | 29 |
+| B baseline | 118 | 76 | 42 | 13 / 10 | 54 |
+| B slice 1 pierwszy | 117 | 76 | 41 | 27 / 13 | 36 |
+| B slice 1 powtórzenie | 118 | 74 | 44 | 22 / 19 | 32 |
+
+W całych śladach wszystkie **559** zdarzeń `Dropped Frame` z `Is Buffer? = No`
+odpowiadają `Frame skipped: AlreadyDrawn` we właściwym `DrawFrames`: A
+84/97/103, B 86/98/91. Nie znaleziono dla tej grupy innej przyczyny pominięcia.
+RenderThread wykonuje także niezależne `prepareAndDraw` pomiędzy klatkami UI.
+
+Mechanizm odpowiada [AOSP CanvasContext::prepareTree](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/libs/hwui/renderthread/CanvasContext.cpp):
+HWUI pomija żądanie UI, gdy dla bieżącego vsync RenderThread już narysował
+klatkę animacji. To kolizja terminów UI i animacji RT; samo zakończenie
+`doFrame` przed późniejszym expected deadline aplikacji nie zapobiega temu
+pominięciu. Spadek czasu layoutu nie gwarantuje usunięcia tej kolizji.
+Źródło AOSP objaśnia mechanizm, nie potwierdza identycznego kodu firmware A065.
+
+Dla dropped frames [AOSP FrameTimeline::SurfaceFrame::traceActuals](https://android.googlesource.com/platform/frameworks/native/+/refs/heads/main/services/surfaceflinger/FrameTimeline/FrameTimeline.cpp)
+zapisuje jako koniec czas odrzucenia, a nie koniec pracy CPU lub GPU.
+Dlatego dodatnie `actual_end - expected_end` takiej klatki nie jest czasem
+przekroczenia przez główny layout. Nadal jest liczone przez niezmieniony
+reporter i nadal obowiązuje w kryterium tego planu.
+
+Wszystkie **212** małych przekroczeń z sześciu bloków mają koniec głównego
+`doFrame` przed expected deadline. W A pierwszym wzrost małych przekroczeń
+o 26 rozkłada się na **+14 AlreadyDrawn / +12 z buforem**, a w powtórzeniu
+wzrost o 25 na **+19 / +6**. Większych przekroczeń jest mniej o 10/8, więc
+count netto rośnie o 16/17. To bezpośredni rozkład obserwowanej regresji.
+
+Małe przekroczenia z buforem również obejmują końcówkę po `DrawFrames`:
+w A kończy on przed deadline w 4/7 baseline, 13/19 pierwszego runu i 9/13
+powtórzenia. [Perfetto FrameTimeline](https://github.com/google/perfetto/blob/main/docs/data-sources/frametimeline.md)
+obejmuje także gotowość GPU i przekazanie bufora. Samo zakończenie RenderThread
+nie dowodzi końca tej pracy. Pozostałych małych przekroczeń nie przypisano
+konkretnej operacji GPU bez takiego dowodu. Systemowe `on_time_finish` i
+`jank_type` mają własną klasyfikację; nie zastępują progu reportera `>0`.
+
+#### Korekta opisu odświeżania
+
+Odczyt 120 Hz poza benchmarkiem nie potwierdzał stałych 120 Hz podczas wejścia.
+W **każdym ze 150 śladów** `ActiveModeFps` i `RenderRateFps` pokazują 120 → 90
+w oknie od tap; zmiana na 90 następuje w zakresie **23.351–50.913 ms**.
+`VsyncPeriod` potwierdza 8.333333 → 11.111111 ms. Wszystkie wybrane app frames
+mają expected duration **16.222223 ms**, czyli budżet pracy aplikacji, nie okres
+odświeżania. Nie należy ich utożsamiać.
+
+To doprecyzowanie supersedes opis „F2, 120 Hz” w sekcjach 6–7 jako warunku
+utrzymanego przez całe okno: rzeczywisty profil był adaptacyjny 120 → 90 Hz,
+w baseline i obu runach slice 1. Nie dowodzi to, że zmiana odświeżania
+spowodowała różnicę count; występuje we wszystkich runach. Zachowano wyniki
+i pomocniczy próg >8.333 ms bez przeliczania. Kolejne porównania muszą sprawdzać
+profil odświeżania w trace, nie tylko `dumpsys display` przed/po pomiarze.
+
+#### Wniosek i dalsza granica
+
+Ustalono mechanizm istotnej części dodatkowych małych przekroczeń:
+pominięte żądania UI `AlreadyDrawn` oraz końcówka klatek z buforem, przy mniejszej
+liczbie zakończeń głównego `doFrame` po deadline. Nie ma dowodu, że nowy provider
+zwiększył sam koszt layoutu. **Nie ustalono przyczynowo, która zmiana slice 1
+lub różnica między sesjami zwiększa częstość tych kolizji.** Zebrane runy
+pochodzą z kolejnych sesji, a nie przeplatanej kontroli baseline/slice 1.
+Nie przypisano niezależnej animacji RT konkretnej animacji aplikacji;
+`combinedClickable` w wierszu źródłowym jest kandydatem do osobnej kontroli,
+nie podstawą do wyłączenia ripple w produkcji.
+
+Kontrolę zachowanych baseline i slice 1 wykonano w bieżącej sesji poniżej,
+z identycznym F2/CompilationMode i kontrolą odświeżania z trace, bez zmiany
+kodu APK, animacji ani progu. Następny najmniejszy krok: powiązać różnicę
+kolizji z pracą UI przed `DrawFrames` i izolować koszt w obrębie slice 1.
+Nie usuwać pominiętych klatek z metryki, nie wygaszać animacji źródła jako
+obejścia i nie traktować tej diagnozy jako zgody na jeden Scaffold z slice 2.
+
+**Status pozostaje checkpoint, nie Done; akceptacja slice 1 nierozstrzygnięta.**
+Zielone testy i wyjaśnienie sposobu naliczania count nie spełniają warunku
+„pomiar bez regresji”. Zgoda na zachowanie checkpointu nie jest zgodą na regresję.
+
+#### Kontrola bieżącej sesji — odświeżanie 120 Hz w śladach
+
+Uruchomiono po **25 prób A + 25 B dla baseline i dla slice 1** (100 nowych
+prób). Użyto zachowanych APK benchmarkRelease z poprzedniej weryfikacji;
+ich podpisy są zgodne z debug. Aktualizacje przez `adb install -r` zachowują
+dane. Istniejący runner uruchomiono bezpośrednio przez `am instrument`,
+z tym samym `DetailEntryWarmBenchmark`, `CompilationMode.Partial()` i F2.
+Nie zmieniano klasy benchmarka, odcinka 350 ms, reportera ani
+`leaveApksInstalledAfterRun=true`. Oba przebiegi zakończyły się `OK (2 tests)`.
+
+Rafael potwierdził ręczne ustawienie stałych 120 Hz przed blokiem A, który
+właśnie się zakończył. Nie przyjęto na tej podstawie, że ustawienie obowiązywało
+przed całym baseline. Niezależna kontrola **wszystkich 100 śladów** wykazała
+jednak w obu APK tylko `VsyncPeriod = 8.333333 ms` w zarejestrowanych próbkach,
+bez przejścia na 90 Hz. Wszystkie wybrane app frames mają expected duration
+**11.666667 ms**, a dominujące kolejne expected SF frames są oddalone o około
+8.35 ms. `ActiveModeFps`/`RenderRateFps` nie emitowały zmiany; ich brak sam
+w sobie nie jest dowodem wartości początkowej. Warunki odświeżania w badanych
+oknach są zgodne, lecz ręczna zmiana ustawienia oraz kolejność baseline →
+slice 1 ograniczają izolację pozostałych różnic sesji.
+
+Nowe wyniki nie zastępują starego baseline: wcześniejsze okna miały profil
+120 → 90 Hz i większy expected budget 16.222223 ms. Stałe 120 Hz oznacza
+krótszy okres oraz inny budżet i liczbę klatek, więc bezpośrednie zestawianie
+nowego count ze starym 112/118 nie mierzy samego wpływu kodu.
+
+| APK / blok | Okno | Wejścia | Max layout p50 / p95 (ms) | Deadline: spóźnione / wszystkie | Spóźnione (%) | Overrun p50 / p95 (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| Baseline A | 220 ms | 25 | 8.661 / 13.559 | 146 / 334 | 43.713 | -4.481 / 17.382 |
+| Slice 1 A | 220 ms | 25 | 7.532 / 9.097 | 157 / 346 | 45.376 | -3.572 / 16.744 |
+| Baseline B | 220 ms | 25 | 11.550 / 13.397 | 161 / 348 | 46.264 | -3.455 / 15.697 |
+| Slice 1 B | 220 ms | 25 | 7.094 / 8.250 | 157 / 348 | 45.115 | -3.824 / 15.109 |
+| Baseline A | 350 ms | 25 | 8.661 / 13.559 | 245 / 801 | 30.587 | -4.545 / 10.139 |
+| Slice 1 A | 350 ms | 25 | 7.532 / 9.097 | 269 / 814 | 33.047 | -4.377 / 10.263 |
+| Baseline B | 350 ms | 25 | 11.550 / 13.397 | 256 / 808 | 31.683 | -4.538 / 10.012 |
+| Slice 1 B | 350 ms | 25 | 7.094 / 8.250 | 251 / 802 | 31.297 | -4.573 / 9.997 |
+
+Przy zgodnym profilu 120 Hz A nadal pogarsza count: **245 → 269 (+24)**,
+B zmienia się **256 → 251 (-5)**. W A wzrost rozkłada się na **+8 AlreadyDrawn
+/ +16 z buforem**; w B na **-5 / 0**. Małych przekroczeń ≤1 ms jest A 21 → 28,
+B 15 → 28. Główne `doFrame` kończące się po deadline spadają A 103 → 93,
+B 103 → 79. To nadal nie jest dowód, która konkretna zmiana powoduje kolizję.
+Wyjaśnienie starego profilu odświeżania nie usuwa warunku „bez regresji” ani
+nie daje podstaw do akceptacji slice 1.
+
+Kontrola 100 prób względem niezmienionego reportera **PASS**: 25 unikalnych
+indeksów na blok, count i pełne rozkłady overrun zgodne w obu oknach,
+kompletne marker/PDF-open/FrameTimeline, bez data loss. Informacyjne
+`trace_error_count` wynoszą baseline A/B 45/54, slice 1 A/B 42/45. Pierwszy
+ślad każdego bloku zawiera `power_rail_empty_packet` oraz
+`track_event_state_invalid_track_uuid`; nie twierdzimy, że wszystkie ślady
+są wolne od ostrzeżeń parsowania. Nie usuwano prób z raportu.
+
+Po kontroli ponownie zaktualizowano do debug slice 1. Potwierdzono otwarcie
+F2, `detail.pdf_first_page_rendered` i Back na Start z jednym zapisanym PDF.
+Pierwsza instalacja nadal `2026-10-05 22:46:10`. Nie odinstalowano aplikacji,
+nie czyszczono danych, nie zmieniono App Lock, języka, fontu ani animacji.
+Pozostawiono ustawienie odświeżania Rafaela. Bateria przed kontrolą 40% / 28°C,
+po baseline 41% / 29°C, na końcu 42% / 29°C, ładowanie USB.
+
+Artefakty tylko lokalnie w ignorowanym `qa-detail-motion/`: stare
+`deadline-diagnosis-v2.json`, `deadline-skip-diagnosis.json`, nowe katalogi
+`deadline-control-baseline`/`deadline-control-slice1`, ich `*-analysis.json`,
+logi instrumentacji i `deadline-control-validation.txt`, skrypty diagnostyki
+i prywatne drzewa UI. Nie dodano ich do Git ani PR.
+
+Zmieniono wyłącznie ten plan. Docs gate i scoped diff PASS. Pełny gate Kotlin
+i buildy nie były powtarzane, bo nie zmieniono Android code ani testów.
+Pełne workflow UI, cold-open i Baseline Profile nadal nieuruchomione.
+Granice rozmiaru, zależności i warstw pozostają bez zmian. **Checkpoint,
+nie Done; slice 2 pozostaje nierozpoczęty.**
