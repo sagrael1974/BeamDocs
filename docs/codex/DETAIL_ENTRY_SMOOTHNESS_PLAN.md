@@ -985,3 +985,87 @@ checkpoint; bez A nie można sprawdzić wpływu jej odwrócenia. Po jawnym
 wznowieniu testów przez Rafaela ewentualna kompletna kontrola musi zachować
 osobny katalog i natychmiastowe pobranie dla każdej instrumentacji. Animacje
 220/120 ms, F2 i stan telefonu pozostają bez zmian.
+
+#### Wznowiona kontrola kolejności — 2026-10-06, fixture F3
+
+Rafael jawnie wznowił testy. Stan początkowy: `b11086d2`, branch
+`codex/detail-entry-smoothness`, czyste drzewo. Przy 24% baterii nie rozpoczęto
+instrumentacji; oczekiwanie zatrzymano na czas szybkiego ładowania przez Rafaela.
+Po ponownym podłączeniu: 37%, temperatura 33 → 32°C, systemowy Thermal Status 0.
+Nie zmieniono kodu Android, benchmarka, CompilationMode.Partial ani animacji
+220/120 ms. Zachowane APK baseline/checkpoint/debug mają zgodne podpisy;
+SHA256 odpowiednio `7cb94af6e755a91390266e9465450a8dcf3ab9b9e679626c2012ab9a5db5d21f`,
+`756240ad9695ae8133e073e2fd8ca1dda5c5f14cc3728b46185eacdc93718e70` i
+`3c6ba49934b0c6d75f731a35300137acb6a759babc0a532aed8fbba4fedb03e0`.
+
+**Korekta fixture:** dopiero kontrola końcowa wykazała dwie karty na Start;
+wcześniejszy F2 jest drugi. Benchmark wybiera pierwszą kartę. Rafael potwierdził,
+że nowy dokument był pierwszy przez wszystkie cztery bloki. Dzisiejszy fixture
+nazywamy **F3**; porównanie obejmuje wyłącznie tę serię, nie wcześniejsze F2.
+Nie sprawdzono pierwszej karty przed startem — to luka preflight, a nie dowód
+niezmienności uzyskany z trace. Następne pomiary muszą przed pierwszą instalacją
+sprawdzić liczbę kart i zgodność wybranego fixture lokalnie, bez ujawniania jego
+nazwy, treści lub identyfikatora w raporcie. Nie usuwano ani nie przestawiano
+żadnego dokumentu dla potrzeb testu.
+
+Kolejność wykonana dokładnie: **checkpoint A → baseline A → baseline B →
+checkpoint B**, po 25 wejść. Każda instrumentacja miała własny katalog na
+telefonie i komputerze. Bezpośrednio po każdym bloku pobrano ślady i zapisano
+manifest SHA256; dopiero potem uruchamiano kolejny blok. Cztery razy
+`OK (1 test)`, 100 unikalnych śladów, indeksy 0–24 w każdym bloku.
+Bateria/temperatura: checkpoint A 37%/32°C → 37%/31°C; baseline A
+37%/31°C → 38%/31°C; baseline B i checkpoint B 38%/31°C → 38%/31°C.
+Początkowe chłodzenie po szybkim ładowaniu pozostaje ograniczeniem porównania A.
+
+| APK / blok | Okno | Wejścia | Max layout p50 / p95 (ms) | Deadline: spóźnione / wszystkie | Spóźnione (%) | Overrun p50 / p95 (ms) |
+|---|---:|---:|---:|---:|---:|---:|
+| Baseline A | 220 ms | 25 | 8.415 / 13.303 | 153 / 355 | 43.099 | -4.475 / 12.000 |
+| Checkpoint A | 220 ms | 25 | 7.345 / 9.302 | 160 / 346 | 46.243 | -3.422 / 16.629 |
+| Baseline B | 220 ms | 25 | 10.637 / 13.112 | 166 / 364 | 45.604 | -3.365 / 12.456 |
+| Checkpoint B | 220 ms | 25 | 6.851 / 8.414 | 164 / 353 | 46.459 | -3.176 / 16.945 |
+| Baseline A | 350 ms | 25 | 8.415 / 13.303 | 245 / 811 | 30.210 | -4.356 / 10.192 |
+| Checkpoint A | 350 ms | 25 | 7.345 / 9.302 | 253 / 802 | 31.546 | -4.223 / 10.334 |
+| Baseline B | 350 ms | 25 | 10.637 / 13.112 | 265 / 824 | 32.160 | -4.152 / 9.941 |
+| Checkpoint B | 350 ms | 25 | 6.851 / 8.414 | 259 / 812 | 31.897 | -4.172 / 10.248 |
+
+Redukcja mediany max layout: **A 12.72%, B 35.59%**. Deadline 350 ms:
+**A +8, B -6**; 220 ms: **A +7, B -2**. Brak wymaganej redukcji deadline
+30%, a cel layoutu 25% nie jest spełniony w obu blokach. Odwrócenie kolejności
+nie usuwa pogorszenia A; ten wynik nie identyfikuje przyczyny w kodzie.
+W 350 ms małe przekroczenia ≤1 ms rosną A 15 → 20, B 15 → 26, wszystkie
+kończą główne doFrame przed deadline. Wszystkie spóźnione AlreadyDrawn:
+A 166 → 160, B 174 → 165; spóźnione z buforem A 79 → 93, B 91 → 94.
+Nie przypisywać tych zmian konkretnej operacji bez dalszej izolacji.
+
+Walidacja 100/100: kompletne marker/PDF-open/layout/FrameTimeline, brak
+zgłoszonego data loss, zgodność count i pełnych rozkładów overrun z niezmienionym
+reporterem w obu oknach oraz max layout w 350 ms. Nie odrzucono żadnej próby.
+**Odświeżanie potwierdzone licznikiem tylko w 98/100 śladów**: VsyncPeriod
+8.333333 ms. Checkpoint A iter001 i baseline A iter021 nie mają żadnego licznika
+odświeżania w całym trace. Ich dominujące odstępy expected SF wynoszą około
+8.35 ms, a budżet expected app frames wszystkich 100 śladów to 11.666667 ms;
+to zgodna poszlaka, nie zamiennik brakującego licznika. Nie deklarować pełnego
+potwierdzenia 120 Hz dla wszystkich okien. Trace errors: checkpoint A 143,
+baseline A 180, baseline B 145, checkpoint B 146; występują
+`power_rail_empty_packet`, `track_descriptor_conflicting_reservation` i
+`track_event_state_invalid_track_uuid`. Zgodność metryk nie dowodzi kompletności
+pozostałych torów runtime.
+
+Przywrócono dokładny debug checkpointu przez `install -r`, uruchomiono Start.
+Końcowe drzewo UI potwierdza dwie karty, w tym wcześniejszy F2; pierwsza instalacja
+nadal `2026-10-05 22:46:10`. Bez odinstalowania, czyszczenia danych i zmian
+ustawień Rafaela. Nie wykonywano dodatkowego workflow QA po przywróceniu debug.
+Surowe trace, prywatne UI i lokalne skrypty pozostają wyłącznie w ignorowanym
+`qa-detail-motion/`; raport liczbowy:
+`order-control-20261006-resumed/analysis.json`, walidacja `validation.txt`.
+Do Git trafia wyłącznie ten plan. Granica prywatności: lokalna diagnostyka
+urządzenia; do dokumentacji nie trafiają OCR, nazwy, treści, URI ani ID dokumentów.
+Docs gate i scoped diff PASS. Pełnego gate Kotlin/buildów nie powtarzano:
+nie zmieniono kodu Android i użyto zachowanych APK. Pełne workflow, cold-open
+i Baseline Profile nadal poza wykonaną kontrolą. Limity rozmiaru kodu,
+zależności i granice warstw bez zmian.
+
+**Slice 1 nadal checkpoint, nie Done; slice 2 nierozpoczęty.** Przyczyna
+regresji pozostaje nieustalona. Następna izolacja wymaga jawnego oznaczenia F3,
+sprawdzenia fixture przed startem i stabilnych warunków termicznych; nie należy
+akceptować slice 1 na podstawie samej poprawy layoutu w B.
