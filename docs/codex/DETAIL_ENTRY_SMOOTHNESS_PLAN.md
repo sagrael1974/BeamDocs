@@ -1225,3 +1225,54 @@ liczby. Zmieniono tylko ten plan; kodu Android nie zmieniano.
 izolacja (lokalnie, bez telefonu): ustalić zawartość dodatkowych klatek UI
 w 160–220 ms checkpointu (recomposition, layout, animacja, invalidacja
 providera) na zachowanych śladach tej serii.
+
+#### Zawartość dodatkowych klatek checkpointu — 2026-10-07
+
+Lokalna analiza 450 zachowanych śladów serii F4; bez telefonu i zmian kodu.
+Dla każdej klatki głównego wątku policzono techniczne slice'y Compose
+(`Recomposer:recompose`, `Compose:recompose`, `applyChanges`, `onForgotten`,
+`Composer.dispose`, `TextLayout:initLayout`, `measureAndLayout`, draw)
+i powiązano je po tokenie z FrameTimeline. Wejścia wyrównano do
+`ACTION_UP` tapu (mediana ~133 ms od markera we wszystkich wariantach).
+Okno 160–220 ms to więc pierwsze ~30–90 ms budowania Detail.
+
+**Klatki checkpointu są lżejsze, a nie cięższe.** Druga klatka po `ACTION_UP`
+ma 9 pomiarów tekstu wobec 25 w baseline i 5.28 vs 7.59 ms layoutu.
+W 80 ms od `ACTION_UP` jest 21.7 vs 65.6 pomiarów tekstu i 15.4 vs 20.5 ms
+layoutu na wejście. Kolejne klatki kończą się wcześniej, więc w tym samym
+oknie mieści się ich więcej: 7.85 wobec 7.22 (Scaffold-only 7.35).
+Przyrost to klatki z lekką rekompozycją.
+
+**Zmiana kategorii, nie dodatkowa praca.** W pierwszych klatkach po
+`ACTION_UP` część aktualizacji, które w baseline były pomijane jako
+`AlreadyDrawn` (spóźnione z definicji), w checkpoincie dostaje własny bufor
+i czeka w kolejce. Druga klatka: `AlreadyDrawn` 65% → 49%, spóźniona
+z buforem 35% → 51%. Cały przyrost surowego licznika to `Buffer Stuffing`:
++0.57 na wejście [+0.32, +0.82] przy różnicy surowej +0.63.
+
+**Na ekranie nie widać pogorszenia.** Liczono odstępy między wyświetlonymi
+klatkami aplikacji (bez `Dropped Frame`):
+
+| Metryka na wejście | Baseline | Scaffold-only | Checkpoint (różnica, 95% CI) |
+|---|---:|---:|---:|
+| Wyświetlone klatki, 0–350 ms | 25.47 | 25.39 | 25.89 (+0.42 [+0.12, +0.73]) |
+| Wyświetlone klatki, 130–230 ms | 9.87 | 9.85 | 10.25 (+0.38 [+0.11, +0.65]) |
+| Najdłuższa przerwa, 130–230 ms (ms) | 13.66 | 13.74 | 13.43 (−0.24 [−0.78, +0.32]) |
+| Przerwy > 1.5 vsync (12.5 ms), 0–350 ms | 2.06 | 2.01 | 1.99 (−0.07 [−0.24, +0.09]) |
+| `Buffer Stuffing` ze spóźnieniem, 0–350 ms | 1.95 | 1.89 | 2.53 (+0.57 [+0.32, +0.82]) |
+
+Według [Perfetto FrameTimeline](https://github.com/google/perfetto/blob/main/docs/data-sources/frametimeline.md)
+`Buffer Stuffing` jest raczej stanem niż jankiem. Aplikacja wysyła klatki,
+zanim poprzednie zostały wyświetlone; obraz pozostaje płynny, a rośnie
+opóźnienie prezentacji. Podczas slide nie ma wejścia użytkownika
+po `ACTION_UP`.
+
+**Wniosek:** wykazana „regresja” surowego licznika checkpointu wynika
+z szybszego dostarczania lżejszych klatek do już zapełnionej kolejki buforów,
+nie z cięższej pracy ani z widocznej przerwy. Surowy licznik overrun > 0
+karze tę poprawę. Kryterium „bez regresji” dla surowego licznika,
+przyjęte 2026-10-06, wymaga więc decyzji Rafaela; nie zmieniono go w tym
+zapisie. Dodatkowo niesprawdzone pozostają czasy miniatury i page-ready
+z sekcji 4. Skrypty `frame_content.py`, `frame_compare.py`,
+`present_cadence.py` i wyniki pozostają lokalnie w
+`qa-detail-motion/interleaved-20261006/`.
