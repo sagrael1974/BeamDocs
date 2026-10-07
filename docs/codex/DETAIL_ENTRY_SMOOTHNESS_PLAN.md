@@ -192,6 +192,26 @@ na które koszt layoutu nie wpływa. Obowiązuje:
   miniatury/page-ready pozostają bez zmian. Wyniki z różnych sesji lub
   fixture'ów nie są łączone w jedną estymatę.
 
+**Decyzja Rafaela 2026-10-07 — supersedes „bez regresji” dla surowego
+licznika z decyzji 2026-10-06.** Powód: sekcja „Zawartość dodatkowych klatek
+checkpointu”. Surowy licznik rośnie, gdy lżejsze klatki trafiają do już
+zapełnionej kolejki buforów (`Buffer Stuffing`), choć na ekranie nic się nie
+pogarsza. Obowiązuje:
+
+- **„Bez regresji”** sprawdzamy na **klasie aplikacji** (definicja i próg
+  ≤ +5% górnej granicy jak wyżej) oraz na **kadencji wyświetlanych klatek**.
+  Liczba wyświetlonych klatek aplikacji i najdłuższa przerwa między nimi
+  w oknie 130–230 ms, a także liczba przerw > 1.5 vsync w 350 ms, nie mogą
+  się pogorszyć ponad 5% wartości baseline. Ocenia się górną granicę 95% CI;
+  dla zawsze zerowych liczników wymagane jest zero.
+- **Surowy licznik overrun > 0 i `Buffer Stuffing`** raportujemy wyłącznie
+  informacyjnie.
+- Miniaturę i page-ready mierzymy od `ACTION_UP` tapu. Miniatura to koniec
+  `uploadHardwareBitmap` po `FirstPagePreviewCache.Decode.IO`. Page-ready to
+  pierwszy `Texture upload` strony (≥ 500k px) po `PdfRenderer.Page0.Renderer`,
+  czyli pierwsze rysowanie prawdziwej strony, nie placeholdera. Tolerancja
+  `max(10 ms, 5%)` dla p50/p95 bez zmian.
+
 Po każdym slice z kodem Android uruchomić:
 
 ```powershell
@@ -237,7 +257,7 @@ stan przed rozpoczęciem slice 0; aktualny status znajduje się tutaj.
 | Slice | Status | SHA / dowód |
 |---|---|---|
 | 0 | Done — infrastruktura, 2 × 25 F2, pomiar pomocniczy debug, pełny gate | kod aplikacji: `38b57066e1ab4cf925a310c65583ec947d4ce3da`; infrastruktura: `9e594cba65e74652d3413105f4f04ebe973b7261` |
-| 1 | Checkpoint, **nie Done** — implementacja/gate/QA PASS; warunek deadline nie spełniony | sekcja 7; zachowanie zmian zatwierdził Rafael |
+| 1 | **Done** 2026-10-07 — kryteria z decyzji 2026-10-07 spełnione na przeplatanej serii F4; pełny gate Kotlin PASS na `58b42d8e` | kod: `7958673a` + hosty testowe `940b88c8`; dowód: sekcja 7, „Zamknięcie slice 1” |
 | 2 | nie rozpoczęto | — |
 | 3 | warunkowy, nie rozpoczęto | decyzja dopiero po pomiarze slice 2 |
 | 4 | nie rozpoczęto | — |
@@ -1276,3 +1296,32 @@ zapisie. Dodatkowo niesprawdzone pozostają czasy miniatury i page-ready
 z sekcji 4. Skrypty `frame_content.py`, `frame_compare.py`,
 `present_cadence.py` i wyniki pozostają lokalnie w
 `qa-detail-motion/interleaved-20261006/`.
+
+#### Zamknięcie slice 1 — 2026-10-07
+
+Ocena checkpointu według kryteriów z decyzji 2026-10-07, ta sama seria F4
+(6 przeplatanych rund, 150 wejść na wariant):
+
+| Kryterium | Baseline | Checkpoint | Wynik |
+|---|---:|---:|---|
+| Klasa aplikacji, na wejście | 5.000 | −7.3% [−12.0, −2.5] | PASS (górna granica < +5%) |
+| Wyświetlone klatki, 130–230 ms | 9.87 | +0.38 [+0.11, +0.65] | PASS (więcej klatek) |
+| Najdłuższa przerwa, 130–230 ms | 13.66 ms | −0.24 [−0.78, +0.32] ms | PASS (+2.3% górna granica) |
+| Przerwy > 1.5 vsync, 350 ms | 2.06 | −0.07 [−0.24, +0.09] | PASS (+4.4% górna granica) |
+| Miniatura p50 / p95 od `ACTION_UP` | 37.3 / 51.9 ms | 36.6 / 48.3 ms | PASS (tolerancja 10 ms) |
+| Pierwszy render strony p50 / p95 | 66.9 / 83.1 ms | 66.2 / 79.6 ms | PASS |
+| Page-ready p50 / p95 | 89.2 / 104.8 ms | 88.2 / 103.6 ms | PASS |
+| Mediana max `measureAndLayout` | 11.155 ms | 7.473 ms (−33.0%) | PASS (≥ 25%) |
+| Surowy licznik (informacyjnie) | 9.513 | +6.6% [+2.5, +10.6] | wyłącznie `Buffer Stuffing` |
+
+Wszystkie 450 wejść ma znaczniki miniatury i page-ready; ślad trwa co
+najmniej 263 ms po `ACTION_UP`. Scaffold-only mieści się w tych samych
+granicach (miniatura +0.1 / −0.6 ms, page-ready −0.4 / −0.8 ms).
+
+Pełny gate Kotlin na `58b42d8e` (kod jak w `940b88c8`): **PASS**. Wcześniej
+wykonane testy urządzeniowe slice 1 i naprawionych hostów pozostają
+dowodem dla niezmienionego kodu. Geometria jest zgodna z baseline według
+istniejącej macierzy testów providera. **Slice 1: Done.** Cel −30% dla klasy
+aplikacji dotyczy końca całej pracy; po slice 1 wynosi −7.3%. Slice 2 nie
+został rozpoczęty i czeka na decyzję Rafaela. Pełne workflow UI, cold-open
+i Baseline Profile pozostają poza tym slice'em.
