@@ -1161,3 +1161,67 @@ w jednej sesji na F3, wszystkie sześć kolejności (6 rund × 3 bloki × 25 wej
 osobny katalog i natychmiastowe pobranie po każdym bloku. Seria sprawdza
 jednocześnie „bez regresji” checkpointu i trop granicy Scaffolda. Kod Android,
 benchmark i animacje bez zmian.
+
+#### Przeplatana seria F4 — 2026-10-07, wynik według nowych kryteriów
+
+Seria w jednej sesji: baseline / Scaffold-only / checkpoint, 6 rund ze
+wszystkimi kolejnościami, po 25 wejść na blok (150 na wariant). Te same
+zachowane APK benchmarkRelease co wcześniej (SHA256 `7cb94af6…`, `15a78ca6…`,
+`756240ad…`), `DetailEntryWarmBenchmark`, `CompilationMode.Partial()`,
+reporter i animacje bez zmian. Osobny katalog i natychmiastowe pobranie po
+każdym bloku.
+
+**Fixture F4:** od rana na Start są trzy karty, a pierwsza to nowy dokument;
+F3 jest druga. Seria mierzy F4 i nie jest łączona z F2/F3. Preflight i stan
+końcowy: identyczny zestaw kart. Warunki: bateria 52 → 57% przy USB,
+temperatura 24 → 32°C, Thermal Status 0. Tryb „Nie przeszkadzać” był
+niedostępny; od trzeciej próby r4-scaffold Rafael wyłączył Wi‑Fi. Wykluczono
+całą rundę 1 z 2026-10-06 (heads-up powiadomień) oraz 6 nieważnych prób
+z 2026-10-07: 3 przez strażnik powiadomień, 1 przez ekran systemowy nad
+aplikacją, 2 przez rozłączenie USB. Każdy wykluczony blok został powtórzony
+w tym samym miejscu kolejności.
+
+Walidacja **450/450 PASS**: zgodność count i pełnych rozkładów overrun
+z reporterem w obu oknach, max layout. `VsyncPeriod` 8.333333 ms
+i expected budget 11.666667 ms we wszystkich śladach; licznik odświeżania
+brakuje w jednym śladzie (r5-checkpoint, indeks 23).
+
+Różnica względem baseline, średnio na wejście, 350 ms, 95% bootstrap
+w obrębie bloków (baseline: surowy 9.513, klasa aplikacji 5.000):
+
+| Wariant | Surowy licznik | Klasa aplikacji | `AlreadyDrawn` | Z buforem, główny wątek na czas | Max layout, mediana |
+|---|---:|---:|---:|---:|---:|
+| Checkpoint | **+6.6%** [+2.5, +10.6] | **−7.3%** [−12.0, −2.5] | +1.0% [−3.8, +5.9] | **+36.4%** [+18.5, +54.3] | −33.0% |
+| Scaffold-only | −2.0% [−5.9, +1.8] | −0.8% [−5.3, +3.6] | −2.0% [−7.1, +3.0] | −10.3% [−26.7, +6.5] | −13.4% |
+
+**Werdykt.** Checkpoint **nie spełnia** „bez regresji”: górna granica
+surowego licznika wynosi +10.6% (próg +5%), a cały przedział jest powyżej
+zera. Regresja jest więc wykazana. Klasa przypisana aplikacji maleje istotnie
+(−7.3%), ale do celu −30% daleko; cel dotyczy końca całej pracy, nie slice 1.
+Scaffold-only spełnia „bez regresji” w obu metrykach. Trop
+`App Deadline Missed` dla granicy Scaffolda się **nie potwierdził**
+(−1.8% [−13.5, +9.8]).
+
+**Lokalizacja regresji checkpointu.** Przyrost to spóźnione klatki z buforem,
+w których główny `doFrame` kończy się przed deadline, skupione w oknie
+**160–220 ms**: checkpoint 131, baseline 69, Scaffold-only 66 (na 150 wejść);
+głównie `Buffer Stuffing` (184 / 118 / 111 w całym oknie). Checkpoint rysuje
+więcej klatek UI: 18.21 na wejście wobec 17.36 (baseline) i 17.65
+(Scaffold-only); start delay RenderThread p90 3.54 vs 2.11 ms. Czas
+renderowania pojedynczej klatki jest zgodny (p50 4.24 vs 4.34 ms). To
+dodatkowe klatki pod koniec slide, które czekają w kolejce buforów, a nie
+cięższe klatki. Scaffold-only tego nie pokazuje, więc źródło leży w części
+współdzielonych metryk checkpointu (provider na każde drzewo, w tym wymiana
+OpeningShell → Screen). Konkretna linia kodu nie jest jeszcze ustalona.
+
+Telefon: przywrócony dokładny debug checkpointu (`3c6ba499…`) przez
+`install -r`, ekran Start, trzy karty bez zmian, pierwsza instalacja nadal
+`2026-10-05 22:46:10`. Bez odinstalowania i czyszczenia danych. Ślady,
+zrzuty UI, skrypty i raport tylko lokalnie w
+`qa-detail-motion/interleaved-20261006/`; dokument eksportuje wyłącznie
+liczby. Zmieniono tylko ten plan; kodu Android nie zmieniano.
+
+**Slice 1 nadal checkpoint, nie Done; slice 2 nierozpoczęty.** Następna
+izolacja (lokalnie, bez telefonu): ustalić zawartość dodatkowych klatek UI
+w 160–220 ms checkpointu (recomposition, layout, animacja, invalidacja
+providera) na zachowanych śladach tej serii.
