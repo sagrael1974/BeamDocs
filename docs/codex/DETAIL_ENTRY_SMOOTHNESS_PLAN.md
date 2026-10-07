@@ -258,7 +258,7 @@ stan przed rozpoczęciem slice 0; aktualny status znajduje się tutaj.
 |---|---|---|
 | 0 | Done — infrastruktura, 2 × 25 F2, pomiar pomocniczy debug, pełny gate | kod aplikacji: `38b57066e1ab4cf925a310c65583ec947d4ce3da`; infrastruktura: `9e594cba65e74652d3413105f4f04ebe973b7261` |
 | 1 | **Done** 2026-10-07 — kryteria z decyzji 2026-10-07 spełnione na przeplatanej serii F4; pełny gate Kotlin PASS na `58b42d8e` | kod: `7958673a` + hosty testowe `940b88c8`; dowód: sekcja 7, „Zamknięcie slice 1” |
-| 2 | nie rozpoczęto | — |
+| 2 | w toku — kod, testy hosta i pełny gate Kotlin gotowe; czeka pomiar A/B i device QA | kod: `07028839`; sekcja 8 |
 | 3 | warunkowy, nie rozpoczęto | decyzja dopiero po pomiarze slice 2 |
 | 4 | nie rozpoczęto | — |
 
@@ -1325,3 +1325,78 @@ istniejącej macierzy testów providera. **Slice 1: Done.** Cel −30% dla klasy
 aplikacji dotyczy końca całej pracy; po slice 1 wynosi −7.3%. Slice 2 nie
 został rozpoczęty i czeka na decyzję Rafaela. Pełne workflow UI, cold-open
 i Baseline Profile pozostają poza tym slice'em.
+
+
+## 8. Slice 2 — 2026-10-07
+
+Branch `codex/detail-entry-slice2-single-scaffold`, odbity od
+`codex/detail-entry-smoothness` (PR #169, slice 0 + 1). PR slice 2 będzie
+stacked na #169; przed merge #169 przestawić go na `main`.
+
+### Implementacja i granice
+
+Kod: `07028839`.
+
+- `DocumentDetailRoute` nie kończy się już wcześniej dla Loading. Rysuje
+  `DocumentDetailScreen` przez wewnętrzny `DocumentDetailRouteHost`: ekran
+  jest jedną kompozycją od Loading, a efekty wymagające załadowanego
+  dokumentu (`DocumentDetailViewerLifecycle`, `DocumentDetailEvents`) startują
+  po wyjściu z Loading. Foldery są zbierane dopiero po Loading. ViewModel
+  ustawia Loading tylko jako stan początkowy, więc efekty startują raz.
+- `DocumentDetailOpeningShell` usunięty. Treść Loading to nadal
+  `DetailOpeningContent` w `DocumentDetailBody` (wymiana treści
+  Loading → Success pozostaje tematem warunkowego slice 3).
+- Zachowanie Loading 1:1 (decyzja Rafaela 2026-10-07):
+  - przycisk wstecz w top barze raportuje `detail_back_tap` i nawiguje
+    bezpośrednio (`detailLoadingBackAction`, nowe pole
+    `DocumentDetailTelemetryCallbacks.onDetailBackTap` z wartością domyślną);
+  - systemowy Back zostaje przy NavHost: `BackHandler` podpisywania i
+    `DocumentDetailPredictiveBackHandler` są wyłączone w Loading, także dla
+    `signingMode` przywróconego po śmierci procesu;
+  - overlaye i `DetailSnackbarHost` montują się dopiero po Loading;
+    komunikat oczekujący we wspólnym `SnackbarHostState` pokazuje się po
+    Success, Error lub FileNotFound i nie ginie;
+  - żądania podpisu i przypomnienia nadal czekają na `documentId != null`.
+- `DocumentDetailPdfWorkspaceEntry` przyjmuje callback `onOpen`; wywołanie
+  ViewModelu przeniesione do `PdfViewerViewModel.openDetailDocument`. Reguła
+  „jedno otwarcie na wejście, po pierwszym draw, tylko w foreground” bez zmian.
+- Telemetria wejścia bez zmian: Scaffold w Loading zgłasza te same
+  `shell_first_draw` i `preview_artifact_shown` co dawny shell; deduplikacja
+  `DocumentWorkspaceTelemetry` przepuszcza pierwsze zdarzenie.
+- Bez zmian: trasy, parametry nawigacji, animacje 220/120 ms, warunek
+  `canAttach`, kolejność Back po załadowaniu, renderer i cache PDF.
+
+### Testy i dowód mutacyjny
+
+- `DetailRouteHostInstrumentedTest` (9 testów) hostuje
+  `DocumentDetailRouteHost` z prawdziwym `DocumentDetailScreen`. Probe
+  `DisposableEffect` w slocie ekranu i w efektach załadowanego dokumentu oraz
+  identyfikator węzła semantyki przycisku wstecz w top barze; Loading →
+  Success/Error/FileNotFound, Back w Loading i po nim, jednorazowe żądania
+  podpisu/przypomnienia, telemetria, oczekujący snackbar w trzech stanach.
+- `DetailPdfWorkspaceEntryInstrumentedTest` (6 testów): Success przed i po
+  pierwszym draw, route w tle, wznowienie bez ponownego otwarcia, ostatnia
+  strona przy podpisywaniu, brak pliku.
+- A065, `:feature:document:connectedDebugAndroidTest` filtrowany do obu klas:
+  15/15 PASS.
+- Mutacje (każda czerwona, kod przywrócony z commita):
+  A `key(isLoading)` wokół slotu ekranu w hoście → `screen mounts 1 vs 2`;
+  B `key(isLoaded)` wokół `DocumentDetailScaffold` → zmiana węzła top baru;
+  C snackbar host bez warunku → trzy testy oczekującego komunikatu;
+  D Back w Loading przez ViewModel → `navigations 1 vs 0`;
+  E efekty załadowanego dokumentu zawsze → `loaded effects during Loading 0 vs 1`.
+- Trace nie jest dowodem liczby instancji: kilka wycinków `ScaffoldLayout`
+  może pochodzić z jednego Scaffolda mierzonego wielokrotnie.
+
+- Pełny gate `scripts/codex_check.ps1 -Mode kotlin` na `3fe1a584` (kod jak w
+  `07028839`): **PASS**.
+- Build `benchmarkRelease` slice 2 z `3fe1a584`: SHA256
+  `44dd9964cca927e53683912107f6afa0dd106def8c8014fb6b8f3e0843920f77`.
+
+### Pomiar — plan
+
+Przeplatane A = slice 1 (`756240ad…`, kod `940b88c8`), B = slice 2, 6 rund
+× 25 wejść na fixture F4, kolejność AB, BA, BA, AB, AB, BA. Ta sama
+procedura i strażnicy co seria F4 (sekcja 7), kryteria z decyzji 2026-10-07.
+Porównanie jest przyrostowe (slice 2 względem slice 1); porównanie z
+baseline pokazuje efekt łączny i nie zastępuje go.
