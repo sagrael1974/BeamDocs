@@ -70,11 +70,15 @@ fun DocumentDetailScreen(
         onConsumed = actions.onStartSigningConsumed
     )
 
+    // While Loading, system Back stays with the navigation host: there is nothing
+    // of Detail's own to close yet, and a signing mode restored after process
+    // death must not take the gesture before the document is there.
+    val isLoaded = state.uiState !is DocumentDetailUiState.Loading
     // While signing in place, hardware/predictive back exits signing mode and
     // returns to the normal detail view — not out of the document.
-    BackHandler(enabled = signing.signingMode) { signing.signingMode = false }
+    BackHandler(enabled = isLoaded && signing.signingMode) { signing.signingMode = false }
     DocumentDetailPredictiveBackHandler(
-        enabled = !overlays.isAnyVisible && !signing.signingMode &&
+        enabled = isLoaded && !overlays.isAnyVisible && !signing.signingMode &&
             !leavesCollapsedBackToNavigation(state.navigationOwnsCollapsedBack, viewerState),
         viewerState = viewerState,
         onNavigateBack = actions.onNavigateBack
@@ -98,13 +102,17 @@ fun DocumentDetailScreen(
         actions = actions
     )
 
-    DocumentDetailOverlays(
-        successState = successState,
-        folders = state.folders,
-        overlays = overlays,
-        reminderNotificationHost = reminderNotificationHost,
-        onAction = actions.onAction
-    )
+    // No overlay can open before the document has loaded; keeping them out of
+    // Loading keeps the first frames of the slide as light as they were.
+    if (isLoaded) {
+        DocumentDetailOverlays(
+            successState = successState,
+            folders = state.folders,
+            overlays = overlays,
+            reminderNotificationHost = reminderNotificationHost,
+            onAction = actions.onAction
+        )
+    }
 }
 
 internal fun previewArtifactName(state: PdfViewerUiState): String =

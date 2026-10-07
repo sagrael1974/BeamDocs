@@ -35,8 +35,8 @@ data class DocumentDetailViewerCallbacks(
 )
 
 /**
- * Workspace telemetry. Every entry is a report of something drawn, so a missing
- * one loses a measurement, never behaviour.
+ * Workspace telemetry. Every entry is a report of something drawn or tapped, so a
+ * missing one loses a measurement, never behaviour.
  */
 @Stable
 data class DocumentDetailTelemetryCallbacks(
@@ -48,7 +48,8 @@ data class DocumentDetailTelemetryCallbacks(
     val onControlPanelFirstDraw: () -> Unit = {},
     val onPdfFirstPageRendered: () -> Unit = {},
     val onPdfFirstPageStateReady: () -> Unit = {},
-    val onDetailSuccessComposed: () -> Unit = {}
+    val onDetailSuccessComposed: () -> Unit = {},
+    val onDetailBackTap: () -> Unit = {}
 )
 
 /**
