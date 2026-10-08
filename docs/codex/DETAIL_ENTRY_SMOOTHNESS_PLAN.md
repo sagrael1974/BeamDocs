@@ -1578,6 +1578,20 @@ przejścia). Dodatkowo `documentListDestinations` czyta `graph.chrome.*`
 w czasie budowania grafu, więc dzisiejsza poprawność opiera się na tym
 przebudowywaniu.
 
+**Korekta po weryfikacji na urządzeniu (2026-10-08, sekcja 10).**
+Przebudowa grafu jest prawdziwa, ale **nie jest główną przyczyną**. Sam
+stabilny graf usunął ≈ 0.6 ms śledzonej kompozycji, a karty listy
+dalej komponowały się w obu klatkach. Główna przyczyna:
+1. NavHost 2.8.5 **z natury** wykonuje ponownie treść opuszczanego celu
+   w obu klatkach wejścia (eksperyment z gołym NavHost: cel komponowany
+   2 razy; dzieci z równymi parametrami są pomijane).
+2. `DocumentsRouteChrome` i `DocumentsRouteNavigation` miały domyślne
+   lambdy `= {}`. Na Androidzie (desugaring D8) każda konstrukcja tworzy
+   nową instancję lambdy, więc obiekty parametrów nigdy nie były równe
+   i `DocumentsRoute` (skippable, parametry stabilne wg raportu
+   kompilatora) nie był pomijany. Na JVM ta sama lambda jest jedną
+   instancją, więc test JVM tego nie wykrywa.
+
 ### Kandydat: lista źródłowa stoi podczas wejścia do Detail
 
 **Zakres:** `app/.../navigation` — `BeamDocsAppNavHost` i grupy destinacji.
@@ -1621,3 +1635,128 @@ domknąć celu −30%.
 tworzenie ViewModeli Detail i `rememberDetailLayoutMetrics` w drugiej
 klatce (≈ 1.6 ms śledzone, mniejsze niż koszt listy); oczekiwanie na CPU
 (≈ 1.6 ms w klatce tapu, bez wpływu kodu aplikacji).
+
+## 10. Stabilna lista źródłowa i graf nawigacji — 2026-10-08
+
+**Decyzja Rafaela 2026-10-08:** osobny slice stabilizacji buildera grafu
+i parametrów destynacji, z zachowaniem aktualnych wartości i callbacków;
+najpierw krótki profil, potem gate'y, device QA i A/B względem slice 2.
+Kryteria końcowe bez zmian. Branch `codex/detail-entry-stable-nav-graph`
+(od `df2fa75e`).
+
+### Implementacja i granice
+
+Kod `40a4c2da`, test `bbbc625d`.
+
+- **Przyczyna główna** (korekta sekcji 9): domyślne lambdy `= {}`
+  w `DocumentsRouteChrome`/`DocumentsRouteNavigation`
+  (`:feature:document`, `DocumentsRouteBinding.kt`) zastąpione wspólnymi
+  instancjami. Zmiana poza zatwierdzonym `app/.../navigation`, ale
+  u właściciela klas; zachowanie bez zmian.
+- **Graf:** `AppNavGraphHost` buduje graf raz na `graph`/`destinations`.
+  `rememberAppNavShellInputs` przekazuje wartości shellu przez stan
+  (getter `@Composable`, więc odczyt przy budowaniu grafu się nie
+  kompiluje), a callbacki jako stabilne forwardery do najnowszej lambdy
+  shellu. Każdy cel czyta `graph.chrome` w swojej treści.
+- Bez zmian: trasy, argumenty, przejścia 220/120 ms, kolejność Back,
+  Detail, lista i jej ViewModel. `FLAG_SECURE`, ViewModele Detail
+  i `rememberDetailLayoutMetrics` poza zakresem.
+
+### Profil przed gate'ami
+
+Jeden blok 25 wejść ze śledzeniem kompozycji
+(`probe-20261008/block4`, czasy zawyżone o ≈ 13%): `DocumentsRoute`,
+`DocumentsScreen` i karty Home znikają z obu pierwszych klatek. Średnia
+klatka tapu 16.8 → 10.6 ms, druga 16.5 → 15.0 ms (dominuje komponowanie
+Detail, NavHost ≈ 4.4 ms). Sam stabilny graf (bez poprawki lambd) dał
+≈ 0.6 ms, a karty dalej się komponowały.
+
+### Testy i dowód mutacyjny
+
+- `DocumentsRouteParamsEqualityInstrumentedTest` (`:feature:document`,
+  2 testy): oba obiekty parametrów są równe przy dwóch konstrukcjach
+  z wartościami domyślnymi. Musi działać na urządzeniu — na JVM lambda
+  bezstanowa jest jedną instancją. Mutacja `= {}` → 2/2 FAIL.
+- `AppNavGraphHostInstrumentedTest` (`:app`, 4 testy, uruchamiany przez
+  `am instrument`, bez `connectedAndroidTest`): rekompozycja shellu
+  z nowymi lambdami nie przebudowuje grafu ani nie komponuje celu;
+  rekompozycja samego hosta zachowuje graf; zmiana paddingu,
+  `importPdfEnabled` i numeru ponownego wyboru Folders dociera do celu;
+  16 callbacków trafia do najnowszej lambdy. 4/4 PASS.
+- Mutacje (każda czerwona, kod przywrócony z commita): B jeden callback
+  chrome bez forwardera → `destination compositions 1 vs 4`; C forwarder
+  z pierwszą lambdą → `scan-0`; D chrome czytany raz → padding 56 zamiast
+  72; E wejścia shellu bez `remember` → `graph builds 1 vs 4` (3 testy);
+  A' builder bez `remember` i z `@DontMemoize` → `graph builds 1 vs 4`
+  w teście hosta. Pierwotna mutacja A (sam brak `remember`) przeżyła:
+  strong skipping memoizuje lambdę buildera, więc nie była zmianą
+  zachowania; stąd test rekompozycji hosta.
+
+### Gate'y, testy urządzenia i device QA
+
+- `codex_check.ps1 -Mode kotlin` i `-Mode ui` (lint) na `bbbc625d`:
+  **PASS**; `git diff --check` czysty.
+- `:feature:document:connectedDebugAndroidTest` na A065: pierwszy bieg
+  299/305 — 6 przypadków w `DetailOcrCoverageNoticeInstrumentedTest`
+  i `DetailOcrPanelActionsInstrumentedTest` z `No compose hierarchies
+  found` (brak hierarchii Activity, nie asercja; przyczyna przerwania
+  niepotwierdzona). Powtórka obu klas 48/48, ponowny pełny bieg
+  **305/305 PASS**, ekran wybudzony, bez zmian rotacji.
+- Device QA na A065 (debug i release z poprawką, dane zachowane):
+  **PASS** — wejście i Back (strzałka, systemowy, predictive anulowany,
+  szybkie tap → Back → tap), zakładki Start/Folders/Favorites/Reminders,
+  ponowny wybór Folders, padding na dole list i Settings, zaznaczanie,
+  wyszukiwanie chowające nawigację, menu karty ze scrimem, skaner
+  i picker importu (anulowane), App Lock, landscape. Bufor crash pusty.
+  Home pusty i przegląd po skanie nie były sprawdzane.
+- Obserwacje sprawdzone na buildzie slice 2 (`44dd9964…`), **takie same
+  przed poprawką** — osobne zadania: (1) przy wejściu do Detail bottom
+  nav znika natychmiast, a lista pod wjeżdżającym Detail odsłania kartę
+  spod nawigacji; (2) krótkie mrugnięcie całego ekranu po anulowaniu
+  skanera; (3) lekkie drgnięcie na początku wejścia — na oko release
+  slice 2 i release poprawki bez różnicy. Debug wygląda gorzej niż
+  release; ocena wzrokowa tylko na release.
+
+### Przeplatana seria slice 2 / poprawka — wynik
+
+13:14–14:01, A065, A = slice 2 (`44dd9964…`), B = poprawka
+(`c38d7d38…`, z `bbbc625d`), 6 rund × 25, kolejność AB, BA, BA, AB, AB,
+BA. **Nowy fixture F5:** Home ma 4 karty, żadna nie jest równa
+referencji F4 (biblioteka zmieniła się po serii `20261007-s2`); wyników
+nie łączymy z wcześniejszymi seriami. Wi‑Fi wyłączone, USB, bateria
+52–55%, 30–32 °C, Thermal 0, 120 Hz (budżet 11.666667 ms we wszystkich
+śladach). 12/12 bloków PASS przy pierwszej próbie, 0 alertów
+powiadomień, 300 śladów. Jeden ślad (`r5-navgraph`, iter 18) bez
+informacji o odświeżaniu i z błędami parsowania systrace; analiza
+wrażliwości bez niego nie zmienia żadnego wniosku (`sensitivity.py`).
+Po serii przywrócono debug z poprawką, pierwsza instalacja bez zmian.
+Narzędzia: `analyze_interleaved.py 20261008-s3`,
+`interleaved-20261008-s3/cadence_criteria.py`, `present_cadence.py`,
+`ready_times.py`, `sensitivity.py` (lokalne, ignorowane).
+
+| Kryterium (poprawka − slice 2) | Slice 2 | Różnica [95% CI] | Wynik |
+|---|---:|---:|---|
+| Klasa aplikacji, na wejście | 4.053 | −0.213 (−5.3%) [−0.413, −0.013] | PASS (górna granica −0.3%) |
+| Wyświetlone klatki, 130–230 ms | 9.807 | +0.413 (+4.2%) [+0.200, +0.633] | PASS (dolna granica nadal +2.0%) |
+| Najdłuższa przerwa, 130–230 ms | 12.944 ms | −0.462 (−3.6%) [−1.036, +0.122] | PASS (+0.9%) |
+| Przerwy > 1.5 vsync, 350 ms | 1.587 | −0.040 (−2.5%) [−0.187, +0.107] | **nie wykazano** (górna granica +6.7% > +5%; bez śladu iter 18: +5.3%) |
+| Miniatura p50 / p95 od `ACTION_UP` | 36.8 / 50.1 ms | −5.2 / −10.1 ms | PASS |
+| Pierwszy render strony p50 / p95 | 66.9 / 81.9 ms | −3.6 / −6.6 ms | PASS |
+| Page-ready p50 / p95 | 85.1 / 102.1 ms | −5.7 / −10.0 ms | PASS |
+| Mediana max `measureAndLayout` | 8.870 ms | 9.202 ms (+3.7%) | informacyjnie |
+| Surowy licznik (informacyjnie) | 7.153 | +0.100 (+1.4%) [−0.180, +0.387] | — |
+
+Skład spóźnionych klatek na wejście: `AlreadyDrawn` 4.41 → 4.47, bufor
++ główny wątek po deadline 1.63 → 1.53, bufor + główny wątek przed
+deadline 1.11 → 1.25, `App Deadline Missed` 1.13 → 1.12 (wszystkie CI
+obejmują zero). W całym oknie 350 ms wyświetlonych klatek +0.43
+[+0.18, +0.69], najdłuższa przerwa −2.3 ms [−4.1, −0.6].
+
+Interpretacja: poprawka zmniejsza klasę aplikacji o 5.3% (CI poniżej
+zera), wyświetla więcej klatek w oknie 130–230 ms i skraca miniaturę
+oraz page-ready o 5–10 ms. Przerwy > 1.5 vsync mają estymatę ujemną
+(−2.5%), ale przedział jest szerszy niż tolerancja (połowa szerokości
+≈ 0.15 przerwy, ≈ 9% baseline), więc brak regresji tego wskaźnika
+**nie jest wykazany** — ta sama granica mocy co w slice 2. Najcięższy
+layout rośnie o 3.7% (informacyjnie). Cel −30% klasy aplikacji nadal
+nieosiągnięty. Decyzja o zamknięciu slice'a należy do Rafaela.
