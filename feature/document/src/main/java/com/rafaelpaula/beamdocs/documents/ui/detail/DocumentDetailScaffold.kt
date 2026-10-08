@@ -26,6 +26,7 @@ internal fun DocumentDetailScaffold(
 ) {
     val palette = postScanPalette()
     val doc = (state.uiState as? DocumentDetailUiState.Success)?.document
+    val isLoading = state.uiState is DocumentDetailUiState.Loading
     Scaffold(
         modifier = Modifier.documentWorkspaceTelemetry(
             onPlaced = telemetry.onShellPlaced,
@@ -41,11 +42,19 @@ internal fun DocumentDetailScaffold(
                 isSignedCopy = doc?.isSignedCopy == true,
                 detailChromeVisible = state.detailChromeVisible,
                 detailChromeAlpha = chrome.detailChromeAlpha,
-                onBack = detailTopBarBackAction(holders.signing, holders.viewerState, actions.onAction)
+                onBack = if (isLoading) {
+                    detailLoadingBackAction(telemetry.onDetailBackTap, actions.onNavigateBack)
+                } else {
+                    detailTopBarBackAction(holders.signing, holders.viewerState, actions.onAction)
+                }
             )
         },
         // The dock is in content, so the snackbar must reserve its height itself.
-        snackbarHost = { DetailSnackbarHost(holders.snackbarHostState) },
+        // A message already waiting in the shared host state shows once Loading
+        // ends, as it did before Loading had a scaffold of its own.
+        snackbarHost = {
+            if (!isLoading) DetailSnackbarHost(holders.snackbarHostState)
+        },
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { padding ->
         DocumentDetailScaffoldContent(

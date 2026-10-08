@@ -212,6 +212,11 @@ pogarsza. Obowiązuje:
   czyli pierwsze rysowanie prawdziwej strony, nie placeholdera. Tolerancja
   `max(10 ms, 5%)` dla p50/p95 bez zmian.
 
+Jednorazowy wyjątek Rafaela z 2026-10-08 dla slice 2 (sekcja 8) **nie zmienia**
+powyższych kryteriów: próg +5% i kryteria końcowe obowiązują dalej, także dla
+wskaźnika „przerwy > 1.5 vsync”. Wyjątek nie jest precedensem dla kolejnych
+slice'ów.
+
 Po każdym slice z kodem Android uruchomić:
 
 ```powershell
@@ -258,8 +263,8 @@ stan przed rozpoczęciem slice 0; aktualny status znajduje się tutaj.
 |---|---|---|
 | 0 | Done — infrastruktura, 2 × 25 F2, pomiar pomocniczy debug, pełny gate | kod aplikacji: `38b57066e1ab4cf925a310c65583ec947d4ce3da`; infrastruktura: `9e594cba65e74652d3413105f4f04ebe973b7261` |
 | 1 | **Done** 2026-10-07 — kryteria z decyzji 2026-10-07 spełnione na przeplatanej serii F4; pełny gate Kotlin PASS na `58b42d8e` | kod: `7958673a` + hosty testowe `940b88c8`; dowód: sekcja 7, „Zamknięcie slice 1” |
-| 2 | nie rozpoczęto | — |
-| 3 | warunkowy, nie rozpoczęto | decyzja dopiero po pomiarze slice 2 |
+| 2 | **Done** 2026-10-08 — z jednorazowym wyjątkiem dla „przerw > 1.5 vsync” (brak regresji niewykazany); pełne androidTest `:feature:document` 303/303, device QA PASS | kod: `07028839`; sekcja 8, „Decyzja i zamknięcie” |
+| 3 | warunkowy, nie rozpoczęto — warunek spełniony częściowo (montowanie Success 15% klasy aplikacji, dwie pierwsze klatki 43%); czeka decyzja Rafaela | sekcja 8, „Warunek slice 3” |
 | 4 | nie rozpoczęto | — |
 
 Branch: `codex/detail-entry-smoothness`. HEAD oraz czysty working tree przed
@@ -1325,3 +1330,190 @@ istniejącej macierzy testów providera. **Slice 1: Done.** Cel −30% dla klasy
 aplikacji dotyczy końca całej pracy; po slice 1 wynosi −7.3%. Slice 2 nie
 został rozpoczęty i czeka na decyzję Rafaela. Pełne workflow UI, cold-open
 i Baseline Profile pozostają poza tym slice'em.
+
+
+## 8. Slice 2 — 2026-10-07
+
+Branch `codex/detail-entry-slice2-single-scaffold`, odbity od
+`codex/detail-entry-smoothness` (PR #169, slice 0 + 1). PR slice 2 będzie
+stacked na #169; przed merge #169 przestawić go na `main`.
+
+### Implementacja i granice
+
+Kod: `07028839`.
+
+- `DocumentDetailRoute` nie kończy się już wcześniej dla Loading. Rysuje
+  `DocumentDetailScreen` przez wewnętrzny `DocumentDetailRouteHost`: ekran
+  jest jedną kompozycją od Loading, a efekty wymagające załadowanego
+  dokumentu (`DocumentDetailViewerLifecycle`, `DocumentDetailEvents`) startują
+  po wyjściu z Loading. Foldery są zbierane dopiero po Loading. ViewModel
+  ustawia Loading tylko jako stan początkowy, więc efekty startują raz.
+- `DocumentDetailOpeningShell` usunięty. Treść Loading to nadal
+  `DetailOpeningContent` w `DocumentDetailBody` (wymiana treści
+  Loading → Success pozostaje tematem warunkowego slice 3).
+- Zachowanie Loading 1:1 (decyzja Rafaela 2026-10-07):
+  - przycisk wstecz w top barze raportuje `detail_back_tap` i nawiguje
+    bezpośrednio (`detailLoadingBackAction`, nowe pole
+    `DocumentDetailTelemetryCallbacks.onDetailBackTap` z wartością domyślną);
+  - systemowy Back zostaje przy NavHost: `BackHandler` podpisywania i
+    `DocumentDetailPredictiveBackHandler` są wyłączone w Loading, także dla
+    `signingMode` przywróconego po śmierci procesu;
+  - overlaye i `DetailSnackbarHost` montują się dopiero po Loading;
+    komunikat oczekujący we wspólnym `SnackbarHostState` pokazuje się po
+    Success, Error lub FileNotFound i nie ginie;
+  - żądania podpisu i przypomnienia nadal czekają na `documentId != null`.
+- `DocumentDetailPdfWorkspaceEntry` przyjmuje callback `onOpen`; wywołanie
+  ViewModelu przeniesione do `PdfViewerViewModel.openDetailDocument`. Reguła
+  „jedno otwarcie na wejście, po pierwszym draw, tylko w foreground” bez zmian.
+- Telemetria wejścia bez zmian: Scaffold w Loading zgłasza te same
+  `shell_first_draw` i `preview_artifact_shown` co dawny shell; deduplikacja
+  `DocumentWorkspaceTelemetry` przepuszcza pierwsze zdarzenie.
+- Bez zmian: trasy, parametry nawigacji, animacje 220/120 ms, warunek
+  `canAttach`, kolejność Back po załadowaniu, renderer i cache PDF.
+
+### Testy i dowód mutacyjny
+
+- `DetailRouteHostInstrumentedTest` (9 testów) hostuje
+  `DocumentDetailRouteHost` z prawdziwym `DocumentDetailScreen`. Probe
+  `DisposableEffect` w slocie ekranu i w efektach załadowanego dokumentu oraz
+  identyfikator węzła semantyki przycisku wstecz w top barze; Loading →
+  Success/Error/FileNotFound, Back w Loading i po nim, jednorazowe żądania
+  podpisu/przypomnienia, telemetria, oczekujący snackbar w trzech stanach.
+- `DetailPdfWorkspaceEntryInstrumentedTest` (6 testów): Success przed i po
+  pierwszym draw, route w tle, wznowienie bez ponownego otwarcia, ostatnia
+  strona przy podpisywaniu, brak pliku.
+- A065, `:feature:document:connectedDebugAndroidTest` filtrowany do obu klas:
+  15/15 PASS.
+- Mutacje (każda czerwona, kod przywrócony z commita):
+  A `key(isLoading)` wokół slotu ekranu w hoście → `screen mounts 1 vs 2`;
+  B `key(isLoaded)` wokół `DocumentDetailScaffold` → zmiana węzła top baru;
+  C snackbar host bez warunku → trzy testy oczekującego komunikatu;
+  D Back w Loading przez ViewModel → `navigations 1 vs 0`;
+  E efekty załadowanego dokumentu zawsze → `loaded effects during Loading 0 vs 1`.
+- Trace nie jest dowodem liczby instancji: kilka wycinków `ScaffoldLayout`
+  może pochodzić z jednego Scaffolda mierzonego wielokrotnie.
+
+- Pełny gate `scripts/codex_check.ps1 -Mode kotlin` na `3fe1a584` (kod jak w
+  `07028839`): **PASS**.
+- Build `benchmarkRelease` slice 2 z `3fe1a584`: SHA256
+  `44dd9964cca927e53683912107f6afa0dd106def8c8014fb6b8f3e0843920f77`.
+
+### Pomiar — plan
+
+Przeplatane A = slice 1 (`756240ad…`, kod `940b88c8`), B = slice 2, 6 rund
+× 25 wejść na fixture F4, kolejność AB, BA, BA, AB, AB, BA. Ta sama
+procedura i strażnicy co seria F4 (sekcja 7), kryteria z decyzji 2026-10-07.
+Porównanie jest przyrostowe (slice 2 względem slice 1); porównanie z
+baseline pokazuje efekt łączny i nie zastępuje go.
+
+### Przeplatana seria slice 1 / slice 2 — 2026-10-07, wynik
+
+20:28–21:15, A065, F4 (3 karty, preflight 3/3 zgodne), Wi‑Fi wyłączone, USB,
+bateria 60–64%, 29–31 °C, Thermal 0, 120 Hz (Vsync 8.333 ms, budżet
+11.666667 ms we wszystkich śladach). 12/12 bloków PASS przy pierwszej próbie,
+0 alertów powiadomień, 300 śladów, `refresh_missing` puste. Po serii
+przywrócono debug sprzed serii (`3c6ba499…`), pierwsza instalacja bez zmian.
+Narzędzia: `analyze_interleaved.py 20261007-s2`,
+`interleaved-20261007-s2/cadence_criteria.py` (bootstrap wejść w obrębie
+bloków), `present_cadence.py`, `ready_times.py`.
+
+| Kryterium (slice 2 − slice 1) | Slice 1 | Różnica [95% CI] | Wynik |
+|---|---:|---:|---|
+| Klasa aplikacji, na wejście | 4.507 | −0.127 (−2.8%) [−0.353, +0.107] | PASS (górna granica +2.4%) |
+| Wyświetlone klatki, 130–230 ms | 10.007 | +0.053 [−0.173, +0.280] | PASS (gorsza strona −1.7%) |
+| Najdłuższa przerwa, 130–230 ms | 13.671 ms | −0.264 [−0.763, +0.237] ms | PASS (+1.7%) |
+| Przerwy > 1.5 vsync, 350 ms | 2.040 | +0.027 (+1.3%) [−0.133, +0.187] | **nie wykazano** (górna granica +9.2% > +5%) |
+| Miniatura p50 / p95 od `ACTION_UP` | 36.0 / 49.9 ms | −0.0 / −0.4 ms | PASS |
+| Pierwszy render strony p50 / p95 | 65.7 / 81.2 ms | −0.2 / −0.0 ms | PASS |
+| Page-ready p50 / p95 | 88.3 / 103.5 ms | −0.8 / −0.2 ms | PASS |
+| Mediana max `measureAndLayout` | 7.550 ms | 6.465 ms (−14.4%) | informacyjnie (przyrost) |
+| Surowy licznik (informacyjnie) | 10.047 | +0.093 (+0.9%) [−0.313, +0.500] | — |
+| `Buffer Stuffing`, 130–230 ms (informacyjnie) | 1.61 | −0.25 [−0.47, −0.03] | — |
+
+Skład spóźnionych klatek na wejście: `AlreadyDrawn` 6.42 → 6.63, bufor +
+główny wątek po deadline 1.88 → 1.94, bufor + główny wątek przed deadline
+1.75 → 1.57, `App Deadline Missed` 1.15 → 1.23 (wszystkie CI obejmują zero).
+Ślad trwa co najmniej 267 ms po `ACTION_UP`; wszystkie 300 wejść ma znaczniki
+miniatury i page-ready.
+
+Interpretacja: slice 2 nie zmienia mierzalnie ani klasy aplikacji, ani
+kadencji. Zmniejsza najcięższy layout o kolejne 14%. Przerwy > 1.5 vsync
+mają estymatę +1.3% z przedziałem obejmującym zero, ale połowa szerokości
+przedziału (≈ 0.16 przerwy, ≈ 8% baseline) jest większa niż tolerancja +5%.
+Przy tej mocy kryterium przechodzi tylko wtedy, gdy estymata jest wyraźnie
+ujemna (slice 1: −0.07, górna granica +4.4%). Brak regresji dla tego
+wskaźnika **nie jest wykazany**; decyzja o akceptacji należy do Rafaela.
+Cel −30% klasy aplikacji nie jest osiągnięty (slice 1 −7.3% względem
+baseline, slice 2 przyrostowo −2.8%, n.s.; wyników z różnych sesji nie
+łączymy w jedną estymatę).
+
+### Decyzja i zamknięcie — 2026-10-08
+
+**Decyzja Rafaela 2026-10-08:** jednorazowy wyjątek dla slice 2 dotyczący
+wskaźnika „przerwy > 1.5 vsync w 350 ms”. Wynik pozostaje zapisany jako
+**brak regresji niewykazany**: estymata +0.027 przerwy na wejście (+1.3%
+baseline 2.040), 95% CI [−0.133, +0.187], górna granica +9.2% > +5%. Ogólny
+próg +5% i kryteria końcowe (sekcja 4) bez zmian. Nie uruchamiano kolejnej
+serii pomiarowej.
+
+- Pełne `:feature:document:connectedDebugAndroidTest` na A065 (kod
+  `07028839`, ekran wybudzony, bez zmian rotacji w logcat): **303/303 PASS**.
+  Obejmuje istniejące testy landscape, dock labels, OCR, signing recreation
+  i `DocumentViewer`. `:app` nie ma testów instrumentacyjnych Detail.
+- Device QA na A065, debug z `51bd5126` (kod jak w `07028839`), instalacja
+  z zachowaniem danych: **PASS**. Wejście i Back (strzałka, systemowy,
+  predictive, anulowany, Back w trakcie Loading ×3), podpisywanie z menu
+  karty i Back w trybie podpisu, zapis podpisanej kopii i snackbar,
+  przypomnienie z menu karty, OCR collapsed/half/expanded, share, wejścia
+  z folderu/Ulubionych/Przypomnień, brak miniatury poprzedniego dokumentu,
+  background/resume na stronie 3, Home w trakcie Loading, landscape, font
+  150%/200%, usunięte animacje, DE/EN/PL. Bufor crash pusty.
+- **Znany błąd sprzed slice 2 (poza zakresem):** przy włączonym App Lock
+  PDF otwarty na stronie 3 po blokadzie i odblokowaniu wraca na stronę 1;
+  bez App Lock strona zostaje. Ten sam wynik na debug slice 1
+  (`3c6ba499…`). Prawdopodobna przyczyna: przy `StartupState.Locked`
+  `AppShellContent` usuwa NavHost z kompozycji, a po odblokowaniu
+  `DocumentDetailPdfWorkspaceEntry` ma wyzerowane `hasOpenedPdfWorkspace`
+  i otwiera dokument ponownie od strony 0. App Lock to obszar chroniony —
+  osobny slice.
+
+**Slice 2: Done.** Warunek slice 3 (cel −30% klasy aplikacji
+nieosiągnięty i montowanie preview/docka po Success jako istotny koszt)
+trzeba przed jego startem potwierdzić w istniejących śladach serii
+`20261007-s2`.
+
+### Warunek slice 3 — analiza istniejących śladów, 2026-10-08
+
+Bez nowej serii: 150 + 150 śladów `20261007-s2`, skrypt
+`interleaved-20261007-s2/success_mount_phase.py`, wynik
+`success-mount-phase.json` (lokalne, ignorowane). Ślady release nie mają
+znacznika Success ani sekcji composable. Klatkę montowania Success wyznacza
+pierwszy wycinek `compose:pager:*` na głównym wątku: pager preview powstaje
+wyłącznie w Success i jest mierzony w klatce, która go komponuje. Znacznik
+znaleziono w 150/150 wejść każdego wariantu, w żadnym przed tapem; mediana
+188.5 ms od początku okna `DetailEntry.ClickWindow`. Klasa aplikacji jak
+w sekcji 4.
+
+| Slice 2, na wejście | Klasa aplikacji | Udział | Czas głównego wątku |
+|---|---:|---:|---:|
+| Przed Success: klatka tapu | 0.89 | 20% | p50 13.1 ms (recompose 4.6) |
+| Przed Success: druga klatka (pierwszy layout Loading) | 0.99 | 23% | p50 14.4 ms (layout 5.1) |
+| Przed Success: pozostałe | 0.76 | 17% | — |
+| **Klatka montowania Success** | **0.64** | **15%** | p50 12.7 ms (layout 6.5, recompose 3.1) |
+| Dwie następne klatki | 0.00 | 0% | — |
+| Później (do 350 ms) | 1.09 | 25% | — |
+
+Klatka montowania Success jest najcięższym layoutem wejścia w 73% wejść
+i spóźnia się w 64%, ale niesie tylko 15% klatek klasy aplikacji (slice 1:
+17%). Najcięższą klatką głównego wątku jest w 1.3% wejść. Pełne usunięcie
+jej spóźnień dałoby najwyżej −0.64 na wejście (−14.6% względem slice 2).
+Slice 3 nie usuwa komponowania treści Success, tylko wymianę kontenerów,
+więc realny efekt będzie mniejszy. Dominujący pozostały koszt to dwie
+pierwsze klatki po tapie (43%): komponowanie Detail z początkiem przejścia
+oraz pierwszy layout ekranu Loading.
+
+**Wniosek:** warunek slice 3 jest spełniony tylko częściowo. Montowanie
+po Success pozostaje mierzalnym kosztem, ale nie dominującym, i samo nie
+może domknąć celu −30%. Decyzja Rafaela: slice 3 w obecnym kształcie,
+przekierowanie na dwie pierwsze klatki po tapie (nowy plan) albo
+zamknięcie pracy z zapisanym wynikiem.

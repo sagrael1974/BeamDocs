@@ -1,19 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -23,35 +10,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
 import com.rafaelpaula.beamdocs.core.file.ShareManager
-import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
 import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.contract.toDomainForShare
 import com.rafaelpaula.beamdocs.documents.ui.contract.toShareableDocument
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOpeningContent
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
 import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import kotlinx.coroutines.launch
-import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceContent
 
 /**
  * [snackbarHostState] is the host state the app shell also shows messages on,
@@ -90,91 +66,98 @@ fun DocumentDetailRoute(
         document = previewDocument,
         canAttach = previewDocument != null && hasStableShellDrawn && isRouteForeground.value,
         opensOnLastPage = remember(documentId) { args.startSigning },
-        pdfViewerViewModel = pdfViewerViewModel
+        onOpen = pdfViewerViewModel::openDetailDocument
     )
-
-    if (uiState is DocumentDetailUiState.Loading) {
-        DocumentDetailOpeningShell(
-            thumbnailHandoff = args.thumbnailHandoff,
-            onShellPlaced = { viewModel.workspaceTelemetry.onShellPlaced(documentId) },
-            onShellFirstDraw = {
-                hasStableShellDrawn = true
-                viewModel.workspaceTelemetry.onShellFirstDraw(documentId)
-            },
-            onPreviewArtifactShown = { artifact ->
-                viewModel.workspaceTelemetry.onPreviewArtifactShown(documentId, artifact)
-            },
-            onOpeningControlPanelFirstDraw = {
-                viewModel.workspaceTelemetry.onOpeningControlPanelFirstDraw(documentId)
-            },
-            onNavigateBack = {
-                viewModel.workspaceTelemetry.onDetailBackTap(documentId)
-                navigation.onNavigateBack()
-            }
-        )
-        return
-    }
 
     val context = LocalContext.current
     val pdfViewerState by pdfViewerViewModel.uiState.collectAsStateWithLifecycle()
-    val folders by viewModel.folders.collectAsStateWithLifecycle()
+    // Folders are read once the document has loaded, as they were before Loading
+    // shared the screen; nothing on the Loading screen shows them.
+    val folders = if (uiState is DocumentDetailUiState.Loading) {
+        emptyList()
+    } else {
+        viewModel.folders.collectAsStateWithLifecycle().value
+    }
     val routeScope = rememberCoroutineScope()
     val shareManager = rememberShareManager(context)
     var isPreparingShare by remember { mutableStateOf(false) }
 
-    DocumentDetailViewerLifecycle(
-        pdfViewerViewModel = pdfViewerViewModel,
-        shareManager = shareManager
-    )
-    DocumentDetailEvents(
-        documentId = documentId,
-        viewModel = viewModel,
-        navigation = navigation,
-        snackbarHostState = snackbarHostState,
-        shareManager = shareManager,
-        reminderNotificationHost = reminderNotificationHost,
-        onPreparingShareChanged = { isPreparingShare = it }
-    )
-
-    DocumentDetailScreen(
-        state = DocumentDetailScreenState(
-            documentId = documentId,
-            uiState = uiState,
-            pdfViewerState = pdfViewerState,
-            folders = folders,
-            thumbnailHandoff = args.thumbnailHandoff,
-            isPreparingShare = isPreparingShare,
-            openReminderSheet = args.openReminderSheet,
-            startSigning = args.startSigning,
-            navigationOwnsCollapsedBack = args.navigationOwnsCollapsedBack
-        ),
-        viewerCallbacks = DocumentDetailViewerCallbacks(
-            onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
-            onPageNeedsRender = pdfViewerViewModel::onPageNeedsRender,
-            onRetryPage = pdfViewerViewModel::retryPage
-        ),
-        telemetry = detailTelemetryCallbacks(
-            documentId = documentId,
-            viewModel = viewModel,
-            onShellFirstDrawn = { hasStableShellDrawn = true },
-            onPdfFirstPageRendered = callbacks.onPdfFirstPageRendered
-        ),
-        actions = detailScreenActions(
-            documentId = documentId,
-            document = (uiState as? DocumentDetailUiState.Success)?.document,
-            viewModel = viewModel,
-            navigation = navigation,
-            callbacks = callbacks,
-            onPrepareShare = { document ->
-                routeScope.launch {
-                    document.toDomainForShare().toShareableDocument()
-                        ?.let { shareManager.prepareShare(it) }
+    DocumentDetailRouteHost(
+        uiState = uiState,
+        loadedEffects = {
+            DocumentDetailViewerLifecycle(
+                pdfViewerViewModel = pdfViewerViewModel,
+                shareManager = shareManager
+            )
+            DocumentDetailEvents(
+                documentId = documentId,
+                viewModel = viewModel,
+                navigation = navigation,
+                snackbarHostState = snackbarHostState,
+                shareManager = shareManager,
+                reminderNotificationHost = reminderNotificationHost,
+                onPreparingShareChanged = { isPreparingShare = it }
+            )
+        }
+    ) {
+        DocumentDetailScreen(
+            state = DocumentDetailScreenState(
+                documentId = documentId,
+                uiState = uiState,
+                pdfViewerState = pdfViewerState,
+                folders = folders,
+                thumbnailHandoff = args.thumbnailHandoff,
+                isPreparingShare = isPreparingShare,
+                openReminderSheet = args.openReminderSheet,
+                startSigning = args.startSigning,
+                navigationOwnsCollapsedBack = args.navigationOwnsCollapsedBack
+            ),
+            viewerCallbacks = DocumentDetailViewerCallbacks(
+                onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
+                onPageNeedsRender = pdfViewerViewModel::onPageNeedsRender,
+                onRetryPage = pdfViewerViewModel::retryPage
+            ),
+            telemetry = detailTelemetryCallbacks(
+                documentId = documentId,
+                viewModel = viewModel,
+                onShellFirstDrawn = { hasStableShellDrawn = true },
+                onPdfFirstPageRendered = callbacks.onPdfFirstPageRendered
+            ),
+            actions = detailScreenActions(
+                documentId = documentId,
+                document = previewDocument,
+                viewModel = viewModel,
+                navigation = navigation,
+                callbacks = callbacks,
+                onPrepareShare = { document ->
+                    routeScope.launch {
+                        document.toDomainForShare().toShareableDocument()
+                            ?.let { shareManager.prepareShare(it) }
+                    }
                 }
-            }
-        ),
-        reminderNotificationHost = reminderNotificationHost,
-        snackbarHostState = snackbarHostState
-    )
+            ),
+            reminderNotificationHost = reminderNotificationHost,
+            snackbarHostState = snackbarHostState
+        )
+    }
+}
+
+/**
+ * What the route composes in every load state. The screen is one composition from
+ * Loading on, so its scaffold is never swapped while Detail slides in. The effects
+ * that need a loaded document — viewer lifecycle and view model events — start
+ * once Loading has ended; Loading is only ever the first state.
+ */
+@Composable
+internal fun DocumentDetailRouteHost(
+    uiState: DocumentDetailUiState,
+    loadedEffects: @Composable () -> Unit,
+    screen: @Composable () -> Unit
+) {
+    if (uiState !is DocumentDetailUiState.Loading) {
+        loadedEffects()
+    }
+    screen()
 }
 
 /**
@@ -242,11 +225,16 @@ private fun rememberRouteForegroundState(): MutableState<Boolean> {
  * can happen before the viewer is allowed to attach.
  */
 @Composable
-private fun DocumentDetailPdfWorkspaceEntry(
+internal fun DocumentDetailPdfWorkspaceEntry(
     document: DocumentDetailUiModel?,
     canAttach: Boolean,
     opensOnLastPage: Boolean,
-    pdfViewerViewModel: PdfViewerViewModel
+    onOpen: (
+        document: DocumentDetailUiModel,
+        pdfPath: String,
+        initialPage: Int,
+        targetWidthPx: Int
+    ) -> Unit
 ) {
     val context = LocalContext.current
     // Predict the width PdfWorkspaceContent will measure so the first render and
@@ -271,19 +259,32 @@ private fun DocumentDetailPdfWorkspaceEntry(
             // Detail already resolved the row (loadDocumentForPreview), so hand the
             // resolved fields straight to the viewer instead of re-reading the row
             // through documentResolver (F3, plan §5).
-            pdfViewerViewModel.openResolvedDocument(
-                documentId = document.id,
-                pdfPath = previewPdfPath,
-                displayName = document.displayName,
-                fileName = document.fileName,
-                thumbnailUri = document.thumbnailUri,
-                pageCount = document.pageCount,
-                initialPage = detailEntryPage(opensOnLastPage, document.pageCount),
-                targetWidthPx = predictedPreviewWidthPx
+            onOpen(
+                document,
+                previewPdfPath,
+                detailEntryPage(opensOnLastPage, document.pageCount),
+                predictedPreviewWidthPx
             )
         }
     }
 }
+
+/** Hands the row Detail already resolved straight to the viewer. */
+private fun PdfViewerViewModel.openDetailDocument(
+    document: DocumentDetailUiModel,
+    pdfPath: String,
+    initialPage: Int,
+    targetWidthPx: Int
+) = openResolvedDocument(
+    documentId = document.id,
+    pdfPath = pdfPath,
+    displayName = document.displayName,
+    fileName = document.fileName,
+    thumbnailUri = document.thumbnailUri,
+    pageCount = document.pageCount,
+    initialPage = initialPage,
+    targetWidthPx = targetWidthPx
+)
 
 /** The page the viewer opens on: the first, or the last for a document opened to be signed. */
 internal fun detailEntryPage(opensOnLastPage: Boolean, pageCount: Int): Int =
@@ -345,6 +346,7 @@ private fun detailTelemetryCallbacks(
             onPdfFirstPageRendered(documentId)
         },
         onPdfFirstPageStateReady = { telemetry.onPdfPageZeroStateReady(documentId) },
-        onDetailSuccessComposed = { telemetry.onDetailSuccessComposed(documentId) }
+        onDetailSuccessComposed = { telemetry.onDetailSuccessComposed(documentId) },
+        onDetailBackTap = { telemetry.onDetailBackTap(documentId) }
     )
 }

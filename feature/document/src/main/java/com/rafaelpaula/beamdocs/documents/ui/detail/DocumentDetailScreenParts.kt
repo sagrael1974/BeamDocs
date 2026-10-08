@@ -173,6 +173,19 @@ internal fun detailTopBarBackAction(
 }
 
 /**
+ * The top bar back button while the document loads. There is no signing or OCR
+ * to close yet and no reason to wait for the view model: the tap is reported and
+ * the screen navigates up directly.
+ */
+internal fun detailLoadingBackAction(
+    onBackTap: () -> Unit,
+    onNavigateBack: () -> Unit
+): () -> Unit = {
+    onBackTap()
+    onNavigateBack()
+}
+
+/**
  * The snackbar sits above the bottom slot, which is scaffold content rather than
  * `bottomBar`, so its height has to be reserved here by hand. Beside the page the
  * slot is a column at the end edge, and the snackbar stays over that column

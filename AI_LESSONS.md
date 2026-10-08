@@ -24,6 +24,11 @@ the lesson once the owner document and an automated gate make it redundant.
   contract; do not infer ownership from adjacent modules.
 - In a UI audit with screenshots and source access, inspect the relevant layout
   and navigation code before diagnosing a visual defect.
+- Do not call a composable untestable because of DI. `hiltViewModel()` is a
+  default argument; pass test instances or extract a small internal host that
+  the production caller uses. A test that bypasses the changed branch, or a
+  trace slice name counted as instances, proves nothing about it. Owner:
+  `docs/codex/ACCEPTANCE_CRITERIA.md` once a host-level test rule lands there.
 - A visual fix is not verified by passing pixel endpoints or compilation alone.
   Compare the populated screen with the reference at the same scroll state;
   the UI System owns the intended effect and device QA verifies it.
