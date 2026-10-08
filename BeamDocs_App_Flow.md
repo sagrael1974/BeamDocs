@@ -399,6 +399,22 @@ ready, because that creates a perceptible flicker. The current commit contract
 is otherwise unchanged: session routes carry only `sessionId`, and finalization
 remains technical background work before the full review controller is available.
 
+**Supersedes 2026-06-21/22 for the external-scanner stages (2026-10-08, Rafael):**
+while ML Kit is being launched or its result is awaited (`LaunchingScanner`,
+`WaitingForResult`), the app scaffold - Home and its navigation host - stays
+composed under `ScanFlowShell`: invisible (alpha 0), out of the accessibility
+tree and inert for Back (`ShellInertLayer`), so the shell's Back guard keeps
+Back. A cancelled scan returns to that same composition - scroll position,
+loaded thumbnails and insets - instead of composing Home from scratch, which
+showed as a flash of placeholders and a status-bar-high jump. From
+`PreparingReview` on, Home stays out of composition until the review route is
+current, as before; the successful scan-to-review path is unchanged. The list
+also keeps its resolved readable thumbnails when it comes back to the
+foreground - from the scanner or any other external activity - instead of
+dropping every card to its placeholder: a readable copy removed in the
+background (App Lock cleanup, cache TTL) surfaces as a failed image load and
+repairs itself with one re-resolve, whose budget every start gives back.
+
 Current contract after the 2026-06-23 post-scan stabilization: scan/import
 creates a validated app-private `PendingScanSession`; technical finalization
 creates the secure PDF, thumbnail best-effort and hidden pending document row.

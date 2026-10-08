@@ -62,7 +62,7 @@ internal fun AppShellSurface(
             .fillMaxSize()
             .semantics { testTagsAsResourceId = true }
     ) {
-        if (layout.renderAppScaffold) {
+        if (layout.renderAppScaffold) ShellInertLayer(inert = layout.appScaffoldInert) {
             val useRail = rememberShellUsesRail()
             ShellRailFrame(
                 rail = if (useRail && layout.renderBottomShellSlot) {
@@ -71,7 +71,9 @@ internal fun AppShellSurface(
                     null
                 },
                 snackbarAnchor = snackbarAnchor,
-                modifier = Modifier.alpha(scaffoldAlpha)
+                modifier = Modifier
+                    .alpha(scaffoldAlpha)
+                    .shellInertSemantics(layout.appScaffoldInert)
             ) { railPadding ->
                 Scaffold(
                     bottomBar = {
@@ -111,7 +113,9 @@ internal fun AppShellSurface(
                 ShellSnackbarHost(
                     hostState = snackbarHostState,
                     anchor = snackbarAnchor,
-                    modifier = Modifier.alpha(scaffoldAlpha)
+                    modifier = Modifier
+                        .alpha(scaffoldAlpha)
+                        .shellInertSemantics(layout.appScaffoldInert)
                 )
             }
             if (

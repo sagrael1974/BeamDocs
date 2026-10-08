@@ -1104,6 +1104,13 @@ Current product decisions:
   now switches to a dedicated `ScanFlowShell` before launching ML Kit, waits one
   frame before opening the scanner, blocks Back while the scan flow is active,
   and keeps Home out of composition until `postScanReview/{id}` is current.
+  **Supersedes for the external-scanner stages (2026-10-08, Rafael):** while
+  the scanner is launched or its result awaited, Home stays composed - hidden,
+  out of the accessibility tree and inert for Back - so a cancelled scan does
+  not compose Home from scratch; from `PreparingReview` on it stays out as
+  above. The list no longer clears resolved thumbnails on every start; removed
+  readable copies repair through the failed-load path. Details:
+  `BeamDocs_App_Flow.md`, scan transition update.
   The Preparing Review shell visually matches the PostScanReview top-bar and
   preview skeleton so any remaining commit latency is spent on review-shaped UI
   instead of Home. The 2026-06-22 polish pass renders page 0 directly from the

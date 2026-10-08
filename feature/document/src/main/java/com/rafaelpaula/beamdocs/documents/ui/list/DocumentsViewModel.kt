@@ -120,7 +120,7 @@ class DocumentsViewModel @Inject constructor(
 
     private val thumbnailResolver = DocumentThumbnailResolver(
         scope = viewModelScope,
-        repository = repository
+        resolveReadableThumbnail = repository::resolveReadableThumbnail
     )
     val resolvedThumbnails: StateFlow<Map<Long, ResolvedThumbnail>> = thumbnailResolver.resolvedThumbnails
     val inFlightThumbnails: StateFlow<Set<ThumbnailRequestKey>> = thumbnailResolver.inFlightThumbnails
@@ -204,8 +204,8 @@ class DocumentsViewModel @Inject constructor(
         thumbnailResolver.requestThumbnail(documentId, thumbnailRef)
     }
 
-    fun invalidateReadableThumbnailCache() {
-        thumbnailResolver.invalidateReadableThumbnailCache()
+    fun onListForegrounded() {
+        thumbnailResolver.onForegrounded()
     }
 
     fun onAction(action: DocumentsAction) {

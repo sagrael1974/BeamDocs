@@ -561,6 +561,110 @@ class DocumentsViewModelThumbnailTest {
     }
 
     @Test
+    fun `coming back to the foreground keeps a loaded thumbnail without reading it again`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(document(id = 1L, thumbnailRef = "secure/one.bdthumb"))
+        )
+        val viewModel = createViewModel(repository)
+        val collection = keepUiStateActive(viewModel)
+        try {
+            viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+            viewModel.requestThumbnail(1L, "secure/one.bdthumb")
+            runCurrent()
+            repository.completeResolve("secure/one.bdthumb", "cache/one.jpg")
+            runCurrent()
+
+            viewModel.onListForegrounded()
+            runCurrent()
+            // The card asks again on every recomposition; an already resolved ref is not read again.
+            viewModel.requestThumbnail(1L, "secure/one.bdthumb")
+            runCurrent()
+
+            assertEquals(1, repository.resolveCallCount)
+            assertEquals(
+                ResolvedThumbnail("secure/one.bdthumb", "cache/one.jpg", generation = 0),
+                viewModel.resolvedThumbnails.value[1L]
+            )
+        } finally {
+            // A failed assertion must not leave the collection running: the test would hang.
+            collection.cancel()
+        }
+    }
+
+    @Test
+    fun `coming back to the foreground gives a spent re-resolve back`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(document(id = 1L, thumbnailRef = "secure/one.bdthumb"))
+        )
+        val viewModel = createViewModel(repository)
+        val collection = keepUiStateActive(viewModel)
+        try {
+            viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+            viewModel.requestThumbnail(1L, "secure/one.bdthumb")
+            runCurrent()
+            repository.completeResolve("secure/one.bdthumb", "cache/one.jpg")
+            runCurrent()
+            viewModel.onThumbnailLoadFailed(1L, "secure/one.bdthumb")
+            runCurrent()
+            repository.completeResolve("secure/one.bdthumb", "cache/one.jpg")
+            runCurrent()
+
+            viewModel.onListForegrounded()
+            runCurrent()
+            viewModel.onThumbnailLoadFailed(1L, "secure/one.bdthumb")
+            runCurrent()
+            repository.completeResolve("secure/one.bdthumb", "cache/one.jpg")
+            runCurrent()
+
+            assertEquals(3, repository.resolveCallCount)
+            assertEquals(
+                ResolvedThumbnail("secure/one.bdthumb", "cache/one.jpg", generation = 2),
+                viewModel.resolvedThumbnails.value[1L]
+            )
+        } finally {
+            // A failed assertion must not leave the collection running: the test would hang.
+            collection.cancel()
+        }
+    }
+
+    @Test
+    fun `coming back to the foreground restarts a thumbnail whose re-resolve failed too`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(document(id = 1L, thumbnailRef = "secure/one.bdthumb"))
+        )
+        val viewModel = createViewModel(repository)
+        val collection = keepUiStateActive(viewModel)
+        try {
+            viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+            viewModel.requestThumbnail(1L, "secure/one.bdthumb")
+            runCurrent()
+            repository.completeResolve("secure/one.bdthumb", "cache/one.jpg")
+            runCurrent()
+            viewModel.onThumbnailLoadFailed(1L, "secure/one.bdthumb")
+            runCurrent()
+            repository.completeResolve("secure/one.bdthumb", "cache/one.jpg")
+            runCurrent()
+            viewModel.onThumbnailLoadFailed(1L, "secure/one.bdthumb")
+            runCurrent()
+
+            // Its card stays composed in the failed state; only a new generation restarts the load.
+            viewModel.onListForegrounded()
+            runCurrent()
+            repository.completeResolve("secure/one.bdthumb", "cache/one.jpg")
+            runCurrent()
+
+            assertEquals(3, repository.resolveCallCount)
+            assertEquals(
+                ResolvedThumbnail("secure/one.bdthumb", "cache/one.jpg", generation = 2),
+                viewModel.resolvedThumbnails.value[1L]
+            )
+        } finally {
+            // A failed assertion must not leave the collection running: the test would hang.
+            collection.cancel()
+        }
+    }
+
+    @Test
     fun `repeated request for an already resolved ref does not restart the load`() = runTest(dispatcher) {
         val repository = FakeDocumentsRepository(
             initialDocuments = listOf(document(id = 1L, thumbnailRef = "secure/one.bdthumb"))
