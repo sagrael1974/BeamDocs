@@ -11,6 +11,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -28,8 +30,9 @@ import org.junit.runner.RunWith
  * The navigation graph survives shell recompositions (DETAIL_ENTRY_SMOOTHNESS_PLAN
  * section 9): a shell recomposition with the same values - and new callback lambdas,
  * as the real shell creates them - neither rebuilds the graph nor composes a visible
- * destination again, while a changed value still reaches the destination and every
- * callback reaches the shell's latest lambda.
+ * destination again, a recomposition of the host itself keeps the graph, while a
+ * changed value still reaches the destination and every callback reaches the shell's
+ * latest lambda.
  */
 @RunWith(AndroidJUnit4::class)
 class AppNavGraphHostInstrumentedTest {
@@ -55,6 +58,20 @@ class AppNavGraphHostInstrumentedTest {
         assertEquals("shell recompositions", 4, shell.hostCompositions)
         assertEquals("graph builds", builds, probe.graphBuilds)
         assertEquals("destination compositions", compositions, probe.compositions)
+    }
+
+    @Test
+    fun hostRecompositionKeepsGraph() {
+        composeRule.setContent { Host(shell, probe) }
+        composeRule.waitForIdle()
+        val builds = probe.graphBuilds
+
+        repeat(3) {
+            composeRule.runOnIdle { shell.hostTag++ }
+            composeRule.waitForIdle()
+        }
+
+        assertEquals("graph builds", builds, probe.graphBuilds)
     }
 
     @Test
@@ -105,6 +122,9 @@ private class ShellInputs {
     var bottomPadding: Dp by mutableStateOf(56.dp)
     var importPdfEnabled by mutableStateOf(true)
     var foldersTabReselectionVersion by mutableIntStateOf(0)
+
+    /** Changes only the host's modifier, so the host itself recomposes with the same graph. */
+    var hostTag by mutableIntStateOf(0)
     var hostCompositions = 0
     val calls = mutableListOf<String>()
 }
@@ -156,7 +176,8 @@ private fun Host(shell: ShellInputs, probe: DestinationProbe) {
     AppNavGraphHost(
         navController = rememberNavController(),
         startDestination = ListRoute,
-        graph = inputs
+        graph = inputs,
+        modifier = Modifier.testTag("host-${shell.hostTag}")
     ) { graph ->
         probe.graphBuilds++
         composable(ListRoute) {
