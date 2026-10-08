@@ -212,6 +212,11 @@ pogarsza. Obowiązuje:
   czyli pierwsze rysowanie prawdziwej strony, nie placeholdera. Tolerancja
   `max(10 ms, 5%)` dla p50/p95 bez zmian.
 
+Jednorazowy wyjątek Rafaela z 2026-10-08 dla slice 2 (sekcja 8) **nie zmienia**
+powyższych kryteriów: próg +5% i kryteria końcowe obowiązują dalej, także dla
+wskaźnika „przerwy > 1.5 vsync”. Wyjątek nie jest precedensem dla kolejnych
+slice'ów.
+
 Po każdym slice z kodem Android uruchomić:
 
 ```powershell
@@ -258,8 +263,8 @@ stan przed rozpoczęciem slice 0; aktualny status znajduje się tutaj.
 |---|---|---|
 | 0 | Done — infrastruktura, 2 × 25 F2, pomiar pomocniczy debug, pełny gate | kod aplikacji: `38b57066e1ab4cf925a310c65583ec947d4ce3da`; infrastruktura: `9e594cba65e74652d3413105f4f04ebe973b7261` |
 | 1 | **Done** 2026-10-07 — kryteria z decyzji 2026-10-07 spełnione na przeplatanej serii F4; pełny gate Kotlin PASS na `58b42d8e` | kod: `7958673a` + hosty testowe `940b88c8`; dowód: sekcja 7, „Zamknięcie slice 1” |
-| 2 | w toku — kod, testy hosta, gate Kotlin/UI i seria A/B gotowe; jeden wskaźnik kadencji „nie wykazano”, czeka decyzja Rafaela i device QA | kod: `07028839`; sekcja 8 |
-| 3 | warunkowy, nie rozpoczęto | decyzja dopiero po pomiarze slice 2 |
+| 2 | **Done** 2026-10-08 — z jednorazowym wyjątkiem dla „przerw > 1.5 vsync” (brak regresji niewykazany); pełne androidTest `:feature:document` 303/303, device QA PASS | kod: `07028839`; sekcja 8, „Decyzja i zamknięcie” |
+| 3 | warunkowy, nie rozpoczęto — przed startem potwierdzić warunek w istniejących śladach | sekcja 3, „Warunek rozpoczęcia” |
 | 4 | nie rozpoczęto | — |
 
 Branch: `codex/detail-entry-smoothness`. HEAD oraz czysty working tree przed
@@ -1441,3 +1446,38 @@ wskaźnika **nie jest wykazany**; decyzja o akceptacji należy do Rafaela.
 Cel −30% klasy aplikacji nie jest osiągnięty (slice 1 −7.3% względem
 baseline, slice 2 przyrostowo −2.8%, n.s.; wyników z różnych sesji nie
 łączymy w jedną estymatę).
+
+### Decyzja i zamknięcie — 2026-10-08
+
+**Decyzja Rafaela 2026-10-08:** jednorazowy wyjątek dla slice 2 dotyczący
+wskaźnika „przerwy > 1.5 vsync w 350 ms”. Wynik pozostaje zapisany jako
+**brak regresji niewykazany**: estymata +0.027 przerwy na wejście (+1.3%
+baseline 2.040), 95% CI [−0.133, +0.187], górna granica +9.2% > +5%. Ogólny
+próg +5% i kryteria końcowe (sekcja 4) bez zmian. Nie uruchamiano kolejnej
+serii pomiarowej.
+
+- Pełne `:feature:document:connectedDebugAndroidTest` na A065 (kod
+  `07028839`, ekran wybudzony, bez zmian rotacji w logcat): **303/303 PASS**.
+  Obejmuje istniejące testy landscape, dock labels, OCR, signing recreation
+  i `DocumentViewer`. `:app` nie ma testów instrumentacyjnych Detail.
+- Device QA na A065, debug z `51bd5126` (kod jak w `07028839`), instalacja
+  z zachowaniem danych: **PASS**. Wejście i Back (strzałka, systemowy,
+  predictive, anulowany, Back w trakcie Loading ×3), podpisywanie z menu
+  karty i Back w trybie podpisu, zapis podpisanej kopii i snackbar,
+  przypomnienie z menu karty, OCR collapsed/half/expanded, share, wejścia
+  z folderu/Ulubionych/Przypomnień, brak miniatury poprzedniego dokumentu,
+  background/resume na stronie 3, Home w trakcie Loading, landscape, font
+  150%/200%, usunięte animacje, DE/EN/PL. Bufor crash pusty.
+- **Znany błąd sprzed slice 2 (poza zakresem):** przy włączonym App Lock
+  PDF otwarty na stronie 3 po blokadzie i odblokowaniu wraca na stronę 1;
+  bez App Lock strona zostaje. Ten sam wynik na debug slice 1
+  (`3c6ba499…`). Prawdopodobna przyczyna: przy `StartupState.Locked`
+  `AppShellContent` usuwa NavHost z kompozycji, a po odblokowaniu
+  `DocumentDetailPdfWorkspaceEntry` ma wyzerowane `hasOpenedPdfWorkspace`
+  i otwiera dokument ponownie od strony 0. App Lock to obszar chroniony —
+  osobny slice.
+
+**Slice 2: Done.** Warunek slice 3 (cel −30% klasy aplikacji
+nieosiągnięty i montowanie preview/docka po Success jako istotny koszt)
+trzeba przed jego startem potwierdzić w istniejących śladach serii
+`20261007-s2`.
