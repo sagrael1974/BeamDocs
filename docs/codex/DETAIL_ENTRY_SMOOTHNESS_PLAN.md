@@ -266,7 +266,8 @@ stan przed rozpoczęciem slice 0; aktualny status znajduje się tutaj.
 | 1 | **Done** 2026-10-07 — kryteria z decyzji 2026-10-07 spełnione na przeplatanej serii F4; pełny gate Kotlin PASS na `58b42d8e` | kod: `7958673a` + hosty testowe `940b88c8`; dowód: sekcja 7, „Zamknięcie slice 1” |
 | 2 | **Done** 2026-10-08 — z jednorazowym wyjątkiem dla „przerw > 1.5 vsync” (brak regresji niewykazany); pełne androidTest `:feature:document` 303/303, device QA PASS | kod: `07028839`; sekcja 8, „Decyzja i zamknięcie” |
 | 3 | **odłożony** 2026-10-08 (decyzja Rafaela: wariant b) — zamiast niego diagnoza dwóch pierwszych klatek i kandydat „lista źródłowa stoi” | sekcja 9 |
-| 4 | nie rozpoczęto | — |
+| Stabilny graf / lista źródłowa | **Done** 2026-10-08 — klasa aplikacji −5.3% względem slice 2; „przerwy > 1.5 vsync” niewykazane (decyzja Rafaela) | kod: `40a4c2da` + `bbbc625d`; sekcja 10 |
+| 4 | **Done** 2026-10-08 — łącznie względem baseline: layout −36.3% (cel spełniony), klasa aplikacji −15.4% (cel −30% nieosiągnięty); serie na różnych PDF pominięte decyzją Rafaela | sekcja 11 |
 
 Branch: `codex/detail-entry-smoothness`. HEAD oraz czysty working tree przed
 pierwszą zmianą potwierdzono. Slice 0 zmienia benchmark, jego lokalny raport,
@@ -1772,3 +1773,76 @@ dla tego slice'a, nie zmiana kryteriów: próg +5% i kryteria końcowe
 (sekcja 4) obowiązują dalej.
 
 **Slice „stabilna lista źródłowa i graf nawigacji”: Done.**
+
+## 11. Slice 4 — końcowa weryfikacja i zamknięcie, 2026-10-08
+
+Branch `codex/detail-entry-final-verification` (od `20be3ce2`). Bez zmian
+kodu aplikacji; od baseline `38b57066` do HEAD nie zmienił się żaden plik
+w `data/`, więc podmiana APK przez `install -r` nie migruje bazy.
+
+### Łączny wynik: baseline kontra stan końcowy
+
+Seria przeplatana `interleaved-final-20261008`, 16:48–18:31, A065, fixture
+F5 (po serii zrzut Home równy zrzutowi sprzed serii `20261008-s3`).
+A = baseline slice 0 (`7cb94af6…`, kod `38b57066`), B = stan końcowy
+(`c38d7d38…`, kod `bbbc625d`), 6 rund × 25, kolejność AB, BA, BA, AB,
+AB, BA; 12/12 bloków PASS, 300 śladów, 120 Hz (budżet 11.666667 ms).
+
+Przebieg i odstępstwa od procedury (zapisane w `series-notes.txt`):
+- Unieważnione i powtórzone bloki: 3 × strażnik powiadomień, 1 ×
+  strażnik temperatury (34 °C po trzech blokach przy baterii 35–36%).
+  Źródło powiadomień: aplikacja planera podróży co 10 minut (:x3:05),
+  także w trybie samolotowym; Rafael wyłączył je w trakcie serii.
+- Od r2-baseline tryb samolotowy (wcześniej tylko Wi‑Fi wyłączone);
+  od wznowienia przed każdym blokiem chłodzenie do ≤ 32 °C (strażnik bez
+  zmian, > 33 °C) i start bloku tylko 0–340 s po pełnej minucie :x3:05.
+  Oba warianty mają bloki w obu warunkach.
+- 10 śladów (6 baseline, 4 final) bez informacji o odświeżaniu; analiza
+  wrażliwości bez nich nie zmienia żadnego wniosku.
+
+| Kryterium (stan końcowy − baseline) | Baseline | Różnica [95% CI] | Wynik |
+|---|---:|---:|---|
+| **Mediana max `measureAndLayout`** | 12.363 ms | 7.870 ms (**−36.3%**) | **cel −25% spełniony** |
+| **Klasa aplikacji, na wejście** | 4.160 | −0.640 (**−15.4%**) [−0.840, −0.433] | poprawa istotna; **cel −30% nieosiągnięty** |
+| Wyświetlone klatki, 130–230 ms | 9.947 | +0.620 (+6.2%) [+0.407, +0.840] | PASS |
+| Najdłuższa przerwa, 130–230 ms | 13.200 ms | −0.538 (−4.1%) [−1.118, +0.039] | PASS (+0.3%) |
+| Przerwy > 1.5 vsync, 350 ms | 1.693 | −0.040 (−2.4%) [−0.187, +0.107] | **nie wykazano** (górna granica +6.3%) |
+| Miniatura p50 / p95 od `ACTION_UP` | 34.5 / 48.1 ms | −4.8 / −8.2 ms | PASS |
+| Pierwszy render strony p50 / p95 | 65.3 / 82.2 ms | −9.0 / −12.0 ms | PASS |
+| Page-ready p50 / p95 | 86.4 / 102.2 ms | −14.2 / −15.9 ms | PASS |
+| Surowy licznik (informacyjnie) | 5.913 | −0.153 (−2.6%) [−0.467, +0.167] | — |
+
+Skład spóźnionych klatek na wejście: `AlreadyDrawn` 3.46 → 3.21
+[−0.467, −0.027], bufor + główny wątek po deadline 1.71 → 1.29
+[−0.613, −0.227], bufor + główny wątek przed deadline 0.74 → 1.25
+[+0.300, +0.727] (`Buffer Stuffing`: lżejsze klatki trafiają do pełnej
+kolejki), `App Deadline Missed` 1.11 → 1.14 (n.s.). Bez śladów bez
+informacji o odświeżaniu: klasa aplikacji −16.0% [górna −11.0%],
+przerwy > 1.5 vsync −1.4% [górna +7.6%].
+
+Interpretacja: praca spełnia cel layoutu i wyraźnie skraca drogę do
+strony (page-ready −14 ms p50). Klasa aplikacji spada o 15%, połowę celu.
+Pozostały koszt to druga klatka po tapie (komponowanie Detail,
+sekcja 9). „Przerwy > 1.5 vsync” mają estymatę ujemną, ale przy tej
+mocy pomiaru kryterium +5% nie daje się wykazać — tak samo jak w slice 2
+i sekcji 10.
+
+### Różne PDF, review i zamknięcie
+
+- **Mały / duży PDF:** syntetyczne pliki przygotowane, serie **nie
+  wykonane** — decyzja Rafaela 2026-10-08 (koszt pomiarów). **Brak
+  miniatury** nie powstaje dla zdrowego PDF: `PendingScanThumbnailRenderer`
+  zwraca `null` tylko po błędzie renderu; ścieżkę pokrywają testy
+  instrumentacyjne z `thumbnailUri = null`. Pomiar na urządzeniu nie
+  dotyczy.
+- **Niezależny review** całego zakresu (`main...HEAD`, tylko odczyt):
+  6 znalezisk, żadne nie zmienia zachowania. Najważniejsze: pozostałe
+  domyślne `= {}` w klasach parametrów Compose (np. karta przypomnień),
+  brak automatycznej kontroli tej reguły, ręcznie wypisane forwardery
+  w `rememberAppNavShellInputs`. Decyzja o follow-upie należy do Rafaela.
+- **Proces na przyszłość (decyzja Rafaela 2026-10-08):** zapisany
+  w `BeamDocs_Development_Rules.md`, Verification Map.
+
+**Slice 4: Done. Plan zamknięty** z wynikiem: cel layoutu spełniony,
+cel klasy aplikacji osiągnięty w połowie (−15.4%), brak regresji czasu
+miniatury i page-ready (poprawa), „przerwy > 1.5 vsync” niewykazane.
