@@ -215,7 +215,8 @@ pogarsza. Obowiązuje:
 Jednorazowy wyjątek Rafaela z 2026-10-08 dla slice 2 (sekcja 8) **nie zmienia**
 powyższych kryteriów: próg +5% i kryteria końcowe obowiązują dalej, także dla
 wskaźnika „przerwy > 1.5 vsync”. Wyjątek nie jest precedensem dla kolejnych
-slice'ów.
+slice'ów. Tak samo osobna decyzja Rafaela z 2026-10-08 dla slice'a stabilnego
+grafu nawigacji (sekcja 10): kryteria bez zmian.
 
 Po każdym slice z kodem Android uruchomić:
 
@@ -1759,4 +1760,15 @@ oraz page-ready o 5–10 ms. Przerwy > 1.5 vsync mają estymatę ujemną
 ≈ 0.15 przerwy, ≈ 9% baseline), więc brak regresji tego wskaźnika
 **nie jest wykazany** — ta sama granica mocy co w slice 2. Najcięższy
 layout rośnie o 3.7% (informacyjnie). Cel −30% klasy aplikacji nadal
-nieosiągnięty. Decyzja o zamknięciu slice'a należy do Rafaela.
+nieosiągnięty.
+
+### Decyzja i zamknięcie — 2026-10-08
+
+**Decyzja Rafaela 2026-10-08:** wynik „przerwy > 1.5 vsync w 350 ms”
+zapisany jako **brak regresji niewykazany** (estymata −0.040 przerwy na
+wejście, −2.5% baseline 1.587, 95% CI [−0.187, +0.107], górna granica
++6.7% > +5%), slice zamknięty bez dodatkowych rund. To osobna decyzja
+dla tego slice'a, nie zmiana kryteriów: próg +5% i kryteria końcowe
+(sekcja 4) obowiązują dalej.
+
+**Slice „stabilna lista źródłowa i graf nawigacji”: Done.**
