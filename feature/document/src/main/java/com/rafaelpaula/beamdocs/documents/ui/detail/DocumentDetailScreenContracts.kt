@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import androidx.compose.runtime.Stable
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
@@ -40,16 +42,16 @@ data class DocumentDetailViewerCallbacks(
  */
 @Stable
 data class DocumentDetailTelemetryCallbacks(
-    val onShellPlaced: () -> Unit = {},
-    val onShellFirstDraw: () -> Unit = {},
-    val onPreviewArtifactShown: (String) -> Unit = {},
-    val onPreviewPanelFirstDraw: (String) -> Unit = {},
-    val onOpeningControlPanelFirstDraw: () -> Unit = {},
-    val onControlPanelFirstDraw: () -> Unit = {},
-    val onPdfFirstPageRendered: () -> Unit = {},
-    val onPdfFirstPageStateReady: () -> Unit = {},
-    val onDetailSuccessComposed: () -> Unit = {},
-    val onDetailBackTap: () -> Unit = {}
+    val onShellPlaced: () -> Unit = noOp(),
+    val onShellFirstDraw: () -> Unit = noOp(),
+    val onPreviewArtifactShown: (String) -> Unit = noOp1(),
+    val onPreviewPanelFirstDraw: (String) -> Unit = noOp1(),
+    val onOpeningControlPanelFirstDraw: () -> Unit = noOp(),
+    val onControlPanelFirstDraw: () -> Unit = noOp(),
+    val onPdfFirstPageRendered: () -> Unit = noOp(),
+    val onPdfFirstPageStateReady: () -> Unit = noOp(),
+    val onDetailSuccessComposed: () -> Unit = noOp(),
+    val onDetailBackTap: () -> Unit = noOp()
 )
 
 /**
@@ -62,8 +64,8 @@ data class DocumentDetailScreenActions(
     val onSharePress: () -> Unit,
     val onNavigateBack: () -> Unit,
     val onAction: (DocumentDetailAction) -> Unit,
-    val onOpenReminderSheetConsumed: () -> Unit = {},
-    val onStartSigningConsumed: () -> Unit = {},
-    val onSignedCopySaved: (newDocumentId: Long) -> Unit = {},
-    val onNavigateToSigningCapacityPaywall: () -> Unit = {}
+    val onOpenReminderSheetConsumed: () -> Unit = noOp(),
+    val onStartSigningConsumed: () -> Unit = noOp(),
+    val onSignedCopySaved: (newDocumentId: Long) -> Unit = noOp1(),
+    val onNavigateToSigningCapacityPaywall: () -> Unit = noOp()
 )

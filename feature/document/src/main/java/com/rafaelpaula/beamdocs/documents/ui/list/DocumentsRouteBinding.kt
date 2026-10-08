@@ -9,6 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
@@ -37,11 +39,11 @@ data class DocumentsRouteChrome(
     val isScanning: Boolean = false,
     val isSaving: Boolean = false,
     val importPdfEnabled: Boolean = true,
-    val onHomeEmptyChanged: (Boolean) -> Unit = NoBooleanReport,
+    val onHomeEmptyChanged: (Boolean) -> Unit = noOp1(),
     /** Whether the full-screen search covers the tab; the shell hides its navigation meanwhile. */
-    val onSearchOverlayChanged: (Boolean) -> Unit = NoBooleanReport,
-    val onFirstFrame: () -> Unit = NoReport,
-    val onDocumentMenuExpandedChange: (Boolean) -> Unit = NoBooleanReport
+    val onSearchOverlayChanged: (Boolean) -> Unit = noOp1(),
+    val onFirstFrame: () -> Unit = noOp(),
+    val onDocumentMenuExpandedChange: (Boolean) -> Unit = noOp1()
 )
 
 /** Everywhere this route can send the user. */
@@ -51,19 +53,10 @@ data class DocumentsRouteNavigation(
     val onNavigateToReminders: () -> Unit,
     val onNavigateToSettings: () -> Unit,
     val onNavigateToSignDocument: (Long) -> Unit,
-    val onPrepareDocumentDetail: (Long) -> Unit = NoDocumentAction,
-    val onNavigateToDocumentList: (DocumentListFilter) -> Unit = NoListNavigation,
+    val onPrepareDocumentDetail: (Long) -> Unit = noOp1(),
+    val onNavigateToDocumentList: (DocumentListFilter) -> Unit = noOp1(),
     val onNavigateBackFromDocumentList: (() -> Unit)? = null
 )
-
-// The route is skipped only while these classes stay equal, and a lambda written as a default
-// value is a new instance on every construction. NavHost composes the list destination again
-// whenever it starts a transition, so `= {}` here recomposed the whole list in the first frames
-// of entering Detail (DETAIL_ENTRY_SMOOTHNESS_PLAN section 9). Defaults are shared instances.
-private val NoReport: () -> Unit = {}
-private val NoBooleanReport: (Boolean) -> Unit = {}
-private val NoDocumentAction: (Long) -> Unit = {}
-private val NoListNavigation: (DocumentListFilter) -> Unit = {}
 
 /** The ViewModel state the route collects, grouped as the screen reads it. */
 @Stable

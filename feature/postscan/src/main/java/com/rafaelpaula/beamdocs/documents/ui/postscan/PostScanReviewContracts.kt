@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
@@ -15,11 +17,11 @@ data class PostScanReviewNavigation(
 
 /** What the host wants to hear about while the review runs. */
 data class PostScanReviewLifecycle(
-    val onContentReady: () -> Unit = {},
-    val onReady: () -> Unit = {},
-    val onExitStarted: () -> Unit = {},
-    val onExitCancelled: () -> Unit = {},
-    val onFinished: (sourceType: String?) -> Unit = {}
+    val onContentReady: () -> Unit = noOp(),
+    val onReady: () -> Unit = noOp(),
+    val onExitStarted: () -> Unit = noOp(),
+    val onExitCancelled: () -> Unit = noOp(),
+    val onFinished: (sourceType: String?) -> Unit = noOp1()
 )
 
 /**

@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -129,13 +130,13 @@ internal data class PdfViewerPageItemState(
 internal data class PdfViewerPageItemCallbacks(
     val onPageNeedsRender: (() -> Unit)?,
     val onRetryPage: (() -> Unit)? = null,
-    val onPageContentSettled: (Int) -> Unit = {}
+    val onPageContentSettled: (Int) -> Unit = noOp1()
 )
 
 internal data class PdfViewerPageItemConfig(
     val modifier: Modifier = Modifier.fillMaxWidth().aspectRatio(DefaultPdfPageAspectRatio),
     val zoomEnabled: Boolean = true,
-    val pageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = {}
+    val pageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = NoPageOverlay
 )
 
 @Composable

@@ -2424,9 +2424,7 @@ Engineering rules:
   (`AppNavGraphHost`) and destinations read shell values through state.
   Parameter data classes passed to composables use shared default lambda
   instances, never `= {}` (a new instance per construction on device, so the
-  route never skips). Only `DocumentsRouteChrome`/`DocumentsRouteNavigation`
-  follow it and are tested on device; other classes still have `= {}` and no
-  automated gate exists yet (review 2026-10-08, follow-up open). Result against
+  route never skips); see Development Rules, Compose Rules. Result against
   the pre-work baseline: heaviest layout
   -36%, app-attributed late frames -15%, page-ready -14 ms p50.
 - Architecture split decision: the formal Gradle-module separation has started

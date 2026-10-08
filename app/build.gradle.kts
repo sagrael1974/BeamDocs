@@ -184,9 +184,17 @@ android {
 // translations leaves the task UP-TO-DATE and the localization gate never runs -
 // exactly the class of commit it exists to police.
 tasks.withType<Test>().configureEach {
-    inputs.file(rootProject.file("gradle.properties"))
-        .withPropertyName("deviceQaInstallSafety")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
+    // `DeviceQaInstallSafetyContractTest` reads one property from the file, so only its value is an
+    // input: an unrelated edit to gradle.properties no longer reruns every test of this module.
+    inputs.property(
+        "deviceQaInstallSafety",
+        providers.fileContents(rootProject.layout.projectDirectory.file("gradle.properties")).asText
+            .map { text ->
+                val properties = Properties()
+                properties.load(text.reader())
+                properties.getProperty("android.injected.androidTest.leaveApksInstalledAfterRun") ?: "unset"
+            }
+    )
     inputs.files(
         fileTree(rootDir) {
             include("**/src/main/res/values*/strings.xml")

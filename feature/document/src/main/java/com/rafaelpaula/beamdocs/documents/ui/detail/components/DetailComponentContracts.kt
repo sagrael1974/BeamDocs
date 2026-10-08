@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail.components
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp
 
 /**
  * One action in the detail bottom rail, as it is drawn. The label is always
@@ -23,7 +24,7 @@ internal data class DetailRailActionSpec(
 @Immutable
 internal data class DetailRailActionEntry(
     val spec: DetailRailActionSpec,
-    val onClick: () -> Unit = {},
+    val onClick: () -> Unit = noOp(),
     val onPress: (() -> Unit)? = null
 )
 
