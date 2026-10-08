@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
 import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListOrigin
 import com.rafaelpaula.beamdocs.core.navigation.Routes
@@ -69,20 +68,29 @@ internal data class PostScanReviewCallbacks(
 )
 
 /**
- * Everything the destination groups need. Built once per composition of the host
- * and passed to each `NavGraphBuilder` extension, which unpacks what it uses.
+ * Everything the destination groups need. Built once per host, not per composition,
+ * and passed to each `NavGraphBuilder` extension, which unpacks what it uses; see
+ * [AppNavShellInputs] for why the graph must not be rebuilt.
  */
 internal class AppNavGraphContext(
     val navController: NavHostController,
     val documentTransitionCoordinator: DocumentTransitionCoordinator,
-    val chrome: AppNavHostChrome,
-    val callbacks: AppNavHostCallbacks,
-    val postScanReview: PostScanReviewCallbacks,
+    private val shell: AppNavShellInputs,
     val pdfWarmupCoordinator: PdfPageWarmupCoordinator,
     val predictedPreviewWidthPx: Int,
     /** Read when a transition starts, so a changed system setting applies to the next one. */
     val reducedMotion: () -> Boolean = { false }
-)
+) {
+    /** The shell's current values; read inside a destination, never while building the graph. */
+    val chrome: AppNavHostChrome
+        @Composable get() = shell.chrome
+
+    /** Forwarders to the shell's latest callbacks; safe to read while building the graph. */
+    val callbacks: AppNavHostCallbacks get() = shell.callbacks
+
+    /** Forwarders to the shell's latest post-scan callbacks. */
+    val postScanReview: PostScanReviewCallbacks get() = shell.postScanReview
+}
 
 @Composable
 internal fun BeamDocsAppNavHost(
@@ -110,29 +118,37 @@ internal fun BeamDocsAppNavHost(
         )
     }
     val reducedMotion by rememberUpdatedState(rememberBeamReducedMotionEnabled())
-    val graph = AppNavGraphContext(
-        navController = navController,
-        documentTransitionCoordinator = documentTransitionCoordinator,
-        chrome = chrome,
-        callbacks = callbacks,
-        postScanReview = postScanReview,
-        pdfWarmupCoordinator = pdfWarmupCoordinator,
-        predictedPreviewWidthPx = predictedPreviewWidthPx,
-        reducedMotion = { reducedMotion }
-    )
-    NavHost(
+    val shell = rememberAppNavShellInputs(chrome, callbacks, postScanReview)
+    val graph = remember(
+        navController,
+        documentTransitionCoordinator,
+        shell,
+        pdfWarmupCoordinator,
+        predictedPreviewWidthPx
+    ) {
+        AppNavGraphContext(
+            navController = navController,
+            documentTransitionCoordinator = documentTransitionCoordinator,
+            shell = shell,
+            pdfWarmupCoordinator = pdfWarmupCoordinator,
+            predictedPreviewWidthPx = predictedPreviewWidthPx,
+            reducedMotion = { reducedMotion }
+        )
+    }
+    AppNavGraphHost(
         navController = navController,
         startDestination = startDestination,
+        graph = graph,
         modifier = Modifier.fillMaxSize()
-    ) {
+    ) { context ->
         // Registration order is the original one: welcome, the list surfaces,
         // the single-document surfaces, post-scan review, then the shell's own
         // settings and paywall screens.
-        welcomeDestination(graph)
-        documentListDestinations(graph)
-        documentWorkspaceDestinations(graph)
-        postScanDestinations(graph)
-        settingsDestinations(graph)
+        welcomeDestination(context)
+        documentListDestinations(context)
+        documentWorkspaceDestinations(context)
+        postScanDestinations(context)
+        settingsDestinations(context)
     }
 }
 

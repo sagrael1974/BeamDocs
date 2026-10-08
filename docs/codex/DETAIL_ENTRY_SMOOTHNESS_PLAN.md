@@ -215,7 +215,8 @@ pogarsza. Obowiązuje:
 Jednorazowy wyjątek Rafaela z 2026-10-08 dla slice 2 (sekcja 8) **nie zmienia**
 powyższych kryteriów: próg +5% i kryteria końcowe obowiązują dalej, także dla
 wskaźnika „przerwy > 1.5 vsync”. Wyjątek nie jest precedensem dla kolejnych
-slice'ów.
+slice'ów. Tak samo osobna decyzja Rafaela z 2026-10-08 dla slice'a stabilnego
+grafu nawigacji (sekcja 10): kryteria bez zmian.
 
 Po każdym slice z kodem Android uruchomić:
 
@@ -264,7 +265,7 @@ stan przed rozpoczęciem slice 0; aktualny status znajduje się tutaj.
 | 0 | Done — infrastruktura, 2 × 25 F2, pomiar pomocniczy debug, pełny gate | kod aplikacji: `38b57066e1ab4cf925a310c65583ec947d4ce3da`; infrastruktura: `9e594cba65e74652d3413105f4f04ebe973b7261` |
 | 1 | **Done** 2026-10-07 — kryteria z decyzji 2026-10-07 spełnione na przeplatanej serii F4; pełny gate Kotlin PASS na `58b42d8e` | kod: `7958673a` + hosty testowe `940b88c8`; dowód: sekcja 7, „Zamknięcie slice 1” |
 | 2 | **Done** 2026-10-08 — z jednorazowym wyjątkiem dla „przerw > 1.5 vsync” (brak regresji niewykazany); pełne androidTest `:feature:document` 303/303, device QA PASS | kod: `07028839`; sekcja 8, „Decyzja i zamknięcie” |
-| 3 | warunkowy, nie rozpoczęto — warunek spełniony częściowo (montowanie Success 15% klasy aplikacji, dwie pierwsze klatki 43%); czeka decyzja Rafaela | sekcja 8, „Warunek slice 3” |
+| 3 | **odłożony** 2026-10-08 (decyzja Rafaela: wariant b) — zamiast niego diagnoza dwóch pierwszych klatek i kandydat „lista źródłowa stoi” | sekcja 9 |
 | 4 | nie rozpoczęto | — |
 
 Branch: `codex/detail-entry-smoothness`. HEAD oraz czysty working tree przed
@@ -1517,3 +1518,257 @@ po Success pozostaje mierzalnym kosztem, ale nie dominującym, i samo nie
 może domknąć celu −30%. Decyzja Rafaela: slice 3 w obecnym kształcie,
 przekierowanie na dwie pierwsze klatki po tapie (nowy plan) albo
 zamknięcie pracy z zapisanym wynikiem.
+
+## 9. Dwie pierwsze klatki po tapie — diagnoza i kandydat, 2026-10-08
+
+**Decyzja Rafaela 2026-10-08:** wariant (b). Slice 3 w obecnym kształcie
+odłożony; kryteria końcowe (sekcja 4) bez zmian. Pełna seria A/B dopiero dla
+konkretnej poprawki.
+
+### Dowody
+
+1. **Istniejące ślady release** (`20261007-s2`, 150 wejść slice 2,
+   `interleaved-20261007-s2/first_frames_split.py`):
+   - ACTION_DOWN ≈ 22 ms, ACTION_UP ≈ 132 ms od początku okna (UiAutomator
+     trzyma palec ≈ 110 ms). Nawigacja startuje w obsłudze ACTION_UP:
+     3.9 ms, z czego `onClick` 3.4 ms (warmup 0.2, `begin` + `navigate` 2.1).
+     Klatka tapu zaczyna się 1.6 ms po końcu ACTION_UP.
+   - Klatka tapu: p50 13.8 ms, spóźniona w 95%. CPU 12.6 ms, oczekiwanie na
+     CPU (R/R+) 1.6 ms. Kompozycja 11.0 ms, layout 0.6, rysowanie 1.5,
+     binder + `relayoutWindow` ≈ 2 ms (`FLAG_SECURE` dla Detail — obszar
+     chroniony, poza zakresem).
+   - Druga klatka: p50 15.1 ms, spóźniona w 99%. CPU 14.4 ms, oczekiwanie
+     0.1 ms. Kompozycja 6.6, layout 3.4 (+1.8 subkompozycji), rysowanie 2.0.
+   - Wniosek: koszt to praca CPU na głównym wątku, nie przydział CPU.
+     Ślady release nie nazywają właściciela kompozycji.
+2. **Profilowanie ze znacznikami** (branch lokalny
+   `codex/detail-first-frames-probe`, `9d4b16bf`; jeden blok 25 wejść;
+   `probe-20261008/probe_split.py`): klatka tapu **nie komponuje Detail**;
+   9.1 z 9.8 ms jej kompozycji leży poza znacznikami ciał funkcji, czyli
+   w rekompozycji zakresów wewnętrznych. Detail komponuje się dopiero
+   w drugiej klatce (cel nawigacji 2.7 ms, layout Scaffolda Detail 3.6 ms).
+   Cel `Documents` i `DocumentsRoute`/`DocumentsScreen` wykonują się
+   ponownie w obu klatkach.
+3. **Śledzenie kompozycji Compose** (ten sam branch, `34804e57`,
+   `runtime-tracing`; jeden blok 25 wejść; `probe-20261008/composition_split.py`;
+   czasy zawyżone przez śledzenie o ≈ 13%):
+
+   | Właściciel | Klatka tapu | Druga klatka |
+   |---|---:|---:|
+   | Lista źródłowa: elementy lazy Home (karty) | 2.8 ms | 1.6 ms |
+   | Lista źródłowa: lambdy `DocumentsScreenScaffold`, sekcje Home | 1.2 ms | 0.5 ms |
+   | App Shell: `NavGraph`, zawartość `AppShellSurface` (z NavHost) | 2.7 ms | — |
+   | Detail: cel nawigacji (ViewModele 1.1, `rememberDetailLayoutMetrics` 0.5) | 0 | 4.5 ms |
+   | Detail: subkompozycja Scaffolda | 0 | 1.3 ms |
+
+   Lista, która ma stać nieruchomo pod wjeżdżającym Detail, rekomponuje się
+   w obu klatkach: ≈ 4.0 + 2.1 ms śledzonej kompozycji.
+
+### Mechanizm (kod)
+
+`BeamDocsAppNavHost` przy każdej rekompozycji shellu tworzy nowy
+`AppNavGraphContext` i nową lambdę buildera `NavHost`. Navigation Compose
+2.8.5 pamięta graf z kluczem `changedInstance(builder)`, więc buduje go od
+nowa, a `NavController.setGraph` z równym grafem podmienia węzły
+(`nodes.replace`) i destinacje wpisów back stacka
+(`NavBackStackEntry.setDestination`) — sprawdzone w bajtkodzie 2.8.5. Widoczne cele komponują się wtedy ponownie z nowymi obiektami
+`DocumentsRouteChrome`/`DocumentsRouteNavigation`. `DocumentsRoute` i
+`DocumentsScreen` nie są pomijane, a rekompozycja schodzi do kart. Shell
+rekomponuje się przy tapie (zmiana trasy) i w drugiej klatce (stan
+przejścia). Dodatkowo `documentListDestinations` czyta `graph.chrome.*`
+w czasie budowania grafu, więc dzisiejsza poprawność opiera się na tym
+przebudowywaniu.
+
+**Korekta po weryfikacji na urządzeniu (2026-10-08, sekcja 10).**
+Przebudowa grafu jest prawdziwa, ale **nie jest główną przyczyną**. Sam
+stabilny graf usunął ≈ 0.6 ms śledzonej kompozycji, a karty listy
+dalej komponowały się w obu klatkach. Główna przyczyna:
+1. NavHost 2.8.5 **z natury** wykonuje ponownie treść opuszczanego celu
+   w obu klatkach wejścia (eksperyment z gołym NavHost: cel komponowany
+   2 razy; dzieci z równymi parametrami są pomijane).
+2. `DocumentsRouteChrome` i `DocumentsRouteNavigation` miały domyślne
+   lambdy `= {}`. Na Androidzie (desugaring D8) każda konstrukcja tworzy
+   nową instancję lambdy, więc obiekty parametrów nigdy nie były równe
+   i `DocumentsRoute` (skippable, parametry stabilne wg raportu
+   kompilatora) nie był pomijany. Na JVM ta sama lambda jest jedną
+   instancją, więc test JVM tego nie wykrywa.
+
+### Kandydat: lista źródłowa stoi podczas wejścia do Detail
+
+**Zakres:** `app/.../navigation` — `BeamDocsAppNavHost` i grupy destinacji.
+Graf nawigacji budowany raz na `navController`/`startDestination`;
+zmienne wejścia shellu (`AppNavHostChrome`, `AppNavHostCallbacks`,
+`PostScanReviewCallbacks`) czytane przez stan wewnątrz treści celu, a nie
+przy budowaniu grafu. Cel listy dostaje te same instancje parametrów, gdy
+wartości się nie zmieniły, więc `DocumentsRoute` jest pomijany. Bez zmian:
+trasy, argumenty, przejścia 220/120 ms, kolejność Back, Detail, lista
+i jej ViewModel.
+
+**Oczekiwany efekt (szacunek, nie dowód):** ≈ 3.5 ms mniej w klatce tapu
+(p50 13.8 → ≈ 10.5 ms, poniżej budżetu 11.67 ms) i ≈ 1.9 ms mniej
+w drugiej (nadal powyżej budżetu). Górna granica ≈ −0.5 do −0.9 klatki
+klasy aplikacji na wejście (≈ −11% do −20% względem slice 2). Może nie
+domknąć celu −30%.
+
+**Ryzyka:**
+- Nieaktualne wartości w celach, które dziś czytają `graph.chrome.*` przy
+  budowaniu grafu: padding shellu, `importPdfEnabled`, numer ponownego
+  wyboru zakładki Folders. Każdy odczyt musi przejść do treści celu.
+- Obszar nawigacji: każdy cel (Welcome, lista, Detail, post-scan,
+  ustawienia, paywall) musi dalej dostawać aktualne callbacki shellu.
+- Rekompozycja shellu z innych powodów (skan, App Lock, zaznaczanie) nie
+  może zgubić aktualizacji celu.
+
+**Sprawdzenie:**
+1. Test instrumentacyjny: rekompozycja shellu bez zmiany wartości nie
+   wykonuje ponownie treści celu listy (probe montowania/kompozycji jak
+   w slice 2); zmiana paddingu, `importPdfEnabled` lub numeru ponownego
+   wyboru dociera do celu. Dowód mutacyjny.
+2. Przed pełną serią: jeden blok ze śledzeniem kompozycji na buildzie
+   z poprawką — elementy lazy Home i lambdy `DocumentsScreenScaffold`
+   nie występują w dwóch pierwszych klatkach.
+3. Pełny gate Kotlin, `:feature:document` i `:app` androidTest, device QA
+   (zakładki, zaznaczanie, skan/import, App Lock, Back z Detail).
+4. Seria A/B jak w sekcji 7/8: A = slice 2, B = poprawka, kryteria
+   z sekcji 4 bez zmian.
+
+**Pominięte jako kandydaci:** `FLAG_SECURE` (≈ 2 ms, obszar chroniony);
+tworzenie ViewModeli Detail i `rememberDetailLayoutMetrics` w drugiej
+klatce (≈ 1.6 ms śledzone, mniejsze niż koszt listy); oczekiwanie na CPU
+(≈ 1.6 ms w klatce tapu, bez wpływu kodu aplikacji).
+
+## 10. Stabilna lista źródłowa i graf nawigacji — 2026-10-08
+
+**Decyzja Rafaela 2026-10-08:** osobny slice stabilizacji buildera grafu
+i parametrów destynacji, z zachowaniem aktualnych wartości i callbacków;
+najpierw krótki profil, potem gate'y, device QA i A/B względem slice 2.
+Kryteria końcowe bez zmian. Branch `codex/detail-entry-stable-nav-graph`
+(od `df2fa75e`).
+
+### Implementacja i granice
+
+Kod `40a4c2da`, test `bbbc625d`.
+
+- **Przyczyna główna** (korekta sekcji 9): domyślne lambdy `= {}`
+  w `DocumentsRouteChrome`/`DocumentsRouteNavigation`
+  (`:feature:document`, `DocumentsRouteBinding.kt`) zastąpione wspólnymi
+  instancjami. Zmiana poza zatwierdzonym `app/.../navigation`, ale
+  u właściciela klas; zachowanie bez zmian.
+- **Graf:** `AppNavGraphHost` buduje graf raz na `graph`/`destinations`.
+  `rememberAppNavShellInputs` przekazuje wartości shellu przez stan
+  (getter `@Composable`, więc odczyt przy budowaniu grafu się nie
+  kompiluje), a callbacki jako stabilne forwardery do najnowszej lambdy
+  shellu. Każdy cel czyta `graph.chrome` w swojej treści.
+- Bez zmian: trasy, argumenty, przejścia 220/120 ms, kolejność Back,
+  Detail, lista i jej ViewModel. `FLAG_SECURE`, ViewModele Detail
+  i `rememberDetailLayoutMetrics` poza zakresem.
+
+### Profil przed gate'ami
+
+Jeden blok 25 wejść ze śledzeniem kompozycji
+(`probe-20261008/block4`, czasy zawyżone o ≈ 13%): `DocumentsRoute`,
+`DocumentsScreen` i karty Home znikają z obu pierwszych klatek. Średnia
+klatka tapu 16.8 → 10.6 ms, druga 16.5 → 15.0 ms (dominuje komponowanie
+Detail, NavHost ≈ 4.4 ms). Sam stabilny graf (bez poprawki lambd) dał
+≈ 0.6 ms, a karty dalej się komponowały.
+
+### Testy i dowód mutacyjny
+
+- `DocumentsRouteParamsEqualityInstrumentedTest` (`:feature:document`,
+  2 testy): oba obiekty parametrów są równe przy dwóch konstrukcjach
+  z wartościami domyślnymi. Musi działać na urządzeniu — na JVM lambda
+  bezstanowa jest jedną instancją. Mutacja `= {}` → 2/2 FAIL.
+- `AppNavGraphHostInstrumentedTest` (`:app`, 4 testy, uruchamiany przez
+  `am instrument`, bez `connectedAndroidTest`): rekompozycja shellu
+  z nowymi lambdami nie przebudowuje grafu ani nie komponuje celu;
+  rekompozycja samego hosta zachowuje graf; zmiana paddingu,
+  `importPdfEnabled` i numeru ponownego wyboru Folders dociera do celu;
+  16 callbacków trafia do najnowszej lambdy. 4/4 PASS.
+- Mutacje (każda czerwona, kod przywrócony z commita): B jeden callback
+  chrome bez forwardera → `destination compositions 1 vs 4`; C forwarder
+  z pierwszą lambdą → `scan-0`; D chrome czytany raz → padding 56 zamiast
+  72; E wejścia shellu bez `remember` → `graph builds 1 vs 4` (3 testy);
+  A' builder bez `remember` i z `@DontMemoize` → `graph builds 1 vs 4`
+  w teście hosta. Pierwotna mutacja A (sam brak `remember`) przeżyła:
+  strong skipping memoizuje lambdę buildera, więc nie była zmianą
+  zachowania; stąd test rekompozycji hosta.
+
+### Gate'y, testy urządzenia i device QA
+
+- `codex_check.ps1 -Mode kotlin` i `-Mode ui` (lint) na `bbbc625d`:
+  **PASS**; `git diff --check` czysty.
+- `:feature:document:connectedDebugAndroidTest` na A065: pierwszy bieg
+  299/305 — 6 przypadków w `DetailOcrCoverageNoticeInstrumentedTest`
+  i `DetailOcrPanelActionsInstrumentedTest` z `No compose hierarchies
+  found` (brak hierarchii Activity, nie asercja; przyczyna przerwania
+  niepotwierdzona). Powtórka obu klas 48/48, ponowny pełny bieg
+  **305/305 PASS**, ekran wybudzony, bez zmian rotacji.
+- Device QA na A065 (debug i release z poprawką, dane zachowane):
+  **PASS** — wejście i Back (strzałka, systemowy, predictive anulowany,
+  szybkie tap → Back → tap), zakładki Start/Folders/Favorites/Reminders,
+  ponowny wybór Folders, padding na dole list i Settings, zaznaczanie,
+  wyszukiwanie chowające nawigację, menu karty ze scrimem, skaner
+  i picker importu (anulowane), App Lock, landscape. Bufor crash pusty.
+  Home pusty i przegląd po skanie nie były sprawdzane.
+- Obserwacje sprawdzone na buildzie slice 2 (`44dd9964…`), **takie same
+  przed poprawką** — osobne zadania: (1) przy wejściu do Detail bottom
+  nav znika natychmiast, a lista pod wjeżdżającym Detail odsłania kartę
+  spod nawigacji; (2) krótkie mrugnięcie całego ekranu po anulowaniu
+  skanera; (3) lekkie drgnięcie na początku wejścia — na oko release
+  slice 2 i release poprawki bez różnicy. Debug wygląda gorzej niż
+  release; ocena wzrokowa tylko na release.
+
+### Przeplatana seria slice 2 / poprawka — wynik
+
+13:14–14:01, A065, A = slice 2 (`44dd9964…`), B = poprawka
+(`c38d7d38…`, z `bbbc625d`), 6 rund × 25, kolejność AB, BA, BA, AB, AB,
+BA. **Nowy fixture F5:** Home ma 4 karty, żadna nie jest równa
+referencji F4 (biblioteka zmieniła się po serii `20261007-s2`); wyników
+nie łączymy z wcześniejszymi seriami. Wi‑Fi wyłączone, USB, bateria
+52–55%, 30–32 °C, Thermal 0, 120 Hz (budżet 11.666667 ms we wszystkich
+śladach). 12/12 bloków PASS przy pierwszej próbie, 0 alertów
+powiadomień, 300 śladów. Jeden ślad (`r5-navgraph`, iter 18) bez
+informacji o odświeżaniu i z błędami parsowania systrace; analiza
+wrażliwości bez niego nie zmienia żadnego wniosku (`sensitivity.py`).
+Po serii przywrócono debug z poprawką, pierwsza instalacja bez zmian.
+Narzędzia: `analyze_interleaved.py 20261008-s3`,
+`interleaved-20261008-s3/cadence_criteria.py`, `present_cadence.py`,
+`ready_times.py`, `sensitivity.py` (lokalne, ignorowane).
+
+| Kryterium (poprawka − slice 2) | Slice 2 | Różnica [95% CI] | Wynik |
+|---|---:|---:|---|
+| Klasa aplikacji, na wejście | 4.053 | −0.213 (−5.3%) [−0.413, −0.013] | PASS (górna granica −0.3%) |
+| Wyświetlone klatki, 130–230 ms | 9.807 | +0.413 (+4.2%) [+0.200, +0.633] | PASS (dolna granica nadal +2.0%) |
+| Najdłuższa przerwa, 130–230 ms | 12.944 ms | −0.462 (−3.6%) [−1.036, +0.122] | PASS (+0.9%) |
+| Przerwy > 1.5 vsync, 350 ms | 1.587 | −0.040 (−2.5%) [−0.187, +0.107] | **nie wykazano** (górna granica +6.7% > +5%; bez śladu iter 18: +5.3%) |
+| Miniatura p50 / p95 od `ACTION_UP` | 36.8 / 50.1 ms | −5.2 / −10.1 ms | PASS |
+| Pierwszy render strony p50 / p95 | 66.9 / 81.9 ms | −3.6 / −6.6 ms | PASS |
+| Page-ready p50 / p95 | 85.1 / 102.1 ms | −5.7 / −10.0 ms | PASS |
+| Mediana max `measureAndLayout` | 8.870 ms | 9.202 ms (+3.7%) | informacyjnie |
+| Surowy licznik (informacyjnie) | 7.153 | +0.100 (+1.4%) [−0.180, +0.387] | — |
+
+Skład spóźnionych klatek na wejście: `AlreadyDrawn` 4.41 → 4.47, bufor
++ główny wątek po deadline 1.63 → 1.53, bufor + główny wątek przed
+deadline 1.11 → 1.25, `App Deadline Missed` 1.13 → 1.12 (wszystkie CI
+obejmują zero). W całym oknie 350 ms wyświetlonych klatek +0.43
+[+0.18, +0.69], najdłuższa przerwa −2.3 ms [−4.1, −0.6].
+
+Interpretacja: poprawka zmniejsza klasę aplikacji o 5.3% (CI poniżej
+zera), wyświetla więcej klatek w oknie 130–230 ms i skraca miniaturę
+oraz page-ready o 5–10 ms. Przerwy > 1.5 vsync mają estymatę ujemną
+(−2.5%), ale przedział jest szerszy niż tolerancja (połowa szerokości
+≈ 0.15 przerwy, ≈ 9% baseline), więc brak regresji tego wskaźnika
+**nie jest wykazany** — ta sama granica mocy co w slice 2. Najcięższy
+layout rośnie o 3.7% (informacyjnie). Cel −30% klasy aplikacji nadal
+nieosiągnięty.
+
+### Decyzja i zamknięcie — 2026-10-08
+
+**Decyzja Rafaela 2026-10-08:** wynik „przerwy > 1.5 vsync w 350 ms”
+zapisany jako **brak regresji niewykazany** (estymata −0.040 przerwy na
+wejście, −2.5% baseline 1.587, 95% CI [−0.187, +0.107], górna granica
++6.7% > +5%), slice zamknięty bez dodatkowych rund. To osobna decyzja
+dla tego slice'a, nie zmiana kryteriów: próg +5% i kryteria końcowe
+(sekcja 4) obowiązują dalej.
+
+**Slice „stabilna lista źródłowa i graf nawigacji”: Done.**
