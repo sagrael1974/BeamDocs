@@ -37,11 +37,11 @@ data class DocumentsRouteChrome(
     val isScanning: Boolean = false,
     val isSaving: Boolean = false,
     val importPdfEnabled: Boolean = true,
-    val onHomeEmptyChanged: (Boolean) -> Unit = {},
+    val onHomeEmptyChanged: (Boolean) -> Unit = NoBooleanReport,
     /** Whether the full-screen search covers the tab; the shell hides its navigation meanwhile. */
-    val onSearchOverlayChanged: (Boolean) -> Unit = {},
-    val onFirstFrame: () -> Unit = {},
-    val onDocumentMenuExpandedChange: (Boolean) -> Unit = {}
+    val onSearchOverlayChanged: (Boolean) -> Unit = NoBooleanReport,
+    val onFirstFrame: () -> Unit = NoReport,
+    val onDocumentMenuExpandedChange: (Boolean) -> Unit = NoBooleanReport
 )
 
 /** Everywhere this route can send the user. */
@@ -51,10 +51,19 @@ data class DocumentsRouteNavigation(
     val onNavigateToReminders: () -> Unit,
     val onNavigateToSettings: () -> Unit,
     val onNavigateToSignDocument: (Long) -> Unit,
-    val onPrepareDocumentDetail: (Long) -> Unit = {},
-    val onNavigateToDocumentList: (DocumentListFilter) -> Unit = {},
+    val onPrepareDocumentDetail: (Long) -> Unit = NoDocumentAction,
+    val onNavigateToDocumentList: (DocumentListFilter) -> Unit = NoListNavigation,
     val onNavigateBackFromDocumentList: (() -> Unit)? = null
 )
+
+// The route is skipped only while these classes stay equal, and a lambda written as a default
+// value is a new instance on every construction. NavHost composes the list destination again
+// whenever it starts a transition, so `= {}` here recomposed the whole list in the first frames
+// of entering Detail (DETAIL_ENTRY_SMOOTHNESS_PLAN section 9). Defaults are shared instances.
+private val NoReport: () -> Unit = {}
+private val NoBooleanReport: (Boolean) -> Unit = {}
+private val NoDocumentAction: (Long) -> Unit = {}
+private val NoListNavigation: (DocumentListFilter) -> Unit = {}
 
 /** The ViewModel state the route collects, grouped as the screen reads it. */
 @Stable

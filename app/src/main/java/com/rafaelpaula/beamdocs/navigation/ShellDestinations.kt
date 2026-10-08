@@ -44,15 +44,14 @@ internal fun NavGraphBuilder.welcomeDestination(graph: AppNavGraphContext) {
 
 internal fun NavGraphBuilder.settingsDestinations(graph: AppNavGraphContext) {
     val navController = graph.navController
-    val shellPadding = graph.chrome.shellPadding
-    val snackbarHostState = graph.chrome.snackbarHostState
     val onAppLockConfirmed = graph.callbacks.onAppLockConfirmed
     val onTrustedExternalActivityStarted = graph.callbacks.onTrustedExternalActivityStarted
 
     composable(Routes.SETTINGS) {
-        TopLevelDestination(shellPadding) {
+        val chrome = graph.chrome
+        TopLevelDestination(chrome.shellPadding) {
             SettingsRoute(
-                chrome = SettingsRouteChrome(snackbarHostState = snackbarHostState),
+                chrome = SettingsRouteChrome(snackbarHostState = chrome.snackbarHostState),
                 onNavigateToPrivacy = {
                     navController.navigate(Routes.SETTINGS_PRIVACY) {
                         launchSingleTop = true

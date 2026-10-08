@@ -26,15 +26,6 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
     val documentTransitionCoordinator = graph.documentTransitionCoordinator
     val pdfWarmupCoordinator = graph.pdfWarmupCoordinator
     val predictedPreviewWidthPx = graph.predictedPreviewWidthPx
-    val shellPadding = graph.chrome.shellPadding
-    val snackbarHostState = graph.chrome.snackbarHostState
-    val onScanClick = graph.chrome.onScanClick
-    val onImportPdfClick = graph.chrome.onImportPdfClick
-    val importPdfEnabled = graph.chrome.importPdfEnabled
-    val onHomeEmptyChanged = graph.chrome.onHomeEmptyChanged
-    val onSearchOverlayChanged = graph.chrome.onSearchOverlayChanged
-    val onDocumentSelectionChromeChanged = graph.chrome.onDocumentSelectionChromeChanged
-    val foldersTabReselectionVersion = graph.chrome.foldersTabReselectionVersion
     val onDocumentMenuExpandedChange = graph.callbacks.onDocumentMenuExpandedChange
     val onDocumentsFirstFrame = graph.callbacks.onDocumentsFirstFrame
 
@@ -43,20 +34,21 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
         exitTransition = { documentDetailSourceExit() },
         popEnterTransition = { documentDetailSourcePopEnter() }
     ) { backStackEntry ->
+        val chrome = graph.chrome
         val documentsViewModel: DocumentsViewModel = hiltViewModel()
         val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
-        TopLevelDestination(shellPadding) {
+        TopLevelDestination(chrome.shellPadding) {
             DocumentsRoute(
                 entry = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Home),
                 chrome = DocumentsRouteChrome(
-                    snackbarHostState = snackbarHostState,
+                    snackbarHostState = chrome.snackbarHostState,
                     selectionChromeOwnerId = selectionChromeOwnerId,
-                    onSelectionChromeChanged = onDocumentSelectionChromeChanged,
-                    onScanClick = onScanClick,
-                    onImportPdfClick = onImportPdfClick,
-                    importPdfEnabled = importPdfEnabled,
-                    onHomeEmptyChanged = onHomeEmptyChanged,
-                    onSearchOverlayChanged = onSearchOverlayChanged,
+                    onSelectionChromeChanged = chrome.onDocumentSelectionChromeChanged,
+                    onScanClick = chrome.onScanClick,
+                    onImportPdfClick = chrome.onImportPdfClick,
+                    importPdfEnabled = chrome.importPdfEnabled,
+                    onHomeEmptyChanged = chrome.onHomeEmptyChanged,
+                    onSearchOverlayChanged = chrome.onSearchOverlayChanged,
                     onFirstFrame = onDocumentsFirstFrame,
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
                 ),
@@ -120,6 +112,7 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
         exitTransition = { documentDetailSourceExit() },
         popEnterTransition = { documentDetailSourcePopEnter() }
     ) { backStackEntry ->
+        val chrome = graph.chrome
         val filter = DocumentListFilter.fromRouteKey(backStackEntry.arguments?.getString("filter"))
         val origin = DocumentListOrigin.fromRouteKey(backStackEntry.arguments?.getString("origin"))
             ?: DocumentListOrigin.Start
@@ -134,20 +127,20 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
         }
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
         val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
-        TopLevelDestination(shellPadding) {
+        TopLevelDestination(chrome.shellPadding) {
             DocumentsRoute(
                 entry = DocumentsRouteEntry(
                     topLevelMode = DocumentsTopLevelMode.Home,
                     documentListFilter = filter
                 ),
                 chrome = DocumentsRouteChrome(
-                    snackbarHostState = snackbarHostState,
+                    snackbarHostState = chrome.snackbarHostState,
                     selectionChromeOwnerId = selectionChromeOwnerId,
-                    onSelectionChromeChanged = onDocumentSelectionChromeChanged,
-                    onScanClick = onScanClick,
-                    onImportPdfClick = onImportPdfClick,
-                    importPdfEnabled = importPdfEnabled,
-                    onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                    onSelectionChromeChanged = chrome.onDocumentSelectionChromeChanged,
+                    onScanClick = chrome.onScanClick,
+                    onImportPdfClick = chrome.onImportPdfClick,
+                    importPdfEnabled = chrome.importPdfEnabled,
+                    onHomeEmptyChanged = { chrome.onHomeEmptyChanged(false) },
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
                 ),
                 navigation = DocumentsRouteNavigation(
@@ -196,22 +189,23 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
         exitTransition = { documentDetailSourceExit() },
         popEnterTransition = { documentDetailSourcePopEnter() }
     ) { backStackEntry ->
+        val chrome = graph.chrome
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
         val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
-        TopLevelDestination(shellPadding) {
+        TopLevelDestination(chrome.shellPadding) {
             DocumentsRoute(
                 entry = DocumentsRouteEntry(
                     topLevelMode = DocumentsTopLevelMode.Folders,
-                    foldersTabReselectionVersion = foldersTabReselectionVersion
+                    foldersTabReselectionVersion = chrome.foldersTabReselectionVersion
                 ),
                 chrome = DocumentsRouteChrome(
-                    snackbarHostState = snackbarHostState,
+                    snackbarHostState = chrome.snackbarHostState,
                     selectionChromeOwnerId = selectionChromeOwnerId,
-                    onSelectionChromeChanged = onDocumentSelectionChromeChanged,
-                    onScanClick = onScanClick,
-                    onImportPdfClick = onImportPdfClick,
-                    importPdfEnabled = importPdfEnabled,
-                    onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                    onSelectionChromeChanged = chrome.onDocumentSelectionChromeChanged,
+                    onScanClick = chrome.onScanClick,
+                    onImportPdfClick = chrome.onImportPdfClick,
+                    importPdfEnabled = chrome.importPdfEnabled,
+                    onHomeEmptyChanged = { chrome.onHomeEmptyChanged(false) },
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
                 ),
                 navigation = DocumentsRouteNavigation(
@@ -266,19 +260,20 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
         exitTransition = { documentDetailSourceExit() },
         popEnterTransition = { documentDetailSourcePopEnter() }
     ) { backStackEntry ->
+        val chrome = graph.chrome
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
         val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
-        TopLevelDestination(shellPadding) {
+        TopLevelDestination(chrome.shellPadding) {
             DocumentsRoute(
                 entry = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Favorites),
                 chrome = DocumentsRouteChrome(
-                    snackbarHostState = snackbarHostState,
+                    snackbarHostState = chrome.snackbarHostState,
                     selectionChromeOwnerId = selectionChromeOwnerId,
-                    onSelectionChromeChanged = onDocumentSelectionChromeChanged,
-                    onScanClick = onScanClick,
-                    onImportPdfClick = onImportPdfClick,
-                    importPdfEnabled = importPdfEnabled,
-                    onHomeEmptyChanged = { onHomeEmptyChanged(false) },
+                    onSelectionChromeChanged = chrome.onDocumentSelectionChromeChanged,
+                    onScanClick = chrome.onScanClick,
+                    onImportPdfClick = chrome.onImportPdfClick,
+                    importPdfEnabled = chrome.importPdfEnabled,
+                    onHomeEmptyChanged = { chrome.onHomeEmptyChanged(false) },
                     onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
                 ),
                 navigation = DocumentsRouteNavigation(
@@ -333,13 +328,14 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
         exitTransition = { documentDetailSourceExit() },
         popEnterTransition = { documentDetailSourcePopEnter() }
     ) { backStackEntry ->
+        val chrome = graph.chrome
         val remindersOrigin =
             DocumentListOrigin.fromRouteKey(backStackEntry.arguments?.getString("origin"))
                 ?: DocumentListOrigin.Start
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
-        TopLevelDestination(shellPadding) {
+        TopLevelDestination(chrome.shellPadding) {
             DocumentRemindersRoute(
-                snackbarHostState = snackbarHostState,
+                snackbarHostState = chrome.snackbarHostState,
                 hostSnackbar = false,
                 onNavigateToDetail = { id ->
                     beginDocumentDetailFadeNavigation(
