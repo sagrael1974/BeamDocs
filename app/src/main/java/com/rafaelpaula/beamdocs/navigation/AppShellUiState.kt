@@ -77,6 +77,8 @@ internal data class AppShellLayout(
     val bottomShellSlotEnabled: Boolean,
     val renderAppScaffold: Boolean,
     val hideAppScaffoldForScanFlow: Boolean,
+    /** The hidden scaffold takes no Back and is not in the accessibility tree. */
+    val appScaffoldInert: Boolean,
     val renderShellSnackbarHost: Boolean
 )
 
@@ -114,9 +116,13 @@ internal fun deriveAppShellLayout(
             listChromeVisible &&
             startupState != StartupState.Loading &&
             startupState != StartupState.Locked,
-        renderAppScaffold = !scanFlow.active || onPostScanRoute,
+        // While the external scanner is open the scaffold stays composed, hidden and inert under
+        // the scan-flow shell, so a cancelled scan returns to the same Home instead of composing
+        // it from scratch. From PreparingReview on, Home stays out until the review is current.
+        renderAppScaffold = !scanFlow.active || onPostScanRoute || scanFlow.externalScannerOpen,
         hideAppScaffoldForScanFlow = scanFlow.active && !scanFlow.finalContentReady &&
             !scanFlow.slowImportReviewExposed,
+        appScaffoldInert = scanFlow.externalScannerOpen,
         renderShellSnackbarHost = shellRendersSnackbarHost(currentRoute)
     )
 }

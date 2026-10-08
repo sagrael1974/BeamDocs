@@ -79,6 +79,10 @@ internal class ScanFlowUiState(
     val active: Boolean
         get() = stage != ScanFlowStage.Idle
 
+    /** The external scanner owns the screen: it is being launched, or its result is awaited. */
+    val externalScannerOpen: Boolean
+        get() = stage == ScanFlowStage.LaunchingScanner || stage == ScanFlowStage.WaitingForResult
+
     val showExternalCaptureCover: Boolean
         get() = externalCaptureCoverVisible && preparingReviewTransition == null
 
