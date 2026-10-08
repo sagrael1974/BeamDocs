@@ -39,6 +39,7 @@ class PdfViewerViewModel @Inject constructor(
     val events = _events.receiveAsFlow()
 
     private var activeExternalDocument: PdfViewerDocument? = null
+    private var hasOpenedDetailEntry = false
 
     fun loadDocument(
         documentId: Long,
@@ -64,8 +65,15 @@ class PdfViewerViewModel @Inject constructor(
         }
     }
 
-    /** Opens Detail's already-resolved document without a second sequential Room read. */
-    fun openResolvedDocument(
+    /**
+     * Opens Detail's already-resolved document without a second sequential Room read, once
+     * per Detail entry: this view model lives exactly as long as that back stack entry, so a
+     * new entry after Back opens again. A later call comes from the route composed again on
+     * the same entry — after App Lock removed the nav host, or after rotation — and is a
+     * resume, which [restoreAfterBackgroundIfNeeded] owns, so it is ignored. The flag is set
+     * before the open starts and survives [onBackgroundedOrLocked].
+     */
+    fun openDetailEntryDocument(
         documentId: Long,
         pdfPath: String,
         displayName: String,
@@ -75,6 +83,8 @@ class PdfViewerViewModel @Inject constructor(
         initialPage: Int = 0,
         targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX
     ) {
+        if (hasOpenedDetailEntry) return
+        hasOpenedDetailEntry = true
         val document = PdfViewerDocument(
             id = documentId,
             fileName = fileName,

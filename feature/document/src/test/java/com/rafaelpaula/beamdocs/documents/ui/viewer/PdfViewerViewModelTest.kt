@@ -328,7 +328,7 @@ class PdfViewerViewModelTest {
     }
 
     @Test
-    fun `openResolvedDocument opens the document without a second row read`() = runTest(dispatcher) {
+    fun `openDetailEntryDocument opens the document without a second row read`() = runTest(dispatcher) {
         // Slice 2 (F3, §5.5): Detail already resolved the row, so opening a
         // resolved document must NOT go back to the resolver.
         val loader = FakePdfViewerPageLoader(
@@ -337,7 +337,7 @@ class PdfViewerViewModelTest {
         val resolver = FakePdfViewerDocumentResolver()
         val viewModel = PdfViewerViewModel(loader, resolver)
 
-        viewModel.openResolvedDocument(
+        viewModel.openDetailEntryDocument(
             documentId = 10L,
             pdfPath = "secure-ref",
             displayName = "Document",
@@ -354,13 +354,13 @@ class PdfViewerViewModelTest {
     }
 
     @Test
-    fun `openResolvedDocument publishes title and thumbnail from the passed fields`() = runTest(dispatcher) {
+    fun `openDetailEntryDocument publishes title and thumbnail from the passed fields`() = runTest(dispatcher) {
         val loader = FakePdfViewerPageLoader(
             openResult = PdfPageOpenResult.Success(pageCount = 3, reusedSession = false)
         )
         val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
 
-        viewModel.openResolvedDocument(
+        viewModel.openDetailEntryDocument(
             documentId = 10L,
             pdfPath = "secure-ref",
             displayName = "Document",
@@ -376,7 +376,7 @@ class PdfViewerViewModelTest {
     }
 
     @Test
-    fun `restore after background still works after openResolvedDocument`() = runTest(dispatcher) {
+    fun `restore after background still works after openDetailEntryDocument`() = runTest(dispatcher) {
         // The fallback path (loadDocument via resolver) must stay intact: after
         // opening a resolved document, backgrounding and restoring reopens the
         // session at the last visible page.
@@ -395,7 +395,7 @@ class PdfViewerViewModelTest {
         )
         val viewModel = PdfViewerViewModel(loader, resolver)
 
-        viewModel.openResolvedDocument(
+        viewModel.openDetailEntryDocument(
             documentId = 10L,
             pdfPath = "secure-ref",
             displayName = "Document",
@@ -416,6 +416,69 @@ class PdfViewerViewModelTest {
         assertEquals(listOf(10L to "secure-ref", 10L to "secure-ref"), loader.openCalls)
         assertEquals(3, viewModel.uiState.value.visiblePage)
         assertEquals(3, viewModel.uiState.value.pageScrollRequest?.pageIndex)
+    }
+
+    @Test
+    fun `a Detail route composed again after App Lock keeps the page restore brought back`() = runTest(dispatcher) {
+        // App Lock removes the nav host, so the route comes back with its remembered state
+        // cleared and asks to open again. The lifecycle observer restores first here.
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(document = detailDocument()))
+        viewModel.openDetailEntry()
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 2, targetWidthPx = 900)
+        runCurrent()
+        viewModel.onBackgroundedOrLocked()
+        runCurrent()
+
+        viewModel.restoreAfterBackgroundIfNeeded()
+        runCurrent()
+        viewModel.openDetailEntry()
+        runCurrent()
+
+        assertEquals(2, viewModel.uiState.value.visiblePage)
+        assertEquals(2, viewModel.uiState.value.pageScrollRequest?.pageIndex)
+        assertEquals(listOf(10L to "secure-ref", 10L to "secure-ref"), loader.openCalls)
+    }
+
+    @Test
+    fun `a Detail route asking to open again before restore still lands on the restored page`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(document = detailDocument()))
+        viewModel.openDetailEntry()
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 2, targetWidthPx = 900)
+        runCurrent()
+        viewModel.onBackgroundedOrLocked()
+        runCurrent()
+
+        viewModel.openDetailEntry()
+        runCurrent()
+        viewModel.restoreAfterBackgroundIfNeeded()
+        runCurrent()
+
+        assertEquals(2, viewModel.uiState.value.visiblePage)
+        assertEquals(2, viewModel.uiState.value.pageScrollRequest?.pageIndex)
+        assertEquals(listOf(10L to "secure-ref", 10L to "secure-ref"), loader.openCalls)
+    }
+
+    @Test
+    fun `the first Detail entry opens on the page it asks for`() = runTest(dispatcher) {
+        // A document opened to be signed starts on its last page.
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+
+        viewModel.openDetailEntry(initialPage = 4)
+        runCurrent()
+
+        assertEquals(4, viewModel.uiState.value.visiblePage)
+        assertEquals(listOf(10L to "secure-ref"), loader.openCalls)
     }
 
     @Test
@@ -455,6 +518,26 @@ class PdfViewerViewModelTest {
         assertNull(RepositoryPdfViewerDocumentResolver(repository).getDocument(10L))
     }
 }
+
+private fun detailDocument() = PdfViewerDocument(
+    id = 10L,
+    fileName = "document.pdf",
+    displayName = "Document",
+    pdfPath = "secure-ref",
+    thumbnailUri = null,
+    pageCount = 5
+)
+
+private fun PdfViewerViewModel.openDetailEntry(initialPage: Int = 0) = openDetailEntryDocument(
+    documentId = 10L,
+    pdfPath = "secure-ref",
+    displayName = "Document",
+    fileName = "document.pdf",
+    thumbnailUri = null,
+    pageCount = 5,
+    initialPage = initialPage,
+    targetWidthPx = 900
+)
 
 private class FakePdfViewerDocumentResolver(
     private val document: PdfViewerDocument? = null
