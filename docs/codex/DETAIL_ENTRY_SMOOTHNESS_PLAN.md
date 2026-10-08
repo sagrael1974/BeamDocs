@@ -264,7 +264,7 @@ stan przed rozpoczęciem slice 0; aktualny status znajduje się tutaj.
 | 0 | Done — infrastruktura, 2 × 25 F2, pomiar pomocniczy debug, pełny gate | kod aplikacji: `38b57066e1ab4cf925a310c65583ec947d4ce3da`; infrastruktura: `9e594cba65e74652d3413105f4f04ebe973b7261` |
 | 1 | **Done** 2026-10-07 — kryteria z decyzji 2026-10-07 spełnione na przeplatanej serii F4; pełny gate Kotlin PASS na `58b42d8e` | kod: `7958673a` + hosty testowe `940b88c8`; dowód: sekcja 7, „Zamknięcie slice 1” |
 | 2 | **Done** 2026-10-08 — z jednorazowym wyjątkiem dla „przerw > 1.5 vsync” (brak regresji niewykazany); pełne androidTest `:feature:document` 303/303, device QA PASS | kod: `07028839`; sekcja 8, „Decyzja i zamknięcie” |
-| 3 | warunkowy, nie rozpoczęto — warunek spełniony częściowo (montowanie Success 15% klasy aplikacji, dwie pierwsze klatki 43%); czeka decyzja Rafaela | sekcja 8, „Warunek slice 3” |
+| 3 | **odłożony** 2026-10-08 (decyzja Rafaela: wariant b) — zamiast niego diagnoza dwóch pierwszych klatek i kandydat „lista źródłowa stoi” | sekcja 9 |
 | 4 | nie rozpoczęto | — |
 
 Branch: `codex/detail-entry-smoothness`. HEAD oraz czysty working tree przed
@@ -1517,3 +1517,107 @@ po Success pozostaje mierzalnym kosztem, ale nie dominującym, i samo nie
 może domknąć celu −30%. Decyzja Rafaela: slice 3 w obecnym kształcie,
 przekierowanie na dwie pierwsze klatki po tapie (nowy plan) albo
 zamknięcie pracy z zapisanym wynikiem.
+
+## 9. Dwie pierwsze klatki po tapie — diagnoza i kandydat, 2026-10-08
+
+**Decyzja Rafaela 2026-10-08:** wariant (b). Slice 3 w obecnym kształcie
+odłożony; kryteria końcowe (sekcja 4) bez zmian. Pełna seria A/B dopiero dla
+konkretnej poprawki.
+
+### Dowody
+
+1. **Istniejące ślady release** (`20261007-s2`, 150 wejść slice 2,
+   `interleaved-20261007-s2/first_frames_split.py`):
+   - ACTION_DOWN ≈ 22 ms, ACTION_UP ≈ 132 ms od początku okna (UiAutomator
+     trzyma palec ≈ 110 ms). Nawigacja startuje w obsłudze ACTION_UP:
+     3.9 ms, z czego `onClick` 3.4 ms (warmup 0.2, `begin` + `navigate` 2.1).
+     Klatka tapu zaczyna się 1.6 ms po końcu ACTION_UP.
+   - Klatka tapu: p50 13.8 ms, spóźniona w 95%. CPU 12.6 ms, oczekiwanie na
+     CPU (R/R+) 1.6 ms. Kompozycja 11.0 ms, layout 0.6, rysowanie 1.5,
+     binder + `relayoutWindow` ≈ 2 ms (`FLAG_SECURE` dla Detail — obszar
+     chroniony, poza zakresem).
+   - Druga klatka: p50 15.1 ms, spóźniona w 99%. CPU 14.4 ms, oczekiwanie
+     0.1 ms. Kompozycja 6.6, layout 3.4 (+1.8 subkompozycji), rysowanie 2.0.
+   - Wniosek: koszt to praca CPU na głównym wątku, nie przydział CPU.
+     Ślady release nie nazywają właściciela kompozycji.
+2. **Profilowanie ze znacznikami** (branch lokalny
+   `codex/detail-first-frames-probe`, `9d4b16bf`; jeden blok 25 wejść;
+   `probe-20261008/probe_split.py`): klatka tapu **nie komponuje Detail**;
+   9.1 z 9.8 ms jej kompozycji leży poza znacznikami ciał funkcji, czyli
+   w rekompozycji zakresów wewnętrznych. Detail komponuje się dopiero
+   w drugiej klatce (cel nawigacji 2.7 ms, layout Scaffolda Detail 3.6 ms).
+   Cel `Documents` i `DocumentsRoute`/`DocumentsScreen` wykonują się
+   ponownie w obu klatkach.
+3. **Śledzenie kompozycji Compose** (ten sam branch, `34804e57`,
+   `runtime-tracing`; jeden blok 25 wejść; `probe-20261008/composition_split.py`;
+   czasy zawyżone przez śledzenie o ≈ 13%):
+
+   | Właściciel | Klatka tapu | Druga klatka |
+   |---|---:|---:|
+   | Lista źródłowa: elementy lazy Home (karty) | 2.8 ms | 1.6 ms |
+   | Lista źródłowa: lambdy `DocumentsScreenScaffold`, sekcje Home | 1.2 ms | 0.5 ms |
+   | App Shell: `NavGraph`, zawartość `AppShellSurface` (z NavHost) | 2.7 ms | — |
+   | Detail: cel nawigacji (ViewModele 1.1, `rememberDetailLayoutMetrics` 0.5) | 0 | 4.5 ms |
+   | Detail: subkompozycja Scaffolda | 0 | 1.3 ms |
+
+   Lista, która ma stać nieruchomo pod wjeżdżającym Detail, rekomponuje się
+   w obu klatkach: ≈ 4.0 + 2.1 ms śledzonej kompozycji.
+
+### Mechanizm (kod)
+
+`BeamDocsAppNavHost` przy każdej rekompozycji shellu tworzy nowy
+`AppNavGraphContext` i nową lambdę buildera `NavHost`. Navigation Compose
+2.8.5 pamięta graf z kluczem `changedInstance(builder)`, więc buduje go od
+nowa, a `NavController.setGraph` z równym grafem podmienia węzły
+(`nodes.replace`) i destinacje wpisów back stacka
+(`NavBackStackEntry.setDestination`) — sprawdzone w bajtkodzie 2.8.5. Widoczne cele komponują się wtedy ponownie z nowymi obiektami
+`DocumentsRouteChrome`/`DocumentsRouteNavigation`. `DocumentsRoute` i
+`DocumentsScreen` nie są pomijane, a rekompozycja schodzi do kart. Shell
+rekomponuje się przy tapie (zmiana trasy) i w drugiej klatce (stan
+przejścia). Dodatkowo `documentListDestinations` czyta `graph.chrome.*`
+w czasie budowania grafu, więc dzisiejsza poprawność opiera się na tym
+przebudowywaniu.
+
+### Kandydat: lista źródłowa stoi podczas wejścia do Detail
+
+**Zakres:** `app/.../navigation` — `BeamDocsAppNavHost` i grupy destinacji.
+Graf nawigacji budowany raz na `navController`/`startDestination`;
+zmienne wejścia shellu (`AppNavHostChrome`, `AppNavHostCallbacks`,
+`PostScanReviewCallbacks`) czytane przez stan wewnątrz treści celu, a nie
+przy budowaniu grafu. Cel listy dostaje te same instancje parametrów, gdy
+wartości się nie zmieniły, więc `DocumentsRoute` jest pomijany. Bez zmian:
+trasy, argumenty, przejścia 220/120 ms, kolejność Back, Detail, lista
+i jej ViewModel.
+
+**Oczekiwany efekt (szacunek, nie dowód):** ≈ 3.5 ms mniej w klatce tapu
+(p50 13.8 → ≈ 10.5 ms, poniżej budżetu 11.67 ms) i ≈ 1.9 ms mniej
+w drugiej (nadal powyżej budżetu). Górna granica ≈ −0.5 do −0.9 klatki
+klasy aplikacji na wejście (≈ −11% do −20% względem slice 2). Może nie
+domknąć celu −30%.
+
+**Ryzyka:**
+- Nieaktualne wartości w celach, które dziś czytają `graph.chrome.*` przy
+  budowaniu grafu: padding shellu, `importPdfEnabled`, numer ponownego
+  wyboru zakładki Folders. Każdy odczyt musi przejść do treści celu.
+- Obszar nawigacji: każdy cel (Welcome, lista, Detail, post-scan,
+  ustawienia, paywall) musi dalej dostawać aktualne callbacki shellu.
+- Rekompozycja shellu z innych powodów (skan, App Lock, zaznaczanie) nie
+  może zgubić aktualizacji celu.
+
+**Sprawdzenie:**
+1. Test instrumentacyjny: rekompozycja shellu bez zmiany wartości nie
+   wykonuje ponownie treści celu listy (probe montowania/kompozycji jak
+   w slice 2); zmiana paddingu, `importPdfEnabled` lub numeru ponownego
+   wyboru dociera do celu. Dowód mutacyjny.
+2. Przed pełną serią: jeden blok ze śledzeniem kompozycji na buildzie
+   z poprawką — elementy lazy Home i lambdy `DocumentsScreenScaffold`
+   nie występują w dwóch pierwszych klatkach.
+3. Pełny gate Kotlin, `:feature:document` i `:app` androidTest, device QA
+   (zakładki, zaznaczanie, skan/import, App Lock, Back z Detail).
+4. Seria A/B jak w sekcji 7/8: A = slice 2, B = poprawka, kryteria
+   z sekcji 4 bez zmian.
+
+**Pominięte jako kandydaci:** `FLAG_SECURE` (≈ 2 ms, obszar chroniony);
+tworzenie ViewModeli Detail i `rememberDetailLayoutMetrics` w drugiej
+klatce (≈ 1.6 ms śledzone, mniejsze niż koszt listy); oczekiwanie na CPU
+(≈ 1.6 ms w klatce tapu, bez wpływu kodu aplikacji).
