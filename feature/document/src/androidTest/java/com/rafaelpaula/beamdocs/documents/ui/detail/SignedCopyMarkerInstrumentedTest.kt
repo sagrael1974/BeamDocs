@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailControlPanelActions
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDocumentControlPanel
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.ProvideDetailLayoutMetrics
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,20 +86,22 @@ class SignedCopyMarkerInstrumentedTest {
     @Composable
     private fun DockScene(isSignedCopy: Boolean) {
         ScannerAppTheme {
-            DetailDocumentControlPanel(
-                document = document(isSignedCopy = isSignedCopy),
-                isPreparingShare = false,
-                isSmartSuggestionHandled = true,
-                enabled = true,
-                actions = DetailControlPanelActions(
-                    onSharePress = {},
-                    onShare = {},
-                    onSign = {},
-                    onReminder = {},
-                    onMore = {},
-                    onReviewSmartSuggestion = {}
+            ProvideDetailLayoutMetrics {
+                DetailDocumentControlPanel(
+                    document = document(isSignedCopy = isSignedCopy),
+                    isPreparingShare = false,
+                    isSmartSuggestionHandled = true,
+                    enabled = true,
+                    actions = DetailControlPanelActions(
+                        onSharePress = {},
+                        onShare = {},
+                        onSign = {},
+                        onReminder = {},
+                        onMore = {},
+                        onReviewSmartSuggestion = {}
+                    )
                 )
-            )
+            }
         }
     }
 

@@ -38,6 +38,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailCollapsedOcrDock
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.ProvideDetailLayoutMetrics
 import java.util.Locale
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -130,14 +131,16 @@ class DetailOcrActionChipInstrumentedTest(
                 LocalResources provides context.resources,
                 LocalDensity provides Density(base.density, fontScale)
             ) {
-                Box(modifier = Modifier.width(360.dp)) {
-                    DetailCollapsedOcrDock(
-                        document = document(status, wordCount),
-                        interactive = true,
-                        focusRequester = remember { FocusRequester() },
-                        onClick = {},
-                        modifier = Modifier.testTag(DockTag)
-                    )
+                ProvideDetailLayoutMetrics {
+                    Box(modifier = Modifier.width(360.dp)) {
+                        DetailCollapsedOcrDock(
+                            document = document(status, wordCount),
+                            interactive = true,
+                            focusRequester = remember { FocusRequester() },
+                            onClick = {},
+                            modifier = Modifier.testTag(DockTag)
+                        )
+                    }
                 }
             }
         }

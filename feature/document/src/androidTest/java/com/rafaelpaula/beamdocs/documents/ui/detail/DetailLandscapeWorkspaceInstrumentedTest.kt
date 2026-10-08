@@ -48,6 +48,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceLayout
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.ProvideDetailLayoutMetrics
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceTestTags
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailWorkspaceLayout
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentActions
@@ -323,9 +324,11 @@ class DetailLandscapeWorkspaceInstrumentedTest(
                     LocalDensity provides Density(density = 1f, fontScale = fontScale),
                     LocalInPlaceSigningUi provides signingUi
                 ) {
-                    workspaceLayout = rememberDetailWorkspaceLayout()
-                    Box(modifier = Modifier.size(width = windowWidthDp.dp, height = heightDp.dp)) {
-                        DetailScene(sceneHolders)
+                    ProvideDetailLayoutMetrics {
+                        workspaceLayout = rememberDetailWorkspaceLayout()
+                        Box(modifier = Modifier.size(width = windowWidthDp.dp, height = heightDp.dp)) {
+                            DetailScene(sceneHolders)
+                        }
                     }
                 }
             }
@@ -488,8 +491,8 @@ class DetailLandscapeWorkspaceInstrumentedTest(
         @JvmStatic
         @Parameterized.Parameters(name = "{0} {1}x {2}dp")
         fun cases(): List<Array<Any>> =
-            listOf("pl", "de").flatMap { tag ->
-                listOf(1f, 2f).flatMap { scale ->
+            listOf("pl", "de", "en").flatMap { tag ->
+                listOf(1f, 1.5f, 2f).flatMap { scale ->
                     // 280 dp is what A065 leaves under the top bar; 220 dp is tighter
                     // than any phone and overflows the dock at a large text scale.
                     listOf(280, 220).map { height -> arrayOf<Any>(tag, scale, height) }

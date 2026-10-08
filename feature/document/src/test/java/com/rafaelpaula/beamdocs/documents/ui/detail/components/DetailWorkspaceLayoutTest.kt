@@ -34,6 +34,15 @@ class DetailWorkspaceLayoutTest {
     }
 
     @Test
+    fun `portrait never searches for a side column width`() {
+        val layout = detailWorkspaceLayoutFor(411.dp, 919.dp, 2f) {
+            error("Portrait must not search rail widths")
+        }
+
+        assertEquals(DetailWorkspaceLayout.Stacked, layout)
+    }
+
+    @Test
     fun `a window too narrow for two panes stays stacked even when it is short`() {
         assertEquals(
             DetailWorkspaceLayout.Stacked,

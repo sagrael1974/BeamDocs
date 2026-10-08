@@ -16,12 +16,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import com.rafaelpaula.beamdocs.core.ui.layout.BeamLabelledBarLayout
 import com.rafaelpaula.beamdocs.core.ui.layout.isWideCompactHeightWindow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
@@ -84,21 +80,10 @@ internal fun detailWorkspaceLayoutFor(
     return DetailWorkspaceLayout(DetailWorkspaceArrangement.SideBySide, width)
 }
 
-/** Derived from ambient values only, like [rememberDetailBottomChrome], so every reader agrees. */
+/** Reads the same screen-owned geometry as [rememberDetailBottomChrome]. */
 @Composable
-internal fun rememberDetailWorkspaceLayout(): DetailWorkspaceLayout {
-    val configuration = LocalConfiguration.current
-    val labelWidths = rememberDetailRailLabelWidths(detailRailActionLabels())
-    return detailWorkspaceLayoutFor(
-        windowWidth = configuration.screenWidthDp.dp,
-        windowHeight = configuration.screenHeightDp.dp,
-        fontScale = LocalDensity.current.fontScale,
-        railFitsOneRow = { columnWidth ->
-            detailDockLayoutFor(detailRailInnerWidth(columnWidth), labelWidths) ==
-                BeamLabelledBarLayout.SingleRow
-        }
-    )
-}
+internal fun rememberDetailWorkspaceLayout(): DetailWorkspaceLayout =
+    LocalDetailLayoutMetrics.current.workspace
 
 /**
  * The one place [DetailWorkspaceLayout] becomes structure. [preview] receives the

@@ -16,6 +16,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailControlPanelActions
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDocumentControlPanel
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.ProvideDetailLayoutMetrics
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.SmartSuggestionEditSheet
 import org.junit.Rule
 import org.junit.Test
@@ -79,20 +80,22 @@ class DetailImportFolderOnlyInstrumentedTest {
     @Composable
     private fun PanelScene(document: DocumentDetailUiModel) {
         ScannerAppTheme {
-            DetailDocumentControlPanel(
-                document = document,
-                isPreparingShare = false,
-                isSmartSuggestionHandled = false,
-                enabled = true,
-                actions = DetailControlPanelActions(
-                    onSharePress = {},
-                    onShare = {},
-                    onSign = {},
-                    onReminder = {},
-                    onMore = {},
-                    onReviewSmartSuggestion = {}
+            ProvideDetailLayoutMetrics {
+                DetailDocumentControlPanel(
+                    document = document,
+                    isPreparingShare = false,
+                    isSmartSuggestionHandled = false,
+                    enabled = true,
+                    actions = DetailControlPanelActions(
+                        onSharePress = {},
+                        onShare = {},
+                        onSign = {},
+                        onReminder = {},
+                        onMore = {},
+                        onReviewSmartSuggestion = {}
+                    )
                 )
-            )
+            }
         }
     }
 

@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOpeningContent
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.ProvideDetailLayoutMetrics
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
 
 @Composable
@@ -31,7 +32,7 @@ internal fun DocumentDetailOpeningShell(
     onPreviewArtifactShown: (String) -> Unit,
     onOpeningControlPanelFirstDraw: () -> Unit,
     onNavigateBack: () -> Unit
-) {
+) = ProvideDetailLayoutMetrics {
     val palette = postScanPalette()
     val openingThumbnailUri = thumbnailHandoff?.thumbnailUri
     // The chrome moves with the screen for the whole slide in and out; it never

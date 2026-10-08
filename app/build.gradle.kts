@@ -184,6 +184,9 @@ android {
 // translations leaves the task UP-TO-DATE and the localization gate never runs -
 // exactly the class of commit it exists to police.
 tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.file("gradle.properties"))
+        .withPropertyName("deviceQaInstallSafety")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(
         fileTree(rootDir) {
             include("**/src/main/res/values*/strings.xml")

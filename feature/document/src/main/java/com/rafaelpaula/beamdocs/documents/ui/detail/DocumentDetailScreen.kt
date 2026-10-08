@@ -3,64 +3,22 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.isTraversalGroup
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.traversalIndex
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
-import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailErrorContent
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFileNotFoundContent
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOpeningContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.FIRST_PAGE_INDEX
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
-import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentActions
-import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentCallbacks
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.ProvideDetailLayoutMetrics
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentHolders
-import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentState
-import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailSuccessContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.sheets.DocumentDetailOverlays
-import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerBackResult
-import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.rememberDocumentViewerState
-import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageSlot
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DocumentDetailScreen(
     state: DocumentDetailScreenState,
@@ -69,7 +27,7 @@ fun DocumentDetailScreen(
     actions: DocumentDetailScreenActions,
     reminderNotificationHost: ReminderNotificationHost,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
-) {
+) = ProvideDetailLayoutMetrics {
     // The dialogs and sheets that sit over the content. None of them is keyed on
     // the document id, so this holder is not either.
     val overlays = remember { DocumentDetailOverlayState() }
@@ -79,7 +37,6 @@ fun DocumentDetailScreen(
     val successState = state.uiState as? DocumentDetailUiState.Success
     val doc = successState?.document
     val ocrText = rememberRetainedOcrText(doc)
-    val palette = postScanPalette()
     val previewPdfState = doc?.let { document ->
         state.pdfViewerState.withDetailMetadataFallback(document)
     } ?: state.pdfViewerState
@@ -123,52 +80,23 @@ fun DocumentDetailScreen(
         onNavigateBack = actions.onNavigateBack
     )
 
-    Scaffold(
-        modifier = Modifier.documentWorkspaceTelemetry(
-            onPlaced = telemetry.onShellPlaced,
-            onFirstDraw = {
-                telemetry.onShellFirstDraw()
-                telemetry.onPreviewArtifactShown(previewArtifactName(previewPdfStateWithHandoff))
-            }
+    DocumentDetailScaffold(
+        state = state,
+        chrome = DocumentDetailChrome(
+            previewPdfState = previewPdfStateWithHandoff,
+            ocrText = ocrText,
+            detailChromeAlpha = detailChromeAlpha
         ),
-        containerColor = palette.bg,
-        topBar = {
-            DocumentDetailTopBar(
-                title = doc?.displayName ?: stringResource(R.string.detail_title),
-                isSignedCopy = doc?.isSignedCopy == true,
-                detailChromeVisible = state.detailChromeVisible,
-                detailChromeAlpha = detailChromeAlpha,
-                onBack = detailTopBarBackAction(signing, viewerState, actions.onAction)
-            )
-        },
-        // The bottom slot (OCR dock + action rail, or the signing action bar) lives
-        // in scaffold content, not in `bottomBar`, so the Scaffold cannot offset the
-        // snackbar for it. Reserve exactly that slot's height here, otherwise
-        // "signed copy saved" lands on top of Share / Sign / Remind / More.
-        snackbarHost = { DetailSnackbarHost(snackbarHostState) },
-        contentWindowInsets = WindowInsets(0, 0, 0, 0)
-    ) { padding ->
-        DocumentDetailScaffoldContent(
-            state = state,
-            chrome = DocumentDetailChrome(
-                previewPdfState = previewPdfStateWithHandoff,
-                ocrText = ocrText,
-                detailChromeAlpha = detailChromeAlpha
-            ),
-            holders = DocumentDetailContentHolders(
-                viewerState = viewerState,
-                signing = signing,
-                overlays = overlays,
-                snackbarHostState = snackbarHostState
-            ),
-            viewerCallbacks = viewerCallbacks,
-            telemetry = telemetry,
-            actions = actions,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        )
-    }
+        holders = DocumentDetailContentHolders(
+            viewerState = viewerState,
+            signing = signing,
+            overlays = overlays,
+            snackbarHostState = snackbarHostState
+        ),
+        viewerCallbacks = viewerCallbacks,
+        telemetry = telemetry,
+        actions = actions
+    )
 
     DocumentDetailOverlays(
         successState = successState,

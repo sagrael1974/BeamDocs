@@ -1,10 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.layout.BeamLabelledBarLayout
@@ -41,32 +38,10 @@ internal data class DetailBottomChrome(
     val signingChromeHeight: Dp
 )
 
-/**
- * Derived from ambient values only — font scale, window width, the OCR label's
- * line height and the four measured labels — so every call site computes the
- * same chrome without the screen having to thread it through the tree.
- */
+/** Reads the screen-owned measurements; consumers never measure labels themselves. */
 @Composable
-internal fun rememberDetailBottomChrome(): DetailBottomChrome {
-    val density = LocalDensity.current
-    val fontScale = density.fontScale
-    val ocrLineHeight = with(density) { MaterialTheme.typography.labelMedium.lineHeight.toDp() }
-    val ocrDockSlotHeight = detailOcrDockSlotHeight(ocrLineHeight)
-    val labelWidths = rememberDetailRailLabelWidths(detailRailActionLabels())
-    val windowWidth = LocalConfiguration.current.screenWidthDp.dp
-    val workspace = rememberDetailWorkspaceLayout()
-    val railRoom = if (workspace.isSideBySide) workspace.sideColumnWidth else windowWidth
-    val layout = detailDockLayoutFor(
-        railInnerWidth = detailRailInnerWidth(railRoom),
-        labelWidths = labelWidths
-    )
-    return DetailBottomChrome(
-        dockLayout = layout,
-        ocrDockSlotHeight = ocrDockSlotHeight,
-        railHeight = detailBottomRailShellHeight(fontScale, layout),
-        signingChromeHeight = detailSigningBottomChromeHeight(fontScale, layout, ocrDockSlotHeight)
-    )
-}
+internal fun rememberDetailBottomChrome(): DetailBottomChrome =
+    LocalDetailLayoutMetrics.current.bottomChrome
 
 /**
  * The OCR dock always reserves a two-line action, so a label that wraps at a
