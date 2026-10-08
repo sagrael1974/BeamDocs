@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
@@ -248,7 +249,7 @@ data class PdfWorkspaceCallbacks(
     val onVisiblePageChanged: (Int, Int) -> Unit,
     val onPageNeedsRender: (Int, Int) -> Unit = onVisiblePageChanged,
     val onRetryPage: ((Int, Int) -> Unit)? = null,
-    val onPageContentSettled: (Int) -> Unit = {}
+    val onPageContentSettled: (Int) -> Unit = noOp1()
 )
 
 /**
@@ -272,8 +273,11 @@ data class PdfWorkspaceConfig(
     val rotationRequests: Map<Int, Int> = emptyMap(),
     val zoomEnabled: Boolean = true,
     val pageIndicatorFormat: PdfViewerPageIndicatorFormat = PdfViewerPageIndicatorFormat.Words,
-    val pageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = {}
+    val pageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = NoPageOverlay
 )
+
+/** The shared empty overlay: a default lambda literal would make two equal configs unequal. */
+internal val NoPageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = {}
 
 private fun LazyListState.centerVisibleItemIndex(): Int {
     val layoutInfo = layoutInfo

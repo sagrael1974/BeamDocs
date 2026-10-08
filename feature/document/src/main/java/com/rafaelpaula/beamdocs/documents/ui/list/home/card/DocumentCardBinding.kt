@@ -2,6 +2,8 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home.card
 
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.unit.Dp
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.ThumbnailCallbacks
@@ -51,8 +53,8 @@ internal data class DocumentCardCallbacks(
     val onClick: () -> Unit,
     val onLongClick: () -> Unit,
     val onAction: (DocumentsAction) -> Unit,
-    val onMenuExpandedChange: (Boolean) -> Unit = {},
-    val onPressStart: () -> Unit = {},
+    val onMenuExpandedChange: (Boolean) -> Unit = noOp1(),
+    val onPressStart: () -> Unit = noOp(),
     val thumbnails: ThumbnailCallbacks = ThumbnailCallbacks()
 )
 

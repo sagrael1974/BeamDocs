@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import androidx.compose.runtime.Stable
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
 
 /**
@@ -32,13 +33,13 @@ data class DocumentDetailRouteNavigation(
     val onNavigateBack: () -> Unit,
     val onNavigateToPaywall: (String) -> Unit,
     val onNavigateToDocuments: () -> Unit,
-    val onSignedCopySaved: (newDocumentId: Long) -> Unit = {}
+    val onSignedCopySaved: (newDocumentId: Long) -> Unit = noOp1()
 )
 
 /** What the route reports back to its host, always with the document id. */
 @Stable
 data class DocumentDetailRouteCallbacks(
-    val onPdfFirstPageRendered: (Long) -> Unit = {},
-    val onOpenReminderSheetConsumed: (Long) -> Unit = {},
-    val onStartSigningConsumed: (Long) -> Unit = {}
+    val onPdfFirstPageRendered: (Long) -> Unit = noOp1(),
+    val onOpenReminderSheetConsumed: (Long) -> Unit = noOp1(),
+    val onStartSigningConsumed: (Long) -> Unit = noOp1()
 )

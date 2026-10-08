@@ -18,6 +18,7 @@ import androidx.navigation.NavHostController
 import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListOrigin
 import com.rafaelpaula.beamdocs.core.navigation.Routes
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
 import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
@@ -40,7 +41,7 @@ internal data class AppNavHostChrome(
     val onImportPdfClick: () -> Unit,
     val importPdfEnabled: Boolean,
     val onHomeEmptyChanged: (Boolean) -> Unit,
-    val onSearchOverlayChanged: (Boolean) -> Unit = {},
+    val onSearchOverlayChanged: (Boolean) -> Unit = noOp1(),
     val onDocumentSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit,
     val foldersTabReselectionVersion: Int = 0
 )
@@ -51,7 +52,7 @@ internal data class AppNavHostCallbacks(
     val onTrustedExternalActivityStarted: () -> Unit,
     val onDocumentsFirstFrame: () -> Unit,
     val onWelcomeBack: () -> Unit,
-    val onDocumentMenuExpandedChange: (Boolean) -> Unit = {}
+    val onDocumentMenuExpandedChange: (Boolean) -> Unit = noOp1()
 )
 
 /**

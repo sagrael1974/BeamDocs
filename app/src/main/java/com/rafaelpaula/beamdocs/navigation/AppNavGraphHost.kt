@@ -44,7 +44,8 @@ internal class AppNavShellInputs(
  * The shell's current inputs as [AppNavShellInputs]. Chrome is copied from the value
  * the shell passed, with only its callbacks swapped for forwarders, so a value added
  * to [AppNavHostChrome] later is current by default. Callbacks and post-scan
- * callbacks are forwarders in full: a field added to either needs its forwarder here.
+ * callbacks are forwarders in full: a field added to any of the three needs its
+ * forwarder below.
  */
 @Composable
 internal fun rememberAppNavShellInputs(
@@ -55,50 +56,61 @@ internal fun rememberAppNavShellInputs(
     val latestChrome by rememberUpdatedState(chrome)
     val latestCallbacks by rememberUpdatedState(callbacks)
     val latestPostScanReview by rememberUpdatedState(postScanReview)
-    val chromeForwarders = remember {
-        ChromeCallbackForwarders(
-            onScanClick = { latestChrome.onScanClick() },
-            onImportPdfClick = { latestChrome.onImportPdfClick() },
-            onHomeEmptyChanged = { latestChrome.onHomeEmptyChanged(it) },
-            onSearchOverlayChanged = { latestChrome.onSearchOverlayChanged(it) },
-            onDocumentSelectionChromeChanged = { owner, selection ->
-                latestChrome.onDocumentSelectionChromeChanged(owner, selection)
-            }
-        )
-    }
+    val chromeForwarders = remember { chromeCallbackForwarders { latestChrome } }
     // Structural equality: a shell recomposition with equal values writes nothing.
-    val chromeState = rememberUpdatedState(
-        chrome.copy(
-            onScanClick = chromeForwarders.onScanClick,
-            onImportPdfClick = chromeForwarders.onImportPdfClick,
-            onHomeEmptyChanged = chromeForwarders.onHomeEmptyChanged,
-            onSearchOverlayChanged = chromeForwarders.onSearchOverlayChanged,
-            onDocumentSelectionChromeChanged = chromeForwarders.onDocumentSelectionChromeChanged
-        )
-    )
+    val chromeState = rememberUpdatedState(chrome.withCallbacks(chromeForwarders))
     return remember {
         AppNavShellInputs(
             chromeState = chromeState,
-            callbacks = AppNavHostCallbacks(
-                onAppLockConfirmed = { latestCallbacks.onAppLockConfirmed() },
-                onTrustedExternalActivityStarted = { latestCallbacks.onTrustedExternalActivityStarted() },
-                onDocumentsFirstFrame = { latestCallbacks.onDocumentsFirstFrame() },
-                onWelcomeBack = { latestCallbacks.onWelcomeBack() },
-                onDocumentMenuExpandedChange = { latestCallbacks.onDocumentMenuExpandedChange(it) }
-            ),
-            postScanReview = PostScanReviewCallbacks(
-                onSessionHandoffPreviewReady = { sessionId, snapshot ->
-                    latestPostScanReview.onSessionHandoffPreviewReady(sessionId, snapshot)
-                },
-                onSessionFinalContentReady = { latestPostScanReview.onSessionFinalContentReady(it) },
-                onSessionReady = { latestPostScanReview.onSessionReady(it) },
-                onExitStarted = { latestPostScanReview.onExitStarted() },
-                onExitCancelled = { latestPostScanReview.onExitCancelled() },
-                onFinished = { latestPostScanReview.onFinished(it) }
-            )
+            callbacks = forwardingNavHostCallbacks { latestCallbacks },
+            postScanReview = forwardingPostScanReview { latestPostScanReview }
         )
     }
 }
+
+/*
+ * The forwarders are listed by hand, and a field added to one of these classes with a default
+ * value would compile without one and silently reach destinations as the default.
+ * `AppNavShellForwardersTest` walks every function-typed property reflectively to catch that.
+ */
+
+internal fun chromeCallbackForwarders(latest: () -> AppNavHostChrome) = ChromeCallbackForwarders(
+    onScanClick = { latest().onScanClick() },
+    onImportPdfClick = { latest().onImportPdfClick() },
+    onHomeEmptyChanged = { latest().onHomeEmptyChanged(it) },
+    onSearchOverlayChanged = { latest().onSearchOverlayChanged(it) },
+    onDocumentSelectionChromeChanged = { owner, selection ->
+        latest().onDocumentSelectionChromeChanged(owner, selection)
+    }
+)
+
+/** This chrome's values with every callback replaced by its stable forwarder. */
+internal fun AppNavHostChrome.withCallbacks(forwarders: ChromeCallbackForwarders) = copy(
+    onScanClick = forwarders.onScanClick,
+    onImportPdfClick = forwarders.onImportPdfClick,
+    onHomeEmptyChanged = forwarders.onHomeEmptyChanged,
+    onSearchOverlayChanged = forwarders.onSearchOverlayChanged,
+    onDocumentSelectionChromeChanged = forwarders.onDocumentSelectionChromeChanged
+)
+
+internal fun forwardingNavHostCallbacks(latest: () -> AppNavHostCallbacks) = AppNavHostCallbacks(
+    onAppLockConfirmed = { latest().onAppLockConfirmed() },
+    onTrustedExternalActivityStarted = { latest().onTrustedExternalActivityStarted() },
+    onDocumentsFirstFrame = { latest().onDocumentsFirstFrame() },
+    onWelcomeBack = { latest().onWelcomeBack() },
+    onDocumentMenuExpandedChange = { latest().onDocumentMenuExpandedChange(it) }
+)
+
+internal fun forwardingPostScanReview(latest: () -> PostScanReviewCallbacks) = PostScanReviewCallbacks(
+    onSessionHandoffPreviewReady = { sessionId, snapshot ->
+        latest().onSessionHandoffPreviewReady(sessionId, snapshot)
+    },
+    onSessionFinalContentReady = { latest().onSessionFinalContentReady(it) },
+    onSessionReady = { latest().onSessionReady(it) },
+    onExitStarted = { latest().onExitStarted() },
+    onExitCancelled = { latest().onExitCancelled() },
+    onFinished = { latest().onFinished(it) }
+)
 
 /**
  * A [NavHost] whose graph is built once per [graph] and [destinations], so a
@@ -124,7 +136,7 @@ internal fun <G : Any> AppNavGraphHost(
     )
 }
 
-private class ChromeCallbackForwarders(
+internal class ChromeCallbackForwarders(
     val onScanClick: () -> Unit,
     val onImportPdfClick: () -> Unit,
     val onHomeEmptyChanged: (Boolean) -> Unit,

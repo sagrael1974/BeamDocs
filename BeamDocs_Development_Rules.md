@@ -76,6 +76,16 @@ code.
   exception and updates the allowlist/gate.
 - After changing a shared or repeated component, search all usages before
   finishing and verify the change still fits every screen that renders it.
+- A data class property must not default to a lambda literal (`= {}`). On a
+  device each construction gets a new lambda instance, so equal parameter
+  objects compare unequal and Compose cannot skip the composable that takes
+  them; the JVM hides this. Default to `noOp()`, `noOp1()` or `noOp2()` from
+  `core.ui.callback`, or a shared top-level instance. Gate:
+  `ParameterClassDefaultLambdaTest` (PSI, every shipped module).
+- Callbacks the app shell hands the navigation graph are stable forwarders
+  (`AppNavGraphHost.kt`). A new function-typed field in `AppNavHostChrome`,
+  `AppNavHostCallbacks` or `PostScanReviewCallbacks` needs its forwarder there;
+  `AppNavShellForwardersTest` fails until it has one.
 - A handwritten Compose screen file should not exceed 400 lines, a single
   handwritten `@Composable` 120 lines, and a composable parameter list 8
   parameters. Past the parameter limit, pass a state or parameter object.

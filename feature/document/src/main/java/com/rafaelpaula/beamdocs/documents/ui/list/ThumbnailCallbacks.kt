@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import androidx.compose.runtime.Stable
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp2
 
 /**
  * The two things a document card reports about its thumbnail. Grouped rather than threaded as two
@@ -12,6 +13,6 @@ import androidx.compose.runtime.Stable
  */
 @Stable
 internal data class ThumbnailCallbacks(
-    val onRequest: (documentId: Long, thumbnailRef: String?) -> Unit = { _, _ -> },
-    val onLoadFailed: (documentId: Long, thumbnailRef: String) -> Unit = { _, _ -> }
+    val onRequest: (documentId: Long, thumbnailRef: String?) -> Unit = noOp2(),
+    val onLoadFailed: (documentId: Long, thumbnailRef: String) -> Unit = noOp2()
 )

@@ -32,7 +32,7 @@ internal val LocalDetailLayoutMetrics = staticCompositionLocalOf<DetailLayoutMet
     error("Detail components require ProvideDetailLayoutMetrics")
 }
 
-/** One measurement owner per rendered Detail tree, including the legacy opening shell. */
+/** One measurement owner per rendered Detail tree: `DocumentDetailScreen` provides it from Loading on. */
 @Composable
 internal fun ProvideDetailLayoutMetrics(content: @Composable () -> Unit) {
     val metrics = rememberDetailLayoutMetrics()
