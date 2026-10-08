@@ -26,12 +26,12 @@ internal class DocumentTransitionCoordinator : ViewModel() {
 
     private var pendingSignedCopyToastDocumentId: Long? by mutableStateOf(null)
 
-    /** Detail back-stack entries whose content is still composed, including one sliding out. */
+    /** Detail back-stack entries whose content is still composed, including one animating out. */
     private var composedDetailEntryIds: Set<String> by mutableStateOf(emptySet())
 
     /**
      * True while any Detail content is on screen. A popped Detail keeps its
-     * content composed until its exit slide finishes, although the current
+     * content composed until its exit animation finishes, although the current
      * route is already the list underneath it.
      */
     val detailOnScreen: Boolean
@@ -76,7 +76,7 @@ internal class DocumentTransitionCoordinator : ViewModel() {
 
     /**
      * Detail content left composition. That is the end of the navigation, not
-     * its start: a popped entry is disposed only after its exit slide, and a
+     * its start: a popped entry is disposed only after its exit animation, and a
      * cancelled Back gesture never disposes it.
      *
      * [entryPopped] is false when the entry is still on the back stack under

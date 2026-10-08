@@ -45,7 +45,7 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
             documentTransitionCoordinator.completeDetailEntry()
         }
         // The transition ends when this content leaves composition: after the
-        // exit slide for a pop, never for a cancelled Back gesture.
+        // exit animation for a pop, never for a cancelled Back gesture.
         DisposableEffect(backStackEntry.id) {
             documentTransitionCoordinator.onDetailContentComposed(backStackEntry.id)
             onDispose {
