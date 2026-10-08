@@ -2417,6 +2417,18 @@ Engineering rules:
   `getDocument()` and `getDocumentFlow()` must not regenerate thumbnails or
   write to Room. Thumbnail self-healing lives in the explicit
   `RepairDocumentThumbnailsUseCase` maintenance path.
+- Detail entry (2026-10-08, `docs/codex/DETAIL_ENTRY_SMOOTHNESS_PLAN.md`
+  closed): Detail measures its dock and workspace once per screen through
+  `DetailLayoutMetrics`; `DocumentDetailScreen` is one composition with one
+  Scaffold from Loading on; the NavHost graph is built once
+  (`AppNavGraphHost`) and destinations read shell values through state.
+  Parameter data classes passed to composables use shared default lambda
+  instances, never `= {}` (a new instance per construction on device, so the
+  route never skips). Only `DocumentsRouteChrome`/`DocumentsRouteNavigation`
+  follow it and are tested on device; other classes still have `= {}` and no
+  automated gate exists yet (review 2026-10-08, follow-up open). Result against
+  the pre-work baseline: heaviest layout
+  -36%, app-attributed late frames -15%, page-ready -14 ms p50.
 - Architecture split decision: the formal Gradle-module separation has started
   as a dedicated architecture cleanup and must continue in small behavior-
   preserving slices. Do not mix module moves with UX, storage format, Room
