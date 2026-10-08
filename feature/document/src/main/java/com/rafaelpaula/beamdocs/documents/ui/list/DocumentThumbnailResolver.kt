@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,17 +15,18 @@ import kotlinx.coroutines.sync.withPermit
  * carries, which requests are in flight and which readable paths were resolved. Kept out of the
  * ViewModel so the list state pipeline only feeds it and reads its flow.
  *
- * The resolve itself runs on the repository-owned IO dispatcher; this class only holds state and
- * launches into [scope].
+ * The resolve itself ([resolveReadableThumbnail], the repository's) runs on the repository-owned IO
+ * dispatcher; this class only holds state and launches into [scope].
  *
  * **Presence is reported, not polled.** [requestThumbnail] never stats the readable copy: the image
  * loader already reads the file on its own dispatcher and its cache key tracks the file, so a copy
  * evicted by the cache TTL surfaces as a failed load. [onThumbnailLoadFailed] is that report, and
  * it buys exactly one re-resolve per ref so a permanently unreadable thumbnail cannot loop.
+ * [onForegrounded] gives that budget back on every start.
  */
 class DocumentThumbnailResolver(
     private val scope: CoroutineScope,
-    private val repository: DocumentsRepository
+    private val resolveReadableThumbnail: suspend (thumbnailRef: String) -> String?
 ) {
 
     private val _resolvedThumbnails = MutableStateFlow<Map<Long, ResolvedThumbnail>>(emptyMap())
@@ -37,6 +37,8 @@ class DocumentThumbnailResolver(
 
     private val currentThumbnailRefs = MutableStateFlow<Map<Long, String?>>(emptyMap())
     private val spentRetries = MutableStateFlow<Set<ThumbnailRequestKey>>(emptySet())
+    /** Refs that failed again after their re-resolve: their cards hold a failed load. */
+    private val exhaustedRetries = MutableStateFlow<Set<ThumbnailRequestKey>>(emptySet())
     private val resolveSemaphore = Semaphore(THUMBNAIL_RESOLVE_CONCURRENCY)
 
     fun requestThumbnail(documentId: Long, thumbnailRef: String?) {
@@ -57,7 +59,10 @@ class DocumentThumbnailResolver(
         if (currentThumbnailRefs.value[documentId] != ref) return
 
         val key = ThumbnailRequestKey(documentId = documentId, ref = ref)
-        if (key in spentRetries.value) return
+        if (key in spentRetries.value) {
+            exhaustedRetries.update { it + key }
+            return
+        }
         spentRetries.update { it + key }
 
         _resolvedThumbnails.update { current -> current - documentId }
@@ -72,7 +77,7 @@ class DocumentThumbnailResolver(
         scope.launch {
             try {
                 val readablePath = resolveSemaphore.withPermit {
-                    repository.resolveReadableThumbnail(ref)
+                    resolveReadableThumbnail(ref)
                 } ?: return@launch
                 if (currentThumbnailRefs.value[documentId] == ref) {
                     _resolvedThumbnails.update { current ->
@@ -91,9 +96,22 @@ class DocumentThumbnailResolver(
         }
     }
 
-    fun invalidateReadableThumbnailCache() {
-        _resolvedThumbnails.value = emptyMap()
+    /**
+     * The list is back in the foreground. A thumbnail that loaded keeps its resolved copy, so the
+     * card does not drop to its placeholder: a copy removed in the background - by the App Lock
+     * cleanup or the cache TTL - surfaces as a failed load like any other eviction. Every ref gets
+     * its re-resolve back, and one that had already spent it and failed again is resolved now with
+     * a new generation, because its card holds a failed load that nothing else would restart.
+     */
+    fun onForegrounded() {
+        val exhausted = exhaustedRetries.value
+        exhaustedRetries.value = emptySet()
         spentRetries.value = emptySet()
+        exhausted.forEach { key ->
+            val resolved = _resolvedThumbnails.value[key.documentId] ?: return@forEach
+            if (resolved.ref != key.ref || currentThumbnailRefs.value[key.documentId] != key.ref) return@forEach
+            launchResolve(documentId = key.documentId, ref = key.ref, generation = resolved.generation + 1)
+        }
     }
 
     /**
@@ -112,6 +130,11 @@ class DocumentThumbnailResolver(
                 !refsById.containsKey(request.documentId) || refsById[request.documentId] == request.ref
             }.toSet()
         }
+        exhaustedRetries.update { exhausted ->
+            exhausted.filter { request ->
+                !refsById.containsKey(request.documentId) || refsById[request.documentId] == request.ref
+            }.toSet()
+        }
         if (!isCompleteLibrary) {
             currentThumbnailRefs.update { current -> current + refsById }
             return
@@ -126,6 +149,9 @@ class DocumentThumbnailResolver(
         }
         spentRetries.update { spent ->
             spent.filter { request -> request.documentId in currentIds }.toSet()
+        }
+        exhaustedRetries.update { exhausted ->
+            exhausted.filter { request -> request.documentId in currentIds }.toSet()
         }
     }
 }
