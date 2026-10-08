@@ -264,7 +264,7 @@ stan przed rozpoczęciem slice 0; aktualny status znajduje się tutaj.
 | 0 | Done — infrastruktura, 2 × 25 F2, pomiar pomocniczy debug, pełny gate | kod aplikacji: `38b57066e1ab4cf925a310c65583ec947d4ce3da`; infrastruktura: `9e594cba65e74652d3413105f4f04ebe973b7261` |
 | 1 | **Done** 2026-10-07 — kryteria z decyzji 2026-10-07 spełnione na przeplatanej serii F4; pełny gate Kotlin PASS na `58b42d8e` | kod: `7958673a` + hosty testowe `940b88c8`; dowód: sekcja 7, „Zamknięcie slice 1” |
 | 2 | **Done** 2026-10-08 — z jednorazowym wyjątkiem dla „przerw > 1.5 vsync” (brak regresji niewykazany); pełne androidTest `:feature:document` 303/303, device QA PASS | kod: `07028839`; sekcja 8, „Decyzja i zamknięcie” |
-| 3 | warunkowy, nie rozpoczęto — przed startem potwierdzić warunek w istniejących śladach | sekcja 3, „Warunek rozpoczęcia” |
+| 3 | warunkowy, nie rozpoczęto — warunek spełniony częściowo (montowanie Success 15% klasy aplikacji, dwie pierwsze klatki 43%); czeka decyzja Rafaela | sekcja 8, „Warunek slice 3” |
 | 4 | nie rozpoczęto | — |
 
 Branch: `codex/detail-entry-smoothness`. HEAD oraz czysty working tree przed
@@ -1481,3 +1481,39 @@ serii pomiarowej.
 nieosiągnięty i montowanie preview/docka po Success jako istotny koszt)
 trzeba przed jego startem potwierdzić w istniejących śladach serii
 `20261007-s2`.
+
+### Warunek slice 3 — analiza istniejących śladów, 2026-10-08
+
+Bez nowej serii: 150 + 150 śladów `20261007-s2`, skrypt
+`interleaved-20261007-s2/success_mount_phase.py`, wynik
+`success-mount-phase.json` (lokalne, ignorowane). Ślady release nie mają
+znacznika Success ani sekcji composable. Klatkę montowania Success wyznacza
+pierwszy wycinek `compose:pager:*` na głównym wątku: pager preview powstaje
+wyłącznie w Success i jest mierzony w klatce, która go komponuje. Znacznik
+znaleziono w 150/150 wejść każdego wariantu, w żadnym przed tapem; mediana
+188.5 ms od początku okna `DetailEntry.ClickWindow`. Klasa aplikacji jak
+w sekcji 4.
+
+| Slice 2, na wejście | Klasa aplikacji | Udział | Czas głównego wątku |
+|---|---:|---:|---:|
+| Przed Success: klatka tapu | 0.89 | 20% | p50 13.1 ms (recompose 4.6) |
+| Przed Success: druga klatka (pierwszy layout Loading) | 0.99 | 23% | p50 14.4 ms (layout 5.1) |
+| Przed Success: pozostałe | 0.76 | 17% | — |
+| **Klatka montowania Success** | **0.64** | **15%** | p50 12.7 ms (layout 6.5, recompose 3.1) |
+| Dwie następne klatki | 0.00 | 0% | — |
+| Później (do 350 ms) | 1.09 | 25% | — |
+
+Klatka montowania Success jest najcięższym layoutem wejścia w 73% wejść
+i spóźnia się w 64%, ale niesie tylko 15% klatek klasy aplikacji (slice 1:
+17%). Najcięższą klatką głównego wątku jest w 1.3% wejść. Pełne usunięcie
+jej spóźnień dałoby najwyżej −0.64 na wejście (−14.6% względem slice 2).
+Slice 3 nie usuwa komponowania treści Success, tylko wymianę kontenerów,
+więc realny efekt będzie mniejszy. Dominujący pozostały koszt to dwie
+pierwsze klatki po tapie (43%): komponowanie Detail z początkiem przejścia
+oraz pierwszy layout ekranu Loading.
+
+**Wniosek:** warunek slice 3 jest spełniony tylko częściowo. Montowanie
+po Success pozostaje mierzalnym kosztem, ale nie dominującym, i samo nie
+może domknąć celu −30%. Decyzja Rafaela: slice 3 w obecnym kształcie,
+przekierowanie na dwie pierwsze klatki po tapie (nowy plan) albo
+zamknięcie pracy z zapisanym wynikiem.
