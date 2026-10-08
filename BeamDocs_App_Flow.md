@@ -935,6 +935,14 @@ Document Viewer flow:
   must not reset or recreate it
 - `DocumentTransitionOrigin` and `DocumentThumbnailHandoff` are in-memory
   transition handoffs only and are cleared after pop/app-lock cleanup
+- as of 2026-10-08 (Rafael; supersedes the 2026-09-21 slide below for its
+  motion only): the same list <-> Detail route pair crossfades - Detail fades
+  in from a 1.04 zoom over 220 ms while the list fades out in place, and Back
+  reverses it - instead of sliding. The bottom slot stays measured under
+  Detail, so the list underneath keeps its bottom clearance and never reveals
+  the row the tabs covered. Everything else below - which routes take part,
+  the thumbnail handoff, viewer release at the end of the animation, Back
+  order and the predictive gesture - is unchanged
 - as of 2026-09-21 (supersedes the 2026-07-17 crossfade and the shared-element
   thumbnail model, which is removed): Detail opened from Start, a filtered
   list, Folders, Favorites, search results or Reminders - including the card

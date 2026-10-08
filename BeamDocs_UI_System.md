@@ -1475,6 +1475,16 @@ Document Detail:
   hold the stacked page's size. `detailWorkspaceLayoutFor` is
   the only owner of this decision; the opening placeholder, the snackbar and the
   OCR panel read it. Portrait and wider-than-tall windows keep the stacked layout.
+- List-to-Detail motion (2026-10-08, Rafael, supersedes the 2026-09-21 slide
+  below after a Luma comparison and Compose renders): the whole Detail screen
+  fades in while it settles from a 1.04 zoom, and the list fades out in place;
+  both sides 220 ms (`durationScreenTransition`) with `easingDecelerate`. Back
+  reverses it with `easingAccelerate`. Nothing slides and the list never moves:
+  the shell keeps the bottom slot measured under Detail, its tabs and Scan
+  fading through the shell layer motion, so no row the tabs covered is
+  revealed. Reduced motion makes both sides instant. Detail chrome still moves
+  with the screen, and the bottom navigation still returns only once Detail
+  has left composition.
 - List-to-Detail motion (2026-09-21, supersedes the shared-element thumbnail
   rule) is one horizontal slide of the whole Detail screen: in from the right
   edge on open, out to the right on Back, 220 ms
