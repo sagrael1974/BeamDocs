@@ -110,8 +110,12 @@ internal fun deriveAppShellLayout(
     return AppShellLayout(
         presentation = presentation,
         bottomShellState = bottomShellState,
-        renderBottomShellSlot =
-            presentation != ShellPresentation.TaskFullscreen || shell.selectionChrome != null,
+        // Detail keeps the slot measured: its layers fade out with the list and the slot then paints
+        // nothing and takes no touch, but the list under Detail keeps its bottom clearance, so it
+        // never relays out - and reveals the row the tabs covered - while Detail opens or closes.
+        renderBottomShellSlot = presentation != ShellPresentation.TaskFullscreen ||
+            shell.selectionChrome != null ||
+            currentRoute == Routes.DOCUMENT_DETAIL,
         bottomShellSlotEnabled = presentation != ShellPresentation.TaskFullscreen &&
             listChromeVisible &&
             startupState != StartupState.Loading &&
