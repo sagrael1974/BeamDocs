@@ -211,13 +211,14 @@ private fun rememberRouteForegroundState(): MutableState<Boolean> {
 }
 
 /**
- * Opens the PDF workspace once per document entry.
+ * Asks to open the PDF workspace whenever a loaded document can attach.
  *
- * Returning from background must NOT re-open here: `canAttach` flips false→true on
- * resume, so a re-open would race `restoreAfterBackgroundIfNeeded` (the resume owner,
- * which restores the saved page). Since slice 2 made `openResolvedDocument`
- * synchronous, that re-open wins the race and resets the viewer to page 0, dropping
- * the saved page. Resume is handled solely by the lifecycle observer.
+ * Only the first ask per Detail entry opens: [PdfViewerViewModel.openDetailEntryDocument]
+ * owns that rule, because this composition does not live as long as the entry. App Lock
+ * removes the nav host and rotation recreates it, and a flag remembered here would come
+ * back cleared and re-open on page 0, racing `restoreAfterBackgroundIfNeeded` (the resume
+ * owner, which restores the saved page). The same holds for the ask on every resume, when
+ * `canAttach` flips false→true.
  *
  * [opensOnLastPage] starts the viewer on the last page instead of the first, so a
  * document opened to be signed never visibly scrolls there. The caller reads it once
@@ -248,14 +249,12 @@ internal fun DocumentDetailPdfWorkspaceEntry(
             density = metrics.density
         )
     }
-    var hasOpenedPdfWorkspace by remember(document?.id) { mutableStateOf(false) }
     LaunchedEffect(document?.id, canAttach) {
         // pdfPath is the artifact path the data layer resolved, not the stored column value
         // (slice 4C-3). A Success state always carries one — isFileAvailable is false without
         // it, which routes to FileNotFound — so a null here means there is nothing to open.
         val previewPdfPath = document?.pdfPath
-        if (document != null && previewPdfPath != null && canAttach && !hasOpenedPdfWorkspace) {
-            hasOpenedPdfWorkspace = true
+        if (document != null && previewPdfPath != null && canAttach) {
             // Detail already resolved the row (loadDocumentForPreview), so hand the
             // resolved fields straight to the viewer instead of re-reading the row
             // through documentResolver (F3, plan §5).
@@ -270,12 +269,12 @@ internal fun DocumentDetailPdfWorkspaceEntry(
 }
 
 /** Hands the row Detail already resolved straight to the viewer. */
-private fun PdfViewerViewModel.openDetailDocument(
+internal fun PdfViewerViewModel.openDetailDocument(
     document: DocumentDetailUiModel,
     pdfPath: String,
     initialPage: Int,
     targetWidthPx: Int
-) = openResolvedDocument(
+) = openDetailEntryDocument(
     documentId = document.id,
     pdfPath = pdfPath,
     displayName = document.displayName,
