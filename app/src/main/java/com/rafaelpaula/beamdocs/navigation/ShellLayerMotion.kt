@@ -22,10 +22,12 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /**
  * Fully opaque while a layer is live, so a selection swap never lets the surface flicker; while
- * the last layer fades out the surface fades with it.
+ * the last layer fades out the surface fades with it. A layer travelling with the list under
+ * Detail brings the surface with it both ways: snapping it opaque as the tabs start back would
+ * cover Detail's own actions before anything moved.
  */
 internal fun shellSurfaceAlpha(vararg layers: ShellLayerMotion): Float =
-    if (layers.any { it.active }) 1f else layers.maxOf { it.alpha }
+    if (layers.any { it.active && !it.followsList }) 1f else layers.maxOf { it.alpha }
 
 internal val Placeable.size: IntSize
     get() = IntSize(width, height)
