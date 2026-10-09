@@ -74,7 +74,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
  * clear it. It is only composed while [visible], so a hidden Scan takes no touch, focus or
  * accessibility; the import menu closes whenever Scan hides, is disabled or [importMenuDismissKey]
  * changes. Its measured height goes to [snackbarAnchor] so messages sit above it. With
- * [followsDetail] it leaves and returns with the list under Detail, like the tabs.
+ * [followsDetail] it leaves and returns with the list under Detail, like the tabs; returning, it
+ * looks as it will once live, but takes nothing until [touchable].
  */
 @Composable
 internal fun ShellScanFloatingAction(
@@ -84,6 +85,7 @@ internal fun ShellScanFloatingAction(
     importMenuDismissKey: Any? = Unit,
     snackbarAnchor: BottomShellSnackbarAnchor? = null,
     followsDetail: DocumentDetailMotion? = null,
+    touchable: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val importMenu = rememberScanImportMenu(
@@ -96,7 +98,7 @@ internal fun ShellScanFloatingAction(
         visible = visible,
         enter = if (reducedMotion) EnterTransition.None else followsDetail?.listSideEnter() ?: fadeIn(),
         exit = if (reducedMotion) ExitTransition.None else followsDetail?.listSideExit() ?: fadeOut(),
-        modifier = modifier
+        modifier = modifier.takesNoInputUnless(touchable)
     ) {
         if (snackbarAnchor != null) {
             DisposableEffect(snackbarAnchor) { onDispose { snackbarAnchor.scanActionPx = 0 } }

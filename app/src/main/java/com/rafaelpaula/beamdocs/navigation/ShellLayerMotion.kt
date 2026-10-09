@@ -8,8 +8,11 @@ import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
@@ -112,3 +115,21 @@ internal fun Modifier.shellLayer(motion: ShellLayerMotion, axis: ShellLayerAxis)
         .semantics {
             if (!motion.active) hideFromAccessibility()
         }
+
+/**
+ * Shell chrome drawn ahead of taking touch - the tabs and Scan returning over a leaving Detail -
+ * looks live but takes no pointer input and is not offered to accessibility. Disabling it instead
+ * would draw it in its disabled look and then switch.
+ */
+internal fun Modifier.takesNoInputUnless(touchable: Boolean): Modifier =
+    if (touchable) {
+        this
+    } else {
+        pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                }
+            }
+        }.clearAndSetSemantics { }
+    }

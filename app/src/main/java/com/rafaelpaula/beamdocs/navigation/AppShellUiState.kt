@@ -107,8 +107,7 @@ internal fun deriveAppShellLayout(
         appLocked = startupState == StartupState.Locked,
         selectionModeActive = shell.selectionModeActive,
         listChromeVisible = listChrome.shown,
-        searchOverlayActive = shell.searchOverlayVisible,
-        listChromeTouchable = listChrome.touchable
+        searchOverlayActive = shell.searchOverlayVisible
     )
     val onPostScanRoute = currentRoute == Routes.POST_SCAN_REVIEW ||
         currentRoute == Routes.POST_SCAN_REVIEW_SESSION

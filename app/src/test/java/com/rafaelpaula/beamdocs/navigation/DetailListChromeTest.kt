@@ -66,13 +66,14 @@ class DetailListChromeTest {
     }
 
     @Test
-    fun `returning tabs are drawn but neither they nor Scan take a tap`() {
+    fun `returning tabs and Scan are drawn as live but the slot takes no tap`() {
         val layout = layoutOn(ListChrome(shown = true, touchable = false, followsDetail = true))
 
         assertTrue(layout.bottomShellState.visible)
         assertTrue(layout.bottomShellSlotShown)
         assertFalse(layout.bottomShellSlotEnabled)
-        assertFalse(layout.bottomShellState.scanEnabled)
+        // Scan keeps its live look; the slot's touchability is what holds its input back.
+        assertTrue(layout.bottomShellState.scanEnabled)
         assertTrue(layout.shellFollowsDetail)
     }
 

@@ -86,7 +86,8 @@ internal fun AppShellScanAction(
         actions = shellScanActions(launchers),
         importMenuDismissKey = state.currentRoute to state.documentAcquisitionInProgress,
         snackbarAnchor = snackbarAnchor,
-        followsDetail = shellDetailMotion(state)
+        followsDetail = shellDetailMotion(state),
+        touchable = state.layout.bottomShellSlotEnabled
     )
 }
 

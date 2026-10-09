@@ -5,7 +5,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -80,6 +87,46 @@ class DetailShellFollowsListInstrumentedTest {
         composeRule.runOnIdle { assertEquals("a tap once Detail has gone", 1, taps.intValue) }
     }
 
+    @Test
+    fun returningScanLooksLiveButStartsNothingUntilItTakesTouch() {
+        var touchable by mutableStateOf(false)
+        val scans = mutableIntStateOf(0)
+        composeRule.setContent {
+            ScannerAppTheme {
+                Box(Modifier.testTag(ScanTag)) {
+                    ShellScanFloatingAction(
+                        visible = true,
+                        enabled = true,
+                        actions = BottomNavActions(
+                            onDestinationClick = {},
+                            onScanClick = { scans.intValue += 1 },
+                            onImportPdfClick = {}
+                        ),
+                        followsDetail = DocumentDetailMotion(reducedMotion = false, shiftPx = ShiftPx),
+                        touchable = touchable
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        val returning = composeRule.onNodeWithTag(ScanTag).captureToImage().toPixelMap()
+
+        composeRule.onNodeWithTag(ScanTag).performClick()
+        composeRule.runOnIdle { assertEquals("a tap over a leaving Detail", 0, scans.intValue) }
+
+        composeRule.runOnIdle { touchable = true }
+        composeRule.waitForIdle()
+        val live = composeRule.onNodeWithTag(ScanTag).captureToImage().toPixelMap()
+        assertTrue("same look before it takes touch", samePixels(returning, live))
+
+        composeRule.onNodeWithTag(ScanTag).performClick()
+        composeRule.runOnIdle { assertEquals("a tap once Detail has gone", 1, scans.intValue) }
+    }
+
+    private fun samePixels(a: PixelMap, b: PixelMap): Boolean =
+        a.width == b.width && a.height == b.height &&
+            (0 until a.width).all { x -> (0 until a.height).all { y -> a[x, y] == b[x, y] } }
+
     private fun setSlot() {
         composeRule.setContent {
             ScannerAppTheme {
@@ -98,3 +145,4 @@ class DetailShellFollowsListInstrumentedTest {
 }
 
 private const val ShiftPx = 120
+private const val ScanTag = "scan"
