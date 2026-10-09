@@ -37,7 +37,9 @@ internal class ShellLayerMotion(
     val active: Boolean,
     val reducedMotion: Boolean,
     private val alphaState: State<Float>,
-    private val shiftState: State<Float>
+    private val shiftState: State<Float>,
+    /** Moving with the list under Detail: the shift is to the left, whatever the layer's axis. */
+    val followsList: Boolean = false
 ) {
     val alpha: Float get() = alphaState.value
     val shift: Float get() = shiftState.value
@@ -56,13 +58,21 @@ internal enum class ShellLayerAxis {
  * Crossfades one shell layer. The layers stay measured, so the shift is
  * a draw-time translation and can never move the content beside the shell.
  * Reduced motion keeps the swap instant instead of sliding it.
+ *
+ * With [followsDetail] the layer leaves and returns with the list under Detail:
+ * the same curve, and the same distance to the left, so the tabs read as part
+ * of the list rather than as a bar of their own.
  */
 @Composable
-internal fun shellLayerMotion(active: Boolean, reducedMotion: Boolean): ShellLayerMotion {
-    val spec = if (reducedMotion) {
-        snap<Float>()
-    } else {
-        tween(
+internal fun shellLayerMotion(
+    active: Boolean,
+    reducedMotion: Boolean,
+    followsDetail: DocumentDetailMotion? = null
+): ShellLayerMotion {
+    val spec = when {
+        reducedMotion -> snap<Float>()
+        followsDetail != null -> documentDetailSpec()
+        else -> tween(
             durationMillis = BeamMotion.durationSelectionSwap,
             easing = BeamMotion.easingStandard
         )
@@ -72,7 +82,8 @@ internal fun shellLayerMotion(active: Boolean, reducedMotion: Boolean): ShellLay
         animationSpec = spec,
         label = "bottomShellLayerAlpha"
     )
-    val hiddenShiftPx = with(LocalDensity.current) { BeamUi.space8.toPx() }
+    val hiddenShiftPx = followsDetail?.shiftPx?.toFloat()
+        ?: with(LocalDensity.current) { BeamUi.space8.toPx() }
     val layerShift = animateFloatAsState(
         targetValue = if (active) 0f else hiddenShiftPx,
         animationSpec = spec,
@@ -82,7 +93,8 @@ internal fun shellLayerMotion(active: Boolean, reducedMotion: Boolean): ShellLay
         active = active,
         reducedMotion = reducedMotion,
         alphaState = layerAlpha,
-        shiftState = layerShift
+        shiftState = layerShift,
+        followsList = followsDetail != null
     )
 }
 
@@ -90,9 +102,9 @@ internal fun Modifier.shellLayer(motion: ShellLayerMotion, axis: ShellLayerAxis)
     graphicsLayer {
         alpha = motion.alpha
         val shift = if (motion.reducedMotion) 0f else motion.shift
-        when (axis) {
-            ShellLayerAxis.Vertical -> translationY = shift
-            ShellLayerAxis.Horizontal -> translationX = -shift
+        when {
+            motion.followsList || axis == ShellLayerAxis.Horizontal -> translationX = -shift
+            else -> translationY = shift
         }
     }
         .zIndex(if (motion.active) 1f else 0f)

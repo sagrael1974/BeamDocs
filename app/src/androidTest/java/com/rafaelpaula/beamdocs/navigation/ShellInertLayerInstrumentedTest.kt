@@ -89,7 +89,7 @@ class ShellInertLayerInstrumentedTest {
                 },
                 scanFlow = scanFlow,
                 documentAcquisitionInProgress = scanFlow.active,
-                listChromeVisible = true
+                listChrome = ListChrome.settled(true)
             )
             ShellBackHandlers(
                 scanFlow = scanFlow,

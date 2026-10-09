@@ -95,15 +95,22 @@ internal fun documentDetailSourceExitFor(fromRoute: String?, toRoute: String?, m
     when {
         !isDocumentDetailListTransition(fromRoute, toRoute) -> null
         motion.reducedMotion -> ExitTransition.None
-        else -> fadeOut(documentDetailSpec()) + slideOut(documentDetailSpec(), HorizontalShift(-motion.shiftPx))
+        else -> motion.listSideExit()
     }
 
 internal fun documentDetailSourcePopEnterFor(fromRoute: String?, toRoute: String?, motion: DocumentDetailMotion): EnterTransition? =
     when {
         !isDocumentDetailListTransition(fromRoute, toRoute) -> null
         motion.reducedMotion -> EnterTransition.None
-        else -> fadeIn(documentDetailSpec()) + slideIn(documentDetailSpec(), HorizontalShift(-motion.shiftPx))
+        else -> motion.listSideEnter()
     }
+
+/** The list side, also for the shell chrome that travels with it: out to the left, back from it. */
+internal fun DocumentDetailMotion.listSideExit(): ExitTransition =
+    fadeOut(documentDetailSpec()) + slideOut(documentDetailSpec(), HorizontalShift(-shiftPx))
+
+internal fun DocumentDetailMotion.listSideEnter(): EnterTransition =
+    fadeIn(documentDetailSpec()) + slideIn(documentDetailSpec(), HorizontalShift(-shiftPx))
 
 internal fun AnimatedContentTransitionScope<NavBackStackEntry>.documentDetailEnter(
     motion: DocumentDetailMotion

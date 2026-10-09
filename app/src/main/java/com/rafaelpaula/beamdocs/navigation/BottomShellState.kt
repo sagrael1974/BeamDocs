@@ -66,7 +66,9 @@ internal fun deriveBottomShellState(
     appLocked: Boolean,
     selectionModeActive: Boolean,
     listChromeVisible: Boolean,
-    searchOverlayActive: Boolean = false
+    searchOverlayActive: Boolean = false,
+    /** False while the tabs return with the list over a leaving Detail: drawn, but Scan stays off. */
+    listChromeTouchable: Boolean = listChromeVisible
 ): BottomShellState {
     // Full-screen search owns the whole window, keyboard included; tabs and Scan step aside.
     val visible = presentation != ShellPresentation.TaskFullscreen &&
@@ -77,7 +79,7 @@ internal fun deriveBottomShellState(
         !searchOverlayActive
     return BottomShellState(
         visible = visible,
-        scanEnabled = visible && !documentAcquisitionInProgress,
+        scanEnabled = visible && listChromeTouchable && !documentAcquisitionInProgress,
         selectedDestination = selectedDestination.takeIf { visible }
     )
 }

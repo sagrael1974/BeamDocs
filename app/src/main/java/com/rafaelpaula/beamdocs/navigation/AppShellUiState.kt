@@ -74,7 +74,11 @@ internal data class AppShellLayout(
     val presentation: ShellPresentation,
     val bottomShellState: BottomShellState,
     val renderBottomShellSlot: Boolean,
+    /** The tabs and Scan are drawn; they can be on their way back before they take touch. */
+    val bottomShellSlotShown: Boolean,
     val bottomShellSlotEnabled: Boolean,
+    /** The tabs and Scan leave and return with the list under Detail, along its axis. */
+    val shellFollowsDetail: Boolean,
     val renderAppScaffold: Boolean,
     val hideAppScaffoldForScanFlow: Boolean,
     /** The hidden scaffold takes no Back and is not in the accessibility tree. */
@@ -89,7 +93,7 @@ internal fun deriveAppShellLayout(
     shell: AppShellUiState,
     scanFlow: ScanFlowUiState,
     documentAcquisitionInProgress: Boolean,
-    listChromeVisible: Boolean
+    listChrome: ListChrome
 ): AppShellLayout {
     val presentation = shellPresentationForRoute(currentRoute)
     val bottomShellState = deriveBottomShellState(
@@ -102,8 +106,9 @@ internal fun deriveAppShellLayout(
         appLockInitializing = startupState == StartupState.Loading,
         appLocked = startupState == StartupState.Locked,
         selectionModeActive = shell.selectionModeActive,
-        listChromeVisible = listChromeVisible,
-        searchOverlayActive = shell.searchOverlayVisible
+        listChromeVisible = listChrome.shown,
+        searchOverlayActive = shell.searchOverlayVisible,
+        listChromeTouchable = listChrome.touchable
     )
     val onPostScanRoute = currentRoute == Routes.POST_SCAN_REVIEW ||
         currentRoute == Routes.POST_SCAN_REVIEW_SESSION
@@ -116,10 +121,15 @@ internal fun deriveAppShellLayout(
         renderBottomShellSlot = presentation != ShellPresentation.TaskFullscreen ||
             shell.selectionChrome != null ||
             currentRoute == Routes.DOCUMENT_DETAIL,
-        bottomShellSlotEnabled = presentation != ShellPresentation.TaskFullscreen &&
-            listChromeVisible &&
+        bottomShellSlotShown = presentation != ShellPresentation.TaskFullscreen &&
+            listChrome.shown &&
             startupState != StartupState.Loading &&
             startupState != StartupState.Locked,
+        bottomShellSlotEnabled = presentation != ShellPresentation.TaskFullscreen &&
+            listChrome.touchable &&
+            startupState != StartupState.Loading &&
+            startupState != StartupState.Locked,
+        shellFollowsDetail = listChrome.followsDetail,
         // While the external scanner is open the scaffold stays composed, hidden and inert under
         // the scan-flow shell, so a cancelled scan returns to the same Home instead of composing
         // it from scratch. From PreparingReview on, Home stays out until the review is current.
@@ -132,22 +142,62 @@ internal fun deriveAppShellLayout(
 }
 
 /**
- * List chrome belongs to the list surfaces only: it is hidden while the detail
- * workspace owns the screen, even before the route itself has changed, and
- * while a popped Detail is still sliding off it, after the route has changed.
+ * What the list chrome - the tabs and Scan - does this frame: whether it is drawn,
+ * whether it takes touch, and whether it moves with the list under Detail.
+ */
+internal data class ListChrome(
+    val shown: Boolean,
+    val touchable: Boolean,
+    val followsDetail: Boolean = false
+) {
+    companion object {
+        /** No Detail in flight: drawn and live together, or neither. */
+        fun settled(visible: Boolean) = ListChrome(shown = visible, touchable = visible)
+    }
+}
+
+internal fun listChromeOf(
+    documentTransitionCoordinator: DocumentTransitionCoordinator,
+    currentRoute: String?,
+    currentDocumentId: Long?
+): ListChrome = ListChrome(
+    shown = isListChromeShown(documentTransitionCoordinator, currentRoute, currentDocumentId),
+    touchable = isListChromeVisible(documentTransitionCoordinator, currentRoute, currentDocumentId),
+    followsDetail = shellFollowsDetail(documentTransitionCoordinator, currentRoute)
+)
+
+/**
+ * List chrome belongs to the list surfaces only: it takes touch only while no
+ * Detail is on screen. It is hidden while the detail workspace owns the screen,
+ * even before the route itself has changed, and a popped Detail still leaving
+ * keeps it from taking touch, after the route has changed.
  */
 internal fun isListChromeVisible(
     documentTransitionCoordinator: DocumentTransitionCoordinator,
     currentRoute: String?,
     currentDocumentId: Long?
-): Boolean {
+): Boolean =
     // The shell draws above the navigation host, so Scan and the tabs would
     // otherwise sit on top of the leaving Detail and take its taps.
-    if (documentTransitionCoordinator.detailOnScreen) return false
+    !documentTransitionCoordinator.detailOnScreen &&
+        isListChromeShown(documentTransitionCoordinator, currentRoute, currentDocumentId)
+
+/**
+ * Whether list chrome is drawn. Unlike [isListChromeVisible] it returns with the
+ * list while a popped Detail is still leaving, so the tabs and Scan come back in
+ * the same motion as the list instead of after it; they take no touch until
+ * Detail has gone.
+ */
+internal fun isListChromeShown(
+    documentTransitionCoordinator: DocumentTransitionCoordinator,
+    currentRoute: String?,
+    currentDocumentId: Long?
+): Boolean {
     // A stale detail transition may survive a direct return from a task flow
     // (such as import review). Top-level destinations always own list chrome,
     // so that stale state must not leave their reserved bottom slot empty.
     if (currentRoute in topLevelRoutes) return true
+    if (documentTransitionCoordinator.detailOnScreen && currentRoute in DocumentDetailListRoutes) return true
     val workspaceMode = deriveDocumentWorkspaceMode(
         currentRoute = currentRoute,
         documentId = currentDocumentId,
@@ -156,3 +206,15 @@ internal fun isListChromeVisible(
     return documentTransitionCoordinator.chromeState == DocumentFlowChromeState.List &&
         workspaceMode !is DocumentWorkspaceMode.Document
 }
+
+/**
+ * The shell's tabs and Scan move with the list while Detail opens over it, sits on
+ * it, or leaves it; at any other time they keep their own swap motion.
+ */
+internal fun shellFollowsDetail(
+    documentTransitionCoordinator: DocumentTransitionCoordinator,
+    currentRoute: String?
+): Boolean =
+    currentRoute == Routes.DOCUMENT_DETAIL ||
+        documentTransitionCoordinator.detailOnScreen ||
+        documentTransitionCoordinator.chromeState != DocumentFlowChromeState.List

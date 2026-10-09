@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
 import com.rafaelpaula.beamdocs.core.ui.layout.isWideCompactHeightWindow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 
 /**
  * Whether the shell's tabs stand in a navigation rail rather than along the bottom: the same
@@ -80,11 +81,12 @@ internal fun AppShellScanAction(
     snackbarAnchor: BottomShellSnackbarAnchor
 ) {
     ShellScanFloatingAction(
-        visible = shellScanVisible(state),
+        visible = shellScanVisible(state, shown = state.layout.bottomShellSlotShown),
         enabled = shellScanEnabled(state),
         actions = shellScanActions(launchers),
         importMenuDismissKey = state.currentRoute to state.documentAcquisitionInProgress,
-        snackbarAnchor = snackbarAnchor
+        snackbarAnchor = snackbarAnchor,
+        followsDetail = shellDetailMotion(state)
     )
 }
 
@@ -102,6 +104,7 @@ internal fun AppShellBottomBar(
         enabled = layout.bottomShellSlotEnabled,
         onDestinationClick = { route -> navigateToShellDestination(route, state, navController) },
         snackbarAnchor = snackbarAnchor,
+        followsDetail = shellDetailMotion(state),
         modifier = Modifier
             .then(
                 if (layout.bottomShellSlotEnabled) Modifier else Modifier.clearAndSetSemantics { }
@@ -123,7 +126,7 @@ internal fun AppShellRail(
         normalShellVisible = layout.bottomShellState.visible,
         enabled = layout.bottomShellSlotEnabled,
         scan = RailScanState(
-            visible = shellScanVisible(state),
+            visible = shellScanVisible(state, shown = layout.bottomShellSlotEnabled),
             enabled = shellScanEnabled(state),
             actions = shellScanActions(launchers),
             importMenuDismissKey = state.currentRoute to state.documentAcquisitionInProgress
@@ -174,8 +177,12 @@ private enum class ShellFrameSlot {
     Content
 }
 
-private fun shellScanVisible(state: AppShellSurfaceState): Boolean =
-    state.layout.bottomShellSlotEnabled && shouldShowEmbeddedScanAction(
+/**
+ * The floating Scan is drawn with the tabs, so it returns with them over a leaving Detail; the
+ * rail keeps Scan to the live slot, as its tabs do.
+ */
+private fun shellScanVisible(state: AppShellSurfaceState, shown: Boolean): Boolean =
+    shown && shouldShowEmbeddedScanAction(
         shellState = state.layout.bottomShellState,
         homeEmptyWelcomeVisible = state.shell.homeEmptyWelcomeVisible
     )
@@ -185,6 +192,14 @@ private fun shellScanEnabled(state: AppShellSurfaceState): Boolean =
         shellState = state.layout.bottomShellState,
         documentAcquisitionInProgress = state.documentAcquisitionInProgress
     )
+
+/** The tabs and Scan move with the list while Detail opens over it or leaves it. */
+@Composable
+private fun shellDetailMotion(state: AppShellSurfaceState): DocumentDetailMotion? {
+    val density = LocalDensity.current
+    val reducedMotion = rememberBeamReducedMotionEnabled()
+    return if (state.layout.shellFollowsDetail) DocumentDetailMotion.of(reducedMotion, density) else null
+}
 
 private fun shellScanActions(launchers: ScanFlowLaunchers): BottomNavActions =
     BottomNavActions(

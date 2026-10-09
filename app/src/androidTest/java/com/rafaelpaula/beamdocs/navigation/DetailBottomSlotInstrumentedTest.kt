@@ -89,7 +89,7 @@ class DetailBottomSlotInstrumentedTest {
                     shell = shell,
                     scanFlow = scanFlow,
                     documentAcquisitionInProgress = false,
-                    listChromeVisible = onList
+                    listChrome = ListChrome.settled(onList)
                 )
                 Scaffold(
                     bottomBar = {

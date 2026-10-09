@@ -73,7 +73,7 @@ class ExternalScannerShellLayoutTest {
             ),
             scanFlow = flow,
             documentAcquisitionInProgress = flow.active,
-            listChromeVisible = true
+            listChrome = ListChrome.settled(true)
         )
     }
 }

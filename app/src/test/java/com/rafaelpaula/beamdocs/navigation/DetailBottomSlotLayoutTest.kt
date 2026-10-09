@@ -49,6 +49,6 @@ class DetailBottomSlotLayoutTest {
             ),
             scanFlow = testScanFlowUiState(),
             documentAcquisitionInProgress = false,
-            listChromeVisible = listChromeVisible
+            listChrome = ListChrome.settled(listChromeVisible)
         )
 }

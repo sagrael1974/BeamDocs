@@ -73,7 +73,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
  * scroll under it and end with [BeamUi.topLevelBottomShellListPadding], which lets their last item
  * clear it. It is only composed while [visible], so a hidden Scan takes no touch, focus or
  * accessibility; the import menu closes whenever Scan hides, is disabled or [importMenuDismissKey]
- * changes. Its measured height goes to [snackbarAnchor] so messages sit above it.
+ * changes. Its measured height goes to [snackbarAnchor] so messages sit above it. With
+ * [followsDetail] it leaves and returns with the list under Detail, like the tabs.
  */
 @Composable
 internal fun ShellScanFloatingAction(
@@ -82,6 +83,7 @@ internal fun ShellScanFloatingAction(
     actions: BottomNavActions,
     importMenuDismissKey: Any? = Unit,
     snackbarAnchor: BottomShellSnackbarAnchor? = null,
+    followsDetail: DocumentDetailMotion? = null,
     modifier: Modifier = Modifier
 ) {
     val importMenu = rememberScanImportMenu(
@@ -92,8 +94,8 @@ internal fun ShellScanFloatingAction(
     val reducedMotion = rememberBeamReducedMotionEnabled()
     AnimatedVisibility(
         visible = visible,
-        enter = if (reducedMotion) EnterTransition.None else fadeIn(),
-        exit = if (reducedMotion) ExitTransition.None else fadeOut(),
+        enter = if (reducedMotion) EnterTransition.None else followsDetail?.listSideEnter() ?: fadeIn(),
+        exit = if (reducedMotion) ExitTransition.None else followsDetail?.listSideExit() ?: fadeOut(),
         modifier = modifier
     ) {
         if (snackbarAnchor != null) {
