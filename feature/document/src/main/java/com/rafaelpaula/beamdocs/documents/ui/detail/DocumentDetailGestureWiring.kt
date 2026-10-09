@@ -49,9 +49,9 @@ internal fun DocumentDetailPredictiveBackHandler(
 
 /**
  * With OCR collapsed Detail has nothing of its own left to close, so Back
- * belongs to the navigation host when it can pop the route: the gesture then
- * drags the whole screen off to the right and a cancelled one leaves it in
- * place. An open or opening OCR panel keeps Back here, so it closes first.
+ * belongs to the navigation side when it can pop the route: over a list the
+ * app leaves Detail on release, and a cancelled gesture leaves it in place. An
+ * open or opening OCR panel keeps Back here, so it closes first.
  */
 internal fun leavesCollapsedBackToNavigation(
     navigationOwnsCollapsedBack: Boolean,
