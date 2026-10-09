@@ -689,6 +689,17 @@ Current product decisions:
   entry lost nothing. Also removed with it: the floating move pill, the "go to
   found field" button and the unused `DocumentDetailAction.SignClick` path.
   Rule: `BeamDocs_App_Flow.md`, Sign Document.
+- Back onto Start closed as measured and accepted (Rafael, 2026-10-09;
+  supersedes "stays open for optimisation" in the entry below and the "open
+  follow-up" in the shared-axis entry). Without composition tracing the first
+  frame of the Back motion is presented ~70 ms after the key: ~18 ms
+  recomposing Detail and the returning shell, then 37-39 ms rebuilding Start
+  (28-30 ms of it list layout), which starts straight after the first frame.
+  The in-place candidates (Detail not recomposing on Back, one reduced-motion
+  source, a card meta line without subcomposition) add up to ~5-8 ms, under
+  10%; only keeping the source list composed under Detail removes the rebuild,
+  and that navigation change is not worth about two frames. The slow-start
+  Back curve covers the hold.
 - Detail entry and Back measured (Rafael, 2026-10-09, `benchmarkRelease` with
   composition tracing): the row tap now also warms the opening thumbnail into
   Coil's memory cache at its original size, beside the PDF warm-up
