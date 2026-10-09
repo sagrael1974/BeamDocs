@@ -67,9 +67,9 @@ internal fun DetailRailShell(
         modifier = modifier
             .fillMaxWidth()
             .padding(
-                start = BeamUi.space16,
-                top = BeamUi.space8,
-                end = BeamUi.space16,
+                start = DetailRailSideMargin,
+                top = DetailRailTopMargin,
+                end = DetailRailSideMargin,
                 bottom = BeamUi.space12
             ),
         contentAlignment = Alignment.Center

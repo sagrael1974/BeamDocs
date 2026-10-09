@@ -4,10 +4,8 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,12 +33,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -48,160 +43,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
-import com.rafaelpaula.beamdocs.documents.ui.contract.SmartPresentation
 import kotlinx.coroutines.launch
 import java.util.Locale
-
-/**
- * Above which font scale the CTA moves below the text instead of sharing the
- * baseline row, so a long label can never push the action off screen.
- */
-/**
- * Low, single-action Smart suggestion row.
- *
- * Every Smart suggestion opens the same review sheet. Applying a name or folder
- * is never a direct banner action.
- */
-@Composable
-internal fun DetailSmartSuggestionRow(
-    presentation: SmartPresentation,
-    onReview: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val content = smartRowContent(
-        presentation = presentation,
-        onReview = onReview
-    ) ?: return
-    val palette = BeamColors.current
-    val stacked = LocalDensity.current.fontScale >= SmartRowStackedFontScale
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(
-                onClickLabel = stringResource(R.string.smart_row_open_review),
-                onClick = onReview
-            )
-            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = if (stacked) 0.dp else BeamUi.space40),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = BeamIcons.Sparkle,
-                contentDescription = null,
-                tint = palette.secondary,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(Modifier.width(BeamUi.space10))
-            SmartRowText(
-                label = content.label,
-                value = content.value,
-                modifier = Modifier.weight(1f)
-            )
-            if (!stacked) {
-                Spacer(Modifier.width(BeamUi.space8))
-                SmartRowAction(label = content.ctaLabel, onClick = content.ctaAction)
-            }
-        }
-        if (stacked) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                SmartRowAction(label = content.ctaLabel, onClick = content.ctaAction)
-            }
-        }
-    }
-}
-
-private const val SmartRowStackedFontScale = 1.5f
-@Composable
-private fun SmartRowText(
-    label: String?,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier) {
-        if (label != null) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-@Composable
-private fun SmartRowAction(label: String, onClick: () -> Unit) {
-    TextButton(
-        onClick = onClick,
-        contentPadding = PaddingValues(horizontal = BeamUi.space12, vertical = BeamUi.space6)
-    ) {
-        Text(
-            text = label,
-            maxLines = 1,
-            softWrap = false,
-            style = MaterialTheme.typography.labelLarge,
-            color = BeamColors.current.secondary
-        )
-    }
-}
-
-private class SmartRowContent(
-    val label: String?,
-    val value: String,
-    val ctaLabel: String,
-    val ctaAction: () -> Unit
-)
-
-@Composable
-private fun smartRowContent(
-    presentation: SmartPresentation,
-    onReview: () -> Unit
-): SmartRowContent? = when (presentation) {
-    is SmartPresentation.ApplyName -> SmartRowContent(
-        label = stringResource(R.string.smart_row_suggested_name),
-        value = presentation.name,
-        ctaLabel = stringResource(R.string.smart_row_action_review),
-        ctaAction = onReview
-    )
-
-    is SmartPresentation.ApplyFolder -> SmartRowContent(
-        label = stringResource(R.string.smart_row_suggested_folder),
-        value = presentation.folderName,
-        ctaLabel = stringResource(R.string.smart_row_action_review),
-        ctaAction = onReview
-    )
-
-    SmartPresentation.ReviewCombined -> SmartRowContent(
-        label = null,
-        value = stringResource(R.string.smart_row_suggestions_found),
-        ctaLabel = stringResource(R.string.smart_row_action_review),
-        ctaAction = onReview
-    )
-
-    SmartPresentation.ReviewMedium -> SmartRowContent(
-        label = null,
-        value = stringResource(R.string.smart_row_suggestion_to_review),
-        ctaLabel = stringResource(R.string.smart_row_action_review),
-        ctaAction = onReview
-    )
-
-    SmartPresentation.None -> null
-}
 
 /**
  * Modal bottom sheet for reviewing and editing the Smart suggestion.

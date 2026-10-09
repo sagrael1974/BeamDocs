@@ -48,8 +48,17 @@ class ColorMigrationGuardTest {
         )
         assertDoesNotContain(smartSuggestion, "palette.primary")
         assertDoesNotContain(smartSuggestion, "MaterialTheme.colorScheme.primary")
-        assertContains(smartSuggestion, "BeamColors.current.secondary")
         assertContains(smartSuggestion, "palette.secondary")
+
+        // The detail entry to that sheet is the tray on the rail: a secondary
+        // container with secondary ink, never the primary role.
+        val smartTray = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailSmartSuggestionTray.kt"
+        )
+        assertDoesNotContain(smartTray, "palette.primary")
+        assertDoesNotContain(smartTray, "MaterialTheme.colorScheme.primary")
+        assertContains(smartTray, ".background(palette.secondaryCont)")
+        assertContains(smartTray, "tint = palette.secondary,")
 
         // The extracted `DetailOcrSection` is gone; the detail screen renders OCR
         // status as an inline chip whose mapping now lives in

@@ -1,5 +1,26 @@
 # BeamDocs UI System
 
+## 2026-10-09 Detail Smart suggestion rises as a tray on the rail (device QA pending)
+
+Rafael chose variant A over a suggestion chip and a static card: the bare
+Smart row read as thin and left an empty band above the rail. **Supersedes**
+the low-chrome row look; the "one review entry" rule below is unchanged.
+
+- `DetailSmartSuggestionTray` is a `secondaryCont` tray with `BeamRadius.lg`
+  top corners and a flat bottom resting on the rail shell. It is inset by the
+  shell radius on each side, so it meets the shell's straight edge, not its
+  corner arc. Content: the sparkle in a 32 dp `surface` tile, the label and
+  value in `onSecondaryCont` (a folder value carries the folder icon), and a
+  drawn `secondary` pill `Sprawdź`.
+- The whole tray is one button (`Role.Button`, `smart_row_open_review`) that
+  opens the review sheet, as `SmartReviewStrip` does in PostScan. It never
+  applies a name or folder and has no dismiss control.
+- Its height is reserved from the first frame, so the page never resizes. The
+  tray rises out of the shell's top edge once per opening, 300 ms after it
+  composes (past the 180 ms Detail entry), over `durationStandard` with
+  `easingEmphasized`. Rotation shows it in place; reduced motion skips the rise.
+- At 150 % font and above, `Sprawdź` drops under the text.
+
 ## 2026-10-01 favorite star ends the folder line (accepted)
 
 Rafael chose variant C at 20 dp after real Compose renders on A065 (star in
