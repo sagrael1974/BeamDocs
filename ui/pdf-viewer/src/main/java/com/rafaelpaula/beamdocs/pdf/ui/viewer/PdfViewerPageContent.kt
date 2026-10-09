@@ -14,8 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -94,9 +98,15 @@ internal fun PdfViewerPageItem(
             gesturesEnabled = zoomEnabled,
             modifier = Modifier.fillMaxSize()
         ) {
-            Crossfade(
+            // The new content fades in over the old one, which stays opaque until it is covered:
+            // two half-transparent pages let the sheet under them through, a dip measured on
+            // device as the thumbnail gave way to the render (2026-10-09).
+            AnimatedContent(
                 targetState = slot.crossfadeTarget(),
-                animationSpec = tween(PdfPageContentCrossfadeMillis),
+                transitionSpec = {
+                    fadeIn(tween(PdfPageContentCrossfadeMillis)) togetherWith
+                        fadeOut(snap(PdfPageContentCrossfadeMillis)) using null
+                },
                 label = "pdfPageContent"
             ) { renderedSlot ->
                 when (renderedSlot) {

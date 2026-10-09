@@ -70,6 +70,26 @@ class PdfViewerPlaceholderContinuityInstrumentedTest {
         )
     }
 
+    @Test
+    fun theRenderedPageArrivesOverTheThumbnailWithoutDimmingIt() {
+        setPage()
+        composeRule.waitUntil(timeoutMillis = 5_000) { centerColor() == ThumbnailColor }
+        // The rendered page in the thumbnail's colour: any frame darker than both is the sheet
+        // under them showing through.
+        val rendered = Bitmap.createBitmap(ThumbnailWidthPx, ThumbnailHeightPx, Bitmap.Config.ARGB_8888)
+        rendered.eraseColor(ThumbnailColor)
+
+        composeRule.mainClock.autoAdvance = false
+        composeRule.runOnIdle { slot = PdfViewerPageSlot.Ready(rendered) }
+        composeRule.mainClock.advanceTimeBy(PdfPageContentCrossfadeMillis / 2L)
+
+        assertEquals(
+            "the page halfway from thumbnail to render",
+            Integer.toHexString(ThumbnailColor),
+            Integer.toHexString(centerColor())
+        )
+    }
+
     private fun centerColor(): Int {
         val pixels = composeRule.onRoot().captureToImage().toPixelMap()
         val color = pixels[pixels.width / 2, pixels.height / 2]
