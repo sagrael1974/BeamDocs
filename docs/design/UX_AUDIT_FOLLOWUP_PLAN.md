@@ -442,6 +442,10 @@ font scale — the 1.0/1.3 matrix in earlier drafts was under-spec.
 
 ## Order
 
+**2026-10-09:** every item below except item 9 is closed (see the P1 status note).
+Item 9 is the next and only remaining slice: demote the empty-folder button in
+`FilteredEmptyState` to `TextButton`, with a test that fails without the change.
+
 1. Item 1 (page counter) + item 2 (snackbar overlap)
 2. Item 3 (signed status, localized suffix)
 3. Item 5 (reminder default)
