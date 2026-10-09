@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListOrigin
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
+import com.rafaelpaula.beamdocs.core.ui.components.warmUpThumbnailAtOriginalSize
 import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
@@ -78,8 +79,9 @@ internal class AppNavGraphContext(
     val navController: NavHostController,
     val documentTransitionCoordinator: DocumentTransitionCoordinator,
     private val shell: AppNavShellInputs,
-    val pdfWarmupCoordinator: PdfPageWarmupCoordinator,
-    val predictedPreviewWidthPx: Int,
+    private val pdfWarmupCoordinator: PdfPageWarmupCoordinator,
+    private val predictedPreviewWidthPx: Int,
+    private val warmUpOpeningThumbnail: (thumbnailUri: String?) -> Unit = {},
     /** Read when a transition starts, so a changed system setting applies to the next one. */
     val reducedMotion: () -> Boolean = { false },
     /** Read when a Detail transition starts, like [reducedMotion]. */
@@ -96,6 +98,12 @@ internal class AppNavGraphContext(
 
     /** Forwarders to the shell's latest post-scan callbacks. */
     val postScanReview: PostScanReviewCallbacks get() = shell.postScanReview
+
+    /** The IO a Detail entry needs, started on the row tap before navigation. */
+    fun warmUpDetailEntry(documentId: Long, thumbnailUri: String?) {
+        pdfWarmupCoordinator.warmUpFirstPage(documentId, predictedPreviewWidthPx)
+        warmUpOpeningThumbnail(thumbnailUri)
+    }
 }
 
 @Composable
@@ -139,6 +147,9 @@ internal fun BeamDocsAppNavHost(
             shell = shell,
             pdfWarmupCoordinator = pdfWarmupCoordinator,
             predictedPreviewWidthPx = predictedPreviewWidthPx,
+            warmUpOpeningThumbnail = { uri ->
+                warmUpThumbnailAtOriginalSize(context.applicationContext, uri)
+            },
             reducedMotion = { reducedMotion },
             detailMotion = { DocumentDetailMotion.of(reducedMotion, density) }
         )

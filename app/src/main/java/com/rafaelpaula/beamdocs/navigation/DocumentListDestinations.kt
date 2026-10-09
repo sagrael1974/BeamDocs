@@ -24,8 +24,6 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
 internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext) {
     val navController = graph.navController
     val documentTransitionCoordinator = graph.documentTransitionCoordinator
-    val pdfWarmupCoordinator = graph.pdfWarmupCoordinator
-    val predictedPreviewWidthPx = graph.predictedPreviewWidthPx
     val onDocumentMenuExpandedChange = graph.callbacks.onDocumentMenuExpandedChange
     val onDocumentsFirstFrame = graph.callbacks.onDocumentsFirstFrame
 
@@ -54,7 +52,7 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                 ),
                 navigation = DocumentsRouteNavigation(
                     onNavigateToDetail = { id, thumbnailUri ->
-                        pdfWarmupCoordinator.warmUpFirstPage(id, predictedPreviewWidthPx)
+                        graph.warmUpDetailEntry(id, thumbnailUri)
                         beginDocumentDetailNavigation(
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
@@ -145,7 +143,7 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                 ),
                 navigation = DocumentsRouteNavigation(
                     onNavigateToDetail = { id, thumbnailUri ->
-                        pdfWarmupCoordinator.warmUpFirstPage(id, predictedPreviewWidthPx)
+                        graph.warmUpDetailEntry(id, thumbnailUri)
                         beginDocumentDetailNavigation(
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
@@ -210,7 +208,7 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                 ),
                 navigation = DocumentsRouteNavigation(
                     onNavigateToDetail = { id, thumbnailUri ->
-                        pdfWarmupCoordinator.warmUpFirstPage(id, predictedPreviewWidthPx)
+                        graph.warmUpDetailEntry(id, thumbnailUri)
                         beginDocumentDetailNavigation(
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
@@ -278,7 +276,7 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                 ),
                 navigation = DocumentsRouteNavigation(
                     onNavigateToDetail = { id, thumbnailUri ->
-                        pdfWarmupCoordinator.warmUpFirstPage(id, predictedPreviewWidthPx)
+                        graph.warmUpDetailEntry(id, thumbnailUri)
                         beginDocumentDetailNavigation(
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
