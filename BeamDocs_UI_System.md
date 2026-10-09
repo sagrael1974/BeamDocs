@@ -1475,6 +1475,17 @@ Document Detail:
   hold the stacked page's size. `detailWorkspaceLayoutFor` is
   the only owner of this decision; the opening placeholder, the snackbar and the
   OCR panel read it. Portrait and wider-than-tall windows keep the stacked layout.
+- List-to-Detail motion (2026-10-09, Rafael, supersedes the 2026-10-08
+  crossfade below after a 60 fps Luma recording): a shared horizontal axis.
+  The list slips `DocumentDetailShift` (40 dp) to the left and fades out while
+  Detail comes the same distance from the right and fades in; Back runs the
+  axis the other way. Both sides, both directions: 180 ms, `easingStandard`;
+  no zoom. The tabs and Scan are part of the list for this motion: same curve,
+  same distance, the selected tab kept while they leave, and on Back drawn with
+  the returning list before they take touch. Back onto a list is not
+  previewed; it runs on release. Reduced motion makes everything instant.
+  A page waiting for its render keeps one thumbnail placeholder from Empty to
+  Loading, so the page never fades towards an empty sheet while Detail opens.
 - List-to-Detail motion (2026-10-08, Rafael, supersedes the 2026-09-21 slide
   below after a Luma comparison and Compose renders): the whole Detail screen
   fades in while it settles from a 1.04 zoom, and the list fades out in place;

@@ -935,6 +935,16 @@ Document Viewer flow:
   must not reset or recreate it
 - `DocumentTransitionOrigin` and `DocumentThumbnailHandoff` are in-memory
   transition handoffs only and are cleared after pop/app-lock cleanup
+- as of 2026-10-09 (Rafael, after a second Luma recording; supersedes the
+  2026-10-08 crossfade below for its motion and its Back): the pair moves
+  along one horizontal axis - the list slips 40 dp to the left and fades while
+  Detail arrives 40 dp from the right and fades in, 180 ms, and Back runs it
+  the other way. The tabs and Scan leave and return with the list; on Back
+  they are drawn with the returning list but take no touch until the popped
+  Detail has left composition. Back onto a list is not previewed: the gesture
+  changes nothing while held, and on release runs the same motion as Detail's
+  Back button. Detail's own Back owners (signing, OCR panel, sheets) still take
+  Back first, and every other way out of Detail keeps the predictive Back
 - as of 2026-10-08 (Rafael; supersedes the 2026-09-21 slide below for its
   motion only): the same list <-> Detail route pair crossfades - Detail fades
   in from a 1.04 zoom over 220 ms while the list fades out in place, and Back
