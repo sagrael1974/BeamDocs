@@ -689,6 +689,17 @@ Current product decisions:
   entry lost nothing. Also removed with it: the floating move pill, the "go to
   found field" button and the unused `DocumentDetailAction.SignClick` path.
   Rule: `BeamDocs_App_Flow.md`, Sign Document.
+- Detail entry and Back measured (Rafael, 2026-10-09, `benchmarkRelease` with
+  composition tracing): the row tap now also warms the opening thumbnail into
+  Coil's memory cache at its original size, beside the PDF warm-up
+  (`warmUpThumbnailAtOriginalSize` through `AppNavGraphContext.warmUpDetailEntry`).
+  A list card had cached the same key sampled to card size, which the larger
+  placeholder cannot use, so the first entry after a process start drew an
+  empty page for two frames of the slide. Back onto Start held ~84 ms (traced):
+  24 ms recomposing Detail and the returning shell, then 42 ms rebuilding
+  Start, 32 ms of it list layout. That stays open for optimisation in the
+  current architecture; keeping the source list composed under Detail is
+  chosen only on a measured comparison.
 - Supersedes the 2026-10-08 Detail crossfade (Rafael, 2026-10-09, after a
   second Luma recording at 60 fps): list and Detail move along one horizontal
   axis, 40 dp and 180 ms, and Back reverses it in 220 ms with a slow start
