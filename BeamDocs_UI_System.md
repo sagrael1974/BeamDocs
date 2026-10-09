@@ -1,24 +1,28 @@
 # BeamDocs UI System
 
-## 2026-10-09 Detail Smart suggestion rises as a tray on the rail (device QA pending)
+## 2026-10-09 Detail Smart suggestion is a card above the rail (device QA pending)
 
-Rafael chose variant A over a suggestion chip and a static card: the bare
-Smart row read as thin and left an empty band above the rail. **Supersedes**
+The bare Smart row read as thin and left an empty band above the rail. Rafael
+first chose a tray attached to the rail, then rejected it on device: glued to
+the shell it read as a tab, and its fill merged with the rail. **Supersedes**
 the low-chrome row look; the "one review entry" rule below is unchanged.
 
-- `DetailSmartSuggestionTray` is a `secondaryCont` tray with `BeamRadius.lg`
-  top corners and a flat bottom resting on the rail shell. It is inset by the
-  shell radius on each side, so it meets the shell's straight edge, not its
-  corner arc. Content: the sparkle in a 32 dp `surface` tile, the label and
-  value in `onSecondaryCont` (a folder value carries the folder icon), and a
-  drawn `secondary` pill `Sprawdź`.
-- The whole tray is one button (`Role.Button`, `smart_row_open_review`) that
-  opens the review sheet, as `SmartReviewStrip` does in PostScan. It never
-  applies a name or folder and has no dismiss control.
-- Its height is reserved from the first frame, so the page never resizes. The
-  tray rises out of the shell's top edge once per opening, 300 ms after it
-  composes (past the 180 ms Detail entry), over `durationStandard` with
-  `easingEmphasized`. Rotation shows it in place; reduced motion skips the rise.
+- `DetailSmartSuggestionTray` is a separate card `space12` above the rail
+  shell, exactly as wide (same side margins and 520 dp cap), so card and rail
+  share both edges. All four corners use `BeamRadius.lg`.
+- It wears the PostScan `SmartReviewStrip` look: `surface` with a
+  `borderThin`/`borderSoft` hairline, the sparkle in a 32 dp `secondaryCont`
+  tile, the label in `secondary` SemiBold, the value in `textPrimary` (a folder
+  value carries the folder icon), and `Sprawdź` as bold `secondary` text with
+  no pill.
+- The whole card is one button (`Role.Button`, `smart_row_open_review`) that
+  opens the review sheet. It never applies a name or folder and has no dismiss
+  control.
+- Its height is reserved from the first frame, so the page never resizes. It
+  fades in with an 8 dp rise once per opening, 300 ms after it composes (past
+  the 180 ms Detail entry), over `durationStandard` with `easingEmphasized`.
+  The wait is the tween's delay, not a coroutine delay. Rotation shows it in
+  place; reduced motion shows it at once.
 - At 150 % font and above, `Sprawdź` drops under the text.
 
 ## 2026-10-01 favorite star ends the folder line (accepted)

@@ -50,14 +50,17 @@ class ColorMigrationGuardTest {
         assertDoesNotContain(smartSuggestion, "MaterialTheme.colorScheme.primary")
         assertContains(smartSuggestion, "palette.secondary")
 
-        // The detail entry to that sheet is the tray on the rail: a secondary
-        // container with secondary ink, never the primary role.
+        // The detail entry to that sheet is the card above the rail: a neutral
+        // surface whose Smart mark and review label use the secondary role,
+        // never the primary one - the same pairing as the PostScan strip.
         val smartTray = source(
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailSmartSuggestionTray.kt"
         )
         assertDoesNotContain(smartTray, "palette.primary")
         assertDoesNotContain(smartTray, "MaterialTheme.colorScheme.primary")
-        assertContains(smartTray, ".background(palette.secondaryCont)")
+        assertContains(smartTray, ".background(palette.surface)")
+        assertContains(smartTray, ".background(palette.secondaryCont, ")
+        assertContains(smartTray, "color = BeamColors.current.secondary")
         assertContains(smartTray, "tint = palette.secondary,")
 
         // The extracted `DetailOcrSection` is gone; the detail screen renders OCR

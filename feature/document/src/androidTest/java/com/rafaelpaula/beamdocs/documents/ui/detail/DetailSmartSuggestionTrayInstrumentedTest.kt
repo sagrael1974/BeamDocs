@@ -9,7 +9,6 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -20,6 +19,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartPresentation
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartSuggestionTray
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartTrayRiseDelayMillis
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartTrayRiseDistance
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartTrayTestTag
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -27,8 +27,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The Smart tray rises out of the rail once the Detail entry has settled, opens the review as
- * one button, and a restored screen shows it in place instead of rising a second time.
+ * The Smart card fades in with a short rise once the Detail entry has settled, opens the review
+ * as one button, and a restored screen shows it in place instead of rising a second time.
+ * A fading node counts as displayed, so the rise is read from the card's position.
  * Assumes system animations are on: reduced motion skips the rise.
  */
 @RunWith(AndroidJUnit4::class)
@@ -39,19 +40,23 @@ class DetailSmartSuggestionTrayInstrumentedTest {
 
     private val tray get() = composeRule.onNodeWithTag(DetailSmartTrayTestTag, useUnmergedTree = true)
 
+    private fun trayTop(): Float = tray.fetchSemanticsNode().boundsInRoot.top
+
+    private fun riseDistancePx(): Float = with(composeRule.density) { DetailSmartTrayRiseDistance.toPx() }
+
     @Test
-    fun theTrayStaysUnderTheRailUntilTheEntryHasSettled() {
+    fun theCardWaitsForTheEntryAndThenRisesIntoPlace() {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent { TrayScene(onReview = {}) }
         composeRule.mainClock.advanceTimeByFrame()
-
-        tray.assertIsNotDisplayed()
+        val startTop = trayTop()
 
         composeRule.mainClock.advanceTimeBy(DetailSmartTrayRiseDelayMillis - FrameSlackMillis)
-        tray.assertIsNotDisplayed()
+        assertEquals(startTop, trayTop(), PositionTolerancePx)
 
         composeRule.mainClock.advanceTimeBy(FrameSlackMillis * 4 + BeamMotion.durationStandard)
         tray.assertIsDisplayed()
+        assertEquals(startTop - riseDistancePx(), trayTop(), PositionTolerancePx)
     }
 
     @Test
@@ -80,7 +85,7 @@ class DetailSmartSuggestionTrayInstrumentedTest {
             }
         }
         composeRule.waitForIdle()
-        tray.assertIsDisplayed()
+        val settledTop = trayTop()
 
         val saved = composeRule.runOnIdle { registry.performSave() }
         composeRule.mainClock.autoAdvance = false
@@ -96,6 +101,7 @@ class DetailSmartSuggestionTrayInstrumentedTest {
         composeRule.mainClock.advanceTimeByFrame()
 
         tray.assertIsDisplayed()
+        assertEquals(settledTop, trayTop(), PositionTolerancePx)
     }
 
     @Composable
@@ -113,5 +119,6 @@ class DetailSmartSuggestionTrayInstrumentedTest {
         const val DOCUMENT_ID = 7L
         const val FOLDER_NAME = "Belege"
         const val FrameSlackMillis = 32L
+        const val PositionTolerancePx = 0.5f
     }
 }

@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,11 +11,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -51,20 +49,21 @@ internal const val DetailSmartTrayTestTag = "detail_smart_tray"
 
 /**
  * Waits out the Detail entry (a 180 ms fade in the app's navigation) plus a
- * short settle, so the tray rises over a page that has already arrived.
+ * short settle, so the card appears over a page that has already arrived.
  */
 internal const val DetailSmartTrayRiseDelayMillis = 300
 
 /**
- * The Smart suggestion as a tray that rises out of the action rail's top edge.
+ * The Smart suggestion as a card above the action rail, `space12` clear of its
+ * shell and exactly as wide, so card and rail share both edges. It wears the
+ * PostScan `SmartReviewStrip` look, so a suggestion reads the same everywhere.
  *
  * Its room is reserved from the first frame, so the page never changes size
- * while it moves: only the tray travels, clipped at the rail. It starts where
- * the shell's corner arc ends, so it meets a straight edge. It rises once per
- * opening; a rotation shows it in place, and reduced motion skips the rise.
+ * while it appears: it fades in with a short rise, once per opening. A
+ * rotation shows it in place, and reduced motion shows it at once.
  *
  * Every presentation opens the same review sheet. Applying a name or folder is
- * never a direct tray action, so the whole tray is one button and `Review` is
+ * never a direct card action, so the whole card is one button and `Review` is
  * drawn, not a second target.
  */
 @Composable
@@ -101,18 +100,23 @@ internal fun DetailSmartSuggestionTray(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = DetailRailSideMargin + BeamUi.bottomNavShellRadius)
-            // Down onto the shell itself: the rail's top margin is empty room.
-            .offset(y = DetailRailTopMargin)
-            .clipToBounds(),
-        contentAlignment = Alignment.BottomCenter
+            // The rail's own top margin already holds part of the gap.
+            .padding(
+                start = DetailRailSideMargin,
+                end = DetailRailSideMargin,
+                bottom = DetailSmartTrayRailGap - DetailRailTopMargin
+            ),
+        contentAlignment = Alignment.Center
     ) {
         SmartTrayCard(
             content = content,
             onReview = onReview,
             modifier = Modifier
-                .widthIn(max = DetailBottomRailMaxWidth - BeamUi.bottomNavShellRadius * 2)
-                .graphicsLayer { translationY = size.height * (1f - rise.value) }
+                .widthIn(max = DetailBottomRailMaxWidth)
+                .graphicsLayer {
+                    alpha = rise.value
+                    translationY = DetailSmartTrayRiseDistance.toPx() * (1f - rise.value)
+                }
         )
     }
 }
@@ -130,7 +134,8 @@ private fun SmartTrayCard(
             .fillMaxWidth()
             .testTag(DetailSmartTrayTestTag)
             .clip(SmartTrayShape)
-            .background(palette.secondaryCont)
+            .background(palette.surface)
+            .border(BeamUi.borderThin, palette.borderSoft, SmartTrayShape)
             .clickable(
                 onClickLabel = stringResource(R.string.smart_row_open_review),
                 role = Role.Button,
@@ -161,7 +166,13 @@ private fun SmartTrayCard(
 /** Above this font scale `Review` drops under the text instead of squeezing it. */
 private const val SmartTrayStackedFontScale = 1.5f
 
-private val SmartTrayShape = RoundedCornerShape(topStart = BeamRadius.lg, topEnd = BeamRadius.lg)
+private val SmartTrayShape = RoundedCornerShape(BeamRadius.lg)
+
+/** Between the card and the rail shell below it. */
+internal val DetailSmartTrayRailGap = BeamUi.space12
+
+/** How far the card travels up while it fades in. */
+internal val DetailSmartTrayRiseDistance = BeamUi.space8
 
 @Composable
 private fun SmartTrayMark() {
@@ -169,7 +180,7 @@ private fun SmartTrayMark() {
     Box(
         modifier = Modifier
             .size(BeamUi.smartIconContainer)
-            .background(palette.surface, RoundedCornerShape(BeamRadius.sm)),
+            .background(palette.secondaryCont, RoundedCornerShape(BeamRadius.sm)),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -189,7 +200,8 @@ private fun SmartTrayText(content: SmartTrayContent, modifier: Modifier = Modifi
             Text(
                 text = content.label,
                 style = MaterialTheme.typography.labelSmall,
-                color = palette.onSecondaryCont,
+                color = palette.secondary,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -202,7 +214,7 @@ private fun SmartTrayText(content: SmartTrayContent, modifier: Modifier = Modifi
                 Icon(
                     imageVector = content.valueIcon,
                     contentDescription = null,
-                    tint = palette.onSecondaryCont,
+                    tint = palette.iconSecondary,
                     modifier = Modifier.size(BeamUi.iconSm)
                 )
             }
@@ -210,7 +222,7 @@ private fun SmartTrayText(content: SmartTrayContent, modifier: Modifier = Modifi
                 text = content.value,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = palette.onSecondaryCont,
+                color = palette.textPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -218,19 +230,17 @@ private fun SmartTrayText(content: SmartTrayContent, modifier: Modifier = Modifi
     }
 }
 
-/** Drawn, never ellipsized: the tray itself is the button. */
+/** Drawn, never ellipsized: the card itself is the button. */
 @Composable
 private fun SmartTrayReviewLabel() {
-    val palette = BeamColors.current
     Text(
         text = stringResource(R.string.smart_row_action_review),
         style = MaterialTheme.typography.labelLarge,
-        color = palette.onSecondary,
+        color = BeamColors.current.secondary,
+        fontWeight = FontWeight.Bold,
         maxLines = 1,
         softWrap = false,
-        modifier = Modifier
-            .background(palette.secondary, CircleShape)
-            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space6)
+        modifier = Modifier.padding(horizontal = BeamUi.space8)
     )
 }
 
