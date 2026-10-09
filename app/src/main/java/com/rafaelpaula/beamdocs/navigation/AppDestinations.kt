@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
@@ -80,7 +81,11 @@ internal class AppNavGraphContext(
     val pdfWarmupCoordinator: PdfPageWarmupCoordinator,
     val predictedPreviewWidthPx: Int,
     /** Read when a transition starts, so a changed system setting applies to the next one. */
-    val reducedMotion: () -> Boolean = { false }
+    val reducedMotion: () -> Boolean = { false },
+    /** Read when a Detail transition starts, like [reducedMotion]. */
+    val detailMotion: () -> DocumentDetailMotion = {
+        DocumentDetailMotion(reducedMotion = reducedMotion(), shiftPx = 0)
+    }
 ) {
     /** The shell's current values; read inside a destination, never while building the graph. */
     val chrome: AppNavHostChrome
@@ -119,6 +124,7 @@ internal fun BeamDocsAppNavHost(
         )
     }
     val reducedMotion by rememberUpdatedState(rememberBeamReducedMotionEnabled())
+    val density by rememberUpdatedState(LocalDensity.current)
     val shell = rememberAppNavShellInputs(chrome, callbacks, postScanReview)
     val graph = remember(
         navController,
@@ -133,7 +139,8 @@ internal fun BeamDocsAppNavHost(
             shell = shell,
             pdfWarmupCoordinator = pdfWarmupCoordinator,
             predictedPreviewWidthPx = predictedPreviewWidthPx,
-            reducedMotion = { reducedMotion }
+            reducedMotion = { reducedMotion },
+            detailMotion = { DocumentDetailMotion.of(reducedMotion, density) }
         )
     }
     AppNavGraphHost(

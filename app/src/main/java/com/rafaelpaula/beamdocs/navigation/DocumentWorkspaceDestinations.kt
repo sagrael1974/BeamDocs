@@ -1,7 +1,9 @@
 package com.rafaelpaula.beamdocs.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -30,8 +32,8 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
         arguments = listOf(
             navArgument("id") { type = NavType.LongType }
         ),
-        enterTransition = { documentDetailEnter(graph.reducedMotion()) },
-        popExitTransition = { documentDetailPopExit(graph.reducedMotion()) }
+        enterTransition = { documentDetailEnter(graph.detailMotion()) },
+        popExitTransition = { documentDetailPopExit(graph.detailMotion()) }
     ) { backStackEntry ->
         val id = backStackEntry.arguments?.getLong("id") ?: return@composable
         val routeEnteredAtMillis = remember(backStackEntry.id) { System.currentTimeMillis() }
@@ -45,7 +47,7 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
             documentTransitionCoordinator.completeDetailEntry()
         }
         // The transition ends when this content leaves composition: after the
-        // exit slide for a pop, never for a cancelled Back gesture.
+        // exit animation for a pop, never for a cancelled Back gesture.
         DisposableEffect(backStackEntry.id) {
             documentTransitionCoordinator.onDetailContentComposed(backStackEntry.id)
             onDispose {
@@ -63,6 +65,18 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
                 )
             }
         }
+        // Composed before Detail's own Back owners, so signing, the OCR panel and sheets still
+        // take Back first; only the leftover Back to the list is held until release.
+        val previousRoute = remember(backStackEntry.id) {
+            navController.previousBackStackEntry?.destination?.route
+        }
+        DocumentDetailListBackHandler(previousRoute = previousRoute) {
+            navigateBackFromDocumentDetail(
+                navController = navController,
+                documentTransitionCoordinator = documentTransitionCoordinator,
+                documentId = id
+            )
+        }
         DocumentDetailRoute(
             reminderNotificationHost = rememberReminderNotificationHost(
                 graph.callbacks.onTrustedExternalActivityStarted
@@ -70,7 +84,7 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
             snackbarHostState = graph.chrome.snackbarHostState,
             args = DocumentDetailRouteArgs(
                 documentId = id,
-                // Detail's chrome stays visible for the whole slide in and out.
+                // Detail's chrome stays visible for the whole motion in and out.
                 navigationOwnsCollapsedBack = navController.previousBackStackEntry != null,
                 openReminderSheet = documentTransitionCoordinator.shouldOpenReminderSheet(id),
                 startSigning = documentTransitionCoordinator.shouldStartSigning(id),
@@ -140,3 +154,18 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
         )
     }
 }
+
+/**
+ * Back from Detail to the list under it is not previewed (2026-10-09): as in Luma,
+ * the gesture changes nothing while the finger is down, and on release it runs the
+ * same motion as Detail's Back button. A plain callback here takes the gesture
+ * before the navigation host could drive its pop transition with the finger.
+ */
+@Composable
+internal fun DocumentDetailListBackHandler(previousRoute: String?, onBack: () -> Unit) {
+    BackHandler(enabled = detailBackCommitsOnRelease(previousRoute), onBack = onBack)
+}
+
+/** Only Back onto a list surface; every other way out of Detail keeps the host's own Back. */
+internal fun detailBackCommitsOnRelease(previousRoute: String?): Boolean =
+    previousRoute in DocumentDetailListRoutes

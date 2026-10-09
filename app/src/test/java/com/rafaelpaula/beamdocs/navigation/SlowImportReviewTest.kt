@@ -37,7 +37,7 @@ class SlowImportReviewTest {
             ),
             scanFlow = flow,
             documentAcquisitionInProgress = flow.active,
-            listChromeVisible = true
+            listChrome = ListChrome.settled(true)
         )
         assertTrue(layout.renderAppScaffold)
         assertFalse(layout.hideAppScaffoldForScanFlow)

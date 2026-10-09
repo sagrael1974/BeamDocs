@@ -689,6 +689,23 @@ Current product decisions:
   entry lost nothing. Also removed with it: the floating move pill, the "go to
   found field" button and the unused `DocumentDetailAction.SignClick` path.
   Rule: `BeamDocs_App_Flow.md`, Sign Document.
+- Supersedes the 2026-10-08 Detail crossfade (Rafael, 2026-10-09, after a
+  second Luma recording at 60 fps): list and Detail move along one horizontal
+  axis, 40 dp and 180 ms, and Back reverses it in 220 ms with a slow start
+  (Start can hold Back ~100 ms while it is rebuilt; keeping it composed under
+  Detail is the open follow-up); the tabs and Scan travel with
+  the list and return with it, touchable only once Detail has gone; Back onto
+  a list commits on release instead of following the finger. Same recording:
+  page zero no longer fades towards an empty sheet as it starts loading.
+  Owners: `DocumentDetailTransition.kt`, `isListChromeShown`,
+  `DocumentDetailListBackHandler`, `PdfViewerPageItem`; rule in
+  `BeamDocs_UI_System.md`.
+- Supersedes the 2026-09-21 Detail slide for its motion (Rafael, 2026-10-08,
+  after recording Luma and comparing Compose renders): Detail crossfades over
+  the list from a 1.04 zoom, 220 ms, and Back reverses it; the shell keeps the
+  bottom slot measured under Detail so the list never relays out. Owners:
+  `DocumentDetailTransition.kt` and `deriveAppShellLayout`; rule in
+  `BeamDocs_UI_System.md`.
 - Supersedes the 2026-07-17 Detail crossfade and the shared-element thumbnail
   model (Rafael, 2026-09-21): Detail opened from a list, search or Reminders
   slides in from the right as one full-screen surface and slides back out to

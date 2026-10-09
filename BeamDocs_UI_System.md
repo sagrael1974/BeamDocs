@@ -1475,6 +1475,29 @@ Document Detail:
   hold the stacked page's size. `detailWorkspaceLayoutFor` is
   the only owner of this decision; the opening placeholder, the snackbar and the
   OCR panel read it. Portrait and wider-than-tall windows keep the stacked layout.
+- List-to-Detail motion (2026-10-09, Rafael, supersedes the 2026-10-08
+  crossfade below after a 60 fps Luma recording): a shared horizontal axis.
+  The list slips `DocumentDetailShift` (40 dp) to the left and fades out while
+  Detail comes the same distance from the right and fades in; Back runs the
+  axis the other way. Opening: 180 ms, `easingStandard`, both sides. Back:
+  220 ms, `easingAccelerate`, both sides - rebuilding Start can hold the first
+  ~100 ms of Back, and a fast-starting curve was nearly over by then and read
+  as a cut (measured 2026-10-09). No zoom. The tabs and Scan are part of the list for this motion: same curve,
+  same distance, the selected tab kept while they leave, and on Back drawn with
+  the returning list before they take touch. Back onto a list is not
+  previewed; it runs on release. Reduced motion makes everything instant.
+  A page waiting for its render keeps one thumbnail placeholder from Empty to
+  Loading, so the page never fades towards an empty sheet while Detail opens.
+- List-to-Detail motion (2026-10-08, Rafael, supersedes the 2026-09-21 slide
+  below after a Luma comparison and Compose renders): the whole Detail screen
+  fades in while it settles from a 1.04 zoom, and the list fades out in place;
+  both sides 220 ms (`durationScreenTransition`) with `easingDecelerate`. Back
+  reverses it with `easingAccelerate`. Nothing slides and the list never moves:
+  the shell keeps the bottom slot measured under Detail, its tabs and Scan
+  fading through the shell layer motion, so no row the tabs covered is
+  revealed. Reduced motion makes both sides instant. Detail chrome still moves
+  with the screen, and the bottom navigation still returns only once Detail
+  has left composition.
 - List-to-Detail motion (2026-09-21, supersedes the shared-element thumbnail
   rule) is one horizontal slide of the whole Detail screen: in from the right
   edge on open, out to the right on Back, 220 ms

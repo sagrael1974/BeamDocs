@@ -14,8 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -94,9 +98,15 @@ internal fun PdfViewerPageItem(
             gesturesEnabled = zoomEnabled,
             modifier = Modifier.fillMaxSize()
         ) {
-            Crossfade(
-                targetState = slot,
-                animationSpec = tween(PdfPageContentCrossfadeMillis),
+            // The new content fades in over the old one, which stays opaque until it is covered:
+            // two half-transparent pages let the sheet under them through, a dip measured on
+            // device as the thumbnail gave way to the render (2026-10-09).
+            AnimatedContent(
+                targetState = slot.crossfadeTarget(),
+                transitionSpec = {
+                    fadeIn(tween(PdfPageContentCrossfadeMillis)) togetherWith
+                        fadeOut(snap(PdfPageContentCrossfadeMillis)) using null
+                },
                 label = "pdfPageContent"
             ) { renderedSlot ->
                 when (renderedSlot) {
@@ -119,6 +129,14 @@ internal fun PdfViewerPageItem(
         }
     }
 }
+
+/**
+ * Empty and Loading draw the same placeholder, so a page that starts loading keeps it: as two
+ * contents they crossfaded to a second placeholder that had to load the thumbnail again, and the
+ * page faded towards an empty sheet meanwhile (measured 2026-10-09).
+ */
+private fun PdfViewerPageSlot.crossfadeTarget(): PdfViewerPageSlot =
+    if (this == PdfViewerPageSlot.Empty) PdfViewerPageSlot.Loading else this
 
 internal data class PdfViewerPageItemState(
     val pageIndex: Int,

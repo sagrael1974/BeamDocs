@@ -113,7 +113,7 @@ fun NavGraph(
         shell = shell,
         scanFlow = scanFlow,
         documentAcquisitionInProgress = documentAcquisitionInProgress,
-        listChromeVisible = isListChromeVisible(
+        listChrome = listChromeOf(
             documentTransitionCoordinator = documentTransitionCoordinator,
             currentRoute = currentRoute,
             currentDocumentId = backStackEntry?.arguments?.getLong("id")

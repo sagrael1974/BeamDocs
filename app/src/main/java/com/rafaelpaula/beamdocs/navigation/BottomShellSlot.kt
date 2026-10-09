@@ -10,6 +10,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +46,10 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
  *
  * [snackbarAnchor] receives the slot height and how far the top of the highest
  * placed layer sits above the slot's bottom edge.
+ *
+ * With [followsDetail] the tabs leave and return with the list under Detail. They
+ * keep the tab that was selected while they leave, and they can be drawn on
+ * their way back before [enabled] lets them take a tap.
  */
 @Composable
 internal fun BottomShellSlot(
@@ -54,19 +59,26 @@ internal fun BottomShellSlot(
     enabled: Boolean,
     onDestinationClick: (String) -> Unit,
     snackbarAnchor: BottomShellSnackbarAnchor? = null,
+    followsDetail: DocumentDetailMotion? = null,
     modifier: Modifier = Modifier
 ) {
     val selectionActive = selectionChrome != null && enabled
-    val navigationActive = normalShellVisible && !selectionActive && enabled
+    val navigationShown = normalShellVisible && !selectionActive
+    val navigationActive = navigationShown && enabled
+    val shownDestination = rememberShownDestination(selectedDestination, navigationShown)
     val reducedMotion = rememberBeamReducedMotionEnabled()
-    val navigationLayer = shellLayerMotion(active = navigationActive, reducedMotion = reducedMotion)
+    val navigationLayer = shellLayerMotion(
+        active = navigationShown,
+        reducedMotion = reducedMotion,
+        followsDetail = followsDetail
+    )
     val selectionLayer = shellLayerMotion(active = selectionActive, reducedMotion = reducedMotion)
     val isDark = BeamColors.current.isDark
     val surfaceColor = if (isDark) BottomShellSurfaceDark else MaterialTheme.colorScheme.background
     val lineColor = BeamColors.current.bottomNavBorder
     val view = LocalView.current
     // Three-button navigation otherwise adds a system contrast scrim over the graphite inset.
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && isDark && (navigationActive || selectionActive)) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && isDark && (navigationShown || selectionActive)) {
         DisposableEffect(view) {
             val window = (view.context as Activity).window
             val wasEnforced = window.isNavigationBarContrastEnforced
@@ -85,7 +97,7 @@ internal fun BottomShellSlot(
     Layout(
         content = {
             BeamDocsBottomNavigation(
-                selectedDestination = selectedDestination,
+                selectedDestination = shownDestination,
                 onDestinationClick = onDestinationClick,
                 enabled = navigationActive,
                 modifier = Modifier.shellLayer(navigationLayer, ShellLayerAxis.Vertical)
@@ -152,6 +164,25 @@ internal fun BottomShellSlot(
 }
 
 internal const val BottomShellTag = "bottom_shell"
+
+/**
+ * The selected tab while the tabs are shown, and the last one while they fade out: a hidden
+ * shell has no selection, and the indicator must not leave ahead of the tabs it belongs to.
+ */
+@Composable
+private fun rememberShownDestination(
+    selectedDestination: BottomDestination?,
+    shown: Boolean
+): BottomDestination? {
+    val held = remember { HeldDestination() }
+    if (shown) held.value = selectedDestination
+    return if (shown) selectedDestination else held.value
+}
+
+/** Plain holder, not state: it only remembers what the last shown frame selected. */
+private class HeldDestination {
+    var value: BottomDestination? = null
+}
 
 /**
  * What the shell's snackbar host has to clear above the navigation-bar inset: the slot layer on
