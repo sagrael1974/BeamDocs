@@ -7,26 +7,30 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideIn
+import androidx.compose.animation.slideOut
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.navigation.NavBackStackEntry
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /**
  * The one definition of how Detail opens over a document list and closes back
- * onto it (2026-10-08, supersedes the 2026-09-21 slide). The whole Detail
- * screen - background, page, top bar and bottom actions - fades in while it
- * settles from a slight zoom, and the list underneath fades out in place; the
- * shell's tabs and Scan fade with it through the shell layer motion. Back runs
- * the same crossfade in reverse. Nothing slides and the list never moves: the
- * shell keeps the bottom slot measured under Detail.
+ * onto it (2026-10-09, supersedes the 2026-10-08 crossfade). Both screens move
+ * along one horizontal axis while they fade: the list slips a little to the left
+ * as Detail arrives a little from the right, and Back runs the same motion the
+ * other way, the list returning from the left. The shell's tabs and Scan travel
+ * with the list.
  *
- * Only this pair of routes crossfades. Every other transition into or out of
+ * Only this pair of routes uses it. Every other transition into or out of
  * Detail keeps its previous motion, including a signed copy replacing the
  * document it was made from.
  */
-internal val DocumentDetailCrossfadeSourceRoutes: Set<String> = setOf(
+internal val DocumentDetailListRoutes: Set<String> = setOf(
     Routes.DOCUMENTS,
     Routes.DOCUMENT_LIST,
     Routes.FOLDERS,
@@ -34,35 +38,52 @@ internal val DocumentDetailCrossfadeSourceRoutes: Set<String> = setOf(
     Routes.DOCUMENT_REMINDERS
 )
 
-/** How far Detail is zoomed when it starts to appear, and when it has faded away on Back. */
-internal const val DocumentDetailCrossfadeScale = 1.04f
+/** How far Detail travels in from the right, and the list out to the left. */
+internal val DocumentDetailShift: Dp = BeamUi.space40
 
-internal fun isDocumentDetailCrossfade(fromRoute: String?, toRoute: String?): Boolean =
-    (fromRoute in DocumentDetailCrossfadeSourceRoutes && toRoute == Routes.DOCUMENT_DETAIL) ||
-        (fromRoute == Routes.DOCUMENT_DETAIL && toRoute in DocumentDetailCrossfadeSourceRoutes)
+internal const val DocumentDetailTransitionMillis = 180
 
-/** Opening: both sides decelerate, so Detail is there early and the list is gone with it. */
-private fun <T> openingSpec(): FiniteAnimationSpec<T> =
-    tween(durationMillis = BeamMotion.durationScreenTransition, easing = BeamMotion.easingDecelerate)
+/** What a Detail transition needs to know when it starts. */
+internal data class DocumentDetailMotion(
+    val reducedMotion: Boolean,
+    val shiftPx: Int
+) {
+    companion object {
+        fun of(reducedMotion: Boolean, density: Density): DocumentDetailMotion =
+            DocumentDetailMotion(
+                reducedMotion = reducedMotion,
+                shiftPx = with(density) { DocumentDetailShift.roundToPx() }
+            )
+    }
+}
 
-/** Closing: both sides accelerate, so Detail holds briefly and the list arrives as it leaves. */
-private fun <T> closingSpec(): FiniteAnimationSpec<T> =
-    tween(durationMillis = BeamMotion.durationScreenTransition, easing = BeamMotion.easingAccelerate)
+/** A horizontal offset held as a value, so two transitions with the same shift compare equal. */
+internal data class HorizontalShift(val px: Int) : (IntSize) -> IntOffset {
+    override fun invoke(fullSize: IntSize): IntOffset = IntOffset(px, 0)
+}
 
-/** Detail's own enter: the crossfade from a list, otherwise the previous instant entry. */
-internal fun documentDetailEnterFor(fromRoute: String?, toRoute: String?, reducedMotion: Boolean): EnterTransition =
-    if (isDocumentDetailCrossfade(fromRoute, toRoute) && !reducedMotion) {
-        fadeIn(openingSpec()) + scaleIn(openingSpec(), initialScale = DocumentDetailCrossfadeScale)
+internal fun isDocumentDetailListTransition(fromRoute: String?, toRoute: String?): Boolean =
+    (fromRoute in DocumentDetailListRoutes && toRoute == Routes.DOCUMENT_DETAIL) ||
+        (fromRoute == Routes.DOCUMENT_DETAIL && toRoute in DocumentDetailListRoutes)
+
+/** Both directions and both sides share one curve, so the two screens move as one. */
+internal fun <T> documentDetailSpec(): FiniteAnimationSpec<T> =
+    tween(durationMillis = DocumentDetailTransitionMillis, easing = BeamMotion.easingStandard)
+
+/** Detail's own enter: in from the right over a list, otherwise the previous instant entry. */
+internal fun documentDetailEnterFor(fromRoute: String?, toRoute: String?, motion: DocumentDetailMotion): EnterTransition =
+    if (isDocumentDetailListTransition(fromRoute, toRoute) && !motion.reducedMotion) {
+        fadeIn(documentDetailSpec()) + slideIn(documentDetailSpec(), HorizontalShift(motion.shiftPx))
     } else {
         EnterTransition.None
     }
 
-/** Detail's own pop exit: the crossfade back to a list, otherwise the previous short fade. */
-internal fun documentDetailPopExitFor(fromRoute: String?, toRoute: String?, reducedMotion: Boolean): ExitTransition =
+/** Detail's own pop exit: out to the right over a list, otherwise the previous short fade. */
+internal fun documentDetailPopExitFor(fromRoute: String?, toRoute: String?, motion: DocumentDetailMotion): ExitTransition =
     when {
-        isDocumentDetailCrossfade(fromRoute, toRoute) && reducedMotion -> ExitTransition.None
-        isDocumentDetailCrossfade(fromRoute, toRoute) ->
-            fadeOut(closingSpec()) + scaleOut(closingSpec(), targetScale = DocumentDetailCrossfadeScale)
+        isDocumentDetailListTransition(fromRoute, toRoute) && motion.reducedMotion -> ExitTransition.None
+        isDocumentDetailListTransition(fromRoute, toRoute) ->
+            fadeOut(documentDetailSpec()) + slideOut(documentDetailSpec(), HorizontalShift(motion.shiftPx))
         else -> fadeOut(animationSpec = tween(DocumentDetailExitFadeMillis))
     }
 
@@ -70,35 +91,35 @@ internal fun documentDetailPopExitFor(fromRoute: String?, toRoute: String?, redu
  * The list side of the pair. `null` keeps the navigation host's default for every other
  * destination; reduced motion makes the list side instant as well.
  */
-internal fun documentDetailSourceExitFor(fromRoute: String?, toRoute: String?, reducedMotion: Boolean): ExitTransition? =
+internal fun documentDetailSourceExitFor(fromRoute: String?, toRoute: String?, motion: DocumentDetailMotion): ExitTransition? =
     when {
-        !isDocumentDetailCrossfade(fromRoute, toRoute) -> null
-        reducedMotion -> ExitTransition.None
-        else -> fadeOut(openingSpec())
+        !isDocumentDetailListTransition(fromRoute, toRoute) -> null
+        motion.reducedMotion -> ExitTransition.None
+        else -> fadeOut(documentDetailSpec()) + slideOut(documentDetailSpec(), HorizontalShift(-motion.shiftPx))
     }
 
-internal fun documentDetailSourcePopEnterFor(fromRoute: String?, toRoute: String?, reducedMotion: Boolean): EnterTransition? =
+internal fun documentDetailSourcePopEnterFor(fromRoute: String?, toRoute: String?, motion: DocumentDetailMotion): EnterTransition? =
     when {
-        !isDocumentDetailCrossfade(fromRoute, toRoute) -> null
-        reducedMotion -> EnterTransition.None
-        else -> fadeIn(closingSpec())
+        !isDocumentDetailListTransition(fromRoute, toRoute) -> null
+        motion.reducedMotion -> EnterTransition.None
+        else -> fadeIn(documentDetailSpec()) + slideIn(documentDetailSpec(), HorizontalShift(-motion.shiftPx))
     }
 
 internal fun AnimatedContentTransitionScope<NavBackStackEntry>.documentDetailEnter(
-    reducedMotion: Boolean
-): EnterTransition = documentDetailEnterFor(fromRoute(), toRoute(), reducedMotion)
+    motion: DocumentDetailMotion
+): EnterTransition = documentDetailEnterFor(fromRoute(), toRoute(), motion)
 
 internal fun AnimatedContentTransitionScope<NavBackStackEntry>.documentDetailPopExit(
-    reducedMotion: Boolean
-): ExitTransition = documentDetailPopExitFor(fromRoute(), toRoute(), reducedMotion)
+    motion: DocumentDetailMotion
+): ExitTransition = documentDetailPopExitFor(fromRoute(), toRoute(), motion)
 
 internal fun AnimatedContentTransitionScope<NavBackStackEntry>.documentDetailSourceExit(
-    reducedMotion: Boolean
-): ExitTransition? = documentDetailSourceExitFor(fromRoute(), toRoute(), reducedMotion)
+    motion: DocumentDetailMotion
+): ExitTransition? = documentDetailSourceExitFor(fromRoute(), toRoute(), motion)
 
 internal fun AnimatedContentTransitionScope<NavBackStackEntry>.documentDetailSourcePopEnter(
-    reducedMotion: Boolean
-): EnterTransition? = documentDetailSourcePopEnterFor(fromRoute(), toRoute(), reducedMotion)
+    motion: DocumentDetailMotion
+): EnterTransition? = documentDetailSourcePopEnterFor(fromRoute(), toRoute(), motion)
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.fromRoute(): String? =
     initialState.destination.route

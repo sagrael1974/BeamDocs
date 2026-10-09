@@ -31,8 +31,8 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
 
     composable(
         route = Routes.DOCUMENTS,
-        exitTransition = { documentDetailSourceExit(graph.reducedMotion()) },
-        popEnterTransition = { documentDetailSourcePopEnter(graph.reducedMotion()) }
+        exitTransition = { documentDetailSourceExit(graph.detailMotion()) },
+        popEnterTransition = { documentDetailSourcePopEnter(graph.detailMotion()) }
     ) { backStackEntry ->
         val chrome = graph.chrome
         val documentsViewModel: DocumentsViewModel = hiltViewModel()
@@ -109,8 +109,8 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                 defaultValue = null
             }
         ),
-        exitTransition = { documentDetailSourceExit(graph.reducedMotion()) },
-        popEnterTransition = { documentDetailSourcePopEnter(graph.reducedMotion()) }
+        exitTransition = { documentDetailSourceExit(graph.detailMotion()) },
+        popEnterTransition = { documentDetailSourcePopEnter(graph.detailMotion()) }
     ) { backStackEntry ->
         val chrome = graph.chrome
         val filter = DocumentListFilter.fromRouteKey(backStackEntry.arguments?.getString("filter"))
@@ -186,8 +186,8 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
 
     composable(
         route = Routes.FOLDERS,
-        exitTransition = { documentDetailSourceExit(graph.reducedMotion()) },
-        popEnterTransition = { documentDetailSourcePopEnter(graph.reducedMotion()) }
+        exitTransition = { documentDetailSourceExit(graph.detailMotion()) },
+        popEnterTransition = { documentDetailSourcePopEnter(graph.detailMotion()) }
     ) { backStackEntry ->
         val chrome = graph.chrome
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
@@ -257,8 +257,8 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
 
     composable(
         route = Routes.FAVORITES,
-        exitTransition = { documentDetailSourceExit(graph.reducedMotion()) },
-        popEnterTransition = { documentDetailSourcePopEnter(graph.reducedMotion()) }
+        exitTransition = { documentDetailSourceExit(graph.detailMotion()) },
+        popEnterTransition = { documentDetailSourcePopEnter(graph.detailMotion()) }
     ) { backStackEntry ->
         val chrome = graph.chrome
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
@@ -325,8 +325,8 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                 defaultValue = null
             }
         ),
-        exitTransition = { documentDetailSourceExit(graph.reducedMotion()) },
-        popEnterTransition = { documentDetailSourcePopEnter(graph.reducedMotion()) }
+        exitTransition = { documentDetailSourceExit(graph.detailMotion()) },
+        popEnterTransition = { documentDetailSourcePopEnter(graph.detailMotion()) }
     ) { backStackEntry ->
         val chrome = graph.chrome
         val remindersOrigin =

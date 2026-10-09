@@ -30,8 +30,8 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
         arguments = listOf(
             navArgument("id") { type = NavType.LongType }
         ),
-        enterTransition = { documentDetailEnter(graph.reducedMotion()) },
-        popExitTransition = { documentDetailPopExit(graph.reducedMotion()) }
+        enterTransition = { documentDetailEnter(graph.detailMotion()) },
+        popExitTransition = { documentDetailPopExit(graph.detailMotion()) }
     ) { backStackEntry ->
         val id = backStackEntry.arguments?.getLong("id") ?: return@composable
         val routeEnteredAtMillis = remember(backStackEntry.id) { System.currentTimeMillis() }
