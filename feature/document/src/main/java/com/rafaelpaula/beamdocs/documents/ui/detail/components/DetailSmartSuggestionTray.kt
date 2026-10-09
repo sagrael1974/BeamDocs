@@ -46,7 +46,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartPresentation
-import kotlinx.coroutines.delay
 
 internal const val DetailSmartTrayTestTag = "detail_smart_tray"
 
@@ -54,7 +53,7 @@ internal const val DetailSmartTrayTestTag = "detail_smart_tray"
  * Waits out the Detail entry (a 180 ms fade in the app's navigation) plus a
  * short settle, so the tray rises over a page that has already arrived.
  */
-internal const val DetailSmartTrayRiseDelayMillis = 300L
+internal const val DetailSmartTrayRiseDelayMillis = 300
 
 /**
  * The Smart suggestion as a tray that rises out of the action rail's top edge.
@@ -84,10 +83,15 @@ internal fun DetailSmartSuggestionTray(
             if (reducedMotion) {
                 rise.snapTo(1f)
             } else {
-                delay(DetailSmartTrayRiseDelayMillis)
+                // The wait is part of the animation, not a coroutine delay: it runs
+                // on frames, so anything that waits for the UI to settle waits for it.
                 rise.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(BeamMotion.durationStandard, easing = BeamMotion.easingEmphasized)
+                    animationSpec = tween(
+                        durationMillis = BeamMotion.durationStandard,
+                        delayMillis = DetailSmartTrayRiseDelayMillis,
+                        easing = BeamMotion.easingEmphasized
+                    )
                 )
             }
         }
