@@ -2,10 +2,15 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -60,15 +65,34 @@ class DetailSmartSuggestionTrayInstrumentedTest {
         assertEquals(1, reviews)
     }
 
+    /**
+     * Saves and restores through an explicit registry rather than `StateRestorationTester`:
+     * that one disposes on a frame, so with the clock held - which is what makes a replayed
+     * rise visible - it never actually tears the tray down.
+     */
     @Test
     fun aRestoredScreenShowsTheTrayInPlace() {
-        val restoration = StateRestorationTester(composeRule)
-        restoration.setContent { TrayScene(onReview = {}) }
+        var registry by mutableStateOf(SaveableStateRegistry(restoredValues = null) { true })
+        var shown by mutableStateOf(true)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
+                if (shown) TrayScene(onReview = {})
+            }
+        }
         composeRule.waitForIdle()
         tray.assertIsDisplayed()
 
+        val saved = composeRule.runOnIdle { registry.performSave() }
         composeRule.mainClock.autoAdvance = false
-        restoration.emulateSavedInstanceStateRestore()
+        composeRule.runOnIdle { shown = false }
+        composeRule.mainClock.advanceTimeByFrame()
+        tray.assertDoesNotExist()
+
+        composeRule.runOnIdle {
+            registry = SaveableStateRegistry(restoredValues = saved) { true }
+            shown = true
+        }
+        composeRule.mainClock.advanceTimeByFrame()
         composeRule.mainClock.advanceTimeByFrame()
 
         tray.assertIsDisplayed()
