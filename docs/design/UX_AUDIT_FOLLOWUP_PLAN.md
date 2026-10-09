@@ -119,7 +119,15 @@ PT (`Configurações`).
 
 ## P1
 
-### 5. Reminder saved with defaults fires immediately
+**Status checked against source on 2026-10-09.** Later work closed or replaced
+items 5-8 and 10; only item 9 is still open as written. The item texts below are
+the 2026-08-10 findings and are kept for history; their file and line references
+no longer match the code.
+
+### 5. Reminder saved with defaults fires immediately — **[done]**
+Closed by `ReminderSchedulePolicy` (`f89ffcd3`, 2026-08-22): an offset whose instant
+is already past is `isAvailable = false`, and the sheet disables that option.
+
 `AddOrEditReminderSheet.kt:55-59` opens with `dueDate = today`
 (`reminderInitialDueDate(...) ?: today`, lines 195-199) and
 `reminderOption = DocumentReminderOption.ONE_DAY`.
@@ -132,7 +140,12 @@ to zero and the reminder **fires the moment it is saved** — arguably worse tha
 resulting instant is already past. An offset that cannot fire as intended must not be
 silently selectable.
 
-### 6. Thumbnail badges collide in the bottom-right — **[spec amended, see D2]**
+### 6. Thumbnail badges collide in the bottom-right — **[spec amended, see D2]** — **[done]**
+Closed by the card restructure (`ca0a5f56`, 2026-09-15). `DocumentCardThumbnail`
+carries only OCR top-left and the selection check bottom-right. Reminder and
+signed state live in the card status region; the favourite star is on the folder
+line (`a426accd`, #158).
+
 `HomeDocumentRow.kt:172-210` stacks: OCR status TopStart (line 182), reminder bell TopEnd
 (line 186), favourite star BottomEnd (line 192), selection check BottomEnd (line 199), plus
 the signed dot drawn by `BeamThumbnail(hasSignature = …)` (line 180). Favourite, selection
@@ -152,7 +165,10 @@ keep a 48dp tap target, stay aligned with trailing action icons at 22-24dp and n
 the kebab. The metadata row carries a **state indicator**; the toggle affordance stays where
 the spec puts it. Do not merge the two.
 
-### 7. Signed marker is colour-only
+### 7. Signed marker is colour-only — **[done]**
+Closed by the same restructure: the signed copy is an icon plus the words
+`document_card_signed_copy` (`DocumentSignedCopyMark`), not a colour dot.
+
 `BeamDocs_UI_System.md:335-337` assigns the family explicitly:
 
 > Success, including `Podpisano`, uses the success/Sage family only for small status markers,
@@ -169,7 +185,11 @@ semantics, against the spec's own "not color-only" requirement (`:672-673`).
 **Fix:** keep Sage, keep it small; add a distinguishing glyph and a content description so
 the state survives greyscale and TalkBack. Lands together with item 6, in the metadata row.
 
-### 8. Review screen offers two actions twice
+### 8. Review screen offers two actions twice — **[superseded]**
+The post-scan redesign (`b8718f15`, 2026-08-30) removed the tool rail and the
+overflow menu. Discard and save are the only bottom actions, so nothing is
+duplicated.
+
 - tool rail (`PostScanToolRail.kt:49,54,59`): share, add reminder, save & sign
 - overflow (`PostScanOverflowMenu.kt:66,71,77,84`): add reminder, print, discard, doc info
 - bottom bar (`SaveActions.kt:97` + save): discard, save
@@ -179,7 +199,11 @@ overflow) and `Verwerfen` (bottom bar + overflow).
 
 **Fix:** remove add-reminder and discard from the overflow, leaving print + document info.
 
-### 9. Empty folder's only action is to leave — **[scope cut]**
+### 9. Empty folder's only action is to leave — **[scope cut]** — **[open]**
+Still as described on 2026-10-09: `FilteredEmptyState` in `DocumentsList.kt`
+renders a filled `Button` for `DocumentListEmptyStateKind.Folder`, while the
+sibling branches use `TextButton`.
+
 `DocumentsList.kt:314-318`: for `DocumentListEmptyStateKind.Folder` the empty state renders a
 filled `Button` labelled `empty_folder_view_all_documents` wired to `onResetFilters`. The
 sibling branch at lines 320-323 uses a `TextButton` for the equivalent action, so the folder
@@ -196,7 +220,10 @@ its own slice.
 
 **Fix here:** demote the button to `TextButton` to match line 321. Nothing else.
 
-### 10. Aged-unfiled state is carried by colour alone
+### 10. Aged-unfiled state is carried by colour alone — **[superseded by 10a]**
+Rafael adopted 10a on 2026-09-23 (#115, `6549d879`): unfiled is always neutral
+folder metadata, and the three-day promotion is gone.
+
 `HomeDocumentRow.kt:514-523`: `isUnfiledAttentionState()` is true when `folderId == null` and
 the document is ≥3 days old (`UNFILED_ATTENTION_THRESHOLD_DAYS = 3`);
 `DocumentFolderInfoPill` (lines 503-509) then swaps container, content and border to warning
@@ -221,7 +248,7 @@ principle (`:672-673`).
 description for the promoted state (or a discreet leading glyph) so the state has a
 non-visual representation.
 
-### 10a. Proposal — retire the per-row colour promotion — **[not scheduled, needs decision]**
+### 10a. Proposal — retire the per-row colour promotion — **[adopted 2026-09-23, #115]**
 Recorded at the product owner's request. **Not part of the scheduled work**; item 10 above is
 what ships unless this is separately approved.
 
