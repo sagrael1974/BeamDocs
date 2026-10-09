@@ -95,7 +95,7 @@ internal fun PdfViewerPageItem(
             modifier = Modifier.fillMaxSize()
         ) {
             Crossfade(
-                targetState = slot,
+                targetState = slot.crossfadeTarget(),
                 animationSpec = tween(PdfPageContentCrossfadeMillis),
                 label = "pdfPageContent"
             ) { renderedSlot ->
@@ -119,6 +119,14 @@ internal fun PdfViewerPageItem(
         }
     }
 }
+
+/**
+ * Empty and Loading draw the same placeholder, so a page that starts loading keeps it: as two
+ * contents they crossfaded to a second placeholder that had to load the thumbnail again, and the
+ * page faded towards an empty sheet meanwhile (measured 2026-10-09).
+ */
+private fun PdfViewerPageSlot.crossfadeTarget(): PdfViewerPageSlot =
+    if (this == PdfViewerPageSlot.Empty) PdfViewerPageSlot.Loading else this
 
 internal data class PdfViewerPageItemState(
     val pageIndex: Int,
