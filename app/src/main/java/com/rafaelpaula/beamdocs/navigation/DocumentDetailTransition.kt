@@ -43,6 +43,13 @@ internal val DocumentDetailShift: Dp = BeamUi.space40
 
 internal const val DocumentDetailTransitionMillis = 180
 
+/**
+ * Back is longer and starts slowly. Building the list again can hold the first frames of Back
+ * for about 100 ms (measured on Start, 2026-10-09); a curve that starts fast is nearly over by
+ * then and Back reads as a cut, while this one still has most of its motion left to show.
+ */
+internal const val DocumentDetailBackMillis = 220
+
 /** What a Detail transition needs to know when it starts. */
 internal data class DocumentDetailMotion(
     val reducedMotion: Boolean,
@@ -66,14 +73,18 @@ internal fun isDocumentDetailListTransition(fromRoute: String?, toRoute: String?
     (fromRoute in DocumentDetailListRoutes && toRoute == Routes.DOCUMENT_DETAIL) ||
         (fromRoute == Routes.DOCUMENT_DETAIL && toRoute in DocumentDetailListRoutes)
 
-/** Both directions and both sides share one curve, so the two screens move as one. */
-internal fun <T> documentDetailSpec(): FiniteAnimationSpec<T> =
+/** Opening: both sides share one curve, so the two screens move as one. */
+internal fun <T> documentDetailOpeningSpec(): FiniteAnimationSpec<T> =
     tween(durationMillis = DocumentDetailTransitionMillis, easing = BeamMotion.easingStandard)
+
+/** Back: both sides share one curve too, see [DocumentDetailBackMillis]. */
+internal fun <T> documentDetailBackSpec(): FiniteAnimationSpec<T> =
+    tween(durationMillis = DocumentDetailBackMillis, easing = BeamMotion.easingAccelerate)
 
 /** Detail's own enter: in from the right over a list, otherwise the previous instant entry. */
 internal fun documentDetailEnterFor(fromRoute: String?, toRoute: String?, motion: DocumentDetailMotion): EnterTransition =
     if (isDocumentDetailListTransition(fromRoute, toRoute) && !motion.reducedMotion) {
-        fadeIn(documentDetailSpec()) + slideIn(documentDetailSpec(), HorizontalShift(motion.shiftPx))
+        fadeIn(documentDetailOpeningSpec()) + slideIn(documentDetailOpeningSpec(), HorizontalShift(motion.shiftPx))
     } else {
         EnterTransition.None
     }
@@ -83,7 +94,7 @@ internal fun documentDetailPopExitFor(fromRoute: String?, toRoute: String?, moti
     when {
         isDocumentDetailListTransition(fromRoute, toRoute) && motion.reducedMotion -> ExitTransition.None
         isDocumentDetailListTransition(fromRoute, toRoute) ->
-            fadeOut(documentDetailSpec()) + slideOut(documentDetailSpec(), HorizontalShift(motion.shiftPx))
+            fadeOut(documentDetailBackSpec()) + slideOut(documentDetailBackSpec(), HorizontalShift(motion.shiftPx))
         else -> fadeOut(animationSpec = tween(DocumentDetailExitFadeMillis))
     }
 
@@ -107,10 +118,10 @@ internal fun documentDetailSourcePopEnterFor(fromRoute: String?, toRoute: String
 
 /** The list side, also for the shell chrome that travels with it: out to the left, back from it. */
 internal fun DocumentDetailMotion.listSideExit(): ExitTransition =
-    fadeOut(documentDetailSpec()) + slideOut(documentDetailSpec(), HorizontalShift(-shiftPx))
+    fadeOut(documentDetailOpeningSpec()) + slideOut(documentDetailOpeningSpec(), HorizontalShift(-shiftPx))
 
 internal fun DocumentDetailMotion.listSideEnter(): EnterTransition =
-    fadeIn(documentDetailSpec()) + slideIn(documentDetailSpec(), HorizontalShift(-shiftPx))
+    fadeIn(documentDetailBackSpec()) + slideIn(documentDetailBackSpec(), HorizontalShift(-shiftPx))
 
 internal fun AnimatedContentTransitionScope<NavBackStackEntry>.documentDetailEnter(
     motion: DocumentDetailMotion

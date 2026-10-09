@@ -939,7 +939,7 @@ Document Viewer flow:
   2026-10-08 crossfade below for its motion and its Back): the pair moves
   along one horizontal axis - the list slips 40 dp to the left and fades while
   Detail arrives 40 dp from the right and fades in, 180 ms, and Back runs it
-  the other way. The tabs and Scan leave and return with the list; on Back
+  the other way in 220 ms with a slow start. The tabs and Scan leave and return with the list; on Back
   they are drawn with the returning list but take no touch until the popped
   Detail has left composition. Back onto a list is not previewed: the gesture
   changes nothing while held, and on release runs the same motion as Detail's

@@ -29,6 +29,8 @@ class DocumentDetailTransitionTest {
     private val reduced = DocumentDetailMotion(reducedMotion = true, shiftPx = SHIFT_PX)
     private val fade = tween<Float>(DocumentDetailTransitionMillis, easing = BeamMotion.easingStandard)
     private val slide = tween<IntOffset>(DocumentDetailTransitionMillis, easing = BeamMotion.easingStandard)
+    private val backFade = tween<Float>(DocumentDetailBackMillis, easing = BeamMotion.easingAccelerate)
+    private val backSlide = tween<IntOffset>(DocumentDetailBackMillis, easing = BeamMotion.easingAccelerate)
 
     @Test
     fun `every list surface moves Detail in and back out`() {
@@ -55,16 +57,16 @@ class DocumentDetailTransitionTest {
     }
 
     @Test
-    fun `Back runs the same axis the other way`() {
+    fun `Back runs the same axis the other way, starting slowly`() {
         lists.forEach { list ->
             assertEquals(
                 list,
-                fadeOut(fade) + slideOut(slide, HorizontalShift(SHIFT_PX)),
+                fadeOut(backFade) + slideOut(backSlide, HorizontalShift(SHIFT_PX)),
                 documentDetailPopExitFor(Routes.DOCUMENT_DETAIL, list, motion)
             )
             assertEquals(
                 list,
-                fadeIn(fade) + slideIn(slide, HorizontalShift(-SHIFT_PX)),
+                fadeIn(backFade) + slideIn(backSlide, HorizontalShift(-SHIFT_PX)),
                 documentDetailSourcePopEnterFor(Routes.DOCUMENT_DETAIL, list, motion)
             )
         }

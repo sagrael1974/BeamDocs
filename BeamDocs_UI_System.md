@@ -1479,8 +1479,10 @@ Document Detail:
   crossfade below after a 60 fps Luma recording): a shared horizontal axis.
   The list slips `DocumentDetailShift` (40 dp) to the left and fades out while
   Detail comes the same distance from the right and fades in; Back runs the
-  axis the other way. Both sides, both directions: 180 ms, `easingStandard`;
-  no zoom. The tabs and Scan are part of the list for this motion: same curve,
+  axis the other way. Opening: 180 ms, `easingStandard`, both sides. Back:
+  220 ms, `easingAccelerate`, both sides - rebuilding Start can hold the first
+  ~100 ms of Back, and a fast-starting curve was nearly over by then and read
+  as a cut (measured 2026-10-09). No zoom. The tabs and Scan are part of the list for this motion: same curve,
   same distance, the selected tab kept while they leave, and on Back drawn with
   the returning list before they take touch. Back onto a list is not
   previewed; it runs on release. Reduced motion makes everything instant.

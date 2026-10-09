@@ -691,7 +691,9 @@ Current product decisions:
   Rule: `BeamDocs_App_Flow.md`, Sign Document.
 - Supersedes the 2026-10-08 Detail crossfade (Rafael, 2026-10-09, after a
   second Luma recording at 60 fps): list and Detail move along one horizontal
-  axis, 40 dp and 180 ms, and Back reverses it; the tabs and Scan travel with
+  axis, 40 dp and 180 ms, and Back reverses it in 220 ms with a slow start
+  (Start can hold Back ~100 ms while it is rebuilt; keeping it composed under
+  Detail is the open follow-up); the tabs and Scan travel with
   the list and return with it, touchable only once Detail has gone; Back onto
   a list commits on release instead of following the finger. Same recording:
   page zero no longer fades towards an empty sheet as it starts loading.

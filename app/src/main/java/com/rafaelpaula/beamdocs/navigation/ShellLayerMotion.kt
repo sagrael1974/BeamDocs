@@ -76,7 +76,9 @@ internal fun shellLayerMotion(
 ): ShellLayerMotion {
     val spec = when {
         reducedMotion -> snap<Float>()
-        followsDetail != null -> documentDetailSpec()
+        // Returning is Back, leaving is opening: the same curves as the list it travels with.
+        followsDetail != null && active -> documentDetailBackSpec()
+        followsDetail != null -> documentDetailOpeningSpec()
         else -> tween(
             durationMillis = BeamMotion.durationSelectionSwap,
             easing = BeamMotion.easingStandard
