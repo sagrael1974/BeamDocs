@@ -181,7 +181,7 @@ private fun SmartSheetHeader(isAnalyzing: Boolean, allowsNameSuggestion: Boolean
         Icon(
             imageVector = BeamIcons.Sparkle,
             contentDescription = null,
-            tint = palette.secondary,
+            tint = palette.smart,
             modifier = Modifier.size(BeamUi.iconMd)
         )
         Text(

@@ -338,6 +338,23 @@ class LightModePaletteContractTest {
         }
     }
 
+    /**
+     * 2026-10-09: Smart suggestions carry their own Iris mark. Its label and `Review` cue
+     * are text on the card surface (4.5:1); the sparkle sits on the `smartCont` tile
+     * (3:1); and the tile must stay a hue, not just Steel renamed.
+     */
+    @Test
+    fun smartIrisMarkStaysReadableAndDistinctFromSteel() {
+        listOf("light" to BeamPaletteLight, "dark" to BeamPaletteDark).forEach { (mode, palette) ->
+            val text = contrastRatio(palette.surface, palette.smart)
+            assertTrue("Smart text in $mode mode must reach 4.5:1 on surface, was $text", text >= 4.5)
+            val icon = contrastRatio(palette.smartCont, palette.smart)
+            assertTrue("The Smart sparkle in $mode mode must reach 3:1 on its tile, was $icon", icon >= 3.0)
+            assertNotEquals("Smart must not fall back to Steel in $mode mode", palette.secondary, palette.smart)
+            assertNotEquals("The Smart tile must not fall back to Steel in $mode mode", palette.secondaryCont, palette.smartCont)
+        }
+    }
+
     private fun assertContrastAtLeast(background: Color, foreground: Color, minimum: Double) {
         val actual = contrastRatio(background, foreground)
         assertTrue("Expected contrast >= $minimum but was $actual", actual >= minimum)

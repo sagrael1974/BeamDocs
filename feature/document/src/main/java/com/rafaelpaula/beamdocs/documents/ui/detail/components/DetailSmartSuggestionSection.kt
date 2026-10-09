@@ -146,7 +146,7 @@ private fun SmartEditHeader() {
         Icon(
             imageVector = BeamIcons.Sparkle,
             contentDescription = null,
-            tint = palette.secondary,
+            tint = palette.smart,
             modifier = Modifier.size(28.dp)
         )
         Text(

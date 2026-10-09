@@ -180,13 +180,13 @@ private fun SmartTrayMark() {
     Box(
         modifier = Modifier
             .size(BeamUi.smartIconContainer)
-            .background(palette.secondaryCont, RoundedCornerShape(BeamRadius.sm)),
+            .background(palette.smartCont, RoundedCornerShape(BeamRadius.sm)),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = BeamIcons.Sparkle,
             contentDescription = null,
-            tint = palette.secondary,
+            tint = palette.smart,
             modifier = Modifier.size(BeamUi.iconSm)
         )
     }
@@ -200,7 +200,7 @@ private fun SmartTrayText(content: SmartTrayContent, modifier: Modifier = Modifi
             Text(
                 text = content.label,
                 style = MaterialTheme.typography.labelSmall,
-                color = palette.secondary,
+                color = palette.smart,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -236,7 +236,7 @@ private fun SmartTrayReviewLabel() {
     Text(
         text = stringResource(R.string.smart_row_action_review),
         style = MaterialTheme.typography.labelLarge,
-        color = BeamColors.current.secondary,
+        color = BeamColors.current.smart,
         fontWeight = FontWeight.Bold,
         maxLines = 1,
         softWrap = false,

@@ -11,10 +11,13 @@ the low-chrome row look; the "one review entry" rule below is unchanged.
   shell, exactly as wide (same side margins and 520 dp cap), so card and rail
   share both edges. All four corners use `BeamRadius.lg`.
 - It wears the PostScan `SmartReviewStrip` look: `surface` with a
-  `borderThin`/`borderSoft` hairline, the sparkle in a 32 dp `secondaryCont`
-  tile, the label in `secondary` SemiBold, the value in `textPrimary` (a folder
-  value carries the folder icon), and `Sprawdź` as bold `secondary` text with
-  no pill.
+  `borderThin`/`borderSoft` hairline, the sparkle in a 32 dp `smartCont`
+  tile, the label in `smart` SemiBold, the value in `textPrimary` (a folder
+  value carries the folder icon), and `Sprawdź` as bold `smart` text with no
+  pill. Iris replaced Steel on every Smart suggestion mark - this card, the
+  PostScan strip and both review-sheet headers - because Steel is nearly
+  neutral and shared with OCR and PRO. Selection inside the sheets stays Steel.
+  `LightModePaletteContractTest` pins 4.5:1 text and 3:1 icon contrast.
 - The whole card is one button (`Role.Button`, `smart_row_open_review`) that
   opens the review sheet. It never applies a name or folder and has no dismiss
   control.
@@ -710,8 +713,10 @@ Rules:
 
 - The active color system is Quiet Professional: Ink + Paper + Sage + Steel.
   Neutral Obsidian/paper surfaces must dominate the UI. Sage is for Scan,
-  primary actions and selected states. Steel is for OCR, Smart Organization and
-  PRO. Muted Brass is for attention, due-date and recoverable warning states.
+  primary actions and selected states. Steel is for OCR, Smart Organization
+  controls and PRO. Iris marks a Smart suggestion - its sparkle, label and
+  review cue - and nothing else (2026-10-09, supersedes Steel for that mark).
+  Muted Brass is for attention, due-date and recoverable warning states.
   Clay Red is for destructive and failed states only.
 - Authoritative dark theme tokens:
 
@@ -738,6 +743,7 @@ Rules:
 | `primaryContainer` / `onPrimaryContainer` | `#183C33` / `#C7E5DC` | Selected/action containers. |
 | `secondary` / `onSecondary` | `#A8B4D6` / `#0B1238` | Steel OCR/Smart/PRO. |
 | `secondaryContainer` / `onSecondaryContainer` | `#2B344C` / `#DCE2F5` | Smart/PRO containers. |
+| `smart` / `smartCont` | `#B8ABF5` / `#2F2A4F` | Iris Smart suggestion mark: sparkle tile, label, review cue. |
 | `success` / `successContainer` | `#8FC7B8` / `#183C33` | Small success states. |
 | `warning` / `warningContainer` | `#D2A66D` / `#3B2B18` | Attention and due-date states. |
 | `error` / `errorContainer` | `#E08A8A` / `#462323` | Failed and destructive states. |
@@ -769,6 +775,7 @@ Rules:
 | `primaryContainer` / `onPrimaryContainer` | `#DDEBE6` / `#153B31` | Selected/action containers. |
 | `secondary` / `onSecondary` | `#53627F` / `#FFFFFF` | Steel OCR/Smart/PRO. |
 | `secondaryContainer` / `onSecondaryContainer` | `#E4E8F2` / `#26324A` | Smart/PRO containers. |
+| `smart` / `smartCont` | `#5B4CB0` / `#ECE9FB` | Iris Smart suggestion mark: sparkle tile, label, review cue. |
 | `success` / `successContainer` | `#2F6F5E` / `#DDEBE6` | Small success states. |
 | `warning` / `warningContainer` | `#8A5A1F` / `#F3E4CF` | Attention and due-date states. |
 | `error` / `errorContainer` | `#9E3E3E` / `#F2DADA` | Failed and destructive states. |
@@ -788,8 +795,8 @@ Rules:
   `primary`, `secondary`, semantic badge tokens, success/warning/error tokens
   or feature-local semantic mappings instead.
 - Icon color rules: standard active icons use `iconPrimary`; standard passive
-  icons use `iconSecondary`; selected navigation and Scan use Sage; Smart,
-  OCR and PRO use Steel; warning uses muted Brass; destructive uses Clay Red;
+  icons use `iconSecondary`; selected navigation and Scan use Sage; the
+  Smart suggestion sparkle uses Iris; OCR and PRO use Steel; warning uses muted Brass; destructive uses Clay Red;
   disabled uses `textDisabled`. Passive folder icons must not use Sage.
 - `Nieprzypisane` / unfiled is always neutral folder metadata, however long
   the document has been unfiled (2026-09-23 supersedes the several-days Brass
