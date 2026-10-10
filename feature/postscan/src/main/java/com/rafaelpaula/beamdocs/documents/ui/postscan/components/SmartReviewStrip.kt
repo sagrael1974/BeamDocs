@@ -119,7 +119,7 @@ internal fun SmartReviewStrip(
 private fun SmartReviewIcon() {
     val palette = postScanPalette()
     Surface(
-        color = palette.secondaryCont,
+        color = palette.smartCont,
         shape = RoundedCornerShape(BeamRadius.sm),
         modifier = Modifier.size(BeamUi.smartIconContainer)
     ) {
@@ -127,7 +127,7 @@ private fun SmartReviewIcon() {
             Icon(
                 imageVector = BeamIcons.Sparkle,
                 contentDescription = null,
-                tint = palette.secondary,
+                tint = palette.smart,
                 modifier = Modifier.size(BeamUi.iconSm)
             )
         }
@@ -167,7 +167,7 @@ private fun SmartReviewField(label: String, value: String) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = palette.secondary,
+            color = palette.smart,
             fontWeight = FontWeight.SemiBold
         )
         // Shortened on screen only: the node's description and the sheet keep
@@ -202,7 +202,7 @@ private fun SmartReviewActionLabel(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
-            color = postScanPalette().secondary,
+            color = postScanPalette().smart,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )

@@ -48,8 +48,21 @@ class ColorMigrationGuardTest {
         )
         assertDoesNotContain(smartSuggestion, "palette.primary")
         assertDoesNotContain(smartSuggestion, "MaterialTheme.colorScheme.primary")
-        assertContains(smartSuggestion, "BeamColors.current.secondary")
-        assertContains(smartSuggestion, "palette.secondary")
+        // Smart suggestions carry their own Iris mark (2026-10-09), not Steel.
+        assertContains(smartSuggestion, "tint = palette.smart,")
+
+        // The detail entry to that sheet is the card above the rail: a neutral
+        // surface whose Smart mark and review label use Iris, never the primary
+        // role - the same pairing as the PostScan strip.
+        val smartTray = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailSmartSuggestionTray.kt"
+        )
+        assertDoesNotContain(smartTray, "palette.primary")
+        assertDoesNotContain(smartTray, "MaterialTheme.colorScheme.primary")
+        assertContains(smartTray, ".background(palette.surface)")
+        assertContains(smartTray, ".background(palette.smartCont, ")
+        assertContains(smartTray, "color = BeamColors.current.smart")
+        assertContains(smartTray, "tint = palette.smart,")
 
         // The extracted `DetailOcrSection` is gone; the detail screen renders OCR
         // status as an inline chip whose mapping now lives in
@@ -159,12 +172,12 @@ class ColorMigrationGuardTest {
         assertDoesNotContain(postScanSmartHint, "palette.primaryCont")
         assertDoesNotContain(postScanSmartHint, "palette.onPrimary")
         assertNoMaterialColorRoles(postScanSmartHint, "primary", "primaryContainer", "onPrimary")
-        assertContains(postScanSmartHint, "color = palette.secondaryCont")
-        assertContains(postScanSmartHint, "color = palette.secondary")
+        assertContains(postScanSmartHint, "color = palette.smartCont")
+        assertContains(postScanSmartHint, "color = palette.smart")
         // The icon chip is a tinted container, not a filled one, so its ink is
-        // `secondary` rather than `onSecondary` - same pairing the detail Smart
-        // section uses. Pin the tint so the ink cannot silently drop to a neutral.
-        assertContains(postScanSmartHint, "tint = palette.secondary,")
+        // the Iris `smart` itself - same pairing the detail Smart card uses. Pin
+        // the tint so the ink cannot silently drop to a neutral.
+        assertContains(postScanSmartHint, "tint = palette.smart,")
     }
 
     @Test

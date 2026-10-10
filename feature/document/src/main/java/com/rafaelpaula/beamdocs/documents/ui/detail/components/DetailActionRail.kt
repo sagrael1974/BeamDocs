@@ -1,10 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -13,7 +10,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
@@ -60,20 +56,17 @@ internal fun DetailDocumentControlPanel(
             acceptedFingerprintKeys = document.acceptedSmartFingerprintKeys
         )
     )
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
-    ) {
+    // No gap: the tray rests on the rail's shell.
+    Column(modifier = modifier.fillMaxWidth()) {
         // The analysis-summary gate stays in front of the policy: without a
         // visible issuer/type/date summary there is nothing to justify a
         // suggestion, no matter how confident the name or folder is.
         if (!isSmartSuggestionHandled && suggestionGate.showSmartSuggestion && smartDecision.shouldShow) {
-            Box(modifier = Modifier.padding(horizontal = BeamUi.space20)) {
-                DetailSmartSuggestionRow(
-                    presentation = smartDecision.presentation,
-                    onReview = actions.onReviewSmartSuggestion
-                )
-            }
+            DetailSmartSuggestionTray(
+                documentId = document.id,
+                presentation = smartDecision.presentation,
+                onReview = actions.onReviewSmartSuggestion
+            )
         }
 
         DetailMainActionRow(

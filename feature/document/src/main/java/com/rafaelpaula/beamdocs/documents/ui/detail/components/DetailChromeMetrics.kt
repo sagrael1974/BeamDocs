@@ -12,6 +12,10 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 internal val DetailBottomRailMaxWidth = 520.dp
 internal val DetailOcrDockSlotMinHeight = 56.dp
 
+/** The rail shell's outer margins: beside it, and the empty room above it. */
+internal val DetailRailSideMargin = BeamUi.space16
+internal val DetailRailTopMargin = BeamUi.space8
+
 /** Between the OCR dock and the action rail below it. */
 internal val DetailOcrDockToRailGap = BeamUi.space8
 
@@ -59,7 +63,7 @@ internal fun detailOcrDockSlotHeight(chipLineHeight: Dp): Dp =
  * at the shell's maximum width, minus the shell's inner padding.
  */
 internal fun detailRailInnerWidth(availableWidth: Dp): Dp =
-    ((availableWidth - BeamUi.space16 * 2).coerceAtMost(DetailBottomRailMaxWidth) - BeamUi.space6 * 2)
+    ((availableWidth - DetailRailSideMargin * 2).coerceAtMost(DetailBottomRailMaxWidth) - BeamUi.space6 * 2)
         .coerceAtLeast(Dp.Hairline)
 
 /**
