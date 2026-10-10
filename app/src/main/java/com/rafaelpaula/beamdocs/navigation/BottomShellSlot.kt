@@ -1,10 +1,7 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -15,14 +12,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
+import com.rafaelpaula.beamdocs.core.ui.components.BeamNavigationBarContrastOff
+import com.rafaelpaula.beamdocs.core.ui.components.beamBottomBarSurface
+import com.rafaelpaula.beamdocs.core.ui.components.drawBeamBottomBarSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.BottomShellSurfaceDark
 import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 import com.rafaelpaula.beamdocs.documents.ui.contract.BulkActionBar
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
@@ -73,19 +69,10 @@ internal fun BottomShellSlot(
         followsDetail = followsDetail
     )
     val selectionLayer = shellLayerMotion(active = selectionActive, reducedMotion = reducedMotion)
-    val isDark = BeamColors.current.isDark
-    val surfaceColor = if (isDark) BottomShellSurfaceDark else MaterialTheme.colorScheme.background
-    val lineColor = BeamColors.current.bottomNavBorder
-    val view = LocalView.current
-    // Three-button navigation otherwise adds a system contrast scrim over the graphite inset.
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && isDark && (navigationShown || selectionActive)) {
-        DisposableEffect(view) {
-            val window = (view.context as Activity).window
-            val wasEnforced = window.isNavigationBarContrastEnforced
-            window.isNavigationBarContrastEnforced = false
-            onDispose { window.isNavigationBarContrastEnforced = wasEnforced }
-        }
-    }
+    val surface = beamBottomBarSurface()
+    BeamNavigationBarContrastOff(
+        enabled = BeamColors.current.isDark && (navigationShown || selectionActive)
+    )
     if (snackbarAnchor != null) {
         DisposableEffect(snackbarAnchor) {
             onDispose {
@@ -117,17 +104,7 @@ internal fun BottomShellSlot(
             .drawBehind {
                 val alpha = shellSurfaceAlpha(navigationLayer, selectionLayer)
                 if (alpha > 0f) {
-                    drawRect(color = surfaceColor, alpha = alpha)
-                    if (!isDark) {
-                        val line = BeamUi.borderHairline.toPx()
-                        drawLine(
-                            color = lineColor,
-                            start = Offset(0f, line / 2),
-                            end = Offset(size.width, line / 2),
-                            strokeWidth = line,
-                            alpha = alpha
-                        )
-                    }
+                    drawBeamBottomBarSurface(surface, alpha)
                 }
             }
             .navigationBarsPadding()

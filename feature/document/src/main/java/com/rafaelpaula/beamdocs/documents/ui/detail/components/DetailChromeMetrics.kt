@@ -12,7 +12,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 internal val DetailBottomRailMaxWidth = 520.dp
 internal val DetailOcrDockSlotMinHeight = 56.dp
 
-/** The rail shell's outer margins: beside it, and the empty room above it. */
+/** The docked bar's inner margins: beside its buttons, and above them under its top edge. */
 internal val DetailRailSideMargin = BeamUi.space16
 internal val DetailRailTopMargin = BeamUi.space8
 
@@ -59,8 +59,10 @@ internal fun detailOcrDockSlotHeight(chipLineHeight: Dp): Dp =
 
 /**
  * Room the rail's rows actually have: the width the rail is laid out in - the
- * window, or the column beside the page - minus the rail's own margins, capped
- * at the shell's maximum width, minus the shell's inner padding.
+ * window, or the column beside the page - minus the bar's side margins, capped
+ * at the rows' maximum width, minus a `space6` allowance on each side. The
+ * allowance was the floating shell's inner padding; the docked bar keeps it so
+ * a label that fitted one row before still decides the same way.
  */
 internal fun detailRailInnerWidth(availableWidth: Dp): Dp =
     ((availableWidth - DetailRailSideMargin * 2).coerceAtMost(DetailBottomRailMaxWidth) - BeamUi.space6 * 2)

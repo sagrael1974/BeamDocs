@@ -1,7 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -10,10 +8,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,9 +27,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -40,16 +40,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.rafaelpaula.beamdocs.core.ui.components.BeamNavigationBarContrastOff
+import com.rafaelpaula.beamdocs.core.ui.components.beamBottomBarSurface
+import com.rafaelpaula.beamdocs.core.ui.components.drawBeamBottomBarSurface
 import com.rafaelpaula.beamdocs.core.ui.layout.BeamLabelledBarLayout
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /**
- * The dock's shell: the bordered surface the detail actions sit in, raised by a
- * shadow in the dark theme only.
+ * The dock's shell: a bar docked to the bottom edge on the same surface as the shell's
+ * tabs, so Detail and the list share one bottom frame. Its actions are buttons, each
+ * on its own tonal fill - what tells them apart from the tabs.
+ *
+ * The bar is laid out above the navigation-bar inset, like the rest of Detail, and
+ * paints its surface down through the inset to the screen edge.
  *
  * The live rail and the opening placeholder both draw it, so its geometry and
  * colours are decided once here. Only the height differs between them, and that
@@ -61,11 +67,13 @@ internal fun DetailRailShell(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val palette = BeamColors.current
-    val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
+    val surface = beamBottomBarSurface()
+    BeamNavigationBarContrastOff(enabled = BeamColors.current.isDark)
+    val navigationBarInsetPx = WindowInsets.navigationBars.getBottom(LocalDensity.current).toFloat()
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .drawBehind { drawBeamBottomBarSurface(surface, extendBottomPx = navigationBarInsetPx) }
             .padding(
                 start = DetailRailSideMargin,
                 top = DetailRailTopMargin,
@@ -78,30 +86,7 @@ internal fun DetailRailShell(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = DetailBottomRailMaxWidth)
-                .height(height)
-                // Light: the surface and its hairline carry the edge on their own; a cast
-                // shadow read as a second frame under the tools. Dark keeps its finish.
-                .then(
-                    if (palette.isDark) {
-                        Modifier.shadow(BeamElevation.raised, shellShape, clip = false)
-                    } else {
-                        Modifier
-                    }
-                )
-                .background(
-                    if (palette.isDark) {
-                        palette.bottomNavContainer.copy(alpha = 0.86f)
-                    } else {
-                        palette.bottomNavContainer
-                    },
-                    shellShape
-                )
-                .border(
-                    width = BeamUi.borderHairline,
-                    color = palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.56f else 0.86f),
-                    shape = shellShape
-                )
-                .padding(horizontal = BeamUi.space6),
+                .height(height),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space4),
             content = content
         )
@@ -156,15 +141,15 @@ internal fun DetailRailAction(
     val palette = BeamColors.current
     val stateLayer = BeamStateLayer.current
     val actionEnabled = spec.enabled && !spec.isLoading
-    val containerColor = Color.Transparent
+    val containerColor = palette.actionDefaultContainer
     val iconColor = when {
         !actionEnabled -> stateLayer.disabledContent
         spec.showAttentionMarker -> palette.warning
-        else -> palette.bottomNavContent
+        else -> palette.text
     }
     val textColor = when {
         !actionEnabled -> stateLayer.disabledContent
-        else -> palette.bottomNavContent
+        else -> palette.text
     }
 
     Surface(

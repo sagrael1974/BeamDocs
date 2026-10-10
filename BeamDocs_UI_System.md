@@ -1,5 +1,39 @@
 # BeamDocs UI System
 
+## 2026-10-10 Detail actions dock on the bottom-bar surface (device QA pending)
+
+Rafael asked whether the floating Detail rail clashes with the fixed full-width
+bottom navigation. It did: the rail still drew the 2026-09-17 nav-pill tokens
+(`bottomNavContainer`, `bottomNavShellRadius`, `bottomNavBorder`) that the
+shell itself dropped on 2026-09-24, so Detail looked like navigation that no
+longer exists. He picked variant 3 of four real Compose renders on A065
+(current, floating toolbar, flat bar, flat bar with button actions).
+**Supersedes** the floating rail shell: its capsule, cast shadow in dark,
+hairline border all round and the "Do not change `bottomNavContainer` used by
+Detail" note below.
+
+- One docked surface for both bottom bars: `beamBottomBarSurface()` in
+  `:core:ui` (page background with a top hairline in light, graphite
+  `BottomShellSurfaceDark` without a line in dark) and
+  `drawBeamBottomBarSurface`. `BottomShellSlot` and `DetailRailShell` both call
+  it; `SharedSurfaceOwnershipTest` guards the owner and both callers.
+- `DetailRailShell` spans the full width at the bottom of Detail and paints its
+  surface down through the navigation-bar inset; in dark it turns the system
+  contrast scrim off like the shell (`BeamNavigationBarContrastOff`).
+- The actions are buttons, each on its own `actionDefaultContainer` fill with
+  `BeamRadius.md` corners and `text` content - the fill is what tells them
+  apart from the tabs. Equal footprints, no emphasised action. The rows stay
+  capped at 520 dp, centred, `space16` from the sides.
+- Geometry is unchanged: the bar is `space8` above the buttons and `space12`
+  below them, rows keep `bottomNavShellHeight`/`bottomNavLargeTextShellHeight`,
+  and the dock still reflows to two rows of two. Signing, snackbar, collapsed
+  OCR and the opening placeholder keep their reserves.
+- The Smart card sits `space12` above the bar's top edge, as wide as the
+  buttons.
+- Beside the page (landscape) the bar is the side column's width at its foot.
+- PostScan's Save/Discard bar is not part of this change (Rafael, 2026-10-10:
+  to be thought through separately).
+
 ## 2026-10-09 Detail Smart suggestion is a card above the rail (device QA pending)
 
 The bare Smart row read as thin and left an empty band above the rail. Rafael
@@ -143,7 +177,8 @@ shell. The remaining QA and review work is tracked in
   selection layer. **2026-09-30:** in dark mode the selection actions
   (`BulkActionBar`) drop their floating `surfaceFloating` island and shadow
   and sit flat on this graphite like the tabs; light mode keeps the island.
-  Do not change `bottomNavContainer` used by Detail. Light
+  ~~Do not change `bottomNavContainer` used by Detail.~~ (superseded
+  2026-10-10: Detail docks on the shared bottom-bar surface.) Light
   mode keeps its surface and line. Keep slot measurement/height, insets,
   visibility motion, snackbar placement, tab indicator and Scan. A hidden slot
   still measures, but paints no surface and intercepts no interactions. The
@@ -1569,9 +1604,8 @@ Document Detail:
   action or the count. The Detail metrics reserve a two-line action
   (`detailOcrDockSlotHeight`, at least 56dp) for the live dock, the opening
   placeholder, the snackbar and the signing reserve alike, and the dock sits
-  8dp (`DetailOcrDockToRailGap`) above the rail. In the light theme the rail
-  shell has no cast shadow, only its surface and hairline border; the dark
-  theme keeps its shadow and neutral container. The
+  8dp (`DetailOcrDockToRailGap`) above the rail. The rail is the docked
+  bottom bar (2026-10-10, see top): no cast shadow in either theme. The
   preview remains visible while the OCR panel is open, and raw OCR text should
   not be permanent main-screen content.
 - When the OCR panel is open, hide the preview OCR action and reduce preview
