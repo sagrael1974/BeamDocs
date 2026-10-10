@@ -78,12 +78,19 @@ class SharedSurfaceOwnershipTest {
 
     /**
      * The Start list header uses primary text and only its view-all action keeps the action colour.
-     * The bottom tabs use the page background in light mode and their own graphite in dark mode.
+     * The bottom tabs take the shared docked surface: the page background with a top hairline in
+     * light mode, their own graphite in dark mode.
      */
     @Test
     fun `bottom navigation and the Start list header follow the list colour hierarchy`() {
-        assertOwnerNames(BottomNavOwner, "if (isDark) BottomShellSurfaceDark else MaterialTheme.colorScheme.background")
-        assertOwnerNames(BottomNavOwner, "if (!isDark)")
+        assertOwnerNames(
+            BottomBarSurfaceOwner,
+            "BeamBottomBarSurface(color = BottomShellSurfaceDark, line = null)",
+            "BeamBottomBarSurface(color = MaterialTheme.colorScheme.background, line = palette.bottomNavBorder)"
+        )
+        listOf(BottomNavOwner).forEach { owner ->
+            assertOwnerNames(owner, "beamBottomBarSurface()", "drawBeamBottomBarSurface(")
+        }
         assertOwnerNames(RecentDocumentsHeaderOwner, "titleColor = BeamColors.current.textPrimary")
     }
 
@@ -173,6 +180,8 @@ class SharedSurfaceOwnershipTest {
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubGroupSurface.kt"
         private const val BottomNavOwner =
             "app/src/main/java/com/rafaelpaula/beamdocs/navigation/BottomShellSlot.kt"
+        private const val BottomBarSurfaceOwner =
+            "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/components/BeamBottomBarSurface.kt"
         private const val RecentDocumentsHeaderOwner =
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/RecentDocumentsSection.kt"
         private const val BulkActionBarOwner =
