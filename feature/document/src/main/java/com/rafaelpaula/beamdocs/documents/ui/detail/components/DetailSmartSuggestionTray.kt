@@ -54,8 +54,9 @@ internal const val DetailSmartTrayTestTag = "detail_smart_tray"
 internal const val DetailSmartTrayRiseDelayMillis = 300
 
 /**
- * The Smart suggestion as a card above the action rail, `space12` clear of its
- * shell and exactly as wide, so card and rail share both edges. It wears the
+ * The Smart suggestion as a card above the docked action bar, `space12` clear of
+ * its surface and exactly as wide as its buttons, so card and buttons share both
+ * edges. It wears the
  * PostScan `SmartReviewStrip` look, so a suggestion reads the same everywhere.
  *
  * Its room is reserved from the first frame, so the page never changes size
@@ -100,11 +101,11 @@ internal fun DetailSmartSuggestionTray(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            // The rail's own top margin already holds part of the gap.
+            // Clear of the docked bar's surface, not of its buttons: the card rests on the page.
             .padding(
                 start = DetailRailSideMargin,
                 end = DetailRailSideMargin,
-                bottom = DetailSmartTrayRailGap - DetailRailTopMargin
+                bottom = DetailSmartTrayRailGap
             ),
         contentAlignment = Alignment.Center
     ) {
