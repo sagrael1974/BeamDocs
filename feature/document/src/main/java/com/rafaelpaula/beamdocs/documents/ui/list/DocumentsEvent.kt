@@ -19,7 +19,7 @@ sealed class DocumentsEvent {
     /** [messageRes] is a string resource ID – no hardcoded strings in ViewModel. */
     data class Error(@StringRes val messageRes: Int) : DocumentsEvent()
 
-    data class NavigateToSignDocument(val documentId: Long) : DocumentsEvent()
+    data class NavigateToSignDocument(val documentId: Long, val thumbnailUri: String?) : DocumentsEvent()
 
     /** Route handles building the actual share intent via ShareManager. */
     data class ShareSelectedDocuments(val documents: List<DocumentItem>) : DocumentsEvent()

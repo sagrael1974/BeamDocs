@@ -28,6 +28,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuDivider
 import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.detail.signingEntryThumbnailUri
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
@@ -140,7 +141,14 @@ private fun DocumentCardMenuItems(
         BeamMenuRow(
             icon = BeamIcons.Signature,
             label = stringResource(R.string.action_sign_now),
-            onClick = { onAction(DocumentsAction.SignNow(document.id)) }
+            onClick = {
+                onAction(
+                    DocumentsAction.SignNow(
+                        id = document.id,
+                        thumbnailUri = signingEntryThumbnailUri(document.thumbnailUri, document.pageCount)
+                    )
+                )
+            }
         )
     }
     BeamMenuRow(
@@ -148,7 +156,7 @@ private fun DocumentCardMenuItems(
         label = stringResource(
             if (reminder == null) R.string.reminder_sheet_title else R.string.reminder_edit_title
         ),
-        onClick = { onAction(DocumentsAction.AddReminderClick(document.id)) }
+        onClick = { onAction(DocumentsAction.AddReminderClick(document.id, document.thumbnailUri)) }
     )
     if (reminder != null) {
         BeamMenuRow(

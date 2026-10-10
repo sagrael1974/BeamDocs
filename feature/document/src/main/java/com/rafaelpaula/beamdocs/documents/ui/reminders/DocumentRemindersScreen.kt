@@ -47,8 +47,8 @@ import kotlinx.coroutines.flow.collectLatest
 fun DocumentRemindersRoute(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     hostSnackbar: Boolean = true,
-    onNavigateToDetail: (Long) -> Unit,
-    onNavigateToDocumentReminder: (Long) -> Unit,
+    onNavigateToDetail: (Long, String?) -> Unit,
+    onNavigateToDocumentReminder: (Long, String?) -> Unit,
     onNavigateToDocumentList: () -> Unit,
     onBack: () -> Unit,
     viewModel: DocumentsViewModel = hiltViewModel()

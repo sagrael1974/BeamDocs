@@ -276,7 +276,8 @@ class DocumentsViewModel @Inject constructor(
             is DocumentsAction.DeleteReminder ->
                 launchAction { documentActions.deleteReminder(emitter, action.reminderId) }
 
-            is DocumentsAction.SignNow -> launchAction { documentActions.sign(emitter, action.id) }
+            is DocumentsAction.SignNow ->
+                launchAction { documentActions.sign(emitter, action.id, action.thumbnailUri) }
 
             else -> Unit // Handled by Route
         }

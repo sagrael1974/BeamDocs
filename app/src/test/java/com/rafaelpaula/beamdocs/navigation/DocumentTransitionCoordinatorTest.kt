@@ -238,6 +238,32 @@ class DocumentTransitionCoordinatorTest {
     }
 
     @Test
+    fun `an entry without a list origin still hands its thumbnail to its own document`() {
+        val coordinator = DocumentTransitionCoordinator()
+        val handoff = handoff(documentId = 42L)
+
+        coordinator.beginDetailEntry(documentId = 42L, thumbnailHandoff = handoff)
+
+        assertNull(coordinator.originFor(42L))
+        assertEquals(DocumentFlowChromeState.EnteringDetail, coordinator.chromeState)
+        assertSame(handoff, coordinator.thumbnailHandoffFor(42L))
+        assertNull(coordinator.thumbnailHandoffFor(43L))
+
+        coordinator.releaseThumbnailHandoff(documentId = 42L)
+        assertNull(coordinator.thumbnailHandoffFor(42L))
+    }
+
+    @Test
+    fun `an entry without a thumbnail drops the handoff a previous entry left`() {
+        val coordinator = DocumentTransitionCoordinator()
+        coordinator.begin(origin(documentId = 42L), handoff(documentId = 42L))
+
+        coordinator.beginDetailEntry(documentId = 42L, thumbnailHandoff = null)
+
+        assertNull(coordinator.thumbnailHandoffFor(42L))
+    }
+
+    @Test
     fun `process recreation starts without origin handoff or hidden chrome state`() {
         val coordinator = DocumentTransitionCoordinator()
 

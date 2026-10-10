@@ -13,8 +13,9 @@ import com.rafaelpaula.beamdocs.documents.ui.list.home.card.HomeDocumentCard
 /** Where the due-date screen can send the user. */
 @Stable
 internal data class ReminderScreenNavigation(
-    val onOpenDocument: (Long) -> Unit,
-    val onEditReminder: (Long) -> Unit,
+    /** Both take the card's thumbnail, which stands in for the page while Detail opens. */
+    val onOpenDocument: (Long, String?) -> Unit,
+    val onEditReminder: (Long, String?) -> Unit,
     val onBrowseDocuments: () -> Unit,
     val onBack: () -> Unit
 )
@@ -42,13 +43,14 @@ internal fun ReminderDocumentCard(
     HomeDocumentCard(
         document = document,
         callbacks = DocumentCardCallbacks(
-            onClick = { navigation.onOpenDocument(document.id) },
+            onClick = { navigation.onOpenDocument(document.id, document.thumbnailUri) },
             // Long press starts multi-select, and the selection chrome is wired per
             // route. This screen has none, so a selection would be invisible.
             onLongClick = {},
             onAction = { action ->
                 when (action) {
-                    is DocumentsAction.AddReminderClick -> navigation.onEditReminder(action.id)
+                    is DocumentsAction.AddReminderClick ->
+                        navigation.onEditReminder(action.id, action.thumbnailUri)
                     is DocumentsAction.DeleteReminderClick -> onDeleteRequested(action.reminder)
                     else -> Unit
                 }

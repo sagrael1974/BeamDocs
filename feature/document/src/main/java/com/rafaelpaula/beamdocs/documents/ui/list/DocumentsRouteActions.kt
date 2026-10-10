@@ -81,7 +81,8 @@ internal fun rememberDocumentsRouteActionHandler(
                 )
                 navigation.onNavigateToDetail(action.document.id, action.document.thumbnailUri)
             }
-            is DocumentsAction.AddReminderClick -> navigation.onNavigateToDocumentReminder(action.id)
+            is DocumentsAction.AddReminderClick ->
+                navigation.onNavigateToDocumentReminder(action.id, action.thumbnailUri)
             is DocumentsAction.DeleteReminderClick -> {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 state.reminderToDelete = action.reminder
