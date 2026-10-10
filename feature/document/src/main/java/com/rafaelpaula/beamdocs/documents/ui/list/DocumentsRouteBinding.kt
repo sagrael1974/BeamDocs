@@ -49,10 +49,10 @@ data class DocumentsRouteChrome(
 /** Everywhere this route can send the user. */
 data class DocumentsRouteNavigation(
     val onNavigateToDetail: (Long, String?) -> Unit,
-    val onNavigateToDocumentReminder: (Long) -> Unit,
+    val onNavigateToDocumentReminder: (Long, String?) -> Unit,
     val onNavigateToReminders: () -> Unit,
     val onNavigateToSettings: () -> Unit,
-    val onNavigateToSignDocument: (Long) -> Unit,
+    val onNavigateToSignDocument: (Long, String?) -> Unit,
     val onPrepareDocumentDetail: (Long) -> Unit = noOp1(),
     val onNavigateToDocumentList: (DocumentListFilter) -> Unit = noOp1(),
     val onNavigateBackFromDocumentList: (() -> Unit)? = null

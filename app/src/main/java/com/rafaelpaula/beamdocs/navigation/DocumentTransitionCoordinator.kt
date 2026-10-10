@@ -20,6 +20,9 @@ internal class DocumentTransitionCoordinator : ViewModel() {
     var thumbnailHandoff: DocumentThumbnailHandoff? by mutableStateOf(null)
         private set
 
+    /** The document [thumbnailHandoff] pictures; an entry without a list origin has one too. */
+    private var handoffDocumentId: Long? by mutableStateOf(null)
+
     private var pendingReminderSheetDocumentId: Long? by mutableStateOf(null)
 
     private var pendingSigningDocumentId: Long? by mutableStateOf(null)
@@ -43,9 +46,21 @@ internal class DocumentTransitionCoordinator : ViewModel() {
     ) {
         this.origin = origin
         this.thumbnailHandoff = thumbnailHandoff
+        handoffDocumentId = origin.documentId
         pendingReminderSheetDocumentId = null
         pendingSigningDocumentId = null
         chromeState = DocumentFlowChromeState.EnteringDetail
+    }
+
+    /**
+     * A Detail entry without a list origin - the due-date list, or a card menu opening the
+     * reminder sheet or signing. It keeps the origin it has, but the card's thumbnail still
+     * stands in for the page until the render covers it, as on a row tap.
+     */
+    fun beginDetailEntry(documentId: Long, thumbnailHandoff: DocumentThumbnailHandoff?) {
+        this.thumbnailHandoff = thumbnailHandoff
+        handoffDocumentId = documentId
+        beginDetailEntry()
     }
 
     /** Applies the same contract to Detail entries without a thumbnail origin. */
@@ -99,7 +114,7 @@ internal class DocumentTransitionCoordinator : ViewModel() {
         origin?.takeIf { it.documentId == documentId }
 
     fun thumbnailHandoffFor(documentId: Long): DocumentThumbnailHandoff? =
-        thumbnailHandoff?.takeIf { originFor(documentId) != null }
+        thumbnailHandoff?.takeIf { handoffDocumentId == documentId }
 
     fun requestReminderSheet(documentId: Long) {
         pendingReminderSheetDocumentId = documentId
@@ -169,7 +184,7 @@ internal class DocumentTransitionCoordinator : ViewModel() {
     }
 
     fun releaseThumbnailHandoff(documentId: Long) {
-        if (thumbnailHandoff != null && originFor(documentId) != null) {
+        if (thumbnailHandoff != null && handoffDocumentId == documentId) {
             thumbnailHandoff = null
         }
     }
@@ -177,6 +192,7 @@ internal class DocumentTransitionCoordinator : ViewModel() {
     private fun clearAfterPop() {
         origin = null
         thumbnailHandoff = null
+        handoffDocumentId = null
         pendingReminderSheetDocumentId = null
         pendingSigningDocumentId = null
         chromeState = DocumentFlowChromeState.List

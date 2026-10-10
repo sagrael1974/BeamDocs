@@ -186,21 +186,30 @@ internal fun beginDocumentDetailNavigation(
             documentId = documentId,
             topLevelDestinationKey = originKey
         ),
-        thumbnailHandoff = DocumentThumbnailHandoff(
-            cacheKey = documentThumbnailCacheKey(documentId),
-            thumbnailUri = thumbnailUri,
-            crop = NormalizedBoundsUi(0f, 0f, 1f, 1f)
-        )
+        thumbnailHandoff = detailThumbnailHandoff(documentId, thumbnailUri)
     )
     navController.navigate(Routes.documentDetail(documentId)) {
         launchSingleTop = true
     }
 }
 
+private fun detailThumbnailHandoff(documentId: Long, thumbnailUri: String?) =
+    DocumentThumbnailHandoff(
+        cacheKey = documentThumbnailCacheKey(documentId),
+        thumbnailUri = thumbnailUri,
+        crop = NormalizedBoundsUi(0f, 0f, 1f, 1f)
+    )
+
+/**
+ * [thumbnailUri] is the card's thumbnail when the entry opens on page zero, so it can
+ * stand in for the page until the render is ready; warm the entry up with
+ * [AppNavGraphContext.warmUpDetailEntry] before calling this, as a row tap does.
+ */
 internal fun beginDocumentDetailFadeNavigation(
     navController: NavHostController,
     documentTransitionCoordinator: DocumentTransitionCoordinator,
     documentId: Long,
+    thumbnailUri: String? = null,
     openReminder: Boolean = false,
     startSigning: Boolean = false,
     popUpToDocuments: Boolean = false
@@ -215,7 +224,10 @@ internal fun beginDocumentDetailFadeNavigation(
     } else {
         documentTransitionCoordinator.clearSigningRequest()
     }
-    documentTransitionCoordinator.beginDetailEntry()
+    documentTransitionCoordinator.beginDetailEntry(
+        documentId = documentId,
+        thumbnailHandoff = thumbnailUri?.let { detailThumbnailHandoff(documentId, it) }
+    )
     navController.navigate(Routes.documentDetail(documentId)) {
         if (popUpToDocuments) {
             popUpTo(Routes.DOCUMENTS) { inclusive = false }

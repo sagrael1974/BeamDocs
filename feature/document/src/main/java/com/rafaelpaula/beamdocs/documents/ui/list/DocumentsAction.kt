@@ -15,7 +15,8 @@ sealed class DocumentsAction {
     data object ViewAllRemindersClick : DocumentsAction()
     data object ViewAllDocumentsClick : DocumentsAction()
     data class OpenDocumentListFilter(val filter: DocumentListFilter) : DocumentsAction()
-    data class AddReminderClick(val id: Long) : DocumentsAction()
+    /** [thumbnailUri] stands in for the page while Detail opens, as on a row tap. */
+    data class AddReminderClick(val id: Long, val thumbnailUri: String?) : DocumentsAction()
     data class DeleteClick(val id: Long) : DocumentsAction()
     data object SettingsClick : DocumentsAction()
     data object RetryClick : DocumentsAction()
@@ -53,5 +54,6 @@ sealed class DocumentsAction {
     data class ConfirmDelete(val ids: List<Long>) : DocumentsAction()
 
     // Signature
-    data class SignNow(val id: Long) : DocumentsAction()
+    /** [thumbnailUri] is set only when the page signing opens on is the one it pictures. */
+    data class SignNow(val id: Long, val thumbnailUri: String?) : DocumentsAction()
 }

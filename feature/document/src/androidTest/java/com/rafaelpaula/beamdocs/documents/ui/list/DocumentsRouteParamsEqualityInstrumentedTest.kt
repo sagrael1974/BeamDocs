@@ -21,7 +21,6 @@ class DocumentsRouteParamsEqualityInstrumentedTest {
     private val ownerId = ChromeOwnerId("documents")
     private val onSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit = { _, _ -> }
     private val onClick: () -> Unit = {}
-    private val onDocument: (Long) -> Unit = {}
     private val onDetail: (Long, String?) -> Unit = { _, _ -> }
 
     private fun chrome() = DocumentsRouteChrome(
@@ -34,10 +33,10 @@ class DocumentsRouteParamsEqualityInstrumentedTest {
 
     private fun navigation() = DocumentsRouteNavigation(
         onNavigateToDetail = onDetail,
-        onNavigateToDocumentReminder = onDocument,
+        onNavigateToDocumentReminder = onDetail,
         onNavigateToReminders = onClick,
         onNavigateToSettings = onClick,
-        onNavigateToSignDocument = onDocument
+        onNavigateToSignDocument = onDetail
     )
 
     @Test

@@ -289,6 +289,14 @@ internal fun PdfViewerViewModel.openDetailDocument(
 internal fun detailEntryPage(opensOnLastPage: Boolean, pageCount: Int): Int =
     if (opensOnLastPage) (pageCount - 1).coerceAtLeast(0) else 0
 
+/**
+ * A card thumbnail pictures page zero, and signing opens on the last page, so it may
+ * stand in for the page only when the two are the same page. An unknown count is not
+ * one page: picturing the wrong page would flash before the render replaces it.
+ */
+internal fun signingEntryThumbnailUri(thumbnailUri: String?, pageCount: Int): String? =
+    thumbnailUri.takeIf { pageCount == 1 }
+
 /** Viewer and share resources follow the route's own foreground window. */
 @Composable
 private fun DocumentDetailViewerLifecycle(

@@ -22,9 +22,9 @@ class DocumentsDocumentActions @Inject constructor(
     private val errorTracker: ErrorTracker
 ) {
 
-    suspend fun sign(events: DocumentsListEventEmitter, id: Long) {
+    suspend fun sign(events: DocumentsListEventEmitter, id: Long, thumbnailUri: String?) {
         try {
-            events.send(DocumentsEvent.NavigateToSignDocument(id))
+            events.send(DocumentsEvent.NavigateToSignDocument(id, thumbnailUri))
         } catch (e: Exception) {
             errorTracker.logNonFatal(e, "sign_document_action_failed")
             events.send(DocumentsEvent.Error(R.string.signature_error_document))

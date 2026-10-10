@@ -61,11 +61,13 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                             originKey = TopLevelDestinationKey.Home
                         )
                     },
-                    onNavigateToDocumentReminder = { id ->
+                    onNavigateToDocumentReminder = { id, thumbnailUri ->
+                        graph.warmUpDetailEntry(id, thumbnailUri)
                         beginDocumentDetailFadeNavigation(
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
                             documentId = id,
+                            thumbnailUri = thumbnailUri,
                             openReminder = true
                         )
                     },
@@ -79,9 +81,14 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                             launchSingleTop = true
                         }
                     },
-                    onNavigateToSignDocument = { id ->
+                    onNavigateToSignDocument = { id, thumbnailUri ->
+                        graph.warmUpDetailEntry(id, thumbnailUri)
                         beginDocumentDetailFadeNavigation(
-                            navController, documentTransitionCoordinator, id, startSigning = true
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            documentId = id,
+                            thumbnailUri = thumbnailUri,
+                            startSigning = true
                         )
                     },
                     onNavigateToDocumentList = { filter ->
@@ -152,11 +159,13 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                             originKey = origin.toTopLevelDestinationKey()
                         )
                     },
-                    onNavigateToDocumentReminder = { id ->
+                    onNavigateToDocumentReminder = { id, thumbnailUri ->
+                        graph.warmUpDetailEntry(id, thumbnailUri)
                         beginDocumentDetailFadeNavigation(
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
                             documentId = id,
+                            thumbnailUri = thumbnailUri,
                             openReminder = true
                         )
                     },
@@ -170,9 +179,14 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                             launchSingleTop = true
                         }
                     },
-                    onNavigateToSignDocument = { id ->
+                    onNavigateToSignDocument = { id, thumbnailUri ->
+                        graph.warmUpDetailEntry(id, thumbnailUri)
                         beginDocumentDetailFadeNavigation(
-                            navController, documentTransitionCoordinator, id, startSigning = true
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            documentId = id,
+                            thumbnailUri = thumbnailUri,
+                            startSigning = true
                         )
                     },
                     onNavigateBackFromDocumentList = { navController.popBackStack() }
@@ -217,11 +231,13 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                             originKey = TopLevelDestinationKey.Folders
                         )
                     },
-                    onNavigateToDocumentReminder = { id ->
+                    onNavigateToDocumentReminder = { id, thumbnailUri ->
+                        graph.warmUpDetailEntry(id, thumbnailUri)
                         beginDocumentDetailFadeNavigation(
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
                             documentId = id,
+                            thumbnailUri = thumbnailUri,
                             openReminder = true
                         )
                     },
@@ -235,9 +251,14 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                             launchSingleTop = true
                         }
                     },
-                    onNavigateToSignDocument = { id ->
+                    onNavigateToSignDocument = { id, thumbnailUri ->
+                        graph.warmUpDetailEntry(id, thumbnailUri)
                         beginDocumentDetailFadeNavigation(
-                            navController, documentTransitionCoordinator, id, startSigning = true
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            documentId = id,
+                            thumbnailUri = thumbnailUri,
+                            startSigning = true
                         )
                     },
                     onNavigateToDocumentList = { filter ->
@@ -285,11 +306,13 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                             originKey = TopLevelDestinationKey.Favorites
                         )
                     },
-                    onNavigateToDocumentReminder = { id ->
+                    onNavigateToDocumentReminder = { id, thumbnailUri ->
+                        graph.warmUpDetailEntry(id, thumbnailUri)
                         beginDocumentDetailFadeNavigation(
                             navController = navController,
                             documentTransitionCoordinator = documentTransitionCoordinator,
                             documentId = id,
+                            thumbnailUri = thumbnailUri,
                             openReminder = true
                         )
                     },
@@ -303,9 +326,14 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                             launchSingleTop = true
                         }
                     },
-                    onNavigateToSignDocument = { id ->
+                    onNavigateToSignDocument = { id, thumbnailUri ->
+                        graph.warmUpDetailEntry(id, thumbnailUri)
                         beginDocumentDetailFadeNavigation(
-                            navController, documentTransitionCoordinator, id, startSigning = true
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            documentId = id,
+                            thumbnailUri = thumbnailUri,
+                            startSigning = true
                         )
                     }
                 ),
@@ -335,18 +363,22 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
             DocumentRemindersRoute(
                 snackbarHostState = chrome.snackbarHostState,
                 hostSnackbar = false,
-                onNavigateToDetail = { id ->
-                    beginDocumentDetailFadeNavigation(
-                        navController = navController,
-                        documentTransitionCoordinator = documentTransitionCoordinator,
-                        documentId = id
-                    )
-                },
-                onNavigateToDocumentReminder = { id ->
+                onNavigateToDetail = { id, thumbnailUri ->
+                    graph.warmUpDetailEntry(id, thumbnailUri)
                     beginDocumentDetailFadeNavigation(
                         navController = navController,
                         documentTransitionCoordinator = documentTransitionCoordinator,
                         documentId = id,
+                        thumbnailUri = thumbnailUri
+                    )
+                },
+                onNavigateToDocumentReminder = { id, thumbnailUri ->
+                    graph.warmUpDetailEntry(id, thumbnailUri)
+                    beginDocumentDetailFadeNavigation(
+                        navController = navController,
+                        documentTransitionCoordinator = documentTransitionCoordinator,
+                        documentId = id,
+                        thumbnailUri = thumbnailUri,
                         openReminder = true
                     )
                 },

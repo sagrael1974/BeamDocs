@@ -53,7 +53,7 @@ class DocumentCardReminderMenuInstrumentedTest {
         composeRule.onNodeWithText(deleteLabel).assertDoesNotExist()
 
         composeRule.onNodeWithText(addLabel).performClick()
-        assertEquals(listOf(DocumentsAction.AddReminderClick(DOCUMENT_ID)), actions)
+        assertEquals(listOf(DocumentsAction.AddReminderClick(DOCUMENT_ID, thumbnailUri = null)), actions)
     }
 
     @Test
@@ -68,7 +68,7 @@ class DocumentCardReminderMenuInstrumentedTest {
         composeRule.onNodeWithText(addLabel).assertDoesNotExist()
 
         composeRule.onNodeWithText(editLabel).performClick()
-        assertEquals(listOf(DocumentsAction.AddReminderClick(DOCUMENT_ID)), actions)
+        assertEquals(listOf(DocumentsAction.AddReminderClick(DOCUMENT_ID, thumbnailUri = null)), actions)
     }
 
     /** Removing is a request, not the deletion: the route still has to confirm it. */

@@ -27,6 +27,14 @@ class DetailSigningEntryTest {
     }
 
     @Test
+    fun `the card thumbnail stands in only when signing opens on the page it pictures`() {
+        assertEquals("thumb", signingEntryThumbnailUri("thumb", pageCount = 1))
+        assertNull(signingEntryThumbnailUri("thumb", pageCount = 3))
+        assertNull(signingEntryThumbnailUri("thumb", pageCount = 0))
+        assertNull(signingEntryThumbnailUri(null, pageCount = 1))
+    }
+
+    @Test
     fun `nothing is decided about the source sheet while the session loads`() {
         assertNull(signatureSourcesAfterLoad(session(isLoading = true)))
     }
