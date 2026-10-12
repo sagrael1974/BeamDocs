@@ -632,8 +632,7 @@ po wyniku i raz, brak fade pod splashem i fade bez niego, powitanie w miejscu,
 4 w `:feature:document` → 4 porażki; 4 w tabeli i bramce → 7 porażek.
 `StartupRevealInstrumentedTest` w `:app` (App Lock bez hosta nawigacji,
 przypomnienie odsłania na Detail, gotowy Start trzyma najwyżej jedną klatkę)
-— skompilowany, uruchomienie wymaga zgody Rafaela (`:app` androidTest
-odinstalowuje aplikację debug z jego biblioteką).
+— 3/3 na A065 (za zgodą Rafaela; aplikacja debug została zainstalowana).
 
 Otwarte do Done Slice 3: tor A na A065 (zimny, ciepły, rotacja, powrót z tła,
 App Lock, przypomnienie; Nothing OS), debugowe spowolnienie bazy dla
