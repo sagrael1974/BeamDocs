@@ -718,8 +718,9 @@ benchmarku):
   zgłoszeniu; nie porównywać go z `launchToSettledMs`.
 - Kryterium „TTFD ≤ settled + próg szumu” (499,4 + 10 = 509,4): 515,6, czyli
   6 ms ponad. Narzut bramki to ~2 klatki przy 120 Hz: rekompozycja znacznika
-  po ostatnim obrazie i zdjęcie splasha w następnej klatce. Do decyzji
-  Rafaela.
+  po ostatnim obrazie i zdjęcie splasha w następnej klatce. Rafael przyjął
+  ten wynik (2026-10-12); szybsze miniatury pierwszego ekranu to osobny krok
+  (sekcja 8).
 
 Tor A (debug, 10 zimnych startów): w debugu miniatury pierwszego ekranu kończą
 się ~+870…+970 ms od `onCreate`, więc 8/10 startów zwalnia na limicie
