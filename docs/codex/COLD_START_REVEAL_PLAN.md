@@ -668,8 +668,12 @@ czasy, od `onCreate`):
   `documents.data_ready`). Czasy release mierzy tor B w Slice 4.
 - Pierwszy start po instalacji: `StartupState.Loading` trwał > 2 s (49
   pominiętych klatek), limit zwolnił splash na pustą powłokę (`shell-blank` do
-  +2350). Decyzja do podjęcia: czy limit ma obowiązywać, póki App Lock i flaga
-  powitania są nierozstrzygnięte.
+  +2350). **Decyzja Rafaela (2026-10-12, wariant b):** póki App Lock i flaga
+  powitania są nierozstrzygnięte, limit 900 ms nie obowiązuje; splash trzyma do
+  `STARTUP_REVEAL_STARTUP_STATE_CAP_MILLIS = 3000` (powód `CAP_STARTUP_STATE`).
+  To zmienia wiersze 2–3 tabeli 4.1: `StartupState.Loading` → `Hold` do 3000
+  ms, dopiero potem limit. Na urządzeniu przypadek się nie powtórzył (także po
+  `cmd package compile --reset`); zachowanie pokrywają testy jednostkowe.
 
 Otwarte: odblokowanie i przejście do Startu (poświadczenia Rafaela), Nothing OS przy ręcznym uruchomieniu z launchera (wizualnie), tryb ciemny
 aplikacji przy jasnym systemie.

@@ -11,8 +11,8 @@ class StartupRevealDecisionTest {
     private val start = RouteResolution.DocumentsTab(entryId = "start")
 
     @Test
-    fun theCapReleasesFromEveryStartupStateAndNotAMillisecondEarlier() {
-        for (state in AllStartupStates) {
+    fun theCapReleasesFromEveryKnownStartupStateAndNotAMillisecondEarlier() {
+        for (state in AllStartupStates - StartupState.Loading) {
             val inputs = StartupRevealInputs.Initial.copy(startupState = state, route = start)
             assertEquals("$state before the cap", hold(state), decide(inputs, elapsed = Cap - 1))
             assertEquals("$state at the cap", release(StartupRevealReason.CAP_LOADING), decide(inputs, elapsed = Cap))
@@ -34,6 +34,15 @@ class StartupRevealDecisionTest {
             release(StartupRevealReason.CAP_LOADING),
             decide(inputs, readyEntryId = "restored", readiness = DocumentsReadiness.SETTLED, elapsed = Cap)
         )
+    }
+
+    @Test
+    fun anUnknownStartupStateHoldsPastTheCapUntilItsOwnCeiling() {
+        val inputs = StartupRevealInputs.Initial.copy(route = start)
+        assertEquals(StartupRevealDecision.Hold, decide(inputs, elapsed = Cap))
+        assertEquals(StartupRevealDecision.Hold, decide(inputs, elapsed = StartupStateCap - 1))
+        assertEquals(release(StartupRevealReason.CAP_STARTUP_STATE), decide(inputs, elapsed = StartupStateCap))
+        assertEquals(release(StartupRevealReason.CAP_STARTUP_STATE), decide(inputs, elapsed = StartupStateCap + 1))
     }
 
     @Test
@@ -149,10 +158,11 @@ class StartupRevealDecisionTest {
         readyEntryId = readyEntryId,
         readiness = readiness,
         elapsedMillis = elapsed,
-        capMillis = Cap
+        capMillis = Cap,
+        startupStateCapMillis = StartupStateCap
     )
 
-    /** What each startup state decides before the cap with Start on screen and nothing reported. */
+    /** What each known startup state decides before the cap with Start on screen and nothing reported. */
     private fun hold(state: StartupState): StartupRevealDecision = when (state) {
         StartupState.Locked -> release(StartupRevealReason.LOCKED)
         else -> StartupRevealDecision.Hold
@@ -162,6 +172,7 @@ class StartupRevealDecisionTest {
 
     private companion object {
         const val Cap = STARTUP_REVEAL_CAP_MILLIS
+        const val StartupStateCap = STARTUP_REVEAL_STARTUP_STATE_CAP_MILLIS
         val AllStartupStates = listOf(
             StartupState.Loading,
             StartupState.Locked,

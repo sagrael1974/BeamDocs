@@ -26,6 +26,14 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentsStartupReveal
  */
 internal const val STARTUP_REVEAL_CAP_MILLIS = 900L
 
+/**
+ * The longest the splash holds while App Lock and the welcome flag are still unknown. Until then the
+ * shell can show nothing but a blank surface, so the splash stays past [STARTUP_REVEAL_CAP_MILLIS];
+ * this is only the safety ceiling. The first start after an install took 2.35 s there on A065
+ * (Rafael's call, 2026-10-12).
+ */
+internal const val STARTUP_REVEAL_STARTUP_STATE_CAP_MILLIS = 3_000L
+
 /** Why the splash lifted. Published once per activity, by name only. */
 internal enum class StartupRevealReason {
     READY,
@@ -35,6 +43,9 @@ internal enum class StartupRevealReason {
     ACQUISITION,
     CAP_THUMBNAILS,
     CAP_LOADING,
+
+    /** App Lock or the welcome flag still unknown at [STARTUP_REVEAL_STARTUP_STATE_CAP_MILLIS]. */
+    CAP_STARTUP_STATE,
 
     /** A host without a splash - tests and previews - has nothing to hold. */
     NO_SPLASH
@@ -89,8 +100,9 @@ internal data class StartupRevealInputs(
 }
 
 /**
- * Whether the splash may lift, in the order of COLD_START_REVEAL_PLAN section 4.1: the cap first,
- * then what owns the screen ahead of the library - the lock, a running scan, Welcome, any other
+ * Whether the splash may lift, in the order of COLD_START_REVEAL_PLAN section 4.1: the cap first -
+ * the longer [startupStateCapMillis] while App Lock and the welcome flag are unknown, since there is
+ * nothing but a blank shell to reveal - then what owns the screen ahead of the library - the lock, a running scan, Welcome, any other
  * route - and only then the documents surface's own readiness. A report from another entry than
  * the one on screen does not count.
  */
@@ -99,7 +111,8 @@ internal fun startupRevealDecision(
     readyEntryId: String?,
     readiness: DocumentsReadiness,
     elapsedMillis: Long,
-    capMillis: Long
+    capMillis: Long,
+    startupStateCapMillis: Long
 ): StartupRevealDecision {
     val route = inputs.route
     val entryReadiness = if (route is RouteResolution.DocumentsTab && route.entryId == readyEntryId) {
@@ -110,8 +123,12 @@ internal fun startupRevealDecision(
     return when {
         elapsedMillis >= capMillis && entryReadiness >= DocumentsReadiness.DATA_PLACED ->
             StartupRevealDecision.Release(StartupRevealReason.CAP_THUMBNAILS)
+        inputs.startupState == StartupState.Loading -> if (elapsedMillis >= startupStateCapMillis) {
+            StartupRevealDecision.Release(StartupRevealReason.CAP_STARTUP_STATE)
+        } else {
+            StartupRevealDecision.Hold
+        }
         elapsedMillis >= capMillis -> StartupRevealDecision.Release(StartupRevealReason.CAP_LOADING)
-        inputs.startupState == StartupState.Loading -> StartupRevealDecision.Hold
         // The lock overlay is drawn by the shell, not by the navigation host.
         inputs.startupState == StartupState.Locked ->
             StartupRevealDecision.Release(StartupRevealReason.LOCKED)
@@ -139,6 +156,7 @@ internal fun startupRevealDecision(
 internal class StartupRevealGate(
     private val startedAtUptimeMillis: Long,
     val capMillis: Long = STARTUP_REVEAL_CAP_MILLIS,
+    val startupStateCapMillis: Long = STARTUP_REVEAL_STARTUP_STATE_CAP_MILLIS,
     private val uptimeMillis: () -> Long = SystemClock::uptimeMillis,
     private val onRevealed: (StartupRevealReason) -> Unit = noOp1(),
     revealedReason: StartupRevealReason? = null
@@ -176,7 +194,8 @@ internal class StartupRevealGate(
             readyEntryId = readyEntryId,
             readiness = readiness,
             elapsedMillis = uptimeMillis() - startedAtUptimeMillis,
-            capMillis = capMillis
+            capMillis = capMillis,
+            startupStateCapMillis = startupStateCapMillis
         )
         if (decision is StartupRevealDecision.Release) {
             revealReason = decision.reason

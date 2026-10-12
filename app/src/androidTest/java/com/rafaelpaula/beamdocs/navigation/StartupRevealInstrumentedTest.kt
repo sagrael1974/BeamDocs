@@ -37,6 +37,7 @@ class StartupRevealInstrumentedTest {
         startedAtUptimeMillis = SystemClock.uptimeMillis(),
         // Nothing here may lean on the cap.
         capMillis = Long.MAX_VALUE,
+        startupStateCapMillis = Long.MAX_VALUE,
         onRevealed = { reason -> revealed += reason }
     )
     private lateinit var navController: NavHostController

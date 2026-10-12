@@ -50,7 +50,7 @@ class StartupRevealGateTest {
 
     @Test
     fun theCapReleasesWithoutAnotherUpdate() {
-        gate.update(StartupRevealInputs.Initial)
+        gate.update(onStart)
         now = StartedAt + STARTUP_REVEAL_CAP_MILLIS - 1
         gate.onCapReached()
         assertTrue(gate.holding)
@@ -59,6 +59,19 @@ class StartupRevealGateTest {
         gate.onCapReached()
 
         assertEquals(listOf(StartupRevealReason.CAP_LOADING), revealed)
+    }
+
+    @Test
+    fun anUnknownStartupStateHoldsUntilItsOwnCeiling() {
+        gate.update(StartupRevealInputs.Initial)
+        now = StartedAt + STARTUP_REVEAL_CAP_MILLIS
+        gate.onCapReached()
+        assertTrue(gate.holding)
+
+        now = StartedAt + STARTUP_REVEAL_STARTUP_STATE_CAP_MILLIS
+        gate.onCapReached()
+
+        assertEquals(listOf(StartupRevealReason.CAP_STARTUP_STATE), revealed)
     }
 
     @Test

@@ -189,6 +189,7 @@ class MainActivity : AppCompatActivity() {
         }
         // The cap applies even when nothing recomposes to ask again.
         startupRevealCap.postAtTime({ gate.onCapReached() }, startedAtUptimeMillis + gate.capMillis)
+        startupRevealCap.postAtTime({ gate.onCapReached() }, startedAtUptimeMillis + gate.startupStateCapMillis)
         return gate
     }
 
