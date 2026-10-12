@@ -10,6 +10,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,7 +31,11 @@ import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootData
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeLoadingContent
 
-/** Cross-fades between the loading, empty, loaded and error surfaces of the documents screen. */
+/**
+ * Cross-fades between the loading, empty, loaded and error surfaces of the documents screen. Under
+ * the start-up splash the cards report their thumbnails, so the result counts as settled once every
+ * card on the first screen shows its final one.
+ */
 @Composable
 internal fun DocumentsScreenContent(
     binding: DocumentsScreenBinding,
@@ -38,6 +44,33 @@ internal fun DocumentsScreenContent(
     uiState: DocumentsUiState,
     selectedIds: Set<Long>,
     layout: DocumentsListLayout
+) {
+    val startupThumbnails = remember { StartupThumbnails() }
+    val firstScreenThumbnailsSettled = remember(layout.listState) {
+        derivedStateOf {
+            startupThumbnails.allSettled(layout.listState.layoutInfo.visibleItemsInfo.visibleDocumentIds())
+        }
+    }
+    DocumentsContentPages(
+        binding = if (binding.startupReveal.pending) binding.withStartupThumbnails(startupThumbnails) else binding,
+        modes = modes,
+        state = state,
+        uiState = uiState,
+        selectedIds = selectedIds,
+        layout = layout,
+        firstScreenThumbnailsSettled = firstScreenThumbnailsSettled
+    )
+}
+
+@Composable
+private fun DocumentsContentPages(
+    binding: DocumentsScreenBinding,
+    modes: DocumentsScreenModes,
+    state: DocumentsScreenState,
+    uiState: DocumentsUiState,
+    selectedIds: Set<Long>,
+    layout: DocumentsListLayout,
+    firstScreenThumbnailsSettled: State<Boolean>
 ) {
     AnimatedContent(
         targetState = modes.contentState,
@@ -109,7 +142,7 @@ internal fun DocumentsScreenContent(
             transition.targetState == EnterExitState.Visible &&
             uiState !is DocumentsUiState.Loading
         ) {
-            StartupReadinessReport(binding.startupReveal)
+            StartupReadinessReport(binding.startupReveal, firstScreenThumbnailsSettled)
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
+import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -33,7 +34,9 @@ import com.rafaelpaula.beamdocs.documents.ui.list.HomeViewCounts
 import com.rafaelpaula.beamdocs.documents.ui.list.SortOrder
 import com.rafaelpaula.beamdocs.documents.ui.list.ThumbnailCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
+import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -52,6 +55,7 @@ class DocumentsStartupRevealInstrumentedTest {
 
     private var uiState by mutableStateOf<DocumentsUiState>(DocumentsUiState.Loading)
     private val reports = mutableListOf<DocumentsReadiness>()
+    private val failedLoads = mutableListOf<Long>()
     private val pendingReveal = DocumentsStartupReveal(pending = true, onReadiness = { reports += it })
 
     @Before
@@ -137,6 +141,45 @@ class DocumentsStartupRevealInstrumentedTest {
         assertEquals(Reported, reports)
     }
 
+    @Test
+    fun aVisibleCardWaitingForItsCopyHoldsTheFirstScreenOpen() {
+        setScene(pendingReveal)
+        uiState = success(documents { id -> if (id == 1L) "ref-1" to null else null to null })
+        advanceFrames(FramesToSettle)
+
+        assertEquals(listOf(DocumentsReadiness.DATA_PLACED), reports)
+    }
+
+    @Test
+    fun aLoadedThumbnailSettlesTheFirstScreen() {
+        val image = thumbnailFile("loaded.png", write = true)
+        setScene(pendingReveal)
+        uiState = success(documents { id -> if (id == 1L) "ref-1" to image else null to null })
+
+        assertTrue("never settled: $reports", advanceUntil { DocumentsReadiness.SETTLED in reports })
+        assertEquals(Reported, reports)
+    }
+
+    @Test
+    fun aFailedThumbnailSettlesTooAndStillReportsItsFailure() {
+        val missing = thumbnailFile("missing.png", write = false)
+        setScene(pendingReveal)
+        uiState = success(documents { id -> if (id == 1L) "ref-1" to missing else null to null })
+
+        assertTrue("never settled: $reports", advanceUntil { DocumentsReadiness.SETTLED in reports })
+        assertEquals(Reported, reports)
+        assertEquals(listOf(1L), failedLoads.distinct())
+    }
+
+    @Test
+    fun aCardBelowTheFirstScreenDoesNotHoldIt() {
+        setScene(pendingReveal)
+        uiState = success(documents(count = 20) { id -> if (id == 20L) "ref-20" to null else null to null })
+        advanceFrames(3)
+
+        assertEquals(Reported, reports)
+    }
+
     private fun setScene(
         startupReveal: DocumentsStartupReveal,
         topLevelMode: DocumentsTopLevelMode = DocumentsTopLevelMode.Home
@@ -163,10 +206,37 @@ class DocumentsStartupRevealInstrumentedTest {
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.no_documents_title))
             .getUnclippedBoundsInRoot().top.value
 
-    private fun success(): DocumentsUiState = DocumentsUiState.Success(
-        documents = Documents,
-        homeViewCounts = HomeViewCounts(all = Documents.size)
+    private fun success(documents: List<DocumentUiModel> = Documents): DocumentsUiState = DocumentsUiState.Success(
+        documents = documents,
+        homeViewCounts = HomeViewCounts(all = documents.size)
     )
+
+    /** Synthetic documents; [thumbnail] gives each its reference and readable copy. */
+    private fun documents(count: Int = 5, thumbnail: (Long) -> Pair<String?, String?>): List<DocumentUiModel> =
+        (1..count).map { index ->
+            val (ref, uri) = thumbnail(index.toLong())
+            document(index).copy(thumbnailRef = ref, thumbnailUri = uri)
+        }
+
+    private fun thumbnailFile(name: String, write: Boolean): String {
+        val file = File(composeRule.activity.cacheDir, "startup-reveal-$name")
+        file.delete()
+        if (write) {
+            val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        return file.absolutePath
+    }
+
+    /** Frames until [condition] holds; the image loader works off the main thread meanwhile. */
+    private fun advanceUntil(condition: () -> Boolean): Boolean {
+        repeat(MaxFramesForImages) {
+            if (condition()) return true
+            composeRule.mainClock.advanceTimeByFrame()
+            Thread.sleep(5)
+        }
+        return condition()
+    }
 
     private fun binding(
         topLevelMode: DocumentsTopLevelMode,
@@ -195,7 +265,7 @@ class DocumentsStartupRevealInstrumentedTest {
         callbacks = DocumentsListCallbacks(
             onAction = {},
             onDocumentPressStart = {},
-            thumbnails = ThumbnailCallbacks(),
+            thumbnails = ThumbnailCallbacks(onLoadFailed = { documentId, _ -> failedLoads += documentId }),
             onDocumentMenuExpandedChange = {}
         ),
         canNavigateBackFromDocumentList = false,
@@ -206,9 +276,12 @@ class DocumentsStartupRevealInstrumentedTest {
     private companion object {
         const val FrameMillis = 16L
         const val FramesToSettle = 30
+        const val MaxFramesForImages = 400
         val Reported = listOf(DocumentsReadiness.DATA_PLACED, DocumentsReadiness.SETTLED)
 
-        val Documents: List<DocumentUiModel> = (1..3).map { index ->
+        val Documents: List<DocumentUiModel> = (1..3).map(::document)
+
+        fun document(index: Int): DocumentUiModel =
             DocumentUiModel(
                 id = index.toLong(),
                 fileName = "document-$index.pdf",
@@ -223,6 +296,5 @@ class DocumentsStartupRevealInstrumentedTest {
                 folderName = null,
                 folderId = null
             )
-        }
     }
 }

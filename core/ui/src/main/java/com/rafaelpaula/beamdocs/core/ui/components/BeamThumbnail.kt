@@ -25,7 +25,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /**
  * [onLoadFailed] fires when the loader could not read [thumbnailUri]. This component only reports
- * that; what it means is the caller's business.
+ * that; what it means is the caller's business. [onLoadSettled] fires once the image for
+ * [thumbnailUri] loaded (`true`) or failed (`false`): either way the thumbnail shows its final state.
  */
 @Composable
 fun BeamThumbnail(
@@ -33,7 +34,8 @@ fun BeamThumbnail(
     size: Dp,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
-    onLoadFailed: (() -> Unit)? = null
+    onLoadFailed: (() -> Unit)? = null,
+    onLoadSettled: ((success: Boolean) -> Unit)? = null
 ) {
     val palette = BeamColors.current
     val thumbnailShape = RoundedCornerShape(BeamUi.thumbnailRadius)
@@ -64,9 +66,13 @@ fun BeamThumbnail(
                 error = {
                     PdfPlaceholder()
                 },
-                onSuccess = { StartupStateProbe.imageSettled(thumbnailUri) },
+                onSuccess = {
+                    StartupStateProbe.imageSettled(thumbnailUri)
+                    onLoadSettled?.invoke(true)
+                },
                 onError = {
                     StartupStateProbe.imageSettled(thumbnailUri)
+                    onLoadSettled?.invoke(false)
                     onLoadFailed?.invoke()
                 }
             )

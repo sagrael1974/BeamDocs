@@ -3,6 +3,8 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,21 +16,21 @@ import androidx.compose.ui.layout.onPlaced
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentsReadiness
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentsStartupReveal
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Reports a laid-out result to the splash, one frame after it was composed.
+ * Reports a laid-out result to the splash, one frame after it was composed: [DocumentsReadiness.DATA_PLACED]
+ * once it is placed, [DocumentsReadiness.SETTLED] once [firstScreenThumbnailsSettled] holds as well.
  *
  * The frame is for the shell: it learns about the result from this surface - an empty Start hides
  * Scan - and it reacts a frame later. Reporting in the result's own frame would reveal Scan for
  * the one frame before it leaves, and its exit would no longer snap. The report goes out when this
  * marker is placed; the splash lifts once that frame is drawn underneath it.
- *
- * Until slice 4 of the cold-start plan counts the first-screen thumbnails, a placed result is
- * also settled.
  */
 @Composable
-internal fun StartupReadinessReport(startupReveal: DocumentsStartupReveal) {
+internal fun StartupReadinessReport(
+    startupReveal: DocumentsStartupReveal,
+    firstScreenThumbnailsSettled: State<Boolean>
+) {
     if (!startupReveal.pending) return
     val onReadiness by rememberUpdatedState(startupReveal.onReadiness)
     var armed by remember { mutableStateOf(false) }
@@ -39,16 +41,36 @@ internal fun StartupReadinessReport(startupReveal: DocumentsStartupReveal) {
         armed = true
     }
     if (armed) {
-        val reported = remember { AtomicBoolean(false) }
+        val progress = remember { ReadinessProgress() }
+        // Read in composition, so a thumbnail that settles later recomposes this marker.
+        val thumbnailsSettled = firstScreenThumbnailsSettled.value
         Spacer(
             modifier = Modifier.onPlaced {
-                // Placed again on every layout until the reveal removes it; one report is enough.
-                if (reported.getAndSet(true)) return@onPlaced
-                DebugTimelineLogger.mark("documents.data_ready")
-                onReadiness(DocumentsReadiness.DATA_PLACED)
-                DebugTimelineLogger.mark("documents.settled")
-                onReadiness(DocumentsReadiness.SETTLED)
+                progress.placed(firstScreenThumbnailsSettled.value) { onReadiness(it) }
             }
         )
+        SideEffect { progress.thumbnailsSettled(thumbnailsSettled) { onReadiness(it) } }
+    }
+}
+
+/** Each readiness goes out once, and [DocumentsReadiness.SETTLED] never before the result is placed. */
+private class ReadinessProgress {
+    private var placed = false
+    private var settled = false
+
+    fun placed(thumbnailsSettled: Boolean, report: (DocumentsReadiness) -> Unit) {
+        // Placed again on every layout until the reveal removes it.
+        if (placed) return
+        placed = true
+        DebugTimelineLogger.mark("documents.data_ready")
+        report(DocumentsReadiness.DATA_PLACED)
+        thumbnailsSettled(thumbnailsSettled, report)
+    }
+
+    fun thumbnailsSettled(thumbnailsSettled: Boolean, report: (DocumentsReadiness) -> Unit) {
+        if (!placed || settled || !thumbnailsSettled) return
+        settled = true
+        DebugTimelineLogger.mark("documents.settled")
+        report(DocumentsReadiness.SETTLED)
     }
 }
