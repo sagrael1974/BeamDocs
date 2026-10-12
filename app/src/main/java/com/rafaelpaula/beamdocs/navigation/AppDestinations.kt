@@ -22,7 +22,6 @@ import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp2
 import com.rafaelpaula.beamdocs.core.ui.components.warmUpThumbnailAtOriginalSize
-import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
@@ -137,7 +136,9 @@ internal fun BeamDocsAppNavHost(
             density = metrics.density
         )
     }
-    val reducedMotion by rememberUpdatedState(rememberBeamReducedMotionEnabled())
+    // A navigation started under the start-up splash - a tapped reminder opening Detail - snaps,
+    // so the splash lifts onto the destination at rest.
+    val reducedMotion by rememberUpdatedState(rememberShellReducedMotion())
     val density by rememberUpdatedState(LocalDensity.current)
     val shell = rememberAppNavShellInputs(chrome, callbacks, postScanReview)
     val graph = remember(

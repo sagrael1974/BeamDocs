@@ -26,6 +26,7 @@ import com.rafaelpaula.beamdocs.navigation.ReminderDeepLinkIntent
 import com.rafaelpaula.beamdocs.navigation.ReminderDeepLinkRequests
 import com.rafaelpaula.beamdocs.navigation.StartupRevealGate
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.splashscreen.SplashScreenViewProvider
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.file.PdfFirstPagePreviewCache
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
@@ -71,6 +72,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val startupRevealCap = Handler(Looper.getMainLooper())
+
+    /** The splash, held over the first frames until the reveal. */
+    private var heldSplash: SplashScreenViewProvider? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Time zero of the start-up splash: its cap counts from here, on the monotonic clock.
@@ -158,8 +162,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Keeps the system splash up until the shell's [StartupRevealGate] lets the first screen
+     * Keeps the splash over the app until the shell's [StartupRevealGate] lets the first screen
      * through at rest, or until its cap. The splash has to be installed before `super.onCreate`.
+     *
+     * The splash is taken over as a view and held on top, rather than kept with a keep-on-screen
+     * condition: that condition withholds every draw, and Compose measures and lays out a changed
+     * screen as it draws, so Start could never lay out the result the gate waits for.
      */
     private fun installStartupReveal(startedAtUptimeMillis: Long): StartupRevealGate {
         val splashScreen = installSplashScreen()
@@ -168,9 +176,17 @@ class MainActivity : AppCompatActivity() {
             onRevealed = { reason ->
                 DebugTimelineLogger.mark("startup.reveal", "reason" to reason.name)
                 StartupStateProbe.reveal(reason.name)
+                // A report arrives while Compose lays out inside a draw; the view tree is not
+                // changed from there.
+                startupRevealCap.post {
+                    heldSplash?.remove()
+                    heldSplash = null
+                }
             }
         )
-        splashScreen.setKeepOnScreenCondition { gate.holding }
+        splashScreen.setOnExitAnimationListener { splash ->
+            if (gate.holding) heldSplash = splash else splash.remove()
+        }
         // The cap applies even when nothing recomposes to ask again.
         startupRevealCap.postAtTime({ gate.onCapReached() }, startedAtUptimeMillis + gate.capMillis)
         return gate

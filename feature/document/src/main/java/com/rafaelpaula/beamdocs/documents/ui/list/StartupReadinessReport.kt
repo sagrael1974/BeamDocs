@@ -21,8 +21,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * The frame is for the shell: it learns about the result from this surface - an empty Start hides
  * Scan - and it reacts a frame later. Reporting in the result's own frame would reveal Scan for
- * the one frame before it leaves. The report goes out when this marker is placed, which is before
- * that frame is drawn, so the splash lets the frame through.
+ * the one frame before it leaves, and its exit would no longer snap. The report goes out when this
+ * marker is placed; the splash lifts once that frame is drawn underneath it.
  *
  * Until slice 4 of the cold-start plan counts the first-screen thumbnails, a placed result is
  * also settled.
@@ -33,7 +33,9 @@ internal fun StartupReadinessReport(startupReveal: DocumentsStartupReveal) {
     val onReadiness by rememberUpdatedState(startupReveal.onReadiness)
     var armed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
+        DebugTimelineLogger.mark("documents.result_composed")
         withFrameNanos { }
+        DebugTimelineLogger.mark("documents.readiness_armed")
         armed = true
     }
     if (armed) {

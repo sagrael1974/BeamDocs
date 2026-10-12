@@ -4,14 +4,12 @@ import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.navigation.Routes
@@ -49,7 +47,7 @@ class StartupRevealInstrumentedTest {
             StartupRevealEffect(
                 gate = gate,
                 startupState = StartupState.Locked,
-                backStackEntry = null,
+                navController = rememberNavController(),
                 acquisitionInProgress = false,
                 deepLinkPending = false
             )
@@ -89,11 +87,10 @@ class StartupRevealInstrumentedTest {
     @Composable
     private fun Shell(deepLinkPending: Boolean) {
         navController = rememberNavController()
-        val entry by navController.currentBackStackEntryAsState()
         StartupRevealEffect(
             gate = gate,
             startupState = StartupState.Documents,
-            backStackEntry = entry,
+            navController = navController,
             acquisitionInProgress = false,
             deepLinkPending = deepLinkPending
         )

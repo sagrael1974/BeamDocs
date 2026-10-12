@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.navigation
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -10,6 +11,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
 import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
@@ -55,10 +58,15 @@ internal sealed interface RouteResolution {
 
 private val DocumentsTabRoutes = setOf(Routes.DOCUMENTS, Routes.FOLDERS, Routes.FAVORITES)
 
-/** The one place a back stack entry becomes a [RouteResolution]. */
-internal fun routeResolutionOf(route: String?, entryId: String?): RouteResolution = when {
+/**
+ * The one place a back stack entry becomes a [RouteResolution]. Welcome and other routes count only
+ * once the host shows nothing else ([hostSettled]): a reminder opens Detail over Start, and until
+ * Detail has replaced it, what is on screen is a Start still loading.
+ */
+internal fun routeResolutionOf(route: String?, entryId: String?, hostSettled: Boolean): RouteResolution = when {
     route == null || entryId == null -> RouteResolution.Pending
     route in DocumentsTabRoutes -> RouteResolution.DocumentsTab(entryId)
+    !hostSettled -> RouteResolution.Pending
     route == Routes.WELCOME_VALUE -> RouteResolution.Welcome
     else -> RouteResolution.Other
 }
@@ -124,8 +132,8 @@ internal fun startupRevealDecision(
  * documents surface reports while it is laid out, and the activity calls [onCapReached] when the
  * cap passes, so the cap applies even when nothing recomposes.
  *
- * [holding] is the splash's keep-on-screen condition and is read before every frame: a plain read
- * of the state, no work.
+ * While [holding] the activity keeps the splash over its content; the content underneath composes,
+ * lays out and draws as usual, so the documents surface can get ready.
  */
 @Stable
 internal class StartupRevealGate(
@@ -190,14 +198,22 @@ internal class StartupRevealGate(
 internal fun StartupRevealEffect(
     gate: StartupRevealGate,
     startupState: StartupState,
-    backStackEntry: NavBackStackEntry?,
+    navController: NavHostController,
     acquisitionInProgress: Boolean,
     deepLinkPending: Boolean = rememberReminderDeepLinkPending()
 ) {
     if (!gate.holding) return
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    // Read only while the splash holds: a transition adds the entry it leaves to this list.
+    val visibleEntries by navController.visibleEntries.collectAsState()
+    val entry = backStackEntry
     val inputs = StartupRevealInputs(
         startupState = startupState,
-        route = routeResolutionOf(backStackEntry?.destination?.route, backStackEntry?.id),
+        route = routeResolutionOf(
+            route = entry?.destination?.route,
+            entryId = entry?.id,
+            hostSettled = visibleEntries.size <= 1
+        ),
         deepLinkPending = deepLinkPending,
         acquisitionInProgress = acquisitionInProgress
     )

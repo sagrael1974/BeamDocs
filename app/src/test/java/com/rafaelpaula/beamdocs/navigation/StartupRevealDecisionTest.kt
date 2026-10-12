@@ -114,16 +114,27 @@ class StartupRevealDecisionTest {
 
     @Test
     fun routesResolveInOnePlace() {
-        assertEquals(RouteResolution.Pending, routeResolutionOf(route = null, entryId = null))
-        assertEquals(RouteResolution.Pending, routeResolutionOf(route = Routes.DOCUMENTS, entryId = null))
+        assertEquals(RouteResolution.Pending, resolve(route = null, entryId = null))
+        assertEquals(RouteResolution.Pending, resolve(route = Routes.DOCUMENTS, entryId = null))
         for (tab in listOf(Routes.DOCUMENTS, Routes.FOLDERS, Routes.FAVORITES)) {
-            assertEquals(RouteResolution.DocumentsTab("id"), routeResolutionOf(route = tab, entryId = "id"))
+            assertEquals(RouteResolution.DocumentsTab("id"), resolve(route = tab))
+            assertEquals(RouteResolution.DocumentsTab("id"), resolve(route = tab, hostSettled = false))
         }
-        assertEquals(RouteResolution.Welcome, routeResolutionOf(route = Routes.WELCOME_VALUE, entryId = "id"))
+        assertEquals(RouteResolution.Welcome, resolve(route = Routes.WELCOME_VALUE))
         for (other in listOf(Routes.DOCUMENT_DETAIL, Routes.DOCUMENT_LIST, Routes.SETTINGS)) {
-            assertEquals(other, RouteResolution.Other, routeResolutionOf(route = other, entryId = "id"))
+            assertEquals(other, RouteResolution.Other, resolve(route = other))
         }
     }
+
+    @Test
+    fun anotherRouteCountsOnlyOnceTheHostShowsNothingElse() {
+        for (route in listOf(Routes.DOCUMENT_DETAIL, Routes.WELCOME_VALUE)) {
+            assertEquals(route, RouteResolution.Pending, resolve(route = route, hostSettled = false))
+        }
+    }
+
+    private fun resolve(route: String?, entryId: String? = "id", hostSettled: Boolean = true) =
+        routeResolutionOf(route = route, entryId = entryId, hostSettled = hostSettled)
 
     private fun documents(route: RouteResolution) =
         StartupRevealInputs.Initial.copy(startupState = StartupState.Documents, route = route)

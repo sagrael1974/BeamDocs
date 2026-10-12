@@ -137,7 +137,7 @@ internal fun NavGraph(
     StartupRevealEffect(
         gate = startupRevealGate,
         startupState = startupState,
-        backStackEntry = backStackEntry,
+        navController = navController,
         acquisitionInProgress = documentAcquisitionInProgress
     )
     ShellBackHandlers(

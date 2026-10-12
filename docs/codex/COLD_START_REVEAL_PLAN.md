@@ -585,7 +585,8 @@ home-content-placeholders → home-content-settled`. **`home-empty-welcome`:
   `StartupRevealEffect` (wejścia z `SideEffect` po każdej kompozycji do
   odsłonięcia). `MainActivity`: zegar `SystemClock.uptimeMillis()` jako
   pierwsza instrukcja `onCreate`, `installSplashScreen()` przed
-  `super.onCreate`, `setKeepOnScreenCondition { gate.holding }`, limit przez
+  `super.onCreate`, widok splasha przejęty przez `setOnExitAnimationListener`
+  i trzymany nad treścią do odsłonięcia (zdejmowany przez `post`), limit przez
   `Handler.postAtTime` (`STARTUP_REVEAL_CAP_MILLIS = 900`), `ReportDrawnWhen`.
 - Kontrakt `DocumentsStartupReveal(pending, onReadiness)` i `DocumentsReadiness`
   w `:ui:document-contract` (gate `:app` dopuszcza z pakietu listy tylko punkty
@@ -600,6 +601,17 @@ home-content-placeholders → home-content-settled`. **`home-empty-welcome`:
 
 Odstępstwa od 4.x, świadome:
 
+- **Bez `setKeepOnScreenCondition`** (korekta 4.1/4.2 po torze A). Warunek
+  blokuje każde rysowanie, a Compose mierzy i układa zmieniony ekran podczas
+  rysowania: Start pod splashem nigdy nie ułożył wyniku, a każdy start kończył
+  się `CAP_LOADING` (pierwszy pomiar: `nav-other` aż do odsłonięcia). Splash
+  jest teraz widokiem nad treścią, która normalnie się składa, układa i rysuje.
+  Testy bez prawdziwego splasha tego nie łapią; dowodem jest tor A.
+- **„Inna trasa” liczy się dopiero, gdy host nie pokazuje nic innego**
+  (`visibleEntries.size <= 1`). Przypomnienie otwiera Detail nad Startem;
+  zwolnienie przy samej zmianie trasy pokazywało przez ~300 ms Start w
+  `Loading` ze skeletonem, zanim Detail go zastąpił. Przejścia NavHost
+  rozpoczęte pod splashem używają gałęzi ograniczonego ruchu.
 - **Gotowość klatkę po wyniku.** Znacznik gotowości uzbraja się w klatce po
   złożeniu wyniku i zgłasza przy ułożeniu. Powód: powłoka dowiaduje się o
   pustym Starcie (Skanuj znika) z opóźnieniem jednej klatki; zgłoszenie w
@@ -634,6 +646,30 @@ po wyniku i raz, brak fade pod splashem i fade bez niego, powitanie w miejscu,
 przypomnienie odsłania na Detail, gotowy Start trzyma najwyżej jedną klatkę)
 — 3/3 na A065 (za zgodą Rafaela; aplikacja debug została zainstalowana).
 
-Otwarte do Done Slice 3: tor A na A065 (zimny, ciepły, rotacja, powrót z tła,
-App Lock, przypomnienie; Nothing OS), debugowe spowolnienie bazy dla
-`cap → home-skeleton → wynik`, tryb ciemny aplikacji przy jasnym systemie.
+Tor A (A065, Android 16, debug + sonda, dane testowe; tylko nazwy stanów i
+czasy, od `onCreate`):
+
+| Scenariusz | Wynik | Odsłonięcie |
+| --- | --- | --- |
+| Zimny start, 10 × | `READY` 9/10, `CAP_THUMBNAILS` 1/10 | +786…+912 ms |
+| Ciepły start (Back, ponowne uruchomienie), 3 × | `READY` 3/3 | +350…+422 ms |
+| Gorący start (z tła) | bez `onCreate`, bez splasha | — |
+| Rotacja, 4 × | `READY` 4/4, system nie pokazuje splasha, treść rysuje się od razu | 12–35 ms po trasie |
+| Zimny start z przypomnienia, 3 × | `OTHER_ROUTE` 3/3, Start znika pod splashem | ~+690 ms |
+| Spowolniony odczyt Startu (+1,5 s, łatka tylko lokalna), 3 × | `CAP_LOADING` 3/3: skeleton spod splasha, wynik z fade ~+2000 | +894 ms |
+
+- Po odsłonięciu w zwykłym starcie: 0 × `shell-blank`, `home-empty-welcome`,
+  `home-skeleton`, `chrome-animating`; zostają `home-content-placeholders`
+  (miniatury, Slice 4).
+- W debugu złożenie 5 kart to jedna długa klatka (~160 ms, karty co ~20 ms w
+  jednym przebiegu pomiaru); raport przychodzi klatkę po niej
+  (`documents.result_composed` → `documents.readiness_armed` →
+  `documents.data_ready`). Czasy release mierzy tor B w Slice 4.
+- Pierwszy start po instalacji: `StartupState.Loading` trwał > 2 s (49
+  pominiętych klatek), limit zwolnił splash na pustą powłokę (`shell-blank` do
+  +2350). Decyzja do podjęcia: czy limit ma obowiązywać, póki App Lock i flaga
+  powitania są nierozstrzygnięte.
+
+Otwarte: App Lock na urządzeniu (wymaga włączenia blokady przez Rafaela),
+Nothing OS przy ręcznym uruchomieniu z launchera (wizualnie), tryb ciemny
+aplikacji przy jasnym systemie.
