@@ -26,6 +26,8 @@ import com.rafaelpaula.beamdocs.core.security.AppLockUiState
 import com.rafaelpaula.beamdocs.core.security.AppLockViewModel
 import com.rafaelpaula.beamdocs.core.security.createAppLockCredentialIntent
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeSurface
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupSurface
 
 /** One frame of shell state, passed down instead of a dozen parameters. */
 internal data class AppShellSurfaceState(
@@ -160,6 +162,9 @@ private fun AppShellContent(
             state.startupState == StartupState.Locked
         ) {
             // Nothing: App Lock and the welcome flag are not known yet, or the gate owns the screen.
+            StartupProbeSurface(
+                if (state.startupState == StartupState.Locked) StartupSurface.SHELL_LOCKED else StartupSurface.SHELL_BLANK
+            )
         } else {
             BeamDocsAppNavHost(
                 navController = navController,

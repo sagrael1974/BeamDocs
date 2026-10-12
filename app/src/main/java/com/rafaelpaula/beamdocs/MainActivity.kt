@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.navigation.ReminderDeepLinkRequests
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.file.PdfFirstPagePreviewCache
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupStateProbe
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
@@ -64,6 +65,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        StartupStateProbe.begin(savedState = savedInstanceState != null)
         // attachBaseContext already applied it; read back only so the first composition starts
         // from the chosen theme instead of waiting for DataStore to answer.
         val initialThemeMode = AppNightMode.persistedMode(this)

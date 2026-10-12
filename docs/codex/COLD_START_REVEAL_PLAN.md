@@ -21,7 +21,8 @@ logcat, czasy od `activity.on_create.start`):**
 | pierwsza emisja `home_success` | +435 ms | 425–438 | prawdziwa lista, karty z zaślepkami |
 | emisja z miniaturami | +656 ms | 643–666 | miniatury dochodzą do kart |
 
-To jest pomiar diagnostyczny (debug, 5 prób). Nie zastępuje Slice 0.
+To jest pomiar diagnostyczny (debug, 5 prób). Nie zastępuje Slice 0; jego
+wyniki są w sekcji 9 i korygują punkty 4 i „1–3 klatki” poniżej.
 
 **Przyczyny potwierdzone w kodzie:**
 
@@ -35,12 +36,17 @@ To jest pomiar diagnostyczny (debug, 5 prób). Nie zastępuje Slice 0.
 3. **Pusta powłoka.** Do rozpoznania App Lock i flagi powitania
    `AppShellContent` celowo nie rysuje nic, a potem przez ~140 ms
    (`documents.enter` → `route=documents`) trasa jest `null`.
-4. **Animacje wejścia na starcie.** Przy `StartupState.Loading → Documents`
-   `bottomShellSlotShown` przechodzi z `false` na `true`. `shellLayerMotion`
-   animuje wtedy alfę i przesunięcie paska, a `ShellScanActionWithMenu` robi
-   `fadeIn`. `DocumentsScreenContent` przechodzi `Loading → Success` przez
-   `AnimatedContent` z fade 220 ms. Pusty Start wjeżdża przez
-   `AnimatedVisibility(heroVisible)`.
+4. **Animacje wejścia na starcie — obalone przez Slice 0.** Sonda nie
+   zarejestrowała żadnej animacji powłoki w 11/11 zimnych startów (hak
+   sprawdzony testem na urządzeniu). Powód: przy `currentRoute == null`
+   prezentacja to `TaskFullscreen`, więc dolny slot i Skanuj nie są złożone;
+   składają się dopiero z trasą `documents`, od razu widoczne, a
+   `animateFloatAsState` i `AnimatedVisibility` startują wtedy od wartości
+   docelowej. `AnimatedContent` w `DocumentsScreenContent` też nie animuje,
+   bo stan treści zostaje `Success` (fałszywy → prawdziwy). Pozostaje
+   `AnimatedVisibility(heroVisible)` fałszywego pustego Startu. Uwaga: Slice 1
+   wprowadza `Loading → Success`, więc fade 220 ms treści zacznie działać —
+   ten wiersz 4.4 jest potrzebny, wiersze paska i Skanuj tylko obronnie.
 5. **Miniatury po liście.** Karta prosi o miniaturę dopiero po złożeniu
    (`HomeDocumentCard` → `thumbnails.onRequest`). Resolver aktualizuje mapę,
    `home()` emituje ponownie, a potem Coil czyta plik. Między listą a
@@ -309,6 +315,14 @@ samodzielnie. PR po Slice 4, zanim zaczniemy animację logo.
 **Done:** tabela w sekcji 9; sekwencja dziś: `shell-blank →
 home-empty-welcome → home-content-placeholders → home-content-settled`.
 
+Odstępstwo (2026-10-12): tor B nie może być „bez sondy”, bo Slice 4
+porównuje TTFD z dzisiejszym `settled`, a `StartupTimingMetric` bez
+`reportFullyDrawn` zna tylko TTID. Sonda otwiera okno także w release, ale
+wyłącznie gdy `Trace.isEnabled()` (Macrobenchmark); wtedy nie loguje, tylko
+emituje sekcje async `StartupProbe.ToContent`, `StartupProbe.ToSettled`,
+`StartupProbe.EmptyWelcome`, które czyta `StartupProbeMetric` w
+`ColdStartBenchmark`. Zwykły start użytkownika release jej nie uruchamia.
+
 ### Slice 1 — prawdziwe `Loading` i kompletny wynik (`:feature:document`)
 
 Zakres: 4.3 i 4.5 bez skeletona (treść `Loading` pusta). Pliki:
@@ -467,3 +481,51 @@ Slice 3: androidTest `:app` dla testów instrumentalnych. Slice 2 i 5: gate
 ## 9. Status
 
 - 2026-10-12: wersja 2 planu; pomiar wstępny w sekcji 1.
+- 2026-10-12: Slice 0 zrobiony (A065, Android 16, gałąź
+  `codex/cold-start-reveal`). Biblioteka testowa = prawdziwa biblioteka
+  Rafaela; zapisano tylko nazwy stanów, liczby i czasy.
+
+### 9.1 Tor A — sekwencja stanów (debug + sonda, 11 zimnych startów)
+
+Czasy od pierwszej instrukcji `onCreate`. Sekwencja identyczna w 11/11:
+`shell-blank → nav-other → home-empty-welcome → home-content-placeholders →
+home-content-settled`, `chrome-rest` przez cały czas.
+
+| Stan (pierwsze wejście) | Mediana | Min | Max |
+| --- | --- | --- | --- |
+| `shell-blank` | +193 | 182 | 210 |
+| `nav-other` (NavHost złożony, Start bez treści) | +304 | 281 | 313 |
+| `home-empty-welcome` (fałszywy pusty Start) | +353 | 327 | 360 |
+| `home-content-placeholders` | +602 | 583 | 622 |
+| `home-content-settled` (5/5 kart) | +920 | 883 | 965 |
+
+Fałszywy pusty Start w debug trwa 251 ms (242–282), nie 1–3 klatki.
+Wszystkie wartości: `shell-blank` 193, 195, 191, 194, 197, 210, 204, 187,
+182, 184, 193; `settled` 925, 919, 915, 917, 965, 922, 920, 935, 964, 883,
+907.
+
+### 9.2 Tor B — czasy (`benchmarkRelease`, `CompilationMode.Partial()`, 2 × 15)
+
+| Metryka | Seria A med (min–max) | Seria B med (min–max) | Różnica median |
+| --- | --- | --- | --- |
+| `timeToInitialDisplayMs` | 306,3 (247,8–364,3) | 304,2 (249,6–351,6) | 2,1 |
+| `probeToContentMs` (od `onCreate`) | 165,2 (145,1–202,4) | 166,1 (144,2–195,4) | 0,9 |
+| `probeToSettledMs` (od `onCreate`) | 252,4 (225,5–297,4) | 249,6 (222,6–292,7) | 2,8 |
+| `launchToSettledMs` (od `launching:`) | 453,7 (429,3–496,3) | 463,4 (397,3–501,7) | 9,7 |
+| `probeEmptyWelcomeMs` | 60,7 (57,1–76,8) | 61,8 (60,5–79,7) | 1,1 |
+
+Wszystkie wartości `launchToSettledMs`: A 454, 454, 447, 478, 451, 439, 432,
+429, 494, 464, 444, 468, 454, 496, 448; B 479, 486, 442, 397, 471, 448, 474,
+430, 489, 455, 463, 502, 441, 445, 471 (mediana łączna 454). W release
+fałszywy pusty Start stoi ~61 ms, a od `launching:` do `onCreate` mija
+~200 ms (proces i `Application`), poza zasięgiem bramki.
+
+### 9.3 Wnioski dla kolejnych slice'ów
+
+- **Limit:** `max(probeToSettledMs) = 297,4` → `1,3 × 297,4 = 387` →
+  `cap = min(1000, max(900, 387)) = 900 ms` od `onCreate`.
+- **Próg szumu:** 10 ms dla czasów od `launching:` (różnica median
+  `launchToSettledMs`), 3 ms dla czasów od `onCreate`.
+- **Kryterium TTFD w Slice 4:** mediana TTFD ≤ 454 + 10 ms.
+- Przyczyna 4 z sekcji 1 obalona (patrz tam).
+- Powiadomienia: brak nowych `notification_alert` w czasie toru B.

@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeCard
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -52,6 +53,11 @@ internal fun HomeDocumentCard(
     LaunchedEffect(document.id, document.thumbnailRef, document.thumbnailUri) {
         callbacks.thumbnails.onRequest(document.id, document.thumbnailRef)
     }
+    StartupProbeCard(
+        key = document.id,
+        hasThumbnail = document.thumbnailRef != null || document.thumbnailUri != null,
+        thumbnailUri = document.thumbnailUri
+    )
     val palette = BeamColors.current
     val shape = RoundedCornerShape(BeamUi.documentCardRadius)
     Column(modifier = modifier.fillMaxWidth()) {

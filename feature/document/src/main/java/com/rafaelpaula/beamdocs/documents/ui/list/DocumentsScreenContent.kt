@@ -10,6 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupAnimation
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeAnimation
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeSurface
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.components.ErrorContent
@@ -45,6 +49,14 @@ internal fun DocumentsScreenContent(
             )
         }
     ) { targetState ->
+        StartupProbeAnimation(StartupAnimation.CONTENT_FADE) { transition.isRunning }
+        if (binding.topLevelMode == DocumentsTopLevelMode.Home) {
+            when (targetState) {
+                DocumentsContentState.Loading -> StartupProbeSurface(StartupSurface.HOME_LOADING)
+                DocumentsContentState.Error -> StartupProbeSurface(StartupSurface.HOME_ERROR)
+                else -> Unit
+            }
+        }
         when (targetState) {
             DocumentsContentState.Loading -> LoadingContent(
                 modifier = Modifier.padding(bottom = layout.bottomContentPadding)

@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeSurface
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupSurface
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsImportAction
 
 @Composable
@@ -28,19 +30,25 @@ internal fun HomeDashboardContent(
             bottomContentPadding = bottomContentPadding
         )
         when (homeContentStateFor(data.totalDocumentCount)) {
-            HomeContentState.Empty -> HomeEmptyDashboard(
-                callbacks = callbacks,
-                importAction = importAction,
-                layout = layout,
-                heroVisible = listVisible
-            )
+            HomeContentState.Empty -> {
+                StartupProbeSurface(StartupSurface.HOME_EMPTY_WELCOME)
+                HomeEmptyDashboard(
+                    callbacks = callbacks,
+                    importAction = importAction,
+                    layout = layout,
+                    heroVisible = listVisible
+                )
+            }
             HomeContentState.SingleDocument,
-            HomeContentState.Populated -> HomeDocumentsDashboard(
-                data = data,
-                callbacks = callbacks,
-                layout = layout,
-                listState = listState
-            )
+            HomeContentState.Populated -> {
+                StartupProbeSurface(StartupSurface.HOME_CONTENT)
+                HomeDocumentsDashboard(
+                    data = data,
+                    callbacks = callbacks,
+                    layout = layout,
+                    listState = listState
+                )
+            }
         }
     }
 }

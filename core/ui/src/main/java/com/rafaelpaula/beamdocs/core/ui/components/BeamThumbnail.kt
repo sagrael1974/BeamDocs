@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import coil.compose.SubcomposeAsyncImage
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupStateProbe
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -63,7 +64,11 @@ fun BeamThumbnail(
                 error = {
                     PdfPlaceholder()
                 },
-                onError = { onLoadFailed?.invoke() }
+                onSuccess = { StartupStateProbe.imageSettled(thumbnailUri) },
+                onError = {
+                    StartupStateProbe.imageSettled(thumbnailUri)
+                    onLoadFailed?.invoke()
+                }
             )
         } else {
             PdfPlaceholder()
