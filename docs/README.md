@@ -22,6 +22,10 @@ it must not become a second product or UI specification.
 
 ## Agent And Harness
 
+- `docs/codex/COLD_START_REVEAL_PLAN.md` - plan zimnego startu: systemowy splash
+  do pierwszego gotowego Start, prawdziwe `Loading`, opóźniony statyczny
+  skeleton, animowane logo. Baseline i status w sekcjach 1 i 5 planu.
+
 - `docs/codex/DETAIL_ENTRY_SMOOTHNESS_PLAN.md` - plan płynnego wejścia PDF →
   Detail; kontrakt zachowania, osobny benchmark 350 ms i porównywalny baseline
   slice 0. Status wykonania i wyniki są zapisane w sekcji 6 planu.
