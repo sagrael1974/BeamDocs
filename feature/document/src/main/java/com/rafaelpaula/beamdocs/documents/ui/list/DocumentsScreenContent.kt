@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -24,6 +25,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.content.FoldersRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.foldersRootData
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootData
+import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeLoadingContent
 
 /** Cross-fades between the loading, empty, loaded and error surfaces of the documents screen. */
 @Composable
@@ -62,8 +64,9 @@ internal fun DocumentsScreenContent(
             DocumentsContentState.Loading -> LoadingContent(
                 modifier = Modifier.padding(bottom = layout.bottomContentPadding)
             )
-            // Start shows no spinner: the result usually arrives within a few frames.
-            DocumentsContentState.HomeLoading -> Unit
+            DocumentsContentState.HomeLoading -> HomeLoadingContent(
+                leaving = transition.targetState == EnterExitState.PostExit
+            )
             DocumentsContentState.Empty -> DocumentsEmptyContent(
                 binding = binding,
                 modes = modes,

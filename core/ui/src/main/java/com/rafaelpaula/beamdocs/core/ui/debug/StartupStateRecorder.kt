@@ -5,6 +5,7 @@ enum class StartupSurface(internal val label: String) {
     SHELL_BLANK("shell-blank"),
     SHELL_LOCKED("shell-locked"),
     HOME_LOADING("home-loading"),
+    HOME_SKELETON("home-skeleton"),
     HOME_EMPTY_WELCOME("home-empty-welcome"),
     HOME_CONTENT("home-content"),
     HOME_ERROR("home-error")

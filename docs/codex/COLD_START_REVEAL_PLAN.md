@@ -550,3 +550,28 @@ home-content-placeholders → home-content-settled`. **`home-empty-welcome`:
   slice'a; nie liczone do median.
 - Zgodnie z sekcją 1 pkt 4: `Loading → Success` uruchamia teraz fade treści
   (`content-fade` do ~+990). Usuwa go Slice 3 (4.4).
+
+### 9.5 Slice 2 — skeleton Startu
+
+- `HomeLoadingContent` (`home/HomeLoadingContent.kt`): pusto, a po
+  `HOME_SKELETON_DELAY_MS = 150` statyczny skeleton: blok nagłówka sekcji
+  (wysokość jednej linii `BeamType.sectionHeader`, mierzona, nie rysowana) i 4
+  wiersze z geometrii karty Start. Blok wspólny z hubem folderów
+  (`components/ListSkeletonBlock.kt`). Stan sondy `home-skeleton`.
+- Decyzja o pokazaniu zapada w kompozycji: strona, którą wynik już zastępuje
+  (`EnterExitState.PostExit`), nie zaczyna pokazywać skeletonu. Test
+  `fastResultReplacesTheBlankPageWithoutASkeleton` złapał wersję z warunkiem
+  w `LaunchedEffect` (opóźnienie kończyło się przed kompozycją wyniku).
+- `HomeStartLoadingInstrumentedTest` (6 testów × czcionka 1 / 1,5 / 2): granica
+  opóźnienia, szybki wynik bez skeletonu, brak tekstu i spinnera, stały
+  nagłówek (lewo, góra, wysokość), górna krawędź listy i pierwszy wiersz w tym
+  samym miejscu co pierwsza karta (±1 px), akcje nagłówka nigdy przy `Empty`,
+  razem z wynikiem przy `Success`. Mutacje (bez warunku `PostExit`; akcje w
+  `Loading`) dają 9 porażek.
+- Dolna nawigacja: należy do powłoki w `:app` i nie zależy od stanu treści;
+  nie da się jej sprawdzić w teście `:feature:document`.
+- PL/DE: nagłówek w `Loading` to sam znak słowny BeamDocs, skeleton nie ma
+  tekstu, więc język nie zmienia układu. Skala czcionki pokryta testem.
+- Do Slice 3: przy zimnym starcie debug `Loading` trwa ~210 ms (9.4), więc
+  skeleton mignie na ~60 ms przed listą. Pod splashem ze Slice 3 nie będzie
+  widoczny; opóźnienie stroić po Slice 3.

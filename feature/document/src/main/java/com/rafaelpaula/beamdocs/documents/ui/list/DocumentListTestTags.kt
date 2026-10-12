@@ -9,6 +9,8 @@ object DocumentListTestTags {
     const val Sort = "documents_sort"
     const val List = "documents_list"
     const val HomeRecentCard = "home_recent_document_card"
+    const val HomeLoadingSkeleton = "home_loading_skeleton"
+    const val HomeLoadingSkeletonRow = "home_loading_skeleton_row"
     const val EmptyStateMotif = "documents_empty_state_motif"
 
     fun card(documentId: Long): String = "document_card_$documentId"
