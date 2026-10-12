@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
+import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
 
 internal enum class PreparingReviewSource {
     Scan,
@@ -158,6 +159,15 @@ internal class ScanFlowUiState(
         }
     }
 }
+
+/** A scan or an import owns the screen: running, being launched, or handing over to its review. */
+internal fun ScanFlowUiState.documentAcquisitionInProgress(scanState: ScanUiState): Boolean =
+    scanState !is ScanUiState.Idle ||
+        active ||
+        preparingReviewTransition != null ||
+        externalCaptureCoverVisible ||
+        pendingScanLaunch ||
+        pendingImportLaunch
 
 @Composable
 internal fun rememberScanFlowUiState(): ScanFlowUiState {

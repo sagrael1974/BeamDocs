@@ -575,3 +575,66 @@ home-content-placeholders → home-content-settled`. **`home-empty-welcome`:
 - Do Slice 3: przy zimnym starcie debug `Loading` trwa ~210 ms (9.4), więc
   skeleton mignie na ~60 ms przed listą. Pod splashem ze Slice 3 nie będzie
   widoczny; opóźnienie stroić po Slice 3.
+
+### 9.6 Slice 3 — bramka i splash
+
+- `navigation/StartupReveal.kt` w `:app`: tabela 4.1 jako czysta
+  `startupRevealDecision`, `routeResolutionOf` (jedyne miejsce mapowania tras),
+  `StartupRevealGate` z zatrzaskiem i jednorazową publikacją powodu
+  (`startup.reveal reason=...` i wpis `reveal(...)` w sondzie),
+  `StartupRevealEffect` (wejścia z `SideEffect` po każdej kompozycji do
+  odsłonięcia). `MainActivity`: zegar `SystemClock.uptimeMillis()` jako
+  pierwsza instrukcja `onCreate`, `installSplashScreen()` przed
+  `super.onCreate`, `setKeepOnScreenCondition { gate.holding }`, limit przez
+  `Handler.postAtTime` (`STARTUP_REVEAL_CAP_MILLIS = 900`), `ReportDrawnWhen`.
+- Kontrakt `DocumentsStartupReveal(pending, onReadiness)` i `DocumentsReadiness`
+  w `:ui:document-contract` (gate `:app` dopuszcza z pakietu listy tylko punkty
+  wejścia trasy), przekazywany w `DocumentsRouteChrome` dla Start, Folderów i
+  Ulubionych (lista filtrowana to trasa `Other`, bez kontraktu). Zgłoszenie
+  robi `StartupReadinessReport` w `:feature:document`. Pod splashem: `Loading → wynik` bez fade,
+  powitanie pustego Startu bez wjazdu, `prewarmFullLibraryState()` po
+  odsłonięciu. Znaczniki `documents.data_ready` i `documents.settled`.
+- `androidx.core:core-splashscreen` 1.0.1: AndroidX, Apache 2.0, bez uprawnień
+  i bez sieci. `Theme.BeamDocs.Starting` na `MainActivity`, ikona = ikona
+  aplikacji (statyczna do Slice 5).
+
+Odstępstwa od 4.x, świadome:
+
+- **Gotowość klatkę po wyniku.** Znacznik gotowości uzbraja się w klatce po
+  złożeniu wyniku i zgłasza przy ułożeniu. Powód: powłoka dowiaduje się o
+  pustym Starcie (Skanuj znika) z opóźnieniem jednej klatki; zgłoszenie w
+  klatce wyniku pokazałoby Skanuj, który zaraz zanika. Koszt: jedna klatka
+  splasha więcej. Test łapie zgłoszenie w klatce wyniku.
+- **`SETTLED` razem z `DATA_PLACED`** do Slice 4 (miniatury).
+- **Powłoka pod splashem** dostaje `snap` przez `LocalStartupRevealHolding`
+  (CompositionLocal tylko w `:app`): `BottomShellSlot` i
+  `ShellScanFloatingAction` mają już po 8 parametrów. Korzysta z istniejących
+  gałęzi `reducedMotion` (`rememberShellReducedMotion`), także w szynie.
+- **Kolor splasha** to zasób `beam_start_background` w `values` i
+  `values-night` zamiast dwóch stylów; `StartingThemeColorsTest` pilnuje
+  równości z `BackgroundLight`/`BackgroundDark` z `:core:ui`.
+- **Powód `NO_SPLASH`** dla hosta bez splasha (domyślny `NavGraph`, testy).
+- `NavGraph.kt` 441 → 268 linii: nakładki przepływu skanu przeniesione bez
+  zmian do `ScanFlowCovers.kt`, warunek trwającego skanu/importu do
+  `ScanFlowUiState.documentAcquisitionInProgress` (funkcja `NavGraph` mieści
+  się w limicie 120 linii). `AppShellSurface` podaje
+  `LocalStartupRevealHolding` i deleguje do `AppShellLayers`. `NavGraph` jest
+  teraz `internal` (typ bramki jest `internal`).
+
+Testy: `StartupRevealDecisionTest` (10, każdy wiersz tabeli, limit `cap-1`/
+`cap`/`cap+1` dla każdego `StartupState`, obce wejście, przypomnienie,
+mapowanie tras), `StartupRevealGateTest` (8: zatrzask, powód raz, limit bez
+rekompozycji, raport z innego wejścia, brak obniżenia gotowości),
+`StartingThemeColorsTest`, `StartupStateRecorderTest` (+1),
+`DocumentsStartupRevealInstrumentedTest` (6, A065: zgłoszenie dopiero klatkę
+po wyniku i raz, brak fade pod splashem i fade bez niego, powitanie w miejscu,
+`Error` jako wynik, hub folderów w trakcie ładowania nie zgłasza). Mutacje:
+4 w `:feature:document` → 4 porażki; 4 w tabeli i bramce → 7 porażek.
+`StartupRevealInstrumentedTest` w `:app` (App Lock bez hosta nawigacji,
+przypomnienie odsłania na Detail, gotowy Start trzyma najwyżej jedną klatkę)
+— skompilowany, uruchomienie wymaga zgody Rafaela (`:app` androidTest
+odinstalowuje aplikację debug z jego biblioteką).
+
+Otwarte do Done Slice 3: tor A na A065 (zimny, ciepły, rotacja, powrót z tła,
+App Lock, przypomnienie; Nothing OS), debugowe spowolnienie bazy dla
+`cap → home-skeleton → wynik`, tryb ciemny aplikacji przy jasnym systemie.

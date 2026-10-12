@@ -72,6 +72,9 @@ object StartupStateProbe {
     internal fun animation(token: Any, animation: StartupAnimation, running: Boolean) =
         record { it.animation(token, animation, running, now()) }
 
+    /** The start-up splash lifted, for [reason]. Everything recorded before it was behind the splash. */
+    fun reveal(reason: String) = record { it.reveal(reason, now()) }
+
     /** The open window's entries so far; null outside one. */
     internal fun currentSummary(): String? = recorder?.summary()
 

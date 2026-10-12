@@ -21,7 +21,6 @@ import com.rafaelpaula.beamdocs.core.ui.components.drawBeamBottomBarSurface
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupAnimation
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeAnimation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 import com.rafaelpaula.beamdocs.documents.ui.contract.BulkActionBar
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 
@@ -64,7 +63,7 @@ internal fun BottomShellSlot(
     val navigationShown = normalShellVisible && !selectionActive
     val navigationActive = navigationShown && enabled
     val shownDestination = rememberShownDestination(selectedDestination, navigationShown)
-    val reducedMotion = rememberBeamReducedMotionEnabled()
+    val reducedMotion = rememberShellReducedMotion()
     val navigationLayer = shellLayerMotion(
         active = navigationShown,
         reducedMotion = reducedMotion,

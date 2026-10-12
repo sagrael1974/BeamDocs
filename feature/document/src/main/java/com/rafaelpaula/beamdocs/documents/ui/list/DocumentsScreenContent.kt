@@ -2,6 +2,8 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,14 +43,19 @@ internal fun DocumentsScreenContent(
         targetState = modes.contentState,
         label = "ui_state_content",
         transitionSpec = {
-            fadeIn(
-                animationSpec = tween(
-                    durationMillis = BeamMotion.durationScreenTransition,
-                    easing = BeamMotion.easingStandard
+            if (binding.startupReveal.pending) {
+                // Under the start-up splash the result replaces loading at once: revealed at rest.
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                fadeIn(
+                    animationSpec = tween(
+                        durationMillis = BeamMotion.durationScreenTransition,
+                        easing = BeamMotion.easingStandard
+                    )
+                ) togetherWith fadeOut(
+                    animationSpec = tween(durationMillis = BeamMotion.durationFadeOut)
                 )
-            ) togetherWith fadeOut(
-                animationSpec = tween(durationMillis = BeamMotion.durationFadeOut)
-            )
+            }
         }
     ) { targetState ->
         StartupProbeAnimation(StartupAnimation.CONTENT_FADE) { transition.isRunning }
@@ -95,8 +102,20 @@ internal fun DocumentsScreenContent(
                 )
             }
         }
+        // Only the page that stays, and only once the database has answered: a folder hub still
+        // loading sits on the Empty page.
+        if (
+            targetState.isResult &&
+            transition.targetState == EnterExitState.Visible &&
+            uiState !is DocumentsUiState.Loading
+        ) {
+            StartupReadinessReport(binding.startupReveal)
+        }
     }
 }
+
+private val DocumentsContentState.isResult: Boolean
+    get() = this != DocumentsContentState.Loading && this != DocumentsContentState.HomeLoading
 
 @Composable
 private fun DocumentsEmptyContent(
@@ -148,7 +167,8 @@ private fun DocumentsEmptyContent(
             selectedIds = selectedIds,
             callbacks = binding.callbacks,
             importAction = binding.importAction,
-            documentInteractionsEnabled = false
+            documentInteractionsEnabled = false,
+            enterAtRest = binding.startupReveal.pending
         )
     }
 }
@@ -179,7 +199,8 @@ private fun DocumentsSuccessContent(
             selectedIds = selectedIds,
             callbacks = binding.callbacks,
             importAction = binding.importAction,
-            documentInteractionsEnabled = true
+            documentInteractionsEnabled = true,
+            enterAtRest = binding.startupReveal.pending
         )
         modes.showFoldersRoot -> FoldersRootContent(
             bottomContentPadding = layout.bottomContentPadding,

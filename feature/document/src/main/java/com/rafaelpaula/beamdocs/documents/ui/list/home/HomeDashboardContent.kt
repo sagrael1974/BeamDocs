@@ -19,9 +19,11 @@ internal fun HomeDashboardContent(
     callbacks: HomeDashboardCallbacks,
     importAction: DocumentsImportAction,
     bottomContentPadding: Dp,
-    listState: LazyListState
+    listState: LazyListState,
+    enterAtRest: Boolean = false
 ) {
-    var listVisible by remember { mutableStateOf(false) }
+    // Under the start-up splash the welcome is already in place when the splash lifts.
+    var listVisible by remember { mutableStateOf(enterAtRest) }
     LaunchedEffect(Unit) { listVisible = true }
 
     BeamAdaptiveContent { adaptive ->

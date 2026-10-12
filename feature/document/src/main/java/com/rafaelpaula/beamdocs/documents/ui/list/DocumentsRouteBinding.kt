@@ -18,6 +18,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreatedFolderEvent
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchStateHolder
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentsStartupReveal
 
 /** Which documents surface the shell asked for, and how it was entered. */
 data class DocumentsRouteEntry(
@@ -43,7 +44,8 @@ data class DocumentsRouteChrome(
     /** Whether the full-screen search covers the tab; the shell hides its navigation meanwhile. */
     val onSearchOverlayChanged: (Boolean) -> Unit = noOp1(),
     val onFirstFrame: () -> Unit = noOp(),
-    val onDocumentMenuExpandedChange: (Boolean) -> Unit = noOp1()
+    val onDocumentMenuExpandedChange: (Boolean) -> Unit = noOp1(),
+    val startupReveal: DocumentsStartupReveal = DocumentsStartupReveal.None
 )
 
 /** Everywhere this route can send the user. */
@@ -179,6 +181,7 @@ internal fun documentsScreenBindingOf(
         folderSearch = folderSearch,
         callbacks = callbacks,
         canNavigateBackFromDocumentList = onNavigateBackFromDocumentList != null,
+        startupReveal = chrome.startupReveal,
         onNavigateBack = {
             if (onNavigateBackFromDocumentList != null) {
                 onNavigateBackFromDocumentList()

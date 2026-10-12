@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -36,7 +37,8 @@ internal data class AppShellSurfaceState(
     val layout: AppShellLayout,
     val startupState: StartupState,
     val currentRoute: String?,
-    val documentAcquisitionInProgress: Boolean
+    val documentAcquisitionInProgress: Boolean,
+    val startupReveal: StartupRevealGate
 )
 
 /**
@@ -48,6 +50,29 @@ internal data class AppShellSurfaceState(
  */
 @Composable
 internal fun AppShellSurface(
+    state: AppShellSurfaceState,
+    navController: NavHostController,
+    documentTransitionCoordinator: DocumentTransitionCoordinator,
+    snackbarHostState: SnackbarHostState,
+    launchers: ScanFlowLaunchers,
+    appLockState: AppLockUiState,
+    appLockViewModel: AppLockViewModel
+) {
+    CompositionLocalProvider(LocalStartupRevealHolding provides state.startupReveal.holding) {
+        AppShellLayers(
+            state = state,
+            navController = navController,
+            documentTransitionCoordinator = documentTransitionCoordinator,
+            snackbarHostState = snackbarHostState,
+            launchers = launchers,
+            appLockState = appLockState,
+            appLockViewModel = appLockViewModel
+        )
+    }
+}
+
+@Composable
+private fun AppShellLayers(
     state: AppShellSurfaceState,
     navController: NavHostController,
     documentTransitionCoordinator: DocumentTransitionCoordinator,
@@ -185,7 +210,8 @@ private fun AppShellContent(
                     },
                     onSearchOverlayChanged = { isVisible -> shell.searchOverlayVisible = isVisible },
                     onDocumentSelectionChromeChanged = shell.onSelectionChromeChanged,
-                    foldersTabReselectionVersion = shell.foldersTabReselectionVersion
+                    foldersTabReselectionVersion = shell.foldersTabReselectionVersion,
+                    startupRevealPending = state.startupReveal.holding
                 ),
                 callbacks = AppNavHostCallbacks(
                     onAppLockConfirmed = { appLockViewModel.onUnlockSucceeded() },
@@ -202,7 +228,8 @@ private fun AppShellContent(
                     onWelcomeBack = { activity?.moveTaskToBack(true) },
                     onDocumentMenuExpandedChange = { expanded ->
                         shell.documentMenuScrimVisible = expanded
-                    }
+                    },
+                    onStartupReadiness = state.startupReveal::report
                 ),
                 postScanReview = PostScanReviewCallbacks(
                     onSessionHandoffPreviewReady = { sessionId, snapshot ->

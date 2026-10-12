@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreatedFolderEvent
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardPresentation
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentsStartupReveal
 
 /**
  * Everything the documents surfaces need from the route, grouped so the screen internals stay
@@ -25,7 +26,8 @@ internal data class DocumentsScreenBinding(
     val folderSearch: FolderHubSearchBinding,
     val callbacks: DocumentsListCallbacks,
     val canNavigateBackFromDocumentList: Boolean,
-    val onNavigateBack: () -> Unit
+    val onNavigateBack: () -> Unit,
+    val startupReveal: DocumentsStartupReveal = DocumentsStartupReveal.None
 )
 
 /**

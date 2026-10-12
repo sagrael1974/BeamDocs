@@ -69,6 +69,11 @@ internal class StartupStateRecorder(private val startedAtMillis: Long) {
         publish(atMillis)
     }
 
+    /** The splash lifted. Its own entry, so the sequence reads what was hidden and what was shown. */
+    fun reveal(reason: String, atMillis: Long) {
+        append(Channel.REVEAL, "reveal($reason)", atMillis)
+    }
+
     fun summary(): String = entries.joinToString(separator = " | ") { "+${it.atMillis} ${it.label}" }
 
     private fun publish(atMillis: Long) {
@@ -120,7 +125,7 @@ internal class StartupStateRecorder(private val startedAtMillis: Long) {
 
     private data class Entry(val channel: Channel, val label: String, val atMillis: Long)
 
-    private enum class Channel { SCREEN, CHROME }
+    private enum class Channel { SCREEN, CHROME, REVEAL }
 
     companion object {
         const val CONTENT_PLACEHOLDERS = "home-content-placeholders"

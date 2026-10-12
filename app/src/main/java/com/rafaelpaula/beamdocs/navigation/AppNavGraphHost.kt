@@ -98,7 +98,8 @@ internal fun forwardingNavHostCallbacks(latest: () -> AppNavHostCallbacks) = App
     onTrustedExternalActivityStarted = { latest().onTrustedExternalActivityStarted() },
     onDocumentsFirstFrame = { latest().onDocumentsFirstFrame() },
     onWelcomeBack = { latest().onWelcomeBack() },
-    onDocumentMenuExpandedChange = { latest().onDocumentMenuExpandedChange(it) }
+    onDocumentMenuExpandedChange = { latest().onDocumentMenuExpandedChange(it) },
+    onStartupReadiness = { entryId, readiness -> latest().onStartupReadiness(entryId, readiness) }
 )
 
 internal fun forwardingPostScanReview(latest: () -> PostScanReviewCallbacks) = PostScanReviewCallbacks(

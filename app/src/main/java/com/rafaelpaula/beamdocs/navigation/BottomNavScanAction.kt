@@ -68,7 +68,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 
 /**
  * Scan floating above the right side of the tabs, the shell Scaffold's floating action. Lists may
@@ -95,7 +94,7 @@ internal fun ShellScanFloatingAction(
         enabled = enabled,
         importMenuDismissKey = importMenuDismissKey
     )
-    val reducedMotion = rememberBeamReducedMotionEnabled()
+    val reducedMotion = rememberShellReducedMotion()
     AnimatedVisibility(
         visible = visible,
         enter = if (reducedMotion) EnterTransition.None else followsDetail?.listSideEnter() ?: fadeIn(),
@@ -139,7 +138,7 @@ internal fun ShellRailScanAction(
         enabled = enabled,
         importMenuDismissKey = importMenuDismissKey
     )
-    val reducedMotion = rememberBeamReducedMotionEnabled()
+    val reducedMotion = rememberShellReducedMotion()
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = if (reducedMotion) snap() else tween(BeamMotion.durationSelectionSwap),

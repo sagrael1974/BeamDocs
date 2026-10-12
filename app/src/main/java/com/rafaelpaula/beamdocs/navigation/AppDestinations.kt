@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListOrigin
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp2
 import com.rafaelpaula.beamdocs.core.ui.components.warmUpThumbnailAtOriginalSize
 import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
@@ -27,6 +28,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
 import com.rafaelpaula.beamdocs.documents.ui.contract.NormalizedBoundsUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.documentThumbnailCacheKey
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentsReadiness
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfPageWarmupCoordinator
@@ -45,7 +47,9 @@ internal data class AppNavHostChrome(
     val onHomeEmptyChanged: (Boolean) -> Unit,
     val onSearchOverlayChanged: (Boolean) -> Unit = noOp1(),
     val onDocumentSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit,
-    val foldersTabReselectionVersion: Int = 0
+    val foldersTabReselectionVersion: Int = 0,
+    /** The start-up splash still holds for a documents surface to report itself ready. */
+    val startupRevealPending: Boolean = false
 )
 
 /** Shell callbacks that are not about list chrome. */
@@ -54,7 +58,9 @@ internal data class AppNavHostCallbacks(
     val onTrustedExternalActivityStarted: () -> Unit,
     val onDocumentsFirstFrame: () -> Unit,
     val onWelcomeBack: () -> Unit,
-    val onDocumentMenuExpandedChange: (Boolean) -> Unit = noOp1()
+    val onDocumentMenuExpandedChange: (Boolean) -> Unit = noOp1(),
+    /** A documents surface, by its back stack entry id, reports how ready it is for the reveal. */
+    val onStartupReadiness: (entryId: String, DocumentsReadiness) -> Unit = noOp2()
 )
 
 /**

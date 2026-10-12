@@ -81,6 +81,21 @@ class StartupStateRecorderTest {
         )
     }
 
+    @Test
+    fun theRevealIsItsOwnEntryBetweenWhatWasHiddenAndWhatIsShown() {
+        recorder.enter(StartupSurface.HOME_LOADING, atMillis = 1_350L)
+        recorder.leave(StartupSurface.HOME_LOADING, atMillis = 1_560L)
+        recorder.enter(StartupSurface.HOME_CONTENT, atMillis = 1_560L)
+        recorder.reveal("READY", atMillis = 1_560L)
+        recorder.card(key = 1L, hasThumbnail = false, thumbnailUri = null, atMillis = 1_561L)
+
+        assertEquals(
+            "+350 home-loading | +560 home-content-placeholders(open=0/0) | +560 reveal(READY) | " +
+                "+561 home-content-settled(cards=1)",
+            recorder.screenEntries()
+        )
+    }
+
     private fun StartupStateRecorder.screenEntries(): String =
         summary().split(" | ").filterNot { it.contains("chrome-") }.joinToString(" | ")
 
