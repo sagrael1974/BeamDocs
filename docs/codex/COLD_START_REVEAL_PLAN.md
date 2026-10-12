@@ -656,6 +656,7 @@ czasy, od `onCreate`):
 | Gorący start (z tła) | bez `onCreate`, bez splasha | — |
 | Rotacja, 4 × | `READY` 4/4, system nie pokazuje splasha, treść rysuje się od razu | 12–35 ms po trasie |
 | Zimny start z przypomnienia, 3 × | `OTHER_ROUTE` 3/3, Start znika pod splashem | ~+690 ms |
+| Zimny start z włączonym App Lock, 3 × | `LOCKED` 3/3, Start niezłożony pod nakładką (`shell-locked`, bez `nav-other`) | +253…+263 ms |
 | Spowolniony odczyt Startu (+1,5 s, łatka tylko lokalna), 3 × | `CAP_LOADING` 3/3: skeleton spod splasha, wynik z fade ~+2000 | +894 ms |
 
 - Po odsłonięciu w zwykłym starcie: 0 × `shell-blank`, `home-empty-welcome`,
@@ -670,6 +671,5 @@ czasy, od `onCreate`):
   +2350). Decyzja do podjęcia: czy limit ma obowiązywać, póki App Lock i flaga
   powitania są nierozstrzygnięte.
 
-Otwarte: App Lock na urządzeniu (wymaga włączenia blokady przez Rafaela),
-Nothing OS przy ręcznym uruchomieniu z launchera (wizualnie), tryb ciemny
+Otwarte: odblokowanie i przejście do Startu (poświadczenia Rafaela), Nothing OS przy ręcznym uruchomieniu z launchera (wizualnie), tryb ciemny
 aplikacji przy jasnym systemie.
