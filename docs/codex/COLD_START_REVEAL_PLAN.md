@@ -1,262 +1,469 @@
 # Zimny start → gotowy Start — plan wykonania
 
-## 1. Problem, cel i granice
+Wersja 2 (2026-10-12): po recenzji kolegi i ponownej analizie kodu. Zastępuje
+wersję 1 z commita 7a6977d9 w całości.
+
+## 1. Problem, pomiar i przyczyny
 
 **Zgłoszenie (Rafael, 2026-10-12):** przy zimnym starcie najpierw widać pusty
 Start, a lista PDF pojawia się chwilę później.
 
-**Pomiar (A065, debug z `main` edf12463, 5 zimnych startów, tylko logcat,
-czasy od `activity.on_create.start`):**
+**Pomiar wstępny (A065, debug z `main` edf12463, 5 zimnych startów, tylko
+logcat, czasy od `activity.on_create.start`):**
 
-| Faza | Mediana | Co widać |
-| --- | --- | --- |
-| Pierwsza klatka (`Displayed`) | ~+138 ms | pusta powłoka; `StartupState.Loading` czeka na App Lock i flagę powitania |
-| `documents.enter` | ~+245 ms | nadal pusto; pierwsze złożenie Start trwa ~145 ms |
-| `documents.first_frame` | ~+395 ms | fałszywy „pusty Start”: `HomeEmptyDashboard`, bez Szukaj/Import |
-| pierwsza emisja `home_success` | ~+435 ms | prawdziwa lista, zwykle 1–3 klatki po fałszywym stanie |
+| Faza | Mediana | Zakres | Co widać |
+| --- | --- | --- | --- |
+| `Displayed` (pierwsza klatka) | +138 ms | 134–152 | pusta powłoka (`StartupState.Loading`) |
+| `nav.route route=` | +131 ms | — | trasa jeszcze nieznana (`currentRoute == null`) |
+| `documents.enter` | +245 ms | 236–254 | nadal pusto, trasa nadal `null` |
+| `documents.first_frame` | +395 ms | 383–402 | fałszywy „pusty Start” |
+| `nav.route route=documents` | +388 ms | 384–404 | trasa rozpoznana |
+| pierwsza emisja `home_success` | +435 ms | 425–438 | prawdziwa lista, karty z zaślepkami |
+| emisja z miniaturami | +656 ms | 643–666 | miniatury dochodzą do kart |
 
-Wartości pojedynczych przebiegów: `Displayed` 134–152, `documents.enter` 236–254,
-`documents.first_frame` 383–402, `home_success` 425–438 ms.
+To jest pomiar diagnostyczny (debug, 5 prób). Nie zastępuje Slice 0.
 
 **Przyczyny potwierdzone w kodzie:**
 
-1. `DocumentsListStreams.home()` startuje od
-   `initialValue = DocumentsUiState.Success(documents = emptyList())`, więc przed
-   pierwszym odczytem bazy Start uznaje bibliotekę za pustą:
-   `HomeDashboardContent` rysuje `HomeEmptyDashboard`, a `DocumentsScreenTopBar`
-   chowa Szukaj i Import (`libraryEmpty`). UI System wymaga przycisku od
-   pierwszej klatki.
-2. `DocumentsViewModel.folders` startuje od `emptyList()`, więc pierwsza emisja
-   Start ma `folderCount=0` (karty bez nazw folderów), a kolejna już z folderami.
-3. Przez ~260 ms przed pierwszą klatką Start `AppShellContent` celowo nie
-   rysuje nic (App Lock i flaga powitania jeszcze nieznane), a potem trwa
-   złożenie Start.
+1. **Fałszywy wynik Start.** `DocumentsListStreams.home()` startuje od
+   `initialValue = DocumentsUiState.Success(documents = emptyList())`.
+   `HomeDashboardContent` rysuje wtedy `HomeEmptyDashboard`, a
+   `DocumentsScreenTopBar` chowa Szukaj i Import (`libraryEmpty`).
+2. **Fałszywe foldery.** `DocumentsViewModel.folders` to
+   `stateIn(..., emptyList())` i trafia do `home()`. Pierwsza emisja ma
+   `folderCount=0`, następna już foldery.
+3. **Pusta powłoka.** Do rozpoznania App Lock i flagi powitania
+   `AppShellContent` celowo nie rysuje nic, a potem przez ~140 ms
+   (`documents.enter` → `route=documents`) trasa jest `null`.
+4. **Animacje wejścia na starcie.** Przy `StartupState.Loading → Documents`
+   `bottomShellSlotShown` przechodzi z `false` na `true`. `shellLayerMotion`
+   animuje wtedy alfę i przesunięcie paska, a `ShellScanActionWithMenu` robi
+   `fadeIn`. `DocumentsScreenContent` przechodzi `Loading → Success` przez
+   `AnimatedContent` z fade 220 ms. Pusty Start wjeżdża przez
+   `AnimatedVisibility(heroVisible)`.
+5. **Miniatury po liście.** Karta prosi o miniaturę dopiero po złożeniu
+   (`HomeDocumentCard` → `thumbnails.onRequest`). Resolver aktualizuje mapę,
+   `home()` emituje ponownie, a potem Coil czyta plik. Między listą a
+   miniaturami mija ok. 220 ms.
+6. **Praca w tle w ścieżce startu.** `DocumentsRouteEffects` po pierwszej
+   klatce Start woła `prewarmFullLibraryState()` (pełna biblioteka, emisja
+   `success` ~+660 ms). Konkuruje to z miniaturami pierwszego ekranu.
 
-**Cel:** przy zwykłym zimnym starcie są dokładnie dwa widoczne stany: systemowy
-splash i gotowy Start z prawdziwą listą, właściwym nagłówkiem i nawigacją. Bez
-pustej powłoki, bez fałszywego ekranu pustej biblioteki i bez migania
-przycisków.
+## 2. Kontrakt UX
 
-**Przebieg docelowy (uzgodniony 2026-10-12):**
+**Zwykły zimny start:** systemowy splash, potem gotowy Start. Lista,
+miniatury pierwszego ekranu, nagłówek z akcjami, dolna nawigacja i Skanuj są
+od pierwszej odsłoniętej klatki w spoczynku. Nic nie wjeżdża, nie zanika i
+nie dochodzi po odsłonięciu.
 
-- Szybki start: splash → gotowa biblioteka, bez skeletona pomiędzy.
-- Wolny start, po limicie splasha: nagłówek Start i statyczny skeleton kilku
-  wierszy, dopasowany do geometrii kart. Bez shimmera, nazw i liczników.
-- Dane gotowe: wiersze zastępują skeleton bez przesuwania nagłówka i nawigacji.
-- Pusta biblioteka albo błąd: odpowiedni ekran dopiero po wyniku z bazy.
-- App Lock i powitanie mają pierwszeństwo i nie czekają na bibliotekę.
-- Animowane logo na splashu zasłania oczekiwanie; nie dokładamy sztywnego
-  opóźnienia, żeby je dokończyć.
+**Wolny start (limit splasha minął):**
 
-**Granice:**
+- Dane są, ale miniatury nie: Start z listą i zaślepkami miniatur, które
+  dochodzą same.
+- Danych nie ma: nagłówek Start bez akcji i statyczny skeleton kilku wierszy
+  (bez shimmera, nazw, liczników i folderów). Wynik zastępuje skeleton jedną
+  zmianą. Nagłówek, nawigacja i górna krawędź listy nie przesuwają się. Akcje
+  nagłówka pojawiają się razem z wynikiem.
+- Pusta biblioteka albo błąd: odpowiedni ekran dopiero po wyniku z bazy. Pusty
+  Start nadal bez Szukaj i Importu (decyzja z #123 bez zmian).
 
-- Priorytety `resolveStartupState` (App Lock → flaga powitania → Start)
-  zostają 1:1. Nowy kod tylko je czyta.
-- Bez zmian tras, semantyki zapisu/skanu, onboardingu, App Lock, deep linku
-  przypomnień, kluczy lokalizacji i analityki.
-- Splash nie przyspiesza aplikacji. Czas do użytecznego Start mierzymy osobno;
-  jego skracanie (~100 ms czekania na `StartupState`, ~145 ms pierwszego
-  złożenia Start) to osobny, mierzony follow-up, nie część tego planu.
-- Żadnego nagrywania ekranu biblioteki Rafaela bez jego wyraźnej zgody w danym
-  kroku. Domyślny dowód to logi stanów rysowanych klatek, bez treści.
+**Reguła nadrzędna:** żaden element nie pojawia się po to, żeby za chwilę
+zniknąć, i żaden stan domyślny nie udaje wyniku z bazy.
 
-## 2. Architektura docelowa
+**Pierwszeństwo:** App Lock, powitanie, Detail z przypomnienia, odtworzony
+stos i trwający przepływ skanu/importu nie czekają na bibliotekę.
 
-**Jeden właściciel decyzji o zdjęciu splasha.** W `:app` (`navigation/`) czysta
-funkcja, testowana jednostkowo:
+**Animowane logo:** zasłania oczekiwanie na Androidzie 12+. Splash znika na
+gotowości, nie na końcu animacji.
+
+## 3. Granice
+
+- Priorytety `resolveStartupState` zostają 1:1. Nowy kod tylko je czyta.
+- Bez zmian tras, semantyki skanu/importu/zapisu, onboardingu, App Lock,
+  deep linku przypomnień, kluczy lokalizacji i analityki.
+- Splash nie przyspiesza aplikacji. Skracanie startu (~100 ms
+  `StartupState.Loading`, ~145 ms pierwszego złożenia Start, wcześniejsze
+  rozwiązywanie miniatur) to osobny follow-up, mierzony po Slice 4.
+- Nagranie ekranu biblioteki Rafaela tylko za jego wyraźną zgodą w danym
+  kroku. Domyślny dowód to sonda stanów (same nazwy i czasy).
+- Logi i ślady: nazwy stanów, powody, czasy i liczby. Bez tytułów, folderów,
+  ścieżek, URI i treści.
+
+## 4. Architektura
+
+### 4.1 Bramka odsłonięcia — jeden właściciel w `:app`
+
+`navigation/StartupReveal.kt`: model, czysta funkcja decyzji i stan bramki.
 
 ```kotlin
-internal fun shouldHoldStartupSplash(
+internal sealed interface StartupRevealDecision {
+    data object Hold : StartupRevealDecision
+    data class Release(val reason: StartupRevealReason) : StartupRevealDecision
+}
+
+internal enum class StartupRevealReason {
+    READY, LOCKED, WELCOME, OTHER_ROUTE, ACQUISITION, CAP_THUMBNAILS, CAP_LOADING
+}
+
+internal sealed interface RouteResolution {
+    data object Pending : RouteResolution
+    data class DocumentsTab(val entryId: String) : RouteResolution
+    data object Welcome : RouteResolution
+    data object Other : RouteResolution
+}
+
+internal enum class DocumentsReadiness { NONE, DATA_PLACED, SETTLED }
+
+internal fun startupRevealDecision(
     startupState: StartupState,
-    currentRoute: String?,
-    startContentReady: Boolean,
-    elapsedSinceCreateMillis: Long
-): Boolean
+    route: RouteResolution,
+    deepLinkPending: Boolean,
+    acquisitionInProgress: Boolean,
+    readyEntryId: String?,
+    readiness: DocumentsReadiness,
+    elapsedMillis: Long,
+    capMillis: Long
+): StartupRevealDecision
 ```
 
-| Wejście | Wynik |
-| --- | --- |
-| `elapsed >= STARTUP_SPLASH_CAP_MS` | puść (limit wygrywa ze wszystkim) |
-| `StartupState.Loading` | trzymaj |
-| `StartupState.Locked` | puść; App Lock rysuje się od razu |
-| `StartupState.Welcome` | puść; powitanie nie czeka na bibliotekę |
-| `Documents`, trasa Start, `startContentReady == false` | trzymaj |
-| `Documents`, trasa Start, `startContentReady == true` | puść |
-| `Documents`, inna trasa (np. Detail z przypomnienia, odtworzony stos) | puść |
+Tabela decyzji, w tej kolejności:
 
-`STARTUP_SPLASH_CAP_MS` ustala Slice 0 z pomiaru (propozycja wyjściowa 800 ms
-od `onCreate`, czyli ~1,8× mediany gotowości). Funkcja nie ma stanu, a warunek
-`setKeepOnScreenCondition` tylko czyta gotową wartość, bo system wywołuje go
-przed każdym rysowaniem na głównym wątku.
+| # | Warunek | Decyzja |
+| --- | --- | --- |
+| 1 | `elapsed >= cap` i `readiness >= DATA_PLACED` dla bieżącego wejścia | `Release(CAP_THUMBNAILS)` |
+| 2 | `elapsed >= cap` | `Release(CAP_LOADING)` |
+| 3 | `StartupState.Loading` | `Hold` |
+| 4 | `StartupState.Locked` | `Release(LOCKED)` — nakładkę rysuje powłoka, nie NavHost |
+| 5 | `acquisitionInProgress` | `Release(ACQUISITION)` — ekran należy do przepływu skanu |
+| 6 | `route == Pending` | `Hold` |
+| 7 | `route == Welcome` | `Release(WELCOME)` |
+| 8 | `route == Other` | `Release(OTHER_ROUTE)` |
+| 9 | `DocumentsTab` i `deepLinkPending` | `Hold` — za chwilę nawigacja do Detail (wtedy wiersz 8) |
+| 10 | `DocumentsTab(id)`, `readyEntryId == id`, `readiness == SETTLED` | `Release(READY)` |
+| 11 | w pozostałych przypadkach | `Hold` |
 
-**Jeden sygnał gotowości Start.** `:feature:document` raportuje gotowość tak
-samo jak dziś `onHomeEmptyChanged`: przez `AppNavHostChrome` i
-`DocumentsScreenEffects`. „Gotowe” znaczy: bieżący strumień ekranu (Start albo
-lista) ma stan inny niż `Loading`. `Empty`, `Success` i `Error` są gotowe, bo to
-już wynik z bazy. Sygnał nie czeka na miniatury, OCR ani przypomnienia
-w tle.
+Zasady:
 
-**Prawdziwe `Loading` dla Start.** `home()` startuje od
-`DocumentsUiState.Loading`. Pierwsza emisja liczy się z prawdziwymi folderami
-(źródło folderów dla `home()` nie może zaczynać od sztucznej pustej listy). Na
-Start `Loading` daje:
+- **Zatrzask.** `StartupRevealGate` (jedna instancja na Activity) po
+  pierwszym `Release` już nigdy nie wraca do `Hold`. Powód i
+  `startup.reveal reason=...` publikuje dokładnie raz.
+- **Zegar monotoniczny.** Punkt zero to `SystemClock.uptimeMillis()`
+  zapisane jako pierwsza instrukcja `MainActivity.onCreate`. Funkcja dostaje
+  gotowe `elapsedMillis`, testy wstrzykują liczby.
+- **Lekki warunek.** `setKeepOnScreenCondition { gate.holding }` tylko czyta
+  pole. Decyzja jest liczona w kompozycji `NavGraph`, gdy zmienia się
+  któreś wejście. Limit sprawdza jednorazowy `Handler.postAtTime` na
+  `start + cap`, żeby zadziałał także bez rekompozycji.
+- **Gotowość z bieżącego wejścia.** `readyEntryId` to `NavBackStackEntry.id`
+  wejścia, które zgłosiło gotowość. Zgłoszenie z innego wejścia albo z
+  poprzedniej Activity nie zwalnia splasha.
+- **Rotacja i odtworzenie.** Nowa Activity ma nową bramkę w `Hold`.
+  ViewModele przeżywają, więc Start zgłasza `SETTLED` w pierwszym layoucie i
+  splash puszcza w tej samej klatce. Przy rotacji system nie pokazuje splasha;
+  bramka nie może wstrzymać rysowania o więcej niż jedną klatkę (test w Slice 3).
 
-- nagłówek Start (`HomeTopBar`) zamiast ogólnego `DocumentsTopBar`; Szukaj
-  i Import widoczne. Przy faktycznie pustej bibliotece znikają po wyniku. To
-  rzadki przypadek i dzieje się pod splashem albo po limicie.
-- treść: najpierw pustą, a statyczny skeleton dopiero, gdy `Loading` trwa
-  dłużej niż `HOME_SKELETON_DELAY_MS` (propozycja 150 ms). Chroni to wejścia
-  na Start poza zimnym startem przed mignięciem skeletona.
-- bez spinnera: `LoadingContent` zostaje dla pozostałych ekranów.
+`RouteResolution` mapuje się raz, w jednym miejscu, z `currentBackStackEntry`:
+`null` → `Pending`, `Routes.DOCUMENTS` / `Routes.FOLDERS` / `Routes.FAVORITES`
+→ `DocumentsTab(entry.id)`, `Routes.WELCOME_VALUE` → `Welcome`, każda inna →
+`Other`. Bez porównywania surowych tras w innych miejscach.
 
-## 3. Slice'y
+`deepLinkPending` pochodzi z istniejącego `ReminderDeepLinkRequests.pending`.
+`acquisitionInProgress` to istniejące `documentAcquisitionInProgress` z
+`NavGraph`.
 
-### Slice 0 — baseline i sonda klatek
+### 4.2 Gotowość zgłaszana przez ekran list — `:feature:document`
 
-**Cel:** porównywalny punkt odniesienia i dowód „który stan Start narysowała
-każda klatka”, bez treści dokumentów.
+Granica przez jawny parametr (wzorzec `SettingsPlatformHost`, nie
+CompositionLocal): `DocumentsRouteChrome` dostaje
+`startupReveal: DocumentsStartupReveal`:
 
-1. Branch `codex/cold-start-reveal` od `main` edf12463.
-2. Tymczasowa sonda (nie commitowana do `main`): `Log.d` w `drawWithContent`
-   na treści Start z nazwą stanu (`shell-blank`, `home-empty-welcome`,
-   `home-loading`, `home-skeleton`, `home-content`) i czasem klatki. Tylko
-   nazwy stanów i liczby.
-3. 10 zimnych startów (`am force-stop` → `am start -W`), zapis: `Displayed`,
-   `documents.enter`, `documents.first_frame`, pierwsza `home_success`,
-   sekwencja stanów klatek. Tabela median i p95 do sekcji 5.
-4. Wyznaczyć `STARTUP_SPLASH_CAP_MS` z p95 gotowości.
+```kotlin
+class DocumentsStartupReveal(
+    val pending: Boolean,
+    val onReadiness: (DocumentsReadiness) -> Unit
+)
+```
 
-**Done:** tabela baseline w sekcji 5; sekwencja klatek pokazuje
-`shell-blank → home-empty-welcome → home-content`.
+`:app` wiąże `onReadiness` z `gate.report(entryId, readiness)` dla tego
+`backStackEntry`. Domyślna wartość to `pending = false` i no-op, więc testy i
+inne miejsca bez splasha działają jak dziś.
 
-### Slice 1 — prawdziwe `Loading` dla Start (`:feature:document`)
+Jak ekran ustala gotowość (tylko gdy `pending == true`):
 
-**Zakres:**
+- `DATA_PLACED`: ekran dostał stan różny od `Loading` (`Success`, `Empty`,
+  `Error`), a korzeń rozstrzygniętej treści został ułożony
+  (`Modifier.onPlaced` na korzeniu gałęzi wyniku, nie na skeletonie). Nie
+  czeka na draw, bo trzymany splash blokuje pre-draw.
+- `SETTLED`: `DATA_PLACED` oraz wszystkie karty pierwszego ekranu mają
+  rozstrzygniętą miniaturę. Karta jest rozstrzygnięta, gdy
+  `thumbnailRef == null` (zaślepka to stan końcowy) albo obraz zgłosił sukces
+  lub błąd. Pierwszy ekran to elementy widoczne w
+  `listState.layoutInfo.visibleItemsInfo` po pierwszym layoucie. Dla
+  `Empty` i `Error` `SETTLED` następuje razem z `DATA_PLACED`.
 
-- `DocumentsListStreams.home()`: `initialValue = DocumentsUiState.Loading`;
-  pierwsza emisja z prawdziwymi folderami.
-- `DocumentsScreenModes`: Start w `Loading` to Start (nagłówek Start), nie
-  ogólna lista; `showHomeEmptyWelcome` tylko przy `Empty`.
-- `DocumentsScreenContent` / `HomeDashboardContent`: gałąź Start-`Loading`
-  z opóźnionym statycznym skeletonem. Skeleton złożony z istniejących tokenów
-  geometrii kart (wzorzec: statyczny `FolderHubLoadingRow`), zero raw `.dp`
-  ponad ratchet.
-- `DocumentsScreenTopBar`: Start-`Loading` używa `HomeTopBar` z akcjami.
-- Sygnał gotowości: nowy callback obok `onHomeEmptyChanged`, wołany
-  z `DocumentsScreenEffects`.
+Do tego `BeamThumbnail` (`:core:ui`) dostaje opcjonalne
+`onLoadSettled: ((success: Boolean) -> Unit)?`, wołane z `onSuccess` i
+`onError` `SubcomposeAsyncImage`. Istniejące `onLoadFailed` zostaje bez zmian.
 
-**Testy:**
+To samo zgłoszenie obsługuje Foldery i Ulubione (ten sam `DocumentsRoute`):
+odtworzony stos na innej zakładce też czeka na swój wynik, nie na Start.
 
-- `DocumentsScreenModesTest`: Start-`Loading` nie pokazuje powitania ani
-  spinnera, daje nagłówek Start.
-- Test strumienia `home()`: pierwszy stan to `Loading`; pierwsza emisja nie ma
-  `folderCount=0`, gdy foldery istnieją.
-- Compose test (wzorzec z `compose-test-traps`): skeleton dopiero po
-  `HOME_SKELETON_DELAY_MS`; wiersze zastępują go bez zmiany pozycji nagłówka.
-- Sprawdzić, czy przejście Folder/Ulubione → Start tworzy nowy ViewModel
-  (osobne destynacje w `DocumentListDestinations`). Jeśli tak, w teście
-  potwierdzić brak widocznego skeletona przy szybkim odczycie.
+### 4.3 Prawdziwe `Loading` i kompletny pierwszy wynik
 
-**Done:** sonda pokazuje `shell-blank → home-loading → home-content`, bez
-`home-empty-welcome` przy niepustej bibliotece; `home-empty-welcome` tylko po
-wyniku `Empty`.
+- `home()` startuje od `DocumentsUiState.Loading`.
+- Foldery dla strumieni bez sztucznej wartości: w `DocumentsViewModel`
+  prywatne `loadedFolders: StateFlow<List<FolderItem>?>` (`stateIn(...,
+  null)` z `folderActions.observeFolders()`) jest jedynym źródłem.
+  `home()` i `library()` dostają `loadedFolders.filterNotNull()`. Publiczne
+  `folders: StateFlow<List<FolderItem>>` zostaje, wyprowadzone z
+  `loadedFolders` przez `orEmpty()`, więc jego konsumenci
+  (`DocumentsRouteBinding:82`, akcje w ViewModelu `:267`/`:273`, wyszukiwanie
+  folderów) działają jak dziś. Jedna subskrypcja Room, bez drugiego zapytania.
+- `library()` już startuje od `Loading`. Bez zmian, poza folderami.
+- Miniatury i daty nie blokują `DATA_PLACED`. Miniatury liczą się dopiero do
+  `SETTLED` (4.2).
 
-### Slice 2 — splash do pierwszego gotowego ekranu (`:app`)
+### 4.4 Odsłonięcie w spoczynku
 
-**Zakres:**
+Dopóki `startupReveal.pending == true` (Start) albo `gate.holding == true`
+(powłoka), animacje wejścia działają jak przy ograniczonym ruchu, czyli
+skokowo. Wykorzystujemy istniejące gałęzie `reducedMotion`, bez nowych
+ścieżek:
 
-- Zależność `androidx.core:core-splashscreen` (AndroidX, bez sieci; sprawdzić
-  licencję i rozmiar APK wg `BeamDocs_Development_Rules.md` → Dependency
-  Rules) w `gradle/libs.versions.toml`.
-- Motyw startowy `Theme.BeamDocs.Starting` (parent `Theme.SplashScreen`,
-  `postSplashScreenTheme = @style/Theme.BeamDocs`), tło zgodne z tłem Start
-  w trybie jasnym i ciemnym; manifest wskazuje go dla `MainActivity`.
-- `MainActivity`: `installSplashScreen()` przed `super.onCreate`,
-  `setKeepOnScreenCondition { holdSplash }`, gdzie `holdSplash` aktualizuje
-  `NavGraph` z `shouldHoldStartupSplash(...)`.
-- Znaczniki `DebugTimelineLogger`: `startup.splash_released reason=<...>`
-  (`ready`, `locked`, `welcome`, `other_route`, `cap`) i `documents.ready`.
+| Miejsce | Dziś | Pod splashem |
+| --- | --- | --- |
+| `shellLayerMotion` (pasek dolny) | `tween(durationSelectionSwap)` | `snap()` |
+| `ShellScanActionWithMenu` (Skanuj) | `fadeIn()` | `EnterTransition.None` |
+| `DocumentsScreenContent` `Loading → wynik` | fade 220 ms | bez animacji |
+| `HomeEmptyDashboard` (`heroVisible`) | wejście animowane | widoczny od razu |
 
-**Testy:**
+Po odsłonięciu wszystko wraca do dzisiejszego zachowania. Na wolnej ścieżce
+(po limicie) zamiana skeleton → wynik używa dzisiejszego fade.
 
-- Jednostkowe `shouldHoldStartupSplash`: każdy wiersz tabeli z sekcji 2, w tym
-  limit wygrywający z `Loading` i z `Locked`.
-- Istniejące `StartupStateTest` bez zmian i zielone.
+### 4.5 Start w `Loading`
 
-**Ryzyka do sprawdzenia na urządzeniu:**
+- `DocumentsScreenModes`: Start w `Loading` to nadal Start, z `HomeTopBar`,
+  a nie ogólnym `DocumentsTopBar`. Akcje nagłówka `null` aż do wyniku.
+- Treść: pusta, a skeleton dopiero, gdy `Loading` trwa ≥
+  `HOME_SKELETON_DELAY_MS` od złożenia Start (start 150 ms, strojone na
+  urządzeniu). Chroni to wejścia poza zimnym startem przed mignięciem.
+- Skeleton: statyczne wiersze z tokenów geometrii karty Start (wzorzec
+  `FolderHubLoadingRow`), zaczyna się w tym samym miejscu co pierwszy element
+  listy. Bez spinnera; `LoadingContent` zostaje dla innych ekranów.
+- `documentsScreenModesOf` ma już 8 parametrów (limit z Development Rules).
+  Nowe wejście idzie w istniejący obiekt albo przez wyodrębnienie, nie jako
+  dziewiąty parametr.
 
-- Wybrany w aplikacji tryb ciemny przy jasnym systemie: splash rysuje system,
-  więc jego tło może nie znać trybu aplikacji. Zmierzyć i opisać; nie ruszać
-  `AppNightMode` w tym slice.
-- Rotacja i powrót do żyjącego procesu: splash nie może się pojawić ani
-  zawisnąć.
-- Start z powiadomienia o terminie: splash znika na Detail, nie czeka na Start.
+### 4.6 Praca w tle po odsłonięciu
 
-**Done:** sonda pokazuje `splash → home-content` przy zwykłym starcie; przy
-sztucznie spowolnionej bazie (debug) `splash → cap → home-skeleton →
-home-content`.
+`prewarmFullLibraryState()` i podobna praca uruchamiana „po pierwszej klatce
+Start” startuje po odsłonięciu, nie pod splashem. Pod splashem pierwsza
+klatka jest tylko złożona, nie pokazana. Po odsłonięciu (albo od razu, gdy
+`pending == false`) zachowanie jak dziś. Znacznik `documents.first_frame`
+zostaje; dochodzą `documents.data_ready` i `documents.settled`.
 
-### Slice 3 — pomiar po zmianie
+### 4.7 Splash, motyw i TTFD
 
-1. 10 zimnych startów tak jak w Slice 0, plus 3 starty z App Lock, 1 pierwsze
-   uruchomienie (powitanie) na czystej instalacji testowej, jeśli Rafael ją
-   udostępni, i 1 start z powiadomienia.
-2. Kryteria: przy zwykłym starcie 0 klatek `shell-blank`,
-   `home-empty-welcome`, `home-skeleton` i 0 przeskoków nagłówka; czas do
-   `documents.ready` bez regresji względem baseline (próg szumu z Slice 0);
-   App Lock pojawia się bez czekania na bibliotekę.
-3. Nagranie klatek (`screenrecord` + `ffmpeg`) tylko za wyraźną zgodą Rafaela
-   w tym kroku; analiza wyłącznie jasności klatek, plik usunięty od razu.
+- `androidx.core:core-splashscreen` w `gradle/libs.versions.toml` (AndroidX,
+  bez sieci). Przed dodaniem sprawdzić licencję, rozmiar APK i brak
+  uprawnień wg Development Rules → Dependency Rules.
+- `Theme.BeamDocs.Starting` (parent `Theme.SplashScreen`,
+  `postSplashScreenTheme = @style/Theme.BeamDocs`) w `values` i
+  `values-night`. Tło równe tłu Start (`MaterialTheme.colorScheme.background`
+  z `:core:ui`), ikona statyczna do Slice 5.
+- `MainActivity`: `installSplashScreen()` przed `super.onCreate`, zaraz po
+  zapisaniu punktu zero zegara.
+- `ReportDrawnWhen { gate.released }` (activity-compose 1.9.3 to wspiera), więc
+  TTFD = moment odsłonięcia.
+- `Displayed`/TTID po zmianie przesunie się świadomie w okolice odsłonięcia.
+  To nie jest regresja; porównujemy TTFD i `documents.settled`.
 
-**Done:** tabela przed/po w sekcji 5; device QA Rafaela.
+### 4.8 Limit splasha
 
-### Slice 4 — animowane logo na splashu (osobno, po Slice 3)
+- Mierzony od `onCreate`, zegar monotoniczny.
+- Wartość z Slice 0: `cap = min(1000, max(900, 1,3 × max(settled)))` ms
+  z serii pomiarowej. Twarda górna granica 1000 ms (całość od dotknięcia
+  ikony ~1,1 s).
+- Po limicie wiersze 1–2 tabeli: z danymi Start z zaślepkami, bez danych
+  skeleton.
 
-1. Obecne logo to PNG (`ic_launcher_selected_art.png`);
-   `ic_launcher_foreground.xml` to stara, nieużywana ikona. Potrzebny wektor
-   obecnego logo.
-2. Najpierw projekt ruchu do akceptacji Rafaela (canvas/mockup), dopiero potem
-   kod. Założenia: `AnimatedVectorDrawable`, długość z pomiaru Slice 3 (dziś
-   ~500 ms), czytelny w każdym momencie przerwania, subtelny.
-3. Tylko Android 12+ (`windowSplashScreenAnimatedIcon`); 8–11 pokazują ikonę
-   statyczną.
+## 5. Slice'y
+
+Każdy slice to osobny commit na `codex/cold-start-reveal` i działa
+samodzielnie. PR po Slice 4, zanim zaczniemy animację logo.
+
+### Slice 0 — sonda i baseline
+
+1. Sonda tylko w debug: zapis zmian stanu do bufora w pamięci (nie log na
+   klatkę). Stany: `shell-blank`, `home-empty-welcome`, `home-loading`,
+   `home-skeleton`, `home-content-placeholders`, `home-content-settled`,
+   `chrome-animating`. Bufor wypisany jednym logiem po 3 s od `onCreate`.
+2. Tor A, funkcjonalny (debug + sonda): 10 zimnych startów, sekwencja stanów.
+3. Tor B, czasowy (`benchmarkRelease`, bez sondy):
+   `ColdStartBenchmark` w `:benchmark` ze `StartupTimingMetric`, 2 serie po
+   15 iteracji (z ochroną powiadomień jak w istniejących benchmarkach).
+   Raport: mediana, min, max i wszystkie wartości. Bez p95 przy < 30
+   próbach.
+4. Z toru B wyznaczyć `cap` (4.8) i próg szumu (różnica median dwóch serii).
+
+**Done:** tabela w sekcji 9; sekwencja dziś: `shell-blank →
+home-empty-welcome → home-content-placeholders → home-content-settled`.
+
+### Slice 1 — prawdziwe `Loading` i kompletny wynik (`:feature:document`)
+
+Zakres: 4.3 i 4.5 bez skeletona (treść `Loading` pusta). Pliki:
+`DocumentsListStreams`, `DocumentsViewModel`, `DocumentsScreenModes`,
+`DocumentsScreenContent`, `DocumentsScreen` (nagłówek).
+
+Testy jednostkowe:
+
+- `home()`: pierwszy stan `Loading`; dokumenty przed folderami nadal dają
+  `Loading`; `Empty` dopiero po wyniku obu źródeł; `Error` z `catch`.
+- `DocumentsScreenModesTest`: Start-`Loading` daje nagłówek Start, bez
+  powitania, bez spinnera i bez akcji.
+- Publiczne `folders` emituje to samo co dziś (pusta lista przed odczytem).
+
+**Done:** sonda: brak `home-empty-welcome` przy niepustej bibliotece.
+
+### Slice 2 — skeleton i stabilność nagłówka (`:feature:document`)
+
+Zakres: skeleton z opóźnieniem (4.5), akcje razem z wynikiem.
+
+Testy Compose (`mainClock.autoAdvance = false`, `advanceTimeBy`):
+
+- przed `HOME_SKELETON_DELAY_MS` brak skeletona, w pierwszej klatce po
+  granicy jest (asercje na granicy klatki, bo zegar zaokrągla);
+- skeleton nie zawiera tekstu, liczników ani nazw folderów;
+- bounds `HomeTopBar` (lewy górny róg, wysokość), dolnej nawigacji i górnej
+  krawędzi listy identyczne w `Loading`, skeletonie i wyniku;
+- brak `LoadingContent` na Start;
+- przy wyniku `Empty` akcje nagłówka nie pojawiają się w żadnej klatce.
+
+**Done:** testy zielone, PL/DE i 150%/200% czcionki dla nagłówka w `Loading`.
+
+### Slice 3 — bramka i splash (`:app` + kontrakt w `:feature:document`)
+
+Zakres: 4.1, 4.2 (tylko `DATA_PLACED`; `SETTLED = DATA_PLACED` do Slice 4),
+4.4, 4.6, 4.7.
+
+Przed dodaniem kodu: `NavGraph.kt` ma 441 linii (> 400). Wiring bramki idzie
+do nowego `StartupReveal.kt`; jeśli gate rozmiaru obejmuje `NavGraph.kt`,
+najpierw wyodrębnić niezwiązane funkcje czyste z dołu pliku
+(`shouldMoveTaskToBackOnTopLevelBack` i sąsiednie) do istniejącego pliku
+pomocniczego.
+
+Testy jednostkowe `startupRevealDecision` — każdy wiersz tabeli 4.1 oraz:
+
+- limit przy `cap-1`, `cap`, `cap+1` dla każdego `StartupState`;
+- `Pending` trzyma bez względu na gotowość;
+- gotowość z innego `entryId` nie zwalnia;
+- `deepLinkPending` trzyma na Start, a po trasie Detail zwalnia z
+  `OTHER_ROUTE`;
+- `acquisitionInProgress` zwalnia;
+- `Error` i `Empty` zwalniają jako `READY`;
+- zatrzask: po `Release` żadna kombinacja nie daje `Hold`, powód publikowany
+  raz.
+
+Testy instrumentalne (`:app` androidTest):
+
+- App Lock: nakładka widoczna bez czekania na bibliotekę, Start nie jest
+  złożony pod spodem (istniejąca reguła `AppShellContent`);
+- rotacja po odsłonięciu: brak ponownego trzymania;
+- zimny start z przypomnieniem: odsłonięcie na Detail.
+
+**Done:** tor A: `splash → home-content-placeholders → home-content-settled`
+bez `shell-blank`, `home-empty-welcome` i `chrome-animating` po odsłonięciu;
+debugowe spowolnienie bazy daje `splash → cap → home-skeleton → wynik`.
+
+### Slice 4 — miniatury pierwszego ekranu w gotowości
+
+Zakres: `SETTLED` z 4.2 i `BeamThumbnail.onLoadSettled`.
+
+Testy:
+
+- karta bez `thumbnailRef` jest rozstrzygnięta od razu;
+- błąd obrazu też rozstrzyga (zaślepka błędu to stan końcowy);
+- `SETTLED` tylko dla elementów z `visibleItemsInfo`, nie całej listy;
+- `:core:ui` contract test `BeamThumbnail`: `onLoadFailed` bez zmian.
+
+Pomiar: tor A i B jak w Slice 0, plus 3 starty z App Lock, 1 z powiadomienia
+i, jeśli Rafael udostępni czystą instalację testową, 1 pierwsze uruchomienie.
+
+**Done (kryteria akceptacji):**
+
+- zwykły start: 0 klatek `shell-blank`, `home-empty-welcome`,
+  `home-skeleton`, `home-content-placeholders` i `chrome-animating` po
+  odsłonięciu, w 10/10 startów toru A;
+- powód `READY` w ≥ 9/10 startów toru A; każdy `CAP_*` opisany;
+- TTFD (mediana toru B) ≤ dzisiejsza mediana `settled` + próg szumu;
+- App Lock, powitanie i przypomnienie: powód `LOCKED` / `WELCOME` /
+  `OTHER_ROUTE`, bez czekania na bibliotekę;
+- device QA Rafaela, potem PR.
+
+### Slice 5 — animowane logo (osobny PR, po akceptacji ruchu)
+
+1. Wektor obecnego logo. Dziś to PNG (`ic_launcher_selected_art.png`), a
+   `ic_launcher_foreground.xml` to stara, nieużywana ikona.
+2. Projekt ruchu w canvas/mockupie do akceptacji Rafaela przed kodem.
+   Długość z mediany TTFD toru B (dziś ~0,5 s), maksymalnie 1000 ms. Sylwetka
+   logo czytelna w każdym momencie przerwania.
+3. Zasoby: statyczny wektor w `res/drawable` (Android 8–11),
+   `AnimatedVectorDrawable` w `res/drawable-v31`
+   (`windowSplashScreenAnimatedIcon`).
 4. Splash znika na gotowości, nie na końcu animacji.
 
-**Done:** zatwierdzony ruch, device QA na Androidzie 12+ i jednym starszym, jeśli
-dostępny.
+**Done:** zatwierdzony ruch, QA na Androidzie 12+ (A065) i, jeśli dostępny,
+na starszym.
 
-### Slice 5 — dokumentacja i zamknięcie
+### Slice 6 — dokumentacja
 
-- `BeamDocs_App_Flow.md` → First Launch / Start: splash trzyma do pierwszego
-  gotowego ekranu, priorytety App Lock/powitania, limit i skeleton.
+- `BeamDocs_App_Flow.md` → First Launch / Start: bramka, pierwszeństwo,
+  limit, wolna ścieżka.
 - `BeamDocs_UI_System.md` → Empty, Loading And Error States: wiersz „Start
-  loading” (splash, potem opóźniony statyczny skeleton).
-- `BeamDocs_Project_Memory.md`: decyzja i zmierzone liczby.
-- Status planu w sekcji 5.
+  loading”; reguła „odsłonięcie w spoczynku”.
+- `BeamDocs_Project_Memory.md`: decyzja, liczby z sekcji 9, semantyka
+  TTID/TTFD.
+- Sekcja 9 tego planu.
 
-## 4. Weryfikacja
+## 6. Ryzyka
 
-Na każdy slice z kodem:
+| Ryzyko | Kontrola |
+| --- | --- |
+| Splash wisi | limit przez `Handler.postAtTime` niezależny od kompozycji; zatrzask; testy `cap±1` |
+| Nothing OS (`NtStartingWindowManagerImpl`) obsługuje starting window po swojemu; przy relaunchu nie rysował go wcale | QA na A065 w Slice 3: zimny, ciepły, rotacja, powrót z tła |
+| Tryb ciemny aplikacji przy jasnym systemie: splash rysuje system | zmierzyć w Slice 3; poprawka przez `UiModeManager#setApplicationNightMode` (API 31+) jako osobny follow-up |
+| Dłuższy splash bez zysku | TTFD toru B; brak regresji ponad próg szumu |
+| Sonda zaburza pomiar | tor A i tor B rozdzielone |
+| Zmiana źródła folderów zmienia konsumentów | publiczne `folders` bez zmiany typu; test, że konsumenci widzą to samo |
+| Benchmark na prywatnej bibliotece | tylko czasy i nazwy sekcji, bez zrzutów i dumpów UI |
+
+## 7. Weryfikacja
+
+Podczas pracy:
 
 ```powershell
 $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:ANDROID_HOME; .\gradlew.bat :app:compileDebugKotlin --console=plain
 git diff --check
 ```
 
-Przed uznaniem slice'a za gotowy i przed PR:
+Przed uznaniem slice'a za gotowy:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode kotlin
 ```
 
-Slice 1 dodatkowo: `:feature:document` androidTest dla nowego Compose testu.
-Slice 2 i 4: build i ręczny start na A065. Zmiany wizualne: PL/DE, 150%/200%
-czcionki dla nagłówka Start w `Loading`.
+Slice 2: androidTest `:feature:document` dla nowych testów Compose.
+Slice 3: androidTest `:app` dla testów instrumentalnych. Slice 2 i 5: gate
+`ui` przed PR.
 
-Prywatność: sonda i znaczniki logują tylko nazwy stanów, powody i liczby. Bez
-tytułów, folderów, ścieżek i URI.
+## 8. Poza zakresem (kandydaci na follow-up po Slice 4)
 
-## 5. Status
+- Krótszy `StartupState.Loading` (~100 ms: App Lock i flaga powitania).
+- Lżejsze pierwsze złożenie Start (~145 ms).
+- Rozwiązywanie miniatur pierwszego ekranu już przy emisji danych zamiast po
+  złożeniu karty.
+- Tryb ciemny aplikacji na splashu.
 
-- 2026-10-12: plan zapisany; baseline z sekcji 1 (5 startów, logcat) to pomiar
-  wstępny, nie zastępuje Slice 0.
+## 9. Status
+
+- 2026-10-12: wersja 2 planu; pomiar wstępny w sekcji 1.
