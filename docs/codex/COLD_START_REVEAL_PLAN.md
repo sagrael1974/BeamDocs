@@ -677,3 +677,51 @@ czasy, od `onCreate`):
 
 Otwarte: odblokowanie i przejście do Startu (poświadczenia Rafaela), Nothing OS przy ręcznym uruchomieniu z launchera (wizualnie), tryb ciemny
 aplikacji przy jasnym systemie.
+
+### 9.7 Slice 4 — miniatury pierwszego ekranu
+
+- `StartupThumbnails` (`:feature:document`): karty zgłaszają przez
+  `ThumbnailCallbacks.startup`, czy pokazują ostateczną miniaturę (brak
+  miniatury albo obraz wczytany lub nieudany; ta sama reguła co sonda).
+  `SETTLED` dopiero, gdy wszystkie dokumenty z `visibleItemsInfo` listy są
+  rozstrzygnięte; karty poza ekranem się nie liczą. `BeamThumbnail` dostaje
+  `onLoadSettled(success)` obok niezmienionego `onLoadFailed`.
+- Karta czekająca na czytelną kopię miniatury, której resolver nie zwróci
+  (np. uszkodzony plik), trzyma pierwszy ekran do limitu (`CAP_THUMBNAILS`).
+- `DocumentsStartupReveal` nie jest już wartością przekazywaną w dół:
+  `pending` czytane na żądanie (jedna instancja na wejście), decyzje
+  jednorazowe przez `pendingNow` bez obserwacji. Odsłonięcie nie unieważnia
+  listy ani kart; prewarm pełnej biblioteki rusza klatkę po odsłonięciu.
+
+Testy: `StartupThumbnailsTest` (8), `DocumentsStartupRevealInstrumentedTest`
+(10 na A065: obraz wczytany, brakujący plik — także `onLoadFailed`, karta
+czekająca na kopię trzyma, karta poza pierwszym ekranem nie trzyma). Mutacje:
+liczenie kart spoza ekranu (łapie test jednostkowy; instrumentalny nie, bo
+Lazy nie składa kart poza ekranem w 3 klatkach), brak zgłoszenia przy błędzie
+obrazu (łapie instrumentalny).
+
+Tor B (release, `CompilationMode.Partial()`, 2 × 15, App Lock wyłączony; czasy
+z jednej osi od `launching:` czytane `trace_processor_shell` ze śladów
+benchmarku):
+
+| Metryka | Mediana | Min–max |
+| --- | --- | --- |
+| baza Slice 0 (c66774b3) zmierzona teraz: `launching:` → komplet miniatur | 499,4 | 454–570 |
+| Slice 4: `launching:` → komplet miniatur | 492,7 | 448–550 |
+| Slice 4: `launching:` → `reportFullyDrawn` (odsłonięcie) | 515,6 | 472–572 |
+| Slice 4: komplet miniatur → `reportFullyDrawn` | 25,3 | 19–34 |
+
+- Rano baza miała 454 ms; ta sama baza po południu 499 ms. Porównanie tylko w
+  tych samych warunkach.
+- `timeToFullDisplayMs` z `StartupTimingMetric` (607–610) liczy od
+  `launchingActivity`, ~30 ms przed `launching:`, i kończy klatkę po
+  zgłoszeniu; nie porównywać go z `launchToSettledMs`.
+- Kryterium „TTFD ≤ settled + próg szumu” (499,4 + 10 = 509,4): 515,6, czyli
+  6 ms ponad. Narzut bramki to ~2 klatki przy 120 Hz: rekompozycja znacznika
+  po ostatnim obrazie i zdjęcie splasha w następnej klatce. Do decyzji
+  Rafaela.
+
+Tor A (debug, 10 zimnych startów): w debugu miniatury pierwszego ekranu kończą
+się ~+870…+970 ms od `onCreate`, więc 8/10 startów zwalnia na limicie
+(`CAP_THUMBNAILS`), 2/10 `READY`. W release komplet miniatur wypada ~+268 ms od
+`onCreate`, daleko przed limitem.

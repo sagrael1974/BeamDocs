@@ -10,7 +10,8 @@ import org.junit.Test
 /** When a card shows its final thumbnail, for the start-up splash. */
 class StartupThumbnailsTest {
 
-    private val thumbnails = StartupThumbnails()
+    private var active = true
+    private val thumbnails = StartupThumbnails(isActive = { active })
 
     @Test
     fun aCardWithoutAThumbnailIsSettledAtOnce() {
@@ -53,6 +54,17 @@ class StartupThumbnailsTest {
 
         assertTrue(thumbnails.allSettled(listOf(1L)))
         assertTrue("an empty first screen has nothing to wait for", thumbnails.allSettled(emptyList()))
+    }
+
+    @Test
+    fun afterTheRevealCardsAreIgnored() {
+        thumbnails.card(documentId = 1L, thumbnailRef = "ref", thumbnailUri = "file:///a")
+        active = false
+        thumbnails.imageSettled("file:///a")
+        thumbnails.card(documentId = 2L, thumbnailRef = null, thumbnailUri = null)
+
+        assertFalse(thumbnails.allSettled(listOf(1L)))
+        assertFalse(thumbnails.allSettled(listOf(2L)))
     }
 
     @Test

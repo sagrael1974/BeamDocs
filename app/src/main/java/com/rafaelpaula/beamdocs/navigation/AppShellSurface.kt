@@ -210,8 +210,7 @@ private fun AppShellContent(
                     },
                     onSearchOverlayChanged = { isVisible -> shell.searchOverlayVisible = isVisible },
                     onDocumentSelectionChromeChanged = shell.onSelectionChromeChanged,
-                    foldersTabReselectionVersion = shell.foldersTabReselectionVersion,
-                    startupRevealPending = state.startupReveal.holding
+                    foldersTabReselectionVersion = shell.foldersTabReselectionVersion
                 ),
                 callbacks = AppNavHostCallbacks(
                     onAppLockConfirmed = { appLockViewModel.onUnlockSucceeded() },
@@ -229,7 +228,8 @@ private fun AppShellContent(
                     onDocumentMenuExpandedChange = { expanded ->
                         shell.documentMenuScrimVisible = expanded
                     },
-                    onStartupReadiness = state.startupReveal::report
+                    onStartupReadiness = state.startupReveal::report,
+                    isStartupRevealPending = { state.startupReveal.holding }
                 ),
                 postScanReview = PostScanReviewCallbacks(
                     onSessionHandoffPreviewReady = { sessionId, snapshot ->

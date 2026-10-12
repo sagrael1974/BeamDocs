@@ -99,7 +99,8 @@ internal fun forwardingNavHostCallbacks(latest: () -> AppNavHostCallbacks) = App
     onDocumentsFirstFrame = { latest().onDocumentsFirstFrame() },
     onWelcomeBack = { latest().onWelcomeBack() },
     onDocumentMenuExpandedChange = { latest().onDocumentMenuExpandedChange(it) },
-    onStartupReadiness = { entryId, readiness -> latest().onStartupReadiness(entryId, readiness) }
+    onStartupReadiness = { entryId, readiness -> latest().onStartupReadiness(entryId, readiness) },
+    isStartupRevealPending = { latest().isStartupRevealPending() }
 )
 
 internal fun forwardingPostScanReview(latest: () -> PostScanReviewCallbacks) = PostScanReviewCallbacks(

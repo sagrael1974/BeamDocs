@@ -10,19 +10,22 @@ import androidx.compose.runtime.mutableStateMapOf
  * for its readable copy loaded or failed; a failed load shows its placeholder for good. A card still
  * waiting for that copy is open. Snapshot state: a reader recomposes when a thumbnail settles.
  *
- * Cards report themselves while they are composed; only the cards on the first screen count.
+ * Cards report themselves while they are composed and until the splash lifts ([isActive], read
+ * from effects, so it observes nothing); only the cards on the first screen count.
  */
 @Stable
-internal class StartupThumbnails {
+internal class StartupThumbnails(private val isActive: () -> Boolean) {
     private val cards = mutableStateMapOf<Long, CardThumbnail>()
     private val settledImages = mutableStateMapOf<String, Unit>()
 
     fun card(documentId: Long, thumbnailRef: String?, thumbnailUri: String?) {
+        if (!isActive()) return
         val next = CardThumbnail(hasThumbnail = thumbnailRef != null || thumbnailUri != null, thumbnailUri = thumbnailUri)
         if (cards[documentId] != next) cards[documentId] = next
     }
 
     fun imageSettled(thumbnailUri: String) {
+        if (!isActive()) return
         if (thumbnailUri !in settledImages) settledImages[thumbnailUri] = Unit
     }
 

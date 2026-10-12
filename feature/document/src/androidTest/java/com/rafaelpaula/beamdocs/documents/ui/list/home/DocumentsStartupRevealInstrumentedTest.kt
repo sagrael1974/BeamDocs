@@ -56,7 +56,7 @@ class DocumentsStartupRevealInstrumentedTest {
     private var uiState by mutableStateOf<DocumentsUiState>(DocumentsUiState.Loading)
     private val reports = mutableListOf<DocumentsReadiness>()
     private val failedLoads = mutableListOf<Long>()
-    private val pendingReveal = DocumentsStartupReveal(pending = true, onReadiness = { reports += it })
+    private val pendingReveal = DocumentsStartupReveal(isPending = { true }, onReadiness = { reports += it })
 
     @Before
     fun holdTheClock() {

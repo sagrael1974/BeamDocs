@@ -34,7 +34,9 @@ import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeLoadingContent
 /**
  * Cross-fades between the loading, empty, loaded and error surfaces of the documents screen. Under
  * the start-up splash the cards report their thumbnails, so the result counts as settled once every
- * card on the first screen shows its final one.
+ * card on the first screen shows its final one. The cards always carry the tracker, which ignores
+ * them after the reveal: attaching it only while pending would recompose every card as the splash
+ * lifts.
  */
 @Composable
 internal fun DocumentsScreenContent(
@@ -45,14 +47,15 @@ internal fun DocumentsScreenContent(
     selectedIds: Set<Long>,
     layout: DocumentsListLayout
 ) {
-    val startupThumbnails = remember { StartupThumbnails() }
+    val startupReveal = binding.startupReveal
+    val startupThumbnails = remember(startupReveal) { StartupThumbnails(isActive = { startupReveal.pending }) }
     val firstScreenThumbnailsSettled = remember(layout.listState) {
         derivedStateOf {
             startupThumbnails.allSettled(layout.listState.layoutInfo.visibleItemsInfo.visibleDocumentIds())
         }
     }
     DocumentsContentPages(
-        binding = if (binding.startupReveal.pending) binding.withStartupThumbnails(startupThumbnails) else binding,
+        binding = binding.withStartupThumbnails(startupThumbnails),
         modes = modes,
         state = state,
         uiState = uiState,
@@ -76,7 +79,7 @@ private fun DocumentsContentPages(
         targetState = modes.contentState,
         label = "ui_state_content",
         transitionSpec = {
-            if (binding.startupReveal.pending) {
+            if (binding.startupReveal.pendingNow) {
                 // Under the start-up splash the result replaces loading at once: revealed at rest.
                 EnterTransition.None togetherWith ExitTransition.None
             } else {
@@ -201,7 +204,7 @@ private fun DocumentsEmptyContent(
             callbacks = binding.callbacks,
             importAction = binding.importAction,
             documentInteractionsEnabled = false,
-            enterAtRest = binding.startupReveal.pending
+            enterAtRest = binding.startupReveal.pendingNow
         )
     }
 }
@@ -233,7 +236,7 @@ private fun DocumentsSuccessContent(
             callbacks = binding.callbacks,
             importAction = binding.importAction,
             documentInteractionsEnabled = true,
-            enterAtRest = binding.startupReveal.pending
+            enterAtRest = binding.startupReveal.pendingNow
         )
         modes.showFoldersRoot -> FoldersRootContent(
             bottomContentPadding = layout.bottomContentPadding,

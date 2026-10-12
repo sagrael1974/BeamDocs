@@ -112,7 +112,7 @@ private fun DocumentsRouteEntryEffect(
 ) {
     val topLevelMode = entry.topLevelMode
     val documentListFilter = entry.documentListFilter
-    val revealPending by rememberUpdatedState(chrome.startupReveal.pending)
+    val startupReveal by rememberUpdatedState(chrome.startupReveal)
     LaunchedEffect(topLevelMode, documentListFilter) {
         if (documentListFilter == null) {
             viewModel.setTopLevelMode(topLevelMode)
@@ -130,7 +130,9 @@ private fun DocumentsRouteEntryEffect(
         viewModel.onListFirstDraw(topLevelMode, documentListFilter?.routeKey)
         chrome.onFirstFrame()
         if (topLevelMode == DocumentsTopLevelMode.Home) {
-            snapshotFlow { revealPending }.first { pending -> !pending }
+            snapshotFlow { startupReveal.pending }.first { pending -> !pending }
+            // The first revealed frame comes first.
+            withFrameNanos { }
             viewModel.prewarmFullLibraryState()
         }
     }

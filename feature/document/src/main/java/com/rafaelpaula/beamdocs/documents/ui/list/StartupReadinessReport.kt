@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
@@ -52,6 +53,13 @@ internal fun StartupReadinessReport(
         SideEffect { progress.thumbnailsSettled(thumbnailsSettled) { onReadiness(it) } }
     }
 }
+
+/**
+ * [DocumentsStartupReveal.pending] without subscribing to it: for decisions taken once - how a
+ * result enters, whether a welcome starts in place - which the reveal must not recompose.
+ */
+internal val DocumentsStartupReveal.pendingNow: Boolean
+    get() = Snapshot.withoutReadObservation { pending }
 
 /** Each readiness goes out once, and [DocumentsReadiness.SETTLED] never before the result is placed. */
 private class ReadinessProgress {

@@ -249,20 +249,19 @@ internal val LocalStartupRevealHolding = compositionLocalOf { false }
 internal fun rememberShellReducedMotion(): Boolean =
     rememberBeamReducedMotionEnabled() || LocalStartupRevealHolding.current
 
-/** The reveal contract for the documents surface of [entry], reporting as that entry. */
+/**
+ * The reveal contract for the documents surface of [entry], reporting as that entry. One instance
+ * per entry: the callbacks are the shell's stable forwarders, so the reveal changes nothing that is
+ * handed down.
+ */
 @Composable
 internal fun AppNavGraphContext.documentsStartupReveal(entry: NavBackStackEntry): DocumentsStartupReveal {
-    val pending = chrome.startupRevealPending
-    val onStartupReadiness = callbacks.onStartupReadiness
+    val callbacks = callbacks
     val entryId = entry.id
-    return remember(pending, onStartupReadiness, entryId) {
-        if (pending) {
-            DocumentsStartupReveal(
-                pending = true,
-                onReadiness = { readiness -> onStartupReadiness(entryId, readiness) }
-            )
-        } else {
-            DocumentsStartupReveal.None
-        }
+    return remember(callbacks, entryId) {
+        DocumentsStartupReveal(
+            isPending = callbacks.isStartupRevealPending,
+            onReadiness = { readiness -> callbacks.onStartupReadiness(entryId, readiness) }
+        )
     }
 }

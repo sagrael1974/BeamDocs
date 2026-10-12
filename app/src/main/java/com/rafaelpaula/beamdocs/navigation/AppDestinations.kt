@@ -46,9 +46,7 @@ internal data class AppNavHostChrome(
     val onHomeEmptyChanged: (Boolean) -> Unit,
     val onSearchOverlayChanged: (Boolean) -> Unit = noOp1(),
     val onDocumentSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit,
-    val foldersTabReselectionVersion: Int = 0,
-    /** The start-up splash still holds for a documents surface to report itself ready. */
-    val startupRevealPending: Boolean = false
+    val foldersTabReselectionVersion: Int = 0
 )
 
 /** Shell callbacks that are not about list chrome. */
@@ -59,8 +57,12 @@ internal data class AppNavHostCallbacks(
     val onWelcomeBack: () -> Unit,
     val onDocumentMenuExpandedChange: (Boolean) -> Unit = noOp1(),
     /** A documents surface, by its back stack entry id, reports how ready it is for the reveal. */
-    val onStartupReadiness: (entryId: String, DocumentsReadiness) -> Unit = noOp2()
+    val onStartupReadiness: (entryId: String, DocumentsReadiness) -> Unit = noOp2(),
+    /** Whether the start-up splash still holds; read on demand, see `DocumentsStartupReveal`. */
+    val isStartupRevealPending: () -> Boolean = NeverPending
 )
+
+private val NeverPending: () -> Boolean = { false }
 
 /**
  * The post-scan review handoff. The shell drives a cover and a preview across
