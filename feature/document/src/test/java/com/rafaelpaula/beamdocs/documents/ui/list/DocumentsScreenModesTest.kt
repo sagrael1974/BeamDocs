@@ -70,7 +70,43 @@ class DocumentsScreenModesTest {
 
         assertEquals(DocumentsContentState.Empty, folders.contentState)
         assertTrue(folders.showFoldersRoot)
-        assertEquals(DocumentsContentState.Loading, home.contentState)
+        assertEquals(DocumentsContentState.HomeLoading, home.contentState)
+    }
+
+    @Test
+    fun `loading start keeps the start header without welcome or spinner`() {
+        val modes = modesOf(
+            topLevelMode = DocumentsTopLevelMode.Home,
+            uiState = DocumentsUiState.Loading
+        )
+
+        assertEquals(DocumentsContentState.HomeLoading, modes.contentState)
+        assertTrue(modes.isHomeRoot)
+        assertFalse(modes.showHomeEmptyWelcome)
+        assertFalse(modes.showHomeDashboard)
+        assertFalse(modes.hasDocumentsForOverflow)
+    }
+
+    @Test
+    fun `loading outside the start root keeps the list spinner`() {
+        val forcedList = modesOf(
+            topLevelMode = DocumentsTopLevelMode.Home,
+            uiState = DocumentsUiState.Loading,
+            forceDocumentList = true
+        )
+        val search = modesOf(
+            topLevelMode = DocumentsTopLevelMode.Home,
+            uiState = DocumentsUiState.Loading,
+            searchQuery = "invoice"
+        )
+        val favorites = modesOf(
+            topLevelMode = DocumentsTopLevelMode.Favorites,
+            uiState = DocumentsUiState.Loading
+        )
+
+        assertEquals(DocumentsContentState.Loading, forcedList.contentState)
+        assertEquals(DocumentsContentState.Loading, search.contentState)
+        assertEquals(DocumentsContentState.Loading, favorites.contentState)
     }
 
     @Test

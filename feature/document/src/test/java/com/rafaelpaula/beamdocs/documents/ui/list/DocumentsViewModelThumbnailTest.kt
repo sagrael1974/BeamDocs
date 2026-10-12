@@ -40,10 +40,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -738,6 +740,93 @@ class DocumentsViewModelThumbnailTest {
         listCollection.cancel()
     }
 
+    @Test
+    fun `home state stays loading until the folders are read`() = runTest(dispatcher) {
+        val folders = MutableSharedFlow<List<FolderItem>>(replay = 1)
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(document(id = 1L, thumbnailRef = null, folderId = 7L))
+        )
+        val viewModel = createViewModel(repository, foldersRepository = FakeFoldersRepository(folders))
+        backgroundScope.launch { viewModel.homeUiState.collect {} }
+        runCurrent()
+
+        assertEquals(DocumentsUiState.Loading, viewModel.homeUiState.value)
+
+        folders.tryEmit(listOf(FolderItem(id = 7L, name = "Folder", createdAt = 1L)))
+        runCurrent()
+
+        val state = viewModel.homeUiState.value as DocumentsUiState.Success
+        assertEquals("Folder", state.documents.single().folderName)
+    }
+
+    @Test
+    fun `empty home is reported only after documents and folders are read`() = runTest(dispatcher) {
+        val folders = MutableSharedFlow<List<FolderItem>>(replay = 1)
+        val viewModel = createViewModel(
+            FakeDocumentsRepository(initialDocuments = emptyList()),
+            foldersRepository = FakeFoldersRepository(folders)
+        )
+        backgroundScope.launch { viewModel.homeUiState.collect {} }
+        runCurrent()
+
+        assertEquals(DocumentsUiState.Loading, viewModel.homeUiState.value)
+
+        folders.tryEmit(emptyList())
+        runCurrent()
+
+        assertEquals(DocumentsUiState.Empty, viewModel.homeUiState.value)
+    }
+
+    @Test
+    fun `home read failure becomes the error state`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = emptyList(),
+            recentDocumentsFailure = IllegalStateException("read failed")
+        )
+        val viewModel = createViewModel(repository)
+
+        val state = viewModel.homeUiState.filterIsInstance<DocumentsUiState.Error>().first()
+
+        assertEquals(com.rafaelpaula.beamdocs.core.ui.R.string.error_load_failed, state.messageRes)
+    }
+
+    @Test
+    fun `library state waits for the folders before its first result`() = runTest(dispatcher) {
+        val folders = MutableSharedFlow<List<FolderItem>>(replay = 1)
+        val viewModel = createViewModel(
+            FakeDocumentsRepository(initialDocuments = emptyList()),
+            foldersRepository = FakeFoldersRepository(folders)
+        )
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceTimeBy(1_000L)
+        runCurrent()
+
+        assertEquals(DocumentsUiState.Loading, viewModel.uiState.value)
+
+        folders.tryEmit(listOf(FolderItem(id = 7L, name = "Folder", createdAt = 1L)))
+
+        assertTrue(viewModel.uiState.first { it !is DocumentsUiState.Loading } is DocumentsUiState.Success)
+    }
+
+    @Test
+    fun `public folders read as an empty list until the folders are read`() = runTest(dispatcher) {
+        val folders = MutableSharedFlow<List<FolderItem>>(replay = 1)
+        val viewModel = createViewModel(
+            FakeDocumentsRepository(initialDocuments = emptyList()),
+            foldersRepository = FakeFoldersRepository(folders)
+        )
+        backgroundScope.launch { viewModel.folders.collect {} }
+        runCurrent()
+
+        assertEquals(emptyList<FolderItem>(), viewModel.folders.value)
+
+        val read = listOf(FolderItem(id = 7L, name = "Folder", createdAt = 1L))
+        folders.tryEmit(read)
+        runCurrent()
+
+        assertEquals(read, viewModel.folders.value)
+    }
+
     private fun keepUiStateActive(viewModel: DocumentsViewModel): Job =
         kotlinx.coroutines.CoroutineScope(dispatcher).launch {
             viewModel.uiState.collect {}
@@ -746,7 +835,8 @@ class DocumentsViewModelThumbnailTest {
     private fun createViewModel(
         repository: FakeDocumentsRepository,
         remindersRepository: FakeDocumentRemindersRepository = FakeDocumentRemindersRepository(),
-        thumbnailRepairScheduler: FakeThumbnailRepairScheduler = FakeThumbnailRepairScheduler()
+        thumbnailRepairScheduler: FakeThumbnailRepairScheduler = FakeThumbnailRepairScheduler(),
+        foldersRepository: FakeFoldersRepository = FakeFoldersRepository()
     ): DocumentsViewModel {
         return DocumentsViewModel(
             repository = repository,
@@ -773,7 +863,7 @@ class DocumentsViewModelThumbnailTest {
             ),
             folderActions = DocumentsFolderActions(
                 folderCommands = FolderCommands(
-                    foldersRepository = FakeFoldersRepository(),
+                    foldersRepository = foldersRepository,
                     documentsRepository = repository
                 ),
                 analytics = AnalyticsTracker(),
@@ -814,7 +904,8 @@ class DocumentsViewModelThumbnailTest {
 
 private class FakeDocumentsRepository(
     initialDocuments: List<DocumentItem>,
-    private val cleanupPendingDocumentsResult: CompletableDeferred<List<Long>>? = null
+    private val cleanupPendingDocumentsResult: CompletableDeferred<List<Long>>? = null,
+    private val recentDocumentsFailure: Throwable? = null
 ) : DocumentsRepository {
     val documents = MutableStateFlow(initialDocuments)
     private val pendingResolves = mutableMapOf<String, CompletableDeferred<String?>>()
@@ -833,6 +924,7 @@ private class FakeDocumentsRepository(
 
     override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> {
         recentDocumentLimits += limit
+        recentDocumentsFailure?.let { failure -> return flow { throw failure } }
         return documents.map { it.take(limit) }
     }
 
@@ -1016,8 +1108,10 @@ private class FakePendingScanSessionRepository : PendingScanSessionRepository {
         PendingScanSessionCleanupResult(deletedSessionCount = 0)
 }
 
-private class FakeFoldersRepository : FoldersRepository {
-    override fun getFolders(): Flow<List<FolderItem>> = MutableStateFlow(emptyList())
+private class FakeFoldersRepository(
+    private val folders: Flow<List<FolderItem>> = MutableStateFlow(emptyList())
+) : FoldersRepository {
+    override fun getFolders(): Flow<List<FolderItem>> = folders
     override suspend fun createFolder(name: String): Long = 1L
     override suspend fun deleteFolder(id: Long) = Unit
     override suspend fun deleteFolderKeepingDocuments(id: Long) = Unit

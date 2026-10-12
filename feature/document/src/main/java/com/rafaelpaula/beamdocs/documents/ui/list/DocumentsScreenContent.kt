@@ -52,7 +52,8 @@ internal fun DocumentsScreenContent(
         StartupProbeAnimation(StartupAnimation.CONTENT_FADE) { transition.isRunning }
         if (binding.topLevelMode == DocumentsTopLevelMode.Home) {
             when (targetState) {
-                DocumentsContentState.Loading -> StartupProbeSurface(StartupSurface.HOME_LOADING)
+                DocumentsContentState.Loading,
+                DocumentsContentState.HomeLoading -> StartupProbeSurface(StartupSurface.HOME_LOADING)
                 DocumentsContentState.Error -> StartupProbeSurface(StartupSurface.HOME_ERROR)
                 else -> Unit
             }
@@ -61,6 +62,8 @@ internal fun DocumentsScreenContent(
             DocumentsContentState.Loading -> LoadingContent(
                 modifier = Modifier.padding(bottom = layout.bottomContentPadding)
             )
+            // Start shows no spinner: the result usually arrives within a few frames.
+            DocumentsContentState.HomeLoading -> Unit
             DocumentsContentState.Empty -> DocumentsEmptyContent(
                 binding = binding,
                 modes = modes,

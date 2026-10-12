@@ -529,3 +529,24 @@ fałszywy pusty Start stoi ~61 ms, a od `launching:` do `onCreate` mija
 - **Kryterium TTFD w Slice 4:** mediana TTFD ≤ 454 + 10 ms.
 - Przyczyna 4 z sekcji 1 obalona (patrz tam).
 - Powiadomienia: brak nowych `notification_alert` w czasie toru B.
+
+### 9.4 Slice 1 — tor A (debug + sonda, 10 zimnych startów)
+
+`home()` startuje od `Loading`, foldery czekają na pierwszy odczyt, Start w
+`Loading` to nagłówek Start bez akcji nad pustą treścią. Sekwencja w 9/9
+pełnych startach: `shell-blank → nav-other → home-loading →
+home-content-placeholders → home-content-settled`. **`home-empty-welcome`:
+0/10** (Done Slice 1).
+
+| Stan (pierwsze wejście) | Mediana (9 startów) | Min | Max |
+| --- | --- | --- | --- |
+| `home-loading` | +354 | 345 | 940 |
+| `home-content-placeholders` | +565 | 551 | 1202 |
+| `chrome-animating(content-fade)` | +752 | 739 | 1413 |
+| `home-content-settled` (5/5 kart) | +911 | 872 | 1529 |
+
+- Start 5: okno sondy (3 s) skończyło się w `shell-blank` od +952 ms, start 6
+  też wolny (`shell-blank` +669). Oba przed NavHost, więc poza zmianą tego
+  slice'a; nie liczone do median.
+- Zgodnie z sekcją 1 pkt 4: `Loading → Success` uruchamia teraz fade treści
+  (`content-fade` do ~+990). Usuwa go Slice 3 (4.4).

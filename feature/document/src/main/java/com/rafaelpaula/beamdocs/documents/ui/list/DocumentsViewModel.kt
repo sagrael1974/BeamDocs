@@ -11,12 +11,15 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -127,7 +130,17 @@ class DocumentsViewModel @Inject constructor(
 
     private var fullLibraryStatePrewarmStarted = false
 
-    val folders: StateFlow<List<FolderItem>> = folderActions.observeFolders()
+    /**
+     * The one folder subscription; `null` until Room has answered. The list streams wait for it,
+     * so their first state never treats "not read yet" as "no folders".
+     */
+    private val loadedFolders: StateFlow<List<FolderItem>?> = folderActions.observeFolders()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    private val readFolders: Flow<List<FolderItem>> = loadedFolders.filterNotNull()
+
+    val folders: StateFlow<List<FolderItem>> = loadedFolders
+        .map { it.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val dateContextRefreshes = MutableSharedFlow<Unit>(
@@ -153,7 +166,7 @@ class DocumentsViewModel @Inject constructor(
             folderFilter = currentFilter,
             categoryFilter = categoryFilter,
             quickFilter = quickFilter,
-            folders = folders,
+            folders = readFolders,
             thumbnails = resolvedThumbnails,
             dateContext = dateContext
         ),
@@ -162,7 +175,7 @@ class DocumentsViewModel @Inject constructor(
 
     val homeUiState: StateFlow<DocumentsUiState> = listStreams.home(
         scope = viewModelScope,
-        folders = folders,
+        folders = readFolders,
         thumbnails = resolvedThumbnails,
         dateContext = dateContext,
         onEmission = ::updateCurrentThumbnailRefs
