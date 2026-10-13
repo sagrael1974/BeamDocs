@@ -221,6 +221,11 @@ class DocumentsListStreams @Inject constructor(
             )
     }
 
+    /**
+     * Start stays [DocumentsUiState.Loading] until every source has delivered a real read, so an
+     * unread folder list or an initial placeholder never renders as an empty library. [folders]
+     * must therefore emit only folders that were actually read.
+     */
     fun home(
         scope: CoroutineScope,
         folders: Flow<List<FolderItem>>,
@@ -314,7 +319,7 @@ class DocumentsListStreams @Inject constructor(
             }.stateIn(
                 scope = scope,
                 started = SharingStarted.WhileSubscribed(5000),
-                initialValue = DocumentsUiState.Success(documents = emptyList())
+                initialValue = DocumentsUiState.Loading
             )
     }
 

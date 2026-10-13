@@ -224,6 +224,14 @@ private fun DocumentsScreenTopBar(
             scrolled = scrolled,
             onSearchClick = state::openFavoritesSearch
         )
+        // Until the first read the actions are unknown: the empty Start drops them, so none show.
+        modes.contentState == DocumentsContentState.HomeLoading -> HomeTopBar(
+            horizontalPadding = horizontalPadding,
+            selectionCount = selectionCount,
+            onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) },
+            onSearchClick = null,
+            importAction = null
+        )
         modes.showHomeDashboard || modes.showHomeEmptyWelcome || modes.isHomeInlineSearchActive -> {
             // The empty Start has nothing to search, and its welcome hero offers import itself.
             val libraryEmpty = homeContentStateFor(homeDocumentCount) == HomeContentState.Empty

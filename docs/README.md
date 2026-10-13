@@ -22,6 +22,11 @@ it must not become a second product or UI specification.
 
 ## Agent And Harness
 
+- `docs/codex/COLD_START_REVEAL_PLAN.md` - plan zimnego startu: bramka splasha
+  do gotowego Start (z miniaturami pierwszego ekranu), prawdziwe `Loading`,
+  odsłonięcie w spoczynku, opóźniony statyczny skeleton, animowane logo.
+  Pomiar wstępny w sekcji 1, status w sekcji 9.
+
 - `docs/codex/DETAIL_ENTRY_SMOOTHNESS_PLAN.md` - plan płynnego wejścia PDF →
   Detail; kontrakt zachowania, osobny benchmark 350 ms i porównywalny baseline
   slice 0. Status wykonania i wyniki są zapisane w sekcji 6 planu.

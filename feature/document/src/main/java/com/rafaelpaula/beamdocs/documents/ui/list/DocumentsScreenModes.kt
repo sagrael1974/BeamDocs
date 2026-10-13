@@ -4,6 +4,9 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 
 internal enum class DocumentsContentState {
     Loading,
+
+    /** Start before its first read: the Start header without actions over blank content. */
+    HomeLoading,
     Empty,
     Success,
     Error
@@ -51,9 +54,11 @@ internal fun documentsScreenModesOf(
     val isHomeInlineSearchActive = isHomeRoot && searchQuery.isNotBlank()
     return DocumentsScreenModes(
         contentState = when (uiState) {
-            is DocumentsUiState.Loading ->
-                if (topLevelMode == DocumentsTopLevelMode.Folders) DocumentsContentState.Empty
-                else DocumentsContentState.Loading
+            is DocumentsUiState.Loading -> when {
+                topLevelMode == DocumentsTopLevelMode.Folders -> DocumentsContentState.Empty
+                isHomeRoot && !isHomeInlineSearchActive -> DocumentsContentState.HomeLoading
+                else -> DocumentsContentState.Loading
+            }
             is DocumentsUiState.Empty -> DocumentsContentState.Empty
             is DocumentsUiState.Success -> DocumentsContentState.Success
             is DocumentsUiState.Error -> DocumentsContentState.Error

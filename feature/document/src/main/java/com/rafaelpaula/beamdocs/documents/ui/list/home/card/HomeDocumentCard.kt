@@ -19,6 +19,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +29,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeCard
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -52,6 +54,14 @@ internal fun HomeDocumentCard(
     LaunchedEffect(document.id, document.thumbnailRef, document.thumbnailUri) {
         callbacks.thumbnails.onRequest(document.id, document.thumbnailRef)
     }
+    callbacks.thumbnails.startup?.let { startup ->
+        SideEffect { startup.card(document.id, document.thumbnailRef, document.thumbnailUri) }
+    }
+    StartupProbeCard(
+        key = document.id,
+        hasThumbnail = document.thumbnailRef != null || document.thumbnailUri != null,
+        thumbnailUri = document.thumbnailUri
+    )
     val palette = BeamColors.current
     val shape = RoundedCornerShape(BeamUi.documentCardRadius)
     Column(modifier = modifier.fillMaxWidth()) {
@@ -144,6 +154,9 @@ internal fun HomeDocumentRow(
                 document.thumbnailRef?.let { ref ->
                     callbacks.thumbnails.onLoadFailed(document.id, ref)
                 }
+            },
+            onThumbnailSettled = callbacks.thumbnails.startup?.let { startup ->
+                { document.thumbnailUri?.let(startup::imageSettled) }
             }
         )
         Spacer(Modifier.width(BeamUi.space12))

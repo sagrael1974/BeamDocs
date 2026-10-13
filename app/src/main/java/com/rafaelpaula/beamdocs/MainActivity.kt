@@ -3,8 +3,12 @@ package com.rafaelpaula.beamdocs
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.content.ComponentCallbacks2
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,9 +24,13 @@ import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.navigation.NavGraph
 import com.rafaelpaula.beamdocs.navigation.ReminderDeepLinkIntent
 import com.rafaelpaula.beamdocs.navigation.ReminderDeepLinkRequests
+import com.rafaelpaula.beamdocs.navigation.StartupRevealGate
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.splashscreen.SplashScreenViewProvider
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.file.PdfFirstPagePreviewCache
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupStateProbe
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
@@ -63,7 +71,16 @@ class MainActivity : AppCompatActivity() {
         super.attachBaseContext(newBase)
     }
 
+    private val startupRevealCap = Handler(Looper.getMainLooper())
+
+    /** The splash, held over the first frames until the reveal. */
+    private var heldSplash: SplashScreenViewProvider? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Time zero of the start-up splash: its cap counts from here, on the monotonic clock.
+        val startedAtUptimeMillis = SystemClock.uptimeMillis()
+        StartupStateProbe.begin(savedState = savedInstanceState != null)
+        val startupRevealGate = installStartupReveal(startedAtUptimeMillis)
         // attachBaseContext already applied it; read back only so the first composition starts
         // from the chosen theme instead of waiting for DataStore to answer.
         val initialThemeMode = AppNightMode.persistedMode(this)
@@ -108,6 +125,8 @@ class MainActivity : AppCompatActivity() {
         val setContentStartedAt = System.currentTimeMillis()
         DebugTimelineLogger.mark("activity.set_content.start")
         setContent {
+            // The first screen the user sees at rest is the fully drawn one.
+            ReportDrawnWhen { !startupRevealGate.holding }
             LaunchedEffect(Unit) {
                 DebugTimelineLogger.mark("activity.first_composition")
                 privacyLogger.debug(
@@ -128,7 +147,7 @@ class MainActivity : AppCompatActivity() {
                 CompositionLocalProvider(
                     LocalInPlaceSigningUi provides SignaturesInPlaceSigningUi
                 ) {
-                    NavGraph()
+                    NavGraph(startupRevealGate = startupRevealGate)
                 }
             }
         }
@@ -140,6 +159,43 @@ class MainActivity : AppCompatActivity() {
             )
         )
         DebugTimelineLogger.mark("activity.on_create.end")
+    }
+
+    /**
+     * Keeps the splash over the app until the shell's [StartupRevealGate] lets the first screen
+     * through at rest, or until its cap. The splash has to be installed before `super.onCreate`.
+     *
+     * The splash is taken over as a view and held on top, rather than kept with a keep-on-screen
+     * condition: that condition withholds every draw, and Compose measures and lays out a changed
+     * screen as it draws, so Start could never lay out the result the gate waits for.
+     */
+    private fun installStartupReveal(startedAtUptimeMillis: Long): StartupRevealGate {
+        val splashScreen = installSplashScreen()
+        val gate = StartupRevealGate(
+            startedAtUptimeMillis = startedAtUptimeMillis,
+            onRevealed = { reason ->
+                DebugTimelineLogger.mark("startup.reveal", "reason" to reason.name)
+                StartupStateProbe.reveal(reason.name)
+                // A report arrives while Compose lays out inside a draw; the view tree is not
+                // changed from there.
+                startupRevealCap.post {
+                    heldSplash?.remove()
+                    heldSplash = null
+                }
+            }
+        )
+        splashScreen.setOnExitAnimationListener { splash ->
+            if (gate.holding) heldSplash = splash else splash.remove()
+        }
+        // The cap applies even when nothing recomposes to ask again.
+        startupRevealCap.postAtTime({ gate.onCapReached() }, startedAtUptimeMillis + gate.capMillis)
+        startupRevealCap.postAtTime({ gate.onCapReached() }, startedAtUptimeMillis + gate.startupStateCapMillis)
+        return gate
+    }
+
+    override fun onDestroy() {
+        startupRevealCap.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 
     /**

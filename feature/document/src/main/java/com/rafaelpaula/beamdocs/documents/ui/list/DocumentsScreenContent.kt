@@ -1,15 +1,24 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupAnimation
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeAnimation
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeSurface
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.components.ErrorContent
@@ -20,8 +29,15 @@ import com.rafaelpaula.beamdocs.documents.ui.list.content.FoldersRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.foldersRootData
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootData
+import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeLoadingContent
 
-/** Cross-fades between the loading, empty, loaded and error surfaces of the documents screen. */
+/**
+ * Cross-fades between the loading, empty, loaded and error surfaces of the documents screen. Under
+ * the start-up splash the cards report their thumbnails, so the result counts as settled once every
+ * card on the first screen shows its final one. The cards always carry the tracker, which ignores
+ * them after the reveal: attaching it only while pending would recompose every card as the splash
+ * lifts.
+ */
 @Composable
 internal fun DocumentsScreenContent(
     binding: DocumentsScreenBinding,
@@ -31,23 +47,68 @@ internal fun DocumentsScreenContent(
     selectedIds: Set<Long>,
     layout: DocumentsListLayout
 ) {
+    val startupReveal = binding.startupReveal
+    val startupThumbnails = remember(startupReveal) { StartupThumbnails(isActive = { startupReveal.pending }) }
+    val firstScreenThumbnailsSettled = remember(layout.listState) {
+        derivedStateOf {
+            startupThumbnails.allSettled(layout.listState.layoutInfo.visibleItemsInfo.visibleDocumentIds())
+        }
+    }
+    DocumentsContentPages(
+        binding = binding.withStartupThumbnails(startupThumbnails),
+        modes = modes,
+        state = state,
+        uiState = uiState,
+        selectedIds = selectedIds,
+        layout = layout,
+        firstScreenThumbnailsSettled = firstScreenThumbnailsSettled
+    )
+}
+
+@Composable
+private fun DocumentsContentPages(
+    binding: DocumentsScreenBinding,
+    modes: DocumentsScreenModes,
+    state: DocumentsScreenState,
+    uiState: DocumentsUiState,
+    selectedIds: Set<Long>,
+    layout: DocumentsListLayout,
+    firstScreenThumbnailsSettled: State<Boolean>
+) {
     AnimatedContent(
         targetState = modes.contentState,
         label = "ui_state_content",
         transitionSpec = {
-            fadeIn(
-                animationSpec = tween(
-                    durationMillis = BeamMotion.durationScreenTransition,
-                    easing = BeamMotion.easingStandard
+            if (binding.startupReveal.pendingNow) {
+                // Under the start-up splash the result replaces loading at once: revealed at rest.
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                fadeIn(
+                    animationSpec = tween(
+                        durationMillis = BeamMotion.durationScreenTransition,
+                        easing = BeamMotion.easingStandard
+                    )
+                ) togetherWith fadeOut(
+                    animationSpec = tween(durationMillis = BeamMotion.durationFadeOut)
                 )
-            ) togetherWith fadeOut(
-                animationSpec = tween(durationMillis = BeamMotion.durationFadeOut)
-            )
+            }
         }
     ) { targetState ->
+        StartupProbeAnimation(StartupAnimation.CONTENT_FADE) { transition.isRunning }
+        if (binding.topLevelMode == DocumentsTopLevelMode.Home) {
+            when (targetState) {
+                DocumentsContentState.Loading,
+                DocumentsContentState.HomeLoading -> StartupProbeSurface(StartupSurface.HOME_LOADING)
+                DocumentsContentState.Error -> StartupProbeSurface(StartupSurface.HOME_ERROR)
+                else -> Unit
+            }
+        }
         when (targetState) {
             DocumentsContentState.Loading -> LoadingContent(
                 modifier = Modifier.padding(bottom = layout.bottomContentPadding)
+            )
+            DocumentsContentState.HomeLoading -> HomeLoadingContent(
+                leaving = transition.targetState == EnterExitState.PostExit
             )
             DocumentsContentState.Empty -> DocumentsEmptyContent(
                 binding = binding,
@@ -77,8 +138,20 @@ internal fun DocumentsScreenContent(
                 )
             }
         }
+        // Only the page that stays, and only once the database has answered: a folder hub still
+        // loading sits on the Empty page.
+        if (
+            targetState.isResult &&
+            transition.targetState == EnterExitState.Visible &&
+            uiState !is DocumentsUiState.Loading
+        ) {
+            StartupReadinessReport(binding.startupReveal, firstScreenThumbnailsSettled)
+        }
     }
 }
+
+private val DocumentsContentState.isResult: Boolean
+    get() = this != DocumentsContentState.Loading && this != DocumentsContentState.HomeLoading
 
 @Composable
 private fun DocumentsEmptyContent(
@@ -130,7 +203,8 @@ private fun DocumentsEmptyContent(
             selectedIds = selectedIds,
             callbacks = binding.callbacks,
             importAction = binding.importAction,
-            documentInteractionsEnabled = false
+            documentInteractionsEnabled = false,
+            enterAtRest = binding.startupReveal.pendingNow
         )
     }
 }
@@ -161,7 +235,8 @@ private fun DocumentsSuccessContent(
             selectedIds = selectedIds,
             callbacks = binding.callbacks,
             importAction = binding.importAction,
-            documentInteractionsEnabled = true
+            documentInteractionsEnabled = true,
+            enterAtRest = binding.startupReveal.pendingNow
         )
         modes.showFoldersRoot -> FoldersRootContent(
             bottomContentPadding = layout.bottomContentPadding,

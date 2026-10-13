@@ -3,4 +3,14 @@
     <style name="Theme.BeamDocs" parent="Theme.AppCompat.DayNight.NoActionBar">
         <!-- Minimal setup for Compose apps using AppCompatActivity -->
     </style>
+
+    <!--
+        The launch theme: the system splash on the background Start is drawn on, held until the
+        first screen is ready (StartupRevealGate), then MainActivity continues in Theme.BeamDocs.
+    -->
+    <style name="Theme.BeamDocs.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/beam_start_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_selected</item>
+        <item name="postSplashScreenTheme">@style/Theme.BeamDocs</item>
+    </style>
 </resources>

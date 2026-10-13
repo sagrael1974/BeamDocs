@@ -73,7 +73,7 @@ sealed interface DocumentListItem {
     sealed interface Header : DocumentListItem
 
     data class Document(val document: DocumentUiModel) : DocumentListItem {
-        override val key: String get() = "document-${document.id}"
+        override val key: String get() = "$DOCUMENT_KEY_PREFIX${document.id}"
     }
 
     data class DateAddedHeader(
@@ -85,6 +85,14 @@ sealed interface DocumentListItem {
 
     data object UndatedDocumentDateHeader : Header {
         override val key: String get() = "without-document-date"
+    }
+
+    companion object {
+        private const val DOCUMENT_KEY_PREFIX = "document-"
+
+        /** The document behind a [Document] row's list key; null for any other key. */
+        fun documentIdOf(key: Any): Long? =
+            (key as? String)?.removePrefix(DOCUMENT_KEY_PREFIX)?.takeIf { it != key }?.toLongOrNull()
     }
 }
 

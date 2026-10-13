@@ -20,13 +20,14 @@ import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListOrigin
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp2
 import com.rafaelpaula.beamdocs.core.ui.components.warmUpThumbnailAtOriginalSize
-import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
 import com.rafaelpaula.beamdocs.documents.ui.contract.NormalizedBoundsUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.documentThumbnailCacheKey
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentsReadiness
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfPageWarmupCoordinator
@@ -54,8 +55,14 @@ internal data class AppNavHostCallbacks(
     val onTrustedExternalActivityStarted: () -> Unit,
     val onDocumentsFirstFrame: () -> Unit,
     val onWelcomeBack: () -> Unit,
-    val onDocumentMenuExpandedChange: (Boolean) -> Unit = noOp1()
+    val onDocumentMenuExpandedChange: (Boolean) -> Unit = noOp1(),
+    /** A documents surface, by its back stack entry id, reports how ready it is for the reveal. */
+    val onStartupReadiness: (entryId: String, DocumentsReadiness) -> Unit = noOp2(),
+    /** Whether the start-up splash still holds; read on demand, see `DocumentsStartupReveal`. */
+    val isStartupRevealPending: () -> Boolean = NeverPending
 )
+
+private val NeverPending: () -> Boolean = { false }
 
 /**
  * The post-scan review handoff. The shell drives a cover and a preview across
@@ -131,7 +138,9 @@ internal fun BeamDocsAppNavHost(
             density = metrics.density
         )
     }
-    val reducedMotion by rememberUpdatedState(rememberBeamReducedMotionEnabled())
+    // A navigation started under the start-up splash - a tapped reminder opening Detail - snaps,
+    // so the splash lifts onto the destination at rest.
+    val reducedMotion by rememberUpdatedState(rememberShellReducedMotion())
     val density by rememberUpdatedState(LocalDensity.current)
     val shell = rememberAppNavShellInputs(chrome, callbacks, postScanReview)
     val graph = remember(

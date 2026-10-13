@@ -47,6 +47,15 @@ internal fun ReminderDeepLinkEffect(
     }
 }
 
+/** Whether a tapped reminder still waits for its navigation; the start-up splash holds for it. */
+@Composable
+internal fun rememberReminderDeepLinkPending(): Boolean {
+    val context = LocalContext.current
+    val requests = remember(context) { context.reminderDeepLinkRequests() }
+    val pending by requests.pending.collectAsStateWithLifecycle()
+    return pending != null
+}
+
 /**
  * The rule itself, kept free of Compose and the platform so it can be asserted directly.
  */

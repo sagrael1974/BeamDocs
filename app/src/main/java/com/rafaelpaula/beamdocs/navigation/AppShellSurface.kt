@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -26,6 +27,8 @@ import com.rafaelpaula.beamdocs.core.security.AppLockUiState
 import com.rafaelpaula.beamdocs.core.security.AppLockViewModel
 import com.rafaelpaula.beamdocs.core.security.createAppLockCredentialIntent
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeSurface
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupSurface
 
 /** One frame of shell state, passed down instead of a dozen parameters. */
 internal data class AppShellSurfaceState(
@@ -34,7 +37,8 @@ internal data class AppShellSurfaceState(
     val layout: AppShellLayout,
     val startupState: StartupState,
     val currentRoute: String?,
-    val documentAcquisitionInProgress: Boolean
+    val documentAcquisitionInProgress: Boolean,
+    val startupReveal: StartupRevealGate
 )
 
 /**
@@ -46,6 +50,29 @@ internal data class AppShellSurfaceState(
  */
 @Composable
 internal fun AppShellSurface(
+    state: AppShellSurfaceState,
+    navController: NavHostController,
+    documentTransitionCoordinator: DocumentTransitionCoordinator,
+    snackbarHostState: SnackbarHostState,
+    launchers: ScanFlowLaunchers,
+    appLockState: AppLockUiState,
+    appLockViewModel: AppLockViewModel
+) {
+    CompositionLocalProvider(LocalStartupRevealHolding provides state.startupReveal.holding) {
+        AppShellLayers(
+            state = state,
+            navController = navController,
+            documentTransitionCoordinator = documentTransitionCoordinator,
+            snackbarHostState = snackbarHostState,
+            launchers = launchers,
+            appLockState = appLockState,
+            appLockViewModel = appLockViewModel
+        )
+    }
+}
+
+@Composable
+private fun AppShellLayers(
     state: AppShellSurfaceState,
     navController: NavHostController,
     documentTransitionCoordinator: DocumentTransitionCoordinator,
@@ -160,6 +187,9 @@ private fun AppShellContent(
             state.startupState == StartupState.Locked
         ) {
             // Nothing: App Lock and the welcome flag are not known yet, or the gate owns the screen.
+            StartupProbeSurface(
+                if (state.startupState == StartupState.Locked) StartupSurface.SHELL_LOCKED else StartupSurface.SHELL_BLANK
+            )
         } else {
             BeamDocsAppNavHost(
                 navController = navController,
@@ -197,7 +227,9 @@ private fun AppShellContent(
                     onWelcomeBack = { activity?.moveTaskToBack(true) },
                     onDocumentMenuExpandedChange = { expanded ->
                         shell.documentMenuScrimVisible = expanded
-                    }
+                    },
+                    onStartupReadiness = state.startupReveal::report,
+                    isStartupRevealPending = { state.startupReveal.holding }
                 ),
                 postScanReview = PostScanReviewCallbacks(
                     onSessionHandoffPreviewReady = { sessionId, snapshot ->

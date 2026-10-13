@@ -59,6 +59,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupAnimation
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeAnimation
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
@@ -66,7 +68,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 
 /**
  * Scan floating above the right side of the tabs, the shell Scaffold's floating action. Lists may
@@ -93,13 +94,14 @@ internal fun ShellScanFloatingAction(
         enabled = enabled,
         importMenuDismissKey = importMenuDismissKey
     )
-    val reducedMotion = rememberBeamReducedMotionEnabled()
+    val reducedMotion = rememberShellReducedMotion()
     AnimatedVisibility(
         visible = visible,
         enter = if (reducedMotion) EnterTransition.None else followsDetail?.listSideEnter() ?: fadeIn(),
         exit = if (reducedMotion) ExitTransition.None else followsDetail?.listSideExit() ?: fadeOut(),
         modifier = modifier.takesNoInputUnless(touchable)
     ) {
+        StartupProbeAnimation(StartupAnimation.SCAN) { transition.isRunning }
         if (snackbarAnchor != null) {
             DisposableEffect(snackbarAnchor) { onDispose { snackbarAnchor.scanActionPx = 0 } }
         }
@@ -136,7 +138,7 @@ internal fun ShellRailScanAction(
         enabled = enabled,
         importMenuDismissKey = importMenuDismissKey
     )
-    val reducedMotion = rememberBeamReducedMotionEnabled()
+    val reducedMotion = rememberShellReducedMotion()
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = if (reducedMotion) snap() else tween(BeamMotion.durationSelectionSwap),

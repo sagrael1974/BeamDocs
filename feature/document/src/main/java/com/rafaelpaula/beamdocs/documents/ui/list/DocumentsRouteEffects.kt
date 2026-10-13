@@ -4,13 +4,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
+import kotlinx.coroutines.flow.first
 
 /** Everything the route does because of where it sits, rather than because of what the user did. */
 @Composable
@@ -96,7 +100,9 @@ private fun DocumentsRouteSelectionChromeEffect(
 
 /**
  * Entering a documents surface. The first-frame timeline and the state load stay in two coroutines:
- * the load must not wait for a frame.
+ * the load must not wait for a frame. Under the start-up splash the first frame is composed but not
+ * shown, so the full-library prewarm waits for the reveal instead of competing with the first
+ * screen.
  */
 @Composable
 private fun DocumentsRouteEntryEffect(
@@ -106,6 +112,7 @@ private fun DocumentsRouteEntryEffect(
 ) {
     val topLevelMode = entry.topLevelMode
     val documentListFilter = entry.documentListFilter
+    val startupReveal by rememberUpdatedState(chrome.startupReveal)
     LaunchedEffect(topLevelMode, documentListFilter) {
         if (documentListFilter == null) {
             viewModel.setTopLevelMode(topLevelMode)
@@ -123,6 +130,9 @@ private fun DocumentsRouteEntryEffect(
         viewModel.onListFirstDraw(topLevelMode, documentListFilter?.routeKey)
         chrome.onFirstFrame()
         if (topLevelMode == DocumentsTopLevelMode.Home) {
+            snapshotFlow { startupReveal.pending }.first { pending -> !pending }
+            // The first revealed frame comes first.
+            withFrameNanos { }
             viewModel.prewarmFullLibraryState()
         }
     }

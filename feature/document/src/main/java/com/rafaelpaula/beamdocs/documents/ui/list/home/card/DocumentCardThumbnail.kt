@@ -37,7 +37,8 @@ internal fun DocumentCardThumbnail(
     isSelected: Boolean,
     size: Dp,
     modifier: Modifier = Modifier,
-    onThumbnailLoadFailed: () -> Unit = {}
+    onThumbnailLoadFailed: () -> Unit = {},
+    onThumbnailSettled: (() -> Unit)? = null
 ) {
     Box(modifier = modifier) {
         // A re-resolve returns the same readable path, so only the generation can restart a load
@@ -46,7 +47,8 @@ internal fun DocumentCardThumbnail(
             BeamThumbnail(
                 thumbnailUri = document.thumbnailUri,
                 size = size,
-                onLoadFailed = onThumbnailLoadFailed
+                onLoadFailed = onThumbnailLoadFailed,
+                onLoadSettled = onThumbnailSettled?.let { settled -> { _ -> settled() } }
             )
         }
         DocumentThumbnailStatusIndicators(ocrStatus = document.ocrStatus)

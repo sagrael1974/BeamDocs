@@ -29,7 +29,8 @@ internal data class HomeRootData(
  * Home root dashboard.
  *
  * [documentInteractionsEnabled] is false for the empty state, where document taps stay inert
- * exactly as before the split; scan, import and search stay live in both cases.
+ * exactly as before the split; scan, import and search stay live in both cases. With
+ * [enterAtRest] the dashboard is composed under the start-up splash and skips its entrance.
  */
 @Composable
 internal fun HomeRootContent(
@@ -39,7 +40,8 @@ internal fun HomeRootContent(
     importAction: DocumentsImportAction,
     documentInteractionsEnabled: Boolean,
     bottomContentPadding: Dp,
-    listState: LazyListState
+    listState: LazyListState,
+    enterAtRest: Boolean = false
 ) {
     HomeDashboardContent(
         bottomContentPadding = bottomContentPadding,
@@ -76,6 +78,7 @@ internal fun HomeRootContent(
             onScanClick = { callbacks.onAction(DocumentsAction.ScanClick) }
         ),
         importAction = importAction,
-        listState = listState
+        listState = listState,
+        enterAtRest = enterAtRest
     )
 }

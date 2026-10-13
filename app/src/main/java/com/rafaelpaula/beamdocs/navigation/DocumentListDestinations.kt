@@ -48,7 +48,8 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                     onHomeEmptyChanged = chrome.onHomeEmptyChanged,
                     onSearchOverlayChanged = chrome.onSearchOverlayChanged,
                     onFirstFrame = onDocumentsFirstFrame,
-                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
+                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
+                    startupReveal = graph.documentsStartupReveal(backStackEntry)
                 ),
                 navigation = DocumentsRouteNavigation(
                     onNavigateToDetail = { id, thumbnailUri ->
@@ -218,7 +219,8 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                     onImportPdfClick = chrome.onImportPdfClick,
                     importPdfEnabled = chrome.importPdfEnabled,
                     onHomeEmptyChanged = { chrome.onHomeEmptyChanged(false) },
-                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
+                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
+                    startupReveal = graph.documentsStartupReveal(backStackEntry)
                 ),
                 navigation = DocumentsRouteNavigation(
                     onNavigateToDetail = { id, thumbnailUri ->
@@ -293,7 +295,8 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                     onImportPdfClick = chrome.onImportPdfClick,
                     importPdfEnabled = chrome.importPdfEnabled,
                     onHomeEmptyChanged = { chrome.onHomeEmptyChanged(false) },
-                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
+                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
+                    startupReveal = graph.documentsStartupReveal(backStackEntry)
                 ),
                 navigation = DocumentsRouteNavigation(
                     onNavigateToDetail = { id, thumbnailUri ->

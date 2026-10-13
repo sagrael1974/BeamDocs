@@ -39,7 +39,6 @@ import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import com.rafaelpaula.beamdocs.core.ui.layout.BeamLabelledBarLayout
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 import com.rafaelpaula.beamdocs.documents.ui.contract.BulkActionRail
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 
@@ -77,7 +76,7 @@ internal fun ShellNavigationRail(
 ) {
     val selectionActive = selectionChrome != null && enabled
     val navigationActive = normalShellVisible && !selectionActive && enabled
-    val reducedMotion = rememberBeamReducedMotionEnabled()
+    val reducedMotion = rememberShellReducedMotion()
     val navigationLayer = shellLayerMotion(active = navigationActive, reducedMotion = reducedMotion)
     val selectionLayer = shellLayerMotion(active = selectionActive, reducedMotion = reducedMotion)
     val surfaceColor = MaterialTheme.colorScheme.background

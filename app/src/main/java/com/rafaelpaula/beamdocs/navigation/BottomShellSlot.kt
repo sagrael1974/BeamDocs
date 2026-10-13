@@ -18,8 +18,9 @@ import androidx.compose.ui.unit.IntSize
 import com.rafaelpaula.beamdocs.core.ui.components.BeamNavigationBarContrastOff
 import com.rafaelpaula.beamdocs.core.ui.components.beamBottomBarSurface
 import com.rafaelpaula.beamdocs.core.ui.components.drawBeamBottomBarSurface
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupAnimation
+import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeAnimation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
 import com.rafaelpaula.beamdocs.documents.ui.contract.BulkActionBar
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 
@@ -62,13 +63,14 @@ internal fun BottomShellSlot(
     val navigationShown = normalShellVisible && !selectionActive
     val navigationActive = navigationShown && enabled
     val shownDestination = rememberShownDestination(selectedDestination, navigationShown)
-    val reducedMotion = rememberBeamReducedMotionEnabled()
+    val reducedMotion = rememberShellReducedMotion()
     val navigationLayer = shellLayerMotion(
         active = navigationShown,
         reducedMotion = reducedMotion,
         followsDetail = followsDetail
     )
     val selectionLayer = shellLayerMotion(active = selectionActive, reducedMotion = reducedMotion)
+    StartupProbeAnimation(StartupAnimation.TABS) { navigationLayer.alpha.let { it > 0f && it < 1f } }
     val surface = beamBottomBarSurface()
     BeamNavigationBarContrastOff(
         enabled = BeamColors.current.isDark && (navigationShown || selectionActive)
