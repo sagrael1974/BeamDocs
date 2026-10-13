@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The splash icon on Android 12+: one sweep of the light band over splash_logo, 480 ms, starting
+    60 ms in. The logo itself never changes, so the splash can lift at any frame - it goes at the
+    first screen's readiness (StartupRevealGate), not at the end of this animation. With animations
+    off the system shows the last frame, which is the static logo.
+-->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:drawable="@drawable/splash_logo">
+    <target android:name="sweep">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="420"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:startOffset="60">
+                <propertyValuesHolder
+                    android:propertyName="translateX"
+                    android:valueFrom="22"
+                    android:valueTo="86"
+                    android:valueType="floatType" />
+                <propertyValuesHolder
+                    android:propertyName="translateY"
+                    android:valueFrom="22"
+                    android:valueTo="86"
+                    android:valueType="floatType" />
+            </objectAnimator>
+        </aapt:attr>
+    </target>
+    <target android:name="sweep_band">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="480"
+                android:interpolator="@android:anim/linear_interpolator">
+                <propertyValuesHolder
+                    android:propertyName="fillAlpha"
+                    android:valueType="floatType">
+                    <keyframe
+                        android:valueType="floatType"
+                        android:fraction="0"
+                        android:value="0" />
+                    <keyframe
+                        android:valueType="floatType"
+                        android:fraction="0.125"
+                        android:value="0" />
+                    <keyframe
+                        android:valueType="floatType"
+                        android:fraction="0.2917"
+                        android:value="1" />
+                    <keyframe
+                        android:valueType="floatType"
+                        android:fraction="0.8333"
+                        android:value="1" />
+                    <keyframe
+                        android:valueType="floatType"
+                        android:fraction="1"
+                        android:value="0" />
+                </propertyValuesHolder>
+            </objectAnimator>
+        </aapt:attr>
+    </target>
+</animated-vector>

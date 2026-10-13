@@ -8,9 +8,12 @@
         The launch theme: the system splash on the background Start is drawn on, held until the
         first screen is ready (StartupRevealGate), then MainActivity continues in Theme.BeamDocs.
     -->
-    <style name="Theme.BeamDocs.Starting" parent="Theme.SplashScreen">
+    <style name="Theme.BeamDocs.Starting" parent="Theme.SplashScreen.IconBackground">
         <item name="windowSplashScreenBackground">@color/beam_start_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_selected</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/splash_icon_background</item>
+        <!-- Read by Android 12L only; later versions take the length from the drawable. -->
+        <item name="windowSplashScreenAnimationDuration">480</item>
         <item name="postSplashScreenTheme">@style/Theme.BeamDocs</item>
     </style>
 </resources>
