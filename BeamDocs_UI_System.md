@@ -1753,11 +1753,19 @@ Motion should support orientation and feedback, never delay scanning.
 | Bottom sheet open | ~260ms | Calm, predictable modal entry. |
 | Selection mode swap | ~200ms | Crossfade plus an 8dp shift between the navigation and selection layers of the bottom shell. |
 | Local field error | ~160ms | Small correction cue only on the affected field. |
+| Splash logo sweep | 160-1000ms | One light band crosses the logo letters along the beam's 45 degree axis on Android 12+; the logo itself never changes. |
 
 Rules:
 
 - Respect system reduced-motion settings where practical.
 - Avoid decorative looping motion in core workflows.
+- Reveal at rest: nothing composed under the start-up splash animates its
+  entrance. What the splash lifts on is already in its final place; nothing
+  appears only to disappear, and no default state stands in for a database
+  result (`BeamDocs_App_Flow.md`, Cold Start Reveal).
+- The splash lifts at the first screen's readiness, not at the end of its logo
+  animation. Both ends of that animation are the plain launcher logo, so it can
+  stop on any frame, and with animations off only the logo shows.
 - OCR/loading motion should be subtle and not imply cloud processing.
 
 ---
@@ -1804,6 +1812,7 @@ Common state expectations:
 | State | Preferred pattern |
 | --- | --- |
 | No documents | Calm empty state with Scan as the clear next action. |
+| Start loading | Start header without actions; blank for 150 ms (`HOME_SKELETON_DELAY_MS`), then static skeleton rows with the card geometry, starting where the first card starts. No spinner, shimmer, names, counts or folders. The result replaces the skeleton in one change; the header, navigation and top of the list do not move, and header actions arrive with the result. After a cold start this is seen only on the slow path, after the splash cap. |
 | No search results | Suggest a shorter phrase or reset filters. |
 | OCR processing | Progress card that says processing is local/on this device when appropriate. |
 | Import unsupported | Clear error with supported formats and no raw URI/path. |

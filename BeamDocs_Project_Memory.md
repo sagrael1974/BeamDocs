@@ -126,6 +126,34 @@ Current product decisions:
   button wired to the existing ML Kit scan start path, not a route or tab. The
   anchored import menu is part of that Scan action; the import coach mark
   remains a later shell slice.
+- **2026-10-13 cold start reveals a ready Start (Rafael, 2026-10-12/13;
+  plan `docs/codex/COLD_START_REVEAL_PLAN.md`, closed):** a cold start shows
+  the system splash and lifts it on a Start that is already at rest - list,
+  first-screen thumbnails, header actions, bottom navigation and Scan - instead
+  of a blank shell, a default "empty Start" and a list that fills in. The
+  splash is a view held over the content (`setOnExitAnimationListener`), not a
+  keep-on-screen condition, because that condition withholds the draws Compose
+  needs to lay out the result. One owner decides when it lifts:
+  `StartupRevealGate` in `:app` (`navigation/StartupReveal.kt`); the list
+  screens report readiness through `DocumentsStartupReveal` in
+  `:ui:document-contract`. Caps, from the first statement of `onCreate`: 900 ms
+  (`STARTUP_REVEAL_CAP_MILLIS`), and 3000 ms while App Lock and the welcome flag
+  are still unknown, because before that there is only a blank shell to show
+  (`STARTUP_REVEAL_STARTUP_STATE_CAP_MILLIS`, Rafael's call after a 2.35 s
+  first start after install). Measured on A065: release reveal 515.6 ms
+  median from `launching:` against 499.4 ms for the settled Start of the
+  same-afternoon baseline; accepted. In debug the first-screen thumbnails were
+  ~+870-970 ms from `onCreate`, so most debug starts lifted on the cap until the
+  home preview resolved its thumbnails before the first emission (wait capped
+  at 100 ms, `PREVIEW_THUMBNAIL_WAIT_MILLIS`; READY 10/10 in debug).
+  Semantics: `Displayed`/TTID now sits near the reveal on purpose, and
+  `reportFullyDrawn` (`ReportDrawnWhen { !gate.holding }`) marks the reveal, so
+  TTFD is the reveal; compare TTFD and `documents.settled`, not TTID with the
+  pre-2026-10-12 baseline. `StartupTimingMetric.timeToFullDisplayMs` starts at
+  `launchingActivity`, ~30 ms before `launching:`. On Android 12+ one light band
+  sweeps the splash logo (160-1000 ms, `splash_logo_animated`); the splash still
+  lifts at readiness, mid-sweep in release (Rafael, 2026-10-13). Flow:
+  `BeamDocs_App_Flow.md`, Cold Start Reveal; states: `BeamDocs_UI_System.md`.
 - **2026-09-25 PostScan intuitive review (accepted target, pending
   implementation):** PostScan always shows the values Save commits - the name
   draft and the selected folder or `Brak folderu`, never a proposed folder in

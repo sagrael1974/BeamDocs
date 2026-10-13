@@ -485,6 +485,12 @@ Slice 3: androidTest `:app` dla testów instrumentalnych. Slice 2 i 5: gate
   `codex/cold-start-reveal`). Biblioteka testowa = prawdziwa biblioteka
   Rafaela; zapisano tylko nazwy stanów, liczby i czasy.
 
+- 2026-10-13: Slice 6 — dokumenty właścicielskie: `BeamDocs_App_Flow.md`
+  (Cold Start Reveal), `BeamDocs_UI_System.md` (Start loading, reguła
+  odsłonięcia w spoczynku, ruch logo splasha), `BeamDocs_Project_Memory.md`
+  (decyzja, liczby, semantyka TTID/TTFD). Plan zamknięty; dalsze skracanie
+  startu to sekcja 8.
+
 ### 9.1 Tor A — sekwencja stanów (debug + sonda, 11 zimnych startów)
 
 Czasy od pierwszej instrukcji `onCreate`. Sekwencja identyczna w 11/11:
