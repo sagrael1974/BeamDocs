@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The splash icon on Android 12+: one sweep of the light band over splash_logo, 480 ms, starting
-    60 ms in. The logo itself never changes, so the splash can lift at any frame - it goes at the
-    first screen's readiness (StartupRevealGate), not at the end of this animation. With animations
-    off the system shows the last frame, which is the static logo.
+    The splash icon on Android 12+: one sweep of the light band over splash_logo, 1000 ms, starting
+    160 ms in: the launcher zooms the window in during roughly the first 300 ms, so an earlier
+    band crosses the letters before the splash stands still. The logo itself never changes, so the
+    splash can lift at any frame - it goes at the first screen's readiness (StartupRevealGate),
+    not at the end of this animation. With animations off the system shows the last frame, which
+    is the static logo.
 -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
@@ -11,9 +13,9 @@
     <target android:name="sweep">
         <aapt:attr name="android:animation">
             <objectAnimator
-                android:duration="420"
-                android:interpolator="@android:interpolator/fast_out_slow_in"
-                android:startOffset="60">
+                android:duration="840"
+                android:interpolator="@android:anim/accelerate_decelerate_interpolator"
+                android:startOffset="160">
                 <propertyValuesHolder
                     android:propertyName="translateX"
                     android:valueFrom="22"
@@ -30,7 +32,7 @@
     <target android:name="sweep_band">
         <aapt:attr name="android:animation">
             <objectAnimator
-                android:duration="480"
+                android:duration="1000"
                 android:interpolator="@android:anim/linear_interpolator">
                 <propertyValuesHolder
                     android:propertyName="fillAlpha"
@@ -41,15 +43,15 @@
                         android:value="0" />
                     <keyframe
                         android:valueType="floatType"
-                        android:fraction="0.125"
+                        android:fraction="0.16"
                         android:value="0" />
                     <keyframe
                         android:valueType="floatType"
-                        android:fraction="0.2917"
+                        android:fraction="0.26"
                         android:value="1" />
                     <keyframe
                         android:valueType="floatType"
-                        android:fraction="0.8333"
+                        android:fraction="0.92"
                         android:value="1" />
                     <keyframe
                         android:valueType="floatType"

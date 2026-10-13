@@ -778,9 +778,13 @@ wariantów (A „Promień”, B „Skan”, C „Impuls”): **A**.
   `splash_icon_background` (#0D1B24, tło tej grafiki), a nie
   `ic_launcher_background` (#0D1117, nieużywane przez wybraną ikonę).
 - Ruch: jasne pasmo z gradientem przechodzi po skosie 45° wzdłuż promienia,
-  przycięte do liter (`clip-path` w wektorze). Start 60 ms, przejście 420 ms
-  (`fast_out_slow_in`), koniec 480 ms; widoczność pasma klatkami kluczowymi
-  `fillAlpha` 0 → 1 → 0. Samo logo się nie zmienia, więc odsłonięcie w
+  przycięte do liter (`clip-path` w wektorze). Start 160 ms, przejście 840 ms
+  (`accelerate_decelerate`), koniec 1000 ms; widoczność pasma klatkami
+  kluczowymi `fillAlpha` 0 → 1 → 0. Pierwsza wersja (60 + 420 ms) była dla
+  Rafaela za szybka: AVD rusza z oknem startowym, a launcher powiększa okno
+  przez pierwsze ~300 ms, więc pasmo przechodziło głównie w trakcie
+  powiększania. Start przesunięty na granicę wytycznych (166 ms), ruch
+  rozciągnięty do 1000 ms. Samo logo się nie zmienia, więc odsłonięcie w
   dowolnej klatce zostawia pełne logo, a przy wyłączonych animacjach system
   pokazuje ostatnią klatkę, czyli logo statyczne.
 - Zasoby: `drawable/splash_logo_animated.xml` (AVD odwołujący się do
@@ -789,7 +793,7 @@ wariantów (A „Promień”, B „Skan”, C „Impuls”): **A**.
   dwóch plików w `drawable` i `drawable-v31` z 5.3 — tak ścieżki są w jednym
   miejscu. Motyw startowy: rodzic `Theme.SplashScreen.IconBackground`,
   `windowSplashScreenIconBackgroundColor`, `windowSplashScreenAnimationDuration`
-  480 (czyta go tylko Android 12L).
+  1000 (czyta go tylko Android 12L).
 - Splash znika na gotowości jak dotąd (`StartupRevealGate`), nie na końcu
   animacji; kod `MainActivity` bez zmian.
 - Test `SplashLogoResourcesTest` (4): pierwsza klatka AVD = wektor statyczny,
@@ -798,9 +802,11 @@ wariantów (A „Promień”, B „Skan”, C „Impuls”): **A**.
   animowana ikona tylko od API 31. Mutacje (start przesunięty, pasmo widoczne
   na końcu, 1100 ms) → 3 porażki.
 - A065 (Android 16, debug, motyw ciemny, `am start` z zimnego startu,
-  `screenrecord`): pasmo przechodzi po literach w trakcie otwierania okna i
-  zaraz po nim, kończy się przed odsłonięciem (~+730 ms); logo przed i po
-  ruchu identyczne.
+  `screenrecord`, 3 starty na wersję): splash stoi ~1,2 s od dotknięcia.
+  Wersja 1000 ms: pasmo widać na stojącym splashu ~330–700 ms od
+  uruchomienia (ok. 600 ms wobec ~150 ms w wersji 480 ms); logo przed i po
+  ruchu identyczne. W release (odsłonięcie ~515 ms od uruchomienia, sekcja
+  9.7) splash zniknie, gdy pasmo jest mniej więcej w połowie liter.
 
 Obserwacja poza zakresem: okrągła maska (promień 36 z 108) ucina czubek
 promienia (~10 jednostek poza kołem). Tak samo jest w ikonie launchera i było
