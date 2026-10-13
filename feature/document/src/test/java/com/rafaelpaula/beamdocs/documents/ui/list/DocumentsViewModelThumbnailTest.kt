@@ -142,7 +142,6 @@ class DocumentsViewModelThumbnailTest {
 
         assertEquals(0, repository.getDocumentsCallCount)
         assertEquals(listOf(6, 10), repository.recentDocumentLimits)
-        assertEquals(0, repository.resolveCallCount)
         assertEquals((1L..6L).toList(), state.documents.map { it.id })
         assertEquals(10, state.homeViewCounts.recent)
         state.documents.forEach { document ->
@@ -724,6 +723,11 @@ class DocumentsViewModelThumbnailTest {
             viewModel.homeUiState.collect {}
         }
         viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
+        // The preview asks for its own thumbnails first and holds the resolve permits until they finish.
+        (1L..6L).forEach { id ->
+            repository.completeResolve("secure/document-$id.bdthumb", "cache/document-$id.jpg")
+            runCurrent()
+        }
 
         viewModel.requestThumbnail(12L, "secure/document-12.bdthumb")
         runCurrent()
@@ -738,6 +742,88 @@ class DocumentsViewModelThumbnailTest {
         assertEquals("cache/document-12.jpg", state.documents.first { it.id == 12L }.thumbnailUri)
         homeCollection.cancel()
         listCollection.cancel()
+    }
+
+    @Test
+    fun `home preview is first emitted with its thumbnails resolved in list order`() = runTest(dispatcher) {
+        val documents = (1L..12L).map { id ->
+            document(id = id, thumbnailRef = "secure/document-$id.bdthumb")
+        }
+        val repository = FakeDocumentsRepository(initialDocuments = documents)
+        val viewModel = createViewModel(repository)
+        val states = mutableListOf<DocumentsUiState>()
+        backgroundScope.launch { viewModel.homeUiState.collect { states += it } }
+        runCurrent()
+
+        // Three resolves run at a time; the rest wait for a permit in list order.
+        assertEquals((1L..3L).map { id -> "secure/document-$id.bdthumb" }, repository.resolveRequests)
+        assertEquals(DocumentsUiState.Loading, viewModel.homeUiState.value)
+
+        // One at a time: a resolve still waiting for its permit cannot be completed ahead.
+        (1L..6L).forEach { id ->
+            repository.completeResolve("secure/document-$id.bdthumb", "cache/document-$id.jpg")
+            runCurrent()
+        }
+
+        assertEquals((1L..6L).map { id -> "secure/document-$id.bdthumb" }, repository.resolveRequests)
+        val results = states.filterIsInstance<DocumentsUiState.Success>()
+        assertEquals(1, results.size)
+        assertEquals((1L..6L).map { id -> "cache/document-$id.jpg" }, results.single().documents.map { it.thumbnailUri })
+    }
+
+    @Test
+    fun `home preview waits for its thumbnails only up to the cap`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(document(id = 1L, thumbnailRef = "secure/slow.bdthumb"))
+        )
+        val viewModel = createViewModel(repository)
+        backgroundScope.launch { viewModel.homeUiState.collect {} }
+        runCurrent()
+
+        advanceTimeBy(PREVIEW_THUMBNAIL_WAIT_MILLIS - 1)
+        runCurrent()
+        assertEquals(DocumentsUiState.Loading, viewModel.homeUiState.value)
+
+        advanceTimeBy(1)
+        runCurrent()
+        val placeholder = viewModel.homeUiState.value as DocumentsUiState.Success
+        assertNull(placeholder.documents.single().thumbnailUri)
+
+        // The resolve kept running and still reaches the list.
+        repository.completeResolve("secure/slow.bdthumb", "cache/slow.jpg")
+        runCurrent()
+        val resolved = viewModel.homeUiState.value as DocumentsUiState.Success
+        assertEquals("cache/slow.jpg", resolved.documents.single().thumbnailUri)
+        assertEquals(1, repository.resolveCallCount)
+    }
+
+    @Test
+    fun `home preview emission does not resolve again a ref that resolved to nothing`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(
+                document(id = 1L, thumbnailRef = "secure/missing.bdthumb"),
+                document(id = 2L, thumbnailRef = "secure/two.bdthumb")
+            )
+        )
+        val viewModel = createViewModel(repository)
+        backgroundScope.launch { viewModel.homeUiState.collect {} }
+        runCurrent()
+        repository.completeResolve("secure/missing.bdthumb", null)
+        repository.completeResolve("secure/two.bdthumb", "cache/two.jpg")
+        runCurrent()
+        assertEquals(2, repository.resolveCallCount)
+
+        // A new emission with the same refs, e.g. after a favorite toggle.
+        repository.documents.value = listOf(
+            document(id = 1L, thumbnailRef = "secure/missing.bdthumb", isFavorite = true),
+            document(id = 2L, thumbnailRef = "secure/two.bdthumb")
+        )
+        runCurrent()
+
+        assertEquals(2, repository.resolveCallCount)
+        val state = viewModel.homeUiState.value as DocumentsUiState.Success
+        assertNull(state.documents.first { it.id == 1L }.thumbnailUri)
+        assertEquals("cache/two.jpg", state.documents.first { it.id == 2L }.thumbnailUri)
     }
 
     @Test
@@ -914,6 +1000,7 @@ private class FakeDocumentsRepository(
         private set
     var resolveCallCount = 0
         private set
+    val resolveRequests = mutableListOf<String>()
     var cleanupPendingDocumentsCallCount = 0
         private set
 
@@ -935,6 +1022,7 @@ private class FakeDocumentsRepository(
     override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? {
         resolveCallCount += 1
         val ref = requireNotNull(thumbnailRef)
+        resolveRequests += ref
         val pending = pendingResolves[ref]
             ?.takeUnless { it.isCompleted }
             ?: CompletableDeferred<String?>().also { pendingResolves[ref] = it }

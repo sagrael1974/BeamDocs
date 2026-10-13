@@ -474,8 +474,8 @@ Slice 3: androidTest `:app` dla testów instrumentalnych. Slice 2 i 5: gate
 
 - Krótszy `StartupState.Loading` (~100 ms: App Lock i flaga powitania).
 - Lżejsze pierwsze złożenie Start (~145 ms).
-- Rozwiązywanie miniatur pierwszego ekranu już przy emisji danych zamiast po
-  złożeniu karty.
+- ~~Rozwiązywanie miniatur pierwszego ekranu już przy emisji danych zamiast po
+  złożeniu karty.~~ Zrobione 2026-10-13, wynik w 9.8.
 - Tryb ciemny aplikacji na splashu.
 
 ## 9. Status
@@ -726,3 +726,42 @@ Tor A (debug, 10 zimnych startów): w debugu miniatury pierwszego ekranu kończ�
 się ~+870…+970 ms od `onCreate`, więc 8/10 startów zwalnia na limicie
 (`CAP_THUMBNAILS`), 2/10 `READY`. W release komplet miniatur wypada ~+268 ms od
 `onCreate`, daleko przed limitem.
+
+### 9.8 Follow-up — miniatury podglądu Start w pierwszej emisji (2026-10-13)
+
+Gałąź `codex/startup-thumbnails-early`. Pomiar: A065, debug, 10 zimnych
+startów na wariant tego samego ranka, czasy od `onCreate` (mediany);
+znaczniki pomiarowe tylko lokalnie, poza commitami.
+
+Rozkład bazy (`main` a298bd15): emisja danych Start 497 ms, pierwsze żądanie
+miniatury z karty 722 ms, ostatnie rozwiązanie 742 ms, komplet miniatur 876 ms.
+Samo IO rozwiązania to ~5–7 ms na miniaturę; 225 ms to czekanie na złożenie
+kart.
+
+| Wariant | Ostatnie rozwiązanie | Komplet miniatur (sonda) | Odsłonięcie | `READY` |
+| --- | --- | --- | --- | --- |
+| baza | 742 | 876,5 | 880,5 | 6/10 |
+| żądanie przy emisji (odrzucone) | 768,5 | 920 | 906 | 2/10 |
+| pierwsza emisja z miniaturami | 513 | 845,5 | 872 | 10/10 |
+
+- Samo wcześniejsze żądanie pogorszyło wynik: IO kończyło się ~515 ms, ale
+  wynik czekał na wątek główny do końca pierwszego złożenia listy (~750 ms) i
+  potem składał ją ponownie kilka razy.
+- Przyjęte: `DocumentThumbnailResolver.resolvePreview` rozwiązuje nowe refy
+  podglądu (6 dokumentów) przed mapowaniem w `DocumentsListStreams.home()`,
+  poza wątkiem głównym, więc pierwsze złożenie listy ma już miniatury
+  (`data_ready` = `settled`). Czekanie ograniczone do 100 ms
+  (`PREVIEW_THUMBNAIL_WAIT_MILLIS`); rozwiązania trwające dłużej publikują się
+  jak dotąd. Ref już znany liście nie wstrzymuje kolejnych emisji. Pełna
+  biblioteka bez zmian: karty proszą o miniatury same.
+- Koszt: lista pojawia się ~40–60 ms później (sonda
+  `home-content-placeholders` 555 → 614), pod splashem, więc niewidocznie.
+- Sprawdzone i odrzucone: start rozwiązania bez dispatchowania
+  (`CoroutineStart.UNDISPATCHED`) dał −8 ms (837 vs 845,5), w granicach szumu.
+- Pozostały koszt to pierwsze złożenie listy w debugu (~280 ms); to osobny
+  kandydat z sekcji 8 („Lżejsze pierwsze złożenie Start”).
+
+Testy: `DocumentsViewModelThumbnailTest` (34): pierwsza emisja podglądu niesie
+miniatury rozwiązane w kolejności listy; limit czekania; ref rozwiązany na nic
+nie jest rozwiązywany ponownie przy kolejnej emisji. Mutacje: brak czekania,
+brak limitu, brak filtra nowych refów — każda łapana.

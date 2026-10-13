@@ -2,13 +2,16 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Owns the readable-thumbnail cache for the document list: which refs the visible library currently
@@ -42,9 +45,13 @@ class DocumentThumbnailResolver(
     private val resolveSemaphore = Semaphore(THUMBNAIL_RESOLVE_CONCURRENCY)
 
     fun requestThumbnail(documentId: Long, thumbnailRef: String?) {
-        val ref = thumbnailRef?.takeIf { it.isNotBlank() } ?: return
-        if (_resolvedThumbnails.value[documentId]?.ref == ref) return
-        launchResolve(documentId = documentId, ref = ref, generation = 0)
+        startRequest(documentId, thumbnailRef)
+    }
+
+    private fun startRequest(documentId: Long, thumbnailRef: String?): Job? {
+        val ref = thumbnailRef?.takeIf { it.isNotBlank() } ?: return null
+        if (_resolvedThumbnails.value[documentId]?.ref == ref) return null
+        return launchResolve(documentId = documentId, ref = ref, generation = 0)
     }
 
     /**
@@ -69,12 +76,18 @@ class DocumentThumbnailResolver(
         launchResolve(documentId = documentId, ref = ref, generation = resolved.generation + 1)
     }
 
-    private fun launchResolve(documentId: Long, ref: String, generation: Int) {
+    /** Returns `null` when the same request is already in flight. */
+    private fun launchResolve(documentId: Long, ref: String, generation: Int): Job? {
         val key = ThumbnailRequestKey(documentId = documentId, ref = ref)
-        if (key in _inFlightThumbnails.value) return
+        // Check and mark in one step: the home preview asks from its own pipeline, not from Main.
+        var marked = false
+        _inFlightThumbnails.update { inFlight ->
+            marked = key !in inFlight
+            if (marked) inFlight + key else inFlight
+        }
+        if (!marked) return null
 
-        _inFlightThumbnails.update { it + key }
-        scope.launch {
+        return scope.launch {
             try {
                 val readablePath = resolveSemaphore.withPermit {
                     resolveReadableThumbnail(ref)
@@ -112,6 +125,28 @@ class DocumentThumbnailResolver(
             if (resolved.ref != key.ref || currentThumbnailRefs.value[key.documentId] != key.ref) return@forEach
             launchResolve(documentId = key.documentId, ref = key.ref, generation = resolved.generation + 1)
         }
+    }
+
+    /**
+     * Resolves the home preview's new thumbnails before the preview is emitted, so the list's first
+     * composition already carries them. Requested by the cards instead, they waited for that
+     * composition and then recomposed it: on a cold start that was most of the time between the
+     * list and its thumbnails, while the resolves themselves take a few milliseconds.
+     *
+     * Only refs the list did not carry before are resolved, in list order. A ref that resolved to
+     * nothing is left to its card, as before, so it does not hold every later emission. The wait is
+     * capped at [PREVIEW_THUMBNAIL_WAIT_MILLIS]; resolves still running then publish as usual.
+     *
+     * Returns the resolved thumbnails after the wait, or `null` when nothing was waited for.
+     */
+    suspend fun resolvePreview(documents: List<DocumentItem>): Map<Long, ResolvedThumbnail>? {
+        val knownRefs = currentThumbnailRefs.value
+        val unseen = documents.filter { document -> knownRefs[document.id] != document.thumbnailRef }
+        updateCurrentThumbnailRefs(documents = documents, isCompleteLibrary = false)
+        val resolves = unseen.mapNotNull { document -> startRequest(document.id, document.thumbnailRef) }
+        if (resolves.isEmpty()) return null
+        withTimeoutOrNull(PREVIEW_THUMBNAIL_WAIT_MILLIS) { resolves.joinAll() }
+        return _resolvedThumbnails.value
     }
 
     /**
@@ -162,3 +197,9 @@ data class ThumbnailRequestKey(
 )
 
 private const val THUMBNAIL_RESOLVE_CONCURRENCY = 3
+
+/**
+ * The most the home preview waits for its thumbnails. On A065 (debug) the six preview resolves need
+ * about 15 ms of IO together; the cap only bounds how long a slow store can hold the list back.
+ */
+internal const val PREVIEW_THUMBNAIL_WAIT_MILLIS = 100L
