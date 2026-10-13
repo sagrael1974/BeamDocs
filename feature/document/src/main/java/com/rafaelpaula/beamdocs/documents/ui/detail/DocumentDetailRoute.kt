@@ -66,7 +66,11 @@ fun DocumentDetailRoute(
         document = previewDocument,
         canAttach = previewDocument != null && hasStableShellDrawn && isRouteForeground.value,
         opensOnLastPage = remember(documentId) { args.startSigning },
-        onOpen = pdfViewerViewModel::openDetailDocument
+        onOpen = { document, pdfPath, initialPage, targetWidthPx ->
+            pdfViewerViewModel.openDetailDocument(
+                document, pdfPath, initialPage, targetWidthPx, args.thumbnailHandoff?.thumbnailUri
+            )
+        }
     )
 
     val context = LocalContext.current
@@ -268,18 +272,23 @@ internal fun DocumentDetailPdfWorkspaceEntry(
     }
 }
 
-/** Hands the row Detail already resolved straight to the viewer. */
+/**
+ * Hands the row Detail already resolved straight to the viewer. Detail reads that row without a
+ * readable thumbnail, so the session takes the one the entry arrived with: page 0 loading again
+ * later, after the background, then shows it instead of an empty page and a spinner.
+ */
 internal fun PdfViewerViewModel.openDetailDocument(
     document: DocumentDetailUiModel,
     pdfPath: String,
     initialPage: Int,
-    targetWidthPx: Int
+    targetWidthPx: Int,
+    entryThumbnailUri: String? = null
 ) = openDetailEntryDocument(
     documentId = document.id,
     pdfPath = pdfPath,
     displayName = document.displayName,
     fileName = document.fileName,
-    thumbnailUri = document.thumbnailUri,
+    thumbnailUri = document.thumbnailUri ?: entryThumbnailUri,
     pageCount = document.pageCount,
     initialPage = initialPage,
     targetWidthPx = targetWidthPx
