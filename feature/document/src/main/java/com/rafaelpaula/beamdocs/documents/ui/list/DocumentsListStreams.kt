@@ -225,12 +225,16 @@ class DocumentsListStreams @Inject constructor(
      * Start stays [DocumentsUiState.Loading] until every source has delivered a real read, so an
      * unread folder list or an initial placeholder never renders as an empty library. [folders]
      * must therefore emit only folders that were actually read.
+     *
+     * [resolvePreviewThumbnails] runs before each mapping and may hold it briefly so the preview is
+     * emitted with its thumbnails; it returns a newer map than [thumbnails] has delivered, or `null`.
      */
     fun home(
         scope: CoroutineScope,
         folders: Flow<List<FolderItem>>,
         thumbnails: Flow<Map<Long, ResolvedThumbnail>>,
         dateContext: Flow<DocumentListDateContext>,
+        resolvePreviewThumbnails: suspend (List<DocumentItem>) -> Map<Long, ResolvedThumbnail>?,
         onEmission: (documents: List<DocumentItem>, isCompleteLibrary: Boolean) -> Unit
     ): StateFlow<DocumentsUiState> {
         val homeRecentDocuments = combine(
@@ -252,10 +256,11 @@ class DocumentsListStreams @Inject constructor(
             reminders: List<DocumentReminder>,
             thumbnailMap: Map<Long, ResolvedThumbnail>,
             folderList: List<FolderItem> ->
-            val startedAt = System.currentTimeMillis()
             val docs = homeRecent.previewDocs
+            val previewThumbnails = resolvePreviewThumbnails(docs) ?: thumbnailMap
+            val startedAt = System.currentTimeMillis()
             val folderNamesById = folderList.associate { folder -> folder.id to folder.name }
-            val mapped = docs.toListUiModels(folderNamesById, thumbnailMap)
+            val mapped = docs.toListUiModels(folderNamesById, previewThumbnails)
             val allReminderUiModels = buildReminderUiModels(
                 reminders = reminders,
                 documents = mapped,
