@@ -201,7 +201,10 @@ class RepositoryPdfViewerDocumentResolver @Inject constructor(
     private val documentsRepository: DocumentsRepository
 ) : PdfViewerDocumentResolver {
     override suspend fun getDocument(documentId: Long): PdfViewerDocument? {
-        val document = documentsRepository.getDocumentSnapshot(documentId, resolveReadableThumbnail = false) ?: return null
+        // The readable thumbnail stands in for the page until it renders. A restore after the
+        // background reopens through here, and the copy the session had may be gone by then
+        // (App Lock cleanup, cache expiry), so it is resolved again rather than left out.
+        val document = documentsRepository.getDocumentSnapshot(documentId, resolveReadableThumbnail = true) ?: return null
         val pdfPath = document.pdfPath ?: return null
         return PdfViewerDocument(
             id = document.id,

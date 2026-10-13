@@ -7,9 +7,12 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageResult
 import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.OcrPanelPosition
+import com.rafaelpaula.beamdocs.documents.ui.detail.openDetailDocument
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CompletableDeferred
@@ -482,9 +485,53 @@ class PdfViewerViewModelTest {
     }
 
     @Test
+    fun `Detail entry gives the session the thumbnail it arrived with and keeps it over the background`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(detailDocument()))
+
+        // Detail reads its row without a readable thumbnail; the list's handoff supplies one.
+        viewModel.openDetailDocument(
+            document = detailUiModel(thumbnailUri = null),
+            pdfPath = "secure-ref",
+            initialPage = 0,
+            targetWidthPx = 900,
+            entryThumbnailUri = "cache/handoff-thumbnail.jpg"
+        )
+        runCurrent()
+        assertEquals("cache/handoff-thumbnail.jpg", viewModel.uiState.value.thumbnailUri)
+
+        // The page is dropped in the background, the thumbnail that stands in for it is not.
+        viewModel.onBackgroundedOrLocked()
+        runCurrent()
+        assertEquals(emptyMap<Int, PdfViewerPageSlot>(), viewModel.uiState.value.slots)
+        assertEquals("cache/handoff-thumbnail.jpg", viewModel.uiState.value.thumbnailUri)
+    }
+
+    @Test
+    fun `Detail row's own readable thumbnail wins over the entry one`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(detailDocument()))
+
+        viewModel.openDetailDocument(
+            document = detailUiModel(thumbnailUri = "cache/row-thumbnail.jpg"),
+            pdfPath = "secure-ref",
+            initialPage = 0,
+            targetWidthPx = 900,
+            entryThumbnailUri = "cache/handoff-thumbnail.jpg"
+        )
+        runCurrent()
+
+        assertEquals("cache/row-thumbnail.jpg", viewModel.uiState.value.thumbnailUri)
+    }
+
+    @Test
     fun `resolver hands the viewer the resolved path, not the stored column value`() = runTest(dispatcher) {
         val repository = mock<DocumentsRepository> {
-            onBlocking { getDocumentSnapshot(10L, false) } doReturn DocumentItem(
+            onBlocking { getDocumentSnapshot(10L, true) } doReturn DocumentItem(
                 id = 10L,
                 fileName = "document.pdf",
                 fileUri = "pdf:11111111-1111-4111-8111-111111111111",
@@ -503,7 +550,7 @@ class PdfViewerViewModelTest {
     @Test
     fun `resolver reports no document when the artifact has no resolved path`() = runTest(dispatcher) {
         val repository = mock<DocumentsRepository> {
-            onBlocking { getDocumentSnapshot(10L, false) } doReturn DocumentItem(
+            onBlocking { getDocumentSnapshot(10L, true) } doReturn DocumentItem(
                 id = 10L,
                 fileName = "document.pdf",
                 fileUri = "pdf:11111111-1111-4111-8111-111111111111",
@@ -517,7 +564,38 @@ class PdfViewerViewModelTest {
 
         assertNull(RepositoryPdfViewerDocumentResolver(repository).getDocument(10L))
     }
+
+    @Test
+    fun `resolver hands the viewer a readable thumbnail for the page placeholder`() = runTest(dispatcher) {
+        val repository = mock<DocumentsRepository> {
+            onBlocking { getDocumentSnapshot(10L, true) } doReturn DocumentItem(
+                id = 10L,
+                fileName = "document.pdf",
+                fileUri = "pdf:11111111-1111-4111-8111-111111111111",
+                thumbnailUri = "cache/readable-thumbnail.jpg",
+                createdAt = 0L,
+                pageCount = 5,
+                pdfPath = "secure/document.bdpdf"
+            )
+        }
+
+        val document = RepositoryPdfViewerDocumentResolver(repository).getDocument(10L)
+
+        assertEquals("cache/readable-thumbnail.jpg", document?.thumbnailUri)
+    }
 }
+
+private fun detailUiModel(thumbnailUri: String?) = DocumentDetailUiModel(
+    id = 10L,
+    fileName = "document.pdf",
+    displayName = "Document",
+    formattedDate = "01 Mar 2026, 10:00",
+    pageCount = 5,
+    thumbnailUri = thumbnailUri,
+    fileUri = "pdf:11111111-1111-4111-8111-111111111111",
+    ocrStatus = OcrStatus.DONE,
+    extractedText = null
+)
 
 private fun detailDocument() = PdfViewerDocument(
     id = 10L,
