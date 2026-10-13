@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ plays the splash icon as an AnimatedVectorDrawable. -->
+    <item name="splash_icon" type="drawable">@drawable/splash_logo_animated</item>
+</resources>

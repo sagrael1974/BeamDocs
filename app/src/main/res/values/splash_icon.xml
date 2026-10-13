@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The splash icon: the static logo; values-v31 swaps in the animated one. -->
+    <item name="splash_icon" type="drawable">@drawable/splash_logo</item>
+</resources>

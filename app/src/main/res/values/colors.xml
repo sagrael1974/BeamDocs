@@ -2,4 +2,6 @@
 <resources>
     <!-- BackgroundLight in :core:ui Color.kt; StartingThemeColorsTest keeps them equal. -->
     <color name="beam_start_background">#F5F7FA</color>
+    <!-- The ground of the launcher icon art (ic_launcher_selected_art.png), behind the splash logo. -->
+    <color name="splash_icon_background">#0D1B24</color>
 </resources>
