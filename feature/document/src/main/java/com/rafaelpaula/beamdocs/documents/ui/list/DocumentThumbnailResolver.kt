@@ -115,6 +115,20 @@ class DocumentThumbnailResolver(
     }
 
     /**
+     * The home preview arrived. It holds only a few documents, so their thumbnails are requested
+     * now, in list order, instead of when each card composes: on a cold start that wait for the
+     * list's first composition took most of the time between the list and its thumbnails.
+     * Only refs the list did not carry before are requested. A ref that resolved to nothing is
+     * left to its card, as before, instead of being resolved again on every emission.
+     */
+    fun onPreviewEmission(documents: List<DocumentItem>) {
+        val knownRefs = currentThumbnailRefs.value
+        val unseen = documents.filter { document -> knownRefs[document.id] != document.thumbnailRef }
+        updateCurrentThumbnailRefs(documents = documents, isCompleteLibrary = false)
+        unseen.forEach { document -> requestThumbnail(document.id, document.thumbnailRef) }
+    }
+
+    /**
      * [isCompleteLibrary] must be false when [documents] is only a slice of the library (e.g. the
      * home preview). A partial list may only refresh the refs it knows about – pruning by it would
      * evict the resolved thumbnails of every other document and make [requestThumbnail] drop their

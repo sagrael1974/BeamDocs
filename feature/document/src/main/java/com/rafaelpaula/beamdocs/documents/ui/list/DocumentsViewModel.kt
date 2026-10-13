@@ -178,7 +178,7 @@ class DocumentsViewModel @Inject constructor(
         folders = readFolders,
         thumbnails = resolvedThumbnails,
         dateContext = dateContext,
-        onEmission = ::updateCurrentThumbnailRefs
+        onEmission = { documents, _ -> thumbnailResolver.onPreviewEmission(documents) }
     )
 
     private fun updateCurrentThumbnailRefs(
