@@ -148,6 +148,38 @@ graph TD
 
 ## Screen Roles
 
+### Cold Start Reveal
+
+A cold start shows the system splash, then the first screen at rest. The
+splash lifts once, and never comes back, at the first of these
+(`startupRevealDecision`, `navigation/StartupReveal.kt`):
+
+1. the cap has passed and the list on screen has placed its result: Start with
+   thumbnail placeholders that fill in on their own (`CAP_THUMBNAILS`)
+2. App Lock or the welcome flag still unknown: hold, up to 3000 ms from
+   `onCreate` (`CAP_STARTUP_STATE`)
+3. the 900 ms cap from `onCreate` has passed: whatever the shell shows,
+   usually the Start skeleton (`CAP_LOADING`)
+4. App Lock is locked: the lock overlay, with Start not composed under it
+5. a scan or import is running: its screen
+6. Welcome, or any other route once the navigation host shows nothing else
+   (a reminder opening Detail over Start lifts on Detail, not on Start loading
+   under it)
+7. Start, Folders or Favorites have placed their result and every card on the
+   first screen shows its final thumbnail - no thumbnail, an image loaded or an
+   image failed (`READY`)
+
+A pending reminder deep link holds until its navigation happens. Readiness only
+counts from the back-stack entry on screen, so a report from another entry or a
+previous activity does not lift the splash. A rotation or recreation gets a new
+gate; the system shows no splash then and the gate holds at most one frame.
+
+Under the splash the shell and Start enter at rest: the bottom bar and Scan
+snap, `Loading` to result has no fade and the empty-Start welcome skips its
+entrance. Work that used to start after Start's first frame, such as
+`prewarmFullLibraryState()`, starts one frame after the reveal. A host without a
+splash (tests) reveals at once (`NO_SPLASH`).
+
 ### First Launch / Welcome Value
 
 First launch may show `Poznaj BeamDocs` before Start:
