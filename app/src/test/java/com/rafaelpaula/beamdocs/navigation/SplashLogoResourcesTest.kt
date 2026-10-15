@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
+import kotlin.math.hypot
 
 /**
  * The splash icon is the launcher icon's logo with one sweep of light over it. The splash lifts at
@@ -55,6 +56,36 @@ class SplashLogoResourcesTest {
             "@drawable/splash_logo",
             xml("drawable/splash_logo_animated.xml").documentElement.getAttributeNS(ANDROID, "drawable"),
         )
+    }
+
+    @Test
+    fun theWholeLogoSitsInsideTheIconSafeZone() {
+        val fit = xml("drawable/splash_logo.xml").getElementsByTagName("group").elements()
+            .single { it.getAttributeNS(ANDROID, "name") == "fit" }
+        val scale = fit.androidFloat("scaleX")
+        assertEquals(scale, fit.androidFloat("scaleY"), 0f)
+        val logoPaths = fit.childNodes.elements { it.tagName == "path" }
+        assertEquals(5, logoPaths.size)
+        // Every vertex and control point bounds its curve, so this holds for the drawn outline too.
+        val farthest = logoPaths.flatMap { path ->
+            NUMBER.findAll(path.getAttributeNS(ANDROID, "pathData")).map { it.value.toDouble() }.chunked(2)
+        }.maxOf { (x, y) ->
+            val dx = x * scale + fit.androidFloat("translateX") - CENTRE
+            val dy = y * scale + fit.androidFloat("translateY") - CENTRE
+            hypot(dx, dy)
+        }
+        assertTrue("logo reaches $farthest from the centre", farthest <= SAFE_ZONE_RADIUS)
+    }
+
+    @Test
+    fun theLauncherIconDrawsTheSplashLogoOnItsGround() {
+        listOf("ic_launcher_selected", "ic_launcher_selected_round").forEach { icon ->
+            val adaptive = xml("mipmap-anydpi-v26/$icon.xml").documentElement
+            fun layer(tag: String) =
+                adaptive.getElementsByTagName(tag).elements().single().getAttributeNS(ANDROID, "drawable")
+            assertEquals(icon, "@drawable/splash_logo", layer("foreground"))
+            assertEquals(icon, "@color/splash_icon_background", layer("background"))
+        }
     }
 
     private data class AnimatedProperty(
@@ -117,10 +148,16 @@ class SplashLogoResourcesTest {
 
     private fun Element.androidFloat(attribute: String): Float = getAttributeNS(ANDROID, attribute).toFloat()
 
-    private fun org.w3c.dom.NodeList.elements(): List<Element> = (0 until length).map { item(it) as Element }
+    private fun org.w3c.dom.NodeList.elements(keep: (Element) -> Boolean = { true }): List<Element> =
+        (0 until length).map { item(it) }.filterIsInstance<Element>().filter(keep)
 
     private companion object {
         const val ANDROID = "http://schemas.android.com/apk/res/android"
+        const val CENTRE = 54.0
+
+        /** The adaptive-icon safe zone: a 66 dp circle on the 108 dp grid, never masked away. */
+        const val SAFE_ZONE_RADIUS = 33.0
+        val NUMBER = Regex("""-?\d+(\.\d+)?""")
         val PlatformDefaults = mapOf("translateX" to "0", "translateY" to "0", "fillAlpha" to "1")
         val resDir: File = ProductionSourceCorpus.rootDir.resolve("app/src/main/res")
     }

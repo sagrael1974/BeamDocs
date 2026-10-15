@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The same logo vector as the splash (splash_logo, sweep band invisible at rest), on its ground. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@drawable/ic_launcher_selected_art" />
-    <foreground android:drawable="@drawable/ic_launcher_selected_transparent" />
+    <background android:drawable="@color/splash_icon_background" />
+    <foreground android:drawable="@drawable/splash_logo" />
     <monochrome android:drawable="@drawable/ic_launcher_selected_monochrome" />
 </adaptive-icon>
