@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The BeamDocs logo of the launcher icon (ic_launcher_selected_art.png) redrawn as a vector, on
-    the adaptive-icon grid: 108 x 108, of which the system shows the centre circle. The splash puts
-    it on @color/splash_icon_background, the ground of that PNG.
+    The BeamDocs logo on the adaptive-icon grid: 108 x 108, of which the system shows the centre
+    circle (radius 36). The launcher icon (ic_launcher_selected) and the splash both draw it on
+    @color/splash_icon_background.
+
+    The paths keep the coordinates traced from the original launcher art; the group "fit" scales
+    them by 0.806 about the centre of their smallest enclosing circle (52, 49; radius 40.93) and
+    moves that centre to the icon centre, so the whole logo, beam tip included, sits inside the
+    safe zone (radius 33) instead of losing the tip to the mask.
 
     At rest this is the static splash icon (Android 8-11) and the first and last frame of
     splash_logo_animated (Android 12+). The sweep band waits invisible there: fillAlpha 0.
@@ -14,59 +19,66 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:name="beam"
-        android:fillColor="#07787E"
-        android:pathData="M23.68,19.46L50.3,64.68L76.65,73.38L78.8,74.41Z" />
-    <path
-        android:name="glint"
-        android:fillColor="#FCFCFC"
-        android:pathData="M50.3,64.72L76.65,73.38L78.8,74.41L80.9,76.55Z" />
-    <path
-        android:name="lobe_top"
-        android:fillColor="#C5E8E5"
-        android:pathData="M44.01,26.3L67.61,49.95C72.61,47.74 77.28,43.13 78.89,37.89C80.52,32.5 78.25,27.18 72.43,26.3Z" />
-    <path
-        android:name="lobe_low"
-        android:fillColor="#C5E8E5"
-        android:pathData="M68.64,51.33L86.81,69.33C89.89,60.1 83.79,51.4 74.07,51.33Z" />
-    <path
-        android:name="slab"
-        android:fillColor="#C5E8E5"
-        android:pathData="M50.3,64.77L30.75,81.62L72.69,81.62C76.08,81.14 79,79.76 81.56,77.25L80.18,76.22Z" />
-    <!-- A light band that crosses the letters along the 45 degree beam axis; clipped to the logo. -->
-    <group android:name="sweep_clip">
-        <clip-path
-            android:name="logo_outline"
-            android:pathData="M23.68,19.46L50.3,64.68L76.65,73.38L78.8,74.41Z M50.3,64.72L76.65,73.38L78.8,74.41L80.9,76.55Z M44.01,26.3L67.61,49.95C72.61,47.74 77.28,43.13 78.89,37.89C80.52,32.5 78.25,27.18 72.43,26.3Z M68.64,51.33L86.81,69.33C89.89,60.1 83.79,51.4 74.07,51.33Z M50.3,64.77L30.75,81.62L72.69,81.62C76.08,81.14 79,79.76 81.56,77.25L80.18,76.22Z" />
-        <group
-            android:name="sweep"
-            android:translateX="22"
-            android:translateY="22">
-            <group android:rotation="45">
-                <path
-                    android:name="sweep_band"
-                    android:fillAlpha="0"
-                    android:pathData="M-10,-120L10,-120L10,120L-10,120Z">
-                    <aapt:attr name="android:fillColor">
-                        <gradient
-                            android:endX="10"
-                            android:endY="0"
-                            android:startX="-10"
-                            android:startY="0"
-                            android:type="linear">
-                            <item
-                                android:color="#00FFFFFF"
-                                android:offset="0" />
-                            <item
-                                android:color="#9EFFFFFF"
-                                android:offset="0.5" />
-                            <item
-                                android:color="#00FFFFFF"
-                                android:offset="1" />
-                        </gradient>
-                    </aapt:attr>
-                </path>
+    <group
+        android:name="fit"
+        android:scaleX="0.806"
+        android:scaleY="0.806"
+        android:translateX="12.088"
+        android:translateY="14.506">
+        <path
+            android:name="beam"
+            android:fillColor="#07787E"
+            android:pathData="M23.68,19.46L50.3,64.68L76.65,73.38L78.8,74.41Z" />
+        <path
+            android:name="glint"
+            android:fillColor="#FCFCFC"
+            android:pathData="M50.3,64.72L76.65,73.38L78.8,74.41L80.9,76.55Z" />
+        <path
+            android:name="lobe_top"
+            android:fillColor="#C5E8E5"
+            android:pathData="M44.01,26.3L67.61,49.95C72.61,47.74 77.28,43.13 78.89,37.89C80.52,32.5 78.25,27.18 72.43,26.3Z" />
+        <path
+            android:name="lobe_low"
+            android:fillColor="#C5E8E5"
+            android:pathData="M68.64,51.33L86.81,69.33C89.89,60.1 83.79,51.4 74.07,51.33Z" />
+        <path
+            android:name="slab"
+            android:fillColor="#C5E8E5"
+            android:pathData="M50.3,64.77L30.75,81.62L72.69,81.62C76.08,81.14 79,79.76 81.56,77.25L80.18,76.22Z" />
+        <!-- A light band that crosses the letters along the 45 degree beam axis; clipped to the logo. -->
+        <group android:name="sweep_clip">
+            <clip-path
+                android:name="logo_outline"
+                android:pathData="M23.68,19.46L50.3,64.68L76.65,73.38L78.8,74.41Z M50.3,64.72L76.65,73.38L78.8,74.41L80.9,76.55Z M44.01,26.3L67.61,49.95C72.61,47.74 77.28,43.13 78.89,37.89C80.52,32.5 78.25,27.18 72.43,26.3Z M68.64,51.33L86.81,69.33C89.89,60.1 83.79,51.4 74.07,51.33Z M50.3,64.77L30.75,81.62L72.69,81.62C76.08,81.14 79,79.76 81.56,77.25L80.18,76.22Z" />
+            <group
+                android:name="sweep"
+                android:translateX="22"
+                android:translateY="22">
+                <group android:rotation="45">
+                    <path
+                        android:name="sweep_band"
+                        android:fillAlpha="0"
+                        android:pathData="M-10,-120L10,-120L10,120L-10,120Z">
+                        <aapt:attr name="android:fillColor">
+                            <gradient
+                                android:endX="10"
+                                android:endY="0"
+                                android:startX="-10"
+                                android:startY="0"
+                                android:type="linear">
+                                <item
+                                    android:color="#00FFFFFF"
+                                    android:offset="0" />
+                                <item
+                                    android:color="#9EFFFFFF"
+                                    android:offset="0.5" />
+                                <item
+                                    android:color="#00FFFFFF"
+                                    android:offset="1" />
+                            </gradient>
+                        </aapt:attr>
+                    </path>
+                </group>
             </group>
         </group>
     </group>

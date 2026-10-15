@@ -154,6 +154,13 @@ Current product decisions:
   sweeps the splash logo (160-1000 ms, `splash_logo_animated`); the splash still
   lifts at readiness, mid-sweep in release (Rafael, 2026-10-13). Flow:
   `BeamDocs_App_Flow.md`, Cold Start Reveal; states: `BeamDocs_UI_System.md`.
+- **2026-10-15 logo fits the icon safe zone (Rafael picked variant C):** the
+  launcher icon and the splash draw one vector, `splash_logo`, whose `fit`
+  group scales the traced logo by 0.806 into the 33-unit safe zone, so no mask
+  cuts the beam tip. The launcher PNG art is gone; the icon is
+  `splash_logo` on `@color/splash_icon_background`. `SplashLogoResourcesTest`
+  checks the safe zone. The themed (monochrome) icon is a separate, older
+  shape and is unchanged.
 - **2026-09-25 PostScan intuitive review (accepted target, pending
   implementation):** PostScan always shows the values Save commits - the name
   draft and the selected folder or `Brak folderu`, never a proposed folder in
