@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -304,7 +303,7 @@ private fun OrganizationHint(
 }
 
 @Composable
-private fun FilteredEmptyState(
+internal fun FilteredEmptyState(
     query: String,
     documentListFilter: DocumentListFilter?,
     currentFilter: FolderFilter,
@@ -369,7 +368,7 @@ private fun FilteredEmptyState(
             }
         } else if (emptyStateKind == DocumentListEmptyStateKind.Folder) {
             Spacer(Modifier.height(BeamUi.space16))
-            Button(onClick = onResetFilters) {
+            TextButton(onClick = onResetFilters) {
                 Text(stringResource(R.string.empty_folder_view_all_documents))
             }
         } else if (hasActiveViewFilter) {
