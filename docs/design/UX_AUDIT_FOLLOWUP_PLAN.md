@@ -120,7 +120,7 @@ PT (`Configurações`).
 ## P1
 
 **Status checked against source on 2026-10-09.** Later work closed or replaced
-items 5-8 and 10; only item 9 is still open as written. The item texts below are
+items 5-8 and 10; item 9 closed on 2026-10-15. The item texts below are
 the 2026-08-10 findings and are kept for history; their file and line references
 no longer match the code.
 
@@ -199,10 +199,12 @@ overflow) and `Verwerfen` (bottom bar + overflow).
 
 **Fix:** remove add-reminder and discard from the overflow, leaving print + document info.
 
-### 9. Empty folder's only action is to leave — **[scope cut]** — **[open]**
-Still as described on 2026-10-09: `FilteredEmptyState` in `DocumentsList.kt`
-renders a filled `Button` for `DocumentListEmptyStateKind.Folder`, while the
-sibling branches use `TextButton`.
+### 9. Empty folder's only action is to leave — **[scope cut]** — **[done]**
+Closed on 2026-10-15: `FilteredEmptyState` renders `TextButton` for
+`DocumentListEmptyStateKind.Folder`, like its sibling branches.
+`FilteredEmptyStateActionInstrumentedTest` reads the action's edge pixel and fails
+on the filled button. The reminders empty state's filled `Show all documents`
+button is outside this item and unchanged.
 
 `DocumentsList.kt:314-318`: for `DocumentListEmptyStateKind.Folder` the empty state renders a
 filled `Button` labelled `empty_folder_view_all_documents` wired to `onResetFilters`. The
@@ -442,9 +444,8 @@ font scale — the 1.0/1.3 matrix in earlier drafts was under-spec.
 
 ## Order
 
-**2026-10-09:** every item below except item 9 is closed (see the P1 status note).
-Item 9 is the next and only remaining slice: demote the empty-folder button in
-`FilteredEmptyState` to `TextButton`, with a test that fails without the change.
+**2026-10-15:** every item below is closed (see the P1 status note); item 9 was
+the last.
 
 1. Item 1 (page counter) + item 2 (snackbar overlap)
 2. Item 3 (signed status, localized suffix)
