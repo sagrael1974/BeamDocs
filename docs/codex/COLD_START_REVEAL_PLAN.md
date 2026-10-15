@@ -772,6 +772,28 @@ miniatury rozwiązane w kolejności listy; limit czekania; ref rozwiązany na ni
 nie jest rozwiązywany ponownie przy kolejnej emisji. Mutacje: brak czekania,
 brak limitu, brak filtra nowych refów — każda łapana.
 
+Tor B (release, 2026-10-15): `ColdStartBenchmark`, `CompilationMode.Partial()`,
+2 × 15 na wariant, A065, App Lock wyłączony, Wi-Fi wyłączone, oba warianty tego
+samego ranka. Baza `a298bd15` (rodzic merge #183), po zmianie `0655b6fb`.
+Odsłonięcie czytane `trace_processor_shell` ze śladów: `launching:` →
+`reportFullyDrawn`.
+
+| Metryka (mediana, ms) | Baza A / B | #183 A / B | Łącznie baza → #183 |
+| --- | --- | --- | --- |
+| `launching:` → `reportFullyDrawn` | 522,3 / 512,6 | 511,9 / 535,4 | 517,1 → 517,2 |
+| `launchToSettledMs` | 493,9 / 484,7 | 481,0 / 502,8 | — |
+| `timeToFullDisplayMs` | 641,1 / 617,6 | 564,5 / 576,4 | 629,0 → 572,1 |
+| `timeToInitialDisplayMs` | 342,7 / 324,4 | 336,0 / 340,3 | — |
+
+- W release #183 nie przyspiesza odsłonięcia: 517,1 → 517,2, przy różnicy
+  między seriami tego samego wariantu do 23 ms. Zysk z debugu (`READY` 6/10 →
+  10/10) się nie przenosi, bo w release miniatury kończą się na długo przed
+  limitem.
+- `timeToFullDisplayMs` spada o ~57 ms (mediany łączne 629,0 → 572,1), choć znacznik
+  `reportFullyDrawn` stoi w miejscu. Ta metryka kończy się na klatce po
+  zgłoszeniu, więc spadek oznacza krótszą klatkę po odsłonięciu, nie
+  wcześniejsze odsłonięcie. Przyczyny nie badano.
+
 ### 9.9 Slice 5 — animowane logo (2026-10-13)
 
 Gałąź `codex/splash-animated-logo`. Ruch wybrany przez Rafaela z makiety trzech
