@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
+import com.rafaelpaula.beamdocs.signing.ui.SignedCopy
 
 /**
  * The signing feature's binding of the host-facing [InPlaceSigningUi] contract.
@@ -27,7 +28,7 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
         currentPageIndex: Int?,
         snackbarHostState: SnackbarHostState,
         onExit: () -> Unit,
-        onSignedCopySaved: (newDocumentId: Long) -> Unit,
+        onSignedCopySaved: (SignedCopy) -> Unit,
         onNavigateToCapacityPaywall: () -> Unit,
     ): InPlaceSigningSession = rememberInPlaceSigningSession(
         documentId = documentId,
@@ -97,7 +98,7 @@ internal fun rememberInPlaceSigningSession(
     currentPageIndex: Int?,
     snackbarHostState: SnackbarHostState,
     onExit: () -> Unit,
-    onSignedCopySaved: (newDocumentId: Long) -> Unit,
+    onSignedCopySaved: (SignedCopy) -> Unit,
     onNavigateToCapacityPaywall: () -> Unit,
     viewModel: SignDocumentViewModel = hiltViewModel()
 ): SignDocumentSession {
@@ -124,7 +125,11 @@ internal fun rememberInPlaceSigningSession(
                 // Terminal success: hand the new copy to the host, which decides the
                 // destination (home vs. swap the viewer to the copy) and the confirmation
                 // toast. No blocking dialog. Promotion already happened during placement.
-                is SignDocumentEvent.SignedCopyReady -> onSignedCopySaved(event.document.id)
+                // The save read the copy back with its readable thumbnail; pass it on so
+                // the host can show the page at once instead of a placeholder.
+                is SignDocumentEvent.SignedCopyReady -> onSignedCopySaved(
+                    SignedCopy(documentId = event.document.id, thumbnailUri = event.document.thumbnailUri)
+                )
                 is SignDocumentEvent.ShowError -> snackbarHostState.showSnackbar(event.message)
                 is SignDocumentEvent.ShowSuccess -> snackbarHostState.showSnackbar(event.message)
             }

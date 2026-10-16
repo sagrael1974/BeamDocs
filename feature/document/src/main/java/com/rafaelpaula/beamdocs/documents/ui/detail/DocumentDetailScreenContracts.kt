@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
+import com.rafaelpaula.beamdocs.signing.ui.SignedCopy
 
 /**
  * What the detail screen renders, plus the two entry requests it consumes once:
@@ -66,6 +67,6 @@ data class DocumentDetailScreenActions(
     val onAction: (DocumentDetailAction) -> Unit,
     val onOpenReminderSheetConsumed: () -> Unit = noOp(),
     val onStartSigningConsumed: () -> Unit = noOp(),
-    val onSignedCopySaved: (newDocumentId: Long) -> Unit = noOp1(),
+    val onSignedCopySaved: (SignedCopy) -> Unit = noOp1(),
     val onNavigateToSigningCapacityPaywall: () -> Unit = noOp()
 )

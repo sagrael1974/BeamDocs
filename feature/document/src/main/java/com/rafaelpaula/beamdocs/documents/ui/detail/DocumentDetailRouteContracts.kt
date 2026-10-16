@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 import androidx.compose.runtime.Stable
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
+import com.rafaelpaula.beamdocs.signing.ui.SignedCopy
 
 /**
  * How the document was entered. `openReminderSheet` and `startSigning` are
@@ -33,7 +34,7 @@ data class DocumentDetailRouteNavigation(
     val onNavigateBack: () -> Unit,
     val onNavigateToPaywall: (String) -> Unit,
     val onNavigateToDocuments: () -> Unit,
-    val onSignedCopySaved: (newDocumentId: Long) -> Unit = noOp1()
+    val onSignedCopySaved: (SignedCopy) -> Unit = noOp1()
 )
 
 /** What the route reports back to its host, always with the document id. */
