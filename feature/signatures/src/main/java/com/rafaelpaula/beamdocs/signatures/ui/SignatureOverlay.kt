@@ -39,12 +39,11 @@ internal fun SignatureOverlay(
     signatureBitmap: Bitmap,
     placement: SignaturePlacement,
     pageIndex: Int,
-    onPlacementChange: (SignaturePlacement) -> Unit,
-    onMoveSignature: (SignatureNudgeDirection) -> Unit,
-    onResizeSignature: (Float) -> Unit,
-    onPageAspectRatio: (Float) -> Unit,
+    callbacks: SignatureOverlayCallbacks,
     modifier: Modifier = Modifier
 ) {
+    val onPageAspectRatio = callbacks.onPageAspectRatio
+    val onResizeSignature = callbacks.onResizeSignature
     BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopStart
@@ -65,30 +64,42 @@ internal fun SignatureOverlay(
             placement = placement,
             pageIndex = pageIndex,
             pageSizePx = Size(pageWidthPx, pageHeightPx),
-            onPlacementChange = onPlacementChange,
-            onMoveSignature = onMoveSignature,
+            onPlacementChange = callbacks.onPlacementChange,
+            onMoveSignature = callbacks.onMoveSignature,
             onResizeSignature = onResizeSignature
         )
 
         SignatureHandleBarSlot(
             pageSizePx = Size(pageWidthPx, pageHeightPx),
             placement = placement,
-            onResizeSignature = onResizeSignature
+            onResizeSignature = onResizeSignature,
+            onChangeSignature = callbacks.onChangeSignature
         )
     }
 }
+
+/** What the signature overlay reports back: edits, the page cell's aspect, and Change. */
+internal data class SignatureOverlayCallbacks(
+    val onPlacementChange: (SignaturePlacement) -> Unit,
+    val onMoveSignature: (SignatureNudgeDirection) -> Unit,
+    val onResizeSignature: (Float) -> Unit,
+    val onPageAspectRatio: (Float) -> Unit,
+    val onChangeSignature: () -> Unit
+)
 
 /**
  * The handle bar hangs off the top-right corner of the selection frame, so it reads
  * as part of the selected object rather than as chrome floating over the document.
  * No flip-above/below: the only correction left is keeping it inside the page cell,
- * which matters at the top and left edges.
+ * which matters at the top and left edges. The gap is measured from the handle's
+ * touch area, so the visible pill sits its touch inset further from the signature.
  */
 @Composable
 private fun SignatureHandleBarSlot(
     pageSizePx: Size,
     placement: SignaturePlacement,
-    onResizeSignature: (Float) -> Unit
+    onResizeSignature: (Float) -> Unit,
+    onChangeSignature: () -> Unit
 ) {
     val density = LocalDensity.current
     var handleSize by remember { mutableStateOf(IntSize.Zero) }
@@ -107,6 +118,6 @@ private fun SignatureHandleBarSlot(
             .offset { IntOffset(handleX.roundToInt(), handleY.roundToInt()) }
             .onSizeChanged { handleSize = it }
     ) {
-        SignatureHandleBar(onResize = onResizeSignature)
+        SignatureHandleBar(onResize = onResizeSignature, onChangeSignature = onChangeSignature)
     }
 }

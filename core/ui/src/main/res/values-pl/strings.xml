@@ -123,6 +123,8 @@
     <string name="signature_nudge_right">Przesuń podpis w prawo</string>
     <string name="signature_grow">Powiększ podpis</string>
     <string name="signature_shrink">Zmniejsz podpis</string>
+    <string name="signature_change">Zmień</string>
+    <string name="signature_change_description">Zmień podpis</string>
     <string name="signature_overlay_state">Podpis, strona %1$d, %2$d%% od lewej, %3$d%% od góry</string>
     <string name="signature_importing">Przygotowywanie podpisu…</string>
     <string name="error_file_missing">Plik dokumentu jest niedostępny.</string>

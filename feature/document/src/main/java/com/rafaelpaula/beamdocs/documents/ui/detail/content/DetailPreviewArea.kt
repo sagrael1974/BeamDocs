@@ -1,23 +1,12 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.content
 
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.components.BeamPageOverlaySurface
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailPreviewCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailPreviewPanel
 import com.rafaelpaula.beamdocs.documents.ui.detail.previewArtifactName
@@ -27,8 +16,9 @@ import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
 
 /**
- * The page preview and everything anchored to it: the signature overlay and the
- * affordance that reopens the source sheet.
+ * The page preview and the signature overlay on it. Nothing else floats over the
+ * page while signing: the signature's own handle carries Change, so no separate
+ * control covers the document (an icon in the corner read as a "signed" badge).
  */
 @Composable
 internal fun DetailPreviewArea(
@@ -43,8 +33,6 @@ internal fun DetailPreviewArea(
     val signing = holders.signing
     val previewPdfState = state.previewPdfState
     var firstPageContentSettledReported by remember(state.document.id) { mutableStateOf(false) }
-    // The tray box, not a plain Box: the signing affordance is anchored to the tray, so it has to
-    // follow it when it is shorter than the room Detail gave it.
     PdfWorkspaceTrayBox(
         pageLayout = PdfWorkspacePageLayout.Horizontal,
         modifier = modifier
@@ -72,49 +60,20 @@ internal fun DetailPreviewArea(
                 // Show the signature on the page the viewer is actually showing
                 // (authoritative), following manual swipes. Its placement is that
                 // page's own (or the per-page default).
-                if (signingUi != null && signingSession != null && signingSession.hasSignature &&
+                if (signingUi != null && signingSession != null &&
+                    detailSigningPhase(signingSession) == DetailSigningPhase.Placing &&
                     pageIndex == previewPdfState.visiblePage
                 ) {
-                    signingUi.PageOverlay(session = signingSession, pageIndex = pageIndex)
+                    signingUi.PageOverlay(
+                        session = signingSession,
+                        pageIndex = pageIndex,
+                        onChangeSignature = { signing.showSignatureSources = true }
+                    )
                 }
             },
             modifier = Modifier
                 .fillMaxSize()
                 .detailInputBlocked(blocked = isOcrPanelOpen && !signing.signingMode)
         )
-
-        if (signingSession != null && detailSigningPhase(signingSession) == DetailSigningPhase.Placing) {
-            DetailSigningPreviewAffordances(
-                onChangeSignature = { signing.showSignatureSources = true }
-            )
-        }
     }
-}
-
-/**
- * What signing adds on top of the preview. Paging is the only way to another page:
- * nothing floats over the page to jump there, because the signature goes on the
- * page (the last-page hint was removed 2026-09-14).
- */
-@Composable
-private fun BoxScope.DetailSigningPreviewAffordances(
-    onChangeSignature: () -> Unit
-) {
-    // Re-open the source sheet to change the placed signature — never resizes the document.
-    // Before there is a signature the sheet itself is open, so nothing floats over the page.
-    BeamPageOverlaySurface(
-        onClick = onChangeSignature,
-        modifier = Modifier
-            .align(Alignment.TopStart)
-            .padding(BeamUi.space8),
-        contentPadding = PaddingValues(BeamUi.space8)
-    ) {
-        Icon(
-            BeamIcons.Signature,
-            contentDescription = stringResource(R.string.add_signature_prompt),
-            modifier = Modifier.size(BeamUi.iconSm)
-        )
-    }
-    // Move/resize controls are tethered to the signature inside SignatureOverlay
-    // (WCAG 2.5.7 non-drag alternative), so no screen-docked bar here.
 }

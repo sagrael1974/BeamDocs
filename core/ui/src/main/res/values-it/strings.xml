@@ -114,6 +114,8 @@
     <string name="signature_nudge_right">Sposta la firma a destra</string>
     <string name="signature_grow">Ingrandisci firma</string>
     <string name="signature_shrink">Riduci firma</string>
+    <string name="signature_change">Cambia</string>
+    <string name="signature_change_description">Cambia firma</string>
     <string name="signature_overlay_state">Firma, pagina %1$d, %2$d%% da sinistra, %3$d%% dall\'alto</string>
     <string name="signature_importing">Preparazione della firma…</string>
     <string name="error_file_missing">Il file del documento non è disponibile.</string>

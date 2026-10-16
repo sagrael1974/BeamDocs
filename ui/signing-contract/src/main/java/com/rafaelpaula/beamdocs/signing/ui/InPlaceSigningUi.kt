@@ -58,12 +58,16 @@ interface InPlaceSigningUi {
      * The draggable/resizable signature for [pageIndex], meant for the viewer's page
      * overlay slot. Renders nothing while the session has no ink. The host decides
      * *which* page gets the overlay (the visible one).
+     *
+     * [onChangeSignature] is the signature's own Change control: the host owns the
+     * source sheet, so it decides how to reopen it.
      */
     @Composable
     @ComposableTarget("androidx.compose.ui.UiComposable")
     fun PageOverlay(
         session: InPlaceSigningSession,
         pageIndex: Int,
+        onChangeSignature: () -> Unit,
     )
 
     /** Source picker (draw / saved / gallery / photo) for the host's source sheet. */

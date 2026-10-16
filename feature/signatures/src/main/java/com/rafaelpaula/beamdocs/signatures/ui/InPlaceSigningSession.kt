@@ -39,17 +39,20 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
     )
 
     @Composable
-    override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int) {
+    override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int, onChangeSignature: () -> Unit) {
         val signing = session.asSignDocumentSession()
         val preview = signing.state.signaturePreview ?: return
         SignatureOverlay(
             signatureBitmap = preview,
             placement = signing.state.placementFor(pageIndex),
             pageIndex = pageIndex,
-            onPlacementChange = signing.onPlacementChange,
-            onMoveSignature = signing.onMoveSignature,
-            onResizeSignature = signing.onResizeSignature,
-            onPageAspectRatio = signing.onPageAspectRatio
+            callbacks = SignatureOverlayCallbacks(
+                onPlacementChange = signing.onPlacementChange,
+                onMoveSignature = signing.onMoveSignature,
+                onResizeSignature = signing.onResizeSignature,
+                onPageAspectRatio = signing.onPageAspectRatio,
+                onChangeSignature = onChangeSignature
+            )
         )
     }
 

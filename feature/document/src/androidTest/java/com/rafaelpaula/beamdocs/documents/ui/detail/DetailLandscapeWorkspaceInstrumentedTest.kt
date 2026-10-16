@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.content.res.Resources
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -38,6 +39,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -65,6 +67,7 @@ import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
 import java.util.Locale
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -285,8 +288,9 @@ class DetailLandscapeWorkspaceInstrumentedTest(
 
     /**
      * Signing before the last page used to float a jump-to-last-page button over the
-     * page, where the signature goes (removed by Rafael, 2026-09-14). Paging is how
-     * the user reaches another page, so every page carries the same controls.
+     * page, where the signature goes (removed by Rafael, 2026-09-14), and a corner
+     * icon to change the signature read as a "signed" badge (moved onto the
+     * signature's handle, 2026-10-16). Nothing but that handle sits over any page.
      */
     private fun assertSigningOnAnEarlierPageAddsNothingOverThePage(
         windowWidthDp: Int,
@@ -297,13 +301,30 @@ class DetailLandscapeWorkspaceInstrumentedTest(
         setScene(windowWidthDp, windowHeightDp, heightDp = heightDp)
         composeRule.runOnIdle { holders.signing.signingMode = true }
         composeRule.waitForIdle()
-        val onLastPage = pageControlCount()
-        assertTrue("$case: no signature source control over the page", onLastPage >= 1)
+        assertEquals("$case: controls besides the handle over the last page", 0, strayPageControlCount())
 
         composeRule.runOnIdle { pdfState = pdfState.copy(visiblePage = 0) }
         composeRule.waitForIdle()
 
-        assertEquals("$case: controls over the first of $MultiPageCount pages", onLastPage, pageControlCount())
+        assertEquals("$case: controls besides the handle over the first of $MultiPageCount pages", 0, strayPageControlCount())
+    }
+
+    private fun strayPageControlCount(): Int =
+        composeRule.onAllNodes(
+            hasClickAction() and hasAnyAncestor(hasTestTag(DetailWorkspaceTestTags.Preview)) and
+                !hasTestTag(FakeSignatureHandleTag)
+        ).fetchSemanticsNodes().size
+
+    @Test
+    fun changeOnTheSignatureReopensTheSourceSheet() {
+        setScene(PortraitWidthDp, PortraitHeightDp, heightDp = PortraitContentHeightDp)
+        composeRule.runOnIdle { holders.signing.signingMode = true }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle { assertFalse("$case: sheet open with a signature placed", holders.signing.showSignatureSources) }
+
+        composeRule.onNodeWithTag(FakeSignatureHandleTag).performClick()
+
+        composeRule.runOnIdle { assertTrue("$case: Change did not reopen the sheet", holders.signing.showSignatureSources) }
     }
 
     private fun pageControlCount(): Int =
@@ -481,7 +502,10 @@ class DetailLandscapeWorkspaceInstrumentedTest(
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int) = Unit
+        override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int, onChangeSignature: () -> Unit) {
+            // Stands in for the signature's handle, which carries the page's only control.
+            Box(modifier = Modifier.size(48.dp).testTag(FakeSignatureHandleTag).clickable(onClick = onChangeSignature))
+        }
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
@@ -507,6 +531,7 @@ class DetailLandscapeWorkspaceInstrumentedTest(
         private const val MultiPageCount = 3
         private const val FakeSigningBarLabel = "Synthetic signing bar"
         private const val FakeSigningBarTag = "synthetic_signing_bar"
+        private const val FakeSignatureHandleTag = "synthetic_signature_handle"
 
         /** Far taller than the column: the worst case for the page size. */
         private val TallSigningUi = FakeSigningUi(barHeight = 400.dp)

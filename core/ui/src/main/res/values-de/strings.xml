@@ -57,6 +57,8 @@
     <string name="signature_nudge_right">Unterschrift nach rechts verschieben</string>
     <string name="signature_grow">Unterschrift vergrößern</string>
     <string name="signature_shrink">Unterschrift verkleinern</string>
+    <string name="signature_change">Ändern</string>
+    <string name="signature_change_description">Unterschrift ändern</string>
     <string name="signature_overlay_state">Unterschrift, Seite %1$d, %2$d%% von links, %3$d%% von oben</string>
     <string name="signature_importing">Unterschrift wird vorbereitet…</string>
 
