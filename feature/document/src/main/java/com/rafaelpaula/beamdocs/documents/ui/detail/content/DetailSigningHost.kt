@@ -57,11 +57,33 @@ internal fun rememberInPlaceSigningSession(
 }
 
 /**
+ * The step in-place signing is in. Each step shows only its own controls, so the
+ * screen behind the source sheet is the one that dismissing the sheet returns to.
+ */
+internal enum class DetailSigningPhase {
+    /** Loading, or no signature yet: the source sheet is the only signing control. */
+    ChoosingSource,
+
+    /** A signature is on the page: save, cancel and change-signature apply. */
+    Placing,
+
+    /** The document cannot be signed: the action bar says why. */
+    Unavailable
+}
+
+internal fun detailSigningPhase(session: InPlaceSigningSession): DetailSigningPhase = when {
+    session.isLoading -> DetailSigningPhase.ChoosingSource
+    session.isUnavailable -> DetailSigningPhase.Unavailable
+    session.hasSignature -> DetailSigningPhase.Placing
+    else -> DetailSigningPhase.ChoosingSource
+}
+
+/**
  * Whether the source sheet is open once [session] has loaded, or `null` while it is
  * still loading and nothing may be decided yet.
  */
 internal fun signatureSourcesAfterLoad(session: InPlaceSigningSession): Boolean? =
-    if (session.isLoading) null else !session.hasSignature && !session.isUnavailable
+    if (session.isLoading) null else detailSigningPhase(session) == DetailSigningPhase.ChoosingSource
 
 /** Where the signature comes from. */
 @OptIn(ExperimentalMaterial3Api::class)

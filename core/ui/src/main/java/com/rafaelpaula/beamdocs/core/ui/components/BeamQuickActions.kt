@@ -16,14 +16,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import com.rafaelpaula.beamdocs.core.ui.layout.beamLabelAvailableWidth
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
@@ -58,14 +63,20 @@ fun BeamQuickActions(
             height = maxHeight,
             fontScale = LocalDensity.current.fontScale
         )
-        val columns = policy.actionColumns(
+        val columns = beamQuickActionColumns(
             actionCount = actions.size,
-            preferredColumns = preferredColumns
+            policyColumns = policy.actionColumns(
+                actionCount = actions.size,
+                preferredColumns = preferredColumns
+            ),
+            isLargeFontScale = policy.isLargeFontScale,
+            rowWidth = maxWidth,
+            widestLabelWidth = rememberWidestQuickActionLabel(actions)
         )
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            verticalArrangement = Arrangement.spacedBy(QuickActionGap)
         ) {
             if (policy.useSingleColumnActions) {
                 actions.forEach { action ->
@@ -79,7 +90,7 @@ fun BeamQuickActions(
                 actions.chunked(columns).forEach { rowActions ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+                        horizontalArrangement = Arrangement.spacedBy(QuickActionGap)
                     ) {
                         rowActions.forEach { action ->
                             BeamQuickActionTile(
@@ -142,7 +153,7 @@ private fun BeamQuickActionTile(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = BeamUi.space8, vertical = BeamUi.space12),
+                .padding(horizontal = QuickActionTilePadding, vertical = BeamUi.space12),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
@@ -162,6 +173,55 @@ private fun BeamQuickActionTile(
         }
     }
 }
+
+/**
+ * Columns for the tile grid. A short set - [QuickActionsOneRowMax] or fewer - shares
+ * one row when every label fits its tile on one line, so no action is left alone
+ * on a row of its own. Otherwise, and at large font scales, the adaptive policy's
+ * [policyColumns] stand.
+ */
+internal fun beamQuickActionColumns(
+    actionCount: Int,
+    policyColumns: Int,
+    isLargeFontScale: Boolean,
+    rowWidth: Dp,
+    widestLabelWidth: Dp
+): Int {
+    if (actionCount !in 2..QuickActionsOneRowMax || policyColumns <= 1 || isLargeFontScale) {
+        return policyColumns
+    }
+    val labelRoom = beamLabelAvailableWidth(
+        barInnerWidth = rowWidth - QuickActionGap * (actionCount - 1),
+        columnCount = actionCount,
+        itemHorizontalPadding = QuickActionTilePadding
+    )
+    return if (widestLabelWidth <= labelRoom) actionCount else policyColumns
+}
+
+/** The widest label as a tile draws it, on one line. */
+@Composable
+private fun rememberWidestQuickActionLabel(actions: List<BeamQuickAction>): Dp {
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+    val style = BeamType.actionLabel.copy(fontWeight = FontWeight.SemiBold)
+    val labels = actions.map { it.label }
+    return remember(labels, style, density) {
+        with(density) {
+            labels.maxOf { label ->
+                textMeasurer.measure(
+                    text = AnnotatedString(label),
+                    style = style,
+                    maxLines = 1,
+                    softWrap = false
+                ).size.width.toDp()
+            }
+        }
+    }
+}
+
+private const val QuickActionsOneRowMax = 3
+private val QuickActionGap = BeamUi.space8
+private val QuickActionTilePadding = BeamUi.space8
 
 
 @Composable

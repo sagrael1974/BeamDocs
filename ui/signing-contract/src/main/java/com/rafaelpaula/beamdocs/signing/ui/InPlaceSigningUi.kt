@@ -38,8 +38,8 @@ interface InPlaceSigningUi {
      * [currentPageIndex] seeds the entry page once — ongoing page changes go through
      * [InPlaceSigningSession.onPageChanged].
      *
-     * [onSignedCopySaved] is the terminal success path: a signed copy with the given
-     * id now exists. The host decides where to go (home vs. swap the viewer to the
+     * [onSignedCopySaved] is the terminal success path: the [SignedCopy] now exists.
+     * The host decides where to go (home vs. swap the viewer to the
      * copy) and how to confirm it — the signing feature stays ignorant of the entry
      * intent. [onExit] is the cancel/back-out path (no copy was produced).
      */
@@ -50,7 +50,7 @@ interface InPlaceSigningUi {
         currentPageIndex: Int?,
         snackbarHostState: SnackbarHostState,
         onExit: () -> Unit,
-        onSignedCopySaved: (newDocumentId: Long) -> Unit,
+        onSignedCopySaved: (SignedCopy) -> Unit,
         onNavigateToCapacityPaywall: () -> Unit,
     ): InPlaceSigningSession
 
@@ -58,12 +58,16 @@ interface InPlaceSigningUi {
      * The draggable/resizable signature for [pageIndex], meant for the viewer's page
      * overlay slot. Renders nothing while the session has no ink. The host decides
      * *which* page gets the overlay (the visible one).
+     *
+     * [onChangeSignature] is the signature's own Change control: the host owns the
+     * source sheet, so it decides how to reopen it.
      */
     @Composable
     @ComposableTarget("androidx.compose.ui.UiComposable")
     fun PageOverlay(
         session: InPlaceSigningSession,
         pageIndex: Int,
+        onChangeSignature: () -> Unit,
     )
 
     /** Source picker (draw / saved / gallery / photo) for the host's source sheet. */
@@ -85,6 +89,16 @@ interface InPlaceSigningUi {
         modifier: Modifier,
     )
 }
+
+/**
+ * A signed copy that now exists. [thumbnailUri] is its first-page thumbnail, already
+ * readable because the save resolved it, or null; the host shows it while the
+ * copy's first page renders, as every other way into a document does.
+ */
+data class SignedCopy(
+    val documentId: Long,
+    val thumbnailUri: String?
+)
 
 /**
  * Opaque handle to a running signing session. The host reads only what it needs to

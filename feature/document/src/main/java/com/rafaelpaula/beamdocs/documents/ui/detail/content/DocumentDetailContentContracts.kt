@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailOverlayState
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailSigningState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerState
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
+import com.rafaelpaula.beamdocs.signing.ui.SignedCopy
 
 /** What the loaded detail screen draws. */
 @Stable
@@ -51,7 +52,7 @@ internal data class DocumentDetailContentCallbacks(
 @Stable
 internal data class DocumentDetailContentActions(
     val onSharePress: () -> Unit,
-    val onSignedCopySaved: (newDocumentId: Long) -> Unit,
+    val onSignedCopySaved: (SignedCopy) -> Unit,
     val onNavigateToSigningCapacityPaywall: () -> Unit,
     val onAction: (DocumentDetailAction) -> Unit
 )

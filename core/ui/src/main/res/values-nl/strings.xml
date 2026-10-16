@@ -114,6 +114,8 @@
     <string name="signature_nudge_right">Handtekening naar rechts verplaatsen</string>
     <string name="signature_grow">Handtekening vergroten</string>
     <string name="signature_shrink">Handtekening verkleinen</string>
+    <string name="signature_change">Wijzigen</string>
+    <string name="signature_change_description">Handtekening wijzigen</string>
     <string name="signature_overlay_state">Handtekening, pagina %1$d, %2$d%% van links, %3$d%% van boven</string>
     <string name="signature_importing">Handtekening wordt voorbereid…</string>
     <string name="error_file_missing">Het documentbestand is niet beschikbaar.</string>

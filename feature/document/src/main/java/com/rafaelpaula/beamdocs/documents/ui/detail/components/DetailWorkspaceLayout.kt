@@ -148,9 +148,12 @@ internal fun DetailWorkspaceFrame(
  * tools, so they sit closer to each other than the set sits to the page.
  */
 @Composable
-internal fun DetailDockStack(content: @Composable ColumnScope.() -> Unit) {
+internal fun DetailDockStack(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(DetailOcrDockToRailGap),
         content = content
     )
