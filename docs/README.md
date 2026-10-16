@@ -104,6 +104,10 @@ it must not become a second product or UI specification.
   name line, statuses under the folder, favorite as a thumbnail corner badge, menu
   centred on the thumbnail) and a draw-only edge fade where lists scroll under the
   bottom shell. Lists the stage 2-3 decisions it supersedes; stages 1-2 open.
+- `docs/codex/FILL_AND_SIGN_LITE_PLAN.md` - proposed 2026-10-16, not approved:
+  text, date and check-mark elements on the in-place signing surface, saved in
+  the one signed copy. Reverses the 2026-08-04 single-stamp ceiling once D1 is
+  approved; slices 0-5 not started.
 - `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md` - approved follow-up for
   list density/scroll polish and safe naming of only new OCR suggestions and
   signed copies. Slice 0 records the baseline, synthetic fixtures and owners.
