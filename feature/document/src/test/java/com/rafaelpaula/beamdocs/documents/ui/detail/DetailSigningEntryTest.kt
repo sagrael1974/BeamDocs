@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import com.rafaelpaula.beamdocs.documents.ui.detail.content.DetailSigningPhase
+import com.rafaelpaula.beamdocs.documents.ui.detail.content.detailSigningPhase
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.signatureSourcesAfterLoad
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import org.junit.Assert.assertEquals
@@ -51,6 +53,26 @@ class DetailSigningEntryTest {
 
         assertFalse("unavailable document opened the source sheet", decision ?: true)
         assertTrue(decision != null)
+    }
+
+    @Test
+    fun `save and cancel wait until a signature is on the page`() {
+        assertEquals(DetailSigningPhase.ChoosingSource, detailSigningPhase(session(isLoading = true)))
+        assertEquals(DetailSigningPhase.ChoosingSource, detailSigningPhase(session()))
+        assertEquals(DetailSigningPhase.Placing, detailSigningPhase(session(hasSignature = true)))
+    }
+
+    @Test
+    fun `a document that cannot be signed goes straight to the explanation`() {
+        assertEquals(DetailSigningPhase.Unavailable, detailSigningPhase(session(isUnavailable = true)))
+    }
+
+    @Test
+    fun `a saved signature still loading does not count as placed`() {
+        assertEquals(
+            DetailSigningPhase.ChoosingSource,
+            detailSigningPhase(session(isLoading = true, hasSignature = true))
+        )
     }
 
     private fun session(

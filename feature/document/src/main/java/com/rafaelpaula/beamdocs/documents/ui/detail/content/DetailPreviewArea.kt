@@ -13,9 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamPageOverlaySurface
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -82,25 +80,10 @@ internal fun DetailPreviewArea(
             },
             modifier = Modifier
                 .fillMaxSize()
-                .then(
-                    if (isOcrPanelOpen && !signing.signingMode) {
-                        Modifier
-                            .pointerInput(Unit) {
-                                awaitPointerEventScope {
-                                    while (true) {
-                                        val event = awaitPointerEvent()
-                                        event.changes.forEach { it.consume() }
-                                    }
-                                }
-                            }
-                            .clearAndSetSemantics { }
-                    } else {
-                        Modifier
-                    }
-                )
+                .detailInputBlocked(blocked = isOcrPanelOpen && !signing.signingMode)
         )
 
-        if (signingSession != null && !signingSession.isUnavailable) {
+        if (signingSession != null && detailSigningPhase(signingSession) == DetailSigningPhase.Placing) {
             DetailSigningPreviewAffordances(
                 onChangeSignature = { signing.showSignatureSources = true }
             )
@@ -117,7 +100,8 @@ internal fun DetailPreviewArea(
 private fun BoxScope.DetailSigningPreviewAffordances(
     onChangeSignature: () -> Unit
 ) {
-    // Re-open the source sheet to change/add a signature — never resizes the document.
+    // Re-open the source sheet to change the placed signature — never resizes the document.
+    // Before there is a signature the sheet itself is open, so nothing floats over the page.
     BeamPageOverlaySurface(
         onClick = onChangeSignature,
         modifier = Modifier

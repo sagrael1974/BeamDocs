@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -233,6 +234,30 @@ class DetailLandscapeWorkspaceInstrumentedTest(
         assertEquals("$case: signing bar height", ShortSigningBarHeight.value, height.toFloat(), 1f)
     }
 
+    /**
+     * Save and cancel used to appear the moment Sign was tapped, before any signature
+     * existed, and showed through while the source sheet was dragged away - though
+     * dismissing it returns to the rail. Until a signature is placed the rail stays,
+     * inert under the sheet, and nothing floats over the page.
+     */
+    @Test
+    fun choosingASourceKeepsTheRailUnderTheSheet() {
+        setScene(PortraitWidthDp, PortraitHeightDp, heightDp = PortraitContentHeightDp, signingUi = ChoosingSourceSigningUi)
+
+        composeRule.runOnIdle { holders.signing.signingMode = true }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag(FakeSigningBarTag).assertDoesNotExist()
+        railLabels().forEach { label ->
+            composeRule.onNodeWithText(label, useUnmergedTree = true).assertExists()
+        }
+        railDescriptions().forEach { description ->
+            composeRule.onAllNodes(hasContentDescription(description) and hasClickAction())
+                .assertCountEquals(0)
+        }
+        assertEquals("$case: controls over the page before a signature", 0, pageControlCount())
+    }
+
     @Test
     fun portraitKeepsTheStackedLayout() {
         setScene(PortraitWidthDp, PortraitHeightDp, heightDp = PortraitContentHeightDp)
@@ -432,15 +457,17 @@ class DetailLandscapeWorkspaceInstrumentedTest(
         return "line $cutLine of ${layout.lineCount}, height overflow ${layout.didOverflowHeight}"
     }
 
-    private object FakeSession : InPlaceSigningSession {
+    private class FakeSession(override val hasSignature: Boolean) : InPlaceSigningSession {
         override val isLoading: Boolean = false
-        override val hasSignature: Boolean = true
         override val isUnavailable: Boolean = false
         override fun onPageChanged(pageIndex: Int) = Unit
     }
 
     /** A signing surface whose bar is exactly [barHeight] tall unless the host stretches it. */
-    private class FakeSigningUi(private val barHeight: Dp) : InPlaceSigningUi {
+    private class FakeSigningUi(
+        private val barHeight: Dp,
+        private val session: InPlaceSigningSession = FakeSession(hasSignature = true)
+    ) : InPlaceSigningUi {
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
         override fun rememberSession(
@@ -450,7 +477,7 @@ class DetailLandscapeWorkspaceInstrumentedTest(
             onExit: () -> Unit,
             onSignedCopySaved: (newDocumentId: Long) -> Unit,
             onNavigateToCapacityPaywall: () -> Unit
-        ): InPlaceSigningSession = FakeSession
+        ): InPlaceSigningSession = session
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
@@ -487,6 +514,12 @@ class DetailLandscapeWorkspaceInstrumentedTest(
         /** Shorter than the dock's reserve, so a stretched bar is visible. */
         private val ShortSigningBarHeight = 40.dp
         private val ShortSigningUi = FakeSigningUi(barHeight = ShortSigningBarHeight)
+
+        /** Signing armed, no signature yet: the source sheet is what the user answers. */
+        private val ChoosingSourceSigningUi = FakeSigningUi(
+            barHeight = ShortSigningBarHeight,
+            session = FakeSession(hasSignature = false)
+        )
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0} {1}x {2}dp")

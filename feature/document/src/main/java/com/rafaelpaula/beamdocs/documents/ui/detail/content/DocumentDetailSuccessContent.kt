@@ -154,9 +154,11 @@ private fun DetailOcrPanelSlot(
 }
 
 /**
- * The bottom slot: the signing action bar while signing, otherwise the OCR dock
- * and the action rail. Both reserve the same height so the shared viewer above
- * never resizes when signing starts.
+ * The bottom slot: the signing action bar once a signature is placed (or the
+ * document cannot be signed), otherwise the OCR dock and the action rail. While
+ * the signature source is still being chosen the rail stays, inert under the
+ * source sheet, because dismissing that sheet returns to it. Both reserve the
+ * same height so the shared viewer above never resizes when signing starts.
  */
 @Composable
 private fun ColumnScope.DetailBottomSlot(
@@ -169,7 +171,9 @@ private fun ColumnScope.DetailBottomSlot(
     isOcrPanelOpen: Boolean,
     ocrActionFocusRequester: FocusRequester
 ) {
-    if (signingUi != null && signingSession != null) {
+    if (signingUi != null && signingSession != null &&
+        detailSigningPhase(signingSession) != DetailSigningPhase.ChoosingSource
+    ) {
         // Stacked, the bar reserves the dock's height so the page above keeps its size.
         // Beside the page the column already holds the page's size; a reserve there
         // would only push the bar's own buttons further down the column.
@@ -185,7 +189,7 @@ private fun ColumnScope.DetailBottomSlot(
         return
     }
     val viewerState = holders.viewerState
-    DetailDockStack {
+    DetailDockStack(modifier = Modifier.detailInputBlocked(blocked = signingSession != null)) {
         DetailCollapsedOcrDock(
             document = state.document,
             interactive = viewerState.isCollapsedDockInteractive,
