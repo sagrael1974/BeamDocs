@@ -357,8 +357,8 @@ before its PR. Slice 0A runs `-Mode docs`.
 | Slice | State |
 |-------|-------|
 | 0A | done 2026-10-17 (docs only) |
-| 0B | not started - next |
-| 1 | not started |
+| 0B | done 2026-10-17: `SignedCopySaveCharacterizationTest` (`:data:signatures` androidTest, A065 4/4). Covers the stamping half (`signWithFallback` + real strategies): path Overlay for portrait/landscape/rot 90, RasterFallback for encrypted (output unencrypted, rotation 0, visible size in points); re-render box, upright two-tone check, unsigned page blank. Proven to fail with raster y flipped and overlay rotation ignored. Registrar outcome mapping stays with `SignedCopyRegistrarTest` (JVM). |
+| 1 | not started - next |
 | 2 | not started |
 | 3A | not started |
 | 3B | not started |
