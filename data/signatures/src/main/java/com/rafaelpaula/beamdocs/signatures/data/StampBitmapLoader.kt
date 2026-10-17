@@ -12,16 +12,16 @@ import javax.inject.Inject
  * that cannot be drawn refuses the save instead of failing halfway through it.
  */
 class StampBitmapLoader @Inject constructor(
-    private val signatureRepository: SavedSignatureRepository
+    private val signatureRepository: SavedSignatureRepository,
+    private val textStampRenderer: TextStampRenderer
 ) {
     suspend fun resolve(stamps: List<PlacedStamp>): StampResolution {
         val sources = stamps.map { stamp ->
             when (val content = stamp.content) {
                 is StampContent.Signature -> signatureSource(content.ref, stamp)
                     ?: return StampResolution.Failed(SignedPdfOutcome.SignatureMissing)
-                // No text renderer yet (Fill and Sign Lite Slice 2) and no UI creates one, so a text
-                // stamp is refused before anything is written rather than silently dropped.
-                is StampContent.Text -> return StampResolution.Failed(SignedPdfOutcome.SaveFailed)
+                // Rendered again at draw time from the text alone, like a signature decoded from its bytes.
+                is StampContent.Text -> StampSource(stamp.placement) { textStampRenderer.render(content.text) }
             }
         }
         return StampResolution.Ready(sources)

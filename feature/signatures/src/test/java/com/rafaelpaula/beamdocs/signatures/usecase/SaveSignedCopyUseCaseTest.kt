@@ -67,6 +67,14 @@ class SaveSignedCopyUseCaseTest {
     }
 
     @Test
+    fun `text the dialog could not produce is refused before adapter call`() = runTest {
+        listOf("", "  padded ", "two\nlines", "a".repeat(81)).forEach { raw ->
+            val stamps = listOf(signature, PlacedStamp(StampContent.Text(raw, TextStampKind.Text), placement))
+            assertRefusedWith(SaveSignedCopyError.InvalidPlacement, stamps)
+        }
+    }
+
+    @Test
     fun `signature with stamps at the limits reaches the adapter in list order`() = runTest {
         val stamps = List(StampLimits.MAX_ADDED_PER_PAGE) { text(pageIndex = 0) } +
             signature +
