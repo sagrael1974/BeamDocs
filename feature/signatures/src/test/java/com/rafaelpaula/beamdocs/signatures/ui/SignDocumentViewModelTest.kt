@@ -10,6 +10,8 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
+import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
+import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import com.rafaelpaula.beamdocs.signatures.usecase.DetectSignatureFieldUseCase
@@ -233,6 +235,46 @@ class SignDocumentViewModelTest {
             }
         )
         assertTrue(vm.uiState.value.saveCompleted)
+    }
+
+    @Test
+    fun `save passes text, date and check mark beside the signature in stacking order`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        whenever(selectSigningSignatureUseCase(SelectSigningSignatureRequest.Saved))
+            .thenReturn(
+                SelectSigningSignatureResult.Selected(
+                    signature = SignatureItem("files/default.png", 1L),
+                    preview = mock<Bitmap>(),
+                    isTransient = false
+                )
+            )
+        whenever(saveSignedCopyUseCase(any(), any())).thenReturn(SaveSignedCopyResult.Success(null))
+
+        val vm = viewModel()
+        vm.load(7L, SessionKey)
+        vm.useSavedSignature()
+        vm.addTextElement("Jan Kowalski", TextStampKind.Text)
+        vm.addTextElement("17.10.2026", TextStampKind.Date)
+        vm.addTextElement(TextStampSpec.CHECK_MARK, TextStampKind.Check)
+
+        vm.saveSignedCopy()
+
+        verify(saveSignedCopyUseCase).invoke(
+            eq(7L),
+            check { stamps ->
+                assertEquals(
+                    listOf(
+                        StampContent.Signature("files/default.png"),
+                        StampContent.Text("Jan Kowalski", TextStampKind.Text),
+                        StampContent.Text("17.10.2026", TextStampKind.Date),
+                        StampContent.Text(TextStampSpec.CHECK_MARK, TextStampKind.Check)
+                    ),
+                    stamps.map { it.content }
+                )
+                assertEquals(vm.uiState.value.elements.map { it.placement }, stamps.map { it.placement })
+                assertTrue(stamps.all { it.placement.pageIndex == 19 })
+            }
+        )
     }
 
     @Test
