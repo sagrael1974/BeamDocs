@@ -16,7 +16,7 @@ import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
  * A `null` result means "nothing changed"; the caller must then leave the state and the saved
  * handle alone rather than writing an identical value back.
  */
-internal object SigningPlacementReducer {
+internal object SigningElementsReducer {
 
     /** The single funnel for user-driven placement: drag, pinch, corner handle, nudge, resize. */
     fun place(state: SignDocumentUiState, placement: SignaturePlacement): SignDocumentUiState {
@@ -53,6 +53,32 @@ internal object SigningPlacementReducer {
             placementByPage = state.placementByPage + (state.currentPageIndex to resized)
         )
     }
+
+    /**
+     * Shows [pageIndex]. The new page may carry a placement seeded before a signature existed,
+     * and the aspect-ratio report stays silent when the ratio happens to be unchanged, so the
+     * default sizing runs here too.
+     */
+    fun changePage(state: SignDocumentUiState, pageIndex: Int): SignDocumentUiState? {
+        if (pageIndex == state.currentPageIndex || pageIndex !in 0 until state.pageCount) return null
+        val paged = state.copy(currentPageIndex = pageIndex)
+        return applyDefaultSizing(paged) ?: paged
+    }
+
+    /** Records the rendered page's aspect ratio so sheet controls can clamp vertically. */
+    fun pageAspectRatio(state: SignDocumentUiState, ratio: Float): SignDocumentUiState? {
+        if (!ratio.isFinite() || ratio <= 0f || state.currentPageAspectRatio == ratio) return null
+        val measured = state.copy(currentPageAspectRatio = ratio)
+        return applyDefaultSizing(measured) ?: measured
+    }
+
+    /** [nudge] committed through [place]. */
+    fun move(state: SignDocumentUiState, direction: SignatureNudgeDirection): SignDocumentUiState? =
+        nudge(state, direction)?.let { place(state, it) }
+
+    /** [resize] committed through [place]. */
+    fun resizeBy(state: SignDocumentUiState, deltaWidthPercent: Float): SignDocumentUiState? =
+        resize(state, deltaWidthPercent)?.let { place(state, it) }
 
     /** Precise 1%-of-page move (accessibility action or visible control). */
     fun nudge(state: SignDocumentUiState, direction: SignatureNudgeDirection): SignaturePlacement? {
