@@ -5,14 +5,16 @@ import kotlin.math.abs
 
 /**
  * The displayed page rectangle a placement is expressed against, plus the aspect
- * ratio of the signature drawn into it. Both signing surfaces (the standalone
- * pager page and the in-place viewer overlay) describe their page cell with this,
- * so the gesture math below never has to know which one it is serving.
+ * ratio of the stamp drawn into it and the size range that stamp may take. Both
+ * signing surfaces (the standalone pager page and the in-place viewer overlay)
+ * describe their page cell with this, so the gesture math below never has to know
+ * which one it is serving.
  */
 data class SignaturePageFrame(
     val widthPx: Float,
     val heightPx: Float,
-    val signatureAspectRatio: Float
+    val signatureAspectRatio: Float,
+    val bounds: StampSizeBounds = StampSizeBounds.Signature
 )
 
 /**
@@ -40,7 +42,8 @@ object SignaturePlacementGestures {
         val oldHeight = oldWidth / frame.signatureAspectRatio
         val newWidthPercent = SignatureScalePolicy.scaleWidth(
             widthPercent = placement.widthPercent,
-            zoomChange = zoomChange
+            zoomChange = zoomChange,
+            bounds = frame.bounds
         )
         val newWidth = frame.widthPx * newWidthPercent
         val newHeight = newWidth / frame.signatureAspectRatio
@@ -72,7 +75,8 @@ object SignaturePlacementGestures {
         val verticalDelta = dragY * frame.signatureAspectRatio
         val sizeDelta = if (abs(dragX) >= abs(verticalDelta)) dragX else verticalDelta
         val newWidthPercent = SignatureScalePolicy.clampWidth(
-            (oldWidth + sizeDelta) / frame.widthPx
+            (oldWidth + sizeDelta) / frame.widthPx,
+            frame.bounds
         )
         return placement.withClampedOffset(
             frame = frame,

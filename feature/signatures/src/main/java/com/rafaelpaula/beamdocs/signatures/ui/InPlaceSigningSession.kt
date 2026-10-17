@@ -41,19 +41,10 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
 
     @Composable
     override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int, onChangeSignature: () -> Unit) {
-        val signing = session.asSignDocumentSession()
-        val preview = signing.state.signaturePreview ?: return
-        SignatureOverlay(
-            signatureBitmap = preview,
-            placement = signing.state.placementFor(pageIndex),
+        SigningPageOverlay(
+            signing = session.asSignDocumentSession(),
             pageIndex = pageIndex,
-            callbacks = SignatureOverlayCallbacks(
-                onPlacementChange = signing.onPlacementChange,
-                onMoveSignature = signing.onMoveSignature,
-                onResizeSignature = signing.onResizeSignature,
-                onPageAspectRatio = signing.onPageAspectRatio,
-                onChangeSignature = onChangeSignature
-            )
+            onChangeSignature = onChangeSignature
         )
     }
 
@@ -80,6 +71,26 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
             ?: error("Session was not created by SignaturesInPlaceSigningUi.rememberSession")
 }
 
+/** [pageIndex]'s signature and elements, wired to the session; nothing until a signature exists. */
+@Composable
+internal fun SigningPageOverlay(signing: SignDocumentSession, pageIndex: Int, onChangeSignature: () -> Unit) {
+    val preview = signing.state.signaturePreview ?: return
+    val elements = signing.elements
+    SignatureOverlay(
+        signatureBitmap = preview,
+        elements = signing.state.elementsOn(pageIndex),
+        selectedId = signing.state.selectedId,
+        callbacks = SignatureOverlayCallbacks(
+            element = elements.actions,
+            onPageAspectRatio = signing.onPageAspectRatio,
+            onChangeSignature = onChangeSignature,
+            onEditElement = { id -> elements.onOpenTextDialog(StampTextRequest.Edit(id)) },
+            onRemoveElement = elements.onRemove,
+            textPreview = elements.textPreview
+        )
+    )
+}
+
 /**
  * Headless in-place signing session for the "1A" flow: it owns the
  * [SignDocumentViewModel] (load, event collection, scan/image launchers, draw +
@@ -103,9 +114,13 @@ internal fun rememberInPlaceSigningSession(
     viewModel: SignDocumentViewModel = hiltViewModel()
 ): SignDocumentSession {
     var showDrawDialog by remember { mutableStateOf(false) }
+    // Plain remember, like the draw dialog: the request may point at document text, and
+    // nothing of it belongs in saved instance state.
+    var textRequest by remember { mutableStateOf<StampTextRequest?>(null) }
     val session = rememberSignDocumentSession(
         viewModel = viewModel,
-        onDrawSignature = { showDrawDialog = true }
+        onDrawSignature = { showDrawDialog = true },
+        onOpenTextDialog = { textRequest = it }
     )
 
     // Load once per document. Keyed on documentId ONLY: [currentPageIndex] just seeds
@@ -143,6 +158,16 @@ internal fun rememberInPlaceSigningSession(
                 showDrawDialog = false
                 viewModel.useDrawnSignature(drawn)
             }
+        )
+    }
+
+    textRequest?.let { request ->
+        StampTextDialogHost(
+            request = request,
+            state = session.state,
+            onAddText = viewModel::addTextElement,
+            onEditText = viewModel::editTextElement,
+            onClose = { textRequest = null }
         )
     }
 

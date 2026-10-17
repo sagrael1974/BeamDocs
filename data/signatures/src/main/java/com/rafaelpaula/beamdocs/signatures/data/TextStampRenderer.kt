@@ -7,7 +7,11 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
 import com.rafaelpaula.beamdocs.signatures.domain.render.TextStampMeasurer
+import com.rafaelpaula.beamdocs.signatures.domain.render.TextStampPreviewRenderer
+import java.io.ByteArrayOutputStream
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -27,11 +31,24 @@ data class TextStampLayout(val widthPx: Int, val heightPx: Int) {
  * diacritics and descenders always fit. Only a glyph that reaches past those metrics (a fallback
  * font) grows the bitmap; nothing is ever clipped. The text is never logged.
  */
-class TextStampRenderer @Inject constructor() : TextStampMeasurer {
+class TextStampRenderer @Inject constructor() : TextStampMeasurer, TextStampPreviewRenderer {
 
     fun layout(text: String): TextStampLayout = measure(newPaint(), text).let { TextStampLayout(it.width, it.height) }
 
     override fun aspectRatio(text: String): Float = layout(text).aspectRatio
+
+    /** The same bitmap the save stamps, encoded off the main thread for the signing surface. */
+    override suspend fun renderPng(text: String): ByteArray = withContext(Dispatchers.Default) {
+        val bitmap = render(text)
+        try {
+            ByteArrayOutputStream().use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY_IGNORED, out)
+                out.toByteArray()
+            }
+        } finally {
+            bitmap.recycle()
+        }
+    }
 
     fun render(text: String): Bitmap {
         val paint = newPaint()
@@ -71,5 +88,8 @@ class TextStampRenderer @Inject constructor() : TextStampMeasurer {
         // A little air so antialiased edges never touch the bitmap border.
         const val VERTICAL_PADDING_PX = TEXT_SIZE_PX * 0.08f
         const val HORIZONTAL_PADDING_PX = TEXT_SIZE_PX * 0.15f
+
+        // PNG is lossless; Bitmap.compress ignores the quality for it.
+        const val PNG_QUALITY_IGNORED = 100
     }
 }

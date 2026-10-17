@@ -67,4 +67,13 @@ class TextStampSpecTest {
         assertFalse(TextStampSpec.isPlaceable("two\nlines"))
         assertTrue(TextStampSpec.isPlaceable(TextStampSpec.CHECK_MARK))
     }
+
+    @Test
+    fun `the typing cap keeps spaces and stops at the limit without splitting a pair`() {
+        assertEquals("Jan ", TextStampSpec.capLength("Jan "))
+        val emoji = "😀"
+        val capped = TextStampSpec.capLength("a".repeat(TextStampSpec.MAX_CODE_POINTS - 1) + emoji + emoji)
+        assertEquals(TextStampSpec.MAX_CODE_POINTS, capped.codePointCount(0, capped.length))
+        assertTrue(capped.endsWith(emoji))
+    }
 }

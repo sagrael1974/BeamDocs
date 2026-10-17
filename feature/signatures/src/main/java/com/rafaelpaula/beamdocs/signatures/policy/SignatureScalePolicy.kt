@@ -39,9 +39,9 @@ object SignatureScalePolicy {
         widthPercent = DEFAULT_WIDTH_PERCENT
     )
 
-    fun clampWidth(widthPercent: Float): Float {
-        if (!widthPercent.isFinite()) return MIN_WIDTH_PERCENT
-        return widthPercent.coerceIn(MIN_WIDTH_PERCENT, MAX_WIDTH_PERCENT)
+    fun clampWidth(widthPercent: Float, bounds: StampSizeBounds = StampSizeBounds.Signature): Float {
+        if (!widthPercent.isFinite()) return bounds.minWidthPercent
+        return widthPercent.coerceIn(bounds.minWidthPercent, bounds.maxWidthPercent)
     }
 
     /**
@@ -88,9 +88,13 @@ object SignatureScalePolicy {
     fun heightPercent(widthPercent: Float, signatureAspectRatio: Float, pageAspectRatio: Float): Float =
         widthPercent * safeAspect(pageAspectRatio) / safeAspect(signatureAspectRatio)
 
-    fun scaleWidth(widthPercent: Float, zoomChange: Float): Float {
-        if (!zoomChange.isFinite() || zoomChange <= 0f) return clampWidth(widthPercent)
-        return clampWidth(widthPercent * zoomChange)
+    fun scaleWidth(
+        widthPercent: Float,
+        zoomChange: Float,
+        bounds: StampSizeBounds = StampSizeBounds.Signature
+    ): Float {
+        if (!zoomChange.isFinite() || zoomChange <= 0f) return clampWidth(widthPercent, bounds)
+        return clampWidth(widthPercent * zoomChange, bounds)
     }
 
     fun nudgePlacement(

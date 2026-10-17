@@ -30,18 +30,24 @@ import kotlin.math.abs
  * truncated origin of [SignatureGrabZones.touchBounds]; the touch-down position maps
  * back to the page the same way.
  *
- * [placement] is read on every event, because this pointer-input scope outlives a
- * single placement value.
+ * [placement] and [canResize] are read on every event, because this pointer-input
+ * scope outlives a single value. [onGrab] runs at touch-down - it selects the element -
+ * and the gesture goes on as a move: an element that was not selected shows no resize
+ * handle, so its corner must not resize it either.
  */
 internal fun Modifier.signatureGrabGestures(
     frame: SignaturePageFrame,
     placement: () -> SignaturePlacement,
+    canResize: () -> Boolean,
     minTouchPx: Float,
     handleInsetPx: Float,
+    onGrab: () -> Unit,
     onPlacementChange: (SignaturePlacement) -> Unit
 ): Modifier = pointerInput(frame, minTouchPx, handleInsetPx) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
+        val resizable = canResize()
+        onGrab()
         val zones = SignatureGrabPolicy.zones(
             placement = placement(),
             frame = frame,
@@ -52,7 +58,7 @@ internal fun Modifier.signatureGrabGestures(
             x = zones.touchBounds.left.toInt() + down.position.x,
             y = zones.touchBounds.top.toInt() + down.position.y
         )
-        when (grab) {
+        when (if (resizable) grab else SignatureGrab.Move) {
             SignatureGrab.Move -> awaitMoveOrPinch { pan, zoom ->
                 onPlacementChange(
                     SignaturePlacementGestures.transform(

@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionResult
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureUseCase
+import com.rafaelpaula.beamdocs.signatures.usecase.TextStampImageUseCase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -277,7 +278,7 @@ class SignDocumentElementsTest {
             savedSignatureRepository = mock<SavedSignatureRepository>(),
             stringResourceProvider = stringResourceProvider,
             // One unit of width per character: easy aspects to reason about.
-            textStampMeasurer = { text -> text.length.toFloat() },
+            textStampImages = TextStampImageUseCase(measurer = { text -> text.length.toFloat() }, previewRenderer = { ByteArray(0) }),
             savedStateHandle = savedStateHandle
         )
 
@@ -302,5 +303,31 @@ class SignDocumentElementsTest {
         const val A4_ASPECT_RATIO = 0.7071f
         const val SessionKey = "session-1"
         const val TextCheck = "✓"
+    }
+
+    @Test
+    fun `a page shows the signature where it sits there and only its own elements`() = runTest {
+        val vm = loadedWithSignature()
+        vm.addTextElement("Berlin", TextStampKind.Text)
+        vm.onPageChanged(3)
+        vm.addTextElement(TextCheck, TextStampKind.Check)
+
+        val state = vm.uiState.value
+        assertEquals(listOf(SigningElement.SIGNATURE_ID, 1L), state.elementsOn(19).map { it.id })
+        assertEquals(state.placementFor(19), state.elementsOn(19).first().placement)
+        assertEquals(listOf(SigningElement.SIGNATURE_ID, 2L), state.elementsOn(3).map { it.id })
+        assertEquals(listOf(SigningElement.SIGNATURE_ID), state.elementsOn(5).map { it.id })
+    }
+
+    @Test
+    fun `with nothing selected the signature is the one with the handle`() = runTest {
+        val vm = loadedWithSignature()
+        assertEquals(SigningElement.SIGNATURE_ID, vm.uiState.value.selectedId)
+
+        vm.addTextElement("Berlin", TextStampKind.Text)
+        assertEquals(1L, vm.uiState.value.selectedId)
+
+        vm.removeElement(1L)
+        assertEquals(SigningElement.SIGNATURE_ID, vm.uiState.value.selectedId)
     }
 }

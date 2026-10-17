@@ -57,20 +57,29 @@ data class SignDocumentUiState(
      * this order; a tap selects the topmost hit.
      */
     val elements: List<SigningElement>
-        get() = listOfNotNull(signatureElement()) + addedElements
+        get() = listOfNotNull(signatureElement(currentPlacement)) + addedElements
+
+    /** What [pageIndex] shows, bottom to top: the signature where it sits on that page, then its elements. */
+    fun elementsOn(pageIndex: Int): List<SigningElement> =
+        listOfNotNull(signatureElement(placementFor(pageIndex))) +
+            addedElements.filter { it.placement.pageIndex == pageIndex }
+
+    /** The element whose frame and handle show; with nothing chosen, the signature as before elements existed. */
+    val selectedId: Long
+        get() = selectedElementId ?: SigningElement.SIGNATURE_ID
 
     /** Add is allowed once a signature is placed and while [StampLimits] has room on this page. */
     val canAddElement: Boolean
-        get() = signatureElement() != null &&
+        get() = signatureElement(currentPlacement) != null &&
             StampLimits.canAdd(addedElements.map { it.toPlacedStamp() }, currentPageIndex)
 
-    private fun signatureElement(): SigningElement? {
+    private fun signatureElement(placement: SignaturePlacement): SigningElement? {
         val preview = signaturePreview ?: return null
         val ref = signaturePath ?: return null
         return SigningElement(
             id = SigningElement.SIGNATURE_ID,
             content = StampContent.Signature(ref),
-            placement = currentPlacement,
+            placement = placement,
             aspectRatio = preview.width.toFloat() / preview.height
         )
     }

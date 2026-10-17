@@ -63,6 +63,41 @@ internal fun SignatureHandleBar(
     onChangeSignature: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    SigningHandleBar(
+        onResize = onResize,
+        growLabel = stringResource(R.string.signature_grow),
+        shrinkLabel = stringResource(R.string.signature_shrink),
+        textActions = listOf(
+            SigningHandleAction(
+                label = stringResource(R.string.signature_change),
+                description = stringResource(R.string.signature_change_description),
+                onClick = onChangeSignature
+            )
+        ),
+        modifier = modifier
+    )
+}
+
+/** A worded control on the handle, such as Change, Edit or Remove. */
+internal class SigningHandleAction(
+    val label: String,
+    val description: String,
+    val onClick: () -> Unit
+)
+
+/**
+ * The selected element's handle: the same pill as the signature's, with −/+ and the
+ * worded [textActions] that element offers - Change for the signature, Edit and
+ * Remove for text and dates, Remove for a check mark.
+ */
+@Composable
+internal fun SigningHandleBar(
+    onResize: (Float) -> Unit,
+    growLabel: String,
+    shrinkLabel: String,
+    textActions: List<SigningHandleAction>,
+    modifier: Modifier = Modifier
+) {
     Box(modifier = modifier) {
         BeamPageOverlaySurface(
             modifier = Modifier
@@ -83,26 +118,28 @@ internal fun SignatureHandleBar(
                 // they read as one pair while Change keeps its distance.
                 SignatureHandleIconButton(
                     icon = BeamIcons.Minus,
-                    actionLabel = stringResource(R.string.signature_shrink),
+                    actionLabel = shrinkLabel,
                     bandAlignment = Alignment.CenterEnd
                 ) { onResize(-SignatureScalePolicy.RESIZE_STEP_PERCENT) }
                 SignatureHandleIconButton(
                     icon = BeamIcons.Add,
-                    actionLabel = stringResource(R.string.signature_grow),
+                    actionLabel = growLabel,
                     bandAlignment = Alignment.CenterStart
                 ) { onResize(SignatureScalePolicy.RESIZE_STEP_PERCENT) }
-                SignatureHandleTarget(
-                    actionLabel = stringResource(R.string.signature_change_description),
-                    onClick = onChangeSignature,
-                    bandAlignment = Alignment.Center,
-                    bandPadding = BeamUi.space8
-                ) {
-                    Text(
-                        text = stringResource(R.string.signature_change),
-                        style = BeamType.chipLabel,
-                        maxLines = 1,
-                        modifier = Modifier.clearAndSetSemantics { }
-                    )
+                textActions.forEach { action ->
+                    SignatureHandleTarget(
+                        actionLabel = action.description,
+                        onClick = action.onClick,
+                        bandAlignment = Alignment.Center,
+                        bandPadding = BeamUi.space8
+                    ) {
+                        Text(
+                            text = action.label,
+                            style = BeamType.chipLabel,
+                            maxLines = 1,
+                            modifier = Modifier.clearAndSetSemantics { }
+                        )
+                    }
                 }
             }
         }
