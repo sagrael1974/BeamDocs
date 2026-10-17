@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.PlacedStamp
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
+import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
 import com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository
 import javax.inject.Inject
 
@@ -24,6 +25,10 @@ class SaveSignedCopyUseCase @Inject constructor(
         }
         // The signing surface disables Add at the limit; this is the enforcement behind it.
         if (!StampLimits.isWithinLimits(stamps)) return failure(SaveSignedCopyError.InvalidPlacement)
+        // Text the dialog could not have produced (empty, multi-line, over the length) is refused
+        // here too, so no caller can stamp an empty or unbounded line.
+        val texts = stamps.map { it.content }.filterIsInstance<StampContent.Text>()
+        if (texts.any { !TextStampSpec.isPlaceable(it.text) }) return failure(SaveSignedCopyError.InvalidPlacement)
 
         return when (val outcome = pdfSigningRepository.createSignedCopy(documentId, stamps)) {
             is SignedPdfOutcome.Success -> SaveSignedCopyResult.Success(outcome.result.document)
