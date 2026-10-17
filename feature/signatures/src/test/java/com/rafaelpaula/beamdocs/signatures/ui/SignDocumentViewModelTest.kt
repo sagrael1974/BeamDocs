@@ -184,6 +184,23 @@ class SignDocumentViewModelTest {
     }
 
     @Test
+    fun `page and placement survive a ViewModel recreated after process death`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        val handle = SavedStateHandle()
+        val first = viewModel(handle)
+        first.load(7L, SessionKey)
+        first.onPageChanged(5)
+        first.updatePlacement(first.uiState.value.currentPlacement.copy(xPercent = 0.1f))
+
+        val recreated = viewModel(handle)
+        recreated.load(7L, SessionKey)
+
+        assertEquals(5, recreated.uiState.value.currentPageIndex)
+        assertEquals(0.1f, recreated.uiState.value.currentPlacement.xPercent)
+        assertTrue(recreated.uiState.value.userMovedSignature)
+    }
+
+    @Test
     fun `save signs the currently visible page`() = runTest {
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
         whenever(selectSigningSignatureUseCase(SelectSigningSignatureRequest.Saved))

@@ -9,7 +9,6 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.PlacedStamp
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
@@ -41,8 +40,10 @@ class SignDocumentViewModel @Inject constructor(
     private val saveSignedCopyUseCase: SaveSignedCopyUseCase,
     private val savedSignatureRepository: SavedSignatureRepository,
     private val stringResourceProvider: StringResourceProvider,
-    private val savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+    private val placementStore = SigningPlacementStore(savedStateHandle)
+
     private val _uiState = MutableStateFlow(SignDocumentUiState())
     val uiState: StateFlow<SignDocumentUiState> = _uiState.asStateFlow()
 
@@ -87,23 +88,12 @@ class SignDocumentViewModel @Inject constructor(
                     )
                 }
                 is LoadSigningSessionResult.Success -> {
-                    // Prefer page + placements that survived process death; otherwise
-                    // seed from the freshly computed default (last page).
-                    val lastIndex = (result.pageCount - 1).coerceAtLeast(0)
-                    val entryPage = initialPageIndex?.coerceIn(0, lastIndex)
-                    val restoredPage = entryPage
-                        ?: savedStateHandle.get<Int>(KEY_PAGE_INDEX)?.coerceIn(0, lastIndex)
-                    val restoredPlacements = savedStateHandle.get<HashMap<Int, SignaturePlacement>>(KEY_PLACEMENTS)
-                    val restoredUserMoved = savedStateHandle.get<Boolean>(KEY_USER_MOVED) ?: false
-
-                    val pageIndex = restoredPage ?: result.currentPageIndex
-                    val placements: Map<Int, SignaturePlacement> =
-                        restoredPlacements ?: mapOf(result.currentPageIndex to result.placement)
-
-                    savedStateHandle[KEY_PAGE_INDEX] = pageIndex
-                    savedStateHandle[KEY_PLACEMENTS] = HashMap(placements)
-                    savedStateHandle[KEY_USER_MOVED] = restoredUserMoved
-
+                    val restored = placementStore.restore(
+                        pageCount = result.pageCount,
+                        entryPageIndex = initialPageIndex,
+                        defaultPageIndex = result.currentPageIndex,
+                        defaultPlacement = result.placement
+                    )
                     _uiState.value = SignDocumentUiState(
                         isLoading = false,
                         document = result.document,
@@ -113,15 +103,15 @@ class SignDocumentViewModel @Inject constructor(
                         hasSavedSignature = result.hasSavedSignature,
                         unavailableReason = result.unavailableReason,
                         pageCount = result.pageCount,
-                        currentPageIndex = pageIndex,
-                        placementByPage = placements,
-                        userMovedSignature = restoredUserMoved,
+                        currentPageIndex = restored.pageIndex,
+                        placementByPage = restored.placementByPage,
+                        userMovedSignature = restored.userMovedSignature,
                         foundSignatureField = result.foundSignatureField
                     )
                     // A saved default signature comes back with the session, so the
                     // seeded placement can already be sized against the assumed A4
                     // ratio — no visible resize once the real page reports in.
-                    applyDefaultSizing()
+                    commit(SigningElementsReducer.applyDefaultSizing(_uiState.value))
 
                     // "Sign where you are" (v2.3): the host provides the page the
                     // user is viewing and signing stays there — no forced jump to
@@ -139,13 +129,7 @@ class SignDocumentViewModel @Inject constructor(
     }
 
     fun onPageChanged(pageIndex: Int) {
-        val state = _uiState.value
-        if (pageIndex == state.currentPageIndex || pageIndex !in 0 until state.pageCount) return
-        savedStateHandle[KEY_PAGE_INDEX] = pageIndex
-        _uiState.value = state.copy(currentPageIndex = pageIndex)
-        // The new page may carry a placement seeded before a signature existed, and
-        // onPageAspectRatio stays silent when the ratio happens to be unchanged.
-        applyDefaultSizing()
+        commit(SigningElementsReducer.changePage(_uiState.value, pageIndex))
     }
 
     fun saveSignatureFromImage(uri: OperationalUri) {
@@ -174,35 +158,32 @@ class SignDocumentViewModel @Inject constructor(
     }
 
     fun updatePlacement(placement: SignaturePlacement) {
-        val updated = SigningPlacementReducer.place(_uiState.value, placement)
-        savedStateHandle[KEY_PLACEMENTS] = HashMap(updated.placementByPage)
-        savedStateHandle[KEY_USER_MOVED] = true
-        _uiState.value = updated
+        commit(SigningElementsReducer.place(_uiState.value, placement))
     }
 
     /** Records the rendered page's aspect ratio so sheet controls can clamp vertically. */
     fun onPageAspectRatio(ratio: Float) {
-        if (!ratio.isFinite() || ratio <= 0f) return
-        val state = _uiState.value
-        if (state.currentPageAspectRatio == ratio) return
-        _uiState.value = state.copy(currentPageAspectRatio = ratio)
-        applyDefaultSizing()
-    }
-
-    private fun applyDefaultSizing() {
-        val resized = SigningPlacementReducer.applyDefaultSizing(_uiState.value) ?: return
-        savedStateHandle[KEY_PLACEMENTS] = HashMap(resized.placementByPage)
-        _uiState.value = resized
+        commit(SigningElementsReducer.pageAspectRatio(_uiState.value, ratio))
     }
 
     /** Precise 1%-of-page move (accessibility action or visible control). */
     fun moveSignature(direction: SignatureNudgeDirection) {
-        SigningPlacementReducer.nudge(_uiState.value, direction)?.let(::updatePlacement)
+        commit(SigningElementsReducer.move(_uiState.value, direction))
     }
 
     /** Precise resize by a page-width fraction (positive grows, negative shrinks). */
     fun resizeSignature(deltaWidthPercent: Float) {
-        SigningPlacementReducer.resize(_uiState.value, deltaWidthPercent)?.let(::updatePlacement)
+        commit(SigningElementsReducer.resizeBy(_uiState.value, deltaWidthPercent))
+    }
+
+    /**
+     * The one write path for placement state: the reducer decides, the store persists. A `null`
+     * means the reducer changed nothing, so neither the state nor the saved handle is touched.
+     */
+    private fun commit(updated: SignDocumentUiState?) {
+        updated ?: return
+        placementStore.save(updated)
+        _uiState.value = updated
     }
 
     fun saveSignedCopy() {
@@ -266,15 +247,8 @@ class SignDocumentViewModel @Inject constructor(
             val suggestion = detectSignatureFieldUseCase(documentId, pageCount) ?: return@launch
             // Never steal control from a signature the user already moved.
             if (_uiState.value.userMovedSignature) return@launch
-            applyFieldSuggestion(suggestion)
+            commit(SigningElementsReducer.applyFieldSuggestion(_uiState.value, suggestion))
         }
-    }
-
-    private fun applyFieldSuggestion(suggestion: SignatureFieldSuggestion) {
-        val updated = SigningPlacementReducer.applyFieldSuggestion(_uiState.value, suggestion)
-        savedStateHandle[KEY_PLACEMENTS] = HashMap(updated.placementByPage)
-        savedStateHandle[KEY_PAGE_INDEX] = suggestion.pageIndex
-        _uiState.value = updated
     }
 
     private suspend fun selectSignature(
@@ -298,7 +272,7 @@ class SignDocumentViewModel @Inject constructor(
                     )
                     // The signature's aspect ratio is what drives the default size, so
                     // an untouched placement is re-sized for the signature just chosen.
-                    applyDefaultSizing()
+                    commit(SigningElementsReducer.applyDefaultSizing(_uiState.value))
                 }
             }
         } finally {
@@ -348,11 +322,5 @@ class SignDocumentViewModel @Inject constructor(
             SaveSignedCopyError.SaveFailed -> R.string.signature_error_save
         }
         return stringResourceProvider.getString(resId)
-    }
-
-    private companion object {
-        const val KEY_PAGE_INDEX = "sign_current_page_index"
-        const val KEY_PLACEMENTS = "sign_placement_by_page"
-        const val KEY_USER_MOVED = "sign_user_moved"
     }
 }
