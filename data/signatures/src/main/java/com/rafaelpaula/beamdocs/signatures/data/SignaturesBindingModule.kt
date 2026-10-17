@@ -26,4 +26,9 @@ abstract class SignaturesBindingModule {
     abstract fun bindSignedCopyArtifactCommitter(
         impl: DocumentArtifactSignedCopyCommitter
     ): SignedCopyArtifactCommitter
+
+    @Binds
+    abstract fun bindTextStampMeasurer(
+        impl: TextStampRenderer
+    ): com.rafaelpaula.beamdocs.signatures.domain.render.TextStampMeasurer
 }

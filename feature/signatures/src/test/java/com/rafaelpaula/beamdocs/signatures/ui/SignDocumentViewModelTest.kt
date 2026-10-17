@@ -81,6 +81,7 @@ class SignDocumentViewModelTest {
             saveSignedCopyUseCase = saveSignedCopyUseCase,
             savedSignatureRepository = savedSignatureRepository,
             stringResourceProvider = stringResourceProvider,
+            textStampMeasurer = { text -> text.length.toFloat() },
             savedStateHandle = savedStateHandle
         )
 

@@ -12,6 +12,8 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.PlacedStamp
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
+import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
+import com.rafaelpaula.beamdocs.signatures.domain.render.TextStampMeasurer
 import com.rafaelpaula.beamdocs.signatures.usecase.DetectSignatureFieldUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionResult
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionUseCase
@@ -40,6 +42,7 @@ class SignDocumentViewModel @Inject constructor(
     private val saveSignedCopyUseCase: SaveSignedCopyUseCase,
     private val savedSignatureRepository: SavedSignatureRepository,
     private val stringResourceProvider: StringResourceProvider,
+    private val textStampMeasurer: TextStampMeasurer,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
     private val placementStore = SigningPlacementStore(savedStateHandle)
@@ -174,6 +177,39 @@ class SignDocumentViewModel @Inject constructor(
     /** Precise resize by a page-width fraction (positive grows, negative shrinks). */
     fun resizeSignature(deltaWidthPercent: Float) {
         commit(SigningElementsReducer.resizeBy(_uiState.value, deltaWidthPercent))
+    }
+
+    /** Adds a text, date or check element on top, unless the limits or the text refuse it. */
+    fun addTextElement(text: String, kind: TextStampKind) {
+        commit(SigningElementsReducer.addText(_uiState.value, text, kind, textStampMeasurer::aspectRatio))
+    }
+
+    fun editTextElement(id: Long, text: String) {
+        commit(SigningElementsReducer.editText(_uiState.value, id, text, textStampMeasurer::aspectRatio))
+    }
+
+    fun removeElement(id: Long) {
+        commit(SigningElementsReducer.remove(_uiState.value, id))
+    }
+
+    fun selectElement(id: Long?) {
+        commit(SigningElementsReducer.select(_uiState.value, id))
+    }
+
+    fun selectElementAt(xPercent: Float, yPercent: Float) {
+        commit(SigningElementsReducer.selectAt(_uiState.value, xPercent, yPercent))
+    }
+
+    fun placeElement(id: Long, placement: SignaturePlacement) {
+        commit(SigningElementsReducer.placeElement(_uiState.value, id, placement))
+    }
+
+    fun moveElement(id: Long, direction: SignatureNudgeDirection) {
+        commit(SigningElementsReducer.moveElement(_uiState.value, id, direction))
+    }
+
+    fun resizeElement(id: Long, deltaWidthPercent: Float) {
+        commit(SigningElementsReducer.resizeElement(_uiState.value, id, deltaWidthPercent))
     }
 
     /**

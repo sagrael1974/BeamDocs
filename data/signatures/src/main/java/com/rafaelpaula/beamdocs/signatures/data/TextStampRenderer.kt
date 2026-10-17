@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
+import com.rafaelpaula.beamdocs.signatures.domain.render.TextStampMeasurer
 import javax.inject.Inject
 import kotlin.math.ceil
 import kotlin.math.max
@@ -26,9 +27,11 @@ data class TextStampLayout(val widthPx: Int, val heightPx: Int) {
  * diacritics and descenders always fit. Only a glyph that reaches past those metrics (a fallback
  * font) grows the bitmap; nothing is ever clipped. The text is never logged.
  */
-class TextStampRenderer @Inject constructor() {
+class TextStampRenderer @Inject constructor() : TextStampMeasurer {
 
     fun layout(text: String): TextStampLayout = measure(newPaint(), text).let { TextStampLayout(it.width, it.height) }
+
+    override fun aspectRatio(text: String): Float = layout(text).aspectRatio
 
     fun render(text: String): Bitmap {
         val paint = newPaint()

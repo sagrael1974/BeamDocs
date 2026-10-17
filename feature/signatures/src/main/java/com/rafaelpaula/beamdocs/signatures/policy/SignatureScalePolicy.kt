@@ -52,12 +52,18 @@ object SignatureScalePolicy {
     fun clampWidthForPage(
         widthPercent: Float,
         signatureAspectRatio: Float,
-        pageAspectRatio: Float
+        pageAspectRatio: Float,
+        bounds: StampSizeBounds = StampSizeBounds.Signature
     ): Float {
-        val width = clampWidth(widthPercent)
-        val maxWidthForHeight =
-            MAX_HEIGHT_PERCENT * safeAspect(signatureAspectRatio) / safeAspect(pageAspectRatio)
-        return minOf(width, maxWidthForHeight)
+        val width = if (widthPercent.isFinite()) {
+            widthPercent.coerceIn(bounds.minWidthPercent, bounds.maxWidthPercent)
+        } else {
+            bounds.minWidthPercent
+        }
+        val widthPerHeight = safeAspect(signatureAspectRatio) / safeAspect(pageAspectRatio)
+        val capped = minOf(width, bounds.maxHeightPercent * widthPerHeight)
+        // The readability floor wins over the width range, but never past the page itself.
+        return maxOf(capped, bounds.minHeightPercent * widthPerHeight).coerceAtMost(1f)
     }
 
     /**
@@ -65,13 +71,22 @@ object SignatureScalePolicy {
      * `widthPercent` alone does not bound how much of the page a signature covers,
      * and a tall scribble at the old 0.36 default took half the page.
      */
-    fun defaultWidthPercent(signatureAspectRatio: Float, pageAspectRatio: Float): Float =
+    fun defaultWidthPercent(
+        signatureAspectRatio: Float,
+        pageAspectRatio: Float,
+        bounds: StampSizeBounds = StampSizeBounds.Signature
+    ): Float =
         clampWidthForPage(
-            widthPercent = TARGET_HEIGHT_PERCENT * safeAspect(signatureAspectRatio) /
+            widthPercent = bounds.targetHeightPercent * safeAspect(signatureAspectRatio) /
                 safeAspect(pageAspectRatio),
             signatureAspectRatio = signatureAspectRatio,
-            pageAspectRatio = pageAspectRatio
+            pageAspectRatio = pageAspectRatio,
+            bounds = bounds
         )
+
+    /** Height on the page, as a fraction of page height, of a box [widthPercent] wide. */
+    fun heightPercent(widthPercent: Float, signatureAspectRatio: Float, pageAspectRatio: Float): Float =
+        widthPercent * safeAspect(pageAspectRatio) / safeAspect(signatureAspectRatio)
 
     fun scaleWidth(widthPercent: Float, zoomChange: Float): Float {
         if (!zoomChange.isFinite() || zoomChange <= 0f) return clampWidth(widthPercent)
@@ -83,12 +98,14 @@ object SignatureScalePolicy {
         direction: SignatureNudgeDirection,
         signatureAspectRatio: Float,
         pageAspectRatio: Float,
-        stepPercent: Float = NUDGE_STEP_PERCENT
+        stepPercent: Float = NUDGE_STEP_PERCENT,
+        bounds: StampSizeBounds = StampSizeBounds.Signature
     ): SignaturePlacement {
         val clamped = clampPlacement(
             placement = placement,
             signatureAspectRatio = signatureAspectRatio,
-            pageAspectRatio = pageAspectRatio
+            pageAspectRatio = pageAspectRatio,
+            bounds = bounds
         )
         val step = if (stepPercent.isFinite() && stepPercent > 0f) stepPercent else NUDGE_STEP_PERCENT
         return clampPlacement(
@@ -99,7 +116,8 @@ object SignatureScalePolicy {
                 SignatureNudgeDirection.Right -> clamped.copy(xPercent = clamped.xPercent + step)
             },
             signatureAspectRatio = signatureAspectRatio,
-            pageAspectRatio = pageAspectRatio
+            pageAspectRatio = pageAspectRatio,
+            bounds = bounds
         )
     }
 
@@ -112,35 +130,41 @@ object SignatureScalePolicy {
         placement: SignaturePlacement,
         deltaWidthPercent: Float,
         signatureAspectRatio: Float,
-        pageAspectRatio: Float
+        pageAspectRatio: Float,
+        bounds: StampSizeBounds = StampSizeBounds.Signature
     ): SignaturePlacement {
         val clamped = clampPlacement(
             placement = placement,
             signatureAspectRatio = signatureAspectRatio,
-            pageAspectRatio = pageAspectRatio
+            pageAspectRatio = pageAspectRatio,
+            bounds = bounds
         )
         val delta = deltaWidthPercent.takeIf { it.isFinite() } ?: 0f
         val newWidth = clampWidthForPage(
             widthPercent = clamped.widthPercent + delta,
             signatureAspectRatio = signatureAspectRatio,
-            pageAspectRatio = pageAspectRatio
+            pageAspectRatio = pageAspectRatio,
+            bounds = bounds
         )
         return clampPlacement(
             placement = clamped.copy(widthPercent = newWidth),
             signatureAspectRatio = signatureAspectRatio,
-            pageAspectRatio = pageAspectRatio
+            pageAspectRatio = pageAspectRatio,
+            bounds = bounds
         )
     }
 
     fun clampPlacement(
         placement: SignaturePlacement,
         signatureAspectRatio: Float,
-        pageAspectRatio: Float
+        pageAspectRatio: Float,
+        bounds: StampSizeBounds = StampSizeBounds.Signature
     ): SignaturePlacement {
         val widthPercent = clampWidthForPage(
             widthPercent = placement.widthPercent,
             signatureAspectRatio = signatureAspectRatio,
-            pageAspectRatio = pageAspectRatio
+            pageAspectRatio = pageAspectRatio,
+            bounds = bounds
         )
         val heightPercent =
             widthPercent * safeAspect(pageAspectRatio) / safeAspect(signatureAspectRatio)
@@ -168,6 +192,41 @@ object SignatureScalePolicy {
 
     private fun safeAspect(aspectRatio: Float): Float =
         aspectRatio.takeIf { it.isFinite() && it > 0f } ?: 1f
+}
+
+/**
+ * How small and large a stamp may get on the page, as fractions of page width and height. The
+ * signature keeps the range it always had; a text line has no width range of its own, only the
+ * readability floor and a height cap, so long text reaches the page width before it gets unreadable.
+ */
+data class StampSizeBounds(
+    val minWidthPercent: Float,
+    val maxWidthPercent: Float,
+    val minHeightPercent: Float,
+    val maxHeightPercent: Float,
+    val targetHeightPercent: Float
+) {
+    companion object {
+        val Signature = StampSizeBounds(
+            minWidthPercent = SignatureScalePolicy.MIN_WIDTH_PERCENT,
+            maxWidthPercent = SignatureScalePolicy.MAX_WIDTH_PERCENT,
+            minHeightPercent = 0f,
+            maxHeightPercent = SignatureScalePolicy.MAX_HEIGHT_PERCENT,
+            targetHeightPercent = SignatureScalePolicy.TARGET_HEIGHT_PERCENT
+        )
+
+        /**
+         * A text line's box includes the renderer's padding, so the glyphs are about three quarters
+         * of it: the 1.2 % floor keeps text near 8 pt on A4 and the 1.8 % default near 11 pt.
+         */
+        val Text = StampSizeBounds(
+            minWidthPercent = 0f,
+            maxWidthPercent = 1f - 2 * SignatureScalePolicy.SAFE_MARGIN_PERCENT,
+            minHeightPercent = 0.012f,
+            maxHeightPercent = 0.12f,
+            targetHeightPercent = 0.018f
+        )
+    }
 }
 
 enum class SignatureNudgeDirection {
