@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
+import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import com.rafaelpaula.beamdocs.signatures.usecase.DetectSignatureFieldUseCase
@@ -193,7 +194,7 @@ class SignDocumentViewModelTest {
                     isTransient = false
                 )
             )
-        whenever(saveSignedCopyUseCase(any(), any(), any())).thenReturn(SaveSignedCopyResult.Success(null))
+        whenever(saveSignedCopyUseCase(any(), any())).thenReturn(SaveSignedCopyResult.Success(null))
 
         val vm = viewModel()
         vm.load(7L, SessionKey)
@@ -206,8 +207,11 @@ class SignDocumentViewModelTest {
         vm.saveSignedCopy()
         verify(saveSignedCopyUseCase, times(1)).invoke(
             eq(7L),
-            check { placement -> assertEquals(12, placement.pageIndex) },
-            eq("files/default.png")
+            check { stamps ->
+                val signature = stamps.single()
+                assertEquals(StampContent.Signature("files/default.png"), signature.content)
+                assertEquals(12, signature.placement.pageIndex)
+            }
         )
         assertTrue(vm.uiState.value.saveCompleted)
     }
@@ -243,7 +247,7 @@ class SignDocumentViewModelTest {
                 isTransient = true
             )
         )
-        whenever(saveSignedCopyUseCase(any(), any(), any())).thenReturn(SaveSignedCopyResult.Success(document))
+        whenever(saveSignedCopyUseCase(any(), any())).thenReturn(SaveSignedCopyResult.Success(document))
         whenever(savedSignatureRepository.promoteToDefault(any()))
             .thenReturn(SignatureItem("files/default.png", 2L))
 
@@ -277,7 +281,7 @@ class SignDocumentViewModelTest {
                 isTransient = true
             )
         )
-        whenever(saveSignedCopyUseCase(any(), any(), any())).thenReturn(SaveSignedCopyResult.Success(document))
+        whenever(saveSignedCopyUseCase(any(), any())).thenReturn(SaveSignedCopyResult.Success(document))
 
         val vm = viewModel()
         vm.load(7L, SessionKey)

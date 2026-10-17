@@ -23,7 +23,7 @@ import kotlin.coroutines.coroutineContext
 
 /**
  * The original signing path: rasterize every page and redraw it into a fresh PDF, drawing
- * the signature onto the target page. Flattens the document (no text layer survives) but
+ * each page's stamps onto it in list order, decoded only while that page is drawn. Flattens the document (no text layer survives) but
  * handles anything [PdfRenderer] can open — the reliable fallback when overlay can't.
  */
 class RasterSigningStrategy @Inject constructor() : SigningStrategy {
@@ -31,8 +31,7 @@ class RasterSigningStrategy @Inject constructor() : SigningStrategy {
     override suspend fun sign(
         source: File,
         output: File,
-        signature: Bitmap,
-        placement: SignaturePlacement
+        stamps: List<StampSource>
     ) = withContext(Dispatchers.IO) {
         val pfd = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY)
         pfd.use {
@@ -53,8 +52,10 @@ class RasterSigningStrategy @Inject constructor() : SigningStrategy {
                             val outPage = signedPdf.startPage(pageInfo)
                             outPage.canvas.drawColor(Color.WHITE)
                             outPage.canvas.drawBitmap(pageBitmap, 0f, 0f, null)
-                            if (pageIndex == placement.pageIndex) {
-                                drawSignature(outPage.canvas, signature, placement, pageBitmap.width, pageBitmap.height)
+                            for (stamp in stamps.filter { it.placement.pageIndex == pageIndex }) {
+                                stamp.withBitmap { bitmap ->
+                                    drawStamp(outPage.canvas, bitmap, stamp.placement, pageBitmap.width, pageBitmap.height)
+                                }
                             }
                             signedPdf.finishPage(outPage)
                             pageBitmap.recycle()
@@ -66,15 +67,15 @@ class RasterSigningStrategy @Inject constructor() : SigningStrategy {
         }
     }
 
-    private fun drawSignature(
+    private fun drawStamp(
         canvas: Canvas,
-        signature: Bitmap,
+        stamp: Bitmap,
         placement: SignaturePlacement,
         pageWidth: Int,
         pageHeight: Int
     ) {
         val width = pageWidth * placement.widthPercent
-        val height = width / signature.width * signature.height
+        val height = width / stamp.width * stamp.height
         val left = pageWidth * placement.xPercent
         val top = pageHeight * placement.yPercent
         val dest = Rect(
@@ -83,7 +84,7 @@ class RasterSigningStrategy @Inject constructor() : SigningStrategy {
             (left + width).toInt(),
             (top + height).toInt()
         )
-        canvas.drawBitmap(signature, null, dest, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        canvas.drawBitmap(stamp, null, dest, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
     }
 
     private inline fun <T> PdfDocument.use(block: (PdfDocument) -> T): T =

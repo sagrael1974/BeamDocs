@@ -8,9 +8,11 @@ import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepositor
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
+import com.rafaelpaula.beamdocs.signatures.domain.model.PlacedStamp
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
+import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.usecase.DetectSignatureFieldUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionResult
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionUseCase
@@ -212,7 +214,10 @@ class SignDocumentViewModel @Inject constructor(
         saveJob = viewModelScope.launch {
             _uiState.value = state.copy(isSaving = true)
             try {
-                when (val result = saveSignedCopyUseCase(document.id, state.currentPlacement, state.signaturePath)) {
+                val stamps = listOfNotNull(
+                    state.signaturePath?.let { PlacedStamp(StampContent.Signature(it), state.currentPlacement) }
+                )
+                when (val result = saveSignedCopyUseCase(document.id, stamps)) {
                     is SaveSignedCopyResult.Failure -> {
                         _uiState.value = _uiState.value.copy(isSaving = false)
                         if (result.error == SaveSignedCopyError.LimitReached) {

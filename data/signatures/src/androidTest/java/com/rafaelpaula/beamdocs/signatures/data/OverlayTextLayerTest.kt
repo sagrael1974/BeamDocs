@@ -46,12 +46,10 @@ class OverlayTextLayerTest {
             writeTwoPageTextPdf(source)
 
             val strategy = OverlaySigningStrategy(PdfBoxInitializer(context, PrivacyLogger()))
-            val signature = solidSignatureBitmap()
             // Sign the SECOND page, leaving page 1's text untouched.
             val placement = SignaturePlacement(pageIndex = 1, xPercent = 0.3f, yPercent = 0.6f, widthPercent = 0.3f)
 
-            strategy.sign(source, output, signature, placement)
-            signature.recycle()
+            strategy.sign(source, output, listOf(StampSource(placement) { solidSignatureBitmap() }))
 
             PDDocument.load(output).use { signed ->
                 assertEquals(2, signed.numberOfPages)
@@ -79,12 +77,10 @@ class OverlayTextLayerTest {
             writeTwoPageTextPdf(source, signedPageRotation = 90)
 
             val strategy = OverlaySigningStrategy(PdfBoxInitializer(context, PrivacyLogger()))
-            val signature = solidSignatureBitmap()
             val placement = SignaturePlacement(pageIndex = 1, xPercent = 0.3f, yPercent = 0.6f, widthPercent = 0.3f)
 
             // The rotated-page transform path must produce a valid PDF (no crash)...
-            strategy.sign(source, output, signature, placement)
-            signature.recycle()
+            strategy.sign(source, output, listOf(StampSource(placement) { solidSignatureBitmap() }))
 
             PDDocument.load(output).use { signed ->
                 assertEquals(2, signed.numberOfPages)

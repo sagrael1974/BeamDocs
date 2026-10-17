@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class CreateSignedCopyStrategyTest {
 
@@ -46,5 +47,53 @@ class CreateSignedCopyStrategyTest {
             raster = { /* must not run */ },
             onPath = { }
         )
+    }
+
+    @Test
+    fun `output is deleted when both strategies fail`() = runBlocking {
+        val output = File.createTempFile("signed", ".pdf").apply { writeText("partial") }
+        val failure = runCatching {
+            signIntoOutputOrDelete(
+                output = output,
+                overlay = { throw IllegalStateException("overlay") },
+                raster = { throw IllegalStateException("second stamp did not decode") },
+                onPath = { }
+            )
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalStateException)
+        assertFalse(output.exists())
+    }
+
+    @Test
+    fun `output is deleted and cancellation rethrown when signing is cancelled`() = runBlocking {
+        val output = File.createTempFile("signed", ".pdf").apply { writeText("partial") }
+        val failure = runCatching {
+            signIntoOutputOrDelete(
+                output = output,
+                overlay = { throw CancellationException("cancelled") },
+                raster = { error("must not run") },
+                onPath = { }
+            )
+        }.exceptionOrNull()
+
+        assertTrue(failure is CancellationException)
+        assertFalse(output.exists())
+    }
+
+    @Test
+    fun `output is kept when the fallback succeeds`() = runBlocking {
+        val output = File.createTempFile("signed", ".pdf")
+        try {
+            signIntoOutputOrDelete(
+                output = output,
+                overlay = { throw IllegalStateException("overlay") },
+                raster = { output.writeText("signed") },
+                onPath = { }
+            )
+            assertEquals("signed", output.readText())
+        } finally {
+            output.delete()
+        }
     }
 }

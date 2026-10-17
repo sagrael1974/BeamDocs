@@ -1,8 +1,8 @@
 package com.rafaelpaula.beamdocs.signatures.domain.repository
 
+import com.rafaelpaula.beamdocs.signatures.domain.model.PlacedStamp
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePagePreview
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
 
 interface PdfSigningRepository {
@@ -14,10 +14,10 @@ interface PdfSigningRepository {
 
     suspend fun findSignatureField(pagePreview: SignaturePagePreview): SignatureFieldSuggestion?
 
+    /** Writes one new copy with [stamps] drawn in list order; the original stays unchanged. */
     suspend fun createSignedCopy(
         documentId: Long,
-        signatureRef: String,
-        placement: SignaturePlacement
+        stamps: List<PlacedStamp>
     ): SignedPdfOutcome
 
     companion object {

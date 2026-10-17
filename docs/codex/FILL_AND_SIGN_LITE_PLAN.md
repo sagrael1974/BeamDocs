@@ -358,8 +358,8 @@ before its PR. Slice 0A runs `-Mode docs`.
 |-------|-------|
 | 0A | done 2026-10-17 (docs only) |
 | 0B | done 2026-10-17: `SignedCopySaveCharacterizationTest` (`:data:signatures` androidTest, A065 4/4). Covers the stamping half (`signWithFallback` + real strategies): path Overlay for portrait/landscape/rot 90, RasterFallback for encrypted (output unencrypted, rotation 0, visible size in points); re-render box, upright two-tone check, unsigned page blank. Proven to fail with raster y flipped and overlay rotation ignored. Registrar outcome mapping stays with `SignedCopyRegistrarTest` (JVM). |
-| 1 | not started - next |
-| 2 | not started |
+| 1 | done 2026-10-17: `PlacedStamp`/`StampContent`/`StampLimits` (domain), use case owns exactly-one-signature (else `SignatureMissing`) and limits (else `InvalidPlacement`, before the repository); strategies take `List<StampSource>` decoded one at a time and recycled; `StampBitmapLoader`, `SignedCopyValidation`, `signIntoOutputOrDelete`. A text stamp is refused (`SaveFailed`) until Slice 2's renderer. A065: `:data:signatures` androidTests 24/24 incl. 0B; `MultiStampSigningTest` 7/7 fails with strategies drawing only the first stamp. No repository-level device test for "no registry row": register runs only after a returned stamp (structural). |
+| 2 | not started - next |
 | 3A | not started |
 | 3B | not started |
 | 4A | not started |
