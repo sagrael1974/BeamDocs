@@ -2098,6 +2098,41 @@ Signatures:
 - The sign editor keeps scrollable content separate from bottom actions so
   buttons are not clipped at large font scale, and the document preview remains
   visible after choosing a saved signature.
+- **Fill and Sign Lite is an approved direction, not yet implemented** (Rafael,
+  2026-10-16; plan and slice status: `docs/codex/FILL_AND_SIGN_LITE_PLAN.md`).
+  Once a signature is placed on Detail's signing surface, one **Add** action
+  opens a menu of Text, Date and Check mark; each element moves, resizes and is
+  removed like the signature, and Save writes one new copy with all of them.
+  **Supersedes** `signing-inplace-plan` Phase 3 (2026-08-04, "a single signature
+  stamp is the intended ceiling") and the positioning line in
+  `docs/codex/POST_SIGN_FLOW_REDESIGN_PLAN.md` ("a convenience (single
+  signature stamp), not a fill-and-sign tool"). Positioning stays scanner +
+  organizer: no AcroForm, no field detection, no fonts or colours menu.
+  - D1: the feature enters the product.
+  - D2: no copy without a signature. `SaveSignedCopyUseCase` requires exactly
+    one `Signature` stamp and otherwise returns `SignatureMissing` before any
+    file or registry row exists. Registrar, the "signed" badge, naming and the
+    data model are unchanged.
+  - D3: text is rendered on device to a transparent bitmap (Android `Canvas`,
+    system typeface) and stamped through the existing overlay/raster strategies
+    at the 240 DPI cap. No font embedding. Accepted cost: added text is not
+    selectable or searchable in the PDF.
+  - D4: Free and Pro, like signing; billing and Pro gates are untouched.
+  - Element contract: at most 20 added elements per document and 10 per page
+    (signature not counted), Add disabled at the limit with a localized reason;
+    single-line text, CR/LF to space, edge trim only, at most 80 code points,
+    empty = OK disabled; a minimum rendered height clamps default size and
+    resize; black system sans with padding from font metrics so diacritics and
+    descenders are never clipped, a missing glyph never crashes; Date uses the
+    app language's short format with a four-digit year from an explicit `Clock`
+    and `ZoneId`, tested in all 8 app languages, and editing keeps the Date
+    kind; Check mark is "✓" only; a new element goes on top, save draws in list
+    order, a tap selects the topmost, selection never reorders, frames and
+    handles never reach the PDF; elements live in the retained ViewModel only
+    (never `SavedStateHandle`), so process death drops the unsaved elements like
+    the one-off signature; entered text is document content and is never logged
+    or transmitted, and the field declares no autofill hints; every stamp bitmap
+    is released in `finally`.
 
 ## Free vs Pro
 

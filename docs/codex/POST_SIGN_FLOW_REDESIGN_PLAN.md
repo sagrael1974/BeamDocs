@@ -61,7 +61,8 @@ Progress:
 Owner decision captured 2026-08-05. Positioning constraint: BeamDocs is a
 **scanner + organizer**; signing is a *convenience* (single signature stamp),
 not a fill-and-sign tool. This plan keeps signing reachable from post-scan but
-removes the friction and ambiguity around it.
+removes the friction and ambiguity around it. (The single-stamp line is
+superseded by Fill and Sign Lite, 2026-10-16; see Project Memory, Signatures.)
 
 Related: [[signing-inplace-plan]] (1A in-place signing, Phase 2.1 handoff),
 `docs/codex/SIGNATURE_FLOW_PLAN.md`.

@@ -1092,6 +1092,28 @@ Rules:
   dialog is not kept
 - signing UI must explain that BeamDocs creates a signed copy and leaves the original unchanged
 
+Fill and Sign Lite (approved 2026-10-16, **planned, not implemented**; contract
+in Project Memory, Signatures; slices and status in
+`docs/codex/FILL_AND_SIGN_LITE_PLAN.md`):
+
+```text
+place signature -> Add -> Text | Date | Check mark -> (dialog for Text/Date) -> element on the viewed page -> save signed copy
+```
+
+- Add appears in the placement bar only once a signature is placed; Save stays
+  the single primary action, and there is no second editing surface
+- Text and Date open a single-line dialog (Date prefilled with today's date);
+  OK places the element on the page in view, on top of the others. Check mark is
+  placed at once
+- a tap selects an element (the topmost on overlap); only the selected one shows
+  its handle: the signature offers Change, text and date offer Edit and Remove,
+  the check mark offers Remove. Every element keeps the non-drag move/resize
+  alternative the signature has
+- save writes one new copy with the signature and all elements in stacking
+  order; a copy without a signature is not offered
+- rotating the screen keeps the elements; leaving signing or process death drops
+  them, like the one-off signature
+
 ### Settings
 
 Settings owns global choices:

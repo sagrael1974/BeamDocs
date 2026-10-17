@@ -1,9 +1,10 @@
 # Fill And Sign Lite Plan
 
 Status: **approved 2026-10-16** (D1-D4 as recommended, review corrections
-applied the same day). No slice has started. Nothing here is a product baseline
-until Slice 0A promotes it to `BeamDocs_Project_Memory.md` and
-`BeamDocs_App_Flow.md`.
+applied the same day). Slice 0A recorded the decisions and the element
+contract in `BeamDocs_Project_Memory.md` (Signatures) and
+`BeamDocs_App_Flow.md` (Sign Document) as planned behaviour; no code slice has
+started.
 
 ## Problem
 
@@ -19,7 +20,7 @@ as a movable, resizable object, exactly like a signature.
 
 ## Supersedes
 
-Approved 2026-10-16; Slice 0A records it in Project Memory:
+Approved 2026-10-16; recorded in Project Memory (Signatures) by Slice 0A:
 
 - `signing-inplace-plan` Phase 3 (2026-08-04): "Fill & Sign fields NOT planned;
   a single signature stamp is the intended ceiling."
@@ -355,8 +356,8 @@ before its PR. Slice 0A runs `-Mode docs`.
 
 | Slice | State |
 |-------|-------|
-| 0A | not started - next |
-| 0B | not started |
+| 0A | done 2026-10-17 (docs only) |
+| 0B | not started - next |
 | 1 | not started |
 | 2 | not started |
 | 3A | not started |
