@@ -1710,6 +1710,9 @@ Priority candidates:
    - Keep processing on device and make the privacy/local-first claim explicit.
    - This is a stronger Pro pillar than basic in-app OCR search, which remains
      Free after OCR finishes.
+   - Text added through Fill and Sign Lite is stamped as a bitmap (decision D3,
+     2026-10-16), so it is not selectable or searchable; a searchable layer
+     would not cover it without a separate change.
 3. Page tools
    - Add page-level `edit pages` actions before any full PDF editor claim:
      reorder pages, delete pages, rotate pages and split/extract selected pages
@@ -1722,7 +1725,8 @@ Priority candidates:
      share text from Detail/OCR viewer.
    - Later consider photo/image import to extract text, but do not add a
      competing Home primary action before the scan/import loop is stable.
-5. Fill and Sign Lite
+5. Fill and Sign Lite - **planned** (approved 2026-10-16, Free;
+   `docs/codex/FILL_AND_SIGN_LITE_PLAN.md`, contract in Project Memory)
    - Extend the existing signature direction with simple text/date overlays for
      forms.
    - Save as a new copy and keep the original unchanged.

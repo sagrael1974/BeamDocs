@@ -1,7 +1,9 @@
 package com.rafaelpaula.beamdocs.signatures.usecase
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
+import com.rafaelpaula.beamdocs.signatures.domain.model.PlacedStamp
+import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
+import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
 import com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository
 import javax.inject.Inject
@@ -11,15 +13,19 @@ class SaveSignedCopyUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(
         documentId: Long,
-        placement: SignaturePlacement,
-        signaturePath: String?
+        stamps: List<PlacedStamp>
     ): SaveSignedCopyResult {
-        // The active signature (transient one-off or saved default) is chosen in the
-        // signing screen; stamp exactly that, never an implicit fallback.
-        val signatureFilePath = signaturePath?.takeIf { it.isNotBlank() }
-            ?: return failure(SaveSignedCopyError.SignatureMissing)
+        // A signed copy carries exactly one signature: the active one (transient one-off or saved
+        // default) chosen in the signing screen, never an implicit fallback. Text, date and check
+        // stamps only complement it, so a list without one is refused before any file exists.
+        val signatures = stamps.map { it.content }.filterIsInstance<StampContent.Signature>()
+        if (signatures.size != 1 || signatures.single().ref.isBlank()) {
+            return failure(SaveSignedCopyError.SignatureMissing)
+        }
+        // The signing surface disables Add at the limit; this is the enforcement behind it.
+        if (!StampLimits.isWithinLimits(stamps)) return failure(SaveSignedCopyError.InvalidPlacement)
 
-        return when (val outcome = pdfSigningRepository.createSignedCopy(documentId, signatureFilePath, placement)) {
+        return when (val outcome = pdfSigningRepository.createSignedCopy(documentId, stamps)) {
             is SignedPdfOutcome.Success -> SaveSignedCopyResult.Success(outcome.result.document)
             SignedPdfOutcome.DocumentMissing -> failure(SaveSignedCopyError.DocumentMissing)
             SignedPdfOutcome.SignatureMissing -> failure(SaveSignedCopyError.SignatureMissing)

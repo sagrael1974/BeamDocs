@@ -15,17 +15,16 @@ import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.renderPageBitmap
 import com.rafaelpaula.beamdocs.core.file.usePage
 import com.rafaelpaula.beamdocs.core.file.usePdfRenderer
-import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.signatures.domain.model.PlacedStamp
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldKeywords
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePagePreview
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -42,7 +41,7 @@ class PdfSigningRepository @Inject constructor(
     private val documentStore: SecureDocumentStore,
     private val documentsRepository: DocumentsRepository,
     private val signedCopyRegistrar: SignedCopyRegistrar,
-    private val signatureRepository: SavedSignatureRepository,
+    private val stampBitmapLoader: StampBitmapLoader,
     private val overlaySigningStrategy: OverlaySigningStrategy,
     private val rasterSigningStrategy: RasterSigningStrategy,
     private val privacyLogger: PrivacyLogger
@@ -126,8 +125,7 @@ class PdfSigningRepository @Inject constructor(
 
     override suspend fun createSignedCopy(
         documentId: Long,
-        signatureRef: String,
-        placement: SignaturePlacement
+        stamps: List<PlacedStamp>
     ): SignedPdfOutcome = withContext(Dispatchers.IO) {
         val startMs = SystemClock.elapsedRealtime()
         val document = documentsRepository.getDocument(documentId)
@@ -141,7 +139,7 @@ class PdfSigningRepository @Inject constructor(
         // before the thumbnail, the encryption of the copy and the database write.
         val stamped = runCatching {
             documentStore.withReadablePdfSuspending(sourcePdfPath, ReadablePdfPurpose.SIGNING) { original ->
-                stampSignature(original, document, signatureRef, placement, startMs)
+                stampCopy(original, document, stamps, startMs)
             } ?: StampedSignature.Failed(SignedPdfOutcome.UnreadablePdf)
         }.onFailure { privacyLogger.error(SafeErrorCode.of("signed_pdf_creation_failed")) }
             .getOrElse { error ->
@@ -165,11 +163,10 @@ class PdfSigningRepository @Inject constructor(
      * Writes the signed file and returns where it landed. Runs inside the readable scope of the
      * source document and does nothing else, so nothing but the stamping itself sees the plaintext.
      */
-    private suspend fun stampSignature(
+    private suspend fun stampCopy(
         original: File,
         document: DocumentItem,
-        signatureRef: String,
-        placement: SignaturePlacement,
+        stamps: List<PlacedStamp>,
         startMs: Long
     ): StampedSignature {
         if (!original.exists()) return StampedSignature.Failed(SignedPdfOutcome.UnreadablePdf)
@@ -181,40 +178,27 @@ class PdfSigningRepository @Inject constructor(
         val validationFailure = ParcelFileDescriptor.open(original, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
             PdfRenderer(pfd).usePdfRenderer { renderer ->
                 actualPageCount = renderer.pageCount
-                when {
-                    renderer.pageCount <= 0 -> SignedPdfOutcome.UnreadablePdf
-                    !PdfProcessingPolicy.isWithinSigningPageLimit(renderer.pageCount) -> SignedPdfOutcome.TooManyPages
-                    placement.pageIndex !in 0 until renderer.pageCount -> SignedPdfOutcome.InvalidPlacement
-                    else -> null
-                }
+                SignedCopyValidation.failureFor(renderer.pageCount, stamps)
             }
         }
         if (validationFailure != null) return StampedSignature.Failed(validationFailure)
 
-        // The signature is encrypted at rest — decrypt to bytes in memory, never a
-        // plaintext file, and decode. `signatureRef` is an opaque signature ref.
-        val signatureBytes = signatureRepository.loadSignatureBytes(signatureRef)
-            ?: return StampedSignature.Failed(SignedPdfOutcome.SignatureMissing)
-        val signature = BitmapFactory.decodeByteArray(signatureBytes, 0, signatureBytes.size)
-            ?: return StampedSignature.Failed(SignedPdfOutcome.SignatureMissing)
+        val sources = when (val resolution = stampBitmapLoader.resolve(stamps)) {
+            is StampResolution.Failed -> return StampedSignature.Failed(resolution.outcome)
+            is StampResolution.Ready -> resolution.stamps
+        }
         // Only the physical file: the store sanitizes and de-duplicates it, so its name is not the
         // copy's title. The registrar stores the original's name instead.
         val output = documentStore.createDocumentFile(SignedCopyNaming.storedName(document.fileName))
 
-        try {
-            // Overlay preserves the text layer / size; raster is the reliable
-            // fallback for anything overlay can't place (encrypted, rotated, …).
-            signWithFallback(
-                overlay = { overlaySigningStrategy.sign(original, output, signature, placement) },
-                raster = { rasterSigningStrategy.sign(original, output, signature, placement) },
-                onPath = { privacyLogger.debug(SafeErrorCode.of(it.marker)) }
-            )
-        } catch (error: Throwable) {
-            output.delete()
-            throw error
-        } finally {
-            signature.recycle()
-        }
+        // Overlay preserves the text layer / size; raster is the reliable
+        // fallback for anything overlay can't place (encrypted, rotated, …).
+        signIntoOutputOrDelete(
+            output = output,
+            overlay = { overlaySigningStrategy.sign(original, output, sources) },
+            raster = { rasterSigningStrategy.sign(original, output, sources) },
+            onPath = { privacyLogger.debug(SafeErrorCode.of(it.marker)) }
+        )
 
         privacyLogger.debug(
             SafeErrorCode.of("sign_save"),
