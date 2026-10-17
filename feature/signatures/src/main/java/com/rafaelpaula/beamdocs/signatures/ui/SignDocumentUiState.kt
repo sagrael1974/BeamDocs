@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
+import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
+import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 
 data class SignDocumentUiState(
@@ -41,8 +43,38 @@ data class SignDocumentUiState(
     val placementByPage: Map<Int, SignaturePlacement> = emptyMap(),
     val foundSignatureField: Boolean = false,
     val userMovedSignature: Boolean = false,
+    // Text, date and check elements added this session, bottom to top. Session-only by
+    // design: never in SavedStateHandle, so process death drops them with the one-off
+    // signature (Fill and Sign Lite contract).
+    val addedElements: List<SigningElement> = emptyList(),
+    val selectedElementId: Long? = null,
+    val nextElementId: Long = SigningElement.SIGNATURE_ID + 1,
     val errorMessage: String? = null
 ) {
+    /**
+     * Everything on the surface in stacking order, bottom to top: the signature (on the page
+     * shown) first, then the added elements in the order they were added. Save draws them in
+     * this order; a tap selects the topmost hit.
+     */
+    val elements: List<SigningElement>
+        get() = listOfNotNull(signatureElement()) + addedElements
+
+    /** Add is allowed once a signature is placed and while [StampLimits] has room on this page. */
+    val canAddElement: Boolean
+        get() = signatureElement() != null &&
+            StampLimits.canAdd(addedElements.map { it.toPlacedStamp() }, currentPageIndex)
+
+    private fun signatureElement(): SigningElement? {
+        val preview = signaturePreview ?: return null
+        val ref = signaturePath ?: return null
+        return SigningElement(
+            id = SigningElement.SIGNATURE_ID,
+            content = StampContent.Signature(ref),
+            placement = currentPlacement,
+            aspectRatio = preview.width.toFloat() / preview.height
+        )
+    }
+
     /**
      * A one-off signature is active and can be promoted to the saved default. Gates
      * the placement-phase "keep this signature" checkbox. Mirrors the ViewModel's
