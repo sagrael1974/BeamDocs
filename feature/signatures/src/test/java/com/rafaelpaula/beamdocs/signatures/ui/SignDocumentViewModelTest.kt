@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureRequest
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureResult
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureUseCase
+import com.rafaelpaula.beamdocs.signatures.usecase.TextStampImageUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -81,7 +82,7 @@ class SignDocumentViewModelTest {
             saveSignedCopyUseCase = saveSignedCopyUseCase,
             savedSignatureRepository = savedSignatureRepository,
             stringResourceProvider = stringResourceProvider,
-            textStampMeasurer = { text -> text.length.toFloat() },
+            textStampImages = TextStampImageUseCase(measurer = { text -> text.length.toFloat() }, previewRenderer = { ByteArray(0) }),
             savedStateHandle = savedStateHandle
         )
 

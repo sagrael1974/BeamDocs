@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.signatures.ui
 import com.rafaelpaula.beamdocs.signatures.domain.model.PlacedStamp
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
+import com.rafaelpaula.beamdocs.signatures.policy.StampSizeBounds
 
 /**
  * One object on the signing surface: the signature or a text, date or check element. [aspectRatio]
@@ -16,6 +17,9 @@ data class SigningElement(
     val aspectRatio: Float
 ) {
     val isSignature: Boolean get() = content is StampContent.Signature
+
+    /** The size range this element may take: the signature keeps its own, text the readability floor. */
+    val sizeBounds: StampSizeBounds get() = if (isSignature) StampSizeBounds.Signature else StampSizeBounds.Text
 
     fun toPlacedStamp(): PlacedStamp = PlacedStamp(content, placement)
 

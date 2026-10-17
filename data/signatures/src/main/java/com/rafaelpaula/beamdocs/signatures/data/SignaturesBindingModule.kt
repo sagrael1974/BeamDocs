@@ -31,4 +31,9 @@ abstract class SignaturesBindingModule {
     abstract fun bindTextStampMeasurer(
         impl: TextStampRenderer
     ): com.rafaelpaula.beamdocs.signatures.domain.render.TextStampMeasurer
+
+    @Binds
+    abstract fun bindTextStampPreviewRenderer(
+        impl: TextStampRenderer
+    ): com.rafaelpaula.beamdocs.signatures.domain.render.TextStampPreviewRenderer
 }

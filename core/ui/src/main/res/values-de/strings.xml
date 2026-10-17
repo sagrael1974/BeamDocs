@@ -60,6 +60,31 @@
     <string name="signature_change">Ändern</string>
     <string name="signature_change_description">Unterschrift ändern</string>
     <string name="signature_overlay_state">Unterschrift, Seite %1$d, %2$d%% von links, %3$d%% von oben</string>
+    <string name="stamp_add">Hinzufügen</string>
+    <string name="stamp_add_description">Text, Datum oder Häkchen hinzufügen</string>
+    <string name="stamp_menu_text">Text</string>
+    <string name="stamp_menu_date">Datum</string>
+    <string name="stamp_menu_check">Häkchen</string>
+    <string name="stamp_limit_reached">Limit erreicht: bis zu %1$d Elemente pro Seite und %2$d pro Dokument</string>
+    <string name="stamp_dialog_text_title">Text hinzufügen</string>
+    <string name="stamp_dialog_date_title">Datum hinzufügen</string>
+    <string name="stamp_dialog_edit_title">Text bearbeiten</string>
+    <string name="stamp_dialog_field">Text</string>
+    <string name="stamp_dialog_confirm">OK</string>
+    <string name="stamp_edit">Bearbeiten</string>
+    <string name="stamp_edit_description">Text bearbeiten</string>
+    <string name="stamp_remove">Entfernen</string>
+    <string name="stamp_remove_description">Element entfernen</string>
+    <string name="stamp_select">Auswählen</string>
+    <string name="stamp_nudge_up">Element nach oben verschieben</string>
+    <string name="stamp_nudge_down">Element nach unten verschieben</string>
+    <string name="stamp_nudge_left">Element nach links verschieben</string>
+    <string name="stamp_nudge_right">Element nach rechts verschieben</string>
+    <string name="stamp_grow">Element vergrößern</string>
+    <string name="stamp_shrink">Element verkleinern</string>
+    <string name="stamp_overlay_text">Text: %1$s, Seite %2$d, %3$d%% von links, %4$d%% von oben</string>
+    <string name="stamp_overlay_date">Datum: %1$s, Seite %2$d, %3$d%% von links, %4$d%% von oben</string>
+    <string name="stamp_overlay_check">%1$s, Seite %2$d, %3$d%% von links, %4$d%% von oben</string>
     <string name="signature_importing">Unterschrift wird vorbereitet…</string>
 
     <!-- Document Detail -->

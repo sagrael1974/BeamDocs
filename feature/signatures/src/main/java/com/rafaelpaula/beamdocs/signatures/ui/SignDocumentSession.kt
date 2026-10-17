@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.signatures.ui
 
 
 import android.app.Activity
+import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -14,8 +15,8 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
-import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
+import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
+import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 
 /**
@@ -27,15 +28,13 @@ import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
  * what a user can do while signing rather than one per entry point.
  */
 @Stable
-class SignDocumentSession(
+class SignDocumentSession internal constructor(
     val state: SignDocumentUiState,
     val onDrawSignature: () -> Unit,
     val onUseSavedSignature: () -> Unit,
     val onScanSignature: () -> Unit,
     val onPickSignature: () -> Unit,
-    val onPlacementChange: (SignaturePlacement) -> Unit,
-    val onMoveSignature: (SignatureNudgeDirection) -> Unit,
-    val onResizeSignature: (Float) -> Unit,
+    internal val elements: SigningSessionElements,
     val onPageAspectRatio: (Float) -> Unit,
     private val pageChanged: (Int) -> Unit,
     val onSave: () -> Unit,
@@ -53,6 +52,19 @@ class SignDocumentSession(
 }
 
 /**
+ * What the user can do with the signature and the added elements on the page. The
+ * signature is the element with [SigningElement.SIGNATURE_ID], so dragging, nudging and
+ * resizing it go through the same calls as before it had company.
+ */
+internal class SigningSessionElements(
+    val actions: SigningElementActions,
+    val onRemove: (Long) -> Unit,
+    val onAddCheckMark: () -> Unit,
+    val onOpenTextDialog: (StampTextRequest) -> Unit,
+    val textPreview: suspend (String) -> Bitmap?
+)
+
+/**
  * Binds [viewModel] into a [SignDocumentSession], including the scan and photo-picker
  * launchers the signature sources need.
  *
@@ -63,7 +75,8 @@ class SignDocumentSession(
 @Composable
 internal fun rememberSignDocumentSession(
     viewModel: SignDocumentViewModel,
-    onDrawSignature: () -> Unit
+    onDrawSignature: () -> Unit,
+    onOpenTextDialog: (StampTextRequest) -> Unit
 ): SignDocumentSession {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -96,9 +109,18 @@ internal fun rememberSignDocumentSession(
                 )
             },
             onPickSignature = { imageLauncher.launch("image/*") },
-            onPlacementChange = viewModel::updatePlacement,
-            onMoveSignature = viewModel::moveSignature,
-            onResizeSignature = viewModel::resizeSignature,
+            elements = SigningSessionElements(
+                actions = SigningElementActions(
+                    onSelect = viewModel::selectElement,
+                    onPlace = viewModel::placeElement,
+                    onMove = viewModel::moveElement,
+                    onResize = viewModel::resizeElement
+                ),
+                onRemove = viewModel::removeElement,
+                onAddCheckMark = { viewModel.addTextElement(TextStampSpec.CHECK_MARK, TextStampKind.Check) },
+                onOpenTextDialog = onOpenTextDialog,
+                textPreview = viewModel::textPreview
+            ),
             onPageAspectRatio = viewModel::onPageAspectRatio,
             pageChanged = viewModel::onPageChanged,
             onSave = viewModel::saveSignedCopy,

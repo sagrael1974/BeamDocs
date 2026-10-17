@@ -17,8 +17,16 @@ object TextStampSpec {
      */
     fun normalize(raw: String): String {
         val singleLine = raw.replace("\r\n", " ").replace('\r', ' ').replace('\n', ' ').trim()
-        if (singleLine.codePointCount(0, singleLine.length) <= MAX_CODE_POINTS) return singleLine
-        return singleLine.substring(0, singleLine.offsetByCodePoints(0, MAX_CODE_POINTS)).trimEnd()
+        return capLength(singleLine).trimEnd()
+    }
+
+    /**
+     * Cuts [raw] to [MAX_CODE_POINTS] code points without splitting a surrogate pair and without
+     * trimming, so a text field can apply the limit while the user is still typing.
+     */
+    fun capLength(raw: String): String {
+        if (raw.codePointCount(0, raw.length) <= MAX_CODE_POINTS) return raw
+        return raw.substring(0, raw.offsetByCodePoints(0, MAX_CODE_POINTS))
     }
 
     /** True when [text] is non-empty and already in the form [normalize] produces. */

@@ -1,0 +1,327 @@
+package com.rafaelpaula.beamdocs.signatures.ui
+
+import android.graphics.Bitmap
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
+import com.rafaelpaula.beamdocs.signatures.domain.model.DateStampFormat
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
+import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
+import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
+import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
+import java.time.Clock
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Fill and Sign Lite Slice 4B on the real signing composables: the Add action and its
+ * menu, the text dialog, one frame per element with the handle on the selected one,
+ * selection by touch, the topmost element winning an overlap, the limit and TalkBack.
+ *
+ * The session is wired to [SigningElementsReducer] directly - the reducer the
+ * ViewModel commits through - so the test needs no repositories; the overlay goes
+ * through [SigningPageOverlay], the same wiring the document viewer uses.
+ */
+@RunWith(AndroidJUnit4::class)
+class SigningElementsInstrumentedTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private var state by mutableStateOf(SignDocumentUiState())
+    private var request by mutableStateOf<StampTextRequest?>(null)
+    private var changeTaps = 0
+
+    // One unit of width per character plus padding: aspects the frames can draw.
+    private val aspect: (String) -> Float = { text -> 0.5f + text.length * 0.5f }
+
+    private fun string(id: Int, vararg args: Any): String = composeRule.activity.getString(id, *args)
+
+    @Test
+    fun addTextThroughTheMenuAndTheDialogPlacesASelectedFrame() {
+        setSurface(signedState())
+
+        openMenu()
+        composeRule.onNodeWithText(string(R.string.stamp_menu_text)).performClick()
+        composeRule.onNodeWithText(string(R.string.stamp_dialog_text_title)).assertIsDisplayed()
+        okButton().assertIsNotEnabled()
+        textField().performTextInput("Zażółć gęślą jaźń")
+        okButton().assertIsEnabled().performClick()
+
+        element("Zażółć gęślą jaźń").assertIsSelected()
+        signature().assertIsNotSelected()
+        handleAction(R.string.stamp_edit_description).assertIsDisplayed()
+        handleAction(R.string.stamp_remove_description).assertIsDisplayed()
+        assertTrue(handleActions(R.string.signature_change_description).isEmpty())
+    }
+
+    @Test
+    fun okStaysDisabledForWhitespace() {
+        setSurface(signedState())
+
+        openMenu()
+        composeRule.onNodeWithText(string(R.string.stamp_menu_text)).performClick()
+        textField().performTextInput("   ")
+
+        okButton().assertIsNotEnabled()
+    }
+
+    @Test
+    fun dateOpensPrefilledWithTodayInTheAppLanguage() {
+        setSurface(signedState())
+        val locale = composeRule.activity.resources.configuration.locales[0]
+
+        openMenu()
+        composeRule.onNodeWithText(string(R.string.stamp_menu_date)).performClick()
+
+        val today = DateStampFormat.today(locale, Clock.systemUTC(), ZoneId.systemDefault())
+        textField().assert(hasText(today))
+        okButton().performClick()
+        composeRule.onNode(hasContentDescription(string(R.string.stamp_menu_date), substring = true) and
+            hasContentDescription(today, substring = true)).assertIsSelected()
+    }
+
+    @Test
+    fun editReopensWithTheTextAndReplacesIt() {
+        setSurface(withText(signedState(), "Berlin"))
+
+        handleAction(R.string.stamp_edit_description).performClick()
+        composeRule.onNodeWithText(string(R.string.stamp_dialog_edit_title)).assertIsDisplayed()
+        textField().assert(hasText("Berlin"))
+        textField().performTextReplacement("Hamburg")
+        okButton().performClick()
+
+        element("Hamburg").assertIsSelected()
+        assertTrue(elements("Berlin").isEmpty())
+    }
+
+    @Test
+    fun removeDeletesTheElementAndHandsTheHandleBackToTheSignature() {
+        setSurface(withText(signedState(), "Berlin"))
+
+        handleAction(R.string.stamp_remove_description).performClick()
+
+        assertTrue(elements("Berlin").isEmpty())
+        signature().assertIsSelected()
+        handleAction(R.string.signature_change_description).performClick()
+        composeRule.runOnIdle { assertEquals(1, changeTaps) }
+    }
+
+    @Test
+    fun aCheckMarkIsPlacedAtOnceAndOffersOnlyRemove() {
+        setSurface(signedState())
+
+        openMenu()
+        composeRule.onNodeWithText(string(R.string.stamp_menu_check)).performClick()
+
+        composeRule.runOnIdle { assertEquals(null, request) }
+        composeRule.onNode(hasContentDescription(string(R.string.stamp_menu_check), substring = true))
+            .assertIsSelected()
+        handleAction(R.string.stamp_remove_description).assertIsDisplayed()
+        assertTrue(handleActions(R.string.stamp_edit_description).isEmpty())
+    }
+
+    @Test
+    fun touchingAnotherElementSelectsIt() {
+        setSurface(withText(signedState(), "Berlin"))
+
+        // Low on the signature: the element just above it reaches down with its touch margin.
+        signature().performTouchInput { click(percentOffset(0.5f, 0.8f)) }
+
+        signature().assertIsSelected()
+        element("Berlin").assertIsNotSelected()
+        handleAction(R.string.signature_change_description).assertIsDisplayed()
+    }
+
+    @Test
+    fun aTouchOnOverlappingElementsSelectsTheTopmost() {
+        val spot = SignaturePlacement(pageIndex = 0, xPercent = 0.3f, yPercent = 0.2f, widthPercent = 0.2f)
+        var overlapping = withText(withText(signedState(), "Low"), "Top")
+        overlapping = SigningElementsReducer.placeElement(overlapping, 1L, spot) ?: overlapping
+        overlapping = SigningElementsReducer.placeElement(overlapping, 2L, spot) ?: overlapping
+        overlapping = SigningElementsReducer.select(overlapping, SigningElement.SIGNATURE_ID) ?: overlapping
+        assertEquals(overlapping.addedElements[0].placement, overlapping.addedElements[1].placement)
+        setSurface(overlapping)
+
+        element("Low").performTouchInput { click(center) }
+
+        element("Top").assertIsSelected()
+        element("Low").assertIsNotSelected()
+    }
+
+    @Test
+    fun addIsDisabledAtTheLimitAndSaysWhy() {
+        var full = signedState()
+        repeat(StampLimits.MAX_ADDED_PER_PAGE) { full = withText(full, "Item $it") }
+        setSurface(full)
+
+        addAction().assertIsNotEnabled()
+        composeRule.onNodeWithText(
+            string(R.string.stamp_limit_reached, StampLimits.MAX_ADDED_PER_PAGE, StampLimits.MAX_ADDED_PER_DOCUMENT)
+        ).assertIsDisplayed()
+    }
+
+    @Test
+    fun talkBackCanSelectMoveAndResizeAnElementWithoutDragging() {
+        var two = withText(signedState(), "Berlin")
+        two = SigningElementsReducer.select(two, SigningElement.SIGNATURE_ID) ?: two
+        setSurface(two)
+        val before = state.addedElements.single().placement
+
+        element("Berlin").performClick()
+        element("Berlin").assertIsSelected()
+        element("Berlin").runCustomAction(string(R.string.stamp_nudge_down))
+        element("Berlin").runCustomAction(string(R.string.stamp_grow))
+
+        composeRule.runOnIdle {
+            val after = state.addedElements.single().placement
+            assertTrue("moved down: $before -> $after", after.yPercent > before.yPercent)
+            assertTrue("grew: $before -> $after", after.widthPercent > before.widthPercent)
+        }
+    }
+
+    private fun signedState(): SignDocumentUiState = SignDocumentUiState(
+        isLoading = false,
+        signaturePreview = Bitmap.createBitmap(400, 100, Bitmap.Config.ARGB_8888),
+        signaturePath = "files/default.png",
+        pageCount = 1,
+        placementByPage = mapOf(
+            0 to SignaturePlacement(pageIndex = 0, xPercent = 0.3f, yPercent = 0.7f, widthPercent = 0.36f)
+        )
+    )
+
+    private fun withText(from: SignDocumentUiState, text: String): SignDocumentUiState =
+        checkNotNull(SigningElementsReducer.addText(from, text, TextStampKind.Text, aspect))
+
+    private fun setSurface(initial: SignDocumentUiState) {
+        state = initial
+        composeRule.setContent {
+            ScannerAppTheme { SigningSurface() }
+        }
+        composeRule.waitForIdle()
+    }
+
+    @Composable
+    private fun SigningSurface() {
+        val session = SignDocumentSession(
+            state = state,
+            onDrawSignature = {},
+            onUseSavedSignature = {},
+            onScanSignature = {},
+            onPickSignature = {},
+            elements = SigningSessionElements(
+                actions = SigningElementActions(
+                    onSelect = { id -> update(SigningElementsReducer.select(state, id)) },
+                    onPlace = { id, placement -> update(SigningElementsReducer.placeElement(state, id, placement)) },
+                    onMove = { id, direction -> update(SigningElementsReducer.moveElement(state, id, direction)) },
+                    onResize = { id, delta -> update(SigningElementsReducer.resizeElement(state, id, delta)) }
+                ),
+                onRemove = { id -> update(SigningElementsReducer.remove(state, id)) },
+                onAddCheckMark = {
+                    update(SigningElementsReducer.addText(state, TextStampSpec.CHECK_MARK, TextStampKind.Check, aspect))
+                },
+                onOpenTextDialog = { request = it },
+                textPreview = { null }
+            ),
+            onPageAspectRatio = { ratio -> update(SigningElementsReducer.pageAspectRatio(state, ratio)) },
+            pageChanged = {},
+            onSave = {},
+            onCancelSave = {},
+            onCancel = {},
+            onSetPromoteOnSave = {}
+        )
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxWidth().aspectRatio(PageAspectRatio)) {
+                SigningPageOverlay(signing = session, pageIndex = 0, onChangeSignature = { changeTaps++ })
+            }
+            SignatureActionBar(session = session)
+        }
+        request?.let { current ->
+            StampTextDialogHost(
+                request = current,
+                state = state,
+                onAddText = { text, kind -> update(SigningElementsReducer.addText(state, text, kind, aspect)) },
+                onEditText = { id, text -> update(SigningElementsReducer.editText(state, id, text, aspect)) },
+                onClose = { request = null }
+            )
+        }
+    }
+
+    /** What TalkBack does with a custom action: run it by its label, no touch involved. */
+    private fun SemanticsNodeInteraction.runCustomAction(label: String) {
+        val action = fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == label }
+        composeRule.runOnUiThread { action.action() }
+        composeRule.waitForIdle()
+    }
+
+    private fun update(next: SignDocumentUiState?) {
+        if (next != null) state = next
+    }
+
+    private fun openMenu() {
+        addAction().performClick()
+        composeRule.waitForIdle()
+    }
+
+    private fun addAction() =
+        composeRule.onNode(hasContentDescription(string(R.string.stamp_add_description)) and hasClickAction())
+
+    private fun okButton() =
+        composeRule.onNode(hasText(string(R.string.stamp_dialog_confirm)) and hasClickAction())
+
+    private fun textField() = composeRule.onNode(hasSetTextAction())
+
+    private fun element(text: String) =
+        composeRule.onNode(hasContentDescription(string(R.string.stamp_menu_text), substring = true) and
+            hasContentDescription(text, substring = true))
+
+    private fun elements(text: String) =
+        composeRule.onAllNodes(hasContentDescription(text, substring = true)).fetchSemanticsNodes()
+
+    private fun signature() =
+        composeRule.onNode(hasContentDescription(string(R.string.signature_overlay_state, 1, 30, 70)))
+
+    private fun handleAction(id: Int) =
+        composeRule.onNode(hasContentDescription(string(id)) and hasClickAction())
+
+    private fun handleActions(id: Int) =
+        composeRule.onAllNodes(hasContentDescription(string(id)) and hasClickAction()).fetchSemanticsNodes()
+
+    private companion object {
+        const val PageAspectRatio = 0.7071f
+    }
+}

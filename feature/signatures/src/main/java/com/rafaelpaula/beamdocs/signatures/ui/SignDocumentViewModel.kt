@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
+import android.graphics.Bitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,7 +14,6 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
-import com.rafaelpaula.beamdocs.signatures.domain.render.TextStampMeasurer
 import com.rafaelpaula.beamdocs.signatures.usecase.DetectSignatureFieldUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionResult
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionUseCase
@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureRequest
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureResult
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureUseCase
+import com.rafaelpaula.beamdocs.signatures.usecase.TextStampImageUseCase
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -42,7 +43,7 @@ class SignDocumentViewModel @Inject constructor(
     private val saveSignedCopyUseCase: SaveSignedCopyUseCase,
     private val savedSignatureRepository: SavedSignatureRepository,
     private val stringResourceProvider: StringResourceProvider,
-    private val textStampMeasurer: TextStampMeasurer,
+    private val textStampImages: TextStampImageUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
     private val placementStore = SigningPlacementStore(savedStateHandle)
@@ -181,11 +182,11 @@ class SignDocumentViewModel @Inject constructor(
 
     /** Adds a text, date or check element on top, unless the limits or the text refuse it. */
     fun addTextElement(text: String, kind: TextStampKind) {
-        commit(SigningElementsReducer.addText(_uiState.value, text, kind, textStampMeasurer::aspectRatio))
+        commit(SigningElementsReducer.addText(_uiState.value, text, kind, textStampImages::aspectRatio))
     }
 
     fun editTextElement(id: Long, text: String) {
-        commit(SigningElementsReducer.editText(_uiState.value, id, text, textStampMeasurer::aspectRatio))
+        commit(SigningElementsReducer.editText(_uiState.value, id, text, textStampImages::aspectRatio))
     }
 
     fun removeElement(id: Long) {
@@ -211,6 +212,9 @@ class SignDocumentViewModel @Inject constructor(
     fun resizeElement(id: Long, deltaWidthPercent: Float) {
         commit(SigningElementsReducer.resizeElement(_uiState.value, id, deltaWidthPercent))
     }
+
+    /** The image a text element shows, rendered by the save's own renderer off the main thread. */
+    suspend fun textPreview(text: String): Bitmap? = textStampImages.preview(text)
 
     /**
      * The one write path for placement state: the reducer decides, the store persists. A `null`

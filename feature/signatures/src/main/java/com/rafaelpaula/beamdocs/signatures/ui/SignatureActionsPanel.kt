@@ -46,6 +46,16 @@ internal fun SignatureActionBar(
             modifier = modifier,
             verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
+            // Text, dates and check marks complement a signature, so Add appears with it.
+            if (session.hasSignature && !session.state.saveCompleted) {
+                SigningAddElementAction(
+                    canAdd = session.state.canAddElement,
+                    enabled = !session.state.isSaving,
+                    onOpenTextDialog = session.elements.onOpenTextDialog,
+                    onAddCheckMark = session.elements.onAddCheckMark,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
             if (session.state.canPromoteSignature) {
                 SignaturePromoteToggle(
                     checked = session.state.promoteSignatureOnSave,

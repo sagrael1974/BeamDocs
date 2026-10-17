@@ -18,55 +18,59 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureGrabPolicy
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signatures.policy.SignaturePageFrame
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
-import kotlin.math.roundToInt
 
 /**
- * The movable, resizable signature itself: the image, its selection frame with the
- * resize handle, the drag and pinch gestures and the TalkBack alternatives to them.
+ * One movable, resizable object on the page - the signature or a text, date or check
+ * element: its image, the selection frame with the resize handle when it is selected,
+ * the drag and pinch gestures and the TalkBack alternatives to them.
  *
- * [SignatureOverlay] hosts this inside the shared viewer's page cell. The host owns
+ * [SignatureOverlay] hosts one of these per element inside the shared viewer's page
+ * cell, in stacking order, so the topmost element takes a touch first. The host owns
  * the page rectangle and passes it as [pageSizePx]; everything here is expressed
- * against it.
+ * against it. [image] is null while a text element's image is still rendering; the
+ * box, the gestures and the semantics are there already.
  */
 @Composable
-internal fun SignaturePlacementFrame(
-    signatureBitmap: Bitmap,
-    placement: SignaturePlacement,
-    pageIndex: Int,
+internal fun SigningElementFrame(
+    element: SigningElement,
+    image: Bitmap?,
+    selected: Boolean,
     pageSizePx: Size,
-    onPlacementChange: (SignaturePlacement) -> Unit,
-    onMoveSignature: (SignatureNudgeDirection) -> Unit,
-    onResizeSignature: (Float) -> Unit,
+    labels: SigningElementLabels,
+    actions: SigningElementActions,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
     val frame = SignaturePageFrame(
         widthPx = pageSizePx.width,
         heightPx = pageSizePx.height,
-        signatureAspectRatio = signatureBitmap.width.toFloat() / signatureBitmap.height.toFloat()
+        signatureAspectRatio = element.aspectRatio,
+        bounds = element.sizeBounds
     )
+    val id = element.id
     // Gestures run in a pointer-input scope that outlives a single placement value,
     // so they must read the latest one rather than the one captured at setup.
-    val currentPlacement by rememberUpdatedState(placement)
+    val currentPlacement by rememberUpdatedState(element.placement)
+    val currentSelected by rememberUpdatedState(selected)
     val minTouchPx = with(density) { BeamUi.minTouchTarget.toPx() }
     val handleInsetPx = with(density) { SignatureHandleInset.toPx() }
     val zones = SignatureGrabPolicy.zones(
-        placement = placement,
+        placement = element.placement,
         frame = frame,
         minTouchPx = minTouchPx,
         handleInsetPx = handleInsetPx
@@ -74,96 +78,90 @@ internal fun SignaturePlacementFrame(
     val bounds = zones.touchBounds
     val boundsX = bounds.left.toInt()
     val boundsY = bounds.top.toInt()
-    val signatureX = zones.signature.left.toInt()
-    val signatureY = zones.signature.top.toInt()
+    val imageX = zones.signature.left.toInt()
+    val imageY = zones.signature.top.toInt()
 
-    // The hit rectangle is the grab area, not the image: a small signature answers a
+    // The hit rectangle is the grab area, not the image: a small element answers a
     // touch across at least the minimum touch target and the handle's outward reach,
     // while the clamp and the saved placement still use the image rectangle.
     Box(
         modifier = modifier
             .offset { IntOffset(boundsX, boundsY) }
             .size(with(density) { DpSize(bounds.width.toDp(), bounds.height.toDp()) })
-            .signaturePlacementSemantics(
-                placement = placement,
-                pageIndex = pageIndex,
-                onMoveSignature = onMoveSignature,
-                onResizeSignature = onResizeSignature
+            .signingElementSemantics(
+                selected = selected,
+                labels = labels,
+                onSelect = { actions.onSelect(id) },
+                onMove = { actions.onMove(id, it) },
+                onResize = { actions.onResize(id, it) }
             )
             .signatureGrabGestures(
                 frame = frame,
                 placement = { currentPlacement },
+                canResize = { currentSelected },
                 minTouchPx = minTouchPx,
                 handleInsetPx = handleInsetPx,
-                onPlacementChange = onPlacementChange
+                onGrab = { actions.onSelect(id) },
+                onPlacementChange = { actions.onPlace(id, it) }
             ),
         contentAlignment = Alignment.TopStart
     ) {
         Box(
             modifier = Modifier
-                .offset { IntOffset(signatureX - boundsX, signatureY - boundsY) }
+                .offset { IntOffset(imageX - boundsX, imageY - boundsY) }
                 .size(
                     with(density) {
                         DpSize(zones.signature.width.toDp(), zones.signature.height.toDp())
                     }
                 )
         ) {
-            Image(
-                bitmap = signatureBitmap.asImageBitmap(),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize()
-            )
-            SignatureSelectionFrame(modifier = Modifier.fillMaxSize())
+            if (image != null) {
+                Image(
+                    bitmap = image.asImageBitmap(),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            if (selected) SignatureSelectionFrame(modifier = Modifier.fillMaxSize())
         }
     }
 }
 
+/** What one element's frame reports back, each keyed by the element's id. */
+internal class SigningElementActions(
+    val onSelect: (Long) -> Unit,
+    val onPlace: (Long, SignaturePlacement) -> Unit,
+    val onMove: (Long, SignatureNudgeDirection) -> Unit,
+    val onResize: (Long, Float) -> Unit
+)
+
 /**
  * Screen-reader state plus the drag-free alternatives (WCAG 2.2 SC 2.5.7). The
- * description reads the current placement, so it re-announces as the signature moves.
+ * description reads the current placement, so it re-announces as the element moves;
+ * a double tap selects it, which brings up its handle.
  */
-@Composable
-private fun Modifier.signaturePlacementSemantics(
-    placement: SignaturePlacement,
-    pageIndex: Int,
-    onMoveSignature: (SignatureNudgeDirection) -> Unit,
-    onResizeSignature: (Float) -> Unit
-): Modifier {
-    val overlayStateDescription = stringResource(
-        R.string.signature_overlay_state,
-        pageIndex + 1,
-        (placement.xPercent * 100).roundToInt(),
-        (placement.yPercent * 100).roundToInt()
+private fun Modifier.signingElementSemantics(
+    selected: Boolean,
+    labels: SigningElementLabels,
+    onSelect: () -> Unit,
+    onMove: (SignatureNudgeDirection) -> Unit,
+    onResize: (Float) -> Unit
+): Modifier = semantics(mergeDescendants = true) {
+    contentDescription = labels.description
+    this.selected = selected
+    onClick(label = labels.select) { onSelect(); true }
+    customActions = listOf(
+        CustomAccessibilityAction(labels.moveUp) { onMove(SignatureNudgeDirection.Up); true },
+        CustomAccessibilityAction(labels.moveDown) { onMove(SignatureNudgeDirection.Down); true },
+        CustomAccessibilityAction(labels.moveLeft) { onMove(SignatureNudgeDirection.Left); true },
+        CustomAccessibilityAction(labels.moveRight) { onMove(SignatureNudgeDirection.Right); true },
+        CustomAccessibilityAction(labels.grow) {
+            onResize(SignatureScalePolicy.RESIZE_STEP_PERCENT); true
+        },
+        CustomAccessibilityAction(labels.shrink) {
+            onResize(-SignatureScalePolicy.RESIZE_STEP_PERCENT); true
+        }
     )
-    val moveUpLabel = stringResource(R.string.signature_nudge_up)
-    val moveDownLabel = stringResource(R.string.signature_nudge_down)
-    val moveLeftLabel = stringResource(R.string.signature_nudge_left)
-    val moveRightLabel = stringResource(R.string.signature_nudge_right)
-    val growLabel = stringResource(R.string.signature_grow)
-    val shrinkLabel = stringResource(R.string.signature_shrink)
-    return semantics(mergeDescendants = true) {
-        contentDescription = overlayStateDescription
-        customActions = listOf(
-            CustomAccessibilityAction(moveUpLabel) {
-                onMoveSignature(SignatureNudgeDirection.Up); true
-            },
-            CustomAccessibilityAction(moveDownLabel) {
-                onMoveSignature(SignatureNudgeDirection.Down); true
-            },
-            CustomAccessibilityAction(moveLeftLabel) {
-                onMoveSignature(SignatureNudgeDirection.Left); true
-            },
-            CustomAccessibilityAction(moveRightLabel) {
-                onMoveSignature(SignatureNudgeDirection.Right); true
-            },
-            CustomAccessibilityAction(growLabel) {
-                onResizeSignature(SignatureScalePolicy.RESIZE_STEP_PERCENT); true
-            },
-            CustomAccessibilityAction(shrinkLabel) {
-                onResizeSignature(-SignatureScalePolicy.RESIZE_STEP_PERCENT); true
-            }
-        )
-    }
 }
 
 /**

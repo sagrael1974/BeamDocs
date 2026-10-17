@@ -156,4 +156,20 @@ class SignaturePlacementGesturesTest {
         assertEquals(0f, result.xPercent, 0.0001f)
         assertEquals(0f, result.yPercent, 0.0001f)
     }
+
+    @Test
+    fun `a text frame pinches below the signature's minimum width`() {
+        val textFrame = frame.copy(bounds = StampSizeBounds.Text)
+
+        val result = SignaturePlacementGestures.transform(
+            placement = placement(x = 0.1f, y = 0.1f, width = 0.1f),
+            frame = textFrame,
+            panX = 0f,
+            panY = 0f,
+            zoomChange = 0.5f
+        )
+
+        // The signature range would have pushed this back to 0.18; the text floor is the reducer's.
+        assertEquals(0.05f, result.widthPercent, 0.0001f)
+    }
 }
