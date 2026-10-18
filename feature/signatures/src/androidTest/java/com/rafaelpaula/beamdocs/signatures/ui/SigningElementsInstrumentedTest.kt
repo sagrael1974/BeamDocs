@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -223,6 +225,7 @@ class SigningElementsInstrumentedTest {
 
     private fun setSurface(initial: SignDocumentUiState) {
         state = initial
+        holdPortrait()
         composeRule.setContent {
             ScannerAppTheme { SigningSurface() }
         }
@@ -275,6 +278,22 @@ class SigningElementsInstrumentedTest {
         }
     }
 
+    /**
+     * The surface is a phone held upright: a page as wide as the window, the action bar below
+     * it, and touch margins measured against that page. A phone lying on its side with
+     * auto-rotate on starts the activity in landscape, where that page is taller than the window
+     * and pushes the bar, Add included, off the screen. Requesting portrait recreates the
+     * activity, so the content is set only once the new configuration is in.
+     */
+    private fun holdPortrait() {
+        composeRule.activityRule.scenario.onActivity {
+            it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+        composeRule.waitUntil(PortraitTimeoutMillis) {
+            composeRule.activity.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+        }
+    }
+
     /** What TalkBack does with a custom action: run it by its label, no touch involved. */
     private fun SemanticsNodeInteraction.runCustomAction(label: String) {
         val action = fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == label }
@@ -317,5 +336,6 @@ class SigningElementsInstrumentedTest {
 
     private companion object {
         const val PageAspectRatio = 0.7071f
+        const val PortraitTimeoutMillis = 5_000L
     }
 }
