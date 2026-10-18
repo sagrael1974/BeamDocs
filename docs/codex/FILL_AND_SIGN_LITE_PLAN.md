@@ -563,8 +563,14 @@ commit on this stack):
   `androidTestImplementation(libs.mockito.kotlin)` is gone, so a device mock
   fails at compile time. `RoomDocumentDeletionStoreTest` (R3b case) and
   `EditableRevisionMigrationTest` were green on the first run.
-  `EncryptedBackupRestoreDeviceE2eTest` lives in `:app`; running it installs
-  the debug app over Rafael's library, so it waits for his go-ahead.
+  `EncryptedBackupRestoreDeviceE2eTest` (`:app`, with Rafael's go-ahead and a
+  data backup first) 1/1: the v3 writer with `DocumentRevisionReader`, a
+  content-resolver destination and a clean-workspace restore without
+  plaintext residue. Starting the app process migrated the phone's real
+  database 32 -> 33 (`EditableRevisionMigration`); documents, folders and
+  registry row counts and `integrity_check` are unchanged. A build from
+  `main` (version 32) cannot open it until this stack lands; the pre-run
+  copy restores it.
   Load -> edit -> save after a restore has no UI before R4.
 
 Risks: archive v3 is a persisted format; once written by a release it must be
