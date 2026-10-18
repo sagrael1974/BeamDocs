@@ -326,6 +326,20 @@ interruption relies on the existing commit-journal recovery, whose behaviour is
 unchanged and covered by its own tests; no new device interruption run was
 made. The real `PdfRenderer` stamping path of a revision is untested on device.
 
+R2d - review fixes (2026-10-18). A bounded review of R2 found that Room
+returns from a committed transaction through `withContext`, so a caller
+cancelled during the commit got a `CancellationException` for a written row;
+the artifact committer then rolled back and `retireReserved` deleted the bytes
+that row owned (pre-existing since S0-c, also on the import path). The commit
+step now runs `NonCancellable` once started. The revision committer finishes
+the retirement of a publication that ran instead of discarding its legacy
+intents, the revision renderer discards plaintext outputs it finished for a
+cancelled caller (`producedOn`), and a save zeroes the decrypted committed
+payload. Each new JVM test fails without its fix. Left to R3: a deletion that
+read its snapshot before a concurrent save misses the new revision's
+artifacts, and an open reader can lose the current PDF to immediate
+retirement.
+
 ### Historical branch and delivery order (2026-10-17 review correction)
 
 This is a multi-package architecture change, not a toolbar polish slice. Keep

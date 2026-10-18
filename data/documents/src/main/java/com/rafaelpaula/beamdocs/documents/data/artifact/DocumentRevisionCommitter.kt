@@ -79,9 +79,10 @@ class DocumentRevisionCommitter internal constructor(
         )
         val layout = SourceLayout(output, row, revision)
         var stale = false
+        var published = false
         val result = try {
             artifacts.commitArtifacts(layout.sources) { refs ->
-                val published = rows.publishWithinTransaction(
+                published = rows.publishWithinTransaction(
                     expected = row,
                     publication = layout.publication(refs, request.clearsSignatureRequest),
                     retirement = plan
@@ -92,7 +93,9 @@ class DocumentRevisionCommitter internal constructor(
                 }
             }
         } catch (cancellation: CancellationException) {
-            retirement.discard(listOf(plan))
+            // The commit step is not cancellable once started, so a publication that ran and a
+            // cancellation that still arrives mean the revision committed on the way out.
+            if (published) finishRetirement(plan) else retirement.discard(listOf(plan))
             throw cancellation
         } catch (_: Exception) {
             retirement.discard(listOf(plan))
@@ -101,10 +104,7 @@ class DocumentRevisionCommitter internal constructor(
 
         return when (result) {
             is DocumentCommitResult.Committed -> {
-                withContext(NonCancellable) {
-                    retirement.retireTyped(plan)
-                    retirement.runPendingLegacy(listOf(plan))
-                }
+                finishRetirement(plan)
                 DocumentRevisionOutcome.Committed(result.value)
             }
             is DocumentCommitResult.Failed -> {
@@ -112,6 +112,11 @@ class DocumentRevisionCommitter internal constructor(
                 if (stale) DocumentRevisionOutcome.Stale else DocumentRevisionOutcome.Failed
             }
         }
+    }
+
+    private suspend fun finishRetirement(plan: ArtifactRetirementPlan) = withContext(NonCancellable) {
+        retirement.retireTyped(plan)
+        retirement.runPendingLegacy(listOf(plan))
     }
 
     /** Which source sits at which ref index, so the row gets each ref in its own column. */

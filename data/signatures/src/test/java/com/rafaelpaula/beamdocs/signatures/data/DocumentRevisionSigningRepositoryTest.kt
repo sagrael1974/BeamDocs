@@ -163,6 +163,17 @@ class DocumentRevisionSigningRepositoryTest {
     }
 
     @Test
+    fun `a save leaves no decrypted copy of the committed payload behind`() = runTest {
+        givenDocument()
+        val decrypted = payload(1, textElement(4))
+        committed = CommittedRevision(1, SOURCE, decrypted, null, null)
+
+        repository.saveRevision(DOCUMENT_ID, 1, listOf(text(1, "x")))
+
+        assertTrue(decrypted.all { it == 0.toByte() })
+    }
+
+    @Test
     fun `a failed refresh after the commit is still a saved revision`() = runTest {
         whenever(documents.getDocument(DOCUMENT_ID)).thenReturn(DOCUMENT).thenThrow(IllegalStateException("db"))
 

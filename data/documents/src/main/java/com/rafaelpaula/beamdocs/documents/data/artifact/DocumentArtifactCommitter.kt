@@ -225,7 +225,10 @@ class DocumentArtifactCommitter internal constructor(
         }
 
         val row = try {
-            store.commitRow(intentId, reserved.size) { writeRow(refs) }
+            // Room returns from a committed transaction through `withContext`, which reports a
+            // cancellation that arrived meanwhile as an exception. Taking the artifacts back then
+            // would delete what the written row owns, so the commit step finishes once started.
+            withContext(NonCancellable) { store.commitRow(intentId, reserved.size) { writeRow(refs) } }
         } catch (cancellation: CancellationException) {
             rollback(intentId, reserved)
             throw cancellation

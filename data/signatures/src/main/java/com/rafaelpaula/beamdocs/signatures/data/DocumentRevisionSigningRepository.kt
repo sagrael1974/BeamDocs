@@ -78,6 +78,8 @@ class DocumentRevisionSigningRepository @Inject constructor(
         val document = documentsRepository.getDocument(documentId) ?: return RevisionSaveOutcome.DocumentMissing
         val committed = (revisions.read(documentId) as? CommittedRevisionRead.Read)?.revision
             ?: return RevisionSaveOutcome.SaveFailed
+        // A save renders from the new elements; whether a payload exists is all it needs of the old one.
+        committed.elements?.fill(0)
         if (committed.revision != expectedRevision) return RevisionSaveOutcome.Stale
         if (elements.isEmpty()) return reset(document, committed)
 

@@ -18,7 +18,9 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 /** The signing-local view of the revision commit, so the save policy is testable without Room. */
@@ -87,7 +89,7 @@ class PdfRevisionRenderer @Inject constructor(
         outputName: String,
         stamps: List<PlacedStamp>,
         inMemorySignatures: Map<String, ByteArray>
-    ): RenderedRevision = withContext(Dispatchers.IO) {
+    ): RenderedRevision = producedOn(Dispatchers.IO, discard = ::discardRendered) {
         val startMs = SystemClock.elapsedRealtime()
         val stamped = try {
             val read = pdfAccess.withPdf(documentId, DocumentPdfPurpose.EDITOR) { source ->
@@ -106,7 +108,10 @@ class PdfRevisionRenderer @Inject constructor(
         }
     }
 
-    override suspend fun sourceThumbnail(documentId: Long): String? = withContext(Dispatchers.IO) {
+    override suspend fun sourceThumbnail(documentId: Long): String? = producedOn(
+        Dispatchers.IO,
+        discard = { path -> path?.let(documentStore::deleteArtifact) }
+    ) {
         try {
             val read = pdfAccess.withPdf(documentId, DocumentPdfPurpose.EDITOR) { source ->
                 documentStore.generateThumbnail(source.absolutePath)
@@ -122,6 +127,12 @@ class PdfRevisionRenderer @Inject constructor(
 
     override suspend fun discard(paths: List<String>) = withContext(Dispatchers.IO) {
         paths.forEach { path -> runCatching { documentStore.deleteArtifact(path) } }
+    }
+
+    private fun discardRendered(rendered: RenderedRevision) {
+        if (rendered is RenderedRevision.Rendered) {
+            listOfNotNull(rendered.pdfPath, rendered.thumbnailPath).forEach(documentStore::deleteArtifact)
+        }
     }
 
     /** A stamped file is published only once it reopens as a PDF; its thumbnail is best effort. */
@@ -143,5 +154,24 @@ class PdfRevisionRenderer @Inject constructor(
             null
         }
         return RenderedRevision.Rendered(pdfPath, thumbnail)
+    }
+}
+
+/**
+ * Runs [produce] on [context] and returns the plaintext output it made. `withContext` drops a
+ * finished result when the caller was cancelled meanwhile, and nobody else knows the paths then,
+ * so that output is handed to [discard] instead of being left on disk.
+ */
+internal suspend fun <T> producedOn(
+    context: CoroutineContext,
+    discard: suspend (T) -> Unit,
+    produce: suspend () -> T
+): T {
+    var produced: T? = null
+    try {
+        return withContext(context) { produce().also { produced = it } }
+    } catch (cancellation: CancellationException) {
+        produced?.let { output -> withContext(NonCancellable) { runCatching { discard(output) } } }
+        throw cancellation
     }
 }

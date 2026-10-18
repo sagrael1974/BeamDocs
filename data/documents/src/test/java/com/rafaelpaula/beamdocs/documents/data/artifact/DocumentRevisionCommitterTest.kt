@@ -20,6 +20,8 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionReco
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -238,6 +240,26 @@ class DocumentRevisionCommitterTest {
     }
 
     @Test
+    fun `cancellation after the publication committed still finishes the retirement`() = runTest(dispatcher) {
+        val previousThumbnail = seedThumbnail()
+        rows.legacyThumbnail = LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, "/legacy/thumb.png", null)
+        documentStore.produce(CURRENT_PDF)
+        lateinit var caller: Job
+        rows.onPublished = { caller.cancel() }
+
+        caller = launch {
+            committer.commit(edited(RevisionSignature.None) { _, _ -> ELEMENTS.copyOf() })
+        }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        assertEquals(1L, rows.row.revision)
+        assertTrue("a committed intent must not lose its payload", intents.discarded.isEmpty())
+        assertRetired(previousThumbnail)
+        assertEquals(emptyList<String>(), database.openIntents())
+    }
+
+    @Test
     fun `a legacy thumbnail is journalled with the publication and not discarded`() = runTest(dispatcher) {
         rows.legacyThumbnail = LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, "/legacy/thumb.png", null)
         documentStore.produce(CURRENT_PDF)
@@ -338,6 +360,7 @@ class DocumentRevisionCommitterTest {
         var failPublishWith: Exception? = null
         var lastPublication: RevisionPublication? = null
         var lastRetirement: ArtifactRetirementPlan? = null
+        var onPublished: (() -> Unit)? = null
         val everOwned = mutableSetOf<ArtifactRef>()
 
         override suspend fun read(documentId: Long): DocumentRevisionRow? {
@@ -380,6 +403,7 @@ class DocumentRevisionCommitterTest {
             row = next
             lastPublication = publication
             lastRetirement = retirement
+            onPublished?.invoke()
             return true
         }
 
