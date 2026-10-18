@@ -1,0 +1,82 @@
+package com.rafaelpaula.beamdocs.documents.data.artifact
+
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
+import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
+import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.file.EncryptedDocumentPayloadStore
+import com.rafaelpaula.beamdocs.core.file.EncryptedPayloadKind
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.withContext
+
+/**
+ * Reads the committed editing state of one document: which revision, from which source, and the
+ * decrypted elements payload and signature snapshot it owns.
+ *
+ * One row read decides every ref, so the bytes always belong to the revision reported. An edited
+ * revision whose payload or snapshot cannot be read is [CommittedRevisionRead.Unreadable], never an
+ * empty edit: opening it as empty would let the next save silently drop the committed elements.
+ *
+ * **Dispatcher:** owns [CoroutineDispatchers.io] for the registry lookups and decryption.
+ */
+@Singleton
+class DocumentRevisionReader internal constructor(
+    private val access: DocumentPdfAccess,
+    private val registry: ArtifactRegistry,
+    private val readPayload: (storageKey: String, kind: EncryptedPayloadKind) -> ByteArray?,
+    private val dispatchers: CoroutineDispatchers
+) {
+
+    @Inject
+    constructor(
+        access: DocumentPdfAccess,
+        registry: ArtifactRegistry,
+        payloads: EncryptedDocumentPayloadStore,
+        dispatchers: CoroutineDispatchers
+    ) : this(access, registry, payloads::read, dispatchers)
+
+    suspend fun read(documentId: Long): CommittedRevisionRead = withContext(dispatchers.io) {
+        val snapshot = access.revisionSnapshot(documentId) ?: return@withContext CommittedRevisionRead.Unreadable
+        val elements = snapshot.elements ?: return@withContext CommittedRevisionRead.Read(
+            CommittedRevision(snapshot.revision, snapshot.source, elements = null, signature = null, signaturePng = null)
+        )
+        val payload = bytesOf(elements, EncryptedPayloadKind.EDITING_ELEMENTS)
+            ?: return@withContext CommittedRevisionRead.Unreadable
+        val signaturePng = snapshot.signature?.let { signature ->
+            bytesOf(signature, EncryptedPayloadKind.SIGNATURE_SNAPSHOT) ?: run {
+                payload.fill(0)
+                return@withContext CommittedRevisionRead.Unreadable
+            }
+        }
+        CommittedRevisionRead.Read(
+            CommittedRevision(snapshot.revision, snapshot.source, payload, snapshot.signature, signaturePng)
+        )
+    }
+
+    private suspend fun bytesOf(ref: ArtifactRef, kind: EncryptedPayloadKind): ByteArray? {
+        val record = registry.recordOf(ref)?.takeIf { it.state != ArtifactState.DELETED } ?: return null
+        val storageKey = record.storageKey ?: return null
+        return readPayload(storageKey, kind)
+    }
+}
+
+sealed interface CommittedRevisionRead {
+    data class Read(val revision: CommittedRevision) : CommittedRevisionRead
+    /** Missing document, malformed row or unreadable owned asset. */
+    data object Unreadable : CommittedRevisionRead
+}
+
+/** [elements] is `null` exactly when the source is current; then there is nothing to reopen. */
+class CommittedRevision(
+    val revision: Long,
+    val source: DocumentPdfRef,
+    val elements: ByteArray?,
+    val signature: DocumentThumbnailRef?,
+    val signaturePng: ByteArray?
+) {
+    override fun toString(): String = "CommittedRevision(redacted)"
+}

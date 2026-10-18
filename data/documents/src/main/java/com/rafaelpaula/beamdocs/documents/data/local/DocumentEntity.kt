@@ -51,6 +51,9 @@ data class DocumentEntity(
     val currentPdfRef: String? = null,
     val editingPayloadRef: String? = null,
     val signatureSnapshotRef: String? = null,
-    /** Retained when [thumbnailUri] changes to the current revision thumbnail. */
+    /**
+     * Reserved and currently never written: a revision save regenerates [thumbnailUri] from the
+     * source on reset instead of moving thumbnails between columns. Readers still validate it.
+     */
     val sourceThumbnailRef: String? = null
 )
