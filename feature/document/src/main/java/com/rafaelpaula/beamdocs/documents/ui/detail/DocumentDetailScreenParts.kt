@@ -356,4 +356,4 @@ internal fun ColumnScope.DocumentDetailBody(
     }
 }
 
-private const val DetailTopBarTraversalIndex = 0f
+internal const val DetailTopBarTraversalIndex = 0f

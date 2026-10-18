@@ -46,18 +46,22 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
     }
 
     @Composable
-    override fun SourceSheetContent(session: InPlaceSigningSession, modifier: Modifier) {
-        SignatureSourceSheetContent(session = session.asSignDocumentSession(), modifier = modifier)
+    override fun SourceSheetContent(session: InPlaceSigningSession, onSourceChosen: () -> Unit, modifier: Modifier) {
+        SignatureSourceSheetContent(
+            session = session.asSignDocumentSession(),
+            onSourceChosen = onSourceChosen,
+            modifier = modifier
+        )
     }
 
     @Composable
-    override fun ActionBar(session: InPlaceSigningSession, modifier: Modifier) {
+    override fun ContextRow(session: InPlaceSigningSession, modifier: Modifier) {
         val signing = session.asSignDocumentSession()
         val unavailableReason = signing.state.unavailableReason
         if (unavailableReason != null) {
             SigningUnavailableCard(reason = unavailableReason, onBack = signing.onCancel, modifier = modifier)
         } else {
-            SignatureActionBar(session = signing, modifier = modifier)
+            SigningContextRow(session = signing, modifier = modifier)
         }
     }
 

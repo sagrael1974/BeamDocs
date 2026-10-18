@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -25,9 +24,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -37,7 +34,6 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import java.util.Locale
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -45,10 +41,10 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 /**
- * The Add action, its menu, the text dialog and a text element's handle stay reachable
- * at 200% text in Polish and German at the narrowest signing width: every control keeps
- * a 48 dp target, nothing leaves the 320 dp column and no label is cut. 320 dp is the
- * signing bar beside a landscape page on A065 and a 360 dp phone in portrait.
+ * The text dialog and a text element's handle stay reachable at 200% text in Polish and
+ * German at the narrowest editing width: every control keeps a 48 dp target and nothing
+ * leaves the 320 dp column. 320 dp is the column beside a landscape page on A065 and a
+ * 360 dp phone in portrait. The tools themselves are Detail's, and tested there.
  */
 @RunWith(Parameterized::class)
 class SigningAddElementReachabilityInstrumentedTest(
@@ -63,23 +59,6 @@ class SigningAddElementReachabilityInstrumentedTest(
     private val case: String get() = "$languageTag ${fontScale}x"
 
     private fun string(id: Int): String = localizedContext(composeRule.activity, locale).getString(id)
-
-    @Test
-    fun addAndItsMenuFitTheNarrowBar() {
-        setContent { SignatureActionBar(session = session()) }
-
-        val add = composeRule.onNode(hasContentDescription(string(R.string.stamp_add_description)) and hasClickAction())
-        assertTarget("Add", add)
-        assertInsideColumn("Add", add)
-        assertWhole("Add label", composeRule.onNodeWithText(string(R.string.stamp_add), useUnmergedTree = true))
-
-        add.performClick()
-        listOf(R.string.stamp_menu_text, R.string.stamp_menu_date, R.string.stamp_menu_check).forEach { id ->
-            val row = composeRule.onNode(hasText(string(id)) and hasClickAction())
-            row.assertIsDisplayed()
-            assertTarget("menu '${string(id)}'", row)
-        }
-    }
 
     @Test
     fun theTextDialogKeepsItsButtonsReachable() {
@@ -140,27 +119,6 @@ class SigningAddElementReachabilityInstrumentedTest(
         composeRule.waitForIdle()
     }
 
-    private fun session(): SignDocumentSession = SignDocumentSession(
-        state = signedSigningState(),
-        onDrawSignature = {},
-        onUseSavedSignature = {},
-        onScanSignature = {},
-        onPickSignature = {},
-        elements = SigningSessionElements(
-            actions = SigningElementActions(onSelect = {}, onPlace = { _, _ -> }, onMove = { _, _ -> }, onResize = { _, _ -> }),
-            onRemove = {},
-            onAddCheckMark = {},
-            onOpenTextDialog = {},
-            textPreview = { null }
-        ),
-        onPageAspectRatio = {},
-        pageChanged = {},
-        onSave = {},
-        onCancelSave = {},
-        onCancel = {},
-        onSetPromoteOnSave = {}
-    )
-
     private fun assertTarget(name: String, node: SemanticsNodeInteraction) {
         val bounds = node.getUnclippedBoundsInRoot()
         assertAtLeast("$case: $name width", BeamUi.minTouchTarget, bounds.width)
@@ -170,15 +128,6 @@ class SigningAddElementReachabilityInstrumentedTest(
     private fun assertInsideColumn(name: String, node: SemanticsNodeInteraction) {
         val bounds = node.getUnclippedBoundsInRoot()
         assertTrue("$case: $name ends at ${bounds.right}, past $ColumnWidth", bounds.right.value <= ColumnWidth.value + 0.5f)
-    }
-
-    /** Not ellipsized and not broken inside a word: "Hinzu/fügen" would be a cut label. */
-    private fun assertWhole(name: String, node: SemanticsNodeInteraction) {
-        val layouts = mutableListOf<TextLayoutResult>()
-        node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-        val layout = layouts.single()
-        assertNull("$case: $name ellipsized", (0 until layout.lineCount).firstOrNull { layout.isLineEllipsized(it) })
-        assertTrue("$case: $name wraps to ${layout.lineCount} lines", layout.lineCount == 1)
     }
 
     private fun assertAtLeast(message: String, minimum: Dp, actual: Dp) {

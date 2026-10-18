@@ -4,10 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -29,7 +26,6 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDockStack
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOcrDockToRailGap
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOcrBottomPanel
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceFrame
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailBottomChrome
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailWorkspaceLayout
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
 import com.rafaelpaula.beamdocs.documents.ui.detail.rememberOcrBodyNestedScrollConnection
@@ -61,12 +57,7 @@ internal fun DocumentDetailSuccessContent(
     // the document feature never depends on the signatures feature. Null means the
     // composition root did not install signing — the Sign affordance then stays off.
     val signingUi = LocalInPlaceSigningUi.current
-    val signingSession = rememberInPlaceSigningSession(
-        state = state,
-        holders = holders,
-        signingUi = signingUi,
-        actions = actions
-    )
+    val signingSession = holders.signingSession
     val ocrActionFocusRequester = remember { FocusRequester() }
     val ocrBodyNestedScrollConnection = rememberOcrBodyNestedScrollConnection(holders.viewerState)
     // One arrangement for signing and for reading: the column beside the page keeps
@@ -154,11 +145,9 @@ private fun DetailOcrPanelSlot(
 }
 
 /**
- * The bottom slot: the signing action bar once a signature is placed (or the
- * document cannot be signed), otherwise the OCR dock and the action rail. While
- * the signature source is still being chosen the rail stays, inert under the
- * source sheet, because dismissing that sheet returns to it. Both reserve the
- * same height so the shared viewer above never resizes when signing starts.
+ * The bottom slot: the editor's dock while editing, otherwise the OCR dock and the
+ * action rail. Both reserve the same height so the shared viewer above never
+ * resizes when editing starts.
  */
 @Composable
 private fun ColumnScope.DetailBottomSlot(
@@ -171,25 +160,16 @@ private fun ColumnScope.DetailBottomSlot(
     isOcrPanelOpen: Boolean,
     ocrActionFocusRequester: FocusRequester
 ) {
-    if (signingUi != null && signingSession != null &&
-        detailSigningPhase(signingSession) != DetailSigningPhase.ChoosingSource
-    ) {
-        // Stacked, the bar reserves the dock's height so the page above keeps its size.
-        // Beside the page the column already holds the page's size; a reserve there
-        // would only push the bar's own buttons further down the column.
-        val reservesDockHeight = !rememberDetailWorkspaceLayout().isSideBySide
-        val signingChromeHeight = rememberDetailBottomChrome().signingChromeHeight
-        signingUi.ActionBar(
+    if (signingUi != null && signingSession != null) {
+        DetailEditorDock(
+            signingUi = signingUi,
             session = signingSession,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = BeamUi.space20)
-                .then(if (reservesDockHeight) Modifier.heightIn(min = signingChromeHeight) else Modifier)
+            onChooseSignature = { holders.signing.showSignatureSources = true }
         )
         return
     }
     val viewerState = holders.viewerState
-    DetailDockStack(modifier = Modifier.detailInputBlocked(blocked = signingSession != null)) {
+    DetailDockStack {
         DetailCollapsedOcrDock(
             document = state.document,
             interactive = viewerState.isCollapsedDockInteractive,

@@ -126,8 +126,6 @@
     <string name="signature_change">Zmień</string>
     <string name="signature_change_description">Zmień podpis</string>
     <string name="signature_overlay_state">Podpis, strona %1$d, %2$d%% od lewej, %3$d%% od góry</string>
-    <string name="stamp_add">Dodaj</string>
-    <string name="stamp_add_description">Dodaj tekst, datę lub ptaszek</string>
     <string name="stamp_menu_text">Tekst</string>
     <string name="stamp_menu_date">Data</string>
     <string name="stamp_menu_check">Ptaszek</string>
@@ -385,8 +383,6 @@
     <string name="privacy_trust_footer">Twoje dokumenty są przetwarzane tylko na tym urządzeniu</string>
 
     <!-- PDF Signatures -->
-    <string name="sign_document_action">Podpisz dokument</string>
-    <string name="sign_document_action_short">Podpisz</string>
     <string name="cd_sign_document_already_signed">Podpisz dokument — ten dokument jest już podpisaną kopią</string>
     <string name="sign_document_title">Podpisz dokument</string>
     <string name="add_signature_prompt">Dodaj swój podpis, aby podpisać ten PDF lokalnie.</string>
@@ -397,10 +393,14 @@
     <string name="scan_signature">Skanuj</string>
     <string name="pick_signature">Zdjęcie</string>
     <string name="use_saved_signature">Użyj zapisanej</string>
-    <string name="save_signed_copy">Zapisz podpisaną kopię</string>
     <string name="signature_error_save">Nie udało się zapisać podpisu.</string>
     <string name="fill_sign_changes_saved">Zapisano zmiany.</string>
     <string name="fill_sign_error_save">Nie udało się zapisać zmian.</string>
+    <string name="fill_sign_action_short">Wypełnij</string>
+    <string name="fill_sign_title">Wypełnij i podpisz</string>
+    <string name="fill_sign_save">Zapisz</string>
+    <string name="fill_sign_close">Zamknij edycję</string>
+    <string name="fill_sign_tool_signature">Podpis</string>
     <string name="signature_error_document">Dokument jest niedostępny.</string>
     <string name="signature_preview_unavailable_title">Podgląd niedostępny</string>
     <string name="signature_preview_unavailable_body">Nie możemy teraz pokazać tego PDF-u do podpisu. Oryginalny plik nie został zmieniony.</string>

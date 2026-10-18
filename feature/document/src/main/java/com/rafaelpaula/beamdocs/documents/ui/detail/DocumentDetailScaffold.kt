@@ -37,17 +37,23 @@ internal fun DocumentDetailScaffold(
         ),
         containerColor = palette.bg,
         topBar = {
-            DocumentDetailTopBar(
-                title = doc?.displayName ?: stringResource(R.string.detail_title),
-                isSignedCopy = doc?.isSignedCopy == true,
-                detailChromeVisible = state.detailChromeVisible,
-                detailChromeAlpha = chrome.detailChromeAlpha,
-                onBack = if (isLoading) {
-                    detailLoadingBackAction(telemetry.onDetailBackTap, actions.onNavigateBack)
-                } else {
-                    detailTopBarBackAction(holders.signing, holders.viewerState, actions.onAction)
-                }
-            )
+            // Editing replaces the document's top bar with the editor's own row.
+            val editingSession = holders.signingSession
+            if (editingSession != null) {
+                DetailEditorTopBar(session = editingSession)
+            } else {
+                DocumentDetailTopBar(
+                    title = doc?.displayName ?: stringResource(R.string.detail_title),
+                    isSignedCopy = doc?.isSignedCopy == true,
+                    detailChromeVisible = state.detailChromeVisible,
+                    detailChromeAlpha = chrome.detailChromeAlpha,
+                    onBack = if (isLoading) {
+                        detailLoadingBackAction(telemetry.onDetailBackTap, actions.onNavigateBack)
+                    } else {
+                        detailTopBarBackAction(holders.signing, holders.viewerState, actions.onAction)
+                    }
+                )
+            }
         },
         // The dock is in content, so the snackbar must reserve its height itself.
         // A message already waiting in the shared host state shows once Loading

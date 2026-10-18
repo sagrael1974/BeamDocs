@@ -60,8 +60,6 @@
     <string name="signature_change">Ändern</string>
     <string name="signature_change_description">Unterschrift ändern</string>
     <string name="signature_overlay_state">Unterschrift, Seite %1$d, %2$d%% von links, %3$d%% von oben</string>
-    <string name="stamp_add">Hinzufügen</string>
-    <string name="stamp_add_description">Text, Datum oder Häkchen hinzufügen</string>
     <string name="stamp_menu_text">Text</string>
     <string name="stamp_menu_date">Datum</string>
     <string name="stamp_menu_check">Häkchen</string>
@@ -374,8 +372,6 @@
     <string name="privacy_trust_footer">Deine Dokumente werden nur auf diesem Gerät verarbeitet</string>
 
     <!-- PDF Signatures -->
-    <string name="sign_document_action">Dokument signieren</string>
-    <string name="sign_document_action_short">Signieren</string>
     <string name="cd_sign_document_already_signed">Dokument signieren – dieses Dokument ist bereits eine signierte Kopie</string>
     <string name="sign_document_title">Dokument signieren</string>
     <string name="add_signature_prompt">Füge deine Unterschrift hinzu, um dieses PDF lokal zu signieren.</string>
@@ -386,10 +382,14 @@
     <string name="scan_signature">Scannen</string>
     <string name="pick_signature">Foto</string>
     <string name="use_saved_signature">Gespeicherte nutzen</string>
-    <string name="save_signed_copy">Signierte Kopie speichern</string>
     <string name="signature_error_save">Unterschrift konnte nicht gespeichert werden.</string>
     <string name="fill_sign_changes_saved">Änderungen gespeichert.</string>
     <string name="fill_sign_error_save">Die Änderungen konnten nicht gespeichert werden.</string>
+    <string name="fill_sign_action_short">Ausfüllen</string>
+    <string name="fill_sign_title">Ausfüllen und unterschreiben</string>
+    <string name="fill_sign_save">Speichern</string>
+    <string name="fill_sign_close">Bearbeitung schließen</string>
+    <string name="fill_sign_tool_signature">Unterschrift</string>
     <string name="signature_error_document">Dokument nicht verfügbar.</string>
     <string name="signature_preview_unavailable_title">Vorschau nicht verfügbar</string>
     <string name="signature_preview_unavailable_body">Dieses PDF kann gerade nicht zum Signieren angezeigt werden. Die Originaldatei wurde nicht geändert.</string>

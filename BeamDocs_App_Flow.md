@@ -1057,6 +1057,10 @@ Reminder state rules:
 **2026-10-18 target (R0; implementation pending):** supersedes the mandatory
 signature, Add/dialog and new-copy flow below. Detail remains the only editing
 surface; existing page-entry rules, signing limits and source options remain.
+Runtime on `codex/fill-and-sign-r4` (R4b-R4c1): saves revisions of the same
+document; entry, title, top-row close/Save, the tool bar and the
+Signature-only source sheet follow the target; Text/Date still use the old
+dialog, and dirty exit and original preview are not implemented yet.
 
 ```text
 Detail: Fill -> Text / Date / Check mark / Signature -> place/edit -> Done -> Save -> same document Detail

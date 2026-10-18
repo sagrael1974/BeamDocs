@@ -5,14 +5,18 @@ import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
@@ -40,6 +44,7 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
+import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 import java.time.Clock
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
@@ -49,8 +54,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Fill and Sign Lite Slice 4B on the real signing composables: the Add action and its
- * menu, the text dialog, one frame per element with the handle on the selected one,
+ * Fill and Sign Lite on the real signing composables: the session's add calls, the
+ * text dialog, one frame per element with the handle on the selected one,
  * selection by touch, the topmost element winning an overlap, the limit and TalkBack.
  *
  * The session is wired to [SigningElementsReducer] directly - the reducer the
@@ -73,11 +78,10 @@ class SigningElementsInstrumentedTest {
     private fun string(id: Int, vararg args: Any): String = composeRule.activity.getString(id, *args)
 
     @Test
-    fun addTextThroughTheMenuAndTheDialogPlacesASelectedFrame() {
+    fun addTextThroughTheToolAndTheDialogPlacesASelectedFrame() {
         setSurface(signedState())
 
-        openMenu()
-        composeRule.onNodeWithText(string(R.string.stamp_menu_text)).performClick()
+        tool(R.string.stamp_menu_text).performClick()
         composeRule.onNodeWithText(string(R.string.stamp_dialog_text_title)).assertIsDisplayed()
         okButton().assertIsNotEnabled()
         textField().performTextInput("Zażółć gęślą jaźń")
@@ -94,8 +98,7 @@ class SigningElementsInstrumentedTest {
     fun okStaysDisabledForWhitespace() {
         setSurface(signedState())
 
-        openMenu()
-        composeRule.onNodeWithText(string(R.string.stamp_menu_text)).performClick()
+        tool(R.string.stamp_menu_text).performClick()
         textField().performTextInput("   ")
 
         okButton().assertIsNotEnabled()
@@ -106,8 +109,7 @@ class SigningElementsInstrumentedTest {
         setSurface(signedState())
         val locale = composeRule.activity.resources.configuration.locales[0]
 
-        openMenu()
-        composeRule.onNodeWithText(string(R.string.stamp_menu_date)).performClick()
+        tool(R.string.stamp_menu_date).performClick()
 
         val today = DateStampFormat.today(locale, Clock.systemUTC(), ZoneId.systemDefault())
         textField().assert(hasText(today))
@@ -149,8 +151,7 @@ class SigningElementsInstrumentedTest {
     fun aCheckMarkIsPlacedAtOnceAndOffersOnlyRemove() {
         setSurface(signedState())
 
-        openMenu()
-        composeRule.onNodeWithText(string(R.string.stamp_menu_check)).performClick()
+        tool(R.string.stamp_menu_check).performClick()
 
         composeRule.runOnIdle { assertEquals(null, request) }
         composeRule.onNode(hasContentDescription(string(R.string.stamp_menu_check), substring = true))
@@ -188,12 +189,12 @@ class SigningElementsInstrumentedTest {
     }
 
     @Test
-    fun addIsDisabledAtTheLimitAndSaysWhy() {
+    fun theToolsAreOffAtTheLimitAndTheContextRowSaysWhy() {
         var full = signedState()
         repeat(StampLimits.MAX_ADDED_PER_PAGE) { full = withText(full, "Item $it") }
         setSurface(full)
 
-        addAction().assertIsNotEnabled()
+        tool(R.string.stamp_menu_text).assertIsNotEnabled()
         composeRule.onNodeWithText(
             string(R.string.stamp_limit_reached, StampLimits.MAX_ADDED_PER_PAGE, StampLimits.MAX_ADDED_PER_DOCUMENT)
         ).assertIsDisplayed()
@@ -265,7 +266,8 @@ class SigningElementsInstrumentedTest {
             Box(modifier = Modifier.fillMaxWidth().aspectRatio(PageAspectRatio)) {
                 SigningPageOverlay(signing = session, pageIndex = 0, onChangeSignature = { changeTaps++ })
             }
-            SignatureActionBar(session = session)
+            SigningContextRow(session = session)
+            SessionTools(session)
         }
         request?.let { current ->
             StampTextDialogHost(
@@ -275,6 +277,25 @@ class SigningElementsInstrumentedTest {
                 onEditText = { id, text -> update(SigningElementsReducer.editText(state, id, text, aspect)) },
                 onClose = { request = null }
             )
+        }
+    }
+
+    /**
+     * Stands in for the host's tool bar, which lives in Detail: the same calls into the
+     * session, nothing of the host's chrome.
+     */
+    @Composable
+    private fun SessionTools(session: SignDocumentSession) {
+        Row {
+            listOf(
+                R.string.stamp_menu_text to SigningAddKind.Text,
+                R.string.stamp_menu_date to SigningAddKind.Date,
+                R.string.stamp_menu_check to SigningAddKind.CheckMark
+            ).forEach { (label, kind) ->
+                TextButton(onClick = { session.addElement(kind) }, enabled = session.canAddElement) {
+                    Text(stringResource(label))
+                }
+            }
         }
     }
 
@@ -305,13 +326,7 @@ class SigningElementsInstrumentedTest {
         if (next != null) state = next
     }
 
-    private fun openMenu() {
-        addAction().performClick()
-        composeRule.waitForIdle()
-    }
-
-    private fun addAction() =
-        composeRule.onNode(hasContentDescription(string(R.string.stamp_add_description)) and hasClickAction())
+    private fun tool(id: Int) = composeRule.onNode(hasText(string(id)) and hasClickAction())
 
     private fun okButton() =
         composeRule.onNode(hasText(string(R.string.stamp_dialog_confirm)) and hasClickAction())

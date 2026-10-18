@@ -2,17 +2,15 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DetailSigningPhase
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.detailSigningPhase
-import com.rafaelpaula.beamdocs.documents.ui.detail.content.signatureSourcesAfterLoad
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
+import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * A document card menu opens Detail to sign: the viewer starts on the last page,
- * and a document that cannot be signed never offers a signature source.
+ * and the editor opens on the document, never on a signature source.
  */
 class DetailSigningEntryTest {
 
@@ -37,52 +35,32 @@ class DetailSigningEntryTest {
     }
 
     @Test
-    fun `nothing is decided about the source sheet while the session loads`() {
-        assertNull(signatureSourcesAfterLoad(session(isLoading = true)))
+    fun `a loaded document opens straight into editing, with or without a signature`() {
+        assertEquals(DetailSigningPhase.Editing, detailSigningPhase(session()))
     }
 
     @Test
-    fun `the source sheet opens for a signable document without ink`() {
-        assertEquals(true, signatureSourcesAfterLoad(session()))
-        assertEquals(false, signatureSourcesAfterLoad(session(hasSignature = true)))
+    fun `the editor waits for the load before it applies`() {
+        assertEquals(DetailSigningPhase.Loading, detailSigningPhase(session(isLoading = true)))
     }
 
     @Test
-    fun `a document that cannot be signed gets no source sheet`() {
-        val decision = signatureSourcesAfterLoad(session(isUnavailable = true))
-
-        assertFalse("unavailable document opened the source sheet", decision ?: true)
-        assertTrue(decision != null)
-    }
-
-    @Test
-    fun `save and cancel wait until a signature is on the page`() {
-        assertEquals(DetailSigningPhase.ChoosingSource, detailSigningPhase(session(isLoading = true)))
-        assertEquals(DetailSigningPhase.ChoosingSource, detailSigningPhase(session()))
-        assertEquals(DetailSigningPhase.Placing, detailSigningPhase(session(hasSignature = true)))
-    }
-
-    @Test
-    fun `a document that cannot be signed goes straight to the explanation`() {
+    fun `a document that cannot be edited goes straight to the explanation`() {
         assertEquals(DetailSigningPhase.Unavailable, detailSigningPhase(session(isUnavailable = true)))
-    }
-
-    @Test
-    fun `a saved signature still loading does not count as placed`() {
-        assertEquals(
-            DetailSigningPhase.ChoosingSource,
-            detailSigningPhase(session(isLoading = true, hasSignature = true))
-        )
     }
 
     private fun session(
         isLoading: Boolean = false,
-        hasSignature: Boolean = false,
         isUnavailable: Boolean = false
     ): InPlaceSigningSession = object : InPlaceSigningSession {
         override val isLoading: Boolean = isLoading
-        override val hasSignature: Boolean = hasSignature
         override val isUnavailable: Boolean = isUnavailable
+        override val canSave: Boolean = false
+        override val isSaving: Boolean = false
+        override val canAddElement: Boolean = false
         override fun onPageChanged(pageIndex: Int) = Unit
+        override fun addElement(kind: SigningAddKind) = Unit
+        override fun save() = Unit
+        override fun close() = Unit
     }
 }

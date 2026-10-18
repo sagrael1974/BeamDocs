@@ -57,11 +57,11 @@ internal fun DetailPreviewArea(
             chromeAlpha = state.detailChromeAlpha,
             zoomEnabled = !signing.signingMode,
             pageOverlay = { pageIndex ->
-                // Show the signature on the page the viewer is actually showing
-                // (authoritative), following manual swipes. Its placement is that
-                // page's own (or the per-page default).
+                // Show the elements on the page the viewer is actually showing
+                // (authoritative), following manual swipes; each element stays on
+                // the page it was put on.
                 if (signingUi != null && signingSession != null &&
-                    detailSigningPhase(signingSession) == DetailSigningPhase.Placing &&
+                    detailSigningPhase(signingSession) == DetailSigningPhase.Editing &&
                     pageIndex == previewPdfState.visiblePage
                 ) {
                     signingUi.PageOverlay(

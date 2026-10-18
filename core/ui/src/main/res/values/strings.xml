@@ -116,8 +116,6 @@
     <string name="signature_change">Change</string>
     <string name="signature_change_description">Change signature</string>
     <string name="signature_overlay_state">Signature, page %1$d, %2$d%% from left, %3$d%% from top</string>
-    <string name="stamp_add">Add</string>
-    <string name="stamp_add_description">Add text, date or check mark</string>
     <string name="stamp_menu_text">Text</string>
     <string name="stamp_menu_date">Date</string>
     <string name="stamp_menu_check">Check mark</string>
@@ -379,8 +377,6 @@
     <string name="no_folder">No folder</string>
 
     <!-- PDF Signatures -->
-    <string name="sign_document_action">Sign document</string>
-    <string name="sign_document_action_short">Sign</string>
     <string name="cd_sign_document_already_signed">Sign document — this document is already a signed copy</string>
     <string name="sign_document_title">Sign document</string>
     <string name="add_signature_prompt">Add your signature to sign this PDF locally.</string>
@@ -391,10 +387,14 @@
     <string name="scan_signature">Scan</string>
     <string name="pick_signature">Photo</string>
     <string name="use_saved_signature">Use saved</string>
-    <string name="save_signed_copy">Save signed copy</string>
     <string name="signature_error_save">Could not save signature.</string>
     <string name="fill_sign_changes_saved">Changes saved.</string>
     <string name="fill_sign_error_save">Could not save the changes.</string>
+    <string name="fill_sign_action_short">Fill</string>
+    <string name="fill_sign_title">Fill and sign</string>
+    <string name="fill_sign_save">Save</string>
+    <string name="fill_sign_close">Close editing</string>
+    <string name="fill_sign_tool_signature">Signature</string>
     <string name="signature_error_document">Document unavailable.</string>
     <string name="signature_preview_unavailable_title">Preview unavailable</string>
     <string name="signature_preview_unavailable_body">This PDF cannot be shown for signing right now. The original file was not changed.</string>

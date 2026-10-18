@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.signatures.ui
 
 import android.graphics.Bitmap
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
 
@@ -45,8 +46,20 @@ data class SignDocumentUiState(
     val elements: List<SigningElement> = emptyList(),
     val selectedElementId: Long? = null,
     val nextElementId: Long = SigningElement.FIRST_ID,
+    // The committed revision the session was opened on, as the session first showed it: what a
+    // save publishes against, and what an unchanged session still equals. Null until loaded and
+    // for a document that cannot be edited.
+    val opened: EditableRevision? = null,
     val errorMessage: String? = null
 ) {
+    /** The elements are no longer the ones the session opened on. */
+    val hasChanges: Boolean
+        get() = opened != null && revisionElements() != opened.elements
+
+    /** Save applies: something changed, and no save, import or completed save is in the way. */
+    val canSave: Boolean
+        get() = hasChanges && pageCount > 0 && !isSaving && !saveCompleted && !isImportingSignature
+
     /** The signature element, if the session has one. */
     val signatureElement: SigningElement?
         get() = elements.firstOrNull { it.isSignature }

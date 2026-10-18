@@ -59,11 +59,13 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailConten
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentHolders
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentState
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailSuccessContent
+import com.rafaelpaula.beamdocs.documents.ui.detail.content.rememberInPlaceSigningSession
 import com.rafaelpaula.beamdocs.documents.ui.viewer.rememberDocumentViewerState
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
 import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
+import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 import java.util.Locale
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -238,27 +240,42 @@ class DetailLandscapeWorkspaceInstrumentedTest(
     }
 
     /**
-     * Save and cancel used to appear the moment Sign was tapped, before any signature
-     * existed, and showed through while the source sheet was dragged away - though
-     * dismissing it returns to the rail. Until a signature is placed the rail stays,
-     * inert under the sheet, and nothing floats over the page.
+     * The editor used to open on the signature source sheet whenever the document had
+     * no signature yet, and dismissing it left editing. Now it opens on the document:
+     * no sheet, the tools in place of the rail, and nothing over a page without elements.
      */
     @Test
-    fun choosingASourceKeepsTheRailUnderTheSheet() {
-        setScene(PortraitWidthDp, PortraitHeightDp, heightDp = PortraitContentHeightDp, signingUi = ChoosingSourceSigningUi)
+    fun editingWithoutASignatureOpensOnTheDocument() {
+        setScene(PortraitWidthDp, PortraitHeightDp, heightDp = PortraitContentHeightDp, signingUi = EmptySigningUi)
 
         composeRule.runOnIdle { holders.signing.signingMode = true }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag(FakeSigningBarTag).assertDoesNotExist()
-        railLabels().forEach { label ->
+        composeRule.runOnIdle { assertFalse("$case: sheet open on entry", holders.signing.showSignatureSources) }
+        composeRule.onNodeWithTag(FakeSigningBarTag).assertExists()
+        toolLabels().forEach { label ->
             composeRule.onNodeWithText(label, useUnmergedTree = true).assertExists()
         }
         railDescriptions().forEach { description ->
             composeRule.onAllNodes(hasContentDescription(description) and hasClickAction())
                 .assertCountEquals(0)
         }
-        assertEquals("$case: controls over the page before a signature", 0, pageControlCount())
+        assertEquals("$case: controls over a page without elements", 0, pageControlCount())
+    }
+
+    @Test
+    fun theSignatureToolOpensTheSourceSheet() {
+        setScene(PortraitWidthDp, PortraitHeightDp, heightDp = PortraitContentHeightDp, signingUi = EmptySigningUi)
+        composeRule.runOnIdle { holders.signing.signingMode = true }
+        composeRule.waitForIdle()
+
+        val signature = composeRule.onNode(
+            hasContentDescription(string(R.string.fill_sign_tool_signature)) and hasClickAction()
+        )
+        scrollIntoViewIfScrollable(signature)
+        signature.performClick()
+
+        composeRule.runOnIdle { assertTrue("$case: Signature did not open the sheet", holders.signing.showSignatureSources) }
     }
 
     @Test
@@ -382,8 +399,17 @@ class DetailLandscapeWorkspaceInstrumentedTest(
         composeRule.waitForIdle()
     }
 
+    /** The screen's part: it holds the session and hands it to the content in the holders. */
     @Composable
     private fun DetailScene(sceneHolders: DocumentDetailContentHolders) {
+        val session = rememberInPlaceSigningSession(
+            documentId = 1L,
+            visiblePage = pdfState.visiblePage,
+            signing = sceneHolders.signing,
+            signingUi = LocalInPlaceSigningUi.current,
+            snackbarHostState = sceneHolders.snackbarHostState,
+            onRevisionSaved = {}
+        )
         DocumentDetailSuccessContent(
             state = DocumentDetailContentState(
                 document = DocumentDetailUiModel(
@@ -404,7 +430,13 @@ class DetailLandscapeWorkspaceInstrumentedTest(
                 detailChromeVisible = true,
                 detailChromeAlpha = 1f
             ),
-            holders = sceneHolders,
+            holders = DocumentDetailContentHolders(
+                viewerState = sceneHolders.viewerState,
+                signing = sceneHolders.signing,
+                overlays = sceneHolders.overlays,
+                snackbarHostState = sceneHolders.snackbarHostState,
+                signingSession = session
+            ),
             callbacks = DocumentDetailContentCallbacks(
                 onVisiblePageChanged = { _, _ -> },
                 onPageNeedsRender = { _, _ -> },
@@ -425,16 +457,24 @@ class DetailLandscapeWorkspaceInstrumentedTest(
     private fun actionDescriptions(): List<String> = listOf(
         string(R.string.ocr_text_show),
         string(R.string.cd_share_document),
-        string(R.string.sign_document_action),
+        string(R.string.fill_sign_title),
         string(R.string.post_scan_action_add_reminder),
         string(R.string.post_scan_more_actions)
     )
 
     private fun railDescriptions(): List<String> = actionDescriptions().drop(1)
 
+    /** The editor's tools, by the labels it shows. */
+    private fun toolLabels(): List<String> = listOf(
+        string(R.string.stamp_menu_text),
+        string(R.string.stamp_menu_date),
+        string(R.string.stamp_menu_check),
+        string(R.string.fill_sign_tool_signature)
+    )
+
     private fun railLabels(): List<String> = listOf(
         string(R.string.post_scan_action_share),
-        string(R.string.sign_document_action_short),
+        string(R.string.fill_sign_action_short),
         string(R.string.post_scan_action_add_reminder),
         string(R.string.post_scan_action_more)
     )
@@ -477,10 +517,17 @@ class DetailLandscapeWorkspaceInstrumentedTest(
         return "line $cutLine of ${layout.lineCount}, height overflow ${layout.didOverflowHeight}"
     }
 
-    private class FakeSession(override val hasSignature: Boolean) : InPlaceSigningSession {
+    /** [hasSignature] decides whether the fake overlay draws a signature handle. */
+    private class FakeSession(val hasSignature: Boolean) : InPlaceSigningSession {
         override val isLoading: Boolean = false
         override val isUnavailable: Boolean = false
+        override val canSave: Boolean = false
+        override val isSaving: Boolean = false
+        override val canAddElement: Boolean = true
         override fun onPageChanged(pageIndex: Int) = Unit
+        override fun addElement(kind: SigningAddKind) = Unit
+        override fun save() = Unit
+        override fun close() = Unit
     }
 
     /** A signing surface whose bar is exactly [barHeight] tall unless the host stretches it. */
@@ -502,16 +549,19 @@ class DetailLandscapeWorkspaceInstrumentedTest(
         @ComposableTarget("androidx.compose.ui.UiComposable")
         override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int, onChangeSignature: () -> Unit) {
             // Stands in for the signature's handle, which carries the page's only control.
-            Box(modifier = Modifier.size(48.dp).testTag(FakeSignatureHandleTag).clickable(onClick = onChangeSignature))
+            if ((session as FakeSession).hasSignature) {
+                Box(modifier = Modifier.size(48.dp).testTag(FakeSignatureHandleTag).clickable(onClick = onChangeSignature))
+            }
         }
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun SourceSheetContent(session: InPlaceSigningSession, modifier: Modifier) = Unit
+        override fun SourceSheetContent(session: InPlaceSigningSession, onSourceChosen: () -> Unit, modifier: Modifier) =
+            Unit
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun ActionBar(session: InPlaceSigningSession, modifier: Modifier) {
+        override fun ContextRow(session: InPlaceSigningSession, modifier: Modifier) {
             // The host's modifier comes first, so a reserve it adds still wins over the bar's own height.
             Box(modifier = modifier.testTag(FakeSigningBarTag).height(barHeight)) {
                 Text(FakeSigningBarLabel)
@@ -538,8 +588,8 @@ class DetailLandscapeWorkspaceInstrumentedTest(
         private val ShortSigningBarHeight = 40.dp
         private val ShortSigningUi = FakeSigningUi(barHeight = ShortSigningBarHeight)
 
-        /** Signing armed, no signature yet: the source sheet is what the user answers. */
-        private val ChoosingSourceSigningUi = FakeSigningUi(
+        /** Editing a document that has no signature yet. */
+        private val EmptySigningUi = FakeSigningUi(
             barHeight = ShortSigningBarHeight,
             session = FakeSession(hasSignature = false)
         )

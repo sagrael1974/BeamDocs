@@ -63,7 +63,7 @@ class SignedCopyMarkerInstrumentedTest {
         composeRule.setContent { DockScene(isSignedCopy = false) }
 
         composeRule
-            .onNodeWithContentDescription(string(R.string.sign_document_action))
+            .onNodeWithContentDescription(string(R.string.fill_sign_title))
             .assertIsDisplayed()
         composeRule
             .onNodeWithContentDescription(string(R.string.cd_sign_document_already_signed))

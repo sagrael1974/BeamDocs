@@ -39,7 +39,7 @@ class DetailDockLabelsInstrumentedTest {
     private val labels: List<String>
         get() = listOf(
             R.string.post_scan_action_share,
-            R.string.sign_document_action_short,
+            R.string.fill_sign_action_short,
             R.string.post_scan_action_add_reminder,
             R.string.post_scan_action_more
         ).map { composeRule.activity.getString(it) }

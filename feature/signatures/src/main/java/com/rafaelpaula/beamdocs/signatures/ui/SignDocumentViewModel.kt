@@ -54,10 +54,6 @@ class SignDocumentViewModel @Inject constructor(
     // In-flight save, held so the user can cancel it.
     private var saveJob: Job? = null
 
-    // The committed revision the session was opened on, as the session first showed it. A save
-    // publishes against its revision number and does nothing when the elements still equal it.
-    private var opened: EditableRevision? = null
-
     private val _events = Channel<SignDocumentEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
@@ -88,7 +84,6 @@ class SignDocumentViewModel @Inject constructor(
             // by a prior session so a one-off signature never lingers or gets reused.
             activeTransient = null
             fieldSuggestion = null
-            opened = null
             savedSignatureRepository.clearTransient()
             when (val result = loadSigningSessionUseCase(documentId)) {
                 LoadSigningSessionResult.DocumentMissing -> {
@@ -116,8 +111,9 @@ class SignDocumentViewModel @Inject constructor(
                     // signature is only offered; nothing new is put on the page on entry.
                     val revision = result.revision
                     val loaded = revision?.let { entry.withRevision(it, result.signaturePreview) } ?: entry
-                    opened = revision?.let { EditableRevision(it.revision, loaded.revisionElements(), null) }
-                    _uiState.value = loaded
+                    _uiState.value = loaded.copy(
+                        opened = revision?.let { EditableRevision(it.revision, loaded.revisionElements(), null) }
+                    )
 
                     if (result.unavailableReason == null && !detectionStarted) {
                         detectionStarted = true
@@ -164,7 +160,7 @@ class SignDocumentViewModel @Inject constructor(
         val state = _uiState.value
         if (state.isSaving || state.saveCompleted) return
         val document = state.document ?: return
-        val opened = opened ?: return
+        val opened = state.opened ?: return
 
         saveJob = viewModelScope.launch {
             _uiState.value = state.copy(isSaving = true)

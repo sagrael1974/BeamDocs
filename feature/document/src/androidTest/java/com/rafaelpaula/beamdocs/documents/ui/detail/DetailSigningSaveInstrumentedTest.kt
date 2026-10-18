@@ -6,16 +6,10 @@ import androidx.compose.runtime.ComposableTarget
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentActions
-import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentHolders
-import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentState
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.rememberInPlaceSigningSession
-import com.rafaelpaula.beamdocs.documents.ui.viewer.rememberDocumentViewerState
-import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
+import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -71,21 +65,13 @@ class DetailSigningSaveInstrumentedTest {
 
     private fun setHost() {
         composeRule.setContent {
-            val holders = DocumentDetailContentHolders(
-                viewerState = rememberDocumentViewerState(),
-                signing = signing,
-                overlays = remember { DocumentDetailOverlayState() },
-                snackbarHostState = remember { SnackbarHostState() }
-            )
             rememberInPlaceSigningSession(
-                state = contentState,
-                holders = holders,
+                documentId = DocumentId,
+                visiblePage = 0,
+                signing = signing,
                 signingUi = signingUi,
-                actions = DocumentDetailContentActions(
-                    onSharePress = {},
-                    onRevisionSaved = { savedDocuments += it },
-                    onAction = {}
-                )
+                snackbarHostState = remember { SnackbarHostState() },
+                onRevisionSaved = { savedDocuments += it }
             )
         }
         composeRule.waitForIdle()
@@ -116,41 +102,27 @@ class DetailSigningSaveInstrumentedTest {
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun SourceSheetContent(session: InPlaceSigningSession, modifier: Modifier) = Unit
+        override fun SourceSheetContent(session: InPlaceSigningSession, onSourceChosen: () -> Unit, modifier: Modifier) =
+            Unit
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun ActionBar(session: InPlaceSigningSession, modifier: Modifier) = Unit
+        override fun ContextRow(session: InPlaceSigningSession, modifier: Modifier) = Unit
     }
 
     private object LoadedSession : InPlaceSigningSession {
         override val isLoading: Boolean = false
-        override val hasSignature: Boolean = true
         override val isUnavailable: Boolean = false
+        override val canSave: Boolean = true
+        override val isSaving: Boolean = false
+        override val canAddElement: Boolean = true
         override fun onPageChanged(pageIndex: Int) = Unit
+        override fun addElement(kind: SigningAddKind) = Unit
+        override fun save() = Unit
+        override fun close() = Unit
     }
 
     private companion object {
         const val DocumentId = 1L
-
-        val contentState = DocumentDetailContentState(
-            document = DocumentDetailUiModel(
-                id = DocumentId,
-                fileName = "Synthetic.pdf",
-                displayName = "Synthetic",
-                formattedDate = "14 Sep 2026, 12:00",
-                pageCount = 1,
-                thumbnailUri = null,
-                fileUri = "",
-                ocrStatus = OcrStatus.DONE,
-                extractedText = null
-            ),
-            previewPdfState = PdfViewerUiState(pageCount = 1),
-            ocrText = null,
-            isPreparingShare = false,
-            isSmartSuggestionHandled = true,
-            detailChromeVisible = true,
-            detailChromeAlpha = 1f
-        )
     }
 }

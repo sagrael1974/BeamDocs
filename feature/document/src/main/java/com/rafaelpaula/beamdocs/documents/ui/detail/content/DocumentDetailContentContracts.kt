@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailOverlayState
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailSigningState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerState
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
+import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 
 /** What the loaded detail screen draws. */
 @Stable
@@ -23,14 +24,16 @@ internal data class DocumentDetailContentState(
 
 /**
  * The state the content shares with the screen that hosts it: the viewer, the
- * in-place signing session flags, the overlay flags and the snackbar host.
+ * in-place signing flags and the running editing session, the overlay flags and
+ * the snackbar host. [signingSession] is non-null exactly while the editor is on.
  */
 @Stable
 internal class DocumentDetailContentHolders(
     val viewerState: DocumentViewerState,
     val signing: DocumentDetailSigningState,
     val overlays: DocumentDetailOverlayState,
-    val snackbarHostState: SnackbarHostState
+    val snackbarHostState: SnackbarHostState,
+    val signingSession: InPlaceSigningSession? = null
 )
 
 /** Viewer paging and the first-draw telemetry the content reports. */

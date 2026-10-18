@@ -117,8 +117,6 @@
     <string name="signature_change">Alterar</string>
     <string name="signature_change_description">Alterar assinatura</string>
     <string name="signature_overlay_state">Assinatura, página %1$d, %2$d%% da esquerda, %3$d%% do topo</string>
-    <string name="stamp_add">Adicionar</string>
-    <string name="stamp_add_description">Adicionar texto, data ou visto</string>
     <string name="stamp_menu_text">Texto</string>
     <string name="stamp_menu_date">Data</string>
     <string name="stamp_menu_check">Visto</string>
@@ -360,8 +358,6 @@
     <string name="smart_folder">Pasta</string>
     <string name="smart_analyzing_body">OCR em andamento. As sugestões aparecerão aqui quando o texto estiver pronto.</string>
     <string name="no_folder">Sem pasta</string>
-    <string name="sign_document_action">Assinar documento</string>
-    <string name="sign_document_action_short">Assinar</string>
     <string name="cd_sign_document_already_signed">Assinar documento: este documento já é uma cópia assinada</string>
     <string name="sign_document_title">Assinar documento</string>
     <string name="add_signature_prompt">Adicione sua assinatura para assinar este PDF localmente.</string>
@@ -371,10 +367,14 @@
     <string name="scan_signature">Digitalizar</string>
     <string name="pick_signature">Foto</string>
     <string name="use_saved_signature">Usar salva</string>
-    <string name="save_signed_copy">Salvar cópia assinada</string>
     <string name="signature_error_save">Não foi possível salvar a assinatura.</string>
     <string name="fill_sign_changes_saved">Alterações guardadas.</string>
     <string name="fill_sign_error_save">Não foi possível guardar as alterações.</string>
+    <string name="fill_sign_action_short">Preencher</string>
+    <string name="fill_sign_title">Preencher e assinar</string>
+    <string name="fill_sign_save">Guardar</string>
+    <string name="fill_sign_close">Fechar edição</string>
+    <string name="fill_sign_tool_signature">Assinatura</string>
     <string name="signature_save_for_future">Salvar esta assinatura para a próxima vez</string>
     <string name="signature_draw">Desenhar</string>
     <string name="draw_signature_title">Desenhar assinatura</string>

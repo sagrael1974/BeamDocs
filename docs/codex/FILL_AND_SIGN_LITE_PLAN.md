@@ -3,10 +3,11 @@
 Status 2026-10-18: R0-R3g (contract, persisted revisions, save/load,
 lifecycle, backup v3, consumer audit, device run) merged in #198, main
 `0ed1cb71`. R4 (editor activation, see "R4 analysis and slice plan") is
-approved; R4a (session model) and R4b (revision load/save) are implemented
-on `codex/fill-and-sign-r4`, R4c-R4g are pending. The editor now saves
-revisions of the same document; its chrome is still the old signature-first
-one until R4c. R5 device QA follows R4.
+approved; R4a (session model), R4b (revision load/save) and R4c1 (entry,
+top row and tool bar) are implemented on `codex/fill-and-sign-r4`; R4c2
+(contextual row) and R4d-R4g are pending. The editor saves revisions of the
+same document and opens on the document with its own tools; Text and Date
+still go through the old dialog until R4d. R5 device QA follows R4.
 The original implementation/QA history remains below. Code facts dated
 2026-10-17 must be rechecked before each Android slice.
 
@@ -721,6 +722,34 @@ branch). Strings land in all eight languages in the slice that shows them.
   change). Evidence: real-host Compose tests for empty entry, source-sheet
   cancel, Save disabled for an unchanged session, toolbar reachability at
   200 % font and TalkBack order.
+  Split in two commits. **R4c1 implemented 2026-10-18:** the session is held
+  by `DocumentDetailScreen` (`DocumentDetailContentHolders.signingSession`),
+  so the top row, the page and the bottom slot drive one session. While
+  editing, `DetailEditorTopBar` replaces the document's top bar at the same
+  height: close (through `InPlaceSigningSession.close()`, which aborts a save
+  in flight), `Wypełnij i podpisz`, and `Zapisz`, enabled by
+  `SignDocumentUiState.canSave` (elements differ from the opened revision, no
+  save/import in the way). The opened revision moved from the ViewModel into
+  the state (`opened`). The bottom slot is `DetailEditorDock`: signing's
+  `ContextRow` (keep-signature opt-in, limit note, or the reassurance; the
+  unavailable card instead of the tools) over `DetailEditorToolbar` on
+  `DetailRailShell` - Text, Date, Check mark, Signature, one row that scrolls
+  sideways instead of cutting a label. Text/Date/Check go through
+  `InPlaceSigningSession.addElement`; Signature opens the host's source sheet,
+  which closes as soon as a source is picked and on dismiss returns to
+  editing. `DetailSigningPhase` is Loading/Editing/Unavailable: no sheet on
+  entry, no `hasSignature` in the contract. Rail label `Wypełnij`
+  (`fill_sign_action_short`) on every document. Removed: the Cancel/Save bar,
+  the Add menu, `SignatureActionRowFit` and their tests, and the five strings
+  only they used. The Check tool keeps the existing `stamp_menu_check` label
+  (`Ptaszek`) instead of the handoff's `Znak ✓`. Evidence: JVM
+  `SignDocumentSessionTest` (7) and two ViewModel `canSave` tests; three
+  mutations (Save ignores changes, close leaves while saving, tools before
+  load) each turn their test red; real-screen
+  `DetailEditorHostInstrumentedTest` (entry without sheet, Save only when
+  changed, close/Back through the session, sheet cancel returns to editing,
+  tools add through the session, 48 dp and whole labels at PL/DE 200 %,
+  top row read before the tools).
 - **R4d - tap-to-place and keyboard panel** (`feature:signatures`, viewer
   overlay): armed tool + tap converted through the existing page geometry and
   clamp; one field draft (new point or existing id) with live preview through

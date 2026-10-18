@@ -117,8 +117,6 @@
     <string name="signature_change">Wijzigen</string>
     <string name="signature_change_description">Handtekening wijzigen</string>
     <string name="signature_overlay_state">Handtekening, pagina %1$d, %2$d%% van links, %3$d%% van boven</string>
-    <string name="stamp_add">Toevoegen</string>
-    <string name="stamp_add_description">Tekst, datum of vinkje toevoegen</string>
     <string name="stamp_menu_text">Tekst</string>
     <string name="stamp_menu_date">Datum</string>
     <string name="stamp_menu_check">Vinkje</string>
@@ -360,8 +358,6 @@
     <string name="smart_folder">Map</string>
     <string name="smart_analyzing_body">OCR wordt uitgevoerd. Suggesties verschijnen hier zodra de tekst klaar is.</string>
     <string name="no_folder">Geen map</string>
-    <string name="sign_document_action">Document ondertekenen</string>
-    <string name="sign_document_action_short">Ondertekenen</string>
     <string name="cd_sign_document_already_signed">Document ondertekenen: dit document is al een ondertekende kopie</string>
     <string name="sign_document_title">Document ondertekenen</string>
     <string name="add_signature_prompt">Voeg je handtekening toe om deze PDF lokaal te ondertekenen.</string>
@@ -371,10 +367,14 @@
     <string name="scan_signature">Scannen</string>
     <string name="pick_signature">Foto</string>
     <string name="use_saved_signature">Gebruik opgeslagen</string>
-    <string name="save_signed_copy">Ondertekende kopie opslaan</string>
     <string name="signature_error_save">Handtekening kon niet worden opgeslagen.</string>
     <string name="fill_sign_changes_saved">Wijzigingen opgeslagen.</string>
     <string name="fill_sign_error_save">De wijzigingen konden niet worden opgeslagen.</string>
+    <string name="fill_sign_action_short">Invullen</string>
+    <string name="fill_sign_title">Invullen en ondertekenen</string>
+    <string name="fill_sign_save">Opslaan</string>
+    <string name="fill_sign_close">Bewerken sluiten</string>
+    <string name="fill_sign_tool_signature">Handtekening</string>
     <string name="signature_save_for_future">Deze handtekening bewaren voor later</string>
     <string name="signature_draw">Tekenen</string>
     <string name="draw_signature_title">Handtekening tekenen</string>

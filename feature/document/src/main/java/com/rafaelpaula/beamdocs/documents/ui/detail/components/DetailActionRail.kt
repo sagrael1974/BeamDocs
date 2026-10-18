@@ -140,7 +140,7 @@ private fun detailRailActionEntries(
                     if (document.isSignedCopy) {
                         R.string.cd_sign_document_already_signed
                     } else {
-                        R.string.sign_document_action
+                        R.string.fill_sign_title
                     }
                 ),
                 enabled = enabled && !document.isSignedCopy

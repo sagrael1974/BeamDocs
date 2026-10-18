@@ -18,6 +18,7 @@ import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
+import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 
 /**
  * State + callbacks of one signing session. It is what the host-facing
@@ -44,11 +45,33 @@ class SignDocumentSession internal constructor(
 ) : InPlaceSigningSession {
     override val isLoading: Boolean get() = state.isLoading
 
-    override val hasSignature: Boolean get() = state.hasSignature
+    val hasSignature: Boolean get() = state.hasSignature
 
     override val isUnavailable: Boolean get() = state.unavailableReason != null
 
+    override val canSave: Boolean get() = state.canSave
+
+    override val isSaving: Boolean get() = state.isSaving
+
+    override val canAddElement: Boolean
+        get() = !state.isLoading && !isUnavailable && state.opened != null &&
+            !state.isSaving && !state.saveCompleted && state.canAddElement
+
     override fun onPageChanged(pageIndex: Int) = pageChanged(pageIndex)
+
+    override fun addElement(kind: SigningAddKind) {
+        if (!canAddElement) return
+        when (kind) {
+            SigningAddKind.Text -> elements.onOpenTextDialog(StampTextRequest.AddText)
+            SigningAddKind.Date -> elements.onOpenTextDialog(StampTextRequest.AddDate)
+            SigningAddKind.CheckMark -> elements.onAddCheckMark()
+        }
+    }
+
+    override fun save() = onSave()
+
+    // A save in flight is what closing aborts: the session stays, with its edits.
+    override fun close() = if (state.isSaving) onCancelSave() else onCancel()
 }
 
 /**

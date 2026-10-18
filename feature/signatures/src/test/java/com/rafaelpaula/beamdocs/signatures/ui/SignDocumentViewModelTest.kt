@@ -259,6 +259,33 @@ class SignDocumentViewModelTest {
     }
 
     @Test
+    fun `save applies only while the elements differ from the opened revision`() = runTest {
+        val opened = EditableRevision(2L, listOf(committedText), null)
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess(revision = opened))
+        val vm = viewModel()
+        vm.load(7L, SessionKey)
+        assertFalse("unchanged session offers Save", vm.uiState.value.canSave)
+
+        vm.elements.addText("Jan Kowalski", TextStampKind.Text)
+        assertTrue("changed session withholds Save", vm.uiState.value.canSave)
+
+        vm.elements.remove(vm.uiState.value.elements.last().id)
+        assertFalse("session back at the opened revision offers Save", vm.uiState.value.canSave)
+    }
+
+    @Test
+    fun `a document that cannot be edited never offers Save`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(
+            loadSuccess().copy(revision = null, unavailableReason = SigningUnavailableReason.Unreadable)
+        )
+        val vm = viewModel()
+        vm.load(7L, SessionKey)
+        vm.elements.addText("Jan Kowalski", TextStampKind.Text)
+
+        assertFalse(vm.uiState.value.canSave)
+    }
+
+    @Test
     fun `removing every element saves an empty revision`() = runTest {
         val opened = EditableRevision(2L, listOf(committedText), null)
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess(revision = opened))

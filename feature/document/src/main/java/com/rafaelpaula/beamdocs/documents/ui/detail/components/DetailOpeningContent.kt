@@ -141,7 +141,7 @@ private fun DetailOpeningControlPanelPlaceholder(
                     spec = DetailRailActionSpec(
                         icon = BeamIcons.Signature,
                         label = actionLabels[1],
-                        contentDescription = stringResource(R.string.sign_document_action),
+                        contentDescription = stringResource(R.string.fill_sign_title),
                         enabled = false
                     )
                 ),

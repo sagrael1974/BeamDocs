@@ -117,8 +117,6 @@
     <string name="signature_change">Cambia</string>
     <string name="signature_change_description">Cambia firma</string>
     <string name="signature_overlay_state">Firma, pagina %1$d, %2$d%% da sinistra, %3$d%% dall\'alto</string>
-    <string name="stamp_add">Aggiungi</string>
-    <string name="stamp_add_description">Aggiungi testo, data o segno di spunta</string>
     <string name="stamp_menu_text">Testo</string>
     <string name="stamp_menu_date">Data</string>
     <string name="stamp_menu_check">Segno di spunta</string>
@@ -360,8 +358,6 @@
     <string name="smart_folder">Cartella</string>
     <string name="smart_analyzing_body">OCR è in corso. I suggerimenti appariranno qui quando il testo sarà pronto.</string>
     <string name="no_folder">Nessuna cartella</string>
-    <string name="sign_document_action">Firma documento</string>
-    <string name="sign_document_action_short">Firma</string>
     <string name="cd_sign_document_already_signed">Firma documento: questo documento è già una copia firmata</string>
     <string name="sign_document_title">Firma documento</string>
     <string name="add_signature_prompt">Aggiungi la tua firma per firmare questo PDF localmente.</string>
@@ -371,10 +367,14 @@
     <string name="scan_signature">Scansiona</string>
     <string name="pick_signature">Foto</string>
     <string name="use_saved_signature">Usa salvata</string>
-    <string name="save_signed_copy">Salva copia firmata</string>
     <string name="signature_error_save">Impossibile salvare la firma.</string>
     <string name="fill_sign_changes_saved">Modifiche salvate.</string>
     <string name="fill_sign_error_save">Impossibile salvare le modifiche.</string>
+    <string name="fill_sign_action_short">Compila</string>
+    <string name="fill_sign_title">Compila e firma</string>
+    <string name="fill_sign_save">Salva</string>
+    <string name="fill_sign_close">Chiudi modifica</string>
+    <string name="fill_sign_tool_signature">Firma</string>
     <string name="signature_save_for_future">Salva questa firma per la prossima volta</string>
     <string name="signature_draw">Disegna</string>
     <string name="draw_signature_title">Disegna la firma</string>

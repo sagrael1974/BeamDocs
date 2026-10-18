@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
 import android.graphics.Bitmap
+import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 
@@ -9,7 +10,7 @@ internal const val TestSignatureId = 1L
 
 /**
  * A loaded one-page session with a 4:1 signature at 30 %/70 %, 36 % wide, selected - the state a
- * session is in right after a signature was chosen.
+ * session is in right after a signature was chosen on a document opened without elements.
  */
 internal fun signedSigningState(): SignDocumentUiState {
     val ref = "files/default.png"
@@ -27,6 +28,7 @@ internal fun signedSigningState(): SignDocumentUiState {
             )
         ),
         selectedElementId = TestSignatureId,
-        nextElementId = TestSignatureId + 1
+        nextElementId = TestSignatureId + 1,
+        opened = EditableRevision(revision = 0L, elements = emptyList(), signaturePng = null)
     )
 }
