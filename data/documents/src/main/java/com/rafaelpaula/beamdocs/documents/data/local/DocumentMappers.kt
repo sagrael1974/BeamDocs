@@ -12,7 +12,6 @@ fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
     id = id,
     fileName = fileName,
     nameSource = nameSource,
-    fileUri = fileUri,
     thumbnailRef = thumbnailUri,
     thumbnailUri = thumbnailUri,
     createdAt = createdAt,
@@ -38,11 +37,11 @@ fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
     isPending = isPending
 )
 
-fun DocumentItem.toEntity(): DocumentEntity = DocumentEntity(
+fun DocumentItem.toEntity(fileRef: String): DocumentEntity = DocumentEntity(
     id = id,
     fileName = fileName,
     nameSource = nameSource,
-    fileUri = fileUri,
+    fileUri = fileRef,
     thumbnailUri = thumbnailUri ?: thumbnailRef,
     createdAt = createdAt,
     pageCount = pageCount,

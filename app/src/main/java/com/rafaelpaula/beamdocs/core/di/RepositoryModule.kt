@@ -1,5 +1,8 @@
 package com.rafaelpaula.beamdocs.core.di
 
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector
+
 import com.rafaelpaula.beamdocs.backup.domain.BackupSnapshotRepository
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionCreator
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
@@ -35,6 +38,12 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentPdfAccess(
+        impl: DocumentPdfSelector
+    ): DocumentPdfAccess
 
     @Binds
     @Singleton

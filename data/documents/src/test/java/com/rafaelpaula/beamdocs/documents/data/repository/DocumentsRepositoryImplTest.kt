@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector
+
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwner
@@ -108,7 +110,7 @@ class DocumentsRepositoryImplTest {
             artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
-            artifactRefs = artifactRefs,
+            pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
             documentDeleter = documentDeleter,
             dispatchers = testDispatchers()
@@ -352,7 +354,7 @@ class DocumentsRepositoryImplTest {
             artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
-            artifactRefs = artifactRefs,
+            pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
             documentDeleter = documentDeleter,
             dispatchers = testDispatchers(io = ioDispatcher)
@@ -533,7 +535,7 @@ class DocumentsRepositoryImplTest {
             artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
-            artifactRefs = artifactRefs,
+            pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
             documentDeleter = documentDeleter,
             dispatchers = testDispatchers(io = ioDispatcher)
@@ -634,11 +636,11 @@ class DocumentsRepositoryImplTest {
 
         val throughLegacyColumn = repository.getDocument(2L)
 
-        org.junit.Assert.assertEquals(legacyPath, throughRef?.pdfPath)
-        org.junit.Assert.assertEquals(throughLegacyColumn?.pdfPath, throughRef?.pdfPath)
+        org.junit.Assert.assertEquals(legacyPath, throughRef?.currentPdfPath)
+        org.junit.Assert.assertEquals(throughLegacyColumn?.currentPdfPath, throughRef?.currentPdfPath)
         org.junit.Assert.assertEquals(throughLegacyColumn?.isFileAvailable, throughRef?.isFileAvailable)
         // The column value itself is untouched — only the resolved path is new.
-        org.junit.Assert.assertEquals(ArtifactRefCodec.encode(ref), throughRef?.fileUri)
+        org.junit.Assert.assertEquals(ArtifactRefCodec.encode(ref), dao.getById(1L)?.fileUri)
     }
 
     @Test
@@ -659,7 +661,7 @@ class DocumentsRepositoryImplTest {
 
         val result = repository.getDocument(1L)
 
-        org.junit.Assert.assertNull(result?.pdfPath)
+        org.junit.Assert.assertNull(result?.currentPdfPath)
         org.junit.Assert.assertFalse(result?.isFileAvailable == true)
     }
 
@@ -679,8 +681,8 @@ class DocumentsRepositoryImplTest {
 
         // Resolving a list would mean one registry lookup per row once the columns hold refs,
         // so only the single-document reads carry a path.
-        org.junit.Assert.assertNull(documents.single().pdfPath)
-        org.junit.Assert.assertNull(documents.single().pdfRef)
+        org.junit.Assert.assertNull(documents.single().currentPdfPath)
+        org.junit.Assert.assertNull(documents.single().currentPdfArtifact)
         verifyNoInteractions(registry)
     }
 
@@ -701,7 +703,7 @@ class DocumentsRepositoryImplTest {
 
         val result = repository.getDocument(1L)
 
-        org.junit.Assert.assertEquals(ref, result?.pdfRef)
+        org.junit.Assert.assertEquals(ref, result?.currentPdfArtifact)
         verify(registry, never()).mintPendingMigration(any())
     }
 
@@ -729,10 +731,10 @@ class DocumentsRepositoryImplTest {
 
         val result = repository.getDocument(1L)
 
-        org.junit.Assert.assertEquals(minted, result?.pdfRef)
+        org.junit.Assert.assertEquals(minted, result?.currentPdfArtifact)
         // The column itself is untouched: rewriting it is the materialiser's job, not a read's.
-        org.junit.Assert.assertEquals(legacyPath, result?.fileUri)
-        org.junit.Assert.assertEquals(legacyPath, result?.pdfPath)
+        org.junit.Assert.assertEquals(legacyPath, dao.getById(1L)?.fileUri)
+        org.junit.Assert.assertEquals(legacyPath, result?.currentPdfPath)
     }
 
     @Test
@@ -748,7 +750,7 @@ class DocumentsRepositoryImplTest {
             )
         )
 
-        org.junit.Assert.assertNull(repository.getDocument(1L)?.pdfRef)
+        org.junit.Assert.assertNull(repository.getDocument(1L)?.currentPdfArtifact)
         verify(registry, never()).mintPendingMigration(any())
     }
 
@@ -872,7 +874,7 @@ class DocumentsRepositoryImplTest {
             artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
-            artifactRefs = artifactRefs,
+            pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
             documentDeleter = documentDeleter,
             dispatchers = testDispatchers(io = ioDispatcher)
@@ -945,7 +947,7 @@ class DocumentsRepositoryImplTest {
             artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
-            artifactRefs = artifactRefs,
+            pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
             documentDeleter = documentDeleter,
             dispatchers = testDispatchers(io = ioDispatcher)
@@ -1105,7 +1107,7 @@ class DocumentsRepositoryImplTest {
             artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
-            artifactRefs = artifactRefs,
+            pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
             documentDeleter = documentDeleter,
             dispatchers = testDispatchers(io = ioDispatcher)
@@ -1147,7 +1149,7 @@ class DocumentsRepositoryImplTest {
             artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
-            artifactRefs = artifactRefs,
+            pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
             documentDeleter = documentDeleter,
             dispatchers = testDispatchers(io = ioDispatcher)
@@ -1385,7 +1387,7 @@ class DocumentsRepositoryImplTest {
             artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
-            artifactRefs = artifactRefs,
+            pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
             documentDeleter = documentDeleter,
             dispatchers = testDispatchers(io = ioDispatcher)

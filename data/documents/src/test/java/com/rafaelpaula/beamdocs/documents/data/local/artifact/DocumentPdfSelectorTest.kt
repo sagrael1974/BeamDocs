@@ -1,0 +1,104 @@
+package com.rafaelpaula.beamdocs.documents.data.local.artifact
+
+import com.rafaelpaula.beamdocs.core.artifact.*
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.file.*
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
+import com.rafaelpaula.beamdocs.documents.domain.repository.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.test.*
+import org.junit.Assert.*
+import org.junit.Test
+import org.mockito.kotlin.*
+
+class DocumentPdfSelectorTest {
+    private val dao = mock<DocumentsDao>()
+    private val registry = mock<ArtifactRegistry>()
+    private val store = mock<SecureDocumentStore>()
+    private val source = DocumentPdfRef(id(1))
+    private val current = DocumentPdfRef(id(2))
+    private val elements = DocumentTextArtifactRef(id(3))
+    private val signature = DocumentThumbnailRef(id(4))
+    private val thumbnail = DocumentThumbnailRef(id(5))
+    private val originalThumbnail = DocumentThumbnailRef(id(6))
+    private val sourcePurposes = setOf(DocumentPdfPurpose.OCR, DocumentPdfPurpose.SMART, DocumentPdfPurpose.EDITOR,
+        DocumentPdfPurpose.ORIGINAL_PREVIEW, DocumentPdfPurpose.ORIGINAL_SHARE)
+
+    private fun subject(scheduler: TestCoroutineScheduler): DocumentPdfSelector {
+        val dispatcher = StandardTestDispatcher(scheduler)
+        val locators = LegacyArtifactLocatorResolver(registry)
+        val paths = DocumentArtifactPaths(locators, ArtifactReadPathResolver(
+            locators, ArtifactStoragePathResolver(registry, store), mock()
+        ))
+        return DocumentPdfSelector(dao, DocumentArtifactRefs(locators, registry), paths, store,
+            CoroutineDispatchers(dispatcher, dispatcher, dispatcher))
+    }
+
+    @Test fun `purpose matrix selects source for recognition editor original and current for every output`() = runTest {
+        whenever(dao.getById(7)).thenReturn(edited())
+        val subject = subject(testScheduler)
+        DocumentPdfPurpose.entries.forEach { purpose ->
+            assertEquals(SelectedDocumentPdf(if (purpose in sourcePurposes) source else current, 4), subject.select(7, purpose))
+        }
+        assertEquals(DocumentRevisionSnapshot(7, 4, source, current, elements, signature, originalThumbnail, thumbnail),
+            subject.revisionSnapshot(7))
+    }
+
+    @Test fun `unmodified and reset revisions use source while malformed committed current never falls back`() = runTest {
+        val subject = subject(testScheduler)
+        listOf(0L, 5L).forEach { revision ->
+            whenever(dao.getById(7)).thenReturn(edited().copy(revisionNumber = revision, currentPdfRef = null,
+                editingPayloadRef = null, signatureSnapshotRef = null))
+            DocumentPdfPurpose.entries.forEach { purpose ->
+                assertEquals(SelectedDocumentPdf(source, revision), subject.select(7, purpose))
+            }
+        }
+        listOf("", "corrupt", encode(signature)).forEach { broken ->
+            whenever(dao.getById(7)).thenReturn(edited().copy(currentPdfRef = broken))
+            assertNull(subject.select(7, DocumentPdfPurpose.SHARE))
+            assertNull(subject.revisionSnapshot(7))
+            assertEquals(source, subject.select(7, DocumentPdfPurpose.OCR)?.ref)
+        }
+        whenever(dao.getById(7)).thenReturn(edited().copy(currentPdfRef = null))
+        assertNull(subject.select(7, DocumentPdfPurpose.EXPORT))
+    }
+
+    @Test fun `missing or decryption-failed current is unavailable and original remains explicitly readable`() = runTest {
+        whenever(dao.getById(7)).thenReturn(edited())
+        readable(source, "/source")
+        readable(current, "/current")
+        whenever(store.withReadablePdfSuspending<DocumentPdfReadResult<String>>(eq("/source"), any(), any()))
+            .thenReturn(DocumentPdfReadResult.Read("original"))
+        val subject = subject(testScheduler)
+        assertEquals(DocumentPdfReadResult.Unavailable, subject.withPdf(7, DocumentPdfPurpose.SHARE) { "never" })
+        verify(store, never()).withReadablePdfSuspending<DocumentPdfReadResult<String>>(eq("/source"), any(), any())
+        assertEquals(DocumentPdfReadResult.Read("original"), subject.withPdf(7, DocumentPdfPurpose.ORIGINAL_SHARE) { "unused" })
+    }
+
+    @Test fun `legacy source reads through the existing secure boundary and cancellation propagates`() = runTest {
+        whenever(dao.getById(7)).thenReturn(edited().copy(fileUri = "/legacy", revisionNumber = 0,
+            currentPdfRef = null, editingPayloadRef = null, signatureSnapshotRef = null))
+        whenever(store.withReadablePdfSuspending<DocumentPdfReadResult<String>>(eq("/legacy"), any(), any()))
+            .thenReturn(DocumentPdfReadResult.Read("legacy"))
+        val subject = subject(testScheduler)
+        assertEquals(DocumentPdfReadResult.Read("legacy"), subject.withPdf(7, DocumentPdfPurpose.OCR) { "unused" })
+        whenever(store.withReadablePdfSuspending<DocumentPdfReadResult<String>>(eq("/legacy"), any(), any()))
+            .thenThrow(CancellationException("cancel"))
+        try {
+            subject.withPdf(7, DocumentPdfPurpose.EDITOR) { "unused" }
+            fail("Cancellation must reach caller")
+        } catch (_: CancellationException) { }
+    }
+
+    private suspend fun readable(ref: ArtifactRef, path: String) {
+        whenever(registry.recordOf(ref)).thenReturn(ArtifactRecord(ref, ArtifactState.AVAILABLE, "key-${ref.id.value}", updatedAtMillis = 1))
+        whenever(store.artifactPath("key-${ref.id.value}", ref.kind)).thenReturn(path)
+    }
+    private fun edited() = DocumentEntity(id = 7, fileName = "Document.pdf", fileUri = encode(source),
+        thumbnailUri = encode(thumbnail), createdAt = 1, pageCount = 2, revisionNumber = 4,
+        currentPdfRef = encode(current), editingPayloadRef = encode(elements), signatureSnapshotRef = encode(signature),
+        sourceThumbnailRef = encode(originalThumbnail))
+    private fun encode(ref: ArtifactRef) = ArtifactRefCodec.encode(ref)
+    private fun id(value: Int) = ArtifactId("00000000-0000-4000-8000-%012d".format(value))
+}

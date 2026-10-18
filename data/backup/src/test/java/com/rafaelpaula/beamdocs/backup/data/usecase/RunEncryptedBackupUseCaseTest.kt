@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.backup.data.usecase
 
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRevisionSnapshot
+
 import android.content.Context
 import android.net.Uri
 import com.rafaelpaula.beamdocs.backup.data.BackupDocumentChild
@@ -26,6 +28,38 @@ import java.io.File
 import java.nio.file.Files
 
 class RunEncryptedBackupUseCaseTest {
+    @Test fun cancellationDuringRevisionSnapshotPropagatesWithoutCreatingAnArchive() = runTest {
+        val root = Files.createTempDirectory("bdbak-snapshot-cancel").toFile()
+        val tree = InMemoryDocumentTree()
+        val useCase = RunEncryptedBackupUseCase(mock<Context> { on { cacheDir }.thenReturn(root) },
+            object : BackupSnapshotRepository {
+                override suspend fun snapshot(): BackupWorkspaceSnapshot = throw kotlinx.coroutines.CancellationException("cancel")
+            }, BdbakDestinationWriter(tree), FakeSecureDocumentStore(root))
+        try {
+            useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from("password123".toCharArray()))
+            org.junit.Assert.fail("Snapshot cancellation must reach caller")
+        } catch (_: kotlinx.coroutines.CancellationException) { }
+        assertEquals(0, tree.createdCount)
+    }
+
+    @Test fun legacyArchiveWriterRefusesToFlattenAnEditableRevision() = runTest {
+        val root = Files.createTempDirectory("bdbak-revision-guard").toFile()
+        val tree = InMemoryDocumentTree()
+        val source = com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef(
+            com.rafaelpaula.beamdocs.core.artifact.ArtifactId("00000000-0000-4000-8000-000000000007")
+        )
+        val snapshot = BackupWorkspaceSnapshot(listOf(document(7, "secure/7.bdpdf")), emptyList(), emptyList(),
+            documentRevisions = mapOf(7L to DocumentRevisionSnapshot(
+                7, 1, source, null, null, null, null, null
+            )))
+        val useCase = RunEncryptedBackupUseCase(mock<Context> { on { cacheDir }.thenReturn(root) },
+            object : BackupSnapshotRepository { override suspend fun snapshot() = snapshot },
+            BdbakDestinationWriter(tree), FakeSecureDocumentStore(root, availableByDefault = true))
+        val result = useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from("password123".toCharArray()))
+        assertEquals(EncryptedBackupError.CREATE_FAILED, result.error)
+        assertEquals(0, tree.createdCount)
+    }
+
     @Test
     fun maximumDocumentBoundary_succeedsWithWorkspaceEntry() = runTest {
         val root = Files.createTempDirectory("bdbak-usecase-max").toFile()
@@ -256,6 +290,7 @@ class RunEncryptedBackupUseCaseTest {
             id = id,
             fileName = "Document $id.pdf",
             fileUri = fileUri,
+            pdfPath = fileUri,
             thumbnailUri = null,
             createdAt = id,
             pageCount = 1,

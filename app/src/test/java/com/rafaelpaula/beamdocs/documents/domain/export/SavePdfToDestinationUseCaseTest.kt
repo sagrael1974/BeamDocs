@@ -1,5 +1,9 @@
 package com.rafaelpaula.beamdocs.documents.domain.export
 
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
+
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import android.net.Uri
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
@@ -36,7 +40,7 @@ class SavePdfToDestinationUseCaseTest {
         val writer = RecordingWriter(SavePdfToDestinationResult.Success)
         val useCase = SavePdfToDestinationUseCase(
             documentsRepository = FakeDocumentsRepository(document = document(source.absolutePath)),
-            documentStore = FakeSecureDocumentStore(readableFile = source),
+            pdfAccess = FakeSecureDocumentStore(readableFile = source),
             destinationWriter = writer
         )
 
@@ -51,7 +55,7 @@ class SavePdfToDestinationUseCaseTest {
     fun invoke_returnsDocumentMissingWithoutOpeningStore() = runTest {
         val useCase = SavePdfToDestinationUseCase(
             documentsRepository = FakeDocumentsRepository(document = null),
-            documentStore = FakeSecureDocumentStore(readableFile = null),
+            pdfAccess = FakeSecureDocumentStore(readableFile = null),
             destinationWriter = RecordingWriter(SavePdfToDestinationResult.Success)
         )
 
@@ -64,7 +68,7 @@ class SavePdfToDestinationUseCaseTest {
     fun invoke_returnsSourceUnavailableWhenStoreCannotMaterializePdf() = runTest {
         val useCase = SavePdfToDestinationUseCase(
             documentsRepository = FakeDocumentsRepository(document = document("secure/document.bdpdf")),
-            documentStore = FakeSecureDocumentStore(readableFile = null),
+            pdfAccess = FakeSecureDocumentStore(readableFile = null),
             destinationWriter = RecordingWriter(SavePdfToDestinationResult.Success)
         )
 
@@ -78,7 +82,7 @@ class SavePdfToDestinationUseCaseTest {
         val store = FakeSecureDocumentStore(readableFile = null)
         val useCase = SavePdfToDestinationUseCase(
             documentsRepository = FakeDocumentsRepository(document = document(path = null)),
-            documentStore = store,
+            pdfAccess = store,
             destinationWriter = RecordingWriter(SavePdfToDestinationResult.Success)
         )
 
@@ -119,10 +123,17 @@ class SavePdfToDestinationUseCaseTest {
 
     private class FakeSecureDocumentStore(
         private val readableFile: File?
-    ) : SecureDocumentStore {
+    ) : SecureDocumentStore, DocumentPdfAccess {
         var readableOpenCount: Int = 0
             private set
 
+        override suspend fun select(documentId: Long, purpose: DocumentPdfPurpose) = error("not used")
+        override suspend fun revisionSnapshot(documentId: Long) = null
+        override suspend fun <T> withPdf(documentId: Long, purpose: DocumentPdfPurpose, block: suspend (File) -> T): DocumentPdfReadResult<T> {
+            assertEquals(DocumentPdfPurpose.EXPORT, purpose)
+            val file = readableFile ?: return DocumentPdfReadResult.Unavailable
+            return DocumentPdfReadResult.Read(block(file))
+        }
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
         override fun securePdf(plainPdfPath: String): String? = plainPdfPath
         override fun <T> withReadablePdf(

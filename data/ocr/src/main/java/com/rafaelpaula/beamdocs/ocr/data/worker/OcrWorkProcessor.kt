@@ -48,9 +48,7 @@ class OcrWorkProcessor @Inject constructor(
             flowObserver.record(documentId, OcrFlowEvent.STATUS_PROCESSING_WRITTEN)
 
             flowObserver.record(documentId, OcrFlowEvent.EXTRACTION_STARTED)
-            // No resolved path means the data layer could not locate the PDF; there is nothing to
-            // extract, which is the same outcome as an extraction that produced nothing.
-            val extractionResult = extraction.extract(documentId, document.pdfPath, flowObserver)
+            val extractionResult = extraction.extract(documentId, flowObserver)
 
             if (extractionResult == null) {
                 repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)

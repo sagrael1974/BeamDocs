@@ -6,8 +6,9 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import com.rafaelpaula.beamdocs.backup.domain.BackupErrorType
 import com.rafaelpaula.beamdocs.backup.domain.BackupResult
-import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
-import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -24,7 +25,7 @@ import javax.inject.Singleton
 
 @Singleton
 class ExternalPdfBackupWriter internal constructor(
-    private val documentStore: SecureDocumentStore,
+    private val pdfAccess: DocumentPdfAccess,
     private val privacyLogger: PrivacyLogger,
     private val documentTree: BackupDocumentTree,
     private val autoManifestReader: AutoBackupManifestReader,
@@ -33,10 +34,10 @@ class ExternalPdfBackupWriter internal constructor(
     @Inject
     constructor(
         @ApplicationContext context: Context,
-        documentStore: SecureDocumentStore,
+        pdfAccess: DocumentPdfAccess,
         privacyLogger: PrivacyLogger
     ) : this(
-        documentStore = documentStore,
+        pdfAccess = pdfAccess,
         privacyLogger = privacyLogger,
         documentTree = AndroidBackupDocumentTree(context.contentResolver),
         autoManifestReader = AutoBackupManifestReader(context.contentResolver),
@@ -71,6 +72,7 @@ class ExternalPdfBackupWriter internal constructor(
 
                 writeSnapshotFiles(sessionDir, snapshot)
             }.getOrElse {
+                if (it is kotlinx.coroutines.CancellationException) throw it
                 BackupResult(0, snapshot.documents.size, 0, BackupErrorType.IO_FAILURE)
             }
         }
@@ -100,11 +102,12 @@ class ExternalPdfBackupWriter internal constructor(
                     backupDocument = backupDocument
                 )
             }.getOrElse {
+                if (it is kotlinx.coroutines.CancellationException) throw it
                 BackupResult(0, 1, 0, BackupErrorType.IO_FAILURE)
             }
         }
 
-    private fun writeSnapshotFiles(sessionDir: Uri, snapshot: BackupSnapshot): BackupResult {
+    private suspend fun writeSnapshotFiles(sessionDir: Uri, snapshot: BackupSnapshot): BackupResult {
         val folderNames = snapshot.folders.associate { folder ->
             folder.id to BackupNamePolicy.folderName(folder.name)
         }
@@ -130,7 +133,7 @@ class ExternalPdfBackupWriter internal constructor(
         return BackupResult(exported, skipped, failed)
     }
 
-    private fun writeAutoSingleDocument(
+    private suspend fun writeAutoSingleDocument(
         monthDir: Uri,
         month: String,
         backupDocument: AutoBackupDocument
@@ -160,19 +163,19 @@ class ExternalPdfBackupWriter internal constructor(
         }
     }
 
-    private fun writeSingleDocumentInternal(
+    private suspend fun writeSingleDocumentInternal(
         sessionDir: Uri,
         document: com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem,
         folderName: String?
     ): SingleDocumentWriteOutcome {
-        return documentStore.withReadablePdf(document.fileUri, ReadablePdfPurpose.BACKUP) { source ->
+        val read = pdfAccess.withPdf(document.id, DocumentPdfPurpose.PLAIN_BACKUP) { source ->
             if (!source.exists() || !source.isFile || !source.canRead()) {
-                return@withReadablePdf SingleDocumentWriteOutcome.Skipped
+                return@withPdf SingleDocumentWriteOutcome.Skipped
             }
 
             val relativeFolder = BackupNamePolicy.folderName(folderName)
             val targetFolder = findOrCreateDirectory(sessionDir, relativeFolder)
-                ?: return@withReadablePdf SingleDocumentWriteOutcome.Failed
+                ?: return@withPdf SingleDocumentWriteOutcome.Failed
             val backedUpAt = System.currentTimeMillis()
             val displayName = BackupNamePolicy.pdfDisplayName(
                 documentId = document.id,
@@ -180,11 +183,11 @@ class ExternalPdfBackupWriter internal constructor(
                 nowMillis = backedUpAt
             )
             val targetFile = createFile(targetFolder, BACKUP_MIME_TYPE_PDF, displayName)
-                ?: return@withReadablePdf SingleDocumentWriteOutcome.Failed
+                ?: return@withPdf SingleDocumentWriteOutcome.Failed
             val writeSucceeded = copyFile(source, targetFile)
             if (!writeSucceeded) {
                 deleteDocument(targetFile)
-                return@withReadablePdf SingleDocumentWriteOutcome.Failed
+                return@withPdf SingleDocumentWriteOutcome.Failed
             }
             val backupFileName = queryDisplayName(targetFile)
             SingleDocumentWriteOutcome.Exported(
@@ -200,7 +203,8 @@ class ExternalPdfBackupWriter internal constructor(
                     backedUpAt = backedUpAt
                 )
             )
-        } ?: SingleDocumentWriteOutcome.Skipped
+        }
+        return (read as? DocumentPdfReadResult.Read)?.value ?: SingleDocumentWriteOutcome.Skipped
     }
 
     private fun copyFile(source: File, targetUri: Uri): Boolean =

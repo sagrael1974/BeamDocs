@@ -3,8 +3,8 @@
 Status 2026-10-18: Rafael authorized starting the first revision slice after
 reviewing the UI handoff. R0 records the revised target in Project Memory,
 App Flow, UI System, Security Architecture and Roadmap. Runtime is unchanged;
-R1 is in progress on `codex/fill-and-sign-revision-r1`, based on R0 commit
-`0cb10382`. R2-R5 are not implemented. No public editor activation in R1.
+R1 is implemented and verified on `codex/fill-and-sign-revision-r1`, based on
+R0 commit `0cb10382`. R2-R5 are not implemented. No public editor activation in R1.
 The original implementation/QA history remains below. Code facts dated
 2026-10-17 must be rechecked before each Android slice.
 
@@ -192,9 +192,9 @@ claims of completion from this review.
 Analysis confirmed schema 32 and the existing ref-first commit journal. The
 legacy `documents.fileUri` is the source locator, not a clean-original link to
 another document. `DocumentArtifactRefs` already owns its dual-read identity.
-Consumers still receive ambiguous `DocumentItem.fileUri/pdfPath/pdfRef` values;
-backup additionally reads the raw domain field. These must move behind the
-purpose owner before the R1 gate can pass.
+Before R1, consumers received ambiguous `DocumentItem.fileUri/pdfPath/pdfRef`
+values and backup additionally read the raw domain field. R1c moves those reads
+behind the purpose owner.
 
 1. **R1a - payload contract and encrypted seam.** Exact files:
    `domain/signatures/.../model/EditableDocumentElements.kt`, its codec and JVM
@@ -235,6 +235,25 @@ purpose owner before the R1 gate can pass.
    R3 owns the revision-aware archive format and retained snapshot lifecycle.
    Remove ambiguous public PDF fields and add PSI coverage over every shipped
    module with named persistence/selection owners and negative fixtures.
+   Implemented as `DocumentPdfAccess`/`DocumentPdfSelector`. `withPdf` owns IO
+   and keeps legacy file opening inside the data boundary; typed identity alone
+   does not promise that a lazily minted legacy ref has already materialized.
+   Ordinary view/share/open/print/A4 adapters consume explicitly named current
+   values supplied by this owner. OCR, editor and SAF export use scoped access;
+   pre-save Smart requests source identity. Ambiguous domain fields are private
+   compatibility constructor parameters, never populated from raw columns by
+   the production mapper. No fallback follows a current read/decryption failure.
+   Backup receives one Room snapshot of source/current/editing refs; legacy
+   archive v2 rejects nonzero revisions until R3 introduces v3.
+   Evidence includes the complete purpose matrix, malformed/missing current,
+   cancellation and legacy read tests; a real repository -> share/open/print
+   mapping plus real OCR extraction test with source != current; and the v2
+   refusal test. The real Room backup-snapshot test is compiled but awaits a
+   device: Rafael disconnected the phone after R1b's migration/ownership pass.
+   Independent R1c review found no confirmed regression and requested the real
+   consumer/snapshot tests above. The PSI gate has no violation baseline or
+   package-wide exemption; reflection, generated componentN and computed SQL
+   names remain syntax-analysis limits, complemented by private domain fields.
 
 Verification per code sub-slice: owning-module tests, scoped diff and full
 `codex_check.ps1 -Mode kotlin`. R1b additionally needs device migration tests
@@ -243,10 +262,14 @@ including no fallback from missing/corrupt current content. Schema rollback
 after activation is forward-only as described above. UI, billing, OCR
 scheduling and backup format activation remain outside R1.
 
-R1a and R1b are implemented and verified. R1c is still pending; R1 as a whole
-must not be marked complete until its purpose owner, consumer migration and
-PSI gate pass. The legacy runtime still creates flattened signed copies; the
-new payload/columns are not written by that path. R2 owns that replacement.
+R1a/R1b/R1c are implemented; the full Kotlin gate passed on 2026-10-18,
+including all module tests and compilation of every androidTest source. The
+real Room backup-snapshot test above remains unexecuted after the phone was
+disconnected; migration/ownership device tests passed earlier. No dependency,
+layer or size baseline was added. No UI visual/locale QA was run for this data
+slice. The legacy runtime still creates flattened signed copies; the new
+payload/columns are not written by that path. Next: R2 save/load revisions,
+then R3 retained-reader cleanup/backup v3 before public activation.
 
 ### Historical branch and delivery order (2026-10-17 review correction)
 

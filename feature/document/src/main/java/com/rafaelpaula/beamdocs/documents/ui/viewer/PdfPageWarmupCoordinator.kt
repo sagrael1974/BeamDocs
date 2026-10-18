@@ -54,7 +54,7 @@ class PdfPageWarmupCoordinator @Inject constructor(
                 } ?: return@launch
                 // The resolved artifact path, not the stored column value (slice 4C-3). Nothing
                 // to warm up without one.
-                val pdfPath = document.pdfPath ?: return@launch
+                val pdfPath = document.currentPdfPath ?: return@launch
                 pdfPageWarmup.warmUpFirstPage(documentId, pdfPath, targetWidthPx)
             } finally {
                 if (jobDocumentId == documentId) {

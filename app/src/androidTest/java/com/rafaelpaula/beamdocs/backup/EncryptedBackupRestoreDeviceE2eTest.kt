@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.backup
 
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector
+
 import android.content.ContentResolver
 import android.content.Context
 import android.content.ContextWrapper
@@ -125,6 +127,7 @@ class EncryptedBackupRestoreDeviceE2eTest {
             )
         )
 
+        val pdfAccess = pdfAccess(sourceDatabase, sourceStore)
         val backup = RunEncryptedBackupUseCase(
             context = sourceContext,
             backupSnapshotRepository = BackupSnapshotRepositoryImpl(
@@ -132,7 +135,8 @@ class EncryptedBackupRestoreDeviceE2eTest {
                 documentsDao = sourceDatabase.documentsDao(),
                 folderDao = sourceDatabase.folderDao(),
                 reminderDao = sourceDatabase.documentReminderDao(),
-                artifactRegistryDao = sourceDatabase.artifactRegistryDao(),
+                pdfSelector = pdfAccess.first,
+                artifactPaths = pdfAccess.second,
                 dispatchers = dispatchers
             ),
             destinationWriter = BdbakDestinationWriter(destinationTree),
@@ -206,6 +210,14 @@ class EncryptedBackupRestoreDeviceE2eTest {
         cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())
     )
 
+    private fun pdfAccess(database: AppDatabase, store: EncryptedSecureDocumentStore): Pair<DocumentPdfSelector, DocumentArtifactPaths> {
+        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
+        val locators = LegacyArtifactLocatorResolver(registry)
+        val paths = DocumentArtifactPaths(locators, ArtifactReadPathResolver(locators, ArtifactStoragePathResolver(registry, store), object : ArtifactMaterializationScheduler {
+            override fun enqueue() = Unit
+        }))
+        return DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators, registry), paths, store, dispatchers) to paths
+    }
     private fun documentsRepository(
         database: AppDatabase,
         documentStore: EncryptedSecureDocumentStore
@@ -227,7 +239,7 @@ class EncryptedBackupRestoreDeviceE2eTest {
             artifactDao = database.documentOcrArtifactDao(),
             documentStore = documentStore,
             artifactPaths = paths,
-            artifactRefs = DocumentArtifactRefs(locators, registry),
+            pdfSelector = DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators, registry), paths, documentStore, dispatchers),
             autoBackupScheduler = object : AutoBackupScheduler {
                 override fun enqueueNewPdf(documentId: Long) = Unit
             },

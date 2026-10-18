@@ -10,8 +10,10 @@ import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
-import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.core.file.renderPageBitmap
 import com.rafaelpaula.beamdocs.core.file.usePage
 import com.rafaelpaula.beamdocs.core.file.usePdfRenderer
@@ -40,6 +42,7 @@ import kotlin.coroutines.resume
 class PdfSigningRepository @Inject constructor(
     private val documentStore: SecureDocumentStore,
     private val documentsRepository: DocumentsRepository,
+    private val pdfAccess: DocumentPdfAccess,
     private val signedCopyRegistrar: SignedCopyRegistrar,
     private val stampBitmapLoader: StampBitmapLoader,
     private val overlaySigningStrategy: OverlaySigningStrategy,
@@ -50,15 +53,13 @@ class PdfSigningRepository @Inject constructor(
         withContext(Dispatchers.IO) {
             val startMs = SystemClock.elapsedRealtime()
             runCatching {
-                val pdfPath = documentsRepository.getDocument(documentId)?.pdfPath
-                    ?: return@runCatching null
-                documentStore.withReadablePdf(pdfPath, ReadablePdfPurpose.SIGNING) { pdfFile ->
-                    if (!PdfProcessingPolicy.isWithinFileSizeLimit(pdfFile.length())) return@withReadablePdf null
+                val read = pdfAccess.withPdf(documentId, DocumentPdfPurpose.EDITOR) { pdfFile ->
+                    if (!PdfProcessingPolicy.isWithinFileSizeLimit(pdfFile.length())) return@withPdf null
                     val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
                     pfd.use {
                         PdfRenderer(it).usePdfRenderer { renderer ->
-                            if (!PdfProcessingPolicy.isWithinSigningPageLimit(renderer.pageCount)) return@withReadablePdf null
-                            if (pageIndex !in 0 until renderer.pageCount) return@withReadablePdf null
+                            if (!PdfProcessingPolicy.isWithinSigningPageLimit(renderer.pageCount)) return@withPdf null
+                            if (pageIndex !in 0 until renderer.pageCount) return@withPdf null
                             renderer.openPage(pageIndex).usePage { page ->
                                 page.renderPageBitmap(
                                     targetWidth = targetWidth,
@@ -68,7 +69,11 @@ class PdfSigningRepository @Inject constructor(
                         }
                     }
                 }
-            }.onFailure { privacyLogger.error(SafeErrorCode.of("signature_pdf_preview_failed")) }
+                (read as? DocumentPdfReadResult.Read)?.value
+            }.onFailure {
+                if (it is CancellationException) throw it
+                privacyLogger.error(SafeErrorCode.of("signature_pdf_preview_failed"))
+            }
                 .getOrNull()
                 .also { logDurationMs("sign_render", startMs) }
         }
@@ -133,14 +138,14 @@ class PdfSigningRepository @Inject constructor(
         // Refuse a full library before rasterising anything, not after.
         val capacity = signedCopyRegistrar.capacity()
         if (!capacity.hasCapacity) return@withContext SignedPdfOutcome.LimitReached
-        val sourcePdfPath = document.pdfPath ?: return@withContext SignedPdfOutcome.UnreadablePdf
         // Stamping and persisting are two steps on purpose: the readable scope holds a
         // decrypted copy of the source, so it closes as soon as the signed file exists,
         // before the thumbnail, the encryption of the copy and the database write.
         val stamped = runCatching {
-            documentStore.withReadablePdfSuspending(sourcePdfPath, ReadablePdfPurpose.SIGNING) { original ->
+            val read = pdfAccess.withPdf(documentId, DocumentPdfPurpose.EDITOR) { original ->
                 stampCopy(original, document, stamps, startMs)
-            } ?: StampedSignature.Failed(SignedPdfOutcome.UnreadablePdf)
+            }
+            (read as? DocumentPdfReadResult.Read)?.value ?: StampedSignature.Failed(SignedPdfOutcome.UnreadablePdf)
         }.onFailure { privacyLogger.error(SafeErrorCode.of("signed_pdf_creation_failed")) }
             .getOrElse { error ->
                 if (error is CancellationException) throw error

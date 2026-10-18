@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.data.backup.BuildConfig
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import java.io.BufferedOutputStream
 import javax.inject.Inject
@@ -56,6 +57,10 @@ class RunEncryptedBackupUseCase @Inject constructor(
     ): EncryptedBackupResult = withContext(Dispatchers.IO) {
         try {
             val snapshot = backupSnapshotRepository.snapshot()
+            // R3 introduces archive v3. The legacy v2 writer must never flatten away editability.
+            if (snapshot.documentRevisions.values.any { it.revision != 0L }) {
+                return@withContext EncryptedBackupResult(0, 0, EncryptedBackupError.CREATE_FAILED)
+            }
             val folderRefById = BdbakWorkspacePayloadBuilder.folderRefsById(snapshot.folders)
             val prePass = planEntries(
                 documents = snapshot.documents,
@@ -114,6 +119,8 @@ class RunEncryptedBackupUseCase @Inject constructor(
                 skipped = 0,
                 error = EncryptedBackupError.LIBRARY_TOO_LARGE
             )
+        } catch (cancellation: CancellationException) {
+            throw cancellation
         } catch (_: Exception) {
             EncryptedBackupResult(
                 exported = 0,
@@ -143,8 +150,8 @@ class RunEncryptedBackupUseCase @Inject constructor(
 
         documents.forEach { document ->
             val plaintextSize = documentStore
-                .takeIf { it.exists(document.fileUri) }
-                ?.plaintextSizeOf(document.fileUri)
+                .takeIf { document.currentPdfPath?.let(it::exists) == true }
+                ?.let { store -> document.currentPdfPath?.let(store::plaintextSizeOf) }
             if (plaintextSize == null || plaintextSize <= 0L) {
                 skipped += 1
                 return@forEach
@@ -171,7 +178,7 @@ class RunEncryptedBackupUseCase @Inject constructor(
                 // target device numbers its folders itself.
                 folderRef = document.folderId?.let(folderRefById::get)
             )
-            sourceByRef[ref] = document.fileUri
+            sourceByRef[ref] = document.currentPdfPath ?: return@forEach
             documentRefById[document.id] = ref
         }
 

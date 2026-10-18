@@ -205,7 +205,7 @@ class RepositoryPdfViewerDocumentResolver @Inject constructor(
         // background reopens through here, and the copy the session had may be gone by then
         // (App Lock cleanup, cache expiry), so it is resolved again rather than left out.
         val document = documentsRepository.getDocumentSnapshot(documentId, resolveReadableThumbnail = true) ?: return null
-        val pdfPath = document.pdfPath ?: return null
+        val pdfPath = document.currentPdfPath ?: return null
         return PdfViewerDocument(
             id = document.id,
             fileName = document.fileName,

@@ -477,10 +477,17 @@ ordered element payloads, original/current PDFs and thumbnails.
   revision. OCR/Smart stay tied to source and do not learn entered content.
 - No content/locators in logs, navigation or SavedStateHandle; drafts stay in
   memory and inherit secure-window/App Lock policy. No new permissions/SDKs.
-- Automated enforcement is **not implemented by R0**. R1 must add the PSI
-  direct-source/current-read gate with negative fixtures when introducing the
-  contract, plus purpose-matrix tests; R2/R3 add real consumer, interruption,
-  snapshot, tamper and cleanup tests. No new baseline exceptions.
+- R1 implements `DocumentPdfAccess`/`DocumentPdfSelector`, purpose-matrix tests
+  and `DocumentPdfSelectionBoundaryTest`. The PSI gate covers qualified,
+  unqualified, callable, imported/aliased Kotlin reads and literal column names
+  (including SQL), with named owners and no violation baseline. It does not
+  resolve types, reflection, generated `componentN` or dynamically computed SQL
+  identifiers. Private ambiguous domain fields and the existing module boundary
+  gate complement that syntax check. R2/R3 still own active-reader retention,
+  interruption, complete physical cleanup and revision-aware backup validation.
+- R1's backup owner supplies one Room snapshot of source/current/editing refs.
+  Until R3 writes archive v3, the v2 writer rejects any nonzero revision rather
+  than exporting it without editability. No revision writer is activated by R1.
 
 ### Reminder And Notification Boundary
 

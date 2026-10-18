@@ -275,7 +275,7 @@ class A4CopyRegistrarTest {
         assertFalse(
             "the source artifact must survive every branch",
             documentStore.deletedArtifacts.any { deleted ->
-                deleted == sourceDocument.fileUri ||
+                deleted == sourceDocument.currentPdfPath ||
                     deleted == sourceDocument.thumbnailUri ||
                     deleted == documentStore.sourceFile.absolutePath
             }
