@@ -401,7 +401,8 @@ Out of scope unless explicitly approved:
 
 ### Backup And Restore Boundary
 
-**2026-10-18 editable revision target (R0; implementation pending):** the
+**2026-10-18 editable revision target (R0; implemented by R3d/R3e on
+2026-10-18, device run pending):** the
 following target supersedes v2-only writing and optional-workspace fallback
 below only for the new revision-aware format. Legacy readers remain supported.
 
@@ -418,15 +419,27 @@ below only for the new revision-aware format. Legacy readers remain supported.
   validated references. Missing/unsupported/tampered payload or owned assets
   fails restore before publication; never silently flatten or partially restore
   a revision. Remap references and retain editability. Existing library stays
-  unchanged on failure. Exact schema fields and bounds are designed/tested in R3.
+  unchanged on failure.
+- v3 schema: an edited document is four entries - `document_pdf` (current),
+  `document_source_pdf`, `document_elements` (codec v2 plaintext) and
+  `document_signature` (snapshot PNG) - each under its artifact ref; its
+  workspace document carries `revision {revision, sourceRef, elementsRef,
+  signatureRef}`. The elements payload must decode against that source ref,
+  revision and the source's page count and name exactly that snapshot, on
+  write and on restore. Restore re-encodes it for the newly minted source and
+  snapshot refs inside the one restore intent. The 2 000-entry budget counts
+  every entry, not documents. A document whose source is current stays one
+  `document_pdf` entry. A backup skips (and counts) an edited document whose
+  assets are unreadable or whose payload fails that check; it never archives
+  it flattened.
 
 - Current plaintext folder backup is compatibility-oriented and must not be
   expanded or marketed as secure backup.
 - The secure backup format is `.bdbak`.
-- New `.bdbak` archives are written as format v2. v2 entry encryption
+- New `.bdbak` archives are written as format v3. From v2 on, entry encryption
   authenticates the canonical header, canonical manifest and per-entry metadata
   such as ref, kind, byte size, created time and folder reference as AES-GCM
-  AAD. v1 archives remain restore-compatible only.
+  AAD. v1 and v2 archives remain restore-compatible and restore at revision 0.
 - Default restore mode is merge-as-new. Replace-all restore is out of scope
   unless explicitly approved.
 - Restore must validate before commit and must not overwrite the current

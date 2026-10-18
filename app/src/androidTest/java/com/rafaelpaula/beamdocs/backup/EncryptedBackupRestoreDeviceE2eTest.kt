@@ -30,6 +30,8 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
+import com.rafaelpaula.beamdocs.core.file.EncryptedDocumentPayloadStore
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionReader
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
@@ -140,7 +142,8 @@ class EncryptedBackupRestoreDeviceE2eTest {
                 dispatchers = dispatchers
             ),
             destinationWriter = BdbakDestinationWriter(destinationTree),
-            documentStore = sourceStore
+            documentStore = sourceStore,
+            revisionAssets = revisionAssets(sourceDatabase, sourceStore, pdfAccess.first)
         )
 
         val backedUp = backup(
@@ -174,7 +177,8 @@ class EncryptedBackupRestoreDeviceE2eTest {
             ),
             documentStore = restoreStore,
             committer = committer(restoreDatabase, restoreStore),
-            followUps = followUps(restoredDocuments)
+            followUps = followUps(restoredDocuments),
+            payloads = payloads(restoreStore)
         )
         val restored = RunEncryptedRestoreUseCase(restoreContext, commit)(
             source = OperationalUri.from(archiveUri),
@@ -208,6 +212,22 @@ class EncryptedBackupRestoreDeviceE2eTest {
         context = context,
         pdfFileManager = PdfFileManager(context),
         cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())
+    )
+
+    private fun payloads(store: EncryptedSecureDocumentStore) = EncryptedDocumentPayloadStore(
+        documentStore = store,
+        cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())
+    )
+
+    private fun revisionAssets(
+        database: AppDatabase,
+        store: EncryptedSecureDocumentStore,
+        selector: DocumentPdfSelector
+    ) = DocumentRevisionReader(
+        access = selector,
+        registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers),
+        payloads = payloads(store),
+        dispatchers = dispatchers
     )
 
     private fun pdfAccess(database: AppDatabase, store: EncryptedSecureDocumentStore): Pair<DocumentPdfSelector, DocumentArtifactPaths> {

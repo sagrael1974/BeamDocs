@@ -87,14 +87,14 @@ internal data class BdbakEntryPlan(
 internal class BdbakStreamingArchiveWriter(
     private val random: SecureRandom = SecureRandom()
 ) {
-    fun write(
+    suspend fun write(
         output: OutputStream,
         password: WipeablePassword,
         appVersion: String,
         createdAt: Long,
         plan: List<BdbakEntryPlan>,
         kdfParams: BdbakKdfParams = BdbakEncryptedBackupCreator.defaultKdfParams(),
-        readPlaintext: (BdbakEntryPlan) -> ByteArray?
+        readPlaintext: suspend (BdbakEntryPlan) -> ByteArray?
     ): BdbakStreamWriteResult {
         if (plan.isEmpty()) return BdbakStreamWriteResult.Invalid(BdbakStreamWriteError.EMPTY)
         if (plan.size > BdbakFormatLimits.MAX_ENTRY_COUNT) {

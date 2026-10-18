@@ -21,7 +21,12 @@ data class BackupWorkspaceSnapshot(
      * a current-format archive; absent entries deliberately fall back to legacy archive-local refs.
      */
     val documentArtifactRefs: Map<Long, String> = emptyMap(),
-    val documentRevisions: Map<Long, DocumentRevisionSnapshot> = emptyMap()
+    val documentRevisions: Map<Long, DocumentRevisionSnapshot> = emptyMap(),
+    /**
+     * Readable source PDF paths of edited documents, keyed by document id, resolved in the same
+     * transaction. A document whose source is current has none: its current PDF is its source.
+     */
+    val sourcePdfPaths: Map<Long, String> = emptyMap()
 )
 
 /**

@@ -79,7 +79,11 @@ class RunEncryptedRestoreUseCase @Inject constructor(
                         EncryptedRestoreResult(
                             restored = commit.restored,
                             failed = commit.failed,
-                            error = if (commit.hasIssues) EncryptedRestoreError.COMMIT_FAILED else null
+                            error = when {
+                                commit.invalidArchive -> EncryptedRestoreError.INVALID_ARCHIVE
+                                commit.hasIssues -> EncryptedRestoreError.COMMIT_FAILED
+                                else -> null
+                            }
                         )
                     }
                 }

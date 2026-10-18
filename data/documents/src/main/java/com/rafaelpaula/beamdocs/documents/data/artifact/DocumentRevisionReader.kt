@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
+import com.rafaelpaula.beamdocs.core.artifact.DocumentTextArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.EncryptedDocumentPayloadStore
@@ -29,7 +30,7 @@ class DocumentRevisionReader internal constructor(
     private val registry: ArtifactRegistry,
     private val readPayload: (storageKey: String, kind: EncryptedPayloadKind) -> ByteArray?,
     private val dispatchers: CoroutineDispatchers
-) {
+) : RevisionAssetReader {
 
     @Inject
     constructor(
@@ -57,11 +58,29 @@ class DocumentRevisionReader internal constructor(
         )
     }
 
+    override suspend fun elements(ref: DocumentTextArtifactRef): ByteArray? = withContext(dispatchers.io) {
+        bytesOf(ref, EncryptedPayloadKind.EDITING_ELEMENTS)
+    }
+
+    override suspend fun signature(ref: DocumentThumbnailRef): ByteArray? = withContext(dispatchers.io) {
+        bytesOf(ref, EncryptedPayloadKind.SIGNATURE_SNAPSHOT)
+    }
+
     private suspend fun bytesOf(ref: ArtifactRef, kind: EncryptedPayloadKind): ByteArray? {
         val record = registry.recordOf(ref)?.takeIf { it.state != ArtifactState.DELETED } ?: return null
         val storageKey = record.storageKey ?: return null
         return readPayload(storageKey, kind)
     }
+}
+
+/**
+ * Decrypted owned assets named by a revision snapshot taken earlier, for a reader inside
+ * [ArtifactReaderGate]: the refs come from the snapshot, never from a second row read, so the bytes
+ * belong to the revision the snapshot described. `null` means unreadable; the caller wipes the bytes.
+ */
+interface RevisionAssetReader {
+    suspend fun elements(ref: DocumentTextArtifactRef): ByteArray?
+    suspend fun signature(ref: DocumentThumbnailRef): ByteArray?
 }
 
 sealed interface CommittedRevisionRead {

@@ -475,6 +475,19 @@ commit on this stack):
   revisions is removed only here. Evidence: writer tests for revision 0 and
   edited documents, limits, gate held for the run, no plaintext outside the
   archive, a v3 header rejected by the v1..2 range check.
+  Implemented 2026-10-18 (one commit with R3e): `BDBAK_FORMAT_VERSION = 3`;
+  the pre-pass moved out of `RunEncryptedBackupUseCase` into
+  `BdbakBackupPlanner`, which archives an edited document as current, source,
+  elements and signature entries under their artifact refs, checks the payload
+  against that binding (`BdbakRevisionBinding`, shared with restore) and skips
+  the whole document when an asset is unreadable or the binding fails.
+  Workspace payload v2 adds `revision`; the decoder reads v1 and v2 and fails
+  the payload on a malformed revision. Payload and snapshot bytes come from
+  `RevisionAssetReader` (implemented by `DocumentRevisionReader`) by the
+  snapshot's refs; the source path comes with the snapshot (`sourcePdfPaths`).
+  The streaming writer's read callback is now `suspend`. The v2 refusal of
+  nonzero revisions is gone. The old-reader check asserts the version against
+  the 1..2 range of the readers released so far; no old binary runs in a test.
 - **R3e - archive v3 restore** (`data:backup`, `data:documents` commit seam):
   stager classifies entries by kind; a revision-aware archive that misses an
   entry, fails payload validation or names a foreign snapshot fails before any
@@ -485,6 +498,24 @@ commit on this stack):
   Evidence: backup -> restore -> load -> edit -> save roundtrip, v1/v2 archives
   restore at revision 0, wrong password, tamper, truncated/partial archive and
   cancellation leave the library unchanged.
+  Implemented 2026-10-18: `BdbakRestorePlanner` groups a staged archive; a v3
+  archive needs workspace v2, known kinds and every revision entry claimed
+  exactly once, else the restore reports `INVALID_ARCHIVE` before anything is
+  prepared. `BdbakRestorePreparer` (extracted from the use case) validates the
+  current and source PDFs (same page count), the snapshot and the payload
+  binding. `BdbakRestoreArtifacts` lays every document out for one
+  `commitArtifacts` intent and re-encodes the payload with
+  `EditableDocumentElements.reboundTo` for the minted refs;
+  `RestoredDocumentWrite.revision` writes the revision columns. `commitBatch`
+  lost its last caller and was removed (its androidTests use
+  `commitArtifacts`). JVM tests: writer -> stager -> restore roundtrip to the
+  restored row and its rebound payload; refused archives and bindings reserve
+  nothing; a refused payload write and a cancellation retire every reserved
+  ref; v2 archives restore at revision 0. Nine mutations each turn a test red.
+  Wrong password, tamper and truncation keep their existing stager tests. Not
+  covered: load -> edit -> save after a restore and the Room/device path
+  (`EncryptedBackupRestoreDeviceE2eTest`, `RevisionBackupSnapshotTest` now
+  asserting `sourcePdfPaths`) - compiled, not run; R3g.
 - **R3f - consumer audit**: table of share/open/print/export/A4/thumbnail/
   OCR/Smart/plain backup/viewer with the purpose each uses and its test; add
   missing tests (A4 and thumbnail follow current, OCR stays on source, viewer

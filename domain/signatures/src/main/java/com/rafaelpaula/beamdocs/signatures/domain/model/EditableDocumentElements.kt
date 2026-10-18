@@ -20,6 +20,29 @@ data class EditableDocumentElements(
         elements.all { it.isValid(pageCount) } &&
         StampLimits.isWithinLimits(elements.map { it.toPlacedStamp() })
 
+    /** The one signature snapshot the elements name, if any. */
+    val signatureSnapshot: DocumentThumbnailRef?
+        get() = elements.firstNotNullOfOrNull { (it.content as? EditableElementContent.Signature)?.snapshot }
+
+    /**
+     * The same elements bound to a new [source] and naming a new signature [snapshot]: a restore
+     * mints fresh refs for both, and the payload must name what its row owns. Geometry, order and
+     * text are untouched; the revision stays what the archive recorded.
+     */
+    fun reboundTo(source: DocumentPdfRef, snapshot: DocumentThumbnailRef?): EditableDocumentElements {
+        require((signatureSnapshot == null) == (snapshot == null)) { "Signature snapshot mismatch." }
+        return copy(
+            source = source,
+            elements = elements.map { element ->
+                if (element.content is EditableElementContent.Signature) {
+                    element.copy(content = EditableElementContent.Signature(requireNotNull(snapshot)))
+                } else {
+                    element
+                }
+            }
+        )
+    }
+
     override fun toString(): String = "EditableDocumentElements(redacted)"
 }
 

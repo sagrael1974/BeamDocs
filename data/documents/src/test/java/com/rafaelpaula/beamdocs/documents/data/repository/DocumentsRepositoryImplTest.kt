@@ -37,6 +37,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredRevisionWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
@@ -215,6 +216,39 @@ class DocumentsRepositoryImplTest {
             entities.single().nameSource == DocumentNameSource.USER &&
                 entities.single().folderId == 7L &&
                 entities.single().isFavorite
+        })
+    }
+
+    @Test
+    fun `an edited restored document lands with its revision columns and a plain one at revision 0`() = runTest {
+        val plain = RestoredDocumentWrite(
+            fileName = "Plain.pdf",
+            fileRef = "dpdf:00000000-0000-4000-8000-000000000001",
+            thumbnailRef = null,
+            pageCount = 1,
+            sourceType = SOURCE_TYPE_RESTORE
+        )
+        val edited = plain.copy(
+            fileName = "Filled.pdf",
+            fileRef = "dpdf:00000000-0000-4000-8000-000000000002",
+            revision = RestoredRevisionWrite(
+                revision = 4,
+                currentRef = "dpdf:00000000-0000-4000-8000-000000000003",
+                elementsRef = "dtxt:00000000-0000-4000-8000-000000000004",
+                signatureRef = "dthm:00000000-0000-4000-8000-000000000005"
+            )
+        )
+
+        repository.saveRestoredDocumentsAtomically(listOf(plain, edited))
+
+        verify(dao).insertAllAtomically(argThat { entities ->
+            val (first, second) = entities
+            first.revisionNumber == 0L && first.currentPdfRef == null && first.editingPayloadRef == null &&
+                first.signatureSnapshotRef == null &&
+                second.fileUri == "dpdf:00000000-0000-4000-8000-000000000002" && second.revisionNumber == 4L &&
+                second.currentPdfRef == "dpdf:00000000-0000-4000-8000-000000000003" &&
+                second.editingPayloadRef == "dtxt:00000000-0000-4000-8000-000000000004" &&
+                second.signatureSnapshotRef == "dthm:00000000-0000-4000-8000-000000000005"
         })
     }
 

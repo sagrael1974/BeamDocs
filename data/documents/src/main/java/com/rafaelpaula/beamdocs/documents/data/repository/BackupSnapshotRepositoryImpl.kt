@@ -52,7 +52,10 @@ class BackupSnapshotRepositoryImpl @Inject constructor(
                 documentArtifactRefs = documents.associate { document ->
                     document.id to ArtifactRefCodec.encode(checkNotNull(pdfSelector.select(document, DocumentPdfPurpose.PLAIN_BACKUP)).ref)
                 },
-                documentRevisions = revisions
+                documentRevisions = revisions,
+                sourcePdfPaths = documents.filter { revisions.getValue(it.id).current != null }.mapNotNull { document ->
+                    artifactPaths.pdfPath(pdfSelector.storedPdf(document, DocumentPdfPurpose.EDITOR))?.let { document.id to it }
+                }.toMap()
             )
         }
     }

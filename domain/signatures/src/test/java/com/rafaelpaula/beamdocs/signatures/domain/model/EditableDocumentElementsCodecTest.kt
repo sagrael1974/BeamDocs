@@ -55,6 +55,25 @@ class EditableDocumentElementsCodecTest {
         assertFalse(EditableDocumentElements::class.java.declaredFields.any { it.name == "documentId" })
     }
 
+    @Test fun `rebinding names the new source and snapshot and keeps everything else`() {
+        val signed = payload(listOf(text, text.copy(id = 2, content = EditableElementContent.Signature(signature))))
+        val newSource = DocumentPdfRef(ArtifactId("33333333-3333-4333-8333-333333333333"))
+        val newSnapshot = DocumentThumbnailRef(ArtifactId("44444444-4444-4444-8444-444444444444"))
+
+        val rebound = signed.reboundTo(newSource, newSnapshot)
+
+        assertEquals(signature, signed.signatureSnapshot)
+        assertEquals(newSnapshot, rebound.signatureSnapshot)
+        assertEquals(newSource, rebound.source)
+        assertEquals(signed.revision, rebound.revision)
+        assertEquals(signed.elements.map { it.placement }, rebound.elements.map { it.placement })
+        assertEquals(signed.elements[0], rebound.elements[0])
+        assertEquals(rebound, EditableDocumentElementsCodec.decode(EditableDocumentElementsCodec.encode(rebound), newSource, 3, 2))
+        assertNull(payload(listOf(text)).reboundTo(newSource, null).signatureSnapshot)
+        assertThrows(IllegalArgumentException::class.java) { signed.reboundTo(newSource, null) }
+        assertThrows(IllegalArgumentException::class.java) { payload(listOf(text)).reboundTo(newSource, newSnapshot) }
+    }
+
     @Test fun `validation rejects duplicate ids invalid geometry text pages and excess elements`() {
         val invalid = listOf(
             listOf(text, text),

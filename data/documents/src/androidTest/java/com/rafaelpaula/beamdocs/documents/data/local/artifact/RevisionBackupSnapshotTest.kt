@@ -28,6 +28,8 @@ class RevisionBackupSnapshotTest {
             val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
             database.artifactRegistryDao().insert(ArtifactRegistryEntity(current.id.value, "dpdf", "AVAILABLE", "current-key", updatedAt = 1))
             whenever(store.artifactPath("current-key", ArtifactKind.DOCUMENT_PDF)).thenReturn("/current.pdf")
+            database.artifactRegistryDao().insert(ArtifactRegistryEntity(source.id.value, "dpdf", "AVAILABLE", "source-key", updatedAt = 1))
+            whenever(store.artifactPath("source-key", ArtifactKind.DOCUMENT_PDF)).thenReturn("/source.pdf")
             database.documentsDao().insert(DocumentEntity(
                 id = 7, fileName = "Document.pdf", fileUri = ArtifactRefCodec.encode(source), thumbnailUri = null,
                 createdAt = 1, pageCount = 1, revisionNumber = 3, currentPdfRef = ArtifactRefCodec.encode(current),
@@ -46,6 +48,7 @@ class RevisionBackupSnapshotTest {
             assertEquals(3L, revision.revision)
             assertEquals("/current.pdf", snapshot.documents.single().currentPdfPath)
             assertEquals(ArtifactRefCodec.encode(current), snapshot.documentArtifactRefs[7])
+            assertEquals(mapOf(7L to "/source.pdf"), snapshot.sourcePdfPaths)
         } finally {
             database.close()
         }

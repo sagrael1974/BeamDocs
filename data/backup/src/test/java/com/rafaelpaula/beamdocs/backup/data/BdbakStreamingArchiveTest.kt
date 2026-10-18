@@ -147,7 +147,7 @@ class BdbakStreamingArchiveTest {
         output: OutputStream,
         payloads: Map<String, ByteArray>,
         readPlaintext: ((BdbakEntryPlan) -> ByteArray?)? = null
-    ): BdbakStreamWriteResult =
+    ): BdbakStreamWriteResult = kotlinx.coroutines.runBlocking {
         BdbakStreamingArchiveWriter().write(
             output = output,
             password = password(),
@@ -164,6 +164,7 @@ class BdbakStreamingArchiveTest {
             kdfParams = testKdfParams(),
             readPlaintext = readPlaintext ?: { plan -> payloads[plan.ref]?.copyOf() }
         )
+    }
 
     private fun headerOf(archive: ByteArray): BdbakHeader =
         (BdbakArchiveCodec.parse(archive) as BdbakParseResult.Success).header

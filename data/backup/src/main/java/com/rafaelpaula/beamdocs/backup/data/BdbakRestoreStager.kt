@@ -115,13 +115,19 @@ internal sealed interface BdbakRestoreStageResult {
         val entries: List<BdbakStagedRestoreEntry>
     ) : BdbakRestoreStageResult {
         /**
-         * Everything that is a real document. The workspace payload is JSON, not a PDF, and would
-         * fail PDF validation and abort the whole restore if it reached the commit step.
+         * One entry per document: its current PDF. The workspace payload is JSON, not a PDF, and
+         * would fail PDF validation and abort the whole restore if it reached the commit step. From
+         * v3 on, the source, elements and signature entries of an edited document are not documents
+         * of their own either; before v3 every other entry is a PDF.
          */
         val documentEntries: List<BdbakStagedRestoreEntry>
-            get() = entries.filterNot { entry ->
-                entry.manifestEntry.ref == BDBAK_WORKSPACE_ENTRY_REF ||
-                    entry.manifestEntry.kind == BDBAK_WORKSPACE_ENTRY_KIND
+            get() = if (header.formatVersion >= BDBAK_REVISION_MIN_FORMAT_VERSION) {
+                entries.filter { it.manifestEntry.kind == BDBAK_DOCUMENT_PDF_KIND }
+            } else {
+                entries.filterNot { entry ->
+                    entry.manifestEntry.ref == BDBAK_WORKSPACE_ENTRY_REF ||
+                        entry.manifestEntry.kind == BDBAK_WORKSPACE_ENTRY_KIND
+                }
             }
 
         /**
@@ -129,8 +135,7 @@ internal sealed interface BdbakRestoreStageResult {
          * written before this entry existed, which restore as PDFs only.
          *
          * Never read from a v1 archive: for `formatVersion == 1` the entry AAD covers the header
-         * only, so a v1 manifest can be edited without breaking decryption. Every archive this app
-         * writes is v2.
+         * only, so a v1 manifest can be edited without breaking decryption.
          */
         val workspaceEntry: BdbakStagedRestoreEntry?
             get() = if (header.formatVersion >= BDBAK_WORKSPACE_MIN_FORMAT_VERSION) {

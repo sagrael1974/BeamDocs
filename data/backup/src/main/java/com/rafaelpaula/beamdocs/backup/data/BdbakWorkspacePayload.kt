@@ -25,7 +25,10 @@ import kotlinx.serialization.json.longOrNull
  */
 internal const val BDBAK_WORKSPACE_ENTRY_REF = "workspace_metadata"
 internal const val BDBAK_WORKSPACE_ENTRY_KIND = "workspace_v1"
-internal const val BDBAK_WORKSPACE_PAYLOAD_VERSION = 1
+internal const val BDBAK_WORKSPACE_PAYLOAD_VERSION = 2
+
+/** Archives v1/v2 carry workspace payload v1, which has no editable revisions. */
+internal const val BDBAK_WORKSPACE_MIN_PAYLOAD_VERSION = 1
 
 /**
  * Workspace metadata is only trusted from `formatVersion >= 2`, where the entry AAD binds the full
@@ -59,7 +62,21 @@ internal data class BdbakWorkspaceDocument(
     val pageCount: Int,
     val fileSizeBytes: Long?,
     val folderRef: String?,
-    val isFavorite: Boolean
+    val isFavorite: Boolean,
+    /** Present only for an edited document; [ref] is then its current PDF entry. */
+    val revision: BdbakWorkspaceRevision? = null
+)
+
+/**
+ * The archived binding of an edited document: its revision and the entry refs of its source PDF,
+ * elements payload and signature snapshot. The refs are the artifact refs the payload was bound to,
+ * so a restore can verify the payload against the entries before minting new ones.
+ */
+internal data class BdbakWorkspaceRevision(
+    val revision: Long,
+    val sourceRef: String,
+    val elementsRef: String,
+    val signatureRef: String?
 )
 
 /**
@@ -89,14 +106,15 @@ internal object BdbakWorkspacePayloadCodec {
             .toByteArray(Charsets.UTF_8)
 
     /**
-     * Returns `null` for anything this version cannot read. A workspace entry that fails to parse
-     * degrades the restore to PDFs only — the same fallback as an archive written before the entry
-     * existed — rather than aborting a restore whose documents are perfectly readable.
+     * Returns `null` for anything this version cannot read. In a v2 archive a workspace entry that
+     * fails to parse degrades the restore to PDFs only — the same fallback as an archive written
+     * before the entry existed. A v3 archive requires it, so there the restore fails instead. A
+     * malformed revision fails the whole payload: dropping it would flatten an edited document.
      */
     fun decode(bytes: ByteArray): BdbakWorkspacePayload? = runCatching {
         val root = json.parseToJsonElement(bytes.decodeToString()).jsonObject
         val version = root.intField("version") ?: return@runCatching null
-        if (version != BDBAK_WORKSPACE_PAYLOAD_VERSION) return@runCatching null
+        if (version !in BDBAK_WORKSPACE_MIN_PAYLOAD_VERSION..BDBAK_WORKSPACE_PAYLOAD_VERSION) return@runCatching null
         BdbakWorkspacePayload(
             version = version,
             folders = root.arrayField("folders").mapNotNull(::parseFolder),
@@ -124,7 +142,18 @@ internal object BdbakWorkspacePayloadCodec {
             pageCount = root.intField("pageCount") ?: return null,
             fileSizeBytes = root.longField("fileSizeBytes"),
             folderRef = root.stringField("folderRef"),
-            isFavorite = root.booleanField("isFavorite") ?: false
+            isFavorite = root.booleanField("isFavorite") ?: false,
+            revision = root["revision"]?.takeIf { it !is JsonNull }?.let { parseRevision(it) }
+        )
+    }
+
+    private fun parseRevision(element: JsonElement): BdbakWorkspaceRevision {
+        val root = element.jsonObject
+        return BdbakWorkspaceRevision(
+            revision = requireNotNull(root.longField("revision")?.takeIf { it > 0 }),
+            sourceRef = requireNotNull(root.stringField("sourceRef")?.takeIf { it.isNotBlank() }),
+            elementsRef = requireNotNull(root.stringField("elementsRef")?.takeIf { it.isNotBlank() }),
+            signatureRef = root.stringField("signatureRef")?.also { require(it.isNotBlank()) }
         )
     }
 
@@ -171,7 +200,18 @@ internal object BdbakWorkspacePayloadCodec {
                 "pageCount" to JsonPrimitive(pageCount),
                 "fileSizeBytes" to (fileSizeBytes?.let { JsonPrimitive(it) } ?: JsonNull),
                 "folderRef" to (folderRef?.let { JsonPrimitive(it) } ?: JsonNull),
-                "isFavorite" to JsonPrimitive(isFavorite)
+                "isFavorite" to JsonPrimitive(isFavorite),
+                "revision" to (revision?.toJsonObject() ?: JsonNull)
+            )
+        )
+
+    private fun BdbakWorkspaceRevision.toJsonObject(): JsonObject =
+        JsonObject(
+            mapOf(
+                "revision" to JsonPrimitive(revision),
+                "sourceRef" to JsonPrimitive(sourceRef),
+                "elementsRef" to JsonPrimitive(elementsRef),
+                "signatureRef" to (signatureRef?.let { JsonPrimitive(it) } ?: JsonNull)
             )
         )
 

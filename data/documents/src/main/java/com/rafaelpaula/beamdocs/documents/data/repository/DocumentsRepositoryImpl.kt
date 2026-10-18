@@ -251,7 +251,11 @@ class DocumentsRepositoryImpl @Inject constructor(
                 sourceType = document.sourceType,
                 folderId = document.folderId,
                 isFavorite = document.isFavorite,
-                isPending = document.isPending
+                isPending = document.isPending,
+                revisionNumber = document.revision?.revision ?: 0L,
+                currentPdfRef = document.revision?.currentRef,
+                editingPayloadRef = document.revision?.elementsRef,
+                signatureSnapshotRef = document.revision?.signatureRef
             )
         }
         return dao.insertAllAtomically(entities)

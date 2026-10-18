@@ -25,6 +25,7 @@ dependencies {
     implementation(project(":domain:documents"))
     implementation(project(":domain:folders"))
     implementation(project(":domain:ocr"))
+    implementation(project(":domain:signatures"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.work.runtime.ktx)
