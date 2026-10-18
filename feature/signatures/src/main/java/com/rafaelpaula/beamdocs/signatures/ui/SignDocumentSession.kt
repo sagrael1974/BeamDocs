@@ -59,12 +59,27 @@ class SignDocumentSession internal constructor(
 
     override fun onPageChanged(pageIndex: Int) = pageChanged(pageIndex)
 
-    override fun addElement(kind: SigningAddKind) {
-        if (!canAddElement) return
-        when (kind) {
-            SigningAddKind.Text -> elements.onOpenTextDialog(StampTextRequest.AddText)
-            SigningAddKind.Date -> elements.onOpenTextDialog(StampTextRequest.AddDate)
-            SigningAddKind.CheckMark -> elements.onAddCheckMark()
+    override val armedTool: SigningAddKind? get() = state.armedTool
+
+    override fun armTool(kind: SigningAddKind) {
+        if (state.armedTool == kind || canAddElement) elements.onArm(kind)
+    }
+
+    /**
+     * A tap on the page outside every element. With a tool armed it adds there - a check mark at
+     * once, text and dates through their dialog, which keeps the point - otherwise it clears the
+     * selection.
+     */
+    internal fun onPageTap(point: PagePoint) {
+        val armed = state.armedTool
+        if (armed == null || !canAddElement) {
+            elements.onClearSelection()
+            return
+        }
+        when (armed) {
+            SigningAddKind.Text -> elements.onOpenTextDialog(StampTextRequest.AddText(point))
+            SigningAddKind.Date -> elements.onOpenTextDialog(StampTextRequest.AddDate(point))
+            SigningAddKind.CheckMark -> elements.onAddCheckMark(point)
         }
     }
 
@@ -81,7 +96,9 @@ class SignDocumentSession internal constructor(
 internal class SigningSessionElements(
     val actions: SigningElementActions,
     val onRemove: (Long) -> Unit,
-    val onAddCheckMark: () -> Unit,
+    val onArm: (SigningAddKind) -> Unit,
+    val onClearSelection: () -> Unit,
+    val onAddCheckMark: (PagePoint) -> Unit,
     val onOpenTextDialog: (StampTextRequest) -> Unit,
     val textPreview: suspend (String) -> Bitmap?
 )
@@ -139,7 +156,9 @@ internal fun rememberSignDocumentSession(
                     onResize = viewModel.elements::resize
                 ),
                 onRemove = viewModel.elements::remove,
-                onAddCheckMark = { viewModel.elements.addText(TextStampSpec.CHECK_MARK, TextStampKind.Check) },
+                onArm = viewModel.elements::arm,
+                onClearSelection = { viewModel.elements.select(null) },
+                onAddCheckMark = { point -> viewModel.elements.addText(TextStampSpec.CHECK_MARK, TextStampKind.Check, point) },
                 onOpenTextDialog = onOpenTextDialog,
                 textPreview = viewModel::textPreview
             ),

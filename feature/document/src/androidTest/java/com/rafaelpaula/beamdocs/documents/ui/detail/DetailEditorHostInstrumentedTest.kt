@@ -26,9 +26,12 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
@@ -153,14 +156,12 @@ class DetailEditorHostInstrumentedTest(
     }
 
     @Test
-    fun theToolsAddThroughTheSession() {
+    fun theToolsArmThroughTheSessionAndOnlyTheArmedOneIsSelected() {
         setScreen()
+        val text = tool(string(R.string.stamp_menu_text))
+        val check = tool(string(R.string.stamp_menu_check))
 
-        listOf(
-            R.string.stamp_menu_text to SigningAddKind.Text,
-            R.string.stamp_menu_date to SigningAddKind.Date,
-            R.string.stamp_menu_check to SigningAddKind.CheckMark
-        ).forEach { (label, _) ->
+        listOf(R.string.stamp_menu_text, R.string.stamp_menu_date, R.string.stamp_menu_check).forEach { label ->
             val node = tool(string(label))
             node.performScrollTo()
             node.performClick()
@@ -168,11 +169,16 @@ class DetailEditorHostInstrumentedTest(
 
         composeRule.runOnIdle {
             assertEquals(
-                "$case: added",
+                "$case: armed",
                 listOf(SigningAddKind.Text, SigningAddKind.Date, SigningAddKind.CheckMark),
                 session.added
             )
         }
+        check.assertIsSelected()
+        text.performScrollTo().assertIsNotSelected()
+        // The signature opens its sheet and is never armed, so it has no selected state at all.
+        tool(string(R.string.fill_sign_tool_signature))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
     }
 
     @Test
@@ -334,10 +340,12 @@ class DetailEditorHostInstrumentedTest(
         var saves by mutableIntStateOf(0)
         var closes by mutableIntStateOf(0)
         val added = mutableListOf<SigningAddKind>()
+        override var armedTool: SigningAddKind? by mutableStateOf(null)
 
         override fun onPageChanged(pageIndex: Int) = Unit
-        override fun addElement(kind: SigningAddKind) {
+        override fun armTool(kind: SigningAddKind) {
             added += kind
+            armedTool = kind.takeUnless { it == armedTool }
         }
 
         override fun save() {

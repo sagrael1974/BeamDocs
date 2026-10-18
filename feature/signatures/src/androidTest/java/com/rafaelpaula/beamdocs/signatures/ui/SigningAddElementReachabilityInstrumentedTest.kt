@@ -120,6 +120,8 @@ class SigningAddElementReachabilityInstrumentedTest(
                 elements = SigningSessionElements(
                     actions = SigningElementActions(onSelect = {}, onPlace = { _, _ -> }, onMove = { _, _ -> }, onResize = { _, _ -> }),
                     onRemove = {},
+                    onArm = {},
+                    onClearSelection = {},
                     onAddCheckMark = {},
                     onOpenTextDialog = {},
                     textPreview = { null }

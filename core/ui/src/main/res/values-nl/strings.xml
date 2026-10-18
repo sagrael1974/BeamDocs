@@ -375,6 +375,10 @@
     <string name="fill_sign_save">Opslaan</string>
     <string name="fill_sign_close">Bewerken sluiten</string>
     <string name="fill_sign_tool_signature">Handtekening</string>
+    <string name="fill_sign_hint_text">Tik op de pagina waar de tekst moet komen.</string>
+    <string name="fill_sign_hint_date">Tik op de pagina waar de datum moet komen.</string>
+    <string name="fill_sign_hint_check">Tik op de pagina waar het vinkje moet komen.</string>
+    <string name="fill_sign_place_in_middle">Midden op de pagina toevoegen</string>
     <string name="signature_save_for_future">Deze handtekening bewaren voor later</string>
     <string name="signature_draw">Tekenen</string>
     <string name="draw_signature_title">Handtekening tekenen</string>

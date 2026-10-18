@@ -375,6 +375,10 @@
     <string name="fill_sign_save">Salva</string>
     <string name="fill_sign_close">Chiudi modifica</string>
     <string name="fill_sign_tool_signature">Firma</string>
+    <string name="fill_sign_hint_text">Tocca la pagina dove deve andare il testo.</string>
+    <string name="fill_sign_hint_date">Tocca la pagina dove deve andare la data.</string>
+    <string name="fill_sign_hint_check">Tocca la pagina dove deve andare il segno di spunta.</string>
+    <string name="fill_sign_place_in_middle">Aggiungi al centro della pagina</string>
     <string name="signature_save_for_future">Salva questa firma per la prossima volta</string>
     <string name="signature_draw">Disegna</string>
     <string name="draw_signature_title">Disegna la firma</string>

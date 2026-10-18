@@ -401,6 +401,10 @@
     <string name="fill_sign_save">Zapisz</string>
     <string name="fill_sign_close">Zamknij edycję</string>
     <string name="fill_sign_tool_signature">Podpis</string>
+    <string name="fill_sign_hint_text">Dotknij strony tam, gdzie ma być tekst.</string>
+    <string name="fill_sign_hint_date">Dotknij strony tam, gdzie ma być data.</string>
+    <string name="fill_sign_hint_check">Dotknij strony tam, gdzie ma być ptaszek.</string>
+    <string name="fill_sign_place_in_middle">Dodaj na środku strony</string>
     <string name="signature_error_document">Dokument jest niedostępny.</string>
     <string name="signature_preview_unavailable_title">Podgląd niedostępny</string>
     <string name="signature_preview_unavailable_body">Nie możemy teraz pokazać tego PDF-u do podpisu. Oryginalny plik nie został zmieniony.</string>

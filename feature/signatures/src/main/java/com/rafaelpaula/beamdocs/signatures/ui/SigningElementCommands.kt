@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.signatures.ui
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
+import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -20,9 +21,15 @@ internal class SigningElementCommands(
 
     fun onPageAspectRatio(ratio: Float) = update { SigningElementsReducer.pageAspectRatio(it, ratio) }
 
-    /** Adds a text, date or check element on top, unless the limits or the text refuse it. */
-    fun addText(text: String, kind: TextStampKind) =
-        update { SigningElementsReducer.addText(it, text, kind, textAspectRatio) }
+    /** Arms [kind] for the next tap on the page, or disarms it. */
+    fun arm(kind: SigningAddKind) = update { SigningElementsReducer.arm(it, kind) }
+
+    /**
+     * Adds a text, date or check element on top - at [at] when the user tapped the page - unless
+     * the limits or the text refuse it.
+     */
+    fun addText(text: String, kind: TextStampKind, at: PagePoint? = null) =
+        update { SigningElementsReducer.addText(it, text, kind, textAspectRatio, at) }
 
     fun editText(id: Long, text: String) = update { SigningElementsReducer.editText(it, id, text, textAspectRatio) }
 

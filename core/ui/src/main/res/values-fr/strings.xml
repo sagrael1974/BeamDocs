@@ -375,6 +375,10 @@
     <string name="fill_sign_save">Enregistrer</string>
     <string name="fill_sign_close">Fermer l\'édition</string>
     <string name="fill_sign_tool_signature">Signature</string>
+    <string name="fill_sign_hint_text">Touchez la page là où le texte doit aller.</string>
+    <string name="fill_sign_hint_date">Touchez la page là où la date doit aller.</string>
+    <string name="fill_sign_hint_check">Touchez la page là où la coche doit aller.</string>
+    <string name="fill_sign_place_in_middle">Ajouter au centre de la page</string>
     <string name="signature_save_for_future">Enregistrer cette signature pour la prochaine fois</string>
     <string name="signature_draw">Dessiner</string>
     <string name="draw_signature_title">Dessiner la signature</string>

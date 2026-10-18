@@ -29,10 +29,11 @@ import java.time.ZoneId
 /**
  * Why the text dialog is open. [Edit] carries only the id: the text is document content
  * and is read from the signing state when the dialog opens, never kept in the request.
+ * An addition carries the point the user tapped, or none to stack it as before.
  */
 internal sealed interface StampTextRequest {
-    data object AddText : StampTextRequest
-    data object AddDate : StampTextRequest
+    data class AddText(val at: PagePoint? = null) : StampTextRequest
+    data class AddDate(val at: PagePoint? = null) : StampTextRequest
     data class Edit(val id: Long) : StampTextRequest
 }
 
@@ -45,15 +46,15 @@ internal sealed interface StampTextRequest {
 internal fun StampTextDialogHost(
     request: StampTextRequest,
     state: SignDocumentUiState,
-    onAddText: (String, TextStampKind) -> Unit,
+    onAddText: (String, TextStampKind, PagePoint?) -> Unit,
     onEditText: (Long, String) -> Unit,
     onClose: () -> Unit
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val initialText = remember(request) {
         when (request) {
-            StampTextRequest.AddText -> ""
-            StampTextRequest.AddDate -> DateStampFormat.today(locale, Clock.systemUTC(), ZoneId.systemDefault())
+            is StampTextRequest.AddText -> ""
+            is StampTextRequest.AddDate -> DateStampFormat.today(locale, Clock.systemUTC(), ZoneId.systemDefault())
             is StampTextRequest.Edit -> state.elements
                 .firstOrNull { it.id == request.id }
                 ?.let { (it.content as? StampContent.Text)?.text }
@@ -67,8 +68,8 @@ internal fun StampTextDialogHost(
     StampTextDialog(
         title = stringResource(
             when (request) {
-                StampTextRequest.AddText -> R.string.stamp_dialog_text_title
-                StampTextRequest.AddDate -> R.string.stamp_dialog_date_title
+                is StampTextRequest.AddText -> R.string.stamp_dialog_text_title
+                is StampTextRequest.AddDate -> R.string.stamp_dialog_date_title
                 is StampTextRequest.Edit -> R.string.stamp_dialog_edit_title
             }
         ),
@@ -76,8 +77,8 @@ internal fun StampTextDialogHost(
         onConfirm = { text ->
             onClose()
             when (request) {
-                StampTextRequest.AddText -> onAddText(text, TextStampKind.Text)
-                StampTextRequest.AddDate -> onAddText(text, TextStampKind.Date)
+                is StampTextRequest.AddText -> onAddText(text, TextStampKind.Text, request.at)
+                is StampTextRequest.AddDate -> onAddText(text, TextStampKind.Date, request.at)
                 is StampTextRequest.Edit -> onEditText(request.id, text)
             }
         },

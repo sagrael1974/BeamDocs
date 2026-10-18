@@ -19,6 +19,7 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
+import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 
 /**
  * The editor's word on the session, above the host's tool bar: what the selected
@@ -34,7 +35,7 @@ internal fun SigningContextRow(
 ) {
     val state = session.state
     val selected = state.elements.firstOrNull { it.id == state.selectedElementId }
-    val limitReached = !state.isLoading && state.opened != null && !state.canAddElement
+    val limitReached = !state.isLoading && state.opened != null && !state.canAddElement && state.armedTool == null
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
@@ -47,6 +48,7 @@ internal fun SigningContextRow(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+        state.armedTool?.let { armed -> SigningContextNote(text = armedToolPrompt(armed)) }
         if (state.canPromoteSignature) {
             SignaturePromoteToggle(
                 checked = state.promoteSignatureOnSave,
@@ -65,6 +67,16 @@ internal fun SigningContextRow(
         }
     }
 }
+
+/** Where the armed tool adds: the page and the context row say the same. */
+@Composable
+internal fun armedToolPrompt(kind: SigningAddKind): String = stringResource(
+    when (kind) {
+        SigningAddKind.Text -> R.string.fill_sign_hint_text
+        SigningAddKind.Date -> R.string.fill_sign_hint_date
+        SigningAddKind.CheckMark -> R.string.fill_sign_hint_check
+    }
+)
 
 @Composable
 private fun SigningContextNote(text: String) {

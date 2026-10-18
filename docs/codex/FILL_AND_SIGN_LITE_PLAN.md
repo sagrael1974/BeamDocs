@@ -5,9 +5,11 @@ lifecycle, backup v3, consumer audit, device run) merged in #198, main
 `0ed1cb71`. R4 (editor activation, see "R4 analysis and slice plan") is
 approved; R4a (session model), R4b (revision load/save) and R4c (entry,
 top row, tool bar, contextual row) are implemented on
-`codex/fill-and-sign-r4`; R4d-R4g are pending. The editor saves revisions of the
-same document and opens on the document with its own tools; Text and Date
-still go through the old dialog until R4d. R5 device QA follows R4.
+`codex/fill-and-sign-r4`, with R4d1 (tap-to-place); R4d2 (keyboard panel)
+and R4e-R4g are pending. The editor saves revisions of the same document,
+opens on the document with its own tools and places elements where the page
+is tapped; Text and Date still type into the old dialog until R4d2. R5 device
+QA follows R4.
 The original implementation/QA history remains below. Code facts dated
 2026-10-17 must be rechecked before each Android slice.
 
@@ -773,6 +775,29 @@ branch). Strings land in all eight languages in the slice that shows them.
   Text -> tap -> type -> Done -> move/resize -> Save test, Date prefill,
   cancel new/existing, whitespace and long/diacritic text, IME Back/refocus,
   no duplicate insertion after Done.
+  Split in two commits; Rafael chose (2026-10-18) that the page shrinks to
+  fit above the keyboard (`adjustResize`, whole page visible) rather than
+  keeping its size and panning to the point.
+  **R4d1 implemented 2026-10-18:** Text, Date and Check mark arm the next tap
+  on the page (`SignDocumentUiState.armedTool`, contract `armedTool` /
+  `armTool`); the armed tool takes the Sage selection on the tool bar
+  (`DetailRailActionSpec.isSelected`, announced as selected) and the context
+  row and the page say where to tap. `SigningPageTapLayer` lies under the
+  elements in the page overlay, so an element keeps its own touches and a
+  swipe still pages; zoom is off while editing, so the overlay cell is the
+  page and a tap is its fraction. A check mark is centred on the point at
+  once; text and dates start there through the old dialog
+  (`StampTextRequest.AddText/AddDate(at)`), vertically centred, and the
+  existing clamp keeps them on the page. A successful insertion disarms the
+  tool, a cancelled dialog or refused text keeps it, tapping the armed tool
+  puts it away, and a tap with nothing armed clears the selection. For
+  TalkBack an armed page is a button that says where to tap and adds in the
+  middle of the page. Evidence: JVM `SigningTapToPlaceTest` (7) and
+  `SignDocumentSessionTest` (10); three mutations (point ignored, tool kept
+  after insertion, tap ignores the armed tool) each turn their test red;
+  `SigningElementsInstrumentedTest` (check where tapped, tool put away, the
+  second tap only deselects, TalkBack middle, no click on an unarmed page) and
+  the Detail host test (only the armed tool shows selected).
 - **R4e - dirty exit** (`feature:document`, `feature:signatures`): Back and
   close with changes or an open draft offer Save / Discard / Continue; Save
   applies a valid draft first, invalid input returns to the field; Discard

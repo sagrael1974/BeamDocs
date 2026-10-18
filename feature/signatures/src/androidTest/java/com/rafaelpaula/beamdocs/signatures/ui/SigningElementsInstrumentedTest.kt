@@ -38,6 +38,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -47,6 +49,7 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
+import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 import java.time.Clock
 import java.time.ZoneId
@@ -84,7 +87,7 @@ class SigningElementsInstrumentedTest {
     fun addTextThroughTheToolAndTheDialogPlacesASelectedFrame() {
         setSurface(signedState())
 
-        tool(R.string.stamp_menu_text).performClick()
+        placeWith(R.string.stamp_menu_text)
         composeRule.onNodeWithText(string(R.string.stamp_dialog_text_title)).assertIsDisplayed()
         okButton().assertIsNotEnabled()
         textField().performTextInput("Zażółć gęślą jaźń")
@@ -101,7 +104,7 @@ class SigningElementsInstrumentedTest {
     fun okStaysDisabledForWhitespace() {
         setSurface(signedState())
 
-        tool(R.string.stamp_menu_text).performClick()
+        placeWith(R.string.stamp_menu_text)
         textField().performTextInput("   ")
 
         okButton().assertIsNotEnabled()
@@ -112,13 +115,64 @@ class SigningElementsInstrumentedTest {
         setSurface(signedState())
         val locale = composeRule.activity.resources.configuration.locales[0]
 
-        tool(R.string.stamp_menu_date).performClick()
+        placeWith(R.string.stamp_menu_date)
 
         val today = DateStampFormat.today(locale, Clock.systemUTC(), ZoneId.systemDefault())
         textField().assert(hasText(today))
         okButton().performClick()
         composeRule.onNode(hasContentDescription(string(R.string.stamp_menu_date), substring = true) and
             hasContentDescription(today, substring = true)).assertIsSelected()
+    }
+
+    @Test
+    fun aCheckMarkLandsWhereThePageWasTappedAndTheToolIsPutAway() {
+        setSurface(signedState())
+
+        // Armed, the context row says where to tap; tapping the tool again puts it away.
+        tool(R.string.stamp_menu_check).performClick()
+        composeRule.onNodeWithText(string(R.string.fill_sign_hint_check)).assertIsDisplayed()
+        tool(R.string.stamp_menu_check).performClick()
+        pageTapLayer().performTouchInput { click(percentOffset(0.2f, 0.3f)) }
+        composeRule.runOnIdle { assertEquals("a tool put away still placed", 1, state.elements.size) }
+
+        placeWith(R.string.stamp_menu_check, x = 0.2f, y = 0.3f)
+        composeRule.runOnIdle {
+            val check = state.elements.last()
+            val height = SignatureScalePolicy.heightPercent(check.placement.widthPercent, check.aspectRatio, state.currentPageAspectRatio)
+            assertEquals(0.2f, check.placement.xPercent + check.placement.widthPercent / 2, 0.02f)
+            assertEquals(0.3f, check.placement.yPercent + height / 2, 0.02f)
+            assertEquals(null, state.armedTool)
+        }
+
+        // The tool is put away: another tap on the page only lets go of the selection.
+        pageTapLayer().performTouchInput { click(percentOffset(0.5f, 0.2f)) }
+        composeRule.runOnIdle {
+            assertEquals("a second tap added another element", 2, state.elements.size)
+            assertEquals(null, state.selectedElementId)
+        }
+    }
+
+    @Test
+    fun talkBackAddsInTheMiddleOfThePage() {
+        setSurface(signedState())
+        tool(R.string.stamp_menu_check).performClick()
+
+        pageTapLayer()
+            .assert(hasContentDescription(string(R.string.fill_sign_hint_check)))
+            .performSemanticsAction(SemanticsActions.OnClick)
+
+        composeRule.runOnIdle {
+            val check = state.elements.last()
+            assertEquals(0.5f, check.placement.xPercent + check.placement.widthPercent / 2, 0.02f)
+            assertEquals(null, state.armedTool)
+        }
+    }
+
+    @Test
+    fun theEmptyPageOffersNothingToTalkBackWithoutAnArmedTool() {
+        setSurface(signedState())
+
+        pageTapLayer().assert(!hasClickAction())
     }
 
     @Test
@@ -154,7 +208,7 @@ class SigningElementsInstrumentedTest {
     fun aCheckMarkIsPlacedAtOnceAndOffersOnlyRemove() {
         setSurface(signedState())
 
-        tool(R.string.stamp_menu_check).performClick()
+        placeWith(R.string.stamp_menu_check)
 
         composeRule.runOnIdle { assertEquals(null, request) }
         composeRule.onNode(hasContentDescription(string(R.string.stamp_menu_check), substring = true))
@@ -287,8 +341,10 @@ class SigningElementsInstrumentedTest {
                     onResize = { id, delta -> update(SigningElementsReducer.resizeElement(state, id, delta)) }
                 ),
                 onRemove = { id -> update(SigningElementsReducer.remove(state, id)) },
-                onAddCheckMark = {
-                    update(SigningElementsReducer.addText(state, TextStampSpec.CHECK_MARK, TextStampKind.Check, aspect))
+                onArm = { kind -> update(SigningElementsReducer.arm(state, kind)) },
+                onClearSelection = { update(SigningElementsReducer.select(state, null)) },
+                onAddCheckMark = { point ->
+                    update(SigningElementsReducer.addText(state, TextStampSpec.CHECK_MARK, TextStampKind.Check, aspect, point))
                 },
                 onOpenTextDialog = { request = it },
                 textPreview = { null }
@@ -311,7 +367,7 @@ class SigningElementsInstrumentedTest {
             StampTextDialogHost(
                 request = current,
                 state = state,
-                onAddText = { text, kind -> update(SigningElementsReducer.addText(state, text, kind, aspect)) },
+                onAddText = { text, kind, at -> update(SigningElementsReducer.addText(state, text, kind, aspect, at)) },
                 onEditText = { id, text -> update(SigningElementsReducer.editText(state, id, text, aspect)) },
                 onClose = { request = null }
             )
@@ -330,7 +386,10 @@ class SigningElementsInstrumentedTest {
                 R.string.stamp_menu_date to SigningAddKind.Date,
                 R.string.stamp_menu_check to SigningAddKind.CheckMark
             ).forEach { (label, kind) ->
-                TextButton(onClick = { session.addElement(kind) }, enabled = session.canAddElement) {
+                TextButton(
+                    onClick = { session.armTool(kind) },
+                    enabled = session.canAddElement || session.armedTool == kind
+                ) {
                     Text(stringResource(label))
                 }
             }
@@ -365,6 +424,15 @@ class SigningElementsInstrumentedTest {
     }
 
     private fun tool(id: Int) = composeRule.onNode(hasText(string(id)) and hasClickAction())
+
+    private fun pageTapLayer() = composeRule.onNodeWithTag(SigningPageTapLayerTag)
+
+    /** Arms the tool and taps the page where nothing is: above and left of the signature. */
+    private fun placeWith(toolLabel: Int, x: Float = 0.15f, y: Float = 0.2f) {
+        tool(toolLabel).performClick()
+        pageTapLayer().performTouchInput { click(percentOffset(x, y)) }
+        composeRule.waitForIdle()
+    }
 
     private fun okButton() =
         composeRule.onNode(hasText(string(R.string.stamp_dialog_confirm)) and hasClickAction())

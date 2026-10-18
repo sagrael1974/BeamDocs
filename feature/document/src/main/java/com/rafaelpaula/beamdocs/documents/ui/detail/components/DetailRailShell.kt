@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -141,9 +143,12 @@ internal fun DetailRailAction(
     val palette = BeamColors.current
     val stateLayer = BeamStateLayer.current
     val actionEnabled = spec.enabled && !spec.isLoading
-    val containerColor = palette.actionDefaultContainer
+    val isSelected = spec.isSelected == true
+    // An armed tool takes the Sage selection; nothing else on the rail does.
+    val containerColor = if (isSelected) stateLayer.selectedContainer else palette.actionDefaultContainer
     val iconColor = when {
         !actionEnabled -> stateLayer.disabledContent
+        isSelected -> MaterialTheme.colorScheme.primary
         spec.showAttentionMarker -> palette.warning
         else -> palette.text
     }
@@ -171,6 +176,7 @@ internal fun DetailRailAction(
             .semantics(mergeDescendants = true) {
                 this.contentDescription = spec.contentDescription
                 role = Role.Button
+                spec.isSelected?.let { selected = it }
                 if (!actionEnabled) {
                     disabled()
                 }
@@ -179,7 +185,7 @@ internal fun DetailRailAction(
         shape = RoundedCornerShape(BeamRadius.md),
         color = containerColor,
         contentColor = textColor,
-        border = null
+        border = if (isSelected) BorderStroke(BeamUi.borderThin, stateLayer.selectedBorder) else null
     ) {
         Column(
             modifier = Modifier

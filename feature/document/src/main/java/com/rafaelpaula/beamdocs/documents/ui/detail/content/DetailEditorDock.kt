@@ -55,30 +55,47 @@ internal fun DetailEditorDock(
     }
 }
 
-/** Text, Date, Check mark and Signature, in the order the editor adds them. */
+/**
+ * Text, Date, Check mark and Signature, in the order the editor adds them. The first three
+ * arm a tap on the page and show selected while armed; Signature opens its source sheet.
+ */
 @Composable
 private fun detailEditorTools(
     session: InPlaceSigningSession,
     onChooseSignature: () -> Unit
 ): List<DetailRailActionEntry> {
-    val addEnabled = session.canAddElement
-    fun add(kind: SigningAddKind): () -> Unit = { session.addElement(kind) }
+    val armed = session.armedTool
+    // The armed tool stays usable at the limit, so it can still be put away.
+    fun enabled(kind: SigningAddKind) = session.canAddElement || armed == kind
+    fun arm(kind: SigningAddKind): () -> Unit = { session.armTool(kind) }
     val text = stringResource(R.string.stamp_menu_text)
     val date = stringResource(R.string.stamp_menu_date)
     val check = stringResource(R.string.stamp_menu_check)
     val signature = stringResource(R.string.fill_sign_tool_signature)
     return listOf(
         DetailRailActionEntry(
-            spec = DetailRailActionSpec(BeamIcons.Edit, text, text, enabled = addEnabled),
-            onClick = add(SigningAddKind.Text)
+            spec = DetailRailActionSpec(
+                BeamIcons.Edit, text, text,
+                enabled = enabled(SigningAddKind.Text),
+                isSelected = armed == SigningAddKind.Text
+            ),
+            onClick = arm(SigningAddKind.Text)
         ),
         DetailRailActionEntry(
-            spec = DetailRailActionSpec(BeamIcons.DueDate, date, date, enabled = addEnabled),
-            onClick = add(SigningAddKind.Date)
+            spec = DetailRailActionSpec(
+                BeamIcons.DueDate, date, date,
+                enabled = enabled(SigningAddKind.Date),
+                isSelected = armed == SigningAddKind.Date
+            ),
+            onClick = arm(SigningAddKind.Date)
         ),
         DetailRailActionEntry(
-            spec = DetailRailActionSpec(BeamIcons.Check, check, check, enabled = addEnabled),
-            onClick = add(SigningAddKind.CheckMark)
+            spec = DetailRailActionSpec(
+                BeamIcons.Check, check, check,
+                enabled = enabled(SigningAddKind.CheckMark),
+                isSelected = armed == SigningAddKind.CheckMark
+            ),
+            onClick = arm(SigningAddKind.CheckMark)
         ),
         DetailRailActionEntry(
             // The signature has no element limit of its own; it waits only for the load and a save.

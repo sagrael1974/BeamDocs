@@ -13,23 +13,47 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * What the host's tool bar and top row reach through the session: the tools add only to a
- * loaded, editable session under the limits, and closing aborts a save in flight instead
- * of leaving.
+ * What the host's tool bar, the page and the top row reach through the session: a tool is
+ * armed and a tap on the page adds with it there, only for a loaded, editable session under
+ * the limits; closing aborts a save in flight instead of leaving.
  */
 class SignDocumentSessionTest {
 
     private val calls = mutableListOf<String>()
 
     @Test
-    fun `the tools open the text dialog for text and date and place a check mark at once`() {
-        val session = session(editable())
+    fun `a tool is armed through the session`() {
+        session(editable()).armTool(SigningAddKind.Date)
 
-        session.addElement(SigningAddKind.Text)
-        session.addElement(SigningAddKind.Date)
-        session.addElement(SigningAddKind.CheckMark)
+        assertEquals(listOf("arm Date"), calls)
+    }
 
-        assertEquals(listOf("dialog AddText", "dialog AddDate", "check"), calls)
+    @Test
+    fun `a tap on the page adds with the armed tool where it landed`() {
+        val point = PagePoint(0.25f, 0.5f)
+
+        session(editable().copy(armedTool = SigningAddKind.Text)).onPageTap(point)
+        session(editable().copy(armedTool = SigningAddKind.Date)).onPageTap(point)
+        session(editable().copy(armedTool = SigningAddKind.CheckMark)).onPageTap(point)
+
+        assertEquals(
+            listOf("dialog ${StampTextRequest.AddText(point)}", "dialog ${StampTextRequest.AddDate(point)}", "check $point"),
+            calls
+        )
+    }
+
+    @Test
+    fun `a tap on the page without an armed tool clears the selection`() {
+        session(editable()).onPageTap(PagePoint(0.5f, 0.5f))
+
+        assertEquals(listOf("clear selection"), calls)
+    }
+
+    @Test
+    fun `an armed tool can be put away even at the limit`() {
+        session(fullPage().copy(armedTool = SigningAddKind.Text)).armTool(SigningAddKind.Text)
+
+        assertEquals(listOf("arm Text"), calls)
     }
 
     @Test
@@ -50,15 +74,7 @@ class SignDocumentSessionTest {
 
     @Test
     fun `the tools add nothing once the page is full`() {
-        val full = (0 until StampLimits.MAX_ADDED_PER_PAGE).map { index ->
-            SigningElement(
-                id = index + 1L,
-                content = StampContent.Text("Item $index", TextStampKind.Text),
-                placement = SignaturePlacement(pageIndex = 0, xPercent = 0.1f, yPercent = 0.1f, widthPercent = 0.2f),
-                aspectRatio = 4f
-            )
-        }
-        assertNoTools(editable().copy(elements = full))
+        assertNoTools(fullPage())
     }
 
     @Test
@@ -89,9 +105,23 @@ class SignDocumentSessionTest {
     private fun assertNoTools(state: SignDocumentUiState) {
         val session = session(state)
         assertFalse("tools on for $state", session.canAddElement)
-        SigningAddKind.entries.forEach(session::addElement)
-        assertTrue("added $calls", calls.isEmpty())
+        SigningAddKind.entries.forEach(session::armTool)
+        // An armed tool on a session that cannot add places nothing: the tap only deselects.
+        session(state.copy(armedTool = SigningAddKind.CheckMark)).onPageTap(PagePoint(0.5f, 0.5f))
+        assertEquals("added $calls", listOf("clear selection"), calls)
+        calls.clear()
     }
+
+    private fun fullPage() = editable().copy(
+        elements = (0 until StampLimits.MAX_ADDED_PER_PAGE).map { index ->
+            SigningElement(
+                id = index + 1L,
+                content = StampContent.Text("Item $index", TextStampKind.Text),
+                placement = SignaturePlacement(pageIndex = 0, xPercent = 0.1f, yPercent = 0.1f, widthPercent = 0.2f),
+                aspectRatio = 4f
+            )
+        }
+    )
 
     private fun editable() = SignDocumentUiState(
         isLoading = false,
@@ -108,8 +138,10 @@ class SignDocumentSessionTest {
         elements = SigningSessionElements(
             actions = SigningElementActions(onSelect = {}, onPlace = { _, _ -> }, onMove = { _, _ -> }, onResize = { _, _ -> }),
             onRemove = {},
-            onAddCheckMark = { calls += "check" },
-            onOpenTextDialog = { request -> calls += "dialog ${request::class.simpleName}" },
+            onArm = { kind -> calls += "arm $kind" },
+            onClearSelection = { calls += "clear selection" },
+            onAddCheckMark = { point -> calls += "check $point" },
+            onOpenTextDialog = { request -> calls += "dialog $request" },
             textPreview = { null }
         ),
         onPageAspectRatio = {},

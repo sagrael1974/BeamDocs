@@ -124,11 +124,17 @@ interface InPlaceSigningSession {
     /** The text, date and check mark tools can add: loaded, editable and under the limits. */
     val canAddElement: Boolean
 
+    /** The tool the next tap on the page adds with, if one is armed. The host shows it selected. */
+    val armedTool: SigningAddKind?
+
     /** Reports the viewer's authoritative visible page; decides what gets edited. */
     fun onPageChanged(pageIndex: Int)
 
-    /** Adds [kind] the way the editor adds it: text and date through their dialog. */
-    fun addElement(kind: SigningAddKind)
+    /**
+     * Arms [kind] so that the next tap on the page adds it there, or disarms it when it is the
+     * armed tool already. A successful insertion disarms it again.
+     */
+    fun armTool(kind: SigningAddKind)
 
     /** Saves the elements as the document's next revision. */
     fun save()

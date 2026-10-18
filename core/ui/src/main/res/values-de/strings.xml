@@ -390,6 +390,10 @@
     <string name="fill_sign_save">Speichern</string>
     <string name="fill_sign_close">Bearbeitung schließen</string>
     <string name="fill_sign_tool_signature">Unterschrift</string>
+    <string name="fill_sign_hint_text">Tippe auf die Seite, wo der Text stehen soll.</string>
+    <string name="fill_sign_hint_date">Tippe auf die Seite, wo das Datum stehen soll.</string>
+    <string name="fill_sign_hint_check">Tippe auf die Seite, wo das Häkchen stehen soll.</string>
+    <string name="fill_sign_place_in_middle">In der Seitenmitte hinzufügen</string>
     <string name="signature_error_document">Dokument nicht verfügbar.</string>
     <string name="signature_preview_unavailable_title">Vorschau nicht verfügbar</string>
     <string name="signature_preview_unavailable_body">Dieses PDF kann gerade nicht zum Signieren angezeigt werden. Die Originaldatei wurde nicht geändert.</string>

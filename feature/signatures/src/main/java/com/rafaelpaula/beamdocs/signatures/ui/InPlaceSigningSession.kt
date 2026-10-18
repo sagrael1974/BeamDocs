@@ -79,6 +79,8 @@ internal fun SigningPageOverlay(signing: SignDocumentSession, pageIndex: Int) {
         callbacks = SignatureOverlayCallbacks(
             element = elements.actions,
             onPageAspectRatio = signing.onPageAspectRatio,
+            onPageTap = signing::onPageTap,
+            armedPrompt = signing.state.armedTool?.let { armedToolPrompt(it) },
             textPreview = elements.textPreview
         )
     )

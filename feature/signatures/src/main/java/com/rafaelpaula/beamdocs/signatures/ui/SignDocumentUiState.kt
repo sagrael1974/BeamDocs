@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
+import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 
 data class SignDocumentUiState(
     val isLoading: Boolean = true,
@@ -45,6 +46,8 @@ data class SignDocumentUiState(
     // never in SavedStateHandle, so process death drops unsaved edits.
     val elements: List<SigningElement> = emptyList(),
     val selectedElementId: Long? = null,
+    // The tool the next tap on the page adds with; a successful insertion clears it.
+    val armedTool: SigningAddKind? = null,
     val nextElementId: Long = SigningElement.FIRST_ID,
     // The committed revision the session was opened on, as the session first showed it: what a
     // save publishes against, and what an unchanged session still equals. Null until loaded and

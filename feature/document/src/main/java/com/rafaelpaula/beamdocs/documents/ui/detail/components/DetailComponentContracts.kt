@@ -17,7 +17,10 @@ internal data class DetailRailActionSpec(
     val contentDescription: String,
     val enabled: Boolean = true,
     val showAttentionMarker: Boolean = false,
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
+    // Set for a tool that stays on until used, such as an armed editor tool; null for a
+    // plain action, which has no selected state to announce.
+    val isSelected: Boolean? = null
 )
 
 /** A rail action together with what it does. A placeholder entry does nothing. */

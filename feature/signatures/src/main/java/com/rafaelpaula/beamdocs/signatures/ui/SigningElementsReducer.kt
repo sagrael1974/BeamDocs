@@ -7,6 +7,10 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import com.rafaelpaula.beamdocs.signatures.policy.StampSizeBounds
+import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
+
+/** A point on the page shown, as fractions of its width and height from the top-left corner. */
+internal data class PagePoint(val xPercent: Float, val yPercent: Float)
 
 /**
  * Where the elements sit on the page, as pure state transitions. Each element clamps by its own
@@ -41,8 +45,20 @@ internal object SigningElementsReducer {
     }
 
     /**
-     * Adds a text, date or check element on top of the stack, on the page shown, just above the
-     * signature when it is on this page, and selects it. Refused (`null`) at the
+     * Arms [kind] for the next tap on the page, or disarms it when it is armed already. Nothing can
+     * be armed once the [com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits] are reached.
+     */
+    fun arm(state: SignDocumentUiState, kind: SigningAddKind): SignDocumentUiState? {
+        if (state.armedTool == kind) return state.copy(armedTool = null)
+        if (!state.canAddElement) return null
+        return state.copy(armedTool = kind)
+    }
+
+    /**
+     * Adds a text, date or check element on top of the stack, on the page shown, and selects it.
+     * At [at], the point the user tapped, text starts there and a check mark is centred on it, both
+     * centred on it vertically; without a point it goes just above the signature when it is on this
+     * page. A successful insertion consumes the armed tool. Refused (`null`) at the
      * [com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits], for text [TextStampSpec] would
      * not produce after normalizing, or without a usable aspect. No signature is needed.
      */
@@ -50,7 +66,8 @@ internal object SigningElementsReducer {
         state: SignDocumentUiState,
         rawText: String,
         kind: TextStampKind,
-        aspectRatio: (String) -> Float
+        aspectRatio: (String) -> Float,
+        at: PagePoint? = null
     ): SignDocumentUiState? {
         if (!state.canAddElement) return null
         val text = TextStampSpec.normalize(rawText)
@@ -58,21 +75,22 @@ internal object SigningElementsReducer {
         val aspect = aspectRatio(text).takeIf { it.isFinite() && it > 0f } ?: return null
         val page = state.currentPageIndex
         val width = SignatureScalePolicy.defaultWidthPercent(aspect, state.currentPageAspectRatio, StampSizeBounds.Text)
-        val step = SignatureScalePolicy.heightPercent(width, aspect, state.currentPageAspectRatio) + NEW_ELEMENT_GAP_PERCENT
-        val onPage = state.elementsOn(page)
-        val alreadyOnPage = onPage.count { !it.isSignature }
-        val anchor = onPage.lastOrNull { it.isSignature }?.placement ?: SignatureScalePolicy.defaultPlacement(page)
+        val height = SignatureScalePolicy.heightPercent(width, aspect, state.currentPageAspectRatio)
         val element = SigningElement(
             id = state.nextElementId,
             content = StampContent.Text(text, kind),
             placement = SignatureScalePolicy.clampPlacement(
-                placement = SignaturePlacement(
-                    pageIndex = page,
-                    xPercent = anchor.xPercent,
-                    yPercent = anchor.yPercent - step * (alreadyOnPage + 1),
-                    widthPercent = width,
-                    isUserPositioned = true
-                ),
+                placement = if (at != null) {
+                    SignaturePlacement(
+                        pageIndex = page,
+                        xPercent = if (kind == TextStampKind.Check) at.xPercent - width / 2 else at.xPercent,
+                        yPercent = at.yPercent - height / 2,
+                        widthPercent = width,
+                        isUserPositioned = true
+                    )
+                } else {
+                    stackedPlacement(state, page, width, height)
+                },
                 signatureAspectRatio = aspect,
                 pageAspectRatio = state.currentPageAspectRatio,
                 bounds = StampSizeBounds.Text
@@ -82,7 +100,22 @@ internal object SigningElementsReducer {
         return state.copy(
             elements = state.elements + element,
             selectedElementId = element.id,
-            nextElementId = element.id + 1
+            nextElementId = element.id + 1,
+            armedTool = null
+        )
+    }
+
+    /** Without a tapped point: just above the signature on this page, one element over the other. */
+    private fun stackedPlacement(state: SignDocumentUiState, page: Int, width: Float, height: Float): SignaturePlacement {
+        val onPage = state.elementsOn(page)
+        val alreadyOnPage = onPage.count { !it.isSignature }
+        val anchor = onPage.lastOrNull { it.isSignature }?.placement ?: SignatureScalePolicy.defaultPlacement(page)
+        return SignaturePlacement(
+            pageIndex = page,
+            xPercent = anchor.xPercent,
+            yPercent = anchor.yPercent - (height + NEW_ELEMENT_GAP_PERCENT) * (alreadyOnPage + 1),
+            widthPercent = width,
+            isUserPositioned = true
         )
     }
 
