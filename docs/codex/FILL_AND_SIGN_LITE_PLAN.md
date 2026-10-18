@@ -1,10 +1,10 @@
 # Fill And Sign Lite Plan
 
-Status 2026-10-18: Rafael authorized starting the first revision slice after
-reviewing the UI handoff. R0 records the revised target in Project Memory,
-App Flow, UI System, Security Architecture and Roadmap. Runtime is unchanged;
-R1 is implemented and verified on `codex/fill-and-sign-revision-r1`, based on
-R0 commit `0cb10382`. R2-R5 are not implemented. No public editor activation in R1.
+Status 2026-10-18: R0-R3g (contract, persisted revisions, save/load,
+lifecycle, backup v3, consumer audit, device run) merged in #198, main
+`0ed1cb71`. The editor still runs the legacy signed-copy flow; R4 (editor
+activation, see "R4 analysis and slice plan") is planned and awaits
+Rafael's approval of its decisions. R5 device QA follows R4.
 The original implementation/QA history remains below. Code facts dated
 2026-10-17 must be rechecked before each Android slice.
 
@@ -578,6 +578,135 @@ read forever, so R3d/R3e land together before any build reaches Rafael's
 backups. Deferred deletion keeps superseded encrypted files until the next
 recovery pass (bounded by the existing 5-minute grace window and worker
 schedule). Rollback before activation is a normal revert of the slices.
+
+### R4 analysis and slice plan - 2026-10-18
+
+R0-R3g merged in #198 (main `0ed1cb71`). Branch `codex/fill-and-sign-r4`
+from that main. Analysis read `SignDocumentViewModel` (364 lines, 8 deps =
+limit), `SignDocumentUiState`, `SigningElementsReducer` (308),
+`SigningPlacementStore`, `SignDocumentSession`, `InPlaceSigningSession`,
+`InPlaceSigningUi`, `SignatureActionsPanel`, `LoadSigningSessionUseCase`,
+`SaveDocumentRevisionUseCase`, `EditableRevision`, `DetailSigningHost`,
+`DetailActionRail`, `DocumentDetailScreenParts` and the `isSignedCopy`
+consumers. Findings that shape the slices:
+
+- **The session is built around the signature.** The signature is not an
+  element of a list: it is a `signaturePreview` bitmap plus a per-page
+  `placementByPage` map that follows the page in view, persisted in
+  `SavedStateHandle` by `SigningPlacementStore`. `canAddElement` requires a
+  placed signature; `elements` prepends it. Loading fetches the saved default
+  signature and runs OCR field detection. None of this fits an optional
+  signature that sits on one page among other elements.
+- **Load and save still use the legacy path.** `LoadSigningSessionUseCase`
+  never reads the revision; `saveSignedCopy` returns early without a
+  signature and calls `SaveSignedCopyUseCase` (exactly one signature, new
+  row, capacity paywall). `SaveDocumentRevisionUseCase` and
+  `DocumentRevisionRepository.loadRevision` exist (R2) but have no caller.
+- **The host phase machine keys on `hasSignature`.** `DetailSigningHost`
+  opens the source sheet whenever the loaded session has no signature, and
+  dismissing that sheet leaves signing. `InPlaceSigningUi.rememberSession`
+  hands the host `onSignedCopySaved(SignedCopy)` and a paywall callback.
+- **Signed-copy branching is still live** through `signatureSourceDocumentId`
+  (always null since migration 33): Detail rail disables Sign, the card menu
+  hides Sign, title marker, card status, A4 eligibility. Dead at runtime, but
+  it must go rather than be reinterpreted.
+- **`DocumentItem` has no revision.** Detail cannot tell whether "Pokaż
+  oryginał" applies; the purposes `ORIGINAL_PREVIEW`/`ORIGINAL_SHARE` exist
+  in `DocumentPdfAccess` but nothing passes them.
+- **Size.** The ViewModel is at its dependency limit and near 400 lines;
+  draft, dirty-exit and save handling cannot be added to it. The reducer is
+  near 400 lines as well.
+
+Decisions proposed (recommended option first; protected: signature placement,
+primary workflow, localization keys):
+
+1. **Signature is one element on one page.** Choosing Signature opens the
+   source sheet; the chosen signature is placed on the page in view and
+   selected. OCR field detection stays, but only moves a just-placed
+   signature when the detected field is on that page. It no longer follows
+   paging, and `SigningPlacementStore` is removed (unsaved edits are
+   memory-only by contract). Rejected: tap-to-place for the signature too
+   (drops the existing detection for no user gain).
+2. **Text, Date and Check are tap-to-place** as specified in the UI handoff;
+   a successful insertion consumes the armed tool.
+3. **`DocumentItem.revision`** (read from the existing column by the mapper,
+   no schema change) is the one fact Detail uses for "Pokaż oryginał". No
+   edited/signed badge derives from it (R0).
+4. **The legacy signed-copy runtime is deleted in R4**, not kept behind a
+   flag: `SaveSignedCopyUseCase`, `SignedCopyRegistrar` and the signed-copy
+   branch of `PdfSigningRepository`, `SignedCopy`/paywall callbacks, and
+   every `isSignedCopy` UI branch. The column stays for migration and old
+   backup import only. The "keep this signature" opt-in stays.
+
+Slices (each: owning-module tests, a mutation that turns its key test red,
+scoped diff, full `-Mode kotlin`; UI slices also `-Mode ui`; commit on this
+branch). Strings land in all eight languages in the slice that shows them.
+
+- **R4a - session model** (`feature:signatures`): extract the editing
+  state out of the ViewModel first (session holder + reducer split by
+  concern) so later slices add no ViewModel lines. Then one ordered element
+  list in which the signature is optional; signature bitmap held by element
+  id; `canAddElement` from `StampLimits` only; remove `placementByPage`,
+  `userMovedSignature`, `SigningPlacementStore`. The legacy save keeps its
+  one-signature guard until R4b. Evidence: reducer tests (add without
+  signature, signature on one page, paging does not move it, detection only
+  on that page, limits), ViewModel rotation test without SavedStateHandle
+  keys.
+- **R4b - load and save revisions** (`feature:signatures`,
+  `ui:signing-contract`): load through `loadRevision` (elements + owned
+  signature PNG); `Unreadable` shows an error and starts no editing; no
+  saved-default signature is loaded on entry. Save through
+  `SaveDocumentRevisionUseCase`: `Unchanged` does nothing, `Saved` emits a
+  revision event, `Stale` and failures keep the session retryable. The
+  contract replaces `onSignedCopySaved`/`onNavigateToCapacityPaywall` with
+  `onRevisionSaved(documentId)`; Detail reloads the same document and shows
+  `Zapisano zmiany`. Evidence: ViewModel tests (text-only save, reopen
+  editable, repeated save, remove-all resets, stale, failure retry, cancel),
+  host test that Save leaves editing only on success.
+- **R4c - entry and tool rail** (`feature:document`, `feature:signatures`):
+  rail label `Wypełnij` for every document, editor title `Wypełnij i
+  podpisz`, close and Save in the top row; bottom slot becomes the labelled
+  horizontally scrollable toolbar (Text, Date, Check mark, Signature) on
+  `DetailRailShell`; OCR controls hidden. `DetailSigningHost` loses the
+  `hasSignature` phase: no sheet on entry, dismissing it returns to editing.
+  Contextual row for the selected element (edit, resize, remove; signature
+  change). Evidence: real-host Compose tests for empty entry, source-sheet
+  cancel, Save disabled for an unchanged session, toolbar reachability at
+  200 % font and TalkBack order.
+- **R4d - tap-to-place and keyboard panel** (`feature:signatures`, viewer
+  overlay): armed tool + tap converted through the existing page geometry and
+  clamp; one field draft (new point or existing id) with live preview through
+  `TextStampImageUseCase`; IME-adjacent panel (`Dodaj tekst` / `Zmień
+  tekst`, input, `Anuluj`, `Gotowe`) on measured insets; Save disabled while
+  a draft is open; `StampTextDialog` removed. Evidence: the handoff's
+  Text -> tap -> type -> Done -> move/resize -> Save test, Date prefill,
+  cancel new/existing, whitespace and long/diacritic text, IME Back/refocus,
+  no duplicate insertion after Done.
+- **R4e - dirty exit** (`feature:document`, `feature:signatures`): Back and
+  close with changes or an open draft offer Save / Discard / Continue; Save
+  applies a valid draft first, invalid input returns to the field; Discard
+  restores the last commit. Evidence: host tests for each branch, unchanged
+  exit without a dialog, rotation keeps draft and session.
+- **R4f - original preview** (`domain/data:documents` mapper,
+  `feature:document`): `DocumentItem.revision`; More shows `Pokaż oryginał`
+  when revision > 0; read-only Detail mode titled `Oryginał` that opens the
+  `ORIGINAL_PREVIEW` path, hides editing and ordinary share, offers
+  `Udostępnij oryginał` (`ORIGINAL_SHARE`) and `Wróć do aktualnej wersji`;
+  Back returns to current first; leaving Detail clears it. Evidence: host
+  tests for entry, back order, original share purpose, no carry-over to
+  ordinary Share.
+- **R4g - retire signed copies** (`feature:*`, `data:signatures`,
+  `data:documents`, `ui:document-contract`): delete the legacy save chain
+  and every `isSignedCopy` branch (rail, card menu, title marker, card
+  status, A4 eligibility) with their strings and tests; keep the column for
+  migration/old backup import. Evidence: grep and PSI gate show no runtime
+  reader of `signatureSourceDocumentId`; existing card/detail tests updated.
+
+R5 (device QA) follows R4g. Risks: R4a changes established signature
+placement behaviour (decision 1); R4c-R4e are the first user-visible
+activation, so no build with R4b but without R4c should reach Rafael's phone
+as a daily driver. Rollback before R5 is a revert of the slices; persisted
+revisions written by R4b are read by the R1-R3 code already on main.
 
 ### R0 outcome - 2026-10-18
 
