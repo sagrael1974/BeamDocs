@@ -5,7 +5,6 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactRetirementPlan
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionRow
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionRows
 import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionPublication
-import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -57,7 +56,7 @@ class RoomDocumentRevisionRows internal constructor(
             signature = artifacts.typedArtifactOrNull(snapshot?.signature),
             thumbnail = thumbnail,
             legacyThumbnail = legacyThumbnail,
-            fingerprint = fingerprintOf(entity)
+            fingerprint = entity.artifactFingerprint()
         )
     }
 
@@ -67,7 +66,7 @@ class RoomDocumentRevisionRows internal constructor(
         retirement: ArtifactRetirementPlan
     ): Boolean {
         val entity = dao.getById(expected.documentId) ?: return false
-        if (fingerprintOf(entity) != expected.fingerprint) return false
+        if (entity.artifactFingerprint() != expected.fingerprint) return false
         if (publication.revision != entity.revisionNumber + 1) return false
         retirementJournal.writeWithinTransaction(
             journalIntentId = retirement.journalIntentId,
@@ -87,15 +86,4 @@ class RoomDocumentRevisionRows internal constructor(
         )
         return true
     }
-
-    private fun fingerprintOf(entity: DocumentEntity): List<Any?> = listOf(
-        entity.isPending,
-        entity.revisionNumber,
-        entity.fileUri,
-        entity.thumbnailUri,
-        entity.currentPdfRef,
-        entity.editingPayloadRef,
-        entity.signatureSnapshotRef,
-        entity.sourceThumbnailRef
-    )
 }

@@ -92,21 +92,33 @@ class DocumentDeletionCoordinator internal constructor(
 
     override suspend fun delete(documentId: Long) = delete(listOf(documentId))
 
+    /**
+     * A row that changed between its snapshot and the transaction — typically a revision saved
+     * meanwhile — would leave the new revision's artifacts with no owner and no journal. The store
+     * refuses such a batch whole, and the batch is planned again from fresh snapshots.
+     */
     override suspend fun delete(documentIds: Collection<Long>) {
-        val planned = documentIds.distinct().mapNotNull { id -> plan(id) }
-        if (planned.isEmpty()) return
+        val ids = documentIds.distinct()
+        repeat(MAX_ATTEMPTS) {
+            val planned = ids.mapNotNull { id -> plan(id) }
+            if (planned.isEmpty()) return
 
-        try {
-            deletionStore.commitDeletion(planned.map(PlannedDeletion::commit))
-        } catch (failure: Throwable) {
-            // The rows are still there, so nothing may claim their artifacts. Take every payload
-            // back before it can be mistaken for work left by a crash — including the payloads of
-            // the documents that would have succeeded, because none of them was written.
+            val outcome = try {
+                deletionStore.commitDeletion(planned.map(PlannedDeletion::commit))
+            } catch (failure: Throwable) {
+                // The rows are still there, so nothing may claim their artifacts. Take every payload
+                // back before it can be mistaken for work left by a crash — including the payloads of
+                // the documents that would have succeeded, because none of them was written.
+                retirement.discard(planned.map(PlannedDeletion::retirement))
+                throw failure
+            }
+            if (outcome.staleDocumentIds.isEmpty()) {
+                runTail(planned)
+                return
+            }
             retirement.discard(planned.map(PlannedDeletion::retirement))
-            throw failure
         }
-
-        runTail(planned)
+        throw IllegalStateException("Documents kept changing during deletion.")
     }
 
     /** Reads what one document owns and writes its payloads, before anything is committed. */
@@ -145,7 +157,13 @@ class DocumentDeletionCoordinator internal constructor(
                 documentId = snapshot.documentId,
                 journalIntentId = retirement.journalIntentId,
                 typedArtifacts = retirement.typedArtifacts,
-                legacyIntents = retirement.legacyIntents
+                legacyIntents = retirement.legacyIntents,
+                expectedFingerprint = snapshot.fingerprint
             )
+    }
+
+    private companion object {
+        /** Each attempt loses only to a save that committed in between; three is generous. */
+        const val MAX_ATTEMPTS = 3
     }
 }

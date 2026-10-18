@@ -448,6 +448,15 @@ commit on this stack):
   (bounded) and retries. Evidence: JVM race test (save lands between snapshot
   and transaction -> every owned asset of the new revision retired, none
   orphaned), Room androidTest, batch delete stays all-or-nothing.
+  Implemented 2026-10-18: `DocumentEntity.artifactFingerprint()` is the one
+  token for both the revision rows and deletion (named in the PSI gate's owner
+  list in place of the copy it replaces); the deletion snapshot carries
+  it, `RoomDocumentDeletionStore` checks every row before its first write and
+  returns the stale ids, and the coordinator discards that plan and re-plans
+  the whole batch (3 attempts, then it fails without deleting). JVM race and
+  exhaustion tests fail with the stale handling removed. The Room case
+  (`aRowThatChangedSinceItsSnapshotWritesNothing`) is compiled, not run: no
+  device connected.
 - **R3c - payload binding v2** (`domain:signatures`, `data:signatures`): codec
   binds source/revision/pageCount; R2 writer/reader updated; foreign-source and
   wrong-revision payloads still rejected. Evidence: codec tests, R2 tests green.

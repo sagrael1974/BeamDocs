@@ -58,6 +58,12 @@ class RoomDocumentDeletionStore internal constructor(
     override suspend fun commitDeletion(
         commits: List<DocumentDeletionCommit>
     ): DocumentDeletionOutcome = database.withTransaction {
+        // Checked before the first write, so a refused batch needs no rollback of its own.
+        val stale = commits.filter { commit ->
+            documentsDao.getById(commit.documentId)?.artifactFingerprint() != commit.expectedFingerprint
+        }
+        if (stale.isNotEmpty()) return@withTransaction DocumentDeletionOutcome.stale(stale.map { it.documentId })
+
         val deletedAt = clock()
         var unexpected = 0
 

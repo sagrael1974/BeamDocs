@@ -52,7 +52,8 @@ class RoomDocumentDeletionSnapshotReader @Inject constructor(
             documentId = documentId,
             typedArtifacts = typed.distinctBy { it.ref },
             legacyArtifacts = legacy,
-            ocrTextValues = ocrTextValuesOf(entity)
+            ocrTextValues = ocrTextValuesOf(entity),
+            fingerprint = entity.artifactFingerprint()
         )
     }
 

@@ -267,6 +267,49 @@ class DocumentDeletionCoordinatorTest {
     }
 
     @Test
+    fun `a revision saved between snapshot and transaction is deleted with its new artifacts`() = runTest {
+        val legacyThumbnail = pdf("thumb.png")
+        val oldCurrent = TypedArtifactDeletion(PDF_REF, STORAGE_KEY)
+        val newCurrent = TypedArtifactDeletion(NEW_PDF_REF, NEW_STORAGE_KEY)
+        snapshots.snapshot = snapshot(
+            typed = listOf(oldCurrent),
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, legacyThumbnail.absolutePath, null)),
+            fingerprint = "revision-1"
+        )
+        deletionStore.staleBatches = 1
+        deletionStore.onStale = {
+            snapshots.snapshot = snapshot(typed = listOf(newCurrent), fingerprint = "revision-2")
+        }
+
+        coordinator.delete(DOCUMENT_ID)
+
+        assertEquals(listOf("revision-1"), deletionStore.refused.map { it.expectedFingerprint })
+        val commit = deletionStore.committed.single()
+        assertEquals("revision-2", commit.expectedFingerprint)
+        assertEquals(listOf(NEW_PDF_REF), commit.typedArtifacts.map { it.ref })
+        assertTrue("the refused plan's payload is taken back", payloadDirIsEmpty())
+        assertTrue("its file belongs to no committed deletion", legacyThumbnail.exists())
+    }
+
+    @Test
+    fun `a row that keeps changing is left in place and the failure reaches the caller`() = runTest {
+        snapshots.snapshot = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, pdf("busy.pdf").absolutePath, null))
+        )
+        deletionStore.staleBatches = Int.MAX_VALUE
+
+        val thrown = runCatching { coordinator.delete(DOCUMENT_ID) }.exceptionOrNull()
+
+        assertTrue(thrown is IllegalStateException)
+        assertTrue(deletionStore.committed.isEmpty())
+        assertEquals(3, deletionStore.refused.size)
+        assertTrue(payloadDirIsEmpty())
+    }
+
+    private fun payloadDirIsEmpty(): Boolean =
+        layout.payloadDir().listFiles().orEmpty().none { it.name.endsWith(".bdintent") }
+
+    @Test
     fun `the same id twice is deleted once`() = runTest {
         snapshots.byId[1L] = snapshot(ocr = listOf("inline text"), documentId = 1L)
 
@@ -281,12 +324,14 @@ class DocumentDeletionCoordinatorTest {
         typed: List<TypedArtifactDeletion> = emptyList(),
         legacy: List<LegacyArtifactTarget> = emptyList(),
         ocr: List<String> = emptyList(),
-        documentId: Long = DOCUMENT_ID
+        documentId: Long = DOCUMENT_ID,
+        fingerprint: Any = "row-as-read"
     ) = DocumentDeletionSnapshot(
         documentId = documentId,
         typedArtifacts = typed,
         legacyArtifacts = legacy,
-        ocrTextValues = ocr
+        ocrTextValues = ocr,
+        fingerprint = fingerprint
     )
 
     private fun dispatchers(): CoroutineDispatchers {
@@ -330,6 +375,10 @@ class DocumentDeletionCoordinatorTest {
         var failWith: Throwable? = null
         var cancelAfterCommit = false
         var payloadExistedAtCommit = false
+        /** Batches still to refuse as stale, and what changes in the library when one is refused. */
+        var staleBatches = 0
+        var onStale: () -> Unit = {}
+        val refused = mutableListOf<DocumentDeletionCommit>()
 
         override suspend fun commitDeletion(
             commits: List<DocumentDeletionCommit>
@@ -341,6 +390,12 @@ class DocumentDeletionCoordinatorTest {
                 File(layout.payloadDir(), "${intent.intentId}.bdintent").isFile
             }
             failWith?.let { throw it }
+            if (staleBatches > 0) {
+                staleBatches--
+                refused += commits
+                onStale()
+                return DocumentDeletionOutcome.stale(commits.map { it.documentId })
+            }
             committed += commits
             intents.forEach { intent ->
                 legacyRecords.open += OpenLegacyDeletionIntent(
@@ -440,6 +495,10 @@ class DocumentDeletionCoordinatorTest {
         const val STORAGE_KEY = "dpdf/22222222-2222-4222-8222-222222222222"
         val PDF_REF = ArtifactKind.DOCUMENT_PDF.refOf(
             ArtifactId("22222222-2222-4222-8222-222222222222")
+        )
+        const val NEW_STORAGE_KEY = "dpdf/33333333-3333-4333-8333-333333333333"
+        val NEW_PDF_REF = ArtifactKind.DOCUMENT_PDF.refOf(
+            ArtifactId("33333333-3333-4333-8333-333333333333")
         )
     }
 }

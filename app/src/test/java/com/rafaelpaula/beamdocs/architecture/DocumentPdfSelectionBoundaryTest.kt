@@ -62,6 +62,7 @@ class DocumentPdfSelectionBoundaryTest {
         root + "local/artifact/DocumentPdfSelector.kt",
         root + "local/artifact/RoomDocumentDeletionSnapshotReader.kt",
         root + "local/artifact/RoomDocumentRevisionRows.kt",
+        root + "local/artifact/DocumentArtifactFingerprint.kt",
         root + "local/artifact/ArtifactOwnerReferenceDao.kt",
         root + "local/artifact/ArtifactRegistryMigration.kt",
         root + "local/DocumentsDao.kt",

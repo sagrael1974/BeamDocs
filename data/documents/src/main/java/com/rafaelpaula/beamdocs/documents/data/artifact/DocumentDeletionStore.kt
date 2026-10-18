@@ -20,6 +20,10 @@ interface DocumentDeletionStore {
      * Commits [commits] together. A multi-select is one transaction, not one per document: the
      * batch either removes every row it names or none of them, so a failure half-way leaves the
      * selection the user is still looking at intact.
+     *
+     * Every row is compared with [DocumentDeletionCommit.expectedFingerprint] before anything is
+     * written. A row that is gone or changed — a revision saved since the snapshot — makes the
+     * whole batch write nothing and come back in [DocumentDeletionOutcome.staleDocumentIds].
      */
     suspend fun commitDeletion(commits: List<DocumentDeletionCommit>): DocumentDeletionOutcome
 }
@@ -36,7 +40,9 @@ class DocumentDeletionCommit(
     val documentId: Long,
     val journalIntentId: String,
     val typedArtifacts: List<TypedArtifactDeletion>,
-    val legacyIntents: List<LegacyArtifactDeleteIntent>
+    val legacyIntents: List<LegacyArtifactDeleteIntent>,
+    /** The snapshot's token of the row; see [DocumentDeletionStore.commitDeletion]. */
+    val expectedFingerprint: Any
 ) {
     override fun toString(): String = "DocumentDeletionCommit(redacted)"
 }
@@ -75,5 +81,11 @@ class LegacyArtifactDeleteIntent(
 class DocumentDeletionOutcome(
     val typedArtifactsRetired: Int,
     val legacyIntentsOpened: Int,
-    val unexpectedTransitions: Int
-)
+    val unexpectedTransitions: Int,
+    /** Rows that changed or vanished since their snapshot. Non-empty means nothing was written. */
+    val staleDocumentIds: List<Long> = emptyList()
+) {
+    companion object {
+        fun stale(documentIds: List<Long>) = DocumentDeletionOutcome(0, 0, 0, documentIds)
+    }
+}
