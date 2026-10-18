@@ -41,9 +41,9 @@ import kotlin.math.roundToInt
  */
 @Composable
 internal fun SignatureOverlay(
-    signatureBitmap: Bitmap,
+    signatureBitmap: Bitmap?,
     elements: List<SigningElement>,
-    selectedId: Long,
+    selectedId: Long?,
     callbacks: SignatureOverlayCallbacks,
     modifier: Modifier = Modifier
 ) {
@@ -108,7 +108,7 @@ internal class SignatureOverlayCallbacks(
 @Composable
 private fun elementImage(
     element: SigningElement,
-    signatureBitmap: Bitmap,
+    signatureBitmap: Bitmap?,
     textPreview: suspend (String) -> Bitmap?
 ): Bitmap? = when (val content = element.content) {
     is StampContent.Signature -> signatureBitmap

@@ -44,7 +44,7 @@ class SignDocumentSession internal constructor(
 ) : InPlaceSigningSession {
     override val isLoading: Boolean get() = state.isLoading
 
-    override val hasSignature: Boolean get() = state.signaturePreview != null
+    override val hasSignature: Boolean get() = state.hasSignature
 
     override val isUnavailable: Boolean get() = state.unavailableReason != null
 
@@ -52,9 +52,8 @@ class SignDocumentSession internal constructor(
 }
 
 /**
- * What the user can do with the signature and the added elements on the page. The
- * signature is the element with [SigningElement.SIGNATURE_ID], so dragging, nudging and
- * resizing it go through the same calls as before it had company.
+ * What the user can do with the elements on the page. The signature is one of them, so
+ * dragging, nudging and resizing it go through the same calls as for text.
  */
 internal class SigningSessionElements(
     val actions: SigningElementActions,
@@ -111,18 +110,18 @@ internal fun rememberSignDocumentSession(
             onPickSignature = { imageLauncher.launch("image/*") },
             elements = SigningSessionElements(
                 actions = SigningElementActions(
-                    onSelect = viewModel::selectElement,
-                    onPlace = viewModel::placeElement,
-                    onMove = viewModel::moveElement,
-                    onResize = viewModel::resizeElement
+                    onSelect = viewModel.elements::select,
+                    onPlace = viewModel.elements::place,
+                    onMove = viewModel.elements::move,
+                    onResize = viewModel.elements::resize
                 ),
-                onRemove = viewModel::removeElement,
-                onAddCheckMark = { viewModel.addTextElement(TextStampSpec.CHECK_MARK, TextStampKind.Check) },
+                onRemove = viewModel.elements::remove,
+                onAddCheckMark = { viewModel.elements.addText(TextStampSpec.CHECK_MARK, TextStampKind.Check) },
                 onOpenTextDialog = onOpenTextDialog,
                 textPreview = viewModel::textPreview
             ),
-            onPageAspectRatio = viewModel::onPageAspectRatio,
-            pageChanged = viewModel::onPageChanged,
+            onPageAspectRatio = viewModel.elements::onPageAspectRatio,
+            pageChanged = viewModel.elements::onPageChanged,
             onSave = viewModel::saveSignedCopy,
             onCancelSave = viewModel::cancelSave,
             onCancel = viewModel::back,

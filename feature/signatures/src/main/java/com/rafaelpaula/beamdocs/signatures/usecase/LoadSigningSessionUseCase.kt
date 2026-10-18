@@ -5,10 +5,8 @@ import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepositor
 import com.rafaelpaula.beamdocs.core.ui.image.PngBitmapDecoder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
 import com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository
-import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import com.rafaelpaula.beamdocs.signatures.policy.SigningEntryPolicy
 import javax.inject.Inject
 
@@ -31,9 +29,7 @@ class LoadSigningSessionUseCase @Inject constructor(
                 hasSavedSignature = false,
                 unavailableReason = reason,
                 pageCount = document.pageCount,
-                currentPageIndex = 0,
-                placement = DEFAULT_PLACEMENT,
-                foundSignatureField = false
+                currentPageIndex = 0
             )
         }
 
@@ -55,16 +51,8 @@ class LoadSigningSessionUseCase @Inject constructor(
             hasSavedSignature = signature != null,
             unavailableReason = if (pagePreview == null) SigningUnavailableReason.Unreadable else null,
             pageCount = document.pageCount,
-            currentPageIndex = defaultPageIndex,
-            placement = DEFAULT_PLACEMENT.copy(pageIndex = defaultPageIndex),
-            foundSignatureField = false
+            currentPageIndex = defaultPageIndex
         )
-    }
-
-    private companion object {
-        // Width-based, because neither the page aspect ratio nor the signature bitmap
-        // is known here. The ViewModel re-sizes it height-aware once both arrive.
-        val DEFAULT_PLACEMENT = SignatureScalePolicy.defaultPlacement()
     }
 }
 
@@ -78,8 +66,6 @@ sealed interface LoadSigningSessionResult {
         val hasSavedSignature: Boolean,
         val unavailableReason: SigningUnavailableReason?,
         val pageCount: Int,
-        val currentPageIndex: Int,
-        val placement: SignaturePlacement,
-        val foundSignatureField: Boolean
+        val currentPageIndex: Int
     ) : LoadSigningSessionResult
 }

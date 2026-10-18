@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.content.res.Resources
-import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
@@ -37,7 +36,6 @@ import androidx.compose.ui.unit.width
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import java.util.Locale
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -143,13 +141,7 @@ class SigningAddElementReachabilityInstrumentedTest(
     }
 
     private fun session(): SignDocumentSession = SignDocumentSession(
-        state = SignDocumentUiState(
-            isLoading = false,
-            signaturePreview = Bitmap.createBitmap(400, 100, Bitmap.Config.ARGB_8888),
-            signaturePath = "files/default.png",
-            pageCount = 1,
-            placementByPage = mapOf(0 to SignaturePlacement(pageIndex = 0, xPercent = 0.3f, yPercent = 0.7f, widthPercent = 0.36f))
-        ),
+        state = signedSigningState(),
         onDrawSignature = {},
         onUseSavedSignature = {},
         onScanSignature = {},

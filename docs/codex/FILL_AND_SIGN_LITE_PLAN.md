@@ -2,9 +2,10 @@
 
 Status 2026-10-18: R0-R3g (contract, persisted revisions, save/load,
 lifecycle, backup v3, consumer audit, device run) merged in #198, main
-`0ed1cb71`. The editor still runs the legacy signed-copy flow; R4 (editor
-activation, see "R4 analysis and slice plan") is planned and awaits
-Rafael's approval of its decisions. R5 device QA follows R4.
+`0ed1cb71`. R4 (editor activation, see "R4 analysis and slice plan") is
+approved; R4a (session model) is implemented on `codex/fill-and-sign-r4`,
+R4b-R4g are pending, and the editor still saves through the legacy
+signed-copy flow. R5 device QA follows R4.
 The original implementation/QA history remains below. Code facts dated
 2026-10-17 must be rechecked before each Android slice.
 
@@ -652,6 +653,24 @@ branch). Strings land in all eight languages in the slice that shows them.
   signature, signature on one page, paging does not move it, detection only
   on that page, limits), ViewModel rotation test without SavedStateHandle
   keys.
+  Implemented 2026-10-18 (decisions 1-4 approved by Rafael as recommended).
+  `SignDocumentUiState.elements` is the one ordered list; the signature is
+  an element with an ordinary id, its ink in `signaturePreview`/`signaturePath`
+  only while it exists. `SignatureElementReducer` owns putting ink (new
+  signature on the page shown, selected; new ink on an existing one keeps its
+  place), the height-aware default and the detected field (only for an
+  unpositioned signature on the field's page; the page shown never changes).
+  `SigningElementsReducer` is generic per element and its `sizeBounds`;
+  removing the signature drops its ink and keep choice. Element commands
+  moved to `SigningElementCommands` (the session binds to it); the ViewModel
+  is 294 lines with 7 constructor parameters, no `SavedStateHandle`.
+  `SigningPlacementStore` and the load result's placement fields are gone;
+  the legacy save still requires one signature. Behaviour visible in the old
+  UI: paging no longer carries the signature along, and a loaded saved
+  signature is placed on the entry page only. JVM `:feature:signatures`
+  114/114; four mutations (signature follows paging, field ignores page, add
+  needs a signature, remove keeps ink) each turn their test red. The
+  instrumented signing tests are compiled, not run (no device this slice).
 - **R4b - load and save revisions** (`feature:signatures`,
   `ui:signing-contract`): load through `loadRevision` (elements + owned
   signature PNG); `Unreadable` shows an error and starts no editing; no

@@ -26,7 +26,7 @@ internal fun SignatureSaveButton(
 ) {
     Button(
         onClick = onSave,
-        enabled = state.signaturePreview != null && state.pageCount > 0 &&
+        enabled = state.hasSignature && state.pageCount > 0 &&
             !state.isSaving && !state.saveCompleted,
         modifier = modifier.heightIn(min = BeamUi.minTouchTarget),
         shape = RoundedCornerShape(BeamUi.dialogButtonRadius)

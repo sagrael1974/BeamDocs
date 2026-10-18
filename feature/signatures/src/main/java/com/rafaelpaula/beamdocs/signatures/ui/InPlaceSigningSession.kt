@@ -71,15 +71,14 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
             ?: error("Session was not created by SignaturesInPlaceSigningUi.rememberSession")
 }
 
-/** [pageIndex]'s signature and elements, wired to the session; nothing until a signature exists. */
+/** [pageIndex]'s elements, wired to the session; the signature is one of them when there is one. */
 @Composable
 internal fun SigningPageOverlay(signing: SignDocumentSession, pageIndex: Int, onChangeSignature: () -> Unit) {
-    val preview = signing.state.signaturePreview ?: return
     val elements = signing.elements
     SignatureOverlay(
-        signatureBitmap = preview,
+        signatureBitmap = signing.state.signaturePreview,
         elements = signing.state.elementsOn(pageIndex),
-        selectedId = signing.state.selectedId,
+        selectedId = signing.state.selectedElementId,
         callbacks = SignatureOverlayCallbacks(
             element = elements.actions,
             onPageAspectRatio = signing.onPageAspectRatio,
@@ -165,8 +164,8 @@ internal fun rememberInPlaceSigningSession(
         StampTextDialogHost(
             request = request,
             state = session.state,
-            onAddText = viewModel::addTextElement,
-            onEditText = viewModel::editTextElement,
+            onAddText = viewModel.elements::addText,
+            onEditText = viewModel.elements::editText,
             onClose = { textRequest = null }
         )
     }

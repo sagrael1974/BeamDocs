@@ -1,14 +1,12 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
 import android.graphics.Bitmap
-import androidx.lifecycle.SavedStateHandle
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
@@ -23,6 +21,7 @@ import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureRequest
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureResult
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.TextStampImageUseCase
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -39,6 +38,7 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.check
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -76,7 +76,7 @@ class SignDocumentViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) =
+    private fun viewModel() =
         SignDocumentViewModel(
             loadSigningSessionUseCase = loadSigningSessionUseCase,
             detectSignatureFieldUseCase = detectSignatureFieldUseCase,
@@ -84,8 +84,7 @@ class SignDocumentViewModelTest {
             saveSignedCopyUseCase = saveSignedCopyUseCase,
             savedSignatureRepository = savedSignatureRepository,
             stringResourceProvider = stringResourceProvider,
-            textStampImages = TextStampImageUseCase(measurer = { text -> text.length.toFloat() }, previewRenderer = { ByteArray(0) }),
-            savedStateHandle = savedStateHandle
+            textStampImages = TextStampImageUseCase(measurer = { text -> text.length.toFloat() }, previewRenderer = { ByteArray(0) })
         )
 
     private fun loadSuccess(currentPageIndex: Int = 19) = LoadSigningSessionResult.Success(
@@ -95,14 +94,7 @@ class SignDocumentViewModelTest {
         hasSavedSignature = false,
         unavailableReason = null,
         pageCount = 20,
-        currentPageIndex = currentPageIndex,
-        placement = SignaturePlacement(
-            pageIndex = currentPageIndex,
-            xPercent = 0.32f,
-            yPercent = 0.72f,
-            widthPercent = 0.36f
-        ),
-        foundSignatureField = false
+        currentPageIndex = currentPageIndex
     )
 
     @Test
@@ -128,30 +120,18 @@ class SignDocumentViewModelTest {
     }
 
     @Test
-    fun `changing pages preserves each page's placement`() = runTest {
+    fun `the signature stays on the page it was placed on`() = runTest {
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
         val vm = viewModel()
         vm.load(7L, SessionKey)
+        vm.useSavedSignature(preview = signaturePreview(width = 400, height = 100))
+        vm.elements.place(signature(vm).id, signature(vm).placement.copy(xPercent = 0.5f))
 
-        // Place on the default (last) page 19.
-        vm.updatePlacement(vm.uiState.value.currentPlacement.copy(xPercent = 0.5f))
-        assertEquals(19, vm.uiState.value.placementByPage[19]!!.pageIndex)
-        assertEquals(0.5f, vm.uiState.value.placementByPage[19]!!.xPercent)
+        vm.elements.onPageChanged(5)
 
-        // Move to page 5 and place there.
-        vm.onPageChanged(5)
         assertEquals(5, vm.uiState.value.currentPageIndex)
-        vm.updatePlacement(vm.uiState.value.currentPlacement.copy(xPercent = 0.1f))
-        assertEquals(5, vm.uiState.value.placementByPage[5]!!.pageIndex)
-        assertEquals(0.1f, vm.uiState.value.currentPlacement.xPercent)
-
-        // The page 19 placement is untouched.
-        assertEquals(0.5f, vm.uiState.value.placementByPage[19]!!.xPercent)
-
-        // And returning to page 19 restores its placement as the current one.
-        vm.onPageChanged(19)
-        assertEquals(0.5f, vm.uiState.value.currentPlacement.xPercent)
-        assertEquals(19, vm.uiState.value.currentPlacement.pageIndex)
+        assertEquals(19, signature(vm).placement.pageIndex)
+        assertEquals(0.5f, signature(vm).placement.xPercent, 0.0001f)
     }
 
     @Test
@@ -159,53 +139,15 @@ class SignDocumentViewModelTest {
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
         val vm = viewModel()
         vm.load(7L, SessionKey)
+        vm.useSavedSignature(preview = signaturePreview(width = 400, height = 100))
 
-        vm.updatePlacement(vm.uiState.value.currentPlacement.copy(widthPercent = 0.9f))
+        vm.elements.place(signature(vm).id, signature(vm).placement.copy(widthPercent = 0.9f))
 
-        assertEquals(0.62f, vm.uiState.value.currentPlacement.widthPercent, 0.0001f)
+        assertEquals(0.62f, signature(vm).placement.widthPercent, 0.0001f)
     }
 
     @Test
-    fun `restores page and placement from SavedStateHandle`() = runTest {
-        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
-        val restored = hashMapOf(
-            7 to SignaturePlacement(pageIndex = 7, xPercent = 0.2f, yPercent = 0.5f, widthPercent = 0.3f)
-        )
-        val vm = viewModel(
-            SavedStateHandle(
-                mapOf(
-                    "sign_current_page_index" to 7,
-                    "sign_placement_by_page" to restored
-                )
-            )
-        )
-
-        vm.load(7L, SessionKey)
-
-        assertEquals(7, vm.uiState.value.currentPageIndex)
-        assertEquals(0.2f, vm.uiState.value.currentPlacement.xPercent)
-        assertEquals(7, vm.uiState.value.currentPlacement.pageIndex)
-    }
-
-    @Test
-    fun `page and placement survive a ViewModel recreated after process death`() = runTest {
-        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
-        val handle = SavedStateHandle()
-        val first = viewModel(handle)
-        first.load(7L, SessionKey)
-        first.onPageChanged(5)
-        first.updatePlacement(first.uiState.value.currentPlacement.copy(xPercent = 0.1f))
-
-        val recreated = viewModel(handle)
-        recreated.load(7L, SessionKey)
-
-        assertEquals(5, recreated.uiState.value.currentPageIndex)
-        assertEquals(0.1f, recreated.uiState.value.currentPlacement.xPercent)
-        assertTrue(recreated.uiState.value.userMovedSignature)
-    }
-
-    @Test
-    fun `save signs the currently visible page`() = runTest {
+    fun `save stamps the signature on the page it was placed on`() = runTest {
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
         whenever(selectSigningSignatureUseCase(SelectSigningSignatureRequest.Saved))
             .thenReturn(
@@ -219,9 +161,9 @@ class SignDocumentViewModelTest {
 
         val vm = viewModel()
         vm.load(7L, SessionKey)
+        vm.elements.onPageChanged(12)
         vm.useSavedSignature()
-        vm.onPageChanged(12)
-        vm.updatePlacement(vm.uiState.value.currentPlacement)
+        vm.elements.onPageChanged(3)
 
         vm.saveSignedCopy()
 
@@ -235,6 +177,18 @@ class SignDocumentViewModelTest {
             }
         )
         assertTrue(vm.uiState.value.saveCompleted)
+    }
+
+    @Test
+    fun `the legacy save needs a signature`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        val vm = viewModel()
+        vm.load(7L, SessionKey)
+        vm.elements.addText("Jan Kowalski", TextStampKind.Text)
+
+        vm.saveSignedCopy()
+
+        verify(saveSignedCopyUseCase, never()).invoke(any(), any())
     }
 
     @Test
@@ -253,9 +207,9 @@ class SignDocumentViewModelTest {
         val vm = viewModel()
         vm.load(7L, SessionKey)
         vm.useSavedSignature()
-        vm.addTextElement("Jan Kowalski", TextStampKind.Text)
-        vm.addTextElement("17.10.2026", TextStampKind.Date)
-        vm.addTextElement(TextStampSpec.CHECK_MARK, TextStampKind.Check)
+        vm.elements.addText("Jan Kowalski", TextStampKind.Text)
+        vm.elements.addText("17.10.2026", TextStampKind.Date)
+        vm.elements.addText(TextStampSpec.CHECK_MARK, TextStampKind.Check)
 
         vm.saveSignedCopy()
 
@@ -330,6 +284,7 @@ class SignDocumentViewModelTest {
         assertTrue(vm.uiState.value.hasSavedSignature)
         assertFalse(vm.uiState.value.signatureIsTransient)
         assertEquals("files/default.png", vm.uiState.value.signaturePath)
+        assertEquals(StampContent.Signature("files/default.png"), signature(vm).content)
     }
 
     @Test
@@ -362,10 +317,13 @@ class SignDocumentViewModelTest {
         vm.load(7L, SessionKey)
         vm.saveSignatureFromImage(mock<OperationalUri>())
         vm.setPromoteSignatureOnSave(true)
+        vm.elements.addText("Jan Kowalski", TextStampKind.Text)
+        val elements = vm.uiState.value.elements
 
         // Rotation recreates the activity; the session composes again with its saved key.
         vm.load(7L, SessionKey)
 
+        assertEquals(elements, vm.uiState.value.elements)
         assertNotNull(vm.uiState.value.signaturePreview)
         assertEquals("cache/transient.png", vm.uiState.value.signaturePath)
         assertTrue(vm.uiState.value.signatureIsTransient)
@@ -384,47 +342,61 @@ class SignDocumentViewModelTest {
 
         vm.load(7L, "session-2")
 
+        assertTrue(vm.uiState.value.elements.isEmpty())
         assertNull(vm.uiState.value.signaturePreview)
         assertFalse(vm.uiState.value.signatureIsTransient)
         verify(savedSignatureRepository, times(2)).clearTransient()
     }
 
     @Test
-    fun `applies detected field automatically when the user has not moved`() = runTest {
+    fun `a signature chosen on the detected field's page lands on the field`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        whenever(detectSignatureFieldUseCase(any(), any())).thenReturn(
+            SignatureFieldSuggestion(xPercent = 0.4f, yPercent = 0.8f, widthPercent = 0.3f, pageIndex = 19)
+        )
+        val vm = viewModel()
+        vm.load(7L, SessionKey)
+
+        vm.useSavedSignature(preview = signaturePreview(width = 400, height = 100))
+
+        assertEquals(19, vm.uiState.value.currentPageIndex)
+        assertEquals(0.4f, signature(vm).placement.xPercent, 0.0001f)
+        assertTrue(vm.uiState.value.foundSignatureField)
+    }
+
+    @Test
+    fun `a detected field on another page neither moves the signature nor the page`() = runTest {
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
         whenever(detectSignatureFieldUseCase(any(), any())).thenReturn(
             SignatureFieldSuggestion(xPercent = 0.4f, yPercent = 0.8f, widthPercent = 0.3f, pageIndex = 3)
         )
         val vm = viewModel()
-
         vm.load(7L, SessionKey)
 
-        assertEquals(3, vm.uiState.value.currentPageIndex)
-        assertEquals(0.4f, vm.uiState.value.currentPlacement.xPercent)
-        assertTrue(vm.uiState.value.foundSignatureField)
+        vm.useSavedSignature(preview = signaturePreview(width = 400, height = 100))
+
+        assertEquals(19, vm.uiState.value.currentPageIndex)
+        assertEquals(19, signature(vm).placement.pageIndex)
+        assertFalse(vm.uiState.value.foundSignatureField)
     }
 
     @Test
     fun `does not steal control when the user already moved`() = runTest {
+        val gate = CompletableDeferred<Unit>()
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
-        whenever(detectSignatureFieldUseCase(any(), any())).thenReturn(
-            SignatureFieldSuggestion(xPercent = 0.4f, yPercent = 0.8f, widthPercent = 0.3f, pageIndex = 3)
-        )
-        val vm = viewModel(
-            SavedStateHandle(
-                mapOf(
-                    "sign_current_page_index" to 19,
-                    "sign_user_moved" to true
-                )
-            )
-        )
-
+        whenever(detectSignatureFieldUseCase(any(), any())).doSuspendableAnswer {
+            gate.await()
+            SignatureFieldSuggestion(xPercent = 0.4f, yPercent = 0.8f, widthPercent = 0.3f, pageIndex = 19)
+        }
+        val vm = viewModel()
         vm.load(7L, SessionKey)
+        vm.useSavedSignature(preview = signaturePreview(width = 400, height = 100))
+        vm.elements.place(signature(vm).id, signature(vm).placement.copy(xPercent = 0.2f))
 
-        // Stayed on the user's page; the detected field is not applied.
-        assertEquals(19, vm.uiState.value.currentPageIndex)
+        gate.complete(Unit)
+
+        assertEquals(0.2f, signature(vm).placement.xPercent, 0.0001f)
         assertFalse(vm.uiState.value.foundSignatureField)
-        assertFalse(3 in vm.uiState.value.placementByPage)
     }
 
     @Test
@@ -443,24 +415,25 @@ class SignDocumentViewModelTest {
         val vm = viewModel()
         vm.load(7L, SessionKey)
         vm.useSavedSignature()
-        vm.updatePlacement(vm.uiState.value.currentPlacement.copy(xPercent = 0.4f, yPercent = 0.5f))
+        val id = signature(vm).id
+        vm.elements.place(id, signature(vm).placement.copy(xPercent = 0.4f, yPercent = 0.5f))
 
-        vm.moveSignature(SignatureNudgeDirection.Right)
+        vm.elements.move(id, SignatureNudgeDirection.Right)
 
-        assertEquals(0.4f + SignatureScalePolicy.MOVE_STEP_PERCENT, vm.uiState.value.currentPlacement.xPercent, 0.0001f)
-        assertEquals(0.5f, vm.uiState.value.currentPlacement.yPercent, 0.0001f)
+        assertEquals(0.4f + SignatureScalePolicy.MOVE_STEP_PERCENT, signature(vm).placement.xPercent, 0.0001f)
+        assertEquals(0.5f, signature(vm).placement.yPercent, 0.0001f)
     }
 
     @Test
-    fun `move signature is a no-op without a signature preview`() = runTest {
+    fun `a move for an element that is not there changes nothing`() = runTest {
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
         val vm = viewModel()
         vm.load(7L, SessionKey)
-        val before = vm.uiState.value.currentPlacement
+        val before = vm.uiState.value
 
-        vm.moveSignature(SignatureNudgeDirection.Up)
+        vm.elements.move(42L, SignatureNudgeDirection.Up)
 
-        assertEquals(before, vm.uiState.value.currentPlacement)
+        assertTrue(before === vm.uiState.value)
     }
 
     @Test
@@ -479,14 +452,15 @@ class SignDocumentViewModelTest {
         val vm = viewModel()
         vm.load(7L, SessionKey)
         vm.useSavedSignature()
-        vm.updatePlacement(vm.uiState.value.currentPlacement.copy(widthPercent = 0.3f))
+        val id = signature(vm).id
+        vm.elements.place(id, signature(vm).placement.copy(widthPercent = 0.3f))
 
-        vm.resizeSignature(SignatureScalePolicy.RESIZE_STEP_PERCENT)
-        assertEquals(0.3f + SignatureScalePolicy.RESIZE_STEP_PERCENT, vm.uiState.value.currentPlacement.widthPercent, 0.0001f)
+        vm.elements.resize(id, SignatureScalePolicy.RESIZE_STEP_PERCENT)
+        assertEquals(0.3f + SignatureScalePolicy.RESIZE_STEP_PERCENT, signature(vm).placement.widthPercent, 0.0001f)
 
         // Shrinking past the minimum clamps to the policy floor.
-        vm.resizeSignature(-1f)
-        assertEquals(SignatureScalePolicy.MIN_WIDTH_PERCENT, vm.uiState.value.currentPlacement.widthPercent, 0.0001f)
+        vm.elements.resize(id, -1f)
+        assertEquals(SignatureScalePolicy.MIN_WIDTH_PERCENT, signature(vm).placement.widthPercent, 0.0001f)
     }
 
     @Test
@@ -494,17 +468,17 @@ class SignDocumentViewModelTest {
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
         val vm = viewModel()
         vm.load(7L, SessionKey)
-        // The seeded placement is width-based: nothing knows the aspect ratios yet.
-        assertEquals(0.36f, vm.uiState.value.currentPlacement.widthPercent, 0.0001f)
+        // Nothing is on the page before a signature is chosen.
+        assertTrue(vm.uiState.value.elements.isEmpty())
 
         vm.useSavedSignature(preview = signaturePreview(width = 400, height = 100))
 
         // 4:1 ink on the assumed A4 page: 5,5% of the page height.
-        assertEquals(0.3111f, vm.uiState.value.currentPlacement.widthPercent, 0.0001f)
+        assertEquals(0.3111f, signature(vm).placement.widthPercent, 0.0001f)
 
         // A page with a different aspect ratio re-sizes it to the same target height.
-        vm.onPageAspectRatio(0.5f)
-        assertEquals(0.44f, vm.uiState.value.currentPlacement.widthPercent, 0.0001f)
+        vm.elements.onPageAspectRatio(0.5f)
+        assertEquals(0.44f, signature(vm).placement.widthPercent, 0.0001f)
     }
 
     @Test
@@ -516,7 +490,7 @@ class SignDocumentViewModelTest {
         // The QA scribble: aspect 0,52 covered 49,8% of the page height at width 0,36.
         vm.useSavedSignature(preview = signaturePreview(width = 52, height = 100))
 
-        val placement = vm.uiState.value.currentPlacement
+        val placement = signature(vm).placement
         val heightPercent = placement.widthPercent * A4_ASPECT_RATIO / 0.52f
         assertEquals(SignatureScalePolicy.MIN_WIDTH_PERCENT, placement.widthPercent, 0.0001f)
         assertTrue(heightPercent < SignatureScalePolicy.MAX_HEIGHT_PERCENT)
@@ -527,14 +501,15 @@ class SignDocumentViewModelTest {
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
         val vm = viewModel()
         vm.load(7L, SessionKey)
+        vm.useSavedSignature(preview = signaturePreview(width = 400, height = 100))
 
-        vm.updatePlacement(vm.uiState.value.currentPlacement.copy(widthPercent = 0.5f))
-        assertTrue(vm.uiState.value.currentPlacement.isUserPositioned)
+        vm.elements.place(signature(vm).id, signature(vm).placement.copy(widthPercent = 0.5f))
+        assertTrue(signature(vm).placement.isUserPositioned)
 
         vm.useSavedSignature(preview = signaturePreview(width = 400, height = 100))
-        vm.onPageAspectRatio(0.5f)
+        vm.elements.onPageAspectRatio(0.5f)
 
-        assertEquals(0.5f, vm.uiState.value.currentPlacement.widthPercent, 0.0001f)
+        assertEquals(0.5f, signature(vm).placement.widthPercent, 0.0001f)
     }
 
     @Test
@@ -545,19 +520,13 @@ class SignDocumentViewModelTest {
         vm.useSavedSignature(preview = signaturePreview(width = 400, height = 100))
 
         // The overlay clamps in pixel space and can hand back a flush-to-edge placement.
-        vm.updatePlacement(vm.uiState.value.currentPlacement.copy(xPercent = 0f, yPercent = 0f))
+        vm.elements.place(signature(vm).id, signature(vm).placement.copy(xPercent = 0f, yPercent = 0f))
 
-        assertEquals(
-            SignatureScalePolicy.SAFE_MARGIN_PERCENT,
-            vm.uiState.value.currentPlacement.xPercent,
-            0.0001f
-        )
-        assertEquals(
-            SignatureScalePolicy.SAFE_MARGIN_PERCENT,
-            vm.uiState.value.currentPlacement.yPercent,
-            0.0001f
-        )
+        assertEquals(SignatureScalePolicy.SAFE_MARGIN_PERCENT, signature(vm).placement.xPercent, 0.0001f)
+        assertEquals(SignatureScalePolicy.SAFE_MARGIN_PERCENT, signature(vm).placement.yPercent, 0.0001f)
     }
+
+    private fun signature(vm: SignDocumentViewModel): SigningElement = checkNotNull(vm.uiState.value.signatureElement)
 
     private fun signaturePreview(width: Int, height: Int): Bitmap = mock<Bitmap>().also {
         whenever(it.width).thenReturn(width)

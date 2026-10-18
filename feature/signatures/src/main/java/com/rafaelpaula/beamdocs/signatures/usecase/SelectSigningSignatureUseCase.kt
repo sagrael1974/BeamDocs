@@ -51,7 +51,7 @@ sealed interface SelectSigningSignatureResult {
     data object Missing : SelectSigningSignatureResult
     data class Selected(
         val signature: SignatureItem,
-        val preview: Bitmap?,
+        val preview: Bitmap,
         val isTransient: Boolean
     ) : SelectSigningSignatureResult
 }

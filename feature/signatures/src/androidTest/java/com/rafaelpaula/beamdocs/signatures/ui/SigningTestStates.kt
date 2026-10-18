@@ -1,0 +1,32 @@
+package com.rafaelpaula.beamdocs.signatures.ui
+
+import android.graphics.Bitmap
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
+import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
+
+/** Id of the signature in [signedSigningState]. */
+internal const val TestSignatureId = 1L
+
+/**
+ * A loaded one-page session with a 4:1 signature at 30 %/70 %, 36 % wide, selected - the state a
+ * session is in right after a signature was chosen.
+ */
+internal fun signedSigningState(): SignDocumentUiState {
+    val ref = "files/default.png"
+    return SignDocumentUiState(
+        isLoading = false,
+        signaturePreview = Bitmap.createBitmap(400, 100, Bitmap.Config.ARGB_8888),
+        signaturePath = ref,
+        pageCount = 1,
+        elements = listOf(
+            SigningElement(
+                id = TestSignatureId,
+                content = StampContent.Signature(ref),
+                placement = SignaturePlacement(pageIndex = 0, xPercent = 0.3f, yPercent = 0.7f, widthPercent = 0.36f),
+                aspectRatio = 4f
+            )
+        ),
+        selectedElementId = TestSignatureId,
+        nextElementId = TestSignatureId + 1
+    )
+}

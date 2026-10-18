@@ -54,7 +54,7 @@ internal fun StampTextDialogHost(
         when (request) {
             StampTextRequest.AddText -> ""
             StampTextRequest.AddDate -> DateStampFormat.today(locale, Clock.systemUTC(), ZoneId.systemDefault())
-            is StampTextRequest.Edit -> state.addedElements
+            is StampTextRequest.Edit -> state.elements
                 .firstOrNull { it.id == request.id }
                 ?.let { (it.content as? StampContent.Text)?.text }
         }

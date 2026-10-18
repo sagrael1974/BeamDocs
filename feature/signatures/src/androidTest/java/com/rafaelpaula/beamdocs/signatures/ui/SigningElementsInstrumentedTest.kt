@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
-import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -130,12 +129,15 @@ class SigningElementsInstrumentedTest {
     }
 
     @Test
-    fun removeDeletesTheElementAndHandsTheHandleBackToTheSignature() {
+    fun removeDeletesTheElementAndATouchSelectsTheSignatureAgain() {
         setSurface(withText(signedState(), "Berlin"))
 
         handleAction(R.string.stamp_remove_description).performClick()
 
         assertTrue(elements("Berlin").isEmpty())
+        signature().assertIsNotSelected()
+        assertTrue(handleActions(R.string.signature_change_description).isEmpty())
+        signature().performTouchInput { click(center) }
         signature().assertIsSelected()
         handleAction(R.string.signature_change_description).performClick()
         composeRule.runOnIdle { assertEquals(1, changeTaps) }
@@ -171,10 +173,10 @@ class SigningElementsInstrumentedTest {
     fun aTouchOnOverlappingElementsSelectsTheTopmost() {
         val spot = SignaturePlacement(pageIndex = 0, xPercent = 0.3f, yPercent = 0.2f, widthPercent = 0.2f)
         var overlapping = withText(withText(signedState(), "Low"), "Top")
-        overlapping = SigningElementsReducer.placeElement(overlapping, 1L, spot) ?: overlapping
         overlapping = SigningElementsReducer.placeElement(overlapping, 2L, spot) ?: overlapping
-        overlapping = SigningElementsReducer.select(overlapping, SigningElement.SIGNATURE_ID) ?: overlapping
-        assertEquals(overlapping.addedElements[0].placement, overlapping.addedElements[1].placement)
+        overlapping = SigningElementsReducer.placeElement(overlapping, 3L, spot) ?: overlapping
+        overlapping = SigningElementsReducer.select(overlapping, TestSignatureId) ?: overlapping
+        assertEquals(overlapping.elements[1].placement, overlapping.elements[2].placement)
         setSurface(overlapping)
 
         element("Low").performTouchInput { click(center) }
@@ -198,9 +200,9 @@ class SigningElementsInstrumentedTest {
     @Test
     fun talkBackCanSelectMoveAndResizeAnElementWithoutDragging() {
         var two = withText(signedState(), "Berlin")
-        two = SigningElementsReducer.select(two, SigningElement.SIGNATURE_ID) ?: two
+        two = SigningElementsReducer.select(two, TestSignatureId) ?: two
         setSurface(two)
-        val before = state.addedElements.single().placement
+        val before = state.elements.last().placement
 
         element("Berlin").performClick()
         element("Berlin").assertIsSelected()
@@ -208,21 +210,13 @@ class SigningElementsInstrumentedTest {
         element("Berlin").runCustomAction(string(R.string.stamp_grow))
 
         composeRule.runOnIdle {
-            val after = state.addedElements.single().placement
+            val after = state.elements.last().placement
             assertTrue("moved down: $before -> $after", after.yPercent > before.yPercent)
             assertTrue("grew: $before -> $after", after.widthPercent > before.widthPercent)
         }
     }
 
-    private fun signedState(): SignDocumentUiState = SignDocumentUiState(
-        isLoading = false,
-        signaturePreview = Bitmap.createBitmap(400, 100, Bitmap.Config.ARGB_8888),
-        signaturePath = "files/default.png",
-        pageCount = 1,
-        placementByPage = mapOf(
-            0 to SignaturePlacement(pageIndex = 0, xPercent = 0.3f, yPercent = 0.7f, widthPercent = 0.36f)
-        )
-    )
+    private fun signedState(): SignDocumentUiState = signedSigningState()
 
     private fun withText(from: SignDocumentUiState, text: String): SignDocumentUiState =
         checkNotNull(SigningElementsReducer.addText(from, text, TextStampKind.Text, aspect))

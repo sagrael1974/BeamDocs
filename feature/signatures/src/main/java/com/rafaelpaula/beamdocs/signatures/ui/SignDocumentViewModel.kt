@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
 import android.graphics.Bitmap
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
@@ -10,8 +9,7 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
-import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.usecase.DetectSignatureFieldUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionResult
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionUseCase
@@ -22,7 +20,6 @@ import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureRequest
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureResult
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.TextStampImageUseCase
-import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -41,13 +38,13 @@ class SignDocumentViewModel @Inject constructor(
     private val saveSignedCopyUseCase: SaveSignedCopyUseCase,
     private val savedSignatureRepository: SavedSignatureRepository,
     private val stringResourceProvider: StringResourceProvider,
-    private val textStampImages: TextStampImageUseCase,
-    savedStateHandle: SavedStateHandle
+    private val textStampImages: TextStampImageUseCase
 ) : ViewModel() {
-    private val placementStore = SigningPlacementStore(savedStateHandle)
-
     private val _uiState = MutableStateFlow(SignDocumentUiState())
     val uiState: StateFlow<SignDocumentUiState> = _uiState.asStateFlow()
+
+    /** Everything done to the elements on the page; the session binds the surface to it. */
+    internal val elements = SigningElementCommands(_uiState, textStampImages::aspectRatio)
 
     // The transient signature currently active this session, kept so the user can
     // opt to promote it to the saved default after signing. Not UI-rendered.
@@ -62,15 +59,19 @@ class SignDocumentViewModel @Inject constructor(
     // Survives configuration changes (ViewModel is retained) so OCR runs once.
     private var detectionStarted = false
 
+    // The detected signature field, once OCR found one. Applied to a signature that nobody
+    // positioned when it sits on the field's page - now, or when it is placed later.
+    private var fieldSuggestion: SignatureFieldSuggestion? = null
+
     // The document and session key the current state was loaded for. Deliberately not
-    // in SavedStateHandle: after process death the one-off signature is gone, so the
+    // in SavedStateHandle: unsaved edits are memory-only, so after process death the
     // session has to load again.
     private var loadedSession: Pair<Long, String>? = null
 
     /**
      * Loads [documentId] for the session identified by [sessionKey]. The same session
-     * composing again - an activity recreated by rotation - keeps the signature, its
-     * placement and the keep-signature choice; only a new session starts clean.
+     * composing again - an activity recreated by rotation - keeps the elements and the
+     * keep-signature choice; only a new session starts clean.
      */
     fun load(documentId: Long, sessionKey: String, initialPageIndex: Int? = null) {
         val session = documentId to sessionKey
@@ -81,6 +82,7 @@ class SignDocumentViewModel @Inject constructor(
             // Entering the screen starts from a clean slate: drop any transient left
             // by a prior session so a one-off signature never lingers or gets reused.
             activeTransient = null
+            fieldSuggestion = null
             savedSignatureRepository.clearTransient()
             when (val result = loadSigningSessionUseCase(documentId)) {
                 LoadSigningSessionResult.DocumentMissing -> {
@@ -90,36 +92,29 @@ class SignDocumentViewModel @Inject constructor(
                     )
                 }
                 is LoadSigningSessionResult.Success -> {
-                    val restored = placementStore.restore(
-                        pageCount = result.pageCount,
-                        entryPageIndex = initialPageIndex,
-                        defaultPageIndex = result.currentPageIndex,
-                        defaultPlacement = result.placement
-                    )
-                    _uiState.value = SignDocumentUiState(
-                        isLoading = false,
-                        document = result.document,
-                        signaturePreview = result.signaturePreview,
-                        signaturePath = result.signaturePath,
-                        signatureIsTransient = false,
-                        hasSavedSignature = result.hasSavedSignature,
-                        unavailableReason = result.unavailableReason,
-                        pageCount = result.pageCount,
-                        currentPageIndex = restored.pageIndex,
-                        placementByPage = restored.placementByPage,
-                        userMovedSignature = restored.userMovedSignature,
-                        foundSignatureField = result.foundSignatureField
-                    )
-                    // A saved default signature comes back with the session, so the
-                    // seeded placement can already be sized against the assumed A4
-                    // ratio — no visible resize once the real page reports in.
-                    commit(SigningElementsReducer.applyDefaultSizing(_uiState.value))
-
                     // "Sign where you are" (v2.3): the host provides the page the
                     // user is viewing and signing stays there — no forced jump to
                     // the contract's last page; paging reaches the others (the
                     // last-page hint was removed 2026-09-14). Without an entry page
                     // the use case's default, the last page, applies.
+                    val lastPage = (result.pageCount - 1).coerceAtLeast(0)
+                    val loaded = SignDocumentUiState(
+                        isLoading = false,
+                        document = result.document,
+                        hasSavedSignature = result.hasSavedSignature,
+                        unavailableReason = result.unavailableReason,
+                        pageCount = result.pageCount,
+                        currentPageIndex = initialPageIndex?.coerceIn(0, lastPage) ?: result.currentPageIndex
+                    )
+                    // A saved default signature comes back with the session and is put on the
+                    // entry page, sized against the assumed A4 ratio until the page reports in.
+                    val ink = result.signaturePreview
+                    val ref = result.signaturePath
+                    _uiState.value = if (ink != null && ref != null) {
+                        SignatureElementReducer.putSignature(loaded, ink, ref, isTransient = false)
+                    } else {
+                        loaded
+                    }
 
                     if (result.unavailableReason == null && !detectionStarted) {
                         detectionStarted = true
@@ -128,10 +123,6 @@ class SignDocumentViewModel @Inject constructor(
                 }
             }
         }
-    }
-
-    fun onPageChanged(pageIndex: Int) {
-        commit(SigningElementsReducer.changePage(_uiState.value, pageIndex))
     }
 
     fun saveSignatureFromImage(uri: OperationalUri) {
@@ -159,82 +150,21 @@ class SignDocumentViewModel @Inject constructor(
         }
     }
 
-    fun updatePlacement(placement: SignaturePlacement) {
-        commit(SigningElementsReducer.place(_uiState.value, placement))
-    }
-
-    /** Records the rendered page's aspect ratio so sheet controls can clamp vertically. */
-    fun onPageAspectRatio(ratio: Float) {
-        commit(SigningElementsReducer.pageAspectRatio(_uiState.value, ratio))
-    }
-
-    /** Precise 1%-of-page move (accessibility action or visible control). */
-    fun moveSignature(direction: SignatureNudgeDirection) {
-        commit(SigningElementsReducer.move(_uiState.value, direction))
-    }
-
-    /** Precise resize by a page-width fraction (positive grows, negative shrinks). */
-    fun resizeSignature(deltaWidthPercent: Float) {
-        commit(SigningElementsReducer.resizeBy(_uiState.value, deltaWidthPercent))
-    }
-
-    /** Adds a text, date or check element on top, unless the limits or the text refuse it. */
-    fun addTextElement(text: String, kind: TextStampKind) {
-        commit(SigningElementsReducer.addText(_uiState.value, text, kind, textStampImages::aspectRatio))
-    }
-
-    fun editTextElement(id: Long, text: String) {
-        commit(SigningElementsReducer.editText(_uiState.value, id, text, textStampImages::aspectRatio))
-    }
-
-    fun removeElement(id: Long) {
-        commit(SigningElementsReducer.remove(_uiState.value, id))
-    }
-
-    fun selectElement(id: Long?) {
-        commit(SigningElementsReducer.select(_uiState.value, id))
-    }
-
-    fun selectElementAt(xPercent: Float, yPercent: Float) {
-        commit(SigningElementsReducer.selectAt(_uiState.value, xPercent, yPercent))
-    }
-
-    fun placeElement(id: Long, placement: SignaturePlacement) {
-        commit(SigningElementsReducer.placeElement(_uiState.value, id, placement))
-    }
-
-    fun moveElement(id: Long, direction: SignatureNudgeDirection) {
-        commit(SigningElementsReducer.moveElement(_uiState.value, id, direction))
-    }
-
-    fun resizeElement(id: Long, deltaWidthPercent: Float) {
-        commit(SigningElementsReducer.resizeElement(_uiState.value, id, deltaWidthPercent))
-    }
-
     /** The image a text element shows, rendered by the save's own renderer off the main thread. */
     suspend fun textPreview(text: String): Bitmap? = textStampImages.preview(text)
-
-    /**
-     * The one write path for placement state: the reducer decides, the store persists. A `null`
-     * means the reducer changed nothing, so neither the state nor the saved handle is touched.
-     */
-    private fun commit(updated: SignDocumentUiState?) {
-        updated ?: return
-        placementStore.save(updated)
-        _uiState.value = updated
-    }
 
     fun saveSignedCopy() {
         val state = _uiState.value
         if (state.isSaving || state.saveCompleted) return
         val document = state.document ?: return
-        if (state.signaturePreview == null) return
+        // The legacy signed-copy save needs exactly one signature.
+        if (!state.hasSignature) return
 
         saveJob = viewModelScope.launch {
             _uiState.value = state.copy(isSaving = true)
             try {
-                // Bottom to top, the signature on the page shown first; the use case refuses a
-                // list without exactly one signature.
+                // Bottom to top, in stacking order; the use case refuses a list without exactly
+                // one signature.
                 val stamps = state.elements.map { it.toPlacedStamp() }
                 when (val result = saveSignedCopyUseCase(document.id, stamps)) {
                     is SaveSignedCopyResult.Failure -> {
@@ -283,9 +213,9 @@ class SignDocumentViewModel @Inject constructor(
     private fun detectSignatureField(documentId: Long, pageCount: Int) {
         viewModelScope.launch {
             val suggestion = detectSignatureFieldUseCase(documentId, pageCount) ?: return@launch
-            // Never steal control from a signature the user already moved.
-            if (_uiState.value.userMovedSignature) return@launch
-            commit(SigningElementsReducer.applyFieldSuggestion(_uiState.value, suggestion))
+            fieldSuggestion = suggestion
+            // Never steals control from a signature the user already moved.
+            elements.update { SignatureElementReducer.applyFieldSuggestion(it, suggestion) }
         }
     }
 
@@ -303,14 +233,15 @@ class SignDocumentViewModel @Inject constructor(
                     // A one-off scan/photo is transient: it becomes the active signature to
                     // stamp but does NOT touch the saved default. "Use saved" is not transient.
                     activeTransient = if (result.isTransient) result.signature else null
-                    _uiState.value = _uiState.value.copy(
-                        signaturePreview = result.preview,
-                        signaturePath = result.signature.ref,
-                        signatureIsTransient = result.isTransient
+                    // The signature's aspect ratio is what drives the default size, so an
+                    // untouched signature is re-sized for the ink just chosen; a new one
+                    // lands on a detected field when that field is on its page.
+                    val placed = SignatureElementReducer.putSignature(
+                        _uiState.value, result.preview, result.signature.ref, result.isTransient
                     )
-                    // The signature's aspect ratio is what drives the default size, so
-                    // an untouched placement is re-sized for the signature just chosen.
-                    commit(SigningElementsReducer.applyDefaultSizing(_uiState.value))
+                    _uiState.value = fieldSuggestion
+                        ?.let { SignatureElementReducer.applyFieldSuggestion(placed, it) }
+                        ?: placed
                 }
             }
         } finally {
@@ -340,12 +271,11 @@ class SignDocumentViewModel @Inject constructor(
         val transient = activeTransient ?: return
         val promoted = savedSignatureRepository.promoteToDefault(transient) ?: return
         activeTransient = null
-        _uiState.value = _uiState.value.copy(
-            signaturePath = promoted.ref,
-            signatureIsTransient = false,
-            hasSavedSignature = true,
-            promoteSignatureOnSave = false
-        )
+        val state = _uiState.value
+        val relinked = state.signaturePreview
+            ?.let { ink -> SignatureElementReducer.putSignature(state, ink, promoted.ref, isTransient = false) }
+            ?: state.copy(signaturePath = promoted.ref, signatureIsTransient = false)
+        _uiState.value = relinked.copy(hasSavedSignature = true, promoteSignatureOnSave = false)
     }
 
     private fun SaveSignedCopyError.message(): String {
