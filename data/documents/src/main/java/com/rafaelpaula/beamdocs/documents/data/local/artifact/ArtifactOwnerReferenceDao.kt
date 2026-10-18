@@ -14,7 +14,11 @@ import androidx.room.Query
 @Dao
 interface ArtifactOwnerReferenceDao {
 
-    @Query("SELECT EXISTS(SELECT 1 FROM documents WHERE fileUri = :ref OR thumbnailUri = :ref)")
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM documents WHERE fileUri = :ref OR thumbnailUri = :ref " +
+            "OR currentPdfRef = :ref OR editingPayloadRef = :ref OR signatureSnapshotRef = :ref " +
+            "OR sourceThumbnailRef = :ref)"
+    )
     suspend fun documentsReference(ref: String): Boolean
 
     @Query(

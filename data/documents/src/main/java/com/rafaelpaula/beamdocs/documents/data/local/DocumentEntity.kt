@@ -44,5 +44,13 @@ data class DocumentEntity(
     val isFavorite: Boolean = false,
     val isPending: Boolean = false,
     val pendingSessionId: String? = null,
-    val nameSource: DocumentNameSource = DocumentNameSource.USER
+    val nameSource: DocumentNameSource = DocumentNameSource.USER,
+    /** Monotonic even when all elements are removed and current returns to source. */
+    val revisionNumber: Long = 0,
+    /** Null means the immutable [fileUri] is current; never an error fallback. */
+    val currentPdfRef: String? = null,
+    val editingPayloadRef: String? = null,
+    val signatureSnapshotRef: String? = null,
+    /** Retained when [thumbnailUri] changes to the current revision thumbnail. */
+    val sourceThumbnailRef: String? = null
 )

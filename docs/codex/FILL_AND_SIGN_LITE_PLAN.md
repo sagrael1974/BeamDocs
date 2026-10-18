@@ -216,6 +216,19 @@ purpose owner before the R1 gate can pass.
    and deletion snapshot readers. Preserve source files, IDs and user metadata
    while normalizing legacy signed-copy links. Include exported schema and
    migration/ownership/deletion evidence.
+   Implemented: schema 33 adds revision number/current PDF/payload/signature/
+   source-thumbnail refs; 32->33 preserves all existing locators and metadata
+   and clears only legacy signature-source links. New assets join the existing
+   recovery/deletion journal, with duplicate refs retired once. The source
+   thumbnail column stays null on migration: copying a legacy locator into it
+   would outlive the materializer's rewrite of `thumbnailUri`.
+   Verification 2026-10-18: full Kotlin gate passed; 2 JVM deletion-snapshot
+   cases passed; MigrationTestHelper and Room ownership cases passed on A065
+   (Android 16/API 36). The first device run exposed a missing `folders.isPinned`
+   value in the test fixture, corrected before both cases passed. Independent
+   read-only R1b review found no scoped defects. The tests cover SQL migration
+   and owned-ref routing; reader retention and full physical revision deletion
+   remain R3 evidence. No new revision writer or editor activation exists yet.
 3. **R1c - purpose selection and consumers.** Add the domain contract and data
    owner; route viewer/share/export/print/thumbnail/A4 to current and OCR/Smart/
    editor/original to source. Migrate backup through the same snapshot owner;
@@ -229,6 +242,11 @@ when a device is available. R1c needs purpose-matrix and real consumer tests,
 including no fallback from missing/corrupt current content. Schema rollback
 after activation is forward-only as described above. UI, billing, OCR
 scheduling and backup format activation remain outside R1.
+
+R1a and R1b are implemented and verified. R1c is still pending; R1 as a whole
+must not be marked complete until its purpose owner, consumer migration and
+PSI gate pass. The legacy runtime still creates flattened signed copies; the
+new payload/columns are not written by that path. R2 owns that replacement.
 
 ### Historical branch and delivery order (2026-10-17 review correction)
 

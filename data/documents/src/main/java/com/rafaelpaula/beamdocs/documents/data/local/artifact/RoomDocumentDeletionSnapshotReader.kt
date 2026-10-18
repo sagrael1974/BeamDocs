@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.data.local.artifact
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwnerType
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionSnapshot
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionSnapshotReader
@@ -37,10 +38,19 @@ class RoomDocumentDeletionSnapshotReader @Inject constructor(
 
         classify(entity.fileUri, ArtifactOwnerType.DOCUMENT_PDF, documentId, typed, legacy)
         classify(entity.thumbnailUri, ArtifactOwnerType.DOCUMENT_THUMBNAIL, documentId, typed, legacy)
+        // Revision assets are ref-only. They share the existing journal/recovery deletion path.
+        listOf(
+            entity.currentPdfRef to ArtifactKind.DOCUMENT_PDF,
+            entity.editingPayloadRef to ArtifactKind.DOCUMENT_TEXT_ARTIFACT,
+            entity.signatureSnapshotRef to ArtifactKind.DOCUMENT_THUMBNAIL,
+            entity.sourceThumbnailRef to ArtifactKind.DOCUMENT_THUMBNAIL
+        ).forEach { (stored, kind) ->
+            ArtifactRefCodec.decodeOrNull(stored, kind)?.let { typedArtifactOf(it) }?.let(typed::add)
+        }
 
         return DocumentDeletionSnapshot(
             documentId = documentId,
-            typedArtifacts = typed,
+            typedArtifacts = typed.distinctBy { it.ref },
             legacyArtifacts = legacy,
             ocrTextValues = ocrTextValuesOf(entity)
         )
