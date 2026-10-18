@@ -10,7 +10,6 @@ import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.core.artifact.DocumentTextArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
-import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactRetirementPlan
 import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionPublication
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
@@ -23,7 +22,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.mockito.kotlin.mock
 
 /** The revision write only SQLite can prove: columns, journal and registry move together. */
 class RoomDocumentRevisionRowsTest {
@@ -31,11 +29,11 @@ class RoomDocumentRevisionRowsTest {
     private val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
     private val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
     private val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
-    private val store = mock<SecureDocumentStore>()
+    private val store = pathOnlyStore()
     private val locators = LegacyArtifactLocatorResolver(registry)
     private val paths = DocumentArtifactPaths(
         locators,
-        ArtifactReadPathResolver(locators, ArtifactStoragePathResolver(registry, store), mock())
+        ArtifactReadPathResolver(locators, ArtifactStoragePathResolver(registry, store), noMaterialization)
     )
     private val rows = RoomDocumentRevisionRows(
         dao = database.documentsDao(),

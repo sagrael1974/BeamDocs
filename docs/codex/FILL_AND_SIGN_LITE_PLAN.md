@@ -554,6 +554,18 @@ commit on this stack):
 - **R3g - device run** (when the phone is connected): pending
   `RoomDocumentRevisionRowsTest`, `RevisionBackupSnapshotTest`,
   `EncryptedBackupRestoreDeviceE2eTest` plus the new Room tests from R3b/R3e.
+  Run 2026-10-18 on A065 (API 36, upright, unlocked): `:data:documents`
+  70/70, `:data:signatures` 32/32, `:feature:document` 377/377. The first
+  `:data:documents` run failed 4 cases (`RoomDocumentRevisionRowsTest` x3,
+  `RevisionBackupSnapshotTest`): they mocked `SecureDocumentStore` with
+  Mockito, which has no mock maker on a device. They now use a proxy store
+  that only resolves storage keys (`PathOnlyDeviceFakes.kt`), and the unused
+  `androidTestImplementation(libs.mockito.kotlin)` is gone, so a device mock
+  fails at compile time. `RoomDocumentDeletionStoreTest` (R3b case) and
+  `EditableRevisionMigrationTest` were green on the first run.
+  `EncryptedBackupRestoreDeviceE2eTest` lives in `:app`; running it installs
+  the debug app over Rafael's library, so it waits for his go-ahead.
+  Load -> edit -> save after a restore has no UI before R4.
 
 Risks: archive v3 is a persisted format; once written by a release it must be
 read forever, so R3d/R3e land together before any build reaches Rafael's
