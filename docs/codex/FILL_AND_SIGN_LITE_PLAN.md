@@ -368,6 +368,111 @@ single-document, optional-signature and capacity contract and its protected
 storage/backup/deletion boundaries as the implementation target. This does not
 claim runtime completion or authorize adding features beyond this plan.
 
+### R3 analysis and slice plan - 2026-10-18 (awaiting approval)
+
+Analysis read `RunEncryptedBackupUseCase`, `BackupSnapshotRepositoryImpl`,
+`BdbakWorkspacePayload(Builder)`, `BdbakFormat` version checks,
+`BdbakRestoreStager`, `CommitBdbakRestoreUseCase`, `DocumentDeletionCoordinator`,
+`RoomDocumentDeletionStore`, `DocumentPdfSelector`, the viewer open path and the
+R2 retirement route. Findings that shape the slices:
+
+- **Retirement is immediate.** A revision save (and a deletion) removes the
+  superseded encrypted files right after its transaction. Any reader that read
+  the row earlier and opens the file later fails: `withPdf` briefly (row read ->
+  decrypt), backup for the whole run (snapshot transaction -> per-document
+  reads minutes later; a missing file after the manifest is written fails the
+  archive). SQLite WAL lets a save commit while a backup's read transaction is
+  open, so a lease taken after reading refs is too late.
+- **Delete and save race.** `RoomDocumentDeletionStore` deletes by id without
+  re-checking the row. A save that commits between the deletion snapshot and
+  its transaction leaves the new current/payload/signature without an owner
+  and without a journal row: an encrypted orphan nothing sweeps.
+- **Old backups carry no signed-copy link.** Workspace v1 has no
+  `signedFrom`/`requiresSignature` field; v1/v2 archives already restore as
+  ordinary documents. "Normalize legacy signed copies at import" therefore
+  means: v1/v2 restore stays revision 0 with no revision columns, proved by test.
+- **The payload binds `documentId`.** `EditableDocumentElementsCodec` binds
+  document id, source, revision and page count. Restore learns new document ids
+  only inside its committing transaction, after encrypted bytes must already
+  exist, so a whole-or-nothing v3 restore cannot write a payload bound to the
+  new id. The source ref is freshly minted per document and already unique.
+- **Restore treats every non-workspace entry as a PDF** (`documentEntries`), and
+  `CommitBdbakRestoreUseCase` (268 lines) commits through `commitBatch` with one
+  PDF and one thumbnail per document.
+- **The viewer resolves an encrypted path, then opens a readable session**
+  (`PdfPageRepository.openDocument`, `VIEWER_SESSION`). Once open it no longer
+  needs the encrypted file; only the resolve -> open window and a reopen after
+  App Lock cleanup re-resolve.
+
+Decisions requested before code (recommended option first):
+
+1. **Reader gate:** an in-process reader epoch (`ArtifactReaderGate`). A reader
+   enters before it reads a row and leaves when done; while any reader that
+   entered before a retirement is active, typed-file deletion is deferred and
+   the journal row stays open for the next recovery pass. Process death clears
+   readers by definition. Rejected: per-ref leases (taken after the read, so
+   racy under WAL) and copying files before retirement (doubles disk).
+2. **Payload binding v2:** bind source ref, revision and page count, not
+   document id. No v1 payload was ever written by an active path (the R2 writer
+   is not wired to the editor), so v1 is replaced, not dual-read. Rejected: a
+   two-phase restore that publishes revisions after the rows exist (a failure
+   between phases silently drops filled content).
+3. **Plain auto-backup stays flattened:** the folder mirror exports the current
+   PDF and restoring from it yields ordinary documents without editability;
+   `.bdbak` is the editable format. Confirm this is the intended honest
+   behaviour (Settings copy unchanged).
+
+Slices (each: owning-module tests, scoped diff, full `-Mode kotlin` gate,
+commit on this stack):
+
+- **R3a - reader-safe retirement** (`data:documents`): `ArtifactReaderGate`;
+  `ArtifactRetirement.retireTyped` and the journal recovery pass defer deletion
+  of `DELETED` artifacts while an earlier reader is active; `withPdf`, the
+  backup snapshot+run and the plain auto-backup run hold the gate and release
+  it on cancellation. Evidence: save during a held read keeps the old file
+  readable, the next pass after release removes it, cancellation releases,
+  a fresh gate (process death) deletes immediately; reservation rollback is
+  unaffected.
+- **R3b - delete/save race** (`data:documents`): extract the row fingerprint
+  now private to `RoomDocumentRevisionRows` into one owner; deletion commits
+  carry it and the store refuses a changed row; the coordinator re-snapshots
+  (bounded) and retries. Evidence: JVM race test (save lands between snapshot
+  and transaction -> every owned asset of the new revision retired, none
+  orphaned), Room androidTest, batch delete stays all-or-nothing.
+- **R3c - payload binding v2** (`domain:signatures`, `data:signatures`): codec
+  binds source/revision/pageCount; R2 writer/reader updated; foreign-source and
+  wrong-revision payloads still rejected. Evidence: codec tests, R2 tests green.
+- **R3d - archive v3 writer** (`data:backup`): `BDBAK_FORMAT_VERSION = 3`;
+  entry kinds for source PDF, current PDF, elements payload and signature
+  snapshot; workspace v2 adds per-document revision, entry refs and the
+  archived binding; entry budget counts every entry; the v2 refusal of nonzero
+  revisions is removed only here. Evidence: writer tests for revision 0 and
+  edited documents, limits, gate held for the run, no plaintext outside the
+  archive, a v3 header rejected by the v1..2 range check.
+- **R3e - archive v3 restore** (`data:backup`, `data:documents` commit seam):
+  stager classifies entries by kind; a revision-aware archive that misses an
+  entry, fails payload validation or names a foreign snapshot fails before any
+  commit; documents commit through `commitArtifacts` with the payload
+  re-encoded for the new source and snapshot refs in the one restore intent;
+  `RestoredDocumentWrite` gains revision columns; thumbnail from current.
+  Extract the per-document restore preparation before adding to the use case.
+  Evidence: backup -> restore -> load -> edit -> save roundtrip, v1/v2 archives
+  restore at revision 0, wrong password, tamper, truncated/partial archive and
+  cancellation leave the library unchanged.
+- **R3f - consumer audit**: table of share/open/print/export/A4/thumbnail/
+  OCR/Smart/plain backup/viewer with the purpose each uses and its test; add
+  missing tests (A4 and thumbnail follow current, OCR stays on source, viewer
+  re-resolves once when an opened path is gone). No consumer reads a column.
+- **R3g - device run** (when the phone is connected): pending
+  `RoomDocumentRevisionRowsTest`, `RevisionBackupSnapshotTest`,
+  `EncryptedBackupRestoreDeviceE2eTest` plus the new Room tests from R3b/R3e.
+
+Risks: archive v3 is a persisted format; once written by a release it must be
+read forever, so R3d/R3e land together before any build reaches Rafael's
+backups. Deferred deletion keeps superseded encrypted files until the next
+recovery pass (bounded by the existing 5-minute grace window and worker
+schedule). Rollback before activation is a normal revert of the slices.
+
 ### R0 outcome - 2026-10-18
 
 - Owner documents now explicitly supersede historical D2, extra-copy/capacity,
