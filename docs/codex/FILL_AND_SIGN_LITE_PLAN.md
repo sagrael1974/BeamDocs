@@ -271,6 +271,61 @@ slice. The legacy runtime still creates flattened signed copies; the new
 payload/columns are not written by that path. Next: R2 save/load revisions,
 then R3 retained-reader cleanup/backup v3 before public activation.
 
+### R2 implementation breakdown - 2026-10-18
+
+Branch `codex/fill-and-sign-revision-r2`, stacked on the R1 tip.
+
+1. **R2a - revision publication (`:data:documents`).** `DocumentRevisionCommitter`
+   reserves, writes and publishes the stamped current PDF, current thumbnail,
+   encrypted elements payload and optional signature snapshot through the
+   existing `DocumentArtifactCommitter` journal (new `commitArtifacts` with
+   encrypted-bytes sources). Inside the same Room transaction
+   `RoomDocumentRevisionRows` re-reads the row; any column change since the
+   save started is `Stale` and nothing is published. Superseded current/payload/
+   signature/thumbnail artifacts retire through `ArtifactRetirement` and
+   `RoomArtifactRetirementJournal`, extracted from the deletion coordinator and
+   store and shared with them rather than copied; legacy thumbnail locators use
+   the existing legacy-intent route. The source PDF is never retired.
+   Decision: the thumbnail is always regenerated (from the output, or from the
+   source on reset) and never moved between columns, so `sourceThumbnailRef`
+   remains reserved and unwritten. `EncryptedDocumentPayloadStore` gains a
+   bounded (8 MiB) signature-snapshot kind under the image registry kind.
+2. **R2b - save/load policy (`:domain:signatures`, `:data:signatures`).**
+   `DocumentRevisionRepository` with `DocumentRevisionSigningRepository`:
+   renders from the immutable source via `SourcePdfStamper` (extracted from
+   `PdfSigningRepository`, shared with the legacy signed-copy path), never
+   checks capacity and never creates a row. A signature new to the session is
+   copied into a document-owned snapshot; a reopened signature is kept by its
+   snapshot ref, so Settings changes cannot alter a revision. An empty list
+   resets an edited document to its source. `DocumentRevisionReader` returns
+   the payload and snapshot of one row read; a missing/undecodable payload or
+   snapshot is `Unreadable`, never an empty edit. A post-commit refresh failure
+   is still `Saved`.
+3. **R2c - use case (`:feature:signatures`).** `SaveDocumentRevisionUseCase`
+   does no work when the session equals what was loaded (an empty new session
+   included) and otherwise saves against the loaded revision.
+
+Not in R2: `SignDocumentViewModel`, `LoadSigningSessionUseCase` and
+`SaveSignedCopyUseCase` still drive the legacy signed-copy flow. Wiring the new
+load/save into the session state is R4 activation, after R3 (retained readers,
+backup v3). No public behavior changed; legacy v2 backup still refuses any
+nonzero revision.
+
+Evidence: JVM `DocumentRevisionCommitterTest` (10: text-only, new/kept
+signature, repeated save, reset, stale before/inside the transaction, payload
+write failure, cancellation with legacy intent rollback, malformed/missing
+rows), `DocumentRevisionReaderTest` (3), `DocumentRevisionSigningRepositoryTest`
+(11: text-only payload, snapshot adoption, reopen/re-save without Settings,
+foreign snapshot, stale, output cleanup on stale/failed/cancelled publication,
+post-commit refresh, reset, limits, unreadable payload), use-case test (3) and
+the extended payload-store test. A mutation removing the revision guard turns
+the stale test red. androidTest `RoomDocumentRevisionRowsTest` (real Room
+transaction: columns, journal and registry move together; changed row writes
+nothing) is compiled but not run: no device was connected. Process-death
+interruption relies on the existing commit-journal recovery, whose behaviour is
+unchanged and covered by its own tests; no new device interruption run was
+made. The real `PdfRenderer` stamping path of a revision is untested on device.
+
 ### Historical branch and delivery order (2026-10-17 review correction)
 
 This is a multi-package architecture change, not a toolbar polish slice. Keep
