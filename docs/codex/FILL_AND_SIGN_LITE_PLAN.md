@@ -1,10 +1,349 @@
 # Fill And Sign Lite Plan
 
-Status: **approved 2026-10-16** (D1-D4 as recommended, review corrections
-applied the same day). Slice 0A recorded the decisions and the element
-contract in `BeamDocs_Project_Memory.md` (Signatures) and
-`BeamDocs_App_Flow.md` (Sign Document) as planned behaviour; no code slice has
-started.
+Status 2026-10-18: original approved scope and recorded verification are retained
+in the historical sections below. The R0-R5 architecture revision remains a
+proposal; this documentation update does not authorize implementation. Rafael
+accepted the text-entry direction shown in the mockup: input immediately above
+the keyboard, with the document preview visible, then Done before document Save.
+See **UI handoff - keyboard-adjacent text editor (2026-10-18)** for the current
+visual reference, interaction specification and outstanding decisions.
+
+The revision section was reconciled from local branch
+`codex/fill-and-sign-revision-plan`; the historical Status table below was kept
+from the current checkout, not replaced by that older branch. Code facts in the
+revision are dated 2026-10-17 and must be rechecked before implementation.
+
+## Revision proposal - editable document, optional signature (2026-10-17)
+
+### Historical assessment against 2026-10-17 code
+
+The review identifies a product limitation, not a failure to implement the
+approved plan. The original D2 deliberately requires a signature and a new copy.
+Keep the completed rendering, placement, validation and accessibility work.
+
+- `SignDocumentViewModel.saveSignedCopy` already passes all elements to
+  `SaveSignedCopyUseCase`; text/date/check saving is implemented. Statements
+  in owner documents saying "not implemented" need a factual status update
+  when promoting the revised contract; device validation is still pending.
+- `SaveSignedCopyUseCase` rejects anything other than exactly one signature.
+  Removing only the UI guard would not enable filling without signing.
+- `DetailSigningHost` selects its phase from `hasSignature` and automatically
+  offers signature sources. This state machine must change, not just its label.
+- `DetailActionRail` disables signing for `isSignedCopy`.
+- `PdfSigningRepository` checks new-document capacity and calls
+  `SignedCopyRegistrar`, which commits a new document and thumbnail. It does
+  not update a saved editable revision.
+- Saved text elements are session state, not an editable document payload.
+  Reopening a flattened PDF cannot recover them reliably.
+
+This historical assessment is source-based. The original attachment contained a discussion, not the
+referenced screenshots; no screenshot/device inspection or competitor
+verification was performed for that assessment. The 2026-10-18 UI handoff below adds a visual reference; it is not device evidence.
+
+### Recommended product contract (pending approval)
+
+1. Keep one visible document and its stable document ID. Preserve an immutable
+   source PDF and one current committed result. Repeated Save updates that
+   result, without another library row; do not merely hide duplicate rows.
+2. Detail remains the editing surface. Entry becomes "Fill and sign". Editing
+   replaces the normal bottom actions with a horizontally scrollable labelled
+   toolbar: Text, Date, Check mark, Signature. OCR controls are hidden while
+   editing. Save and exit remain reachable outside the scrolling toolbar.
+3. No signature picker on entry. Open it only after Signature is chosen;
+   dismissing it returns to editing, even when there is no signature. Keep
+   the existing draw/scan/photo and optional save-for-next-time flows.
+4. Keep at most one signature for this revision; permit text/date/check-only
+   saves. Derive Filled/Signed from committed elements, never from translated
+   labels or the legacy source-document link. Preserve current element limits.
+5. Reopen from the immutable source plus the saved ordered elements, not the
+   flattened current result. The 2026-10-18 UI handoff below replaces the
+   initial dialog/default-placement proposal with tap-to-place and an
+   IME-adjacent text editor. Selecting an element exposes applicable actions.
+6. Share/open/print use the current committed result. More offers "View
+   original" when edits exist; that clearly labelled preview can share the
+   clean original. Do not ask which version on every ordinary Share.
+7. Save with no changes does no work. A new empty session cannot save. Removing
+   every element from an already edited document and saving restores the
+   original as current while keeping the document ID and metadata. Back with
+   changes offers Save / Discard / Continue; Discard keeps the last commit.
+8. Unsaved changes survive rotation but remain memory-only across process death;
+   committed elements survive restart. Do not promise autosave. Saving blocks
+   conflicting edits; failure leaves the draft retryable and the previous
+   committed result usable.
+9. Count the logical document once for Free capacity, including after filling.
+   Editing at the limit remains possible. This explicitly changes the old
+   signed-copy capacity rule and needs approval; billing itself is unchanged.
+10. Use one document model, including pre-release flattened signed copies.
+    Normalize those copies to ordinary documents with their existing PDF as
+    immutable source and no editable elements. Preserve IDs, files and user
+    metadata; do not merge or delete documents or infer removable stamps.
+    Their baked-in signatures remain part of the source, but new elements can
+    be added and edited through the same flow as any imported PDF. Retire the
+    old signed-copy restriction/status derived from `signatureSourceDocumentId`
+    and its runtime branching; handle legacy links only at migration/old-backup
+    import boundaries. Do not recover a "clean original" from those links.
+    Filled/Signed describes new committed elements, not detection of ink in
+    arbitrary PDFs. Separate existing rows still count separately; normalization
+    does not deduplicate them. An explicit independent-copy action, undo/redo,
+    multiple editable signatures, images, shapes and AcroForm stay out of scope.
+
+### Storage and privacy requirements
+
+The suggestion to put entered text directly in Room is not suitable for the
+current storage contract. Treat the element payload as sensitive document
+content: encrypt a versioned payload through the existing secure storage
+boundary; Room holds IDs, revision metadata and typed artifact references.
+The payload preserves element IDs, kind, text, normalized geometry, page and
+stacking order. A committed signature needs an owned encrypted snapshot, not
+a mutable Settings-signature reference or a session cache file. Changing or
+deleting the saved Settings signature must not alter existing documents.
+
+Stage and validate output PDF, thumbnail, payload and new signature assets
+before atomically publishing their references and revision in Room. Rendering
+always starts from the source. Reuse the artifact commit/recovery owner; do not
+implement a second filesystem transaction in the ViewModel. Files and Room
+cannot share a single physical transaction: preserve the old committed refs
+until publication, recover uncommitted staging after process death, and retire
+superseded artifacts only after commit. Reject stale concurrent saves; a
+post-commit refresh failure must not be reported as an uncommitted save.
+
+Deletion, orphan cleanup and encrypted backup/restore must cover source,
+current PDF, payload and signature snapshots. Restore must remap references
+and retain editability. Define archive/workspace compatibility before choosing
+a format change; do not silently restore only a flattened PDF as editable.
+Legacy plaintext folder backup remains a PDF compatibility export, without
+claiming it preserves the editing state.
+
+OCR/Smart remain tied to the original document in this proposal; filling does
+not rerun OCR or teach naming/folder rules. Current PDF/thumbnail/render caches
+must invalidate by revision. Verify the original OCR panel is not presented as
+recognition of newly entered bitmap text. No text, signatures, locators or
+payloads in logs, navigation arguments or SavedStateHandle. App Lock and secure
+window behavior remain in force.
+
+### One owner for PDF selection (review correction)
+
+Add one purpose-based PDF selection contract in `:domain:documents`, implemented
+at the `:data:documents` boundary. Names below describe proposed purposes, not
+existing symbols. Callers request a document ID and purpose; they never choose
+between source/current refs or substitute one when another fails:
+
+| Purpose | Selected content |
+|---|---|
+| View, share, open externally, print, PDF export, thumbnail, A4-copy input | Current committed PDF; source only when no edited revision exists. |
+| OCR/Smart, editor base, explicit original preview/share | Immutable source PDF. |
+| Encrypted backup | One consistent committed snapshot of source, current PDF, elements and owned signature assets, supplied by the same document owner. Not merely one selected PDF. |
+
+Return typed references/read-scoped access and revision identity rather than
+exposing raw storage columns. Missing or unreadable committed current content
+is an error, never a silent fallback that sends an unsigned source. Resolve one
+revision per operation; backup and long-running readers must retain access to
+their selected assets while save/deletion cleanup runs. Current thumbnails and
+preview cache keys follow that same revision.
+
+Implement a PSI-based architecture gate using the existing
+`KotlinSourceAnalyzer`/production source corpus in the same slice that adds the
+contract. Gate direct source/current artifact-column reads across production
+modules, including data adapters, not just feature code. Restrict allowed access
+to named persistence/selection/migration owners; no package-wide exemption or
+new violation baseline. Cover qualified, unqualified and aliased/imported access
+with negative fixtures; a deliberate direct-read bypass must make the gate red.
+The existing analyzer does not resolve types, so document and close coverage
+gaps rather than claiming a syntax rule proves every possible access. Narrow
+API visibility and removal of ambiguous public PDF fields complement the gate.
+Also test the purpose matrix behavior and real share/OCR/backup call paths:
+the static gate alone cannot prove a caller requested the correct purpose.
+
+### Implementation sequence and evidence required
+
+These are proposed work packages, not code-ready approval. Before each package,
+trace its remaining consumers, record exact files and confirm size limits.
+
+| Package | Scope and existing entry points | Required evidence |
+|---|---|---|
+| R0: approved contract | Promote explicit supersedes for D2, copy/capacity and session rules into Project Memory/App Flow; storage rules into Security Architecture; toolbar into UI System; sequence into Roadmap. Resolve original-preview navigation and backup compatibility. | Docs gate; no conflicting owner rules; current save characterization retained. |
+| R1: persisted revision ownership | `domain:signatures` element contracts; `domain:documents` purpose-based PDF access contract; `data:documents` `DocumentEntity`, `AppDatabase`, migrations, artifact ownership and selection implementation; `core:storage` encrypted payload seam. Add the PSI gate in this slice and migrate consumers before it passes; split R1 into smaller verified commits as needed. No public UI switch. | Migration preserves old IDs/files/user metadata and normalizes signed copies to ordinary documents; payload roundtrip/validation, purpose matrix, missing/tampered current refs fail without source fallback; negative gate fixtures, ownership/deletion tests. |
+| R2: save/load revisions | `LoadSigningSessionUseCase`, `SaveSignedCopyUseCase`, data `PdfSigningRepository`, `SignedCopyRegistrar`/artifact committer seam; preserve existing overlay/raster strategies. Extract cohesive state responsibility before exceeding VM's 8 dependencies. | Text-only and signature-only saves, stable ID/count, reopen/edit/remove, repeated save without double stamping, signature independence, stale-save rejection; failures/cancellation/process interruption before and after publication preserve a readable committed state. |
+| R3: lifecycle and consumers | `data:backup` workspace/restore staging and commit, `data:documents` deletion/registry; verify share/open/print/export/A4-copy/thumbnail/OCR/auto-backup consumers use R1's selection owner. Normalize old backup signed copies at import, not via a second runtime model. | Encrypted backup -> restore -> edit roundtrip; old backup normalization; wrong password/tamper/partial restore; snapshot consistency during save and reader-safe cleanup; delete removes owned assets; share/open/print and refreshed preview show current revision. No public activation before this passes. |
+| R4: editor and original preview | `ui:signing-contract/InPlaceSigningUi`, feature `InPlaceSigningSession`, `SignDocumentViewModel`, `SigningElementsReducer`, `SignatureActionsPanel`, `DetailSigningHost`, `DetailActionRail`, Detail scaffold/menu; all 8 string sets and list/detail status mapping. | Real-host Compose tests for empty entry, source-sheet cancel, text-only save, saved reopen, dirty exit and original sharing; no signature-only gating left in callers. |
+| R5: integrated device QA | Existing A065 QA plus new end-to-end revision cases; named external PDF readers. | Original unchanged, stable count at Free limit, saved editability after restart/restore, no duplicate strokes, all page rotations/crops and stacking; record build/commit/device and remaining failures. Tag only after Rafael confirms device QA. |
+
+Every Android package must pass `codex_check.ps1 -Mode kotlin`; UI changes also
+run `-Mode ui`. Storage packages need targeted migration/artifact/backup tests
+and interruption checks beyond that gate. R0 and this draft use `-Mode docs`.
+
+UI verification: reuse `DetailRailShell`/`beamBottomBarSurface`, `BeamUi`
+spacing and existing surfaces rather than inventing a second visual system.
+The text/date dialog proposal is superseded within this draft by the keyboard-
+adjacent panel specified in the 2026-10-18 UI handoff below.
+Test visible overflow affordance, scroll-to-focused tool, TalkBack reachability,
+48 dp targets, zoom/pan versus element gestures, keyboard and landscape/side
+panel, PL/DE at 100/150/200% font scale and increased display density. A toolbar
+is accepted by those checks, not by assuming horizontal scroll fixes every fit.
+
+Rollback: before user activation, revert implementation slices normally. After
+new persisted revisions exist, do not downgrade the schema or delete editing
+assets as rollback; disable entry with a compatible reader or ship a forward
+repair. Full lifecycle tracing and migration design remain R1/R3 work, not
+claims of completion from this review.
+
+### Historical branch and delivery order (2026-10-17 review correction)
+
+This is a multi-package architecture change, not a toolbar polish slice. Keep
+the completed Lite work and its required verification/device QA separate from
+R0-R5. Recommended order: finish the existing stack, merge only on Rafael's
+explicit instruction, then start R0 from updated main on a fresh branch. Verify
+actual PR states/bases before any merge; retarget stacked children before
+deleting their parent branch, as AGENTS.md requires. PR numbers/status quoted
+in the discussion have not been verified by this document-only review.
+
+Commit `7e66fdde` was made on `codex/fill-and-sign-lite-5`; do not rewrite that
+shared branch merely to move the draft. This review correction lives on
+`codex/fill-and-sign-revision-plan`, branched from that tip, and still contains
+its ancestry. After the stack lands, reconcile the draft with main before R0;
+do not cherry-pick already merged plan changes twice. No merge, push or PR
+retarget is authorized by the pasted review itself.
+
+The 2026-10-18 documentation update has now reconciled this revision onto a
+fresh `codex/fill-and-sign-ui-plan` branch from the current main checkout.
+Do not repeat the historical draft-transfer step or overwrite the Status table.
+
+### Approval boundary
+
+Rafael's current request authorizes reviewing and revising this plan. Before
+implementation, confirm the proposed single-document model, optional signature,
+capacity counting and expanded persistence/backup/deletion scope. This is
+required by the repository's protected-area rules and changes the previously
+approved D2. The original sections below remain the implementation history
+until R0 promotes an explicit superseding decision.
+
+## UI handoff - keyboard-adjacent text editor (2026-10-18)
+
+### Approval and reference
+
+Rafael explicitly liked the text input directly above the keyboard and asked to
+record how this design should look and work for the next implementing agent.
+This approves that UI direction, not the entire R0-R5 storage/product revision.
+The following details specify the recommended implementation of that direction;
+unsettled choices are listed separately below. Do not start Android work from
+this handoff alone. R0 still promotes the approved contracts into their owners.
+
+![Three states: adding, editing text above the keyboard, saved preview](../design/fill-and-sign/keyboard-editor-reference.png)
+
+The image is an AI-generated design reference, not a tested Compose screen.
+Use its hierarchy and keyboard relationship, with actual BeamDocs components,
+tokens and accessibility rules. Text in this specification wins over visual
+generation artifacts. The paper's boxes are printed form content, not detected
+AcroForm fields. No field detection or automatic field snapping is implied.
+The green checkbox in the image is illustrative: exported text/date/check
+stamps remain black under the existing renderer contract. The OS owns the
+keyboard appearance; never implement the drawn keyboard as an app component.
+
+### Visual structure and three states
+
+1. **Adding:** Detail enters the existing in-place editor. Top row: close,
+   `Wypełnij i podpisz`, `Zapisz`. Document occupies the remaining main area;
+   retain source colours (white paper stays white in dark mode). Below the
+   page, show a quiet page count and tool-specific hint outside the paper.
+   Bottom tools: `Tekst`, `Data`, `Znak ✓`, `Podpis`, with icons and labels.
+   Only the active tool receives the Sage selection treatment. No signature
+   picker on entry and no requirement to place a signature first.
+2. **Text editing:** keep the selected position visible in the document above
+   an app-owned compact panel docked immediately above the IME. Panel contains
+   `Dodaj tekst` / `Zmień tekst`, the text input and `Gotowe`. Date uses the
+   same panel with the existing localized date prefill. Live draft text appears
+   at its page position while typing. Hide the main tool rail while typing;
+   do not stack tools, contextual actions, panel and IME together.
+3. **After save:** leave edit mode only after successful commit and refresh
+   the same document's current preview. Brief confirmation: `Zapisano zmiany`.
+   No new library row, selection frame or permanent large success banner.
+   Ordinary share uses the committed current version. This state depends on
+   the separately approved and implemented R1-R3 revision model.
+
+Use `BeamDocs_UI_System.md` tokens, not sampled image colours or new constants:
+dark background/surfaces, Sage primary/selection, neutral secondary text and
+existing destructive colour. Reuse Detail's bottom surface and spacing. Keep
+48 dp targets and readable labels; allow the established adaptive/scrollable
+toolbar fallback rather than shrinking labels at large font scale. The board
+title and numbered captions are presentation annotations, not in-app UI.
+
+### Interaction specification for R4
+
+- Select Text, then tap the rendered page to choose an insertion point and
+  open the panel with IME focus. Convert the point through existing page
+  geometry, including zoom, crop and rotation; clamp with existing placement
+  rules. Do not create a second coordinate or validation implementation.
+- Maintain one temporary text-edit draft, linked to an existing element ID or
+  a pending insertion point. Preview changes live without writing a PDF or
+  publishing a committed revision. Preserve current normalization, single-line
+  and length limits. Render through the existing text-preview boundary.
+- `Gotowe` (and IME Done) validates and applies the field draft to the editing
+  session, closes panel/IME and leaves the element selected. It does **not**
+  save the document. Whitespace-only input cannot be applied; clearing an
+  existing field must not silently delete that element.
+- `Zapisz` is a document-level commit. While a text draft is open, require
+  `Gotowe` first and keep document Save disabled. After Done, enable Save only
+  for valid changes against the last committed state. Show progress and block
+  duplicate commits; failure keeps the session retryable and the old saved
+  version intact.
+- Back while the IME is visible first hides the keyboard and preserves the
+  draft/panel; refocusing restores it. Provide an accessible `Anuluj` action
+  in the panel (not drawn in the compact reference): discard only this field
+  draft and restore the previous element, or remove an unconfirmed insertion.
+  Closing/leaving the editor with either a field draft or session changes uses
+  the dirty-exit flow. Save from that flow validates/applies a valid field
+  draft first; invalid input returns to the field instead of saving stale text.
+- After Done, dragging moves the selected element and its handle resizes it.
+  A tap on another element selects it; a background tap deselects. A successful
+  insertion consumes add mode: background taps must not create accidental
+  duplicates. Selecting an add tool again arms another insertion.
+- With the keyboard closed, offer applicable actions in a compact contextual
+  row above the tool rail, not a bubble covering the document text: text/date
+  edit, resize and remove; signature change/resize/remove; check resize/remove.
+  Reuse accessible move/resize actions; gestures cannot be the only method.
+- Zoom/pan must remain distinct from placing/moving elements. Keyboard opening
+  adjusts viewport/scroll to reveal the selected area, never its stored page
+  coordinates. Do not repeatedly recenter the page on every keystroke.
+- Use measured IME/window insets, not fixed keyboard heights. On short-height,
+  landscape, large-font or hardware-keyboard layouts, keep input, Done/Cancel
+  and a useful selected-page region reachable; use existing adaptive layout
+  patterns and verify the fallback on device.
+- Rotation retains the in-memory field draft and session; no raw text in
+  navigation, logs or SavedStateHandle. Process death may lose unsaved edits;
+  no autosave promise. Keep App Lock/secure-window policy on the panel.
+
+### Decisions still open (do not infer approval from the image)
+
+- Full R0-R5 single-document revision, capacity, migration, backup and deletion
+  contract: still requires explicit approval before implementation.
+- Recommendation: Detail label `Wypełnij` both before and after saving;
+  editor title `Wypełnij i podpisz`. Generic `Edytuj` could imply editing source
+  PDF text. Confirm final entry/status copy in R0 and localize all 8 languages.
+- Recommendation: original preview lives in `Więcej`, clearly labelled
+  `Oryginał`, with `Wróć do aktualnej wersji`. Exact navigation/original sharing
+  remains an R0 decision; do not add a permanent original chip by default.
+- Optional neutral `Dodano uzupełnienia` status is not a claim that the form is
+  complete. Do not infer `Wypełniony` from a count or show `4 elementy` by default.
+- Undo/redo remains outside this revision unless Rafael separately expands
+  scope. A Remove action is not equivalent to undo.
+
+### Required evidence added to R4/R5
+
+- Real-host Compose test: Text -> tap page -> focus/panel -> type -> live
+  preview -> Done -> move/resize -> Save. Assert Done does not call document
+  save, Save cannot publish an unconfirmed draft, and only successful Save
+  exits editing. Test Date, cancel new/existing text, empty/long/diacritic text,
+  IME Back/refocus, dirty exit with a pending field, retry after save failure,
+  and no duplicate insertion from a background tap after Done.
+- Verify IME appearance changes viewport only, including zoomed/cropped/rotated
+  pages and fields near the bottom edge; preserve placement through IME hide
+  and device rotation. Confirm reopened committed elements are editable.
+- Device screenshots/video: all three reference states plus keyboard open at
+  PL/DE 100/150/200%, narrow portrait, landscape and increased display size.
+  Verify TalkBack focus/order, labelled actions and reachable 48 dp controls.
+  Compare real populated UI to this reference; generated artwork is not QA.
+- Full Kotlin gate and UI gate remain required for the implementation. This
+  documentation-only update runs the docs gate and changes no runtime behavior.
 
 ## Problem
 
