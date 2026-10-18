@@ -98,7 +98,7 @@ class DetailSigningSaveInstrumentedTest {
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int, onChangeSignature: () -> Unit) = Unit
+        override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int) = Unit
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
@@ -107,7 +107,7 @@ class DetailSigningSaveInstrumentedTest {
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun ContextRow(session: InPlaceSigningSession, modifier: Modifier) = Unit
+        override fun ContextRow(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) = Unit
     }
 
     private object LoadedSession : InPlaceSigningSession {

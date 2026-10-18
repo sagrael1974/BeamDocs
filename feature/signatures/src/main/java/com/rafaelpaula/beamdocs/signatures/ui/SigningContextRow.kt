@@ -21,22 +21,32 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
 
 /**
- * The editor's word on the session, above the host's tool bar: the "keep this signature"
- * opt-in while a one-off is active, and why the tools are off once [StampLimits] is
- * reached. Without either it is the quiet reassurance that the original stays. Close,
- * Save and the tools are the host's chrome, so none of them is here.
+ * The editor's word on the session, above the host's tool bar: what the selected
+ * element offers, the "keep this signature" opt-in while a one-off is active, and why
+ * the tools are off once [StampLimits] is reached. With nothing to say it is empty.
+ * Close, Save and the tools are the host's chrome, so none of them is here.
  */
 @Composable
 internal fun SigningContextRow(
     session: SignDocumentSession,
+    onChangeSignature: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state = session.state
+    val selected = state.elements.firstOrNull { it.id == state.selectedElementId }
     val limitReached = !state.isLoading && state.opened != null && !state.canAddElement
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
     ) {
+        if (selected != null && !state.isSaving && !state.saveCompleted) {
+            SigningSelectionRow(
+                element = selected,
+                elements = session.elements,
+                onChangeSignature = onChangeSignature,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         if (state.canPromoteSignature) {
             SignaturePromoteToggle(
                 checked = state.promoteSignatureOnSave,
@@ -44,16 +54,13 @@ internal fun SigningContextRow(
                 modifier = Modifier.fillMaxWidth()
             )
         }
-        when {
-            limitReached -> SigningContextNote(
+        if (limitReached) {
+            SigningContextNote(
                 text = stringResource(
                     R.string.stamp_limit_reached,
                     StampLimits.MAX_ADDED_PER_PAGE,
                     StampLimits.MAX_ADDED_PER_DOCUMENT
                 )
-            )
-            !state.canPromoteSignature -> SigningContextNote(
-                text = stringResource(R.string.signing_trust_original_stays)
             )
         }
     }

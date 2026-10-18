@@ -143,7 +143,9 @@ class DetailEditorHostInstrumentedTest(
         composeRule.onNodeWithTag(SourceSheetTag).assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.fill_sign_title)).assertIsDisplayed()
 
-        openSignatureSheet()
+        // The selected signature's Change in the context row opens the same sheet.
+        composeRule.onNodeWithTag(ContextRowTag).performClick()
+        composeRule.onNodeWithTag(SourceSheetTag).assertIsDisplayed()
         Espresso.pressBack()
         composeRule.onNodeWithTag(SourceSheetTag).assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.fill_sign_title)).assertIsDisplayed()
@@ -365,7 +367,7 @@ class DetailEditorHostInstrumentedTest(
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int, onChangeSignature: () -> Unit) = Unit
+        override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int) = Unit
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
@@ -377,8 +379,10 @@ class DetailEditorHostInstrumentedTest(
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun ContextRow(session: InPlaceSigningSession, modifier: Modifier) {
-            Text(SyntheticContextLabel, modifier = modifier.testTag(ContextRowTag))
+        override fun ContextRow(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) {
+            TextButton(onClick = onChangeSignature, modifier = modifier.testTag(ContextRowTag)) {
+                Text(SyntheticContextLabel)
+            }
         }
     }
 

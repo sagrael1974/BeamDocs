@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -24,7 +25,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -33,6 +35,8 @@ import androidx.compose.ui.unit.width
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
+import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
+import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import java.util.Locale
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -41,9 +45,9 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 /**
- * The text dialog and a text element's handle stay reachable at 200% text in Polish and
- * German at the narrowest editing width: every control keeps a 48 dp target and nothing
- * leaves the 320 dp column. 320 dp is the column beside a landscape page on A065 and a
+ * The text dialog and the selected element's actions stay reachable at 200% text in
+ * Polish and German at the narrowest editing width: every control keeps a 48 dp target,
+ * no label is cut, and the row scrolls inside the 320 dp column instead of leaving it. 320 dp is the column beside a landscape page on A065 and a
  * 360 dp phone in portrait. The tools themselves are Detail's, and tested there.
  */
 @RunWith(Parameterized::class)
@@ -80,24 +84,68 @@ class SigningAddElementReachabilityInstrumentedTest(
     }
 
     @Test
-    fun aTextHandleFitsTheNarrowPage() {
+    fun aTextElementsActionsStayWholeAndReachable() {
+        assertSelectionRow(
+            element = signedSigningState().elements.single().copy(
+                id = 2L,
+                content = StampContent.Text("Zażółć gęślą jaźń", TextStampKind.Text)
+            ),
+            actions = listOf(
+                R.string.stamp_shrink to null,
+                R.string.stamp_grow to null,
+                R.string.stamp_edit_description to R.string.stamp_edit,
+                R.string.stamp_remove_description to R.string.stamp_remove
+            )
+        )
+    }
+
+    @Test
+    fun theSignaturesActionsStayWholeAndReachable() {
+        assertSelectionRow(
+            element = signedSigningState().elements.single(),
+            actions = listOf(
+                R.string.signature_shrink to null,
+                R.string.signature_grow to null,
+                R.string.signature_change_description to R.string.signature_change,
+                R.string.stamp_remove_description to R.string.stamp_remove
+            )
+        )
+    }
+
+    /** Each action by its description, with the word it shows when it has one. */
+    private fun assertSelectionRow(element: SigningElement, actions: List<Pair<Int, Int?>>) {
         setContent {
-            Box(modifier = Modifier.testTag(HandleTag)) {
-                SigningHandleBar(
-                    onResize = {},
-                    growLabel = string(R.string.stamp_grow),
-                    shrinkLabel = string(R.string.stamp_shrink),
-                    textActions = listOf(
-                        SigningHandleAction(string(R.string.stamp_edit), string(R.string.stamp_edit_description)) {},
-                        SigningHandleAction(string(R.string.stamp_remove), string(R.string.stamp_remove_description)) {}
-                    )
-                )
-            }
+            SigningSelectionRow(
+                element = element,
+                elements = SigningSessionElements(
+                    actions = SigningElementActions(onSelect = {}, onPlace = { _, _ -> }, onMove = { _, _ -> }, onResize = { _, _ -> }),
+                    onRemove = {},
+                    onAddCheckMark = {},
+                    onOpenTextDialog = {},
+                    textPreview = { null }
+                ),
+                onChangeSignature = {}
+            )
         }
 
-        listOf(R.string.stamp_shrink, R.string.stamp_grow, R.string.stamp_edit_description, R.string.stamp_remove_description)
-            .forEach { id -> assertTarget("handle '${string(id)}'", composeRule.onNode(hasContentDescription(string(id)) and hasClickAction())) }
-        assertInsideColumn("handle", composeRule.onNodeWithTag(HandleTag))
+        assertInsideColumn("row", composeRule.onNodeWithTag(SigningSelectionRowTag))
+        actions.forEach { (description, label) ->
+            val action = composeRule.onNode(hasContentDescription(string(description)) and hasClickAction())
+            action.performScrollTo().assertIsDisplayed()
+            assertTarget("'${string(description)}'", action)
+            if (label != null) {
+                assertWhole("'${string(label)}'", composeRule.onNodeWithText(string(label), useUnmergedTree = true))
+            }
+        }
+    }
+
+    /** One line, not ellipsized: a cut "Ände/rn" would be a defect. */
+    private fun assertWhole(name: String, node: SemanticsNodeInteraction) {
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.single()
+        assertTrue("$case: $name on ${layout.lineCount} lines", layout.lineCount == 1)
+        assertTrue("$case: $name ellipsized", !layout.isLineEllipsized(0))
     }
 
     private fun setContent(content: @Composable () -> Unit) {
@@ -136,7 +184,6 @@ class SigningAddElementReachabilityInstrumentedTest(
 
     companion object {
         private val ColumnWidth = 320.dp
-        private const val HandleTag = "text_handle"
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0} {1}x")

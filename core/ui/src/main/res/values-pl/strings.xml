@@ -536,7 +536,6 @@
     <string name="encrypted_restore_wrong_password">Nie udało się odblokować tego backupu. Sprawdź hasło i spróbuj ponownie.</string>
     <string name="encrypted_restore_empty_archive">Ten backup nie zawiera dokumentów do przywrócenia.</string>
     <string name="encrypted_restore_failed">Przywracanie kopii nie powiodło się. Obecna biblioteka nie została nadpisana.</string>
-    <string name="signing_trust_original_stays">Oryginał zostanie bez zmian. BeamDocs utworzy podpisaną kopię.</string>
     <string name="scan_paper_document">Skanuj dokument</string>
     <string name="import_pdf">Importuj PDF</string>
     <string name="scanner_loading">Przygotowywanie skanera…</string>

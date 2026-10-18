@@ -333,13 +333,15 @@ class DetailLandscapeWorkspaceInstrumentedTest(
         ).fetchSemanticsNodes().size
 
     @Test
-    fun changeOnTheSignatureReopensTheSourceSheet() {
+    fun changeInTheContextRowReopensTheSourceSheet() {
         setScene(PortraitWidthDp, PortraitHeightDp, heightDp = PortraitContentHeightDp)
         composeRule.runOnIdle { holders.signing.signingMode = true }
         composeRule.waitForIdle()
         composeRule.runOnIdle { assertFalse("$case: sheet open with a signature placed", holders.signing.showSignatureSources) }
 
-        composeRule.onNodeWithTag(FakeSignatureHandleTag).performClick()
+        val change = composeRule.onNodeWithTag(FakeChangeTag)
+        scrollIntoViewIfScrollable(change)
+        change.performClick()
 
         composeRule.runOnIdle { assertTrue("$case: Change did not reopen the sheet", holders.signing.showSignatureSources) }
     }
@@ -547,10 +549,10 @@ class DetailLandscapeWorkspaceInstrumentedTest(
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int, onChangeSignature: () -> Unit) {
-            // Stands in for the signature's handle, which carries the page's only control.
+        override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int) {
+            // Stands in for the signature itself, the only touchable thing over the page.
             if ((session as FakeSession).hasSignature) {
-                Box(modifier = Modifier.size(48.dp).testTag(FakeSignatureHandleTag).clickable(onClick = onChangeSignature))
+                Box(modifier = Modifier.size(48.dp).testTag(FakeSignatureHandleTag).clickable {})
             }
         }
 
@@ -561,10 +563,12 @@ class DetailLandscapeWorkspaceInstrumentedTest(
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun ContextRow(session: InPlaceSigningSession, modifier: Modifier) {
+        override fun ContextRow(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) {
             // The host's modifier comes first, so a reserve it adds still wins over the bar's own height.
             Box(modifier = modifier.testTag(FakeSigningBarTag).height(barHeight)) {
                 Text(FakeSigningBarLabel)
+                // Stands in for the selected signature's Change in the context row.
+                Box(modifier = Modifier.size(48.dp).testTag(FakeChangeTag).clickable(onClick = onChangeSignature))
             }
         }
     }
@@ -580,6 +584,7 @@ class DetailLandscapeWorkspaceInstrumentedTest(
         private const val FakeSigningBarLabel = "Synthetic signing bar"
         private const val FakeSigningBarTag = "synthetic_signing_bar"
         private const val FakeSignatureHandleTag = "synthetic_signature_handle"
+        private const val FakeChangeTag = "synthetic_signature_change"
 
         /** Far taller than the column: the worst case for the page size. */
         private val TallSigningUi = FakeSigningUi(barHeight = 400.dp)

@@ -481,7 +481,6 @@
     <string name="restore_auto_no_manifest">Nessun backup trovato. Scegli la cartella principale, una sessione Manual o una cartella mensile Auto, non solo una cartella con PDF.</string>
     <string name="restore_auto_refresh_required">Il backup è cambiato. Aggiorna l’anteprima prima del ripristino.</string>
     <string name="restore_auto_result_summary">Ripristinati %1$d, saltati %2$d, non riusciti %3$d</string>
-    <string name="signing_trust_original_stays">L\'originale rimane invariato. BeamDocs creerà una copia firmata.</string>
     <string name="scan_paper_document">Scansiona documento</string>
     <string name="import_pdf">Importa PDF</string>
     <string name="scanner_loading">Preparazione scanner…</string>

@@ -526,7 +526,6 @@
     <string name="backup_pdf_copy_now_action">PDF-Kopien jetzt erstellen</string>
     <string name="backup_pdf_restore_action">PDFs aus dem Ordner wiederherstellen</string>
     <string name="backup_auto_initial_full_pending">Aktiv, aber die erste vollständige PDF-Kopie wurde noch nicht erstellt.</string>
-    <string name="signing_trust_original_stays">Das Original bleibt unverändert. BeamDocs erstellt eine signierte Kopie.</string>
     <string name="scan_paper_document">Dokument scannen</string>
     <string name="import_pdf">PDF importieren</string>
     <string name="scanner_loading">Scanner wird vorbereitet…</string>

@@ -481,7 +481,6 @@
     <string name="restore_auto_no_manifest">Nenhum backup encontrado. Escolha a pasta principal, uma sessão Manual ou uma pasta mensal Auto, não apenas uma pasta com PDFs.</string>
     <string name="restore_auto_refresh_required">O backup mudou. Atualize a prévia antes de restaurar.</string>
     <string name="restore_auto_result_summary">Restaurados %1$d, ignorados %2$d, falharam %3$d</string>
-    <string name="signing_trust_original_stays">O original permanece inalterado. BeamDocs criará uma cópia assinada.</string>
     <string name="scan_paper_document">Digitalizar documento</string>
     <string name="import_pdf">Importar PDF</string>
     <string name="scanner_loading">Preparando scanner…</string>

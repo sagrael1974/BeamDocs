@@ -528,7 +528,6 @@
     <string name="encrypted_restore_wrong_password">Could not unlock this backup. Check the password and try again.</string>
     <string name="encrypted_restore_empty_archive">This backup does not contain restorable documents.</string>
     <string name="encrypted_restore_failed">Restore failed. The current library was not overwritten.</string>
-    <string name="signing_trust_original_stays">Original remains unchanged. BeamDocs will create a signed copy.</string>
     <string name="scan_paper_document">Scan document</string>
     <string name="import_pdf">Import PDF</string>
     <string name="scanner_loading">Preparing scanner…</string>

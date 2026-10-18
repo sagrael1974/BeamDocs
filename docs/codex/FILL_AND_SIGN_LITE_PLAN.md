@@ -3,9 +3,9 @@
 Status 2026-10-18: R0-R3g (contract, persisted revisions, save/load,
 lifecycle, backup v3, consumer audit, device run) merged in #198, main
 `0ed1cb71`. R4 (editor activation, see "R4 analysis and slice plan") is
-approved; R4a (session model), R4b (revision load/save) and R4c1 (entry,
-top row and tool bar) are implemented on `codex/fill-and-sign-r4`; R4c2
-(contextual row) and R4d-R4g are pending. The editor saves revisions of the
+approved; R4a (session model), R4b (revision load/save) and R4c (entry,
+top row, tool bar, contextual row) are implemented on
+`codex/fill-and-sign-r4`; R4d-R4g are pending. The editor saves revisions of the
 same document and opens on the document with its own tools; Text and Date
 still go through the old dialog until R4d. R5 device QA follows R4.
 The original implementation/QA history remains below. Code facts dated
@@ -750,6 +750,20 @@ branch). Strings land in all eight languages in the slice that shows them.
   changed, close/Back through the session, sheet cancel returns to editing,
   tools add through the session, 48 dp and whole labels at PL/DE 200 %,
   top row read before the tools).
+  **R4c2 implemented 2026-10-18:** the selected element's actions left the
+  page. `SigningSelectionRow` in the context row offers −/+ for every
+  element, Change for the signature, Edit for text and dates and Remove for
+  all of them - the signature included, which the old handle could not
+  remove. The handle pill over the element (`SigningPlacementControls`,
+  `SignatureHandleBarInstrumentedTest`) is gone; the contract's
+  `onChangeSignature` moved from `PageOverlay` to `ContextRow`. The context
+  row no longer shows the "original stays, signed copy" reassurance, which
+  the revision model made untrue; its string is removed. Evidence:
+  `SigningElementsInstrumentedTest` (actions under the page, not over it;
+  signature resized and removed from the row), selection-row reachability at
+  PL/DE 200 % in 320 dp; two device mutations (row not shown, signature
+  without Remove) each turn their test red. `BeamPageOverlaySurface` in
+  `:core:ui` now has no caller outside its preview (left for a cleanup).
 - **R4d - tap-to-place and keyboard panel** (`feature:signatures`, viewer
   overlay): armed tool + tap converted through the existing page geometry and
   clamp; one field draft (new point or existing id) with live preview through

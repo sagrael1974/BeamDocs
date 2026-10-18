@@ -57,16 +57,13 @@ interface InPlaceSigningUi {
     /**
      * The draggable/resizable elements of [pageIndex], meant for the viewer's page
      * overlay slot. The host decides *which* page gets the overlay (the visible one).
-     *
-     * [onChangeSignature] is the signature's own Change control: the host owns the
-     * source sheet, so it decides how to reopen it.
+     * Nothing but the elements sits over the page.
      */
     @Composable
     @ComposableTarget("androidx.compose.ui.UiComposable")
     fun PageOverlay(
         session: InPlaceSigningSession,
         pageIndex: Int,
-        onChangeSignature: () -> Unit,
     )
 
     /**
@@ -84,14 +81,18 @@ interface InPlaceSigningUi {
 
     /**
      * What the editor says about the session right now, for the space above the host's
-     * tool bar: the keep-this-signature choice, a reached element limit, or the quiet
-     * reassurance. For an unavailable session it is the reason and a way back out, and
-     * the host then shows no tool bar.
+     * tool bar: the selected element's actions, the keep-this-signature choice and a
+     * reached element limit. For an unavailable session it is the reason and a way back
+     * out, and the host then shows no tool bar.
+     *
+     * [onChangeSignature] is the selected signature's Change: the host owns the source
+     * sheet, so it decides how to reopen it.
      */
     @Composable
     @ComposableTarget("androidx.compose.ui.UiComposable")
     fun ContextRow(
         session: InPlaceSigningSession,
+        onChangeSignature: () -> Unit,
         modifier: Modifier,
     )
 }

@@ -481,7 +481,6 @@
     <string name="restore_auto_no_manifest">Aucune sauvegarde trouvée. Choisis le dossier principal, une session Manual ou un dossier mensuel Auto, pas seulement un dossier avec des PDF.</string>
     <string name="restore_auto_refresh_required">La sauvegarde a changé. Actualise l’aperçu avant de restaurer.</string>
     <string name="restore_auto_result_summary">%1$d restaurés, %2$d ignorés, %3$d échoués</string>
-    <string name="signing_trust_original_stays">L\'original reste inchangé. BeamDocs créera une copie signée.</string>
     <string name="scan_paper_document">Scanner un document</string>
     <string name="import_pdf">Importer un PDF</string>
     <string name="scanner_loading">Préparation du scanner…</string>

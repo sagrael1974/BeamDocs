@@ -37,12 +37,8 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
     )
 
     @Composable
-    override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int, onChangeSignature: () -> Unit) {
-        SigningPageOverlay(
-            signing = session.asSignDocumentSession(),
-            pageIndex = pageIndex,
-            onChangeSignature = onChangeSignature
-        )
+    override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int) {
+        SigningPageOverlay(signing = session.asSignDocumentSession(), pageIndex = pageIndex)
     }
 
     @Composable
@@ -55,13 +51,13 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
     }
 
     @Composable
-    override fun ContextRow(session: InPlaceSigningSession, modifier: Modifier) {
+    override fun ContextRow(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) {
         val signing = session.asSignDocumentSession()
         val unavailableReason = signing.state.unavailableReason
         if (unavailableReason != null) {
             SigningUnavailableCard(reason = unavailableReason, onBack = signing.onCancel, modifier = modifier)
         } else {
-            SigningContextRow(session = signing, modifier = modifier)
+            SigningContextRow(session = signing, onChangeSignature = onChangeSignature, modifier = modifier)
         }
     }
 
@@ -74,7 +70,7 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
 
 /** [pageIndex]'s elements, wired to the session; the signature is one of them when there is one. */
 @Composable
-internal fun SigningPageOverlay(signing: SignDocumentSession, pageIndex: Int, onChangeSignature: () -> Unit) {
+internal fun SigningPageOverlay(signing: SignDocumentSession, pageIndex: Int) {
     val elements = signing.elements
     SignatureOverlay(
         signatureBitmap = signing.state.signaturePreview,
@@ -83,9 +79,6 @@ internal fun SigningPageOverlay(signing: SignDocumentSession, pageIndex: Int, on
         callbacks = SignatureOverlayCallbacks(
             element = elements.actions,
             onPageAspectRatio = signing.onPageAspectRatio,
-            onChangeSignature = onChangeSignature,
-            onEditElement = { id -> elements.onOpenTextDialog(StampTextRequest.Edit(id)) },
-            onRemoveElement = elements.onRemove,
             textPreview = elements.textPreview
         )
     )

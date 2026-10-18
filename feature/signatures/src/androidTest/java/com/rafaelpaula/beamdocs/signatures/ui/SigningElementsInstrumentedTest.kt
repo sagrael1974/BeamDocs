@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -29,6 +30,8 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -201,6 +204,41 @@ class SigningElementsInstrumentedTest {
     }
 
     @Test
+    fun theSelectedElementsActionsSitUnderThePageNotOverIt() {
+        setSurface(withText(signedState(), "Berlin"))
+
+        listOf(R.string.stamp_shrink, R.string.stamp_grow, R.string.stamp_edit_description, R.string.stamp_remove_description)
+            .forEach { id ->
+                composeRule.onNode(
+                    hasContentDescription(string(id)) and hasClickAction() and !hasAnyAncestor(hasTestTag(PageTag))
+                ).assertIsDisplayed()
+                assertTrue(
+                    "'${string(id)}' over the page",
+                    composeRule.onAllNodes(
+                        hasContentDescription(string(id)) and hasClickAction() and hasAnyAncestor(hasTestTag(PageTag))
+                    ).fetchSemanticsNodes().isEmpty()
+                )
+            }
+    }
+
+    @Test
+    fun theSignatureCanBeResizedAndRemovedFromTheContextRow() {
+        setSurface(signedState())
+        val before = state.elements.single().placement
+
+        handleAction(R.string.signature_grow).performClick()
+        composeRule.runOnIdle {
+            assertTrue("grew", state.elements.single().placement.widthPercent > before.widthPercent)
+        }
+        handleAction(R.string.stamp_remove_description).performClick()
+
+        composeRule.runOnIdle {
+            assertTrue("signature still there", state.elements.isEmpty())
+            assertEquals(null, state.signaturePreview)
+        }
+    }
+
+    @Test
     fun talkBackCanSelectMoveAndResizeAnElementWithoutDragging() {
         var two = withText(signedState(), "Berlin")
         two = SigningElementsReducer.select(two, TestSignatureId) ?: two
@@ -263,10 +301,10 @@ class SigningElementsInstrumentedTest {
             onSetPromoteOnSave = {}
         )
         Column(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.fillMaxWidth().aspectRatio(PageAspectRatio)) {
-                SigningPageOverlay(signing = session, pageIndex = 0, onChangeSignature = { changeTaps++ })
+            Box(modifier = Modifier.fillMaxWidth().aspectRatio(PageAspectRatio).testTag(PageTag)) {
+                SigningPageOverlay(signing = session, pageIndex = 0)
             }
-            SigningContextRow(session = session)
+            SigningContextRow(session = session, onChangeSignature = { changeTaps++ })
             SessionTools(session)
         }
         request?.let { current ->
@@ -351,6 +389,7 @@ class SigningElementsInstrumentedTest {
 
     private companion object {
         const val PageAspectRatio = 0.7071f
+        const val PageTag = "page"
         const val PortraitTimeoutMillis = 5_000L
     }
 }

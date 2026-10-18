@@ -481,7 +481,6 @@
     <string name="restore_auto_no_manifest">No se encontró ninguna copia. Elige la carpeta principal, una sesión Manual o una carpeta mensual Auto, no solo una carpeta con PDF.</string>
     <string name="restore_auto_refresh_required">La copia cambió. Actualiza la vista previa antes de restaurar.</string>
     <string name="restore_auto_result_summary">Restaurados %1$d, omitidos %2$d, fallidos %3$d</string>
-    <string name="signing_trust_original_stays">El original permanece sin cambios. BeamDocs creará una copia firmada.</string>
     <string name="scan_paper_document">Escanear documento</string>
     <string name="import_pdf">Importar PDF</string>
     <string name="scanner_loading">Preparando escáner…</string>
