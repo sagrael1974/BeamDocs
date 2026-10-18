@@ -33,13 +33,26 @@ class EditableDocumentElementsCodecTest {
         val bytes = EditableDocumentElementsCodec.encode(payload(listOf(text)))
         bytes.indices.forEach { assertNull(decode(bytes.copyOf(it))) }
         assertNull(decode(bytes + 0))
-        assertNull(decode(bytes.copyOf().apply { this[7] = 2 }))
-        assertNull(EditableDocumentElementsCodec.decode(bytes, 8, source, 3, 2))
-        assertNull(EditableDocumentElementsCodec.decode(bytes, 7, source, 4, 2))
-        assertNull(EditableDocumentElementsCodec.decode(bytes, 7, source, 3, 3))
+        assertNull(decode(bytes.copyOf().apply { this[7] = 3 }))
+        assertNull(EditableDocumentElementsCodec.decode(bytes, source, 4, 2))
+        assertNull(EditableDocumentElementsCodec.decode(bytes, source, 3, 3))
         val anotherSource = DocumentPdfRef(signature.id)
-        assertNull(EditableDocumentElementsCodec.decode(bytes, 7, anotherSource, 3, 2))
+        assertNull(EditableDocumentElementsCodec.decode(bytes, anotherSource, 3, 2))
         assertNull(decode(ByteArray(EditableDocumentElementsCodec.MAX_BYTES + 1)))
+    }
+
+    @Test fun `version 1 bound the document id and is refused rather than read`() {
+        val v2 = EditableDocumentElementsCodec.encode(payload(listOf(text)))
+        val documentId = byteArrayOf(0, 0, 0, 0, 0, 0, 0, 7)
+        val v1 = v2.copyOfRange(0, 8).apply { this[7] = 1 } + documentId + v2.copyOfRange(8, v2.size)
+        assertNull(decode(v1))
+        assertNull(decode(v2.copyOf().apply { this[7] = 1 }))
+    }
+
+    @Test fun `the payload names no document so another document id cannot be bound`() {
+        val bytes = EditableDocumentElementsCodec.encode(payload(listOf(text)))
+        assertEquals(payload(listOf(text)), decode(bytes))
+        assertFalse(EditableDocumentElements::class.java.declaredFields.any { it.name == "documentId" })
     }
 
     @Test fun `validation rejects duplicate ids invalid geometry text pages and excess elements`() {
@@ -62,7 +75,7 @@ class EditableDocumentElementsCodecTest {
     }
 
     private fun payload(elements: List<EditableDocumentElement>) =
-        EditableDocumentElements(7, source, 3, 2, elements)
+        EditableDocumentElements(source, 3, 2, elements)
 
-    private fun decode(bytes: ByteArray) = EditableDocumentElementsCodec.decode(bytes, 7, source, 3, 2)
+    private fun decode(bytes: ByteArray) = EditableDocumentElementsCodec.decode(bytes, source, 3, 2)
 }

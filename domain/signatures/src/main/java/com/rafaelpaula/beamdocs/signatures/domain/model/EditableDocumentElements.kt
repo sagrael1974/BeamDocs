@@ -3,15 +3,17 @@ package com.rafaelpaula.beamdocs.signatures.domain.model
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 
-/** Ordered, committed editing state. Signature pixels belong to this document, never Settings. */
+/**
+ * Ordered, committed editing state. Signature pixels belong to this document, never Settings.
+ * Bound to its source artifact, not the document id, so a restore can write it before the row exists.
+ */
 data class EditableDocumentElements(
-    val documentId: Long,
     val source: DocumentPdfRef,
     val revision: Long,
     val pageCount: Int,
     val elements: List<EditableDocumentElement>
 ) {
-    fun isValid(): Boolean = documentId > 0 && revision > 0 && pageCount > 0 &&
+    fun isValid(): Boolean = revision > 0 && pageCount > 0 &&
         elements.size <= StampLimits.MAX_ADDED_PER_DOCUMENT + 1 &&
         elements.map { it.id }.distinct().size == elements.size &&
         elements.count { it.content is EditableElementContent.Signature } <= 1 &&

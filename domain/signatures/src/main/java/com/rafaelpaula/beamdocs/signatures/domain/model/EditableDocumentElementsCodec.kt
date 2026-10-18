@@ -14,7 +14,7 @@ import java.nio.charset.CodingErrorAction
 object EditableDocumentElementsCodec {
     const val MAX_BYTES = 32 * 1024
     private const val MAGIC = 0x42444653 // BDFS
-    private const val VERSION = 1
+    private const val VERSION = 2
 
     fun encode(value: EditableDocumentElements): ByteArray {
         require(value.isValid()) { "Invalid editing payload." }
@@ -22,7 +22,6 @@ object EditableDocumentElementsCodec {
         DataOutputStream(bytes).use { output ->
             output.writeInt(MAGIC)
             output.writeInt(VERSION)
-            output.writeLong(value.documentId)
             output.writeString(value.source.id.value)
             output.writeLong(value.revision)
             output.writeInt(value.pageCount)
@@ -32,10 +31,13 @@ object EditableDocumentElementsCodec {
         return bytes.toByteArray().also { require(it.size <= MAX_BYTES) { "Editing payload too large." } }
     }
 
-    /** Context binding rejects a valid encrypted payload substituted from another revision/document. */
+    /**
+     * Context binding rejects a valid encrypted payload substituted from another revision or source.
+     * The source ref is minted per document, so it also stands for the document. Version 1 bound the
+     * document id; no active path wrote it, so it is refused rather than read.
+     */
     fun decode(
         bytes: ByteArray,
-        documentId: Long,
         source: DocumentPdfRef,
         revision: Long,
         pageCount: Int
@@ -44,18 +46,17 @@ object EditableDocumentElementsCodec {
         return try {
             DataInputStream(ByteArrayInputStream(bytes)).use { input ->
                 if (input.readInt() != MAGIC || input.readInt() != VERSION) return null
-                val storedDocument = input.readLong()
                 val storedSource = DocumentPdfRef(ArtifactId(input.readString()))
                 val storedRevision = input.readLong()
                 val storedPages = input.readInt()
                 val count = input.readInt()
                 if (count !in 0..StampLimits.MAX_ADDED_PER_DOCUMENT + 1) return null
                 val value = EditableDocumentElements(
-                    storedDocument, storedSource, storedRevision, storedPages,
+                    storedSource, storedRevision, storedPages,
                     List(count) { input.readElement() }
                 )
                 value.takeIf {
-                    input.available() == 0 && it.documentId == documentId && it.source == source &&
+                    input.available() == 0 && it.source == source &&
                         it.revision == revision && it.pageCount == pageCount && it.isValid()
                 }
             }

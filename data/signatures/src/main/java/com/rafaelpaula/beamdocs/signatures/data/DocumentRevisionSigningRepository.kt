@@ -57,7 +57,7 @@ class DocumentRevisionSigningRepository @Inject constructor(
         val bytes = committed.elements
             ?: return RevisionLoadOutcome.Loaded(EditableRevision(committed.revision, emptyList(), null))
         val decoded = try {
-            EditableDocumentElementsCodec.decode(bytes, documentId, committed.source, committed.revision, document.pageCount)
+            EditableDocumentElementsCodec.decode(bytes, committed.source, committed.revision, document.pageCount)
         } finally {
             bytes.fill(0)
         }
@@ -179,7 +179,6 @@ class DocumentRevisionSigningRepository @Inject constructor(
         snapshot: DocumentThumbnailRef
     ): EditableDocumentElements? = try {
         EditableDocumentElements(
-            documentId = document.id,
             source = committed.source,
             revision = revision,
             pageCount = document.pageCount,

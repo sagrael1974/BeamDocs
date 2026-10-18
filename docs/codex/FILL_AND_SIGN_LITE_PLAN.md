@@ -460,6 +460,14 @@ commit on this stack):
 - **R3c - payload binding v2** (`domain:signatures`, `data:signatures`): codec
   binds source/revision/pageCount; R2 writer/reader updated; foreign-source and
   wrong-revision payloads still rejected. Evidence: codec tests, R2 tests green.
+  Implemented 2026-10-18: `EditableDocumentElements` no longer carries a
+  document id; the codec writes format version 2 (source ref, revision, page
+  count) and refuses version 1 instead of reading it. The R2 repository builds
+  and decodes the payload against the committed source and revision only.
+  Codec tests prove a version 1 payload and a substituted source, revision or
+  page count decode to nothing; the repository test proves a payload bound to
+  another source or an older revision reopens as Unreadable. Removing the
+  source check or reverting to version 1 turns them red.
 - **R3d - archive v3 writer** (`data:backup`): `BDBAK_FORMAT_VERSION = 3`;
   entry kinds for source PDF, current PDF, elements payload and signature
   snapshot; workspace v2 adds per-document revision, entry refs and the

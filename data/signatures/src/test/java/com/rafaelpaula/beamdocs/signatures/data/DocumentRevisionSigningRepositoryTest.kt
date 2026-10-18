@@ -209,11 +209,15 @@ class DocumentRevisionSigningRepositoryTest {
     }
 
     @Test
-    fun `a payload that does not decode or names a foreign snapshot never reopens as empty`() = runTest {
+    fun `a payload that does not decode or names a foreign snapshot source or revision never reopens as empty`() = runTest {
         givenDocument()
         committed = CommittedRevision(1, SOURCE, byteArrayOf(1, 2, 3), null, null)
         assertEquals(RevisionLoadOutcome.Unreadable, repository.loadRevision(DOCUMENT_ID))
         committed = CommittedRevision(1, SOURCE, payload(1, signatureElement(1)), OTHER_SNAPSHOT, PNG)
+        assertEquals(RevisionLoadOutcome.Unreadable, repository.loadRevision(DOCUMENT_ID))
+        committed = CommittedRevision(1, SOURCE, payload(OTHER_SOURCE, 1, textElement(4)), null, null)
+        assertEquals(RevisionLoadOutcome.Unreadable, repository.loadRevision(DOCUMENT_ID))
+        committed = CommittedRevision(2, SOURCE, payload(1, textElement(4)), null, null)
         assertEquals(RevisionLoadOutcome.Unreadable, repository.loadRevision(DOCUMENT_ID))
         committed = CommittedRevision(0, SOURCE, null, null, null)
         val empty = (repository.loadRevision(DOCUMENT_ID) as RevisionLoadOutcome.Loaded).revision
@@ -222,10 +226,13 @@ class DocumentRevisionSigningRepositoryTest {
     }
 
     private fun decode(bytes: ByteArray, revision: Long): EditableDocumentElements =
-        requireNotNull(EditableDocumentElementsCodec.decode(bytes, DOCUMENT_ID, SOURCE, revision, PAGES))
+        requireNotNull(EditableDocumentElementsCodec.decode(bytes, SOURCE, revision, PAGES))
 
     private fun payload(revision: Long, vararg elements: EditableDocumentElement): ByteArray =
-        EditableDocumentElementsCodec.encode(EditableDocumentElements(DOCUMENT_ID, SOURCE, revision, PAGES, elements.toList()))
+        payload(SOURCE, revision, *elements)
+
+    private fun payload(source: DocumentPdfRef, revision: Long, vararg elements: EditableDocumentElement): ByteArray =
+        EditableDocumentElementsCodec.encode(EditableDocumentElements(source, revision, PAGES, elements.toList()))
 
     private fun signatureElement(id: Long) =
         EditableDocumentElement(id, EditableElementContent.Signature(SNAPSHOT), PLACEMENT, 2f)
@@ -282,6 +289,7 @@ class DocumentRevisionSigningRepositoryTest {
         const val OUTPUT_THUMB = "/plain/out.png"
         const val SOURCE_THUMB = "/plain/source.png"
         val SOURCE = DocumentPdfRef(ArtifactId("00000000-0000-4000-8000-000000000001"))
+        val OTHER_SOURCE = DocumentPdfRef(ArtifactId("00000000-0000-4000-8000-000000000004"))
         val SNAPSHOT = DocumentThumbnailRef(ArtifactId("00000000-0000-4000-8000-000000000002"))
         val OTHER_SNAPSHOT = DocumentThumbnailRef(ArtifactId("00000000-0000-4000-8000-000000000003"))
         val PNG = byteArrayOf(9, 8, 7)
