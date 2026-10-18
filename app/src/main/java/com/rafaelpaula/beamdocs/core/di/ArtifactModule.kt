@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionCoordinator
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionSnapshotReader
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionStore
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionRows
 import com.rafaelpaula.beamdocs.documents.data.artifact.PendingScanDocumentRegistrar
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializationStore
@@ -21,6 +22,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegist
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifactStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeletionSnapshotReader
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeletionStore
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentRevisionRows
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomLegacyDeletionRecords
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomSmartSummaryCleanupStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.SmartSummaryCleanupStore
@@ -117,4 +119,10 @@ abstract class ArtifactModule {
     abstract fun bindDocumentDeleter(
         impl: DocumentDeletionCoordinator
     ): DocumentDeleter
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentRevisionRows(
+        impl: RoomDocumentRevisionRows
+    ): DocumentRevisionRows
 }

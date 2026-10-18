@@ -83,10 +83,12 @@ class DocumentArtifactCommitter internal constructor(
         writeRow: suspend (pdfRef: String, thumbnailRef: String?) -> T?
     ): DocumentCommitResult<T> {
         val sources = buildList {
-            add(ArtifactKind.DOCUMENT_PDF to pdfSourcePath)
-            thumbnailSourcePath?.let { add(ArtifactKind.DOCUMENT_THUMBNAIL to it) }
+            add(CommitArtifactSource.File(ArtifactKind.DOCUMENT_PDF, pdfSourcePath))
+            thumbnailSourcePath?.let { add(CommitArtifactSource.File(ArtifactKind.DOCUMENT_THUMBNAIL, it)) }
         }
-        return commitSources(sources) { refs -> writeRow(refs.first(), refs.getOrNull(1)) }
+        return commitSources(sources) { refs ->
+            writeRow(ArtifactRefCodec.encode(refs.first()), refs.getOrNull(1)?.let(ArtifactRefCodec::encode))
+        }
     }
 
     /**
@@ -110,8 +112,8 @@ class DocumentArtifactCommitter internal constructor(
                 ?: return DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN)
             return DocumentCommitResult.Committed(written)
         }
-        val sources = listOf(ArtifactKind.DOCUMENT_THUMBNAIL to thumbnailSourcePath)
-        return commitSources(sources) { refs -> writeRow(refs.first()) }
+        val sources = listOf(CommitArtifactSource.File(ArtifactKind.DOCUMENT_THUMBNAIL, thumbnailSourcePath))
+        return commitSources(sources) { refs -> writeRow(ArtifactRefCodec.encode(refs.first())) }
     }
 
     /**
@@ -140,11 +142,13 @@ class DocumentArtifactCommitter internal constructor(
         }
         val sources = entries.flatMap { entry ->
             buildList {
-                add(ArtifactKind.DOCUMENT_PDF to entry.pdfSourcePath)
-                entry.thumbnailSourcePath?.let { add(ArtifactKind.DOCUMENT_THUMBNAIL to it) }
+                add(CommitArtifactSource.File(ArtifactKind.DOCUMENT_PDF, entry.pdfSourcePath))
+                entry.thumbnailSourcePath?.let { add(CommitArtifactSource.File(ArtifactKind.DOCUMENT_THUMBNAIL, it)) }
             }
         }
-        return commitSources(sources) { refs -> writeRows(refs.groupPerEntry(entries)) }
+        return commitSources(sources) { refs ->
+            writeRows(refs.map(ArtifactRefCodec::encode).groupPerEntry(entries))
+        }
     }
 
     /**
@@ -163,12 +167,34 @@ class DocumentArtifactCommitter internal constructor(
         }
     }
 
+    /**
+     * The general form behind [commit]: adopts [sources] in order and hands [writeRow] their typed
+     * refs in that same order. File sources are copied under their storage key and deleted after
+     * the commit; [CommitArtifactSource.EncryptedBytes] are produced after every ref is reserved,
+     * so a payload may name the artifacts it is committed with.
+     *
+     * An empty [sources] list reserves nothing and runs [writeRow] in the committing transaction.
+     */
+    suspend fun <T : Any> commitArtifacts(
+        sources: List<CommitArtifactSource>,
+        writeRow: suspend (refs: List<ArtifactRef>) -> T?
+    ): DocumentCommitResult<T> {
+        if (sources.isEmpty()) {
+            val written = withContext(dispatchers.io) {
+                store.commitRow(intentIds(), 0) { writeRow(emptyList()) }
+            }
+                ?: return DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN)
+            return DocumentCommitResult.Committed(written)
+        }
+        return commitSources(sources, writeRow)
+    }
+
     private suspend fun <T : Any> commitSources(
-        sources: List<Pair<ArtifactKind, String>>,
-        writeRow: suspend (refs: List<String>) -> T?
+        sources: List<CommitArtifactSource>,
+        writeRow: suspend (refs: List<ArtifactRef>) -> T?
     ): DocumentCommitResult<T> = withContext(dispatchers.io) {
         val intentId = intentIds()
-        val kinds = sources.map { it.first }
+        val kinds = sources.map { it.kind }
 
         val reserved = try {
             store.reserve(intentId, kinds)
@@ -184,16 +210,21 @@ class DocumentArtifactCommitter internal constructor(
             return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.RESERVATION_FAILED)
         }
 
-        reserved.forEachIndexed { index, artifact ->
-            if (!copyUnderStorageKey(sources[index].second, artifact)) {
-                rollback(intentId, reserved)
-                return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.COPY_FAILED)
-            }
+        val refs = reserved.map { it.ref }
+        val written = try {
+            reserved.indices.all { index -> writeUnderStorageKey(sources[index], reserved[index], refs) }
+        } catch (cancellation: CancellationException) {
+            rollback(intentId, reserved)
+            throw cancellation
+        } catch (_: Exception) {
+            false
+        }
+        if (!written) {
+            rollback(intentId, reserved)
+            return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.COPY_FAILED)
         }
 
-        val refs = reserved.map { ArtifactRefCodec.encode(it.ref) }
-
-        val written = try {
+        val row = try {
             store.commitRow(intentId, reserved.size) { writeRow(refs) }
         } catch (cancellation: CancellationException) {
             rollback(intentId, reserved)
@@ -203,13 +234,22 @@ class DocumentArtifactCommitter internal constructor(
             throw failure
         }
 
-        if (written == null) {
+        if (row == null) {
             rollback(intentId, reserved)
             return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN)
         }
 
-        deleteCommittedSources(sources.map { it.second })
-        DocumentCommitResult.Committed(written)
+        deleteCommittedSources(sources.filterIsInstance<CommitArtifactSource.File>().map { it.path })
+        DocumentCommitResult.Committed(row)
+    }
+
+    private fun writeUnderStorageKey(
+        source: CommitArtifactSource,
+        artifact: ReservedArtifact,
+        refs: List<ArtifactRef>
+    ): Boolean = when (source) {
+        is CommitArtifactSource.File -> copyUnderStorageKey(source.path, artifact)
+        is CommitArtifactSource.EncryptedBytes -> source.write(artifact.storageKey, refs)
     }
 
     private fun copyUnderStorageKey(sourcePath: String, artifact: ReservedArtifact): Boolean =
@@ -266,6 +306,27 @@ class DocumentArtifactCommitter internal constructor(
         storageKey = storageKey,
         createdAt = createdAt
     )
+}
+
+/** One artifact a commit adopts. */
+sealed interface CommitArtifactSource {
+    val kind: ArtifactKind
+
+    /** A file the caller produced and still owns until the commit succeeds. */
+    class File(override val kind: ArtifactKind, val path: String) : CommitArtifactSource {
+        override fun toString(): String = "CommitArtifactSource.File(redacted)"
+    }
+
+    /**
+     * Bytes written by [write] under the reserved storage key, given every ref of the commit in
+     * source order. `false` takes the whole commit back. Nothing is left for the caller to delete.
+     */
+    class EncryptedBytes(
+        override val kind: ArtifactKind,
+        val write: (storageKey: String, refs: List<ArtifactRef>) -> Boolean
+    ) : CommitArtifactSource {
+        override fun toString(): String = "CommitArtifactSource.EncryptedBytes(redacted)"
+    }
 }
 
 /**

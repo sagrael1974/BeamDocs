@@ -32,6 +32,8 @@ internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW 
 
     fun openIntents(): List<String> = journal.map { it.artifactId }
 
+    fun stateOf(artifactId: String): ArtifactState? = registry[artifactId]
+
     fun writeOwningRow(pdfRef: String, thumbnailRef: String?) {
         ownerColumns += pdfRef
         thumbnailRef?.let { ownerColumns += it }

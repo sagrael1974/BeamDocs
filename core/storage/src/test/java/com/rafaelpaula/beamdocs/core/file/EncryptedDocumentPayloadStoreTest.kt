@@ -58,6 +58,22 @@ class EncryptedDocumentPayloadStoreTest {
         assertNull(subject.read(KEY))
     }
 
+    @Test fun `signature snapshots use the image kind and their own bound`() {
+        val snapshot = File(directory.root, "signature.bdthumb").also {
+            whenever(storage.artifactPath(KEY, ArtifactKind.DOCUMENT_THUMBNAIL)).thenReturn(it.absolutePath)
+        }
+        val kind = EncryptedPayloadKind.SIGNATURE_SNAPSHOT
+        val png = ByteArray(EncryptedDocumentPayloadStore.MAX_BYTES * 4) { it.toByte() }
+        assertTrue(subject.write(KEY, kind, png))
+        assertTrue(cipher.isEncrypted(snapshot))
+        assertArrayEquals(png, subject.read(KEY, kind))
+        // The editing kind resolves its own storage location and never reads the image.
+        assertNull(subject.read(KEY))
+        snapshot.delete()
+        assertFalse(subject.write(KEY, kind, ByteArray(kind.maxBytes + 1)))
+        assertFalse(snapshot.exists())
+    }
+
     @Test fun `encryption failure removes staging and never publishes a file`() {
         val file = target()
         val brokenCipher = DocumentEnvelopeCipher(object : DocumentEncryptionKeyProvider {

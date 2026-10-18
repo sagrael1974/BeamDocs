@@ -56,6 +56,23 @@ class RoomDocumentDeletionSnapshotReader @Inject constructor(
         )
     }
 
+    /**
+     * What the thumbnail column of [entity] owns, classified exactly as a deletion would: a typed
+     * artifact or a legacy locator. A revision save retires it through the same route.
+     */
+    internal suspend fun thumbnailArtifactOf(
+        entity: DocumentEntity
+    ): Pair<TypedArtifactDeletion?, LegacyArtifactTarget?> {
+        val typed = mutableListOf<TypedArtifactDeletion>()
+        val legacy = mutableListOf<LegacyArtifactTarget>()
+        classify(entity.thumbnailUri, ArtifactOwnerType.DOCUMENT_THUMBNAIL, entity.id, typed, legacy)
+        return typed.firstOrNull() to legacy.firstOrNull()
+    }
+
+    /** The registry-backed form of a revision ref, or `null` when no bytes could be found for it. */
+    internal suspend fun typedArtifactOrNull(ref: ArtifactRef?): TypedArtifactDeletion? =
+        ref?.let { typedArtifactOf(it) }
+
     private suspend fun classify(
         stored: String?,
         ownerType: ArtifactOwnerType,
