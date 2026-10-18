@@ -8,7 +8,6 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailOverlayState
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailSigningState
 import com.rafaelpaula.beamdocs.documents.ui.viewer.DocumentViewerState
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
-import com.rafaelpaula.beamdocs.signing.ui.SignedCopy
 
 /** What the loaded detail screen draws. */
 @Stable
@@ -46,13 +45,12 @@ internal data class DocumentDetailContentCallbacks(
 )
 
 /**
- * What leaves the content. `onSignedCopySaved` is terminal signing success; the
- * host decides where it lands.
+ * What leaves the content. `onRevisionSaved` is terminal editing success: the
+ * document, same id, has a new current revision.
  */
 @Stable
 internal data class DocumentDetailContentActions(
     val onSharePress: () -> Unit,
-    val onSignedCopySaved: (SignedCopy) -> Unit,
-    val onNavigateToSigningCapacityPaywall: () -> Unit,
+    val onRevisionSaved: (Long) -> Unit,
     val onAction: (DocumentDetailAction) -> Unit
 )

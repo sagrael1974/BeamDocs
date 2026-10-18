@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
-import com.rafaelpaula.beamdocs.signing.ui.SignedCopy
 
 /**
  * The signing feature's binding of the host-facing [InPlaceSigningUi] contract.
@@ -28,15 +27,13 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
         currentPageIndex: Int?,
         snackbarHostState: SnackbarHostState,
         onExit: () -> Unit,
-        onSignedCopySaved: (SignedCopy) -> Unit,
-        onNavigateToCapacityPaywall: () -> Unit,
+        onRevisionSaved: (Long) -> Unit,
     ): InPlaceSigningSession = rememberInPlaceSigningSession(
         documentId = documentId,
         currentPageIndex = currentPageIndex,
         snackbarHostState = snackbarHostState,
         onExit = onExit,
-        onSignedCopySaved = onSignedCopySaved,
-        onNavigateToCapacityPaywall = onNavigateToCapacityPaywall
+        onRevisionSaved = onRevisionSaved
     )
 
     @Composable
@@ -92,8 +89,8 @@ internal fun SigningPageOverlay(signing: SignDocumentSession, pageIndex: Int, on
 
 /**
  * Headless in-place signing session for the "1A" flow: it owns the
- * [SignDocumentViewModel] (load, event collection, scan/image launchers, draw +
- * signed-copy dialogs) but renders **no** page chrome. The host screen (document
+ * [SignDocumentViewModel] (load, event collection, scan/image launchers, draw and
+ * text dialogs) but renders **no** page chrome. The host screen (document
  * detail) draws the shared PDF viewer itself and injects [SignatureOverlay] into
  * the viewer's `pageOverlay`, so signing reuses the already-rendered document
  * instead of a second pager. Callers read [SignDocumentSession.state] and wire
@@ -108,8 +105,7 @@ internal fun rememberInPlaceSigningSession(
     currentPageIndex: Int?,
     snackbarHostState: SnackbarHostState,
     onExit: () -> Unit,
-    onSignedCopySaved: (SignedCopy) -> Unit,
-    onNavigateToCapacityPaywall: () -> Unit,
+    onRevisionSaved: (Long) -> Unit,
     viewModel: SignDocumentViewModel = hiltViewModel()
 ): SignDocumentSession {
     var showDrawDialog by remember { mutableStateOf(false) }
@@ -135,17 +131,10 @@ internal fun rememberInPlaceSigningSession(
         viewModel.events.collect { event ->
             when (event) {
                 SignDocumentEvent.NavigateBack -> onExit()
-                SignDocumentEvent.NavigateToCapacityPaywall -> onNavigateToCapacityPaywall()
-                // Terminal success: hand the new copy to the host, which decides the
-                // destination (home vs. swap the viewer to the copy) and the confirmation
-                // toast. No blocking dialog. Promotion already happened during placement.
-                // The save read the copy back with its readable thumbnail; pass it on so
-                // the host can show the page at once instead of a placeholder.
-                is SignDocumentEvent.SignedCopyReady -> onSignedCopySaved(
-                    SignedCopy(documentId = event.document.id, thumbnailUri = event.document.thumbnailUri)
-                )
+                // Terminal success: the host leaves editing, shows the saved document and
+                // confirms it. Promotion already happened during placement.
+                is SignDocumentEvent.RevisionSaved -> onRevisionSaved(event.documentId)
                 is SignDocumentEvent.ShowError -> snackbarHostState.showSnackbar(event.message)
-                is SignDocumentEvent.ShowSuccess -> snackbarHostState.showSnackbar(event.message)
             }
         }
     }

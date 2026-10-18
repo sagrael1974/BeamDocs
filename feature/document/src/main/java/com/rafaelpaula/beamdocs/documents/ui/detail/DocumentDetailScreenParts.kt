@@ -112,8 +112,7 @@ internal fun DocumentDetailScaffoldContent(
                 ),
                 actions = DocumentDetailContentActions(
                     onSharePress = actions.onSharePress,
-                    onSignedCopySaved = actions.onSignedCopySaved,
-                    onNavigateToSigningCapacityPaywall = actions.onNavigateToSigningCapacityPaywall,
+                    onRevisionSaved = actions.onRevisionSaved,
                     onAction = actions.onAction
                 )
             )

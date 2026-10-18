@@ -3,9 +3,10 @@
 Status 2026-10-18: R0-R3g (contract, persisted revisions, save/load,
 lifecycle, backup v3, consumer audit, device run) merged in #198, main
 `0ed1cb71`. R4 (editor activation, see "R4 analysis and slice plan") is
-approved; R4a (session model) is implemented on `codex/fill-and-sign-r4`,
-R4b-R4g are pending, and the editor still saves through the legacy
-signed-copy flow. R5 device QA follows R4.
+approved; R4a (session model) and R4b (revision load/save) are implemented
+on `codex/fill-and-sign-r4`, R4c-R4g are pending. The editor now saves
+revisions of the same document; its chrome is still the old signature-first
+one until R4c. R5 device QA follows R4.
 The original implementation/QA history remains below. Code facts dated
 2026-10-17 must be rechecked before each Android slice.
 
@@ -682,6 +683,34 @@ branch). Strings land in all eight languages in the slice that shows them.
   `Zapisano zmiany`. Evidence: ViewModel tests (text-only save, reopen
   editable, repeated save, remove-all resets, stale, failure retry, cancel),
   host test that Save leaves editing only on success.
+  Implemented 2026-10-18. `LoadSigningSessionUseCase` reads
+  `loadRevision` (after the page/size gate, so an over-limit document reads
+  nothing) and decodes the owned signature PNG, zeroing the bytes after the
+  decode; an unreadable payload, or a committed signature without decodable
+  ink, opens as `SigningUnavailableReason.Unreadable` with no revision, which
+  the existing unavailable card explains. The saved default is only reported
+  (`hasSavedSignature`), never placed. `SigningRevisionMapping` turns the
+  committed elements into session elements with their ids, marking every
+  placement user-positioned so neither the default sizing nor a detected
+  field moves them; the ViewModel keeps that mapped form as the save baseline,
+  so an untouched session is `Unchanged`. `save()` replaces
+  `saveSignedCopy()` with the same ViewModel dependency count (7):
+  `Unchanged` stays in the session, `Saved` promotes an opted-in one-off and
+  emits `RevisionSaved(documentId)`, any `Failed` outcome shows
+  `fill_sign_error_save` (or the specific size/page/placement message) and
+  keeps the session saveable. The contract's `onSignedCopySaved`,
+  `onNavigateToCapacityPaywall` and `SignedCopy` are gone; Detail's host
+  leaves editing on `onRevisionSaved`, and the route reopens the viewer from
+  the row on the page in view (`PdfViewerViewModel.reloadDocument`) and shows
+  `fill_sign_changes_saved`. Strings added in all eight languages. Left for
+  R4g: the now-unreached signed-copy toast in `:app`
+  (`SignedCopyToastEffect`, `requestSignedCopyToast`), `SaveSignedCopyUseCase`
+  and the old Save label; the old chrome still hides Add and Save until a
+  signature exists (R4c). Evidence: JVM `:feature:signatures` 128/128; six
+  mutations (load ignores the revision, committed placement unpositioned, no
+  success event, failure ends the session, decrypted PNG kept, ink-less
+  signature opens) each turn their test red; `DetailSigningSaveInstrumentedTest`
+  covers the host.
 - **R4c - entry and tool rail** (`feature:document`, `feature:signatures`):
   rail label `Wypełnij` for every document, editor title `Wypełnij i
   podpisz`, close and Save in the top row; bottom slot becomes the labelled

@@ -4,7 +4,9 @@ import android.graphics.Bitmap
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
@@ -14,7 +16,9 @@ import com.rafaelpaula.beamdocs.signatures.policy.StampSizeBounds
 import com.rafaelpaula.beamdocs.signatures.usecase.DetectSignatureFieldUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionResult
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionUseCase
-import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyUseCase
+import com.rafaelpaula.beamdocs.signatures.usecase.SaveDocumentRevisionUseCase
+import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureRequest
+import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureResult
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.TextStampImageUseCase
 import kotlinx.coroutines.CompletableDeferred
@@ -43,6 +47,7 @@ import org.mockito.kotlin.whenever
 class SignDocumentElementsTest {
     private val loadSigningSessionUseCase: LoadSigningSessionUseCase = mock()
     private val detectSignatureFieldUseCase: DetectSignatureFieldUseCase = mock()
+    private val selectSigningSignatureUseCase: SelectSigningSignatureUseCase = mock()
     private val stringResourceProvider: StringResourceProvider = mock()
 
     private val document = DocumentItem(
@@ -316,15 +321,20 @@ class SignDocumentElementsTest {
     private fun heightOf(element: SigningElement): Float =
         SignatureScalePolicy.heightPercent(element.placement.widthPercent, element.aspectRatio, A4_ASPECT_RATIO)
 
+    /** Entering puts nothing on the page; the saved signature is then chosen and placed. */
     private suspend fun loadedWithSignature(): SignDocumentViewModel {
         // Built before the stubbing: the preview is a mock stubbed in its own right.
-        val success = loadSuccess(signaturePreview = signaturePreview())
-        whenever(loadSigningSessionUseCase(7L)).thenReturn(success)
-        return viewModel().also { it.load(7L, SessionKey) }
+        val selected = SelectSigningSignatureResult.Selected(
+            signature = SignatureItem("files/default.png", 1L),
+            preview = signaturePreview(),
+            isTransient = false
+        )
+        whenever(selectSigningSignatureUseCase(SelectSigningSignatureRequest.Saved)).thenReturn(selected)
+        return loadedWithoutSignature().also { it.useSavedSignature() }
     }
 
     private suspend fun loadedWithoutSignature(): SignDocumentViewModel {
-        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess(signaturePreview = null))
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
         return viewModel().also { it.load(7L, SessionKey) }
     }
 
@@ -332,19 +342,19 @@ class SignDocumentElementsTest {
         SignDocumentViewModel(
             loadSigningSessionUseCase = loadSigningSessionUseCase,
             detectSignatureFieldUseCase = detectSignatureFieldUseCase,
-            selectSigningSignatureUseCase = mock<SelectSigningSignatureUseCase>(),
-            saveSignedCopyUseCase = mock<SaveSignedCopyUseCase>(),
+            selectSigningSignatureUseCase = selectSigningSignatureUseCase,
+            saveDocumentRevisionUseCase = mock<SaveDocumentRevisionUseCase>(),
             savedSignatureRepository = mock<SavedSignatureRepository>(),
             stringResourceProvider = stringResourceProvider,
             // One unit of width per character: easy aspects to reason about.
             textStampImages = TextStampImageUseCase(measurer = { text -> text.length.toFloat() }, previewRenderer = { ByteArray(0) })
         )
 
-    private fun loadSuccess(signaturePreview: Bitmap?) = LoadSigningSessionResult.Success(
+    private fun loadSuccess() = LoadSigningSessionResult.Success(
         document = document,
-        signaturePreview = signaturePreview,
-        signaturePath = signaturePreview?.let { "files/default.png" },
-        hasSavedSignature = signaturePreview != null,
+        revision = EditableRevision(0L, emptyList(), null),
+        signaturePreview = null,
+        hasSavedSignature = true,
         unavailableReason = null,
         pageCount = 20,
         currentPageIndex = 19

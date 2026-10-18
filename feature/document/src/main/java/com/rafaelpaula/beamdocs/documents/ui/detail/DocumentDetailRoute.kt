@@ -16,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
@@ -26,7 +27,6 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.toDomainForShare
 import com.rafaelpaula.beamdocs.documents.ui.contract.toShareableDocument
 import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
-import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import kotlinx.coroutines.launch
 
 /**
@@ -133,6 +133,13 @@ fun DocumentDetailRoute(
                 viewModel = viewModel,
                 navigation = navigation,
                 callbacks = callbacks,
+                onRevisionSaved = { savedId ->
+                    // Same document, new current file: the viewer reads it again where it was.
+                    pdfViewerViewModel.reloadDocument(savedId)
+                    routeScope.launch {
+                        snackbarHostState.showSnackbar(context.getString(R.string.fill_sign_changes_saved))
+                    }
+                },
                 onPrepareShare = { document ->
                     routeScope.launch {
                         document.toDomainForShare().toShareableDocument()
@@ -174,6 +181,7 @@ private fun detailScreenActions(
     viewModel: DocumentDetailViewModel,
     navigation: DocumentDetailRouteNavigation,
     callbacks: DocumentDetailRouteCallbacks,
+    onRevisionSaved: (Long) -> Unit,
     onPrepareShare: (DocumentDetailUiModel) -> Unit
 ): DocumentDetailScreenActions = DocumentDetailScreenActions(
     onSharePress = { document?.let(onPrepareShare) },
@@ -181,10 +189,7 @@ private fun detailScreenActions(
     onAction = viewModel::onAction,
     onOpenReminderSheetConsumed = { callbacks.onOpenReminderSheetConsumed(documentId) },
     onStartSigningConsumed = { callbacks.onStartSigningConsumed(documentId) },
-    onSignedCopySaved = navigation.onSignedCopySaved,
-    onNavigateToSigningCapacityPaywall = {
-        navigation.onNavigateToPaywall(PaywallSource.DOCUMENT_LIMIT)
-    }
+    onRevisionSaved = onRevisionSaved
 )
 
 /**

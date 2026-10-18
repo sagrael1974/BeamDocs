@@ -5,8 +5,13 @@ import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
+import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionElement
+import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionSaveOutcome
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
+import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
@@ -15,14 +20,15 @@ import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import com.rafaelpaula.beamdocs.signatures.usecase.DetectSignatureFieldUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionResult
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionUseCase
-import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyResult
-import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyUseCase
+import com.rafaelpaula.beamdocs.signatures.usecase.SaveDocumentRevisionResult
+import com.rafaelpaula.beamdocs.signatures.usecase.SaveDocumentRevisionUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureRequest
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureResult
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.TextStampImageUseCase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -51,7 +57,7 @@ class SignDocumentViewModelTest {
     private val loadSigningSessionUseCase: LoadSigningSessionUseCase = mock()
     private val detectSignatureFieldUseCase: DetectSignatureFieldUseCase = mock()
     private val selectSigningSignatureUseCase: SelectSigningSignatureUseCase = mock()
-    private val saveSignedCopyUseCase: SaveSignedCopyUseCase = mock()
+    private val saveDocumentRevisionUseCase: SaveDocumentRevisionUseCase = mock()
     private val savedSignatureRepository: SavedSignatureRepository = mock()
     private val stringResourceProvider: StringResourceProvider = mock()
 
@@ -81,16 +87,20 @@ class SignDocumentViewModelTest {
             loadSigningSessionUseCase = loadSigningSessionUseCase,
             detectSignatureFieldUseCase = detectSignatureFieldUseCase,
             selectSigningSignatureUseCase = selectSigningSignatureUseCase,
-            saveSignedCopyUseCase = saveSignedCopyUseCase,
+            saveDocumentRevisionUseCase = saveDocumentRevisionUseCase,
             savedSignatureRepository = savedSignatureRepository,
             stringResourceProvider = stringResourceProvider,
             textStampImages = TextStampImageUseCase(measurer = { text -> text.length.toFloat() }, previewRenderer = { ByteArray(0) })
         )
 
-    private fun loadSuccess(currentPageIndex: Int = 19) = LoadSigningSessionResult.Success(
+    private fun loadSuccess(
+        currentPageIndex: Int = 19,
+        revision: EditableRevision = EditableRevision(0L, emptyList(), null),
+        signatureInk: Bitmap? = null
+    ) = LoadSigningSessionResult.Success(
         document = document,
-        signaturePreview = null,
-        signaturePath = null,
+        revision = revision,
+        signaturePreview = signatureInk,
         hasSavedSignature = false,
         unavailableReason = null,
         pageCount = 20,
@@ -157,7 +167,7 @@ class SignDocumentViewModelTest {
                     isTransient = false
                 )
             )
-        whenever(saveSignedCopyUseCase(any(), any())).thenReturn(SaveSignedCopyResult.Success(null))
+        savesSucceed()
 
         val vm = viewModel()
         vm.load(7L, SessionKey)
@@ -165,30 +175,171 @@ class SignDocumentViewModelTest {
         vm.useSavedSignature()
         vm.elements.onPageChanged(3)
 
-        vm.saveSignedCopy()
+        vm.save()
 
-        vm.saveSignedCopy()
-        verify(saveSignedCopyUseCase, times(1)).invoke(
+        vm.save()
+        verify(saveDocumentRevisionUseCase, times(1)).invoke(
             eq(7L),
-            check { stamps ->
-                val signature = stamps.single()
+            any(),
+            check { elements ->
+                val signature = elements.single()
                 assertEquals(StampContent.Signature("files/default.png"), signature.content)
                 assertEquals(12, signature.placement.pageIndex)
             }
         )
         assertTrue(vm.uiState.value.saveCompleted)
+        assertEquals(SignDocumentEvent.RevisionSaved(7L), vm.events.first())
     }
 
     @Test
-    fun `the legacy save needs a signature`() = runTest {
-        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+    fun `a session without a signature saves its text against the revision it opened`() = runTest {
+        val opened = EditableRevision(3L, emptyList(), null)
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess(revision = opened))
+        savesSucceed()
         val vm = viewModel()
         vm.load(7L, SessionKey)
         vm.elements.addText("Jan Kowalski", TextStampKind.Text)
 
-        vm.saveSignedCopy()
+        vm.save()
 
-        verify(saveSignedCopyUseCase, never()).invoke(any(), any())
+        verify(saveDocumentRevisionUseCase).invoke(
+            eq(7L),
+            check { assertEquals(3L, it.revision) },
+            check { elements ->
+                assertEquals(listOf(StampContent.Text("Jan Kowalski", TextStampKind.Text)), elements.map { it.content })
+            }
+        )
+        assertEquals(SignDocumentEvent.RevisionSaved(7L), vm.events.first())
+    }
+
+    @Test
+    fun `a saved revision reopens with its elements where they were saved`() = runTest {
+        val ink = signaturePreview(width = 400, height = 100)
+        val opened = EditableRevision(2L, listOf(committedSignature, committedText), null)
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess(revision = opened, signatureInk = ink))
+        whenever(detectSignatureFieldUseCase(any(), any())).thenReturn(
+            SignatureFieldSuggestion(xPercent = 0.4f, yPercent = 0.8f, widthPercent = 0.3f, pageIndex = 19)
+        )
+        val vm = viewModel()
+
+        vm.load(7L, SessionKey)
+
+        val state = vm.uiState.value
+        assertEquals(listOf(4L, 9L), state.elements.map { it.id })
+        assertEquals(committedSignature.placement.xPercent, signature(vm).placement.xPercent, 0.0001f)
+        assertTrue(ink === state.signaturePreview)
+        assertEquals(COMMITTED_REF, state.signaturePath)
+        assertFalse(state.signatureIsTransient)
+        assertNull(state.selectedElementId)
+        assertEquals(10L, state.nextElementId)
+        // A committed signature was placed deliberately: neither a detected field nor the
+        // page's aspect moves or re-sizes it.
+        vm.elements.onPageAspectRatio(0.5f)
+        assertEquals(committedSignature.placement.widthPercent, signature(vm).placement.widthPercent, 0.0001f)
+        assertFalse(state.foundSignatureField)
+    }
+
+    @Test
+    fun `saving a reopened revision without changes saves nothing and stays in the session`() = runTest {
+        val opened = EditableRevision(2L, listOf(committedText), null)
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess(revision = opened))
+        whenever(saveDocumentRevisionUseCase(any(), any(), any())).thenReturn(SaveDocumentRevisionResult.Unchanged)
+        val vm = viewModel()
+        vm.load(7L, SessionKey)
+
+        vm.save()
+
+        verify(saveDocumentRevisionUseCase).invoke(
+            eq(7L),
+            check { baseline -> assertEquals(baseline.elements, vm.uiState.value.revisionElements()) },
+            check { elements -> assertEquals(listOf(9L), elements.map { it.id }) }
+        )
+        assertFalse(vm.uiState.value.saveCompleted)
+        assertFalse(vm.uiState.value.isSaving)
+    }
+
+    @Test
+    fun `removing every element saves an empty revision`() = runTest {
+        val opened = EditableRevision(2L, listOf(committedText), null)
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess(revision = opened))
+        savesSucceed()
+        val vm = viewModel()
+        vm.load(7L, SessionKey)
+        vm.elements.remove(9L)
+
+        vm.save()
+
+        verify(saveDocumentRevisionUseCase).invoke(eq(7L), any(), check { assertTrue(it.isEmpty()) })
+        assertEquals(SignDocumentEvent.RevisionSaved(7L), vm.events.first())
+    }
+
+    @Test
+    fun `a refused save keeps the session so it can be saved again`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        whenever(stringResourceProvider.getString(any())).thenReturn("failed")
+        whenever(saveDocumentRevisionUseCase(any(), any(), any()))
+            .thenReturn(SaveDocumentRevisionResult.Failed(RevisionSaveOutcome.Stale))
+            .thenReturn(SaveDocumentRevisionResult.Failed(RevisionSaveOutcome.SaveFailed))
+            .thenReturn(SaveDocumentRevisionResult.Saved(1L, document))
+        val vm = viewModel()
+        vm.load(7L, SessionKey)
+        vm.elements.addText("Jan Kowalski", TextStampKind.Text)
+        val elements = vm.uiState.value.elements
+
+        vm.save()
+        assertEquals(SignDocumentEvent.ShowError("failed"), vm.events.first())
+        vm.save()
+        assertEquals(SignDocumentEvent.ShowError("failed"), vm.events.first())
+
+        assertEquals(elements, vm.uiState.value.elements)
+        assertFalse(vm.uiState.value.isSaving)
+        assertFalse(vm.uiState.value.saveCompleted)
+        vm.save()
+        assertEquals(SignDocumentEvent.RevisionSaved(7L), vm.events.first())
+        verify(saveDocumentRevisionUseCase, times(3)).invoke(any(), any(), any())
+    }
+
+    @Test
+    fun `a cancelled save leaves the session editable`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        whenever(saveDocumentRevisionUseCase(any(), any(), any())).doSuspendableAnswer { awaitCancellation() }
+        val vm = viewModel()
+        vm.load(7L, SessionKey)
+        vm.elements.addText("Jan Kowalski", TextStampKind.Text)
+        vm.save()
+        assertTrue(vm.uiState.value.isSaving)
+
+        vm.cancelSave()
+
+        assertFalse(vm.uiState.value.isSaving)
+        assertFalse(vm.uiState.value.saveCompleted)
+        assertEquals(1, vm.uiState.value.elements.size)
+    }
+
+    @Test
+    fun `an unavailable document opens no revision and cannot be saved`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(
+            loadSuccess().copy(revision = null, unavailableReason = SigningUnavailableReason.Unreadable)
+        )
+        val vm = viewModel()
+        vm.load(7L, SessionKey)
+
+        vm.save()
+
+        assertTrue(vm.uiState.value.elements.isEmpty())
+        verify(saveDocumentRevisionUseCase, never()).invoke(any(), any(), any())
+    }
+
+    @Test
+    fun `entering does not put the saved default signature on the page`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess().copy(hasSavedSignature = true))
+        val vm = viewModel()
+
+        vm.load(7L, SessionKey)
+
+        assertTrue(vm.uiState.value.hasSavedSignature)
+        assertTrue(vm.uiState.value.elements.isEmpty())
+        assertNull(vm.uiState.value.signaturePreview)
     }
 
     @Test
@@ -202,7 +353,7 @@ class SignDocumentViewModelTest {
                     isTransient = false
                 )
             )
-        whenever(saveSignedCopyUseCase(any(), any())).thenReturn(SaveSignedCopyResult.Success(null))
+        savesSucceed()
 
         val vm = viewModel()
         vm.load(7L, SessionKey)
@@ -211,10 +362,11 @@ class SignDocumentViewModelTest {
         vm.elements.addText("17.10.2026", TextStampKind.Date)
         vm.elements.addText(TextStampSpec.CHECK_MARK, TextStampKind.Check)
 
-        vm.saveSignedCopy()
+        vm.save()
 
-        verify(saveSignedCopyUseCase).invoke(
+        verify(saveDocumentRevisionUseCase).invoke(
             eq(7L),
+            any(),
             check { stamps ->
                 assertEquals(
                     listOf(
@@ -262,7 +414,7 @@ class SignDocumentViewModelTest {
                 isTransient = true
             )
         )
-        whenever(saveSignedCopyUseCase(any(), any())).thenReturn(SaveSignedCopyResult.Success(document))
+        savesSucceed()
         whenever(savedSignatureRepository.promoteToDefault(any()))
             .thenReturn(SignatureItem("files/default.png", 2L))
 
@@ -274,11 +426,10 @@ class SignDocumentViewModelTest {
 
         // Opt in during placement, then save.
         vm.setPromoteSignatureOnSave(true)
-        vm.saveSignedCopy()
+        vm.save()
 
-        // The terminal event carries only the new copy; promotion already happened.
-        val ready = vm.events.first() as SignDocumentEvent.SignedCopyReady
-        assertEquals(document.id, ready.document.id)
+        // The terminal event names the saved document; promotion already happened.
+        assertEquals(SignDocumentEvent.RevisionSaved(7L), vm.events.first())
 
         verify(savedSignatureRepository).promoteToDefault(SignatureItem("cache/transient.png", 1L))
         assertTrue(vm.uiState.value.hasSavedSignature)
@@ -297,14 +448,14 @@ class SignDocumentViewModelTest {
                 isTransient = true
             )
         )
-        whenever(saveSignedCopyUseCase(any(), any())).thenReturn(SaveSignedCopyResult.Success(document))
+        savesSucceed()
 
         val vm = viewModel()
         vm.load(7L, SessionKey)
         vm.saveSignatureFromImage(mock<OperationalUri>())
-        vm.saveSignedCopy()
+        vm.save()
 
-        vm.events.first() as SignDocumentEvent.SignedCopyReady
+        vm.events.first() as SignDocumentEvent.RevisionSaved
         verify(savedSignatureRepository, never()).promoteToDefault(any())
         assertTrue(vm.uiState.value.signatureIsTransient)
     }
@@ -526,6 +677,10 @@ class SignDocumentViewModelTest {
         assertEquals(SignatureScalePolicy.SAFE_MARGIN_PERCENT, signature(vm).placement.yPercent, 0.0001f)
     }
 
+    private suspend fun savesSucceed() {
+        whenever(saveDocumentRevisionUseCase(any(), any(), any())).thenReturn(SaveDocumentRevisionResult.Saved(1L, document))
+    }
+
     private fun signature(vm: SignDocumentViewModel): SigningElement = checkNotNull(vm.uiState.value.signatureElement)
 
     private fun signaturePreview(width: Int, height: Int): Bitmap = mock<Bitmap>().also {
@@ -557,5 +712,20 @@ class SignDocumentViewModelTest {
     private companion object {
         const val A4_ASPECT_RATIO = 0.7071f
         const val SessionKey = "session-1"
+        const val COMMITTED_REF = "artifact:document_thumbnail:committed"
+
+        // A committed signature and text, as the revision stored them: never positioned by hand.
+        val committedSignature = RevisionElement(
+            id = 4L,
+            content = StampContent.Signature(COMMITTED_REF),
+            placement = SignaturePlacement(pageIndex = 19, xPercent = 0.1f, yPercent = 0.7f, widthPercent = 0.2f),
+            aspectRatio = 4f
+        )
+        val committedText = RevisionElement(
+            id = 9L,
+            content = StampContent.Text("Jan Kowalski", TextStampKind.Text),
+            placement = SignaturePlacement(pageIndex = 2, xPercent = 0.3f, yPercent = 0.3f, widthPercent = 0.25f),
+            aspectRatio = 5f
+        )
     }
 }

@@ -399,6 +399,8 @@
     <string name="use_saved_signature">Użyj zapisanej</string>
     <string name="save_signed_copy">Zapisz podpisaną kopię</string>
     <string name="signature_error_save">Nie udało się zapisać podpisu.</string>
+    <string name="fill_sign_changes_saved">Zapisano zmiany.</string>
+    <string name="fill_sign_error_save">Nie udało się zapisać zmian.</string>
     <string name="signature_error_document">Dokument jest niedostępny.</string>
     <string name="signature_preview_unavailable_title">Podgląd niedostępny</string>
     <string name="signature_preview_unavailable_body">Nie możemy teraz pokazać tego PDF-u do podpisu. Oryginalny plik nie został zmieniony.</string>

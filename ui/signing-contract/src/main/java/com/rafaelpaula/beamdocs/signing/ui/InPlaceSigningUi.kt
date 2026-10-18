@@ -31,17 +31,17 @@ import androidx.compose.ui.Modifier
 interface InPlaceSigningUi {
 
     /**
-     * Starts (and keeps alive) a signing session for [documentId]. Call this only
+     * Starts (and keeps alive) an editing session for [documentId]. Call this only
      * while signing is active; the session owns the signing ViewModel, its event
-     * collection, the scan/image pickers and the draw + signed-copy dialogs.
+     * collection, the scan/image pickers and the draw and text dialogs.
      *
      * [currentPageIndex] seeds the entry page once — ongoing page changes go through
      * [InPlaceSigningSession.onPageChanged].
      *
-     * [onSignedCopySaved] is the terminal success path: the [SignedCopy] now exists.
-     * The host decides where to go (home vs. swap the viewer to the
-     * copy) and how to confirm it — the signing feature stays ignorant of the entry
-     * intent. [onExit] is the cancel/back-out path (no copy was produced).
+     * [onRevisionSaved] is the terminal success path: the edits are now the current
+     * revision of the same document, whose id it carries. The host leaves editing,
+     * shows the document again and confirms the save. [onExit] is the cancel/back-out
+     * path (nothing was saved).
      */
     @Composable
     @ComposableTarget("androidx.compose.ui.UiComposable")
@@ -50,8 +50,7 @@ interface InPlaceSigningUi {
         currentPageIndex: Int?,
         snackbarHostState: SnackbarHostState,
         onExit: () -> Unit,
-        onSignedCopySaved: (SignedCopy) -> Unit,
-        onNavigateToCapacityPaywall: () -> Unit,
+        onRevisionSaved: (Long) -> Unit,
     ): InPlaceSigningSession
 
     /**
@@ -89,16 +88,6 @@ interface InPlaceSigningUi {
         modifier: Modifier,
     )
 }
-
-/**
- * A signed copy that now exists. [thumbnailUri] is its first-page thumbnail, already
- * readable because the save resolved it, or null; the host shows it while the
- * copy's first page renders, as every other way into a document does.
- */
-data class SignedCopy(
-    val documentId: Long,
-    val thumbnailUri: String?
-)
 
 /**
  * Opaque handle to a running signing session. The host reads only what it needs to

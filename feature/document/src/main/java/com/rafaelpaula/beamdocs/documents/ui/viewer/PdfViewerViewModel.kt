@@ -97,6 +97,13 @@ class PdfViewerViewModel @Inject constructor(
         sessionCoordinator.openDocument(document, initialPage, targetWidthPx, resolveAgain = resolveAgain(documentId))
     }
 
+    /**
+     * Opens [documentId] again from its row, on the page in view: a save that published a new
+     * current file for the same document retires the one this session reads.
+     */
+    fun reloadDocument(documentId: Long) =
+        loadDocument(documentId, uiState.value.visiblePage, sessionCoordinator.targetWidthPx)
+
     fun openDocument(
         documentId: Long,
         pdfPath: String,

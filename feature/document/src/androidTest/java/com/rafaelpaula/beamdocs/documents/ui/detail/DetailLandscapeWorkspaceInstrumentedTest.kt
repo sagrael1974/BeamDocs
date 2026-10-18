@@ -64,7 +64,6 @@ import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
 import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
-import com.rafaelpaula.beamdocs.signing.ui.SignedCopy
 import java.util.Locale
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -416,8 +415,7 @@ class DetailLandscapeWorkspaceInstrumentedTest(
             ),
             actions = DocumentDetailContentActions(
                 onSharePress = {},
-                onSignedCopySaved = {},
-                onNavigateToSigningCapacityPaywall = {},
+                onRevisionSaved = {},
                 onAction = {}
             )
         )
@@ -497,8 +495,7 @@ class DetailLandscapeWorkspaceInstrumentedTest(
             currentPageIndex: Int?,
             snackbarHostState: SnackbarHostState,
             onExit: () -> Unit,
-            onSignedCopySaved: (SignedCopy) -> Unit,
-            onNavigateToCapacityPaywall: () -> Unit
+            onRevisionSaved: (Long) -> Unit
         ): InPlaceSigningSession = session
 
         @Composable

@@ -373,6 +373,8 @@
     <string name="use_saved_signature">Gebruik opgeslagen</string>
     <string name="save_signed_copy">Ondertekende kopie opslaan</string>
     <string name="signature_error_save">Handtekening kon niet worden opgeslagen.</string>
+    <string name="fill_sign_changes_saved">Wijzigingen opgeslagen.</string>
+    <string name="fill_sign_error_save">De wijzigingen konden niet worden opgeslagen.</string>
     <string name="signature_save_for_future">Deze handtekening bewaren voor later</string>
     <string name="signature_draw">Tekenen</string>
     <string name="draw_signature_title">Handtekening tekenen</string>

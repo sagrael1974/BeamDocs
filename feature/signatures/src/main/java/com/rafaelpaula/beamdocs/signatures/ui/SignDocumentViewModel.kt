@@ -8,14 +8,15 @@ import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepositor
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
+import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
+import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionSaveOutcome
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.usecase.DetectSignatureFieldUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionResult
 import com.rafaelpaula.beamdocs.signatures.usecase.LoadSigningSessionUseCase
-import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyError
-import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyResult
-import com.rafaelpaula.beamdocs.signatures.usecase.SaveSignedCopyUseCase
+import com.rafaelpaula.beamdocs.signatures.usecase.SaveDocumentRevisionResult
+import com.rafaelpaula.beamdocs.signatures.usecase.SaveDocumentRevisionUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureRequest
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureResult
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureUseCase
@@ -35,7 +36,7 @@ class SignDocumentViewModel @Inject constructor(
     private val loadSigningSessionUseCase: LoadSigningSessionUseCase,
     private val detectSignatureFieldUseCase: DetectSignatureFieldUseCase,
     private val selectSigningSignatureUseCase: SelectSigningSignatureUseCase,
-    private val saveSignedCopyUseCase: SaveSignedCopyUseCase,
+    private val saveDocumentRevisionUseCase: SaveDocumentRevisionUseCase,
     private val savedSignatureRepository: SavedSignatureRepository,
     private val stringResourceProvider: StringResourceProvider,
     private val textStampImages: TextStampImageUseCase
@@ -50,8 +51,12 @@ class SignDocumentViewModel @Inject constructor(
     // opt to promote it to the saved default after signing. Not UI-rendered.
     private var activeTransient: SignatureItem? = null
 
-    // In-flight signed-copy save, held so the user can cancel it.
+    // In-flight save, held so the user can cancel it.
     private var saveJob: Job? = null
+
+    // The committed revision the session was opened on, as the session first showed it. A save
+    // publishes against its revision number and does nothing when the elements still equal it.
+    private var opened: EditableRevision? = null
 
     private val _events = Channel<SignDocumentEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
@@ -83,6 +88,7 @@ class SignDocumentViewModel @Inject constructor(
             // by a prior session so a one-off signature never lingers or gets reused.
             activeTransient = null
             fieldSuggestion = null
+            opened = null
             savedSignatureRepository.clearTransient()
             when (val result = loadSigningSessionUseCase(documentId)) {
                 LoadSigningSessionResult.DocumentMissing -> {
@@ -98,7 +104,7 @@ class SignDocumentViewModel @Inject constructor(
                     // last-page hint was removed 2026-09-14). Without an entry page
                     // the use case's default, the last page, applies.
                     val lastPage = (result.pageCount - 1).coerceAtLeast(0)
-                    val loaded = SignDocumentUiState(
+                    val entry = SignDocumentUiState(
                         isLoading = false,
                         document = result.document,
                         hasSavedSignature = result.hasSavedSignature,
@@ -106,15 +112,12 @@ class SignDocumentViewModel @Inject constructor(
                         pageCount = result.pageCount,
                         currentPageIndex = initialPageIndex?.coerceIn(0, lastPage) ?: result.currentPageIndex
                     )
-                    // A saved default signature comes back with the session and is put on the
-                    // entry page, sized against the assumed A4 ratio until the page reports in.
-                    val ink = result.signaturePreview
-                    val ref = result.signaturePath
-                    _uiState.value = if (ink != null && ref != null) {
-                        SignatureElementReducer.putSignature(loaded, ink, ref, isTransient = false)
-                    } else {
-                        loaded
-                    }
+                    // The committed elements come back where they were saved. The saved default
+                    // signature is only offered; nothing new is put on the page on entry.
+                    val revision = result.revision
+                    val loaded = revision?.let { entry.withRevision(it, result.signaturePreview) } ?: entry
+                    opened = revision?.let { EditableRevision(it.revision, loaded.revisionElements(), null) }
+                    _uiState.value = loaded
 
                     if (result.unavailableReason == null && !detectionStarted) {
                         detectionStarted = true
@@ -153,49 +156,36 @@ class SignDocumentViewModel @Inject constructor(
     /** The image a text element shows, rendered by the save's own renderer off the main thread. */
     suspend fun textPreview(text: String): Bitmap? = textStampImages.preview(text)
 
-    fun saveSignedCopy() {
+    /**
+     * Saves the elements as the next revision of the same document. Saving what was opened does
+     * nothing; a refused or failed save leaves the session as it was, so it can be saved again.
+     */
+    fun save() {
         val state = _uiState.value
         if (state.isSaving || state.saveCompleted) return
         val document = state.document ?: return
-        // The legacy signed-copy save needs exactly one signature.
-        if (!state.hasSignature) return
+        val opened = opened ?: return
 
         saveJob = viewModelScope.launch {
             _uiState.value = state.copy(isSaving = true)
             try {
-                // Bottom to top, in stacking order; the use case refuses a list without exactly
-                // one signature.
-                val stamps = state.elements.map { it.toPlacedStamp() }
-                when (val result = saveSignedCopyUseCase(document.id, stamps)) {
-                    is SaveSignedCopyResult.Failure -> {
-                        _uiState.value = _uiState.value.copy(isSaving = false)
-                        if (result.error == SaveSignedCopyError.LimitReached) {
-                            _events.send(SignDocumentEvent.NavigateToCapacityPaywall)
-                        } else {
-                            _events.send(SignDocumentEvent.ShowError(result.error.message()))
-                        }
+                when (val result = saveDocumentRevisionUseCase(document.id, opened, state.revisionElements())) {
+                    SaveDocumentRevisionResult.Unchanged -> Unit
+                    is SaveDocumentRevisionResult.Failed -> {
+                        _events.send(SignDocumentEvent.ShowError(result.outcome.message()))
                     }
-                    is SaveSignedCopyResult.Success -> {
+                    is SaveDocumentRevisionResult.Saved -> {
                         // Placement-phase opt-in: keep the one-off as the saved default.
-                        // Best-effort — a promote failure must not fail the signed copy.
+                        // Best-effort — a promote failure must not fail the save.
                         if (_uiState.value.promoteSignatureOnSave) {
                             promoteActiveTransient()
                         }
                         _uiState.value = _uiState.value.copy(isSaving = false, saveCompleted = true)
-                        if (result.document != null) {
-                            _events.send(SignDocumentEvent.SignedCopyReady(result.document))
-                        } else {
-                            _events.send(
-                                SignDocumentEvent.ShowSuccess(
-                                    stringResourceProvider.getString(R.string.signature_signed_copy_success)
-                                )
-                            )
-                        }
+                        _events.send(SignDocumentEvent.RevisionSaved(document.id))
                     }
                 }
             } finally {
-                // Clears the spinner on cancellation too (the signing use case cooperates
-                // via ensureActive() in the raster loop). Success/failure already reset it.
+                // Clears the spinner on cancellation and on every outcome but success.
                 if (_uiState.value.isSaving) _uiState.value = _uiState.value.copy(isSaving = false)
             }
         }
@@ -251,7 +241,7 @@ class SignDocumentViewModel @Inject constructor(
 
     /**
      * Placement-phase opt-in (the "keep this signature" checkbox): remember whether the
-     * active one-off should become the saved default when the copy is saved. Ignored
+     * active one-off should become the saved default when the document is saved. Ignored
      * unless a promotable transient is active.
      */
     fun setPromoteSignatureOnSave(enabled: Boolean) {
@@ -264,7 +254,7 @@ class SignDocumentViewModel @Inject constructor(
 
     /**
      * Promotes the active one-off signature to the saved default, in-line with the save.
-     * Returns quietly on no transient / repo failure — the signed copy is the primary
+     * Returns quietly on no transient / repo failure — the saved revision is the primary
      * outcome and must not be blocked by a failed promote.
      */
     private suspend fun promoteActiveTransient() {
@@ -278,16 +268,17 @@ class SignDocumentViewModel @Inject constructor(
         _uiState.value = relinked.copy(hasSavedSignature = true, promoteSignatureOnSave = false)
     }
 
-    private fun SaveSignedCopyError.message(): String {
+    private fun RevisionSaveOutcome.message(): String {
         val resId = when (this) {
-            SaveSignedCopyError.TooLarge -> R.string.error_pdf_too_large
-            SaveSignedCopyError.TooManyPages -> R.string.error_signing_too_many_pages
-            SaveSignedCopyError.UnreadablePdf -> R.string.error_pdf_unreadable
-            SaveSignedCopyError.InvalidPlacement -> R.string.signature_error_invalid_page
-            SaveSignedCopyError.DocumentMissing,
-            SaveSignedCopyError.SignatureMissing,
-            SaveSignedCopyError.LimitReached,
-            SaveSignedCopyError.SaveFailed -> R.string.signature_error_save
+            RevisionSaveOutcome.TooLarge -> R.string.error_pdf_too_large
+            RevisionSaveOutcome.TooManyPages -> R.string.error_signing_too_many_pages
+            RevisionSaveOutcome.UnreadablePdf -> R.string.error_pdf_unreadable
+            RevisionSaveOutcome.InvalidPlacement -> R.string.signature_error_invalid_page
+            is RevisionSaveOutcome.Saved,
+            RevisionSaveOutcome.Stale,
+            RevisionSaveOutcome.DocumentMissing,
+            RevisionSaveOutcome.SignatureMissing,
+            RevisionSaveOutcome.SaveFailed -> R.string.fill_sign_error_save
         }
         return stringResourceProvider.getString(resId)
     }

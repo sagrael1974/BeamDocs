@@ -8,8 +8,8 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
 data class SignDocumentUiState(
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
-    // A successful save is terminal for this signing session. The source PDF
-    // remains unchanged, but the active editor must not offer an identical save.
+    // A successful save is terminal for this editing session: the host leaves editing, and
+    // the editor must not offer the same save again meanwhile.
     val saveCompleted: Boolean = false,
     // A photo/scan/drawn signature is being processed (cleanSignature etc.). Drives a
     // progress indicator so the screen isn't frozen while the import runs.
@@ -73,13 +73,8 @@ data class SignDocumentUiState(
 
 sealed class SignDocumentEvent {
     data object NavigateBack : SignDocumentEvent()
-    data object NavigateToCapacityPaywall : SignDocumentEvent()
-    // Terminal success: a signed copy now exists. Promotion of a one-off signature is
-    // handled during placement (the checkbox), so the terminal event carries only the
-    // new document — the host decides where to go and how to confirm.
-    data class SignedCopyReady(
-        val document: DocumentItem
-    ) : SignDocumentEvent()
+    // Terminal success: the elements are now the current revision of the same document. The
+    // host leaves editing and shows the document again.
+    data class RevisionSaved(val documentId: Long) : SignDocumentEvent()
     data class ShowError(val message: String) : SignDocumentEvent()
-    data class ShowSuccess(val message: String) : SignDocumentEvent()
 }

@@ -55,6 +55,10 @@ class PdfViewerSessionCoordinator @Inject constructor(
     val activeDocumentId: Long?
         get() = activeDocument?.documentId
 
+    /** The width pages were last rendered for, so a reopen renders them the same. */
+    val targetWidthPx: Int
+        get() = lastTargetWidthPx
+
     fun beginDocumentResolution(): Long = ++resolutionGeneration
 
     fun isCurrentDocumentResolution(generation: Long): Boolean =

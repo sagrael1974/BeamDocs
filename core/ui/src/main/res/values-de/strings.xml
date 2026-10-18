@@ -388,6 +388,8 @@
     <string name="use_saved_signature">Gespeicherte nutzen</string>
     <string name="save_signed_copy">Signierte Kopie speichern</string>
     <string name="signature_error_save">Unterschrift konnte nicht gespeichert werden.</string>
+    <string name="fill_sign_changes_saved">Änderungen gespeichert.</string>
+    <string name="fill_sign_error_save">Die Änderungen konnten nicht gespeichert werden.</string>
     <string name="signature_error_document">Dokument nicht verfügbar.</string>
     <string name="signature_preview_unavailable_title">Vorschau nicht verfügbar</string>
     <string name="signature_preview_unavailable_body">Dieses PDF kann gerade nicht zum Signieren angezeigt werden. Die Originaldatei wurde nicht geändert.</string>

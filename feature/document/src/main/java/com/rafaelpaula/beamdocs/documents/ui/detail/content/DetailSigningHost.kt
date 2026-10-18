@@ -37,8 +37,11 @@ internal fun rememberInPlaceSigningSession(
             currentPageIndex = state.previewPdfState.visiblePage,
             snackbarHostState = holders.snackbarHostState,
             onExit = { signing.signingMode = false },
-            onSignedCopySaved = actions.onSignedCopySaved,
-            onNavigateToCapacityPaywall = actions.onNavigateToSigningCapacityPaywall
+            // Editing ends only with a save that succeeded; the document stays open.
+            onRevisionSaved = { documentId ->
+                signing.signingMode = false
+                actions.onRevisionSaved(documentId)
+            }
         )
     } else {
         null

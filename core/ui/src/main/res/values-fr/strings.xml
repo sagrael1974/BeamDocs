@@ -373,6 +373,8 @@
     <string name="use_saved_signature">Utiliser enregistree</string>
     <string name="save_signed_copy">Enregistrer la copie signée</string>
     <string name="signature_error_save">Impossible d’enregistrer la signature.</string>
+    <string name="fill_sign_changes_saved">Modifications enregistrées.</string>
+    <string name="fill_sign_error_save">Impossible d\'enregistrer les modifications.</string>
     <string name="signature_save_for_future">Enregistrer cette signature pour la prochaine fois</string>
     <string name="signature_draw">Dessiner</string>
     <string name="draw_signature_title">Dessiner la signature</string>

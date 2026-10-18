@@ -122,7 +122,7 @@ internal fun rememberSignDocumentSession(
             ),
             onPageAspectRatio = viewModel.elements::onPageAspectRatio,
             pageChanged = viewModel.elements::onPageChanged,
-            onSave = viewModel::saveSignedCopy,
+            onSave = viewModel::save,
             onCancelSave = viewModel::cancelSave,
             onCancel = viewModel::back,
             onSetPromoteOnSave = viewModel::setPromoteSignatureOnSave
