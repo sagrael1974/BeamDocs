@@ -368,7 +368,7 @@ single-document, optional-signature and capacity contract and its protected
 storage/backup/deletion boundaries as the implementation target. This does not
 claim runtime completion or authorize adding features beyond this plan.
 
-### R3 analysis and slice plan - 2026-10-18 (awaiting approval)
+### R3 analysis and slice plan - 2026-10-18
 
 Analysis read `RunEncryptedBackupUseCase`, `BackupSnapshotRepositoryImpl`,
 `BdbakWorkspacePayload(Builder)`, `BdbakFormat` version checks,
@@ -404,7 +404,7 @@ R2 retirement route. Findings that shape the slices:
   needs the encrypted file; only the resolve -> open window and a reopen after
   App Lock cleanup re-resolve.
 
-Decisions requested before code (recommended option first):
+Decisions, approved by Rafael on 2026-10-18 as recommended:
 
 1. **Reader gate:** an in-process reader epoch (`ArtifactReaderGate`). A reader
    enters before it reads a row and leaves when done; while any reader that
