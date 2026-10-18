@@ -3,7 +3,8 @@
 Status 2026-10-18: Rafael authorized starting the first revision slice after
 reviewing the UI handoff. R0 records the revised target in Project Memory,
 App Flow, UI System, Security Architecture and Roadmap. Runtime is unchanged;
-R1-R5 are not implemented. This turn executes R0 only.
+R1 is in progress on `codex/fill-and-sign-revision-r1`, based on R0 commit
+`0cb10382`. R2-R5 are not implemented. No public editor activation in R1.
 The original implementation/QA history remains below. Code facts dated
 2026-10-17 must be rechecked before each Android slice.
 
@@ -185,6 +186,49 @@ new persisted revisions exist, do not downgrade the schema or delete editing
 assets as rollback; disable entry with a compatible reader or ship a forward
 repair. Full lifecycle tracing and migration design remain R1/R3 work, not
 claims of completion from this review.
+
+### R1 implementation breakdown - 2026-10-18
+
+Analysis confirmed schema 32 and the existing ref-first commit journal. The
+legacy `documents.fileUri` is the source locator, not a clean-original link to
+another document. `DocumentArtifactRefs` already owns its dual-read identity.
+Consumers still receive ambiguous `DocumentItem.fileUri/pdfPath/pdfRef` values;
+backup additionally reads the raw domain field. These must move behind the
+purpose owner before the R1 gate can pass.
+
+1. **R1a - payload contract and encrypted seam.** Exact files:
+   `domain/signatures/.../model/EditableDocumentElements.kt`, its codec and JVM
+   tests; `core/storage/.../file/EncryptedDocumentPayloadStore.kt` and tests.
+   Keep persisted identity/order, all text kinds, normalized placement, aspect
+   ratio and an independently owned encrypted image ref for the one signature.
+   Bind payload decoding to document/source/revision/page count. Reuse the text
+   and thumbnail registry kinds; no new cipher or Settings-signature dependency.
+   Encrypted bytes use the existing envelope cipher and opaque storage keys;
+   reject missing/plaintext/tampered/oversized content, never the OCR inline
+   fallback. No database or UI change in this sub-slice.
+   Implementation and owning-module tests are complete. Independent read-only
+   review found a same-key publication race; the singleton serializes writes
+   and an eight-writer test now asserts one immutable winner. Tests also reject
+   malformed UTF-16 before encoding, avoiding silent UTF-8 replacement. The full
+   Kotlin gate passed on 2026-10-18; the final recheck includes this validation.
+2. **R1b - persistence and lifecycle ownership.** Add schema/migration and
+   revision references at `DocumentEntity`/`AppDatabase`; extend owner reference
+   and deletion snapshot readers. Preserve source files, IDs and user metadata
+   while normalizing legacy signed-copy links. Include exported schema and
+   migration/ownership/deletion evidence.
+3. **R1c - purpose selection and consumers.** Add the domain contract and data
+   owner; route viewer/share/export/print/thumbnail/A4 to current and OCR/Smart/
+   editor/original to source. Migrate backup through the same snapshot owner;
+   R3 owns the revision-aware archive format and retained snapshot lifecycle.
+   Remove ambiguous public PDF fields and add PSI coverage over every shipped
+   module with named persistence/selection owners and negative fixtures.
+
+Verification per code sub-slice: owning-module tests, scoped diff and full
+`codex_check.ps1 -Mode kotlin`. R1b additionally needs device migration tests
+when a device is available. R1c needs purpose-matrix and real consumer tests,
+including no fallback from missing/corrupt current content. Schema rollback
+after activation is forward-only as described above. UI, billing, OCR
+scheduling and backup format activation remain outside R1.
 
 ### Historical branch and delivery order (2026-10-17 review correction)
 
