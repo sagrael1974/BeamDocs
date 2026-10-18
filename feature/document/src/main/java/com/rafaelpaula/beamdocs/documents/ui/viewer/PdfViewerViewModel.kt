@@ -61,7 +61,7 @@ class PdfViewerViewModel @Inject constructor(
             val restoredPage = initialPage.takeUnless {
                 it == 0 && sessionCoordinator.activeDocumentId == documentId
             } ?: uiState.value.visiblePage
-            sessionCoordinator.openDocument(document, restoredPage, targetWidthPx)
+            sessionCoordinator.openDocument(document, restoredPage, targetWidthPx, resolveAgain = resolveAgain(documentId))
         }
     }
 
@@ -94,7 +94,7 @@ class PdfViewerViewModel @Inject constructor(
             pageCount = pageCount
         )
         activeExternalDocument = document
-        sessionCoordinator.openDocument(document, initialPage, targetWidthPx)
+        sessionCoordinator.openDocument(document, initialPage, targetWidthPx, resolveAgain = resolveAgain(documentId))
     }
 
     fun openDocument(
@@ -132,6 +132,13 @@ class PdfViewerViewModel @Inject constructor(
     override fun onCleared() {
         sessionCoordinator.close()
         super.onCleared()
+    }
+
+    /** Share, print and open-with follow the document the viewer actually reopened. */
+    private fun resolveAgain(documentId: Long): suspend () -> PdfViewerDocument? = {
+        documentResolver.getDocument(documentId)?.also { document ->
+            if (sessionCoordinator.activeDocumentId == documentId) activeExternalDocument = document
+        }
     }
 
     private fun emitExternalAction(eventBuilder: (PdfViewerDocument) -> PdfViewerEvent) {

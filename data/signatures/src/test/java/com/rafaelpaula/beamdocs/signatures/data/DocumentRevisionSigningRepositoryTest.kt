@@ -72,6 +72,9 @@ class DocumentRevisionSigningRepositoryTest {
         assertEquals(RevisionSaveOutcome.Saved(1, DOCUMENT), outcome)
         val request = publisher.requests.single()
         val output = request.output as DocumentRevisionOutput.Edited
+        // The list thumbnail and every output read the rendered current, never the source.
+        assertEquals(OUTPUT_PDF, output.currentPdfSourcePath)
+        assertEquals(OUTPUT_THUMB, output.thumbnailSourcePath)
         assertSame(RevisionSignature.None, output.signature)
         assertEquals(false, request.clearsSignatureRequest)
         val decoded = decode(output.payload(1, null)!!, revision = 1)

@@ -520,6 +520,37 @@ commit on this stack):
   OCR/Smart/plain backup/viewer with the purpose each uses and its test; add
   missing tests (A4 and thumbnail follow current, OCR stays on source, viewer
   re-resolves once when an opened path is gone). No consumer reads a column.
+  Implemented 2026-10-18. Every consumer reaches a PDF through
+  `DocumentPdfSelector` (policy: `DocumentPdfSelectorTest` purpose matrix; no
+  column read outside the named owners: `DocumentPdfSelectionBoundaryTest`):
+
+  | Consumer | Reads | Through | Test |
+  | --- | --- | --- | --- |
+  | Share, open-with, print (Detail, viewer) | current | `getDocument` -> `VIEW` path -> `toShareableDocument` | `DocumentPdfConsumerIntegrationTest` |
+  | Export (Save as) | current | `withPdf(EXPORT)` | `SavePdfToDestinationUseCaseTest` |
+  | A4 eligibility and copy | current | `DocumentItem.currentPdfPath` (`VIEW`) | `DocumentPdfConsumerIntegrationTest` |
+  | List thumbnail on save | current | rendered output of the revision | `DocumentRevisionSigningRepositoryTest` (hand-over; seam see below) |
+  | Thumbnail repair | current | `storedPdf(THUMBNAIL)` | `DocumentPdfConsumerIntegrationTest` |
+  | OCR | source | `withPdf(OCR)` | `DocumentPdfConsumerIntegrationTest` |
+  | Smart pre-save header | source | `select(SMART)` | `DocumentDetailViewModelTest` |
+  | Editor render, reset thumbnail | source | `withPdf(EDITOR)` | purpose matrix only (seam see below) |
+  | Plain auto-backup | current (flattened) | `withPdf(PLAIN_BACKUP)` | `ExternalPdfBackupWriterTest` |
+  | `.bdbak` | current + source | snapshot `PLAIN_BACKUP` + `EDITOR` paths | `RunEncryptedBackupUseCaseTest` |
+  | Viewer | current | resolver `VIEW` path, readable session | `PdfViewerViewModelTest` |
+
+  The viewer was the one consumer that opens a path resolved earlier (Detail
+  hands its path over). When that open reports `SOURCE_UNAVAILABLE`, the
+  viewer now resolves the document once more and opens a different path for
+  the same document without asking again; the same path, a second miss or a
+  renderer failure shows the open error. Share, print and open-with from the
+  viewer follow the reopened document. Tests fail with the re-resolve, its
+  error filter or the share update removed. Residual: Detail's share/print
+  path is resolved with the row and is not re-resolved; a save reloads Detail,
+  and a miss reports the existing file-missing error. `A4_COPY` is a declared
+  purpose no consumer passes (A4 reads the `VIEW` path, also current); it is
+  left for the A4 owner rather than rewired here. `PdfRevisionRenderer` in
+  `RevisionSigningSeams.kt` (reads `EDITOR`, thumbnails its stamped output)
+  has no JVM test (`SystemClock`); it is covered by the R3g device run.
 - **R3g - device run** (when the phone is connected): pending
   `RoomDocumentRevisionRowsTest`, `RevisionBackupSnapshotTest`,
   `EncryptedBackupRestoreDeviceE2eTest` plus the new Room tests from R3b/R3e.
