@@ -12,6 +12,8 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSeed
 import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSource
 import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionUiState
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -37,7 +39,8 @@ import javax.inject.Inject
 class PreSaveHeaderRecognitionCoordinator @Inject constructor(
     private val pdfCommands: DocumentPdfCommands,
     private val errorTracker: ErrorTracker,
-    private val privacyLogger: PrivacyLogger
+    private val privacyLogger: PrivacyLogger,
+    private val pdfAccess: DocumentPdfAccess
 ) {
 
     private val _state = MutableStateFlow(PreSaveHeaderRecognitionUiState.Idle)
@@ -53,7 +56,7 @@ class PreSaveHeaderRecognitionCoordinator @Inject constructor(
         if (!doc.isPending) return
         // Without a ref there is no artifact to recognise a header from; the detail route
         // already routes such a document to FileNotFound instead of this workspace.
-        val pdfRef = doc.pdfRef ?: return
+        if (doc.pdfRef == null) return
         if (_state.value.shouldKeepStagedSeed()) return
         if (documentId == doc.id && job?.isActive == true) return
 
@@ -68,8 +71,10 @@ class PreSaveHeaderRecognitionCoordinator @Inject constructor(
         )
         job = scope.launch {
             val result = runCatching {
+                val selected = pdfAccess.select(doc.id, DocumentPdfPurpose.SMART)
+                    ?: return@runCatching PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.FAILED)
                 pdfCommands.recognizePreSaveHeader(
-                    pdfRef = pdfRef,
+                    pdfRef = selected.ref,
                     createdAtMillis = System.currentTimeMillis()
                 )
             }.getOrElse { error ->

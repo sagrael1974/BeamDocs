@@ -141,5 +141,20 @@ data class RestoredDocumentWrite(
     val folderId: Long? = null,
     val isFavorite: Boolean = false,
     val isPending: Boolean = false,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    /** Present for an edited document from a revision-aware archive; [fileRef] is then its source. */
+    val revision: RestoredRevisionWrite? = null
 )
+
+/**
+ * The editable revision a restored row owns, as encoded refs the caller committed with the row:
+ * the current result, the elements payload bound to the row's source and the signature snapshot.
+ */
+data class RestoredRevisionWrite(
+    val revision: Long,
+    val currentRef: String,
+    val elementsRef: String,
+    val signatureRef: String?
+) {
+    override fun toString(): String = "RestoredRevisionWrite(redacted)"
+}

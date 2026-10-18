@@ -89,7 +89,7 @@ class BdbakWorkspaceEntryRestoreTest {
     private fun write(
         output: ByteArrayOutputStream,
         payloads: Map<String, Pair<String, ByteArray>>
-    ): BdbakStreamWriteResult =
+    ): BdbakStreamWriteResult = kotlinx.coroutines.runBlocking {
         BdbakStreamingArchiveWriter().write(
             output = output,
             password = password(),
@@ -106,6 +106,7 @@ class BdbakWorkspaceEntryRestoreTest {
             kdfParams = testKdfParams(),
             readPlaintext = { plan -> payloads[plan.ref]?.second?.copyOf() }
         )
+    }
 
     private fun stage(archive: ByteArray): BdbakRestoreStageResult.Success =
         BdbakRestoreStager(Files.createTempDirectory("bdbak-workspace").toFile())

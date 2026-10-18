@@ -1,0 +1,341 @@
+package com.rafaelpaula.beamdocs.backup.data.usecase
+
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_DOCUMENT_PDF_KIND
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_ELEMENTS_KIND
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_SIGNATURE_KIND
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_SOURCE_PDF_KIND
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_KIND
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_REF
+import com.rafaelpaula.beamdocs.backup.data.BdbakEntryPlan
+import com.rafaelpaula.beamdocs.backup.data.BdbakFormatLimits
+import com.rafaelpaula.beamdocs.backup.data.BdbakHeader
+import com.rafaelpaula.beamdocs.backup.data.BdbakKdfParams
+import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
+import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStager
+import com.rafaelpaula.beamdocs.backup.data.BdbakStreamWriteResult
+import com.rafaelpaula.beamdocs.backup.data.BdbakStreamingArchiveWriter
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceDocument
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayload
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadCodec
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceRevision
+import com.rafaelpaula.beamdocs.backup.data.RestoreFollowUpScheduler
+import com.rafaelpaula.beamdocs.backup.data.RevisionArchiveFixtures as Fixtures
+import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
+import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
+import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
+import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.file.EncryptedPayloadKind
+import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
+import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
+import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceIds
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
+import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElementsCodec
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.nio.file.Files
+
+/**
+ * Archive v3 restore (R3e): archives are written by the real streaming writer and staged by the
+ * real stager, so these cases exercise the bytes a backup produces, not hand-built stage results.
+ */
+class RevisionArchiveRestoreTest {
+    private val root = Files.createTempDirectory("bdbak-revision-restore").toFile()
+    private val storage = File(root, "storage").also(File::mkdirs)
+    private val commitStore = FakeArtifactCommitStore()
+    private val workspace = RecordingWorkspaceRepository()
+    private val payloads = mutableMapOf<String, Pair<EncryptedPayloadKind, ByteArray>>()
+
+    @After
+    fun tearDown() {
+        root.deleteRecursively()
+    }
+
+    @Test
+    fun anEditedDocumentRestoresEditableWithItsPayloadReboundToTheNewRefs() = runTest {
+        val staged = stage(editedArchive() + plainDocument("dpdf:00000000-0000-4000-8000-000000000099"))
+
+        val result = restore(staged)
+
+        assertEquals(BdbakRestoreCommitResult(restored = 2, failed = 0), result)
+        val edited = workspace.documents.single { it.archiveRef == Fixtures.currentRef }
+        val revision = requireNotNull(edited.revision)
+        assertEquals(Fixtures.REVISION, revision.revision)
+        val newSource = ArtifactRefCodec.decodeOrNull(edited.fileRef, ArtifactKind.DOCUMENT_PDF) as DocumentPdfRef
+        val newSignature = requireNotNull(ArtifactRefCodec.decodeOrNull(revision.signatureRef, ArtifactKind.DOCUMENT_THUMBNAIL))
+        val minted = listOfNotNull(edited.fileRef, edited.thumbnailRef, revision.currentRef, revision.elementsRef, revision.signatureRef)
+        assertEquals("every ref is fresh and owned once", 5, minted.toSet().size)
+        assertTrue("no archived ref is resurrected", minted.none { it in archivedRefs })
+        assertArrayEquals(SOURCE_PDF, storedBytes(edited.fileRef))
+        assertArrayEquals(CURRENT_PDF, storedBytes(revision.currentRef))
+        assertArrayEquals(Fixtures.PNG, payloadBytes(revision.signatureRef, EncryptedPayloadKind.SIGNATURE_SNAPSHOT))
+        val elements = requireNotNull(
+            EditableDocumentElementsCodec.decode(
+                payloadBytes(revision.elementsRef, EncryptedPayloadKind.EDITING_ELEMENTS),
+                newSource, Fixtures.REVISION, Fixtures.PAGES
+            )
+        )
+        assertEquals(newSignature, elements.signatureSnapshot)
+        assertEquals(Fixtures.elements().elements.map { it.placement }, elements.elements.map { it.placement })
+        assertNull("a document whose source is current stays revision 0", workspace.documents.single { it !== edited }.revision)
+        assertEquals(emptyList<String>(), commitStore.openIntents())
+        assertTrue(staged.entries.none { it.plainFile.exists() })
+    }
+
+    @Test
+    fun anArchiveWhoseEntriesDoNotAddUpIsRefusedBeforeAnythingIsReserved() = runTest {
+        val cases = mapOf(
+            "missing elements entry" to editedArchive().filterNot { it.kind == BDBAK_ELEMENTS_KIND },
+            "missing signature entry" to editedArchive().filterNot { it.kind == BDBAK_SIGNATURE_KIND },
+            "orphan revision entry" to editedArchive(workspaceRevision = null),
+            "unknown entry kind" to editedArchive() + ArchiveEntry("dpdf:00000000-0000-4000-8000-000000000098", "document_mystery", byteArrayOf(1)),
+            "entry of the wrong kind" to editedArchive().map { if (it.kind == BDBAK_SOURCE_PDF_KIND) it.copy(kind = BDBAK_SIGNATURE_KIND) else it },
+            "no workspace payload" to editedArchive().filterNot { it.ref == BDBAK_WORKSPACE_ENTRY_REF }
+        )
+        cases.forEach { (name, entries) ->
+            val result = restore(stage(entries))
+            assertTrue(name, result.invalidArchive)
+            assertNothingWritten(name)
+        }
+    }
+
+    @Test
+    fun aPayloadThatDoesNotMatchItsArchivedBindingFailsBeforeAnythingIsReserved() = runTest {
+        val cases = mapOf(
+            "bound to another source" to editedArchive(payload = Fixtures.payload(source = Fixtures.OTHER_SOURCE)),
+            "names a foreign snapshot" to editedArchive(payload = Fixtures.payload(signature = Fixtures.OTHER_SIGNATURE)),
+            "another revision" to editedArchive(workspaceRevision = archivedRevision().copy(revision = Fixtures.REVISION + 1)),
+            "not a payload" to editedArchive(payload = byteArrayOf(1, 2, 3)),
+            "source with another page count" to editedArchive(source = byteArrayOf(TWO_PAGES, 1)),
+            "empty signature" to editedArchive(signature = ByteArray(0))
+        )
+        cases.forEach { (name, entries) ->
+            val result = restore(stage(entries))
+            assertEquals(name, BdbakRestoreCommitResult(restored = 0, failed = 1), result)
+            assertNothingWritten(name)
+        }
+    }
+
+    @Test
+    fun aRefusedPayloadWriteTakesTheWholeRestoreBack() = runTest {
+        val result = restore(stage(editedArchive()), writePayload = { _, _, _ -> false })
+
+        assertEquals(BdbakRestoreCommitResult(restored = 0, failed = 1), result)
+        assertTrue(workspace.documents.isEmpty())
+        assertEquals("every reserved ref is retired", 5, commitStore.retired.size)
+        assertEquals(emptyList<String>(), commitStore.openIntents())
+    }
+
+    @Test
+    fun cancellationWhileWritingThePayloadLeavesTheLibraryUnchanged() = runTest {
+        try {
+            restore(stage(editedArchive()), writePayload = { _, _, _ -> throw CancellationException("cancel") })
+            fail("cancellation must reach the caller")
+        } catch (_: CancellationException) {
+        }
+        assertTrue(workspace.documents.isEmpty())
+        assertEquals(5, commitStore.retired.size)
+        assertEquals(emptyList<String>(), commitStore.openIntents())
+    }
+
+    @Test
+    fun aV2ArchiveStillRestoresEveryPdfAtRevisionZero() = runTest {
+        val staged = stage(plainDocument("document_7_pdf") + plainDocument("document_8_pdf"))
+        val legacy = BdbakRestoreStageResult.Success(staged.header.copy(formatVersion = 2), staged.manifest, staged.entries)
+
+        val result = restore(legacy)
+
+        assertEquals(BdbakRestoreCommitResult(restored = 2, failed = 0), result)
+        assertTrue(workspace.documents.all { it.revision == null })
+    }
+
+    private fun assertNothingWritten(name: String) {
+        assertTrue(name, workspace.documents.isEmpty())
+        assertTrue(name, commitStore.retired.isEmpty())
+        assertTrue(name, commitStore.openIntents().isEmpty())
+        assertTrue(name, payloads.isEmpty())
+        assertTrue(name, storage.listFiles().orEmpty().isEmpty())
+    }
+
+    private suspend fun restore(
+        staged: BdbakRestoreStageResult.Success,
+        writePayload: (String, EncryptedPayloadKind, ByteArray) -> Boolean = { key, kind, bytes ->
+            payloads[key] = kind to bytes.copyOf()
+            true
+        }
+    ): BdbakRestoreCommitResult = CommitBdbakRestoreUseCase(
+        documentsRepository = documents,
+        restoredWorkspaceRepository = workspace,
+        documentStore = store,
+        committer = DocumentArtifactCommitter(
+            store = commitStore,
+            recovery = ArtifactCommitJournalRecovery(journal = commitStore, documentStore = store, dispatchers = dispatchers()),
+            documentStore = store,
+            dispatchers = dispatchers()
+        ),
+        followUps = RestoreFollowUpScheduler(
+            ocrScheduler = object : OcrScheduler {
+                override fun enqueue(documentId: Long) = Unit
+                override fun cancel(documentId: Long) = Unit
+            },
+            reminderScheduler = object : ReminderScheduler {
+                override fun schedule(reminder: DocumentReminder) = Unit
+                override fun cancel(reminderId: String) = Unit
+            },
+            enqueueAutoBackupCatchUp = EnqueueAutoBackupCatchUpUseCase(documents, object : AutoBackupScheduler {
+                override fun enqueueNewPdf(documentId: Long) = Unit
+            }),
+            settingsRepository = mock<SettingsRepository>().also {
+                whenever(it.backupSettingsFlow).thenReturn(flowOf(BackupSettings()))
+            },
+            privacyLogger = PrivacyLogger()
+        ),
+        writePayload = writePayload
+    )(staged)
+
+    private data class ArchiveEntry(val ref: String, val kind: String, val bytes: ByteArray)
+
+    private fun archivedRevision() =
+        BdbakWorkspaceRevision(Fixtures.REVISION, Fixtures.sourceRef, Fixtures.elementsRef, Fixtures.signatureRef)
+
+    private fun editedArchive(
+        payload: ByteArray = Fixtures.payload(),
+        source: ByteArray = SOURCE_PDF,
+        signature: ByteArray = Fixtures.PNG,
+        workspaceRevision: BdbakWorkspaceRevision? = archivedRevision()
+    ): List<ArchiveEntry> = listOf(
+        workspaceEntry(BdbakWorkspaceDocument(Fixtures.currentRef, "Filled.pdf", 1L, Fixtures.PAGES, 4L, null, false, workspaceRevision)),
+        ArchiveEntry(Fixtures.currentRef, BDBAK_DOCUMENT_PDF_KIND, CURRENT_PDF),
+        ArchiveEntry(Fixtures.sourceRef, BDBAK_SOURCE_PDF_KIND, source),
+        ArchiveEntry(Fixtures.elementsRef, BDBAK_ELEMENTS_KIND, payload),
+        ArchiveEntry(Fixtures.signatureRef, BDBAK_SIGNATURE_KIND, signature)
+    )
+
+    private fun plainDocument(ref: String) = listOf(ArchiveEntry(ref, BDBAK_DOCUMENT_PDF_KIND, byteArrayOf(9, 9)))
+
+    /** Each archive carries one workspace entry; plain documents added later join that same entry. */
+    private fun workspaceEntry(vararg documents: BdbakWorkspaceDocument) = ArchiveEntry(
+        BDBAK_WORKSPACE_ENTRY_REF, BDBAK_WORKSPACE_ENTRY_KIND,
+        BdbakWorkspacePayloadCodec.encode(BdbakWorkspacePayload(documents = documents.toList()))
+    )
+
+    private val archivedRefs = setOf(Fixtures.currentRef, Fixtures.sourceRef, Fixtures.elementsRef, Fixtures.signatureRef)
+
+    private fun stage(entries: List<ArchiveEntry>): BdbakRestoreStageResult.Success {
+        val output = ByteArrayOutputStream()
+        val written = kotlinx.coroutines.runBlocking {
+            BdbakStreamingArchiveWriter().write(
+                output = output,
+                password = WipeablePassword.from(PASSWORD.toCharArray()),
+                appVersion = "1.0.0",
+                createdAt = 1L,
+                plan = entries.map { BdbakEntryPlan(it.ref, it.kind, it.bytes.size.toLong(), 1L) },
+                kdfParams = KDF,
+                readPlaintext = { plan -> entries.single { it.ref == plan.ref }.bytes.copyOf() }
+            )
+        }
+        assertTrue(written is BdbakStreamWriteResult.Success)
+        return BdbakRestoreStager(File(root, "staging-${System.nanoTime()}"))
+            .stage(ByteArrayInputStream(output.toByteArray()), WipeablePassword.from(PASSWORD.toCharArray()))
+            as BdbakRestoreStageResult.Success
+    }
+
+    private fun storedBytes(encodedRef: String): ByteArray {
+        val ref = requireNotNull(ArtifactRefCodec.decodeOrNull(encodedRef, ArtifactKind.DOCUMENT_PDF))
+        return File(storage, "${ref.kind.token}-${ref.id.value}").readBytes()
+    }
+
+    private fun payloadBytes(encodedRef: String?, kind: EncryptedPayloadKind): ByteArray {
+        val ref = requireNotNull(ArtifactRefCodec.decodeOrNull(encodedRef, kind.artifactKind))
+        val (storedKind, bytes) = requireNotNull(payloads["${ref.kind.token}-${ref.id.value}"])
+        assertEquals(kind, storedKind)
+        return bytes
+    }
+
+    private val documents: DocumentsRepository = mock<DocumentsRepository>().also {
+        whenever(it.getDocuments()).thenReturn(flowOf(emptyList()))
+    }
+
+    /** Real files, so what a commit copied is an observation; a first byte of [TWO_PAGES] is a 2-page PDF. */
+    private val store: SecureDocumentStore = mock<SecureDocumentStore>().also { store ->
+        whenever(store.validatePdf(any())).doAnswer { call ->
+            val file = File(call.getArgument<String>(0))
+            PdfValidationResult.Valid(pageCount = if (file.readBytes().firstOrNull() == TWO_PAGES) 2 else 1, sizeBytes = file.length())
+        }
+        whenever(store.generateThumbnail(any())).doAnswer { call ->
+            File(root, "thumb-${File(call.getArgument<String>(0)).name}.jpg").also { it.writeBytes(byteArrayOf(7)) }.path
+        }
+        whenever(store.copyArtifactToStorageKey(any(), any(), any())).doAnswer { call ->
+            File(call.getArgument<String>(0)).copyTo(File(storage, call.getArgument<String>(1)), overwrite = true)
+            SecureArtifactCopyResult.Created
+        }
+        whenever(store.artifactPath(any(), any())).doAnswer { call -> File(storage, call.getArgument<String>(0)).path }
+        whenever(store.deleteArtifact(any())).doAnswer { call ->
+            File(call.getArgument<String>(0)).delete()
+            Unit
+        }
+    }
+
+    private class RecordingWorkspaceRepository : RestoredWorkspaceRepository {
+        var documents: List<RestoredDocumentWrite> = emptyList()
+
+        override suspend fun saveRestoredWorkspaceAtomically(
+            folders: List<RestoredFolderWrite>,
+            documents: List<RestoredDocumentWrite>,
+            reminders: List<RestoredReminderWrite>
+        ): RestoredWorkspaceIds {
+            this.documents = documents
+            return RestoredWorkspaceIds(
+                documentIdsByArchiveRef = documents.mapIndexed { index, write -> requireNotNull(write.archiveRef) to 100L + index }.toMap(),
+                reminders = emptyList()
+            )
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun dispatchers(): CoroutineDispatchers {
+        val dispatcher = UnconfinedTestDispatcher()
+        return CoroutineDispatchers(main = dispatcher, io = dispatcher, default = dispatcher)
+    }
+
+    private companion object {
+        const val PASSWORD = "restore-password"
+        const val TWO_PAGES: Byte = 2
+        val CURRENT_PDF = byteArrayOf(1, 1, 1)
+        val SOURCE_PDF = byteArrayOf(3, 3)
+        val KDF = BdbakKdfParams(version = 1, iterations = BdbakFormatLimits.MIN_KDF_ITERATIONS, saltBytes = 16)
+    }
+}

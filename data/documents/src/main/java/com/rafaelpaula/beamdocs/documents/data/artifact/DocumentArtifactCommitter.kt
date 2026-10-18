@@ -83,10 +83,12 @@ class DocumentArtifactCommitter internal constructor(
         writeRow: suspend (pdfRef: String, thumbnailRef: String?) -> T?
     ): DocumentCommitResult<T> {
         val sources = buildList {
-            add(ArtifactKind.DOCUMENT_PDF to pdfSourcePath)
-            thumbnailSourcePath?.let { add(ArtifactKind.DOCUMENT_THUMBNAIL to it) }
+            add(CommitArtifactSource.File(ArtifactKind.DOCUMENT_PDF, pdfSourcePath))
+            thumbnailSourcePath?.let { add(CommitArtifactSource.File(ArtifactKind.DOCUMENT_THUMBNAIL, it)) }
         }
-        return commitSources(sources) { refs -> writeRow(refs.first(), refs.getOrNull(1)) }
+        return commitSources(sources) { refs ->
+            writeRow(ArtifactRefCodec.encode(refs.first()), refs.getOrNull(1)?.let(ArtifactRefCodec::encode))
+        }
     }
 
     /**
@@ -110,65 +112,39 @@ class DocumentArtifactCommitter internal constructor(
                 ?: return DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN)
             return DocumentCommitResult.Committed(written)
         }
-        val sources = listOf(ArtifactKind.DOCUMENT_THUMBNAIL to thumbnailSourcePath)
-        return commitSources(sources) { refs -> writeRow(refs.first()) }
+        val sources = listOf(CommitArtifactSource.File(ArtifactKind.DOCUMENT_THUMBNAIL, thumbnailSourcePath))
+        return commitSources(sources) { refs -> writeRow(ArtifactRefCodec.encode(refs.first())) }
     }
 
     /**
-     * Adopts the artifacts of many documents under **one** intent and calls [writeRows] with their
-     * encoded refs, grouped back per entry, inside the single committing transaction.
+     * The general form behind [commit]: adopts [sources] in order and hands [writeRow] their typed
+     * refs in that same order. A `.bdbak` restore adopts its whole workspace through one call, so
+     * every document of the archive is reserved, copied and closed under one intent. File sources are copied under their storage key and deleted after
+     * the commit; [CommitArtifactSource.EncryptedBytes] are produced after every ref is reserved,
+     * so a payload may name the artifacts it is committed with.
      *
-     * This is what a `.bdbak` restore needs and what [commit] cannot express: the archive's whole
-     * workspace — folders, documents, reminders — is written all-or-nothing, so the refs those rows
-     * own have to be reserved, copied and closed all-or-nothing with them. Splitting the restore
-     * into N independent intents would buy nothing and would leave recovery reasoning about a
-     * partially restored workspace that the transaction makes impossible.
-     *
-     * Ordering, rollback and source ownership are [commitSources]', unchanged: a failing exit
-     * retires every ref this call reserved and every copy it made, and never touches the sources it
-     * was handed. An empty [entries] list reserves nothing and runs [writeRows] on its own — an
-     * archive without documents may still carry folders worth restoring.
+     * An empty [sources] list reserves nothing and runs [writeRow] in the committing transaction.
      */
-    suspend fun <T : Any> commitBatch(
-        entries: List<BatchArtifactSources>,
-        writeRows: suspend (refs: List<CommittedArtifactRefs>) -> T?
+    suspend fun <T : Any> commitArtifacts(
+        sources: List<CommitArtifactSource>,
+        writeRow: suspend (refs: List<ArtifactRef>) -> T?
     ): DocumentCommitResult<T> {
-        if (entries.isEmpty()) {
-            val written = withContext(dispatchers.io) { writeRows(emptyList()) }
+        if (sources.isEmpty()) {
+            val written = withContext(dispatchers.io) {
+                store.commitRow(intentIds(), 0) { writeRow(emptyList()) }
+            }
                 ?: return DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN)
             return DocumentCommitResult.Committed(written)
         }
-        val sources = entries.flatMap { entry ->
-            buildList {
-                add(ArtifactKind.DOCUMENT_PDF to entry.pdfSourcePath)
-                entry.thumbnailSourcePath?.let { add(ArtifactKind.DOCUMENT_THUMBNAIL to it) }
-            }
-        }
-        return commitSources(sources) { refs -> writeRows(refs.groupPerEntry(entries)) }
-    }
-
-    /**
-     * Walks the flat ref list back into one pair per entry. It consumes the refs in the same order
-     * [commitBatch] flattened the sources, so an entry without a thumbnail source consumes one ref
-     * and the next entry still starts on its own PDF.
-     */
-    private fun List<String>.groupPerEntry(
-        entries: List<BatchArtifactSources>
-    ): List<CommittedArtifactRefs> {
-        var index = 0
-        return entries.map { entry ->
-            val pdfRef = this[index++]
-            val thumbnailRef = entry.thumbnailSourcePath?.let { this[index++] }
-            CommittedArtifactRefs(pdfRef = pdfRef, thumbnailRef = thumbnailRef)
-        }
+        return commitSources(sources, writeRow)
     }
 
     private suspend fun <T : Any> commitSources(
-        sources: List<Pair<ArtifactKind, String>>,
-        writeRow: suspend (refs: List<String>) -> T?
+        sources: List<CommitArtifactSource>,
+        writeRow: suspend (refs: List<ArtifactRef>) -> T?
     ): DocumentCommitResult<T> = withContext(dispatchers.io) {
         val intentId = intentIds()
-        val kinds = sources.map { it.first }
+        val kinds = sources.map { it.kind }
 
         val reserved = try {
             store.reserve(intentId, kinds)
@@ -184,17 +160,25 @@ class DocumentArtifactCommitter internal constructor(
             return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.RESERVATION_FAILED)
         }
 
-        reserved.forEachIndexed { index, artifact ->
-            if (!copyUnderStorageKey(sources[index].second, artifact)) {
-                rollback(intentId, reserved)
-                return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.COPY_FAILED)
-            }
+        val refs = reserved.map { it.ref }
+        val written = try {
+            reserved.indices.all { index -> writeUnderStorageKey(sources[index], reserved[index], refs) }
+        } catch (cancellation: CancellationException) {
+            rollback(intentId, reserved)
+            throw cancellation
+        } catch (_: Exception) {
+            false
+        }
+        if (!written) {
+            rollback(intentId, reserved)
+            return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.COPY_FAILED)
         }
 
-        val refs = reserved.map { ArtifactRefCodec.encode(it.ref) }
-
-        val written = try {
-            store.commitRow(intentId, reserved.size) { writeRow(refs) }
+        val row = try {
+            // Room returns from a committed transaction through `withContext`, which reports a
+            // cancellation that arrived meanwhile as an exception. Taking the artifacts back then
+            // would delete what the written row owns, so the commit step finishes once started.
+            withContext(NonCancellable) { store.commitRow(intentId, reserved.size) { writeRow(refs) } }
         } catch (cancellation: CancellationException) {
             rollback(intentId, reserved)
             throw cancellation
@@ -203,13 +187,22 @@ class DocumentArtifactCommitter internal constructor(
             throw failure
         }
 
-        if (written == null) {
+        if (row == null) {
             rollback(intentId, reserved)
             return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN)
         }
 
-        deleteCommittedSources(sources.map { it.second })
-        DocumentCommitResult.Committed(written)
+        deleteCommittedSources(sources.filterIsInstance<CommitArtifactSource.File>().map { it.path })
+        DocumentCommitResult.Committed(row)
+    }
+
+    private fun writeUnderStorageKey(
+        source: CommitArtifactSource,
+        artifact: ReservedArtifact,
+        refs: List<ArtifactRef>
+    ): Boolean = when (source) {
+        is CommitArtifactSource.File -> copyUnderStorageKey(source.path, artifact)
+        is CommitArtifactSource.EncryptedBytes -> source.write(artifact.storageKey, refs)
     }
 
     private fun copyUnderStorageKey(sourcePath: String, artifact: ReservedArtifact): Boolean =
@@ -268,6 +261,27 @@ class DocumentArtifactCommitter internal constructor(
     )
 }
 
+/** One artifact a commit adopts. */
+sealed interface CommitArtifactSource {
+    val kind: ArtifactKind
+
+    /** A file the caller produced and still owns until the commit succeeds. */
+    class File(override val kind: ArtifactKind, val path: String) : CommitArtifactSource {
+        override fun toString(): String = "CommitArtifactSource.File(redacted)"
+    }
+
+    /**
+     * Bytes written by [write] under the reserved storage key, given every ref of the commit in
+     * source order. `false` takes the whole commit back. Nothing is left for the caller to delete.
+     */
+    class EncryptedBytes(
+        override val kind: ArtifactKind,
+        val write: (storageKey: String, refs: List<ArtifactRef>) -> Boolean
+    ) : CommitArtifactSource {
+        override fun toString(): String = "CommitArtifactSource.EncryptedBytes(redacted)"
+    }
+}
+
 /**
  * The two transactions a ref-first commit needs, behind one boundary so the ordering and rollback
  * policy above stays testable without Room.
@@ -290,25 +304,6 @@ interface ArtifactCommitStore {
         artifacts: Int,
         writeRow: suspend () -> T?
     ): T?
-}
-
-/**
- * The artifacts one document contributes to a batch commit. Both paths are sources the caller
- * produced and still owns until the commit succeeds.
- */
-class BatchArtifactSources(
-    val pdfSourcePath: String,
-    val thumbnailSourcePath: String?
-) {
-    override fun toString(): String = "BatchArtifactSources(redacted)"
-}
-
-/** The encoded refs one document owns after a batch commit, in the order it was handed in. */
-class CommittedArtifactRefs(
-    val pdfRef: String,
-    val thumbnailRef: String?
-) {
-    override fun toString(): String = "CommittedArtifactRefs(redacted)"
 }
 
 /** A minted, journalled ref whose bytes do not exist yet. The storage key is opaque, never a path. */

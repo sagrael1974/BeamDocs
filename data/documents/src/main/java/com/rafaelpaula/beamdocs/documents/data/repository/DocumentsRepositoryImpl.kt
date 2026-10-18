@@ -17,7 +17,8 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
 import com.rafaelpaula.beamdocs.documents.data.local.toInitialNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
@@ -46,7 +47,7 @@ class DocumentsRepositoryImpl @Inject constructor(
     private val artifactDao: DocumentOcrArtifactDao,
     private val documentStore: SecureDocumentStore,
     private val artifactPaths: DocumentArtifactPaths,
-    private val artifactRefs: DocumentArtifactRefs,
+    private val pdfSelector: DocumentPdfSelector,
     private val autoBackupScheduler: AutoBackupScheduler,
     private val documentDeleter: DocumentDeleter,
     private val dispatchers: CoroutineDispatchers
@@ -250,7 +251,11 @@ class DocumentsRepositoryImpl @Inject constructor(
                 sourceType = document.sourceType,
                 folderId = document.folderId,
                 isFavorite = document.isFavorite,
-                isPending = document.isPending
+                isPending = document.isPending,
+                revisionNumber = document.revision?.revision ?: 0L,
+                currentPdfRef = document.revision?.currentRef,
+                editingPayloadRef = document.revision?.elementsRef,
+                signatureSnapshotRef = document.revision?.signatureRef
             )
         }
         return dao.insertAllAtomically(entities)
@@ -649,7 +654,7 @@ class DocumentsRepositoryImpl @Inject constructor(
      */
     private suspend fun regenerateThumbnail(entity: DocumentEntity): String? {
         if (artifactPaths.isThumbnailRegistered(entity.thumbnailUri)) return null
-        val pdfPath = artifactPaths.pdfPath(entity.fileUri) ?: return null
+        val pdfPath = artifactPaths.pdfPath(pdfSelector.storedPdf(entity, DocumentPdfPurpose.THUMBNAIL)) ?: return null
         if (!documentStore.exists(pdfPath)) return null
         return documentStore.generateThumbnail(pdfPath)
     }
@@ -684,7 +689,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         resolveReadableThumbnail: Boolean
     ): DocumentItem =
         withContext(dispatchers.io) {
-            val pdfPath = artifactPaths.pdfPath(entity.fileUri)
+            val pdfPath = artifactPaths.pdfPath(pdfSelector.storedPdf(entity, DocumentPdfPurpose.VIEW))
             val isFileAvailable = pdfPath != null && documentStore.exists(pdfPath)
             val document = if (resolveReadableThumbnail && isFileAvailable) {
                 entity.toDomainForDisplay(readableThumbnailPathOf(entity.thumbnailUri))
@@ -694,7 +699,7 @@ class DocumentsRepositoryImpl @Inject constructor(
             document.copy(
                 isFileAvailable = isFileAvailable,
                 pdfPath = pdfPath,
-                pdfRef = artifactRefs.pdfRef(entity.id, entity.fileUri)
+                pdfRef = pdfSelector.select(entity, DocumentPdfPurpose.VIEW)?.ref
             )
         }
 

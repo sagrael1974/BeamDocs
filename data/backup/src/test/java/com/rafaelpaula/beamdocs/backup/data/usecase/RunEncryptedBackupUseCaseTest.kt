@@ -1,31 +1,187 @@
 package com.rafaelpaula.beamdocs.backup.data.usecase
 
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRevisionSnapshot
+
 import android.content.Context
 import android.net.Uri
 import com.rafaelpaula.beamdocs.backup.data.BackupDocumentChild
 import com.rafaelpaula.beamdocs.backup.data.BackupDocumentTree
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_DOCUMENT_PDF_KIND
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_ELEMENTS_KIND
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_SIGNATURE_KIND
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_SOURCE_PDF_KIND
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_KIND
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_REF
 import com.rafaelpaula.beamdocs.backup.data.BdbakArchiveCodec
+import com.rafaelpaula.beamdocs.backup.data.BdbakRestorePlanResult
+import com.rafaelpaula.beamdocs.backup.data.BdbakRestorePlanner
+import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
+import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStager
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadCodec
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceRevision
+import com.rafaelpaula.beamdocs.backup.data.RevisionArchiveFixtures as Fixtures
 import com.rafaelpaula.beamdocs.backup.data.BdbakDestinationWriter
 import com.rafaelpaula.beamdocs.backup.data.BdbakParseResult
 import com.rafaelpaula.beamdocs.backup.domain.BackupSnapshotRepository
 import com.rafaelpaula.beamdocs.backup.domain.BackupWorkspaceSnapshot
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.artifact.DocumentTextArtifactRef
+import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
+import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
+import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionAssetReader
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.mock
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
 
 class RunEncryptedBackupUseCaseTest {
+    @Test fun cancellationDuringRevisionSnapshotPropagatesWithoutCreatingAnArchive() = runTest {
+        val root = Files.createTempDirectory("bdbak-snapshot-cancel").toFile()
+        val tree = InMemoryDocumentTree()
+        val useCase = RunEncryptedBackupUseCase(mock<Context> { on { cacheDir }.thenReturn(root) },
+            object : BackupSnapshotRepository {
+                override suspend fun snapshot(): BackupWorkspaceSnapshot = throw kotlinx.coroutines.CancellationException("cancel")
+            }, BdbakDestinationWriter(tree), FakeSecureDocumentStore(root), NoRevisionAssets)
+        try {
+            useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from("password123".toCharArray()))
+            org.junit.Assert.fail("Snapshot cancellation must reach caller")
+        } catch (_: kotlinx.coroutines.CancellationException) { }
+        assertEquals(0, tree.createdCount)
+    }
+
+    @Test fun theWholeRunIsOneReaderFromTheSnapshotOnAndLeavesOnCancellation() = runTest {
+        val root = Files.createTempDirectory("bdbak-reader-gate").toFile()
+        val tree = InMemoryDocumentTree()
+        val readers = ArtifactReaderGate()
+        var idleAtSnapshot: Boolean? = null
+        val useCase = RunEncryptedBackupUseCase(mock<Context> { on { cacheDir }.thenReturn(root) },
+            object : BackupSnapshotRepository {
+                override suspend fun snapshot(): BackupWorkspaceSnapshot {
+                    idleAtSnapshot = readers.isIdle
+                    throw kotlinx.coroutines.CancellationException("cancel")
+                }
+            }, BdbakDestinationWriter(tree), FakeSecureDocumentStore(root), NoRevisionAssets, readers)
+
+        runCatching { useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from("password123".toCharArray())) }
+
+        assertEquals(false, idleAtSnapshot)
+        assertTrue(readers.isIdle)
+    }
+
+    @Test fun anEditedDocumentTravelsWithItsSourceElementsAndSignatureInAV3Archive() = runTest {
+        val root = Files.createTempDirectory("bdbak-revision-v3").toFile()
+        val tree = InMemoryDocumentTree()
+        val store = editedStore(root)
+        val before = root.walkTopDown().filter { it.isFile }.map { it.name }.toSet()
+
+        val result = editedUseCase(root, tree, store, FakeRevisionAssets())(
+            OperationalUri.from(tree.treeUri), WipeablePassword.from(PASSWORD.toCharArray())
+        )
+
+        assertEquals(EncryptedBackupResult(exported = 1, skipped = 0, error = null), result)
+        assertEquals("the run leaves no plaintext beside the archive", before, root.walkTopDown().filter { it.isFile }.map { it.name }.toSet())
+        val staged = stage(root, tree.archiveBytes)
+        assertEquals(3, staged.header.formatVersion)
+        assertEquals(
+            mapOf(
+                BDBAK_WORKSPACE_ENTRY_REF to BDBAK_WORKSPACE_ENTRY_KIND,
+                Fixtures.currentRef to BDBAK_DOCUMENT_PDF_KIND,
+                Fixtures.sourceRef to BDBAK_SOURCE_PDF_KIND,
+                Fixtures.elementsRef to BDBAK_ELEMENTS_KIND,
+                Fixtures.signatureRef to BDBAK_SIGNATURE_KIND
+            ),
+            staged.manifest.entries.associate { it.ref to it.kind }
+        )
+        val workspace = requireNotNull(BdbakWorkspacePayloadCodec.decode(requireNotNull(staged.workspaceEntry).plainFile.readBytes()))
+        assertEquals(2, workspace.version)
+        assertEquals(
+            BdbakWorkspaceRevision(Fixtures.REVISION, Fixtures.sourceRef, Fixtures.elementsRef, Fixtures.signatureRef),
+            workspace.documents.single().revision
+        )
+        assertArrayEquals(SOURCE_PDF, staged.entry(Fixtures.sourceRef).readBytes())
+        assertArrayEquals(CURRENT_PDF, staged.entry(Fixtures.currentRef).readBytes())
+        assertArrayEquals(Fixtures.payload(), staged.entry(Fixtures.elementsRef).readBytes())
+        assertArrayEquals(Fixtures.PNG, staged.entry(Fixtures.signatureRef).readBytes())
+        // What the writer produced is exactly what a restore accepts.
+        val planned = BdbakRestorePlanner.plan(staged) as BdbakRestorePlanResult.Ready
+        assertEquals(Fixtures.REVISION, requireNotNull(planned.documents.single().revision).revision)
+    }
+
+    @Test fun aDocumentWhoseSourceIsCurrentKeepsTheSingleEntryShape() = runTest {
+        val root = Files.createTempDirectory("bdbak-revision-reset").toFile()
+        val tree = InMemoryDocumentTree()
+        val snapshot = BackupWorkspaceSnapshot(
+            listOf(document(7, "secure/current.bdpdf")), emptyList(), emptyList(),
+            documentArtifactRefs = mapOf(7L to Fixtures.sourceRef),
+            documentRevisions = mapOf(7L to DocumentRevisionSnapshot(7, 3, Fixtures.SOURCE, null, null, null, null, null))
+        )
+        val useCase = RunEncryptedBackupUseCase(mock<Context> { on { cacheDir }.thenReturn(root) },
+            object : BackupSnapshotRepository { override suspend fun snapshot() = snapshot },
+            BdbakDestinationWriter(tree), FakeSecureDocumentStore(root, availableByDefault = true), FakeRevisionAssets())
+
+        val result = useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from(PASSWORD.toCharArray()))
+
+        assertEquals(null, result.error)
+        val parsed = BdbakArchiveCodec.parse(tree.archiveBytes) as BdbakParseResult.Success
+        assertEquals(listOf(BDBAK_WORKSPACE_ENTRY_KIND, BDBAK_DOCUMENT_PDF_KIND), parsed.manifest.entries.map { it.kind })
+    }
+
+    @Test fun anEditedDocumentWithAnUnreadableOrForeignPayloadIsSkippedNeverFlattened() = runTest {
+        listOf(
+            FakeRevisionAssets(elements = null),
+            FakeRevisionAssets(signature = null),
+            FakeRevisionAssets(elements = Fixtures.payload(source = Fixtures.OTHER_SOURCE)),
+            FakeRevisionAssets(elements = Fixtures.payload(revision = Fixtures.REVISION + 1)),
+            FakeRevisionAssets(elements = Fixtures.payload(signature = Fixtures.OTHER_SIGNATURE)),
+            FakeRevisionAssets(elements = Fixtures.payload(signature = null))
+        ).forEachIndexed { index, assets ->
+            val root = Files.createTempDirectory("bdbak-revision-skip-$index").toFile()
+            val tree = InMemoryDocumentTree()
+            val store = editedStore(root).apply { add("secure/plain.bdpdf", byteArrayOf(7)) }
+
+            val result = editedUseCase(root, tree, store, assets, plainDocument = document(8, "secure/plain.bdpdf"))(
+                OperationalUri.from(tree.treeUri), WipeablePassword.from(PASSWORD.toCharArray())
+            )
+
+            assertEquals("case $index", EncryptedBackupResult(exported = 1, skipped = 1, error = null), result)
+            val parsed = BdbakArchiveCodec.parse(tree.archiveBytes) as BdbakParseResult.Success
+            assertEquals("case $index", listOf(BDBAK_WORKSPACE_ENTRY_KIND, BDBAK_DOCUMENT_PDF_KIND), parsed.manifest.entries.map { it.kind })
+            assertTrue("case $index", parsed.manifest.entries.none { it.ref == Fixtures.currentRef })
+        }
+    }
+
+    @Test fun theEntryBudgetCountsEveryRevisionEntryNotDocuments() = runTest {
+        val root = Files.createTempDirectory("bdbak-revision-budget").toFile()
+        val tree = InMemoryDocumentTree()
+        val store = editedStore(root)
+        // 1 995 plain documents + one edited (4 entries) = 1 999 entries: the last free slot.
+        val fits = editedUseCase(root, tree, store, FakeRevisionAssets(), plainDocuments = 1_995)(
+            OperationalUri.from(tree.treeUri), WipeablePassword.from(PASSWORD.toCharArray())
+        )
+        assertEquals(null, fits.error)
+        assertEquals(1_996, fits.exported)
+
+        val overTree = InMemoryDocumentTree()
+        val over = editedUseCase(root, overTree, editedStore(root), FakeRevisionAssets(), plainDocuments = 1_996)(
+            OperationalUri.from(overTree.treeUri), WipeablePassword.from(PASSWORD.toCharArray())
+        )
+        assertEquals(EncryptedBackupError.TOO_MANY_DOCUMENTS, over.error)
+        assertEquals(0, overTree.createdCount)
+    }
+
     @Test
     fun maximumDocumentBoundary_succeedsWithWorkspaceEntry() = runTest {
         val root = Files.createTempDirectory("bdbak-usecase-max").toFile()
@@ -34,7 +190,8 @@ class RunEncryptedBackupUseCaseTest {
             context = mock<Context> { on { cacheDir }.thenReturn(root) },
             backupSnapshotRepository = StaticSnapshotRepository(documentCount = 1_999),
             destinationWriter = BdbakDestinationWriter(tree),
-            documentStore = FakeSecureDocumentStore(root, availableByDefault = true)
+            documentStore = FakeSecureDocumentStore(root, availableByDefault = true),
+            revisionAssets = NoRevisionAssets
         )
 
         val result = useCase(
@@ -57,7 +214,8 @@ class RunEncryptedBackupUseCaseTest {
             context = mock<Context> { on { cacheDir }.thenReturn(root) },
             backupSnapshotRepository = StaticSnapshotRepository(documentCount = 2_000),
             destinationWriter = BdbakDestinationWriter(tree),
-            documentStore = FakeSecureDocumentStore(root, availableByDefault = true)
+            documentStore = FakeSecureDocumentStore(root, availableByDefault = true),
+            revisionAssets = NoRevisionAssets
         )
 
         val result = useCase(
@@ -87,7 +245,8 @@ class RunEncryptedBackupUseCaseTest {
                 onSnapshot = { store.missing += "secure/deleted.bdpdf" }
             ),
             destinationWriter = BdbakDestinationWriter(tree),
-            documentStore = store
+            documentStore = store,
+            revisionAssets = NoRevisionAssets
         )
 
         val result = useCase(
@@ -122,7 +281,8 @@ class RunEncryptedBackupUseCaseTest {
                 )
             },
             destinationWriter = BdbakDestinationWriter(tree),
-            documentStore = FakeSecureDocumentStore(root, availableByDefault = true)
+            documentStore = FakeSecureDocumentStore(root, availableByDefault = true),
+            revisionAssets = NoRevisionAssets
         )
 
         val result = useCase(
@@ -133,6 +293,62 @@ class RunEncryptedBackupUseCaseTest {
         assertEquals(null, result.error)
         val parsed = BdbakArchiveCodec.parse(tree.archiveBytes) as BdbakParseResult.Success
         assertTrue(parsed.manifest.entries.any { it.ref == artifactRef })
+    }
+
+    private fun editedStore(root: File) = FakeSecureDocumentStore(root, availableByDefault = true).apply {
+        add("secure/current.bdpdf", CURRENT_PDF)
+        add("secure/source.bdpdf", SOURCE_PDF)
+    }
+
+    private fun editedUseCase(
+        root: File,
+        tree: InMemoryDocumentTree,
+        store: FakeSecureDocumentStore,
+        assets: RevisionAssetReader,
+        plainDocument: DocumentItem? = null,
+        plainDocuments: Int = 0
+    ): RunEncryptedBackupUseCase {
+        val plain = listOfNotNull(plainDocument) + (1..plainDocuments).map { document(100L + it, "secure/plain-$it.bdpdf") }
+        val snapshot = BackupWorkspaceSnapshot(
+            documents = listOf(document(7, "secure/current.bdpdf")) + plain,
+            folders = emptyList(),
+            reminders = emptyList(),
+            documentArtifactRefs = mapOf(7L to Fixtures.currentRef),
+            documentRevisions = mapOf(
+                7L to DocumentRevisionSnapshot(
+                    7, Fixtures.REVISION, Fixtures.SOURCE, Fixtures.CURRENT, Fixtures.ELEMENTS, Fixtures.SIGNATURE, null, null
+                )
+            ),
+            sourcePdfPaths = mapOf(7L to "secure/source.bdpdf")
+        )
+        return RunEncryptedBackupUseCase(
+            mock<Context> { on { cacheDir }.thenReturn(root) },
+            object : BackupSnapshotRepository { override suspend fun snapshot() = snapshot },
+            BdbakDestinationWriter(tree), store, assets
+        )
+    }
+
+    private fun stage(root: File, archive: ByteArray): BdbakRestoreStageResult.Success =
+        BdbakRestoreStager(File(root, "staging-${archive.size}"))
+            .stage(ByteArrayInputStream(archive), WipeablePassword.from(PASSWORD.toCharArray())) as BdbakRestoreStageResult.Success
+
+    private fun BdbakRestoreStageResult.Success.entry(ref: String): File =
+        entries.single { it.manifestEntry.ref == ref }.plainFile
+
+    private class FakeRevisionAssets(
+        private val elements: ByteArray? = Fixtures.payload(),
+        private val signature: ByteArray? = Fixtures.PNG
+    ) : RevisionAssetReader {
+        override suspend fun elements(ref: DocumentTextArtifactRef): ByteArray? =
+            elements?.takeIf { ref == Fixtures.ELEMENTS }?.copyOf()
+
+        override suspend fun signature(ref: DocumentThumbnailRef): ByteArray? =
+            signature?.takeIf { ref == Fixtures.SIGNATURE }?.copyOf()
+    }
+
+    private object NoRevisionAssets : RevisionAssetReader {
+        override suspend fun elements(ref: DocumentTextArtifactRef): ByteArray? = null
+        override suspend fun signature(ref: DocumentThumbnailRef): ByteArray? = null
     }
 
     private class StaticSnapshotRepository(
@@ -252,10 +468,15 @@ class RunEncryptedBackupUseCaseTest {
     }
 
     private companion object {
+        const val PASSWORD = "password123"
+        val CURRENT_PDF = byteArrayOf(1, 2, 3, 4)
+        val SOURCE_PDF = byteArrayOf(5, 6, 7)
+
         fun document(id: Long, fileUri: String): DocumentItem = DocumentItem(
             id = id,
             fileName = "Document $id.pdf",
             fileUri = fileUri,
+            pdfPath = fileUri,
             thumbnailUri = null,
             createdAt = id,
             pageCount = 1,

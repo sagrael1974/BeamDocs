@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupWriter
 import com.rafaelpaula.beamdocs.backup.domain.BackupResult
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.data.backup.BuildConfig
+import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import kotlinx.coroutines.flow.first
@@ -14,9 +15,13 @@ import javax.inject.Inject
 class RunManualBackupUseCase @Inject constructor(
     private val documentsRepository: DocumentsRepository,
     private val foldersRepository: FoldersRepository,
-    private val writer: ExternalPdfBackupWriter
+    private val writer: ExternalPdfBackupWriter,
+    private val readers: ArtifactReaderGate = ArtifactReaderGate()
 ) {
-    suspend operator fun invoke(treeUri: OperationalUri): BackupResult {
+    /** The library is listed first and copied afterwards; the whole run is one reader. */
+    suspend operator fun invoke(treeUri: OperationalUri): BackupResult = readers.reading { backUp(treeUri) }
+
+    private suspend fun backUp(treeUri: OperationalUri): BackupResult {
         val now = System.currentTimeMillis()
         val snapshot = BackupSnapshot(
             sessionId = BackupNamePolicy.sessionId(now),

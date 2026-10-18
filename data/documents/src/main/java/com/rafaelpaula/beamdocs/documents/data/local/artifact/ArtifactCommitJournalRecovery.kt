@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
@@ -40,20 +41,23 @@ class ArtifactCommitJournalRecovery internal constructor(
     private val documentStore: SecureDocumentStore,
     private val dispatchers: CoroutineDispatchers,
     private val clock: () -> Long,
-    private val graceWindowMillis: Long
+    private val graceWindowMillis: Long,
+    private val readers: ArtifactReaderGate = ArtifactReaderGate()
 ) {
 
     @Inject
     constructor(
         journal: ArtifactCommitJournalStore,
         documentStore: SecureDocumentStore,
-        dispatchers: CoroutineDispatchers
+        dispatchers: CoroutineDispatchers,
+        readers: ArtifactReaderGate = ArtifactReaderGate()
     ) : this(
         journal = journal,
         documentStore = documentStore,
         dispatchers = dispatchers,
         clock = System::currentTimeMillis,
-        graceWindowMillis = DEFAULT_GRACE_WINDOW_MILLIS
+        graceWindowMillis = DEFAULT_GRACE_WINDOW_MILLIS,
+        readers = readers
     )
 
     suspend fun recover(limit: Int = DEFAULT_BATCH_SIZE): ArtifactCommitRecoveryResult =
@@ -69,6 +73,12 @@ class ArtifactCommitJournalRecovery internal constructor(
         }
 
     private suspend fun runPass(limit: Int): ArtifactCommitRecoveryResult {
+        // A due row may be a retirement whose files a reader is still about to open. Nothing is
+        // swept while one is inside the gate; every open row stays due for the next pass.
+        if (!readers.isIdle) {
+            val open = journal.openCount()
+            return ArtifactCommitRecoveryResult(recovered = 0, deferred = open, failed = 0, remaining = open)
+        }
         val dueBefore = clock() - graceWindowMillis
         var recovered = 0
         var failed = 0

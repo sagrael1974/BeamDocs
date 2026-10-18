@@ -1,10 +1,731 @@
 # Fill And Sign Lite Plan
 
-Status: **approved 2026-10-16** (D1-D4 as recommended, review corrections
-applied the same day). Slice 0A recorded the decisions and the element
-contract in `BeamDocs_Project_Memory.md` (Signatures) and
-`BeamDocs_App_Flow.md` (Sign Document) as planned behaviour; no code slice has
-started.
+Status 2026-10-18: Rafael authorized starting the first revision slice after
+reviewing the UI handoff. R0 records the revised target in Project Memory,
+App Flow, UI System, Security Architecture and Roadmap. Runtime is unchanged;
+R1 is implemented and verified on `codex/fill-and-sign-revision-r1`, based on
+R0 commit `0cb10382`. R2-R5 are not implemented. No public editor activation in R1.
+The original implementation/QA history remains below. Code facts dated
+2026-10-17 must be rechecked before each Android slice.
+
+The revision section was reconciled from local branch
+`codex/fill-and-sign-revision-plan`; the historical Status table below was kept
+from the current checkout, not replaced by that older branch. Code facts in the
+revision are dated 2026-10-17 and must be rechecked before implementation.
+
+## Revision - editable document, optional signature (draft 2026-10-17; R0 2026-10-18)
+
+### Historical assessment against 2026-10-17 code
+
+The review identifies a product limitation, not a failure to implement the
+approved plan. The original D2 deliberately requires a signature and a new copy.
+Keep the completed rendering, placement, validation and accessibility work.
+
+- `SignDocumentViewModel.saveSignedCopy` already passes all elements to
+  `SaveSignedCopyUseCase`; text/date/check saving is implemented. Statements
+  in owner documents saying "not implemented" need a factual status update
+  when promoting the revised contract; device validation is still pending.
+- `SaveSignedCopyUseCase` rejects anything other than exactly one signature.
+  Removing only the UI guard would not enable filling without signing.
+- `DetailSigningHost` selects its phase from `hasSignature` and automatically
+  offers signature sources. This state machine must change, not just its label.
+- `DetailActionRail` disables signing for `isSignedCopy`.
+- `PdfSigningRepository` checks new-document capacity and calls
+  `SignedCopyRegistrar`, which commits a new document and thumbnail. It does
+  not update a saved editable revision.
+- Saved text elements are session state, not an editable document payload.
+  Reopening a flattened PDF cannot recover them reliably.
+
+This historical assessment is source-based. The original attachment contained a discussion, not the
+referenced screenshots; no screenshot/device inspection or competitor
+verification was performed for that assessment. The 2026-10-18 UI handoff below adds a visual reference; it is not device evidence.
+
+### Product contract (promoted by R0, runtime pending)
+
+1. Keep one visible document and its stable document ID. Preserve an immutable
+   source PDF and one current committed result. Repeated Save updates that
+   result, without another library row; do not merely hide duplicate rows.
+2. Detail remains the editing surface. Entry becomes "Fill"; the editor title is "Fill and sign". Editing
+   replaces the normal bottom actions with a horizontally scrollable labelled
+   toolbar: Text, Date, Check mark, Signature. OCR controls are hidden while
+   editing. Save and exit remain reachable outside the scrolling toolbar.
+3. No signature picker on entry. Open it only after Signature is chosen;
+   dismissing it returns to editing, even when there is no signature. Keep
+   the existing draw/scan/photo and optional save-for-next-time flows.
+4. Keep at most one signature for this revision; permit text/date/check-only
+   saves. Derive any internal edited/signed classification from committed elements, never from translated
+   labels or the legacy source-document link. Preserve current element limits.
+5. Reopen from the immutable source plus the saved ordered elements, not the
+   flattened current result. The 2026-10-18 UI handoff below replaces the
+   initial dialog/default-placement proposal with tap-to-place and an
+   IME-adjacent text editor. Selecting an element exposes applicable actions.
+6. Share/open/print use the current committed result. More offers "View
+   original" when edits exist; that clearly labelled preview can share the
+   clean original. Do not ask which version on every ordinary Share.
+7. Save with no changes does no work. A new empty session cannot save. Removing
+   every element from an already edited document and saving restores the
+   original as current while keeping the document ID and metadata. Back with
+   changes offers Save / Discard / Continue; Discard keeps the last commit.
+8. Unsaved changes survive rotation but remain memory-only across process death;
+   committed elements survive restart. Do not promise autosave. Saving blocks
+   conflicting edits; failure leaves the draft retryable and the previous
+   committed result usable.
+9. Count the logical document once for Free capacity, including after filling.
+   Editing at the limit remains possible. This explicitly changes the old
+   signed-copy capacity rule as recorded in R0; billing itself is unchanged.
+10. Use one document model, including pre-release flattened signed copies.
+    Normalize those copies to ordinary documents with their existing PDF as
+    immutable source and no editable elements. Preserve IDs, files and user
+    metadata; do not merge or delete documents or infer removable stamps.
+    Their baked-in signatures remain part of the source, but new elements can
+    be added and edited through the same flow as any imported PDF. Retire the
+    old signed-copy restriction/status derived from `signatureSourceDocumentId`
+    and its runtime branching; handle legacy links only at migration/old-backup
+    import boundaries. Do not recover a "clean original" from those links.
+    Any edited/signed classification describes new committed elements, not detection of ink in
+    arbitrary PDFs. Separate existing rows still count separately; normalization
+    does not deduplicate them. An explicit independent-copy action, undo/redo,
+    multiple editable signatures, images, shapes and AcroForm stay out of scope.
+
+### Storage and privacy requirements
+
+The suggestion to put entered text directly in Room is not suitable for the
+current storage contract. Treat the element payload as sensitive document
+content: encrypt a versioned payload through the existing secure storage
+boundary; Room holds IDs, revision metadata and typed artifact references.
+The payload preserves element IDs, kind, text, normalized geometry, page and
+stacking order. A committed signature needs an owned encrypted snapshot, not
+a mutable Settings-signature reference or a session cache file. Changing or
+deleting the saved Settings signature must not alter existing documents.
+
+Stage and validate output PDF, thumbnail, payload and new signature assets
+before atomically publishing their references and revision in Room. Rendering
+always starts from the source. Reuse the artifact commit/recovery owner; do not
+implement a second filesystem transaction in the ViewModel. Files and Room
+cannot share a single physical transaction: preserve the old committed refs
+until publication, recover uncommitted staging after process death, and retire
+superseded artifacts only after commit. Reject stale concurrent saves; a
+post-commit refresh failure must not be reported as an uncommitted save.
+
+Deletion, orphan cleanup and encrypted backup/restore must cover source,
+current PDF, payload and signature snapshots. Restore must remap references
+and retain editability. Define archive/workspace compatibility before choosing
+a format change; do not silently restore only a flattened PDF as editable.
+Legacy plaintext folder backup remains a PDF compatibility export, without
+claiming it preserves the editing state.
+
+OCR/Smart remain tied to the original document in this target; filling does
+not rerun OCR or teach naming/folder rules. Current PDF/thumbnail/render caches
+must invalidate by revision. Verify the original OCR panel is not presented as
+recognition of newly entered bitmap text. No text, signatures, locators or
+payloads in logs, navigation arguments or SavedStateHandle. App Lock and secure
+window behavior remain in force.
+
+### One owner for PDF selection (review correction)
+
+Add one purpose-based PDF selection contract in `:domain:documents`, implemented
+at the `:data:documents` boundary. Names below describe proposed purposes, not
+existing symbols. Callers request a document ID and purpose; they never choose
+between source/current refs or substitute one when another fails:
+
+| Purpose | Selected content |
+|---|---|
+| View, share, open externally, print, PDF export, thumbnail, A4-copy input | Current committed PDF; source only when no edited revision exists. |
+| OCR/Smart, editor base, explicit original preview/share | Immutable source PDF. |
+| Encrypted backup | One consistent committed snapshot of source, current PDF, elements and owned signature assets, supplied by the same document owner. Not merely one selected PDF. |
+
+Return typed references/read-scoped access and revision identity rather than
+exposing raw storage columns. Missing or unreadable committed current content
+is an error, never a silent fallback that sends an unsigned source. Resolve one
+revision per operation; backup and long-running readers must retain access to
+their selected assets while save/deletion cleanup runs. Current thumbnails and
+preview cache keys follow that same revision.
+
+Implement a PSI-based architecture gate using the existing
+`KotlinSourceAnalyzer`/production source corpus in the same slice that adds the
+contract. Gate direct source/current artifact-column reads across production
+modules, including data adapters, not just feature code. Restrict allowed access
+to named persistence/selection/migration owners; no package-wide exemption or
+new violation baseline. Cover qualified, unqualified and aliased/imported access
+with negative fixtures; a deliberate direct-read bypass must make the gate red.
+The existing analyzer does not resolve types, so document and close coverage
+gaps rather than claiming a syntax rule proves every possible access. Narrow
+API visibility and removal of ambiguous public PDF fields complement the gate.
+Also test the purpose matrix behavior and real share/OCR/backup call paths:
+the static gate alone cannot prove a caller requested the correct purpose.
+
+### Implementation sequence and evidence required
+
+R0 records the contract; remaining packages require scoped code analysis. Before each package,
+trace its remaining consumers, record exact files and confirm size limits.
+
+| Package | Scope and existing entry points | Required evidence |
+|---|---|---|
+| R0: approved contract | Promote explicit supersedes for D2, copy/capacity and session rules into Project Memory/App Flow; storage rules into Security Architecture; toolbar into UI System; sequence into Roadmap. Original-preview navigation and backup compatibility are resolved in the R0 outcome below. | Docs gate; no conflicting owner rules; current save characterization retained. |
+| R1: persisted revision ownership | `domain:signatures` element contracts; `domain:documents` purpose-based PDF access contract; `data:documents` `DocumentEntity`, `AppDatabase`, migrations, artifact ownership and selection implementation; `core:storage` encrypted payload seam. Add the PSI gate in this slice and migrate consumers before it passes; split R1 into smaller verified commits as needed. No public UI switch. | Migration preserves old IDs/files/user metadata and normalizes signed copies to ordinary documents; payload roundtrip/validation, purpose matrix, missing/tampered current refs fail without source fallback; negative gate fixtures, ownership/deletion tests. |
+| R2: save/load revisions | `LoadSigningSessionUseCase`, `SaveSignedCopyUseCase`, data `PdfSigningRepository`, `SignedCopyRegistrar`/artifact committer seam; preserve existing overlay/raster strategies. Extract cohesive state responsibility before exceeding VM's 8 dependencies. | Text-only and signature-only saves, stable ID/count, reopen/edit/remove, repeated save without double stamping, signature independence, stale-save rejection; failures/cancellation/process interruption before and after publication preserve a readable committed state. |
+| R3: lifecycle and consumers | `data:backup` workspace/restore staging and commit, `data:documents` deletion/registry; verify share/open/print/export/A4-copy/thumbnail/OCR/auto-backup consumers use R1's selection owner. Normalize old backup signed copies at import, not via a second runtime model. | Encrypted backup -> restore -> edit roundtrip; old backup normalization; wrong password/tamper/partial restore; snapshot consistency during save and reader-safe cleanup; delete removes owned assets; share/open/print and refreshed preview show current revision. No public activation before this passes. |
+| R4: editor and original preview | `ui:signing-contract/InPlaceSigningUi`, feature `InPlaceSigningSession`, `SignDocumentViewModel`, `SigningElementsReducer`, `SignatureActionsPanel`, `DetailSigningHost`, `DetailActionRail`, Detail scaffold/menu; all 8 string sets and list/detail status mapping. | Real-host Compose tests for empty entry, source-sheet cancel, text-only save, saved reopen, dirty exit and original sharing; no signature-only gating left in callers. |
+| R5: integrated device QA | Existing A065 QA plus new end-to-end revision cases; named external PDF readers. | Original unchanged, stable count at Free limit, saved editability after restart/restore, no duplicate strokes, all page rotations/crops and stacking; record build/commit/device and remaining failures. Tag only after Rafael confirms device QA. |
+
+Every Android package must pass `codex_check.ps1 -Mode kotlin`; UI changes also
+run `-Mode ui`. Storage packages need targeted migration/artifact/backup tests
+and interruption checks beyond that gate. R0 uses `-Mode docs`.
+
+UI verification: reuse `DetailRailShell`/`beamBottomBarSurface`, `BeamUi`
+spacing and existing surfaces rather than inventing a second visual system.
+The earlier text/date dialog is superseded as the target by the keyboard-
+adjacent panel specified in the 2026-10-18 UI handoff below.
+Test visible overflow affordance, scroll-to-focused tool, TalkBack reachability,
+48 dp targets, zoom/pan versus element gestures, keyboard and landscape/side
+panel, PL/DE at 100/150/200% font scale and increased display density. A toolbar
+is accepted by those checks, not by assuming horizontal scroll fixes every fit.
+
+Rollback: before user activation, revert implementation slices normally. After
+new persisted revisions exist, do not downgrade the schema or delete editing
+assets as rollback; disable entry with a compatible reader or ship a forward
+repair. Full lifecycle tracing and migration design remain R1/R3 work, not
+claims of completion from this review.
+
+### R1 implementation breakdown - 2026-10-18
+
+Analysis confirmed schema 32 and the existing ref-first commit journal. The
+legacy `documents.fileUri` is the source locator, not a clean-original link to
+another document. `DocumentArtifactRefs` already owns its dual-read identity.
+Before R1, consumers received ambiguous `DocumentItem.fileUri/pdfPath/pdfRef`
+values and backup additionally read the raw domain field. R1c moves those reads
+behind the purpose owner.
+
+1. **R1a - payload contract and encrypted seam.** Exact files:
+   `domain/signatures/.../model/EditableDocumentElements.kt`, its codec and JVM
+   tests; `core/storage/.../file/EncryptedDocumentPayloadStore.kt` and tests.
+   Keep persisted identity/order, all text kinds, normalized placement, aspect
+   ratio and an independently owned encrypted image ref for the one signature.
+   Bind payload decoding to document/source/revision/page count. Reuse the text
+   and thumbnail registry kinds; no new cipher or Settings-signature dependency.
+   Encrypted bytes use the existing envelope cipher and opaque storage keys;
+   reject missing/plaintext/tampered/oversized content, never the OCR inline
+   fallback. No database or UI change in this sub-slice.
+   Implementation and owning-module tests are complete. Independent read-only
+   review found a same-key publication race; the singleton serializes writes
+   and an eight-writer test now asserts one immutable winner. Tests also reject
+   malformed UTF-16 before encoding, avoiding silent UTF-8 replacement. The full
+   Kotlin gate passed on 2026-10-18; the final recheck includes this validation.
+2. **R1b - persistence and lifecycle ownership.** Add schema/migration and
+   revision references at `DocumentEntity`/`AppDatabase`; extend owner reference
+   and deletion snapshot readers. Preserve source files, IDs and user metadata
+   while normalizing legacy signed-copy links. Include exported schema and
+   migration/ownership/deletion evidence.
+   Implemented: schema 33 adds revision number/current PDF/payload/signature/
+   source-thumbnail refs; 32->33 preserves all existing locators and metadata
+   and clears only legacy signature-source links. New assets join the existing
+   recovery/deletion journal, with duplicate refs retired once. The source
+   thumbnail column stays null on migration: copying a legacy locator into it
+   would outlive the materializer's rewrite of `thumbnailUri`.
+   Verification 2026-10-18: full Kotlin gate passed; 2 JVM deletion-snapshot
+   cases passed; MigrationTestHelper and Room ownership cases passed on A065
+   (Android 16/API 36). The first device run exposed a missing `folders.isPinned`
+   value in the test fixture, corrected before both cases passed. Independent
+   read-only R1b review found no scoped defects. The tests cover SQL migration
+   and owned-ref routing; reader retention and full physical revision deletion
+   remain R3 evidence. No new revision writer or editor activation exists yet.
+3. **R1c - purpose selection and consumers.** Add the domain contract and data
+   owner; route viewer/share/export/print/thumbnail/A4 to current and OCR/Smart/
+   editor/original to source. Migrate backup through the same snapshot owner;
+   R3 owns the revision-aware archive format and retained snapshot lifecycle.
+   Remove ambiguous public PDF fields and add PSI coverage over every shipped
+   module with named persistence/selection owners and negative fixtures.
+   Implemented as `DocumentPdfAccess`/`DocumentPdfSelector`. `withPdf` owns IO
+   and keeps legacy file opening inside the data boundary; typed identity alone
+   does not promise that a lazily minted legacy ref has already materialized.
+   Ordinary view/share/open/print/A4 adapters consume explicitly named current
+   values supplied by this owner. OCR, editor and SAF export use scoped access;
+   pre-save Smart requests source identity. Ambiguous domain fields are private
+   compatibility constructor parameters, never populated from raw columns by
+   the production mapper. No fallback follows a current read/decryption failure.
+   Backup receives one Room snapshot of source/current/editing refs; legacy
+   archive v2 rejects nonzero revisions until R3 introduces v3.
+   Evidence includes the complete purpose matrix, malformed/missing current,
+   cancellation and legacy read tests; a real repository -> share/open/print
+   mapping plus real OCR extraction test with source != current; and the v2
+   refusal test. The real Room backup-snapshot test is compiled but awaits a
+   device: Rafael disconnected the phone after R1b's migration/ownership pass.
+   Independent R1c review found no confirmed regression and requested the real
+   consumer/snapshot tests above. The PSI gate has no violation baseline or
+   package-wide exemption; reflection, generated componentN and computed SQL
+   names remain syntax-analysis limits, complemented by private domain fields.
+
+Verification per code sub-slice: owning-module tests, scoped diff and full
+`codex_check.ps1 -Mode kotlin`. R1b additionally needs device migration tests
+when a device is available. R1c needs purpose-matrix and real consumer tests,
+including no fallback from missing/corrupt current content. Schema rollback
+after activation is forward-only as described above. UI, billing, OCR
+scheduling and backup format activation remain outside R1.
+
+R1a/R1b/R1c are implemented; the full Kotlin gate passed on 2026-10-18,
+including all module tests and compilation of every androidTest source. The
+real Room backup-snapshot test above remains unexecuted after the phone was
+disconnected; migration/ownership device tests passed earlier. No dependency,
+layer or size baseline was added. No UI visual/locale QA was run for this data
+slice. The legacy runtime still creates flattened signed copies; the new
+payload/columns are not written by that path. Next: R2 save/load revisions,
+then R3 retained-reader cleanup/backup v3 before public activation.
+
+### R2 implementation breakdown - 2026-10-18
+
+Branch `codex/fill-and-sign-revision-r2`, stacked on the R1 tip.
+
+1. **R2a - revision publication (`:data:documents`).** `DocumentRevisionCommitter`
+   reserves, writes and publishes the stamped current PDF, current thumbnail,
+   encrypted elements payload and optional signature snapshot through the
+   existing `DocumentArtifactCommitter` journal (new `commitArtifacts` with
+   encrypted-bytes sources). Inside the same Room transaction
+   `RoomDocumentRevisionRows` re-reads the row; any column change since the
+   save started is `Stale` and nothing is published. Superseded current/payload/
+   signature/thumbnail artifacts retire through `ArtifactRetirement` and
+   `RoomArtifactRetirementJournal`, extracted from the deletion coordinator and
+   store and shared with them rather than copied; legacy thumbnail locators use
+   the existing legacy-intent route. The source PDF is never retired.
+   Decision: the thumbnail is always regenerated (from the output, or from the
+   source on reset) and never moved between columns, so `sourceThumbnailRef`
+   remains reserved and unwritten. `EncryptedDocumentPayloadStore` gains a
+   bounded (8 MiB) signature-snapshot kind under the image registry kind.
+2. **R2b - save/load policy (`:domain:signatures`, `:data:signatures`).**
+   `DocumentRevisionRepository` with `DocumentRevisionSigningRepository`:
+   renders from the immutable source via `SourcePdfStamper` (extracted from
+   `PdfSigningRepository`, shared with the legacy signed-copy path), never
+   checks capacity and never creates a row. A signature new to the session is
+   copied into a document-owned snapshot; a reopened signature is kept by its
+   snapshot ref, so Settings changes cannot alter a revision. An empty list
+   resets an edited document to its source. `DocumentRevisionReader` returns
+   the payload and snapshot of one row read; a missing/undecodable payload or
+   snapshot is `Unreadable`, never an empty edit. A post-commit refresh failure
+   is still `Saved`.
+3. **R2c - use case (`:feature:signatures`).** `SaveDocumentRevisionUseCase`
+   does no work when the session equals what was loaded (an empty new session
+   included) and otherwise saves against the loaded revision.
+
+Not in R2: `SignDocumentViewModel`, `LoadSigningSessionUseCase` and
+`SaveSignedCopyUseCase` still drive the legacy signed-copy flow. Wiring the new
+load/save into the session state is R4 activation, after R3 (retained readers,
+backup v3). No public behavior changed; legacy v2 backup still refuses any
+nonzero revision.
+
+Evidence: JVM `DocumentRevisionCommitterTest` (10: text-only, new/kept
+signature, repeated save, reset, stale before/inside the transaction, payload
+write failure, cancellation with legacy intent rollback, malformed/missing
+rows), `DocumentRevisionReaderTest` (3), `DocumentRevisionSigningRepositoryTest`
+(11: text-only payload, snapshot adoption, reopen/re-save without Settings,
+foreign snapshot, stale, output cleanup on stale/failed/cancelled publication,
+post-commit refresh, reset, limits, unreadable payload), use-case test (3) and
+the extended payload-store test. A mutation removing the revision guard turns
+the stale test red. androidTest `RoomDocumentRevisionRowsTest` (real Room
+transaction: columns, journal and registry move together; changed row writes
+nothing) is compiled but not run: no device was connected. Process-death
+interruption relies on the existing commit-journal recovery, whose behaviour is
+unchanged and covered by its own tests; no new device interruption run was
+made. The real `PdfRenderer` stamping path of a revision is untested on device.
+
+R2d - review fixes (2026-10-18). A bounded review of R2 found that Room
+returns from a committed transaction through `withContext`, so a caller
+cancelled during the commit got a `CancellationException` for a written row;
+the artifact committer then rolled back and `retireReserved` deleted the bytes
+that row owned (pre-existing since S0-c, also on the import path). The commit
+step now runs `NonCancellable` once started. The revision committer finishes
+the retirement of a publication that ran instead of discarding its legacy
+intents, the revision renderer discards plaintext outputs it finished for a
+cancelled caller (`producedOn`), and a save zeroes the decrypted committed
+payload. Each new JVM test fails without its fix. Left to R3: a deletion that
+read its snapshot before a concurrent save misses the new revision's
+artifacts, and an open reader can lose the current PDF to immediate
+retirement.
+
+### Historical branch and delivery order (2026-10-17 review correction)
+
+This is a multi-package architecture change, not a toolbar polish slice. Keep
+the completed Lite work and its required verification/device QA separate from
+R0-R5. Recommended order: finish the existing stack, merge only on Rafael's
+explicit instruction, then start R0 from updated main on a fresh branch. Verify
+actual PR states/bases before any merge; retarget stacked children before
+deleting their parent branch, as AGENTS.md requires. PR numbers/status quoted
+in the discussion have not been verified by this document-only review.
+
+Commit `7e66fdde` was made on `codex/fill-and-sign-lite-5`; do not rewrite that
+shared branch merely to move the draft. This review correction lives on
+`codex/fill-and-sign-revision-plan`, branched from that tip, and still contains
+its ancestry. After the stack lands, reconcile the draft with main before R0;
+do not cherry-pick already merged plan changes twice. No merge, push or PR
+retarget is authorized by the pasted review itself.
+
+The 2026-10-18 documentation update has now reconciled this revision onto a
+fresh `codex/fill-and-sign-ui-plan` branch from the current main checkout.
+Do not repeat the historical draft-transfer step or overwrite the Status table.
+
+### Approval boundary
+
+Rafael authorized starting the first slice on 2026-10-18. R0 promotes the
+single-document, optional-signature and capacity contract and its protected
+storage/backup/deletion boundaries as the implementation target. This does not
+claim runtime completion or authorize adding features beyond this plan.
+
+### R3 analysis and slice plan - 2026-10-18
+
+Analysis read `RunEncryptedBackupUseCase`, `BackupSnapshotRepositoryImpl`,
+`BdbakWorkspacePayload(Builder)`, `BdbakFormat` version checks,
+`BdbakRestoreStager`, `CommitBdbakRestoreUseCase`, `DocumentDeletionCoordinator`,
+`RoomDocumentDeletionStore`, `DocumentPdfSelector`, the viewer open path and the
+R2 retirement route. Findings that shape the slices:
+
+- **Retirement is immediate.** A revision save (and a deletion) removes the
+  superseded encrypted files right after its transaction. Any reader that read
+  the row earlier and opens the file later fails: `withPdf` briefly (row read ->
+  decrypt), backup for the whole run (snapshot transaction -> per-document
+  reads minutes later; a missing file after the manifest is written fails the
+  archive). SQLite WAL lets a save commit while a backup's read transaction is
+  open, so a lease taken after reading refs is too late.
+- **Delete and save race.** `RoomDocumentDeletionStore` deletes by id without
+  re-checking the row. A save that commits between the deletion snapshot and
+  its transaction leaves the new current/payload/signature without an owner
+  and without a journal row: an encrypted orphan nothing sweeps.
+- **Old backups carry no signed-copy link.** Workspace v1 has no
+  `signedFrom`/`requiresSignature` field; v1/v2 archives already restore as
+  ordinary documents. "Normalize legacy signed copies at import" therefore
+  means: v1/v2 restore stays revision 0 with no revision columns, proved by test.
+- **The payload binds `documentId`.** `EditableDocumentElementsCodec` binds
+  document id, source, revision and page count. Restore learns new document ids
+  only inside its committing transaction, after encrypted bytes must already
+  exist, so a whole-or-nothing v3 restore cannot write a payload bound to the
+  new id. The source ref is freshly minted per document and already unique.
+- **Restore treats every non-workspace entry as a PDF** (`documentEntries`), and
+  `CommitBdbakRestoreUseCase` (268 lines) commits through `commitBatch` with one
+  PDF and one thumbnail per document.
+- **The viewer resolves an encrypted path, then opens a readable session**
+  (`PdfPageRepository.openDocument`, `VIEWER_SESSION`). Once open it no longer
+  needs the encrypted file; only the resolve -> open window and a reopen after
+  App Lock cleanup re-resolve.
+
+Decisions, approved by Rafael on 2026-10-18 as recommended:
+
+1. **Reader gate:** an in-process reader epoch (`ArtifactReaderGate`). A reader
+   enters before it reads a row and leaves when done; while any reader that
+   entered before a retirement is active, typed-file deletion is deferred and
+   the journal row stays open for the next recovery pass. Process death clears
+   readers by definition. Rejected: per-ref leases (taken after the read, so
+   racy under WAL) and copying files before retirement (doubles disk).
+2. **Payload binding v2:** bind source ref, revision and page count, not
+   document id. No v1 payload was ever written by an active path (the R2 writer
+   is not wired to the editor), so v1 is replaced, not dual-read. Rejected: a
+   two-phase restore that publishes revisions after the rows exist (a failure
+   between phases silently drops filled content).
+3. **Plain auto-backup stays flattened:** the folder mirror exports the current
+   PDF and restoring from it yields ordinary documents without editability;
+   `.bdbak` is the editable format. Confirm this is the intended honest
+   behaviour (Settings copy unchanged).
+
+Slices (each: owning-module tests, scoped diff, full `-Mode kotlin` gate,
+commit on this stack):
+
+- **R3a - reader-safe retirement** (`data:documents`): `ArtifactReaderGate`;
+  `ArtifactRetirement.retireTyped` and the journal recovery pass defer deletion
+  of `DELETED` artifacts while an earlier reader is active; `withPdf`, the
+  backup snapshot+run and the plain auto-backup run hold the gate and release
+  it on cancellation. Evidence: save during a held read keeps the old file
+  readable, the next pass after release removes it, cancellation releases,
+  a fresh gate (process death) deletes immediately; reservation rollback is
+  unaffected.
+  Implemented 2026-10-18: `ArtifactReaderGate` (process-wide reader count);
+  `ArtifactRetirement` defers its typed and legacy tails and enqueues the
+  background pass; `ArtifactCommitJournalRecovery` and
+  `LegacyArtifactDeletionRecovery` sweep nothing while a reader is inside;
+  readers are `DocumentPdfSelector.withPdf` and the encrypted, manual and
+  automatic backup runs. The in-process rollback of a commit's own reservation
+  is not gated. JVM tests for each owner fail with their gate check removed.
+  Not covered here: consumers that resolve a path and open it later (viewer,
+  share mapping) - R3f.
+- **R3b - delete/save race** (`data:documents`): extract the row fingerprint
+  now private to `RoomDocumentRevisionRows` into one owner; deletion commits
+  carry it and the store refuses a changed row; the coordinator re-snapshots
+  (bounded) and retries. Evidence: JVM race test (save lands between snapshot
+  and transaction -> every owned asset of the new revision retired, none
+  orphaned), Room androidTest, batch delete stays all-or-nothing.
+  Implemented 2026-10-18: `DocumentEntity.artifactFingerprint()` is the one
+  token for both the revision rows and deletion (named in the PSI gate's owner
+  list in place of the copy it replaces); the deletion snapshot carries
+  it, `RoomDocumentDeletionStore` checks every row before its first write and
+  returns the stale ids, and the coordinator discards that plan and re-plans
+  the whole batch (3 attempts, then it fails without deleting). JVM race and
+  exhaustion tests fail with the stale handling removed. The Room case
+  (`aRowThatChangedSinceItsSnapshotWritesNothing`) is compiled, not run: no
+  device connected.
+- **R3c - payload binding v2** (`domain:signatures`, `data:signatures`): codec
+  binds source/revision/pageCount; R2 writer/reader updated; foreign-source and
+  wrong-revision payloads still rejected. Evidence: codec tests, R2 tests green.
+  Implemented 2026-10-18: `EditableDocumentElements` no longer carries a
+  document id; the codec writes format version 2 (source ref, revision, page
+  count) and refuses version 1 instead of reading it. The R2 repository builds
+  and decodes the payload against the committed source and revision only.
+  Codec tests prove a version 1 payload and a substituted source, revision or
+  page count decode to nothing; the repository test proves a payload bound to
+  another source or an older revision reopens as Unreadable. Removing the
+  source check or reverting to version 1 turns them red.
+- **R3d - archive v3 writer** (`data:backup`): `BDBAK_FORMAT_VERSION = 3`;
+  entry kinds for source PDF, current PDF, elements payload and signature
+  snapshot; workspace v2 adds per-document revision, entry refs and the
+  archived binding; entry budget counts every entry; the v2 refusal of nonzero
+  revisions is removed only here. Evidence: writer tests for revision 0 and
+  edited documents, limits, gate held for the run, no plaintext outside the
+  archive, a v3 header rejected by the v1..2 range check.
+  Implemented 2026-10-18 (one commit with R3e): `BDBAK_FORMAT_VERSION = 3`;
+  the pre-pass moved out of `RunEncryptedBackupUseCase` into
+  `BdbakBackupPlanner`, which archives an edited document as current, source,
+  elements and signature entries under their artifact refs, checks the payload
+  against that binding (`BdbakRevisionBinding`, shared with restore) and skips
+  the whole document when an asset is unreadable or the binding fails.
+  Workspace payload v2 adds `revision`; the decoder reads v1 and v2 and fails
+  the payload on a malformed revision. Payload and snapshot bytes come from
+  `RevisionAssetReader` (implemented by `DocumentRevisionReader`) by the
+  snapshot's refs; the source path comes with the snapshot (`sourcePdfPaths`).
+  The streaming writer's read callback is now `suspend`. The v2 refusal of
+  nonzero revisions is gone. The old-reader check asserts the version against
+  the 1..2 range of the readers released so far; no old binary runs in a test.
+- **R3e - archive v3 restore** (`data:backup`, `data:documents` commit seam):
+  stager classifies entries by kind; a revision-aware archive that misses an
+  entry, fails payload validation or names a foreign snapshot fails before any
+  commit; documents commit through `commitArtifacts` with the payload
+  re-encoded for the new source and snapshot refs in the one restore intent;
+  `RestoredDocumentWrite` gains revision columns; thumbnail from current.
+  Extract the per-document restore preparation before adding to the use case.
+  Evidence: backup -> restore -> load -> edit -> save roundtrip, v1/v2 archives
+  restore at revision 0, wrong password, tamper, truncated/partial archive and
+  cancellation leave the library unchanged.
+  Implemented 2026-10-18: `BdbakRestorePlanner` groups a staged archive; a v3
+  archive needs workspace v2, known kinds and every revision entry claimed
+  exactly once, else the restore reports `INVALID_ARCHIVE` before anything is
+  prepared. `BdbakRestorePreparer` (extracted from the use case) validates the
+  current and source PDFs (same page count), the snapshot and the payload
+  binding. `BdbakRestoreArtifacts` lays every document out for one
+  `commitArtifacts` intent and re-encodes the payload with
+  `EditableDocumentElements.reboundTo` for the minted refs;
+  `RestoredDocumentWrite.revision` writes the revision columns. `commitBatch`
+  lost its last caller and was removed (its androidTests use
+  `commitArtifacts`). JVM tests: writer -> stager -> restore roundtrip to the
+  restored row and its rebound payload; refused archives and bindings reserve
+  nothing; a refused payload write and a cancellation retire every reserved
+  ref; v2 archives restore at revision 0. Nine mutations each turn a test red.
+  Wrong password, tamper and truncation keep their existing stager tests. Not
+  covered: load -> edit -> save after a restore and the Room/device path
+  (`EncryptedBackupRestoreDeviceE2eTest`, `RevisionBackupSnapshotTest` now
+  asserting `sourcePdfPaths`) - compiled, not run; R3g.
+- **R3f - consumer audit**: table of share/open/print/export/A4/thumbnail/
+  OCR/Smart/plain backup/viewer with the purpose each uses and its test; add
+  missing tests (A4 and thumbnail follow current, OCR stays on source, viewer
+  re-resolves once when an opened path is gone). No consumer reads a column.
+  Implemented 2026-10-18. Every consumer reaches a PDF through
+  `DocumentPdfSelector` (policy: `DocumentPdfSelectorTest` purpose matrix; no
+  column read outside the named owners: `DocumentPdfSelectionBoundaryTest`):
+
+  | Consumer | Reads | Through | Test |
+  | --- | --- | --- | --- |
+  | Share, open-with, print (Detail, viewer) | current | `getDocument` -> `VIEW` path -> `toShareableDocument` | `DocumentPdfConsumerIntegrationTest` |
+  | Export (Save as) | current | `withPdf(EXPORT)` | `SavePdfToDestinationUseCaseTest` |
+  | A4 eligibility and copy | current | `DocumentItem.currentPdfPath` (`VIEW`) | `DocumentPdfConsumerIntegrationTest` |
+  | List thumbnail on save | current | rendered output of the revision | `DocumentRevisionSigningRepositoryTest` (hand-over; seam see below) |
+  | Thumbnail repair | current | `storedPdf(THUMBNAIL)` | `DocumentPdfConsumerIntegrationTest` |
+  | OCR | source | `withPdf(OCR)` | `DocumentPdfConsumerIntegrationTest` |
+  | Smart pre-save header | source | `select(SMART)` | `DocumentDetailViewModelTest` |
+  | Editor render, reset thumbnail | source | `withPdf(EDITOR)` | purpose matrix only (seam see below) |
+  | Plain auto-backup | current (flattened) | `withPdf(PLAIN_BACKUP)` | `ExternalPdfBackupWriterTest` |
+  | `.bdbak` | current + source | snapshot `PLAIN_BACKUP` + `EDITOR` paths | `RunEncryptedBackupUseCaseTest` |
+  | Viewer | current | resolver `VIEW` path, readable session | `PdfViewerViewModelTest` |
+
+  The viewer was the one consumer that opens a path resolved earlier (Detail
+  hands its path over). When that open reports `SOURCE_UNAVAILABLE`, the
+  viewer now resolves the document once more and opens a different path for
+  the same document without asking again; the same path, a second miss or a
+  renderer failure shows the open error. Share, print and open-with from the
+  viewer follow the reopened document. Tests fail with the re-resolve, its
+  error filter or the share update removed. Residual: Detail's share/print
+  path is resolved with the row and is not re-resolved; a save reloads Detail,
+  and a miss reports the existing file-missing error. `A4_COPY` is a declared
+  purpose no consumer passes (A4 reads the `VIEW` path, also current); it is
+  left for the A4 owner rather than rewired here. `PdfRevisionRenderer` in
+  `RevisionSigningSeams.kt` (reads `EDITOR`, thumbnails its stamped output)
+  has no JVM test (`SystemClock`); it is covered by the R3g device run.
+- **R3g - device run** (when the phone is connected): pending
+  `RoomDocumentRevisionRowsTest`, `RevisionBackupSnapshotTest`,
+  `EncryptedBackupRestoreDeviceE2eTest` plus the new Room tests from R3b/R3e.
+  Run 2026-10-18 on A065 (API 36, upright, unlocked): `:data:documents`
+  70/70, `:data:signatures` 32/32, `:feature:document` 377/377. The first
+  `:data:documents` run failed 4 cases (`RoomDocumentRevisionRowsTest` x3,
+  `RevisionBackupSnapshotTest`): they mocked `SecureDocumentStore` with
+  Mockito, which has no mock maker on a device. They now use a proxy store
+  that only resolves storage keys (`PathOnlyDeviceFakes.kt`), and the unused
+  `androidTestImplementation(libs.mockito.kotlin)` is gone, so a device mock
+  fails at compile time. `RoomDocumentDeletionStoreTest` (R3b case) and
+  `EditableRevisionMigrationTest` were green on the first run.
+  `EncryptedBackupRestoreDeviceE2eTest` (`:app`, with Rafael's go-ahead and a
+  data backup first) 1/1: the v3 writer with `DocumentRevisionReader`, a
+  content-resolver destination and a clean-workspace restore without
+  plaintext residue. Starting the app process migrated the phone's real
+  database 32 -> 33 (`EditableRevisionMigration`); documents, folders and
+  registry row counts and `integrity_check` are unchanged. A build from
+  `main` (version 32) cannot open it until this stack lands; the pre-run
+  copy restores it.
+  Load -> edit -> save after a restore has no UI before R4.
+
+Risks: archive v3 is a persisted format; once written by a release it must be
+read forever, so R3d/R3e land together before any build reaches Rafael's
+backups. Deferred deletion keeps superseded encrypted files until the next
+recovery pass (bounded by the existing 5-minute grace window and worker
+schedule). Rollback before activation is a normal revert of the slices.
+
+### R0 outcome - 2026-10-18
+
+- Owner documents now explicitly supersede historical D2, extra-copy/capacity,
+  signature-gated UI and session-only committed elements; implementation still
+  follows the old model until the later slices land.
+- Original preview is a read-only mode within Detail, entered through More,
+  with explicit original title/share and return-to-current. Back returns to
+  current first. No new independent editing surface or silent share switch.
+- Backup compatibility: write archive v3 with required encrypted workspace v2;
+  retain authenticated manifest binding. Old readers reject v3. New readers
+  still read v1 PDFs and legacy v2 workspaces. Malformed revision-aware archives
+  fail before publication, never degrade silently to flattened-only documents.
+  Evidence: current `BdbakFormat` accepts versions 1..2; workspace decoder only
+  accepts payload v1 and returns null otherwise. Compatibility tests belong to R3.
+- Detail label stays Fill after save; no permanent completion/count badge.
+  Contextual editor Sage selection does not change the normal equal-action dock.
+- R0 adds no runtime architecture gate: R1 must introduce the PSI gate with its
+  new contract; R2/R3 own the failure/consumer/backup checks specified above.
+- Verification: docs gate, scoped diff and owner/plan consistency check. Android
+  tests and device QA are not run for this documentation-only slice.
+- R0 complete; R1-R5 pending. Do not repeat the draft-transfer step.
+
+## UI handoff - keyboard-adjacent text editor (2026-10-18)
+
+### Approval and reference
+
+Rafael explicitly liked the text input directly above the keyboard and asked to
+record how this design should look and work for the next implementing agent.
+The subsequent request to start the first slice authorized R0 promotion of the target.
+The following details specify the recommended implementation of that direction;
+R0 resolutions are listed below. Read the owner documents and perform scoped
+analysis before Android work; this handoff is not a claim of implementation.
+
+![Three states: adding, editing text above the keyboard, saved preview](../design/fill-and-sign/keyboard-editor-reference.png)
+
+The image is an AI-generated design reference, not a tested Compose screen.
+Use its hierarchy and keyboard relationship, with actual BeamDocs components,
+tokens and accessibility rules. Text in this specification wins over visual
+generation artifacts. The paper's boxes are printed form content, not detected
+AcroForm fields. No field detection or automatic field snapping is implied.
+The green checkbox in the image is illustrative: exported text/date/check
+stamps remain black under the existing renderer contract. The OS owns the
+keyboard appearance; never implement the drawn keyboard as an app component.
+
+### Visual structure and three states
+
+1. **Adding:** Detail enters the existing in-place editor. Top row: close,
+   `Wypełnij i podpisz`, `Zapisz`. Document occupies the remaining main area;
+   retain source colours (white paper stays white in dark mode). Below the
+   page, show a quiet page count and tool-specific hint outside the paper.
+   Bottom tools: `Tekst`, `Data`, `Znak ✓`, `Podpis`, with icons and labels.
+   Only the active tool receives the Sage selection treatment. No signature
+   picker on entry and no requirement to place a signature first.
+2. **Text editing:** keep the selected position visible in the document above
+   an app-owned compact panel docked immediately above the IME. Panel contains
+   `Dodaj tekst` / `Zmień tekst`, the text input and `Gotowe`. Date uses the
+   same panel with the existing localized date prefill. Live draft text appears
+   at its page position while typing. Hide the main tool rail while typing;
+   do not stack tools, contextual actions, panel and IME together.
+3. **After save:** leave edit mode only after successful commit and refresh
+   the same document's current preview. Brief confirmation: `Zapisano zmiany`.
+   No new library row, selection frame or permanent large success banner.
+   Ordinary share uses the committed current version. This state depends on
+   the separately approved and implemented R1-R3 revision model.
+
+Use `BeamDocs_UI_System.md` tokens, not sampled image colours or new constants:
+dark background/surfaces, Sage primary/selection, neutral secondary text and
+existing destructive colour. Reuse Detail's bottom surface and spacing. Keep
+48 dp targets and readable labels; allow the established adaptive/scrollable
+toolbar fallback rather than shrinking labels at large font scale. The board
+title and numbered captions are presentation annotations, not in-app UI.
+
+### Interaction specification for R4
+
+- Select Text, then tap the rendered page to choose an insertion point and
+  open the panel with IME focus. Convert the point through existing page
+  geometry, including zoom, crop and rotation; clamp with existing placement
+  rules. Do not create a second coordinate or validation implementation.
+- Maintain one temporary text-edit draft, linked to an existing element ID or
+  a pending insertion point. Preview changes live without writing a PDF or
+  publishing a committed revision. Preserve current normalization, single-line
+  and length limits. Render through the existing text-preview boundary.
+- `Gotowe` (and IME Done) validates and applies the field draft to the editing
+  session, closes panel/IME and leaves the element selected. It does **not**
+  save the document. Whitespace-only input cannot be applied; clearing an
+  existing field must not silently delete that element.
+- `Zapisz` is a document-level commit. While a text draft is open, require
+  `Gotowe` first and keep document Save disabled. After Done, enable Save only
+  for valid changes against the last committed state. Show progress and block
+  duplicate commits; failure keeps the session retryable and the old saved
+  version intact.
+- Back while the IME is visible first hides the keyboard and preserves the
+  draft/panel; refocusing restores it. Provide an accessible `Anuluj` action
+  in the panel (not drawn in the compact reference): discard only this field
+  draft and restore the previous element, or remove an unconfirmed insertion.
+  Closing/leaving the editor with either a field draft or session changes uses
+  the dirty-exit flow. Save from that flow validates/applies a valid field
+  draft first; invalid input returns to the field instead of saving stale text.
+- After Done, dragging moves the selected element and its handle resizes it.
+  A tap on another element selects it; a background tap deselects. A successful
+  insertion consumes add mode: background taps must not create accidental
+  duplicates. Selecting an add tool again arms another insertion.
+- With the keyboard closed, offer applicable actions in a compact contextual
+  row above the tool rail, not a bubble covering the document text: text/date
+  edit, resize and remove; signature change/resize/remove; check resize/remove.
+  Reuse accessible move/resize actions; gestures cannot be the only method.
+- Zoom/pan must remain distinct from placing/moving elements. Keyboard opening
+  adjusts viewport/scroll to reveal the selected area, never its stored page
+  coordinates. Do not repeatedly recenter the page on every keystroke.
+- Use measured IME/window insets, not fixed keyboard heights. On short-height,
+  landscape, large-font or hardware-keyboard layouts, keep input, Done/Cancel
+  and a useful selected-page region reachable; use existing adaptive layout
+  patterns and verify the fallback on device.
+- Rotation retains the in-memory field draft and session; no raw text in
+  navigation, logs or SavedStateHandle. Process death may lose unsaved edits;
+  no autosave promise. Keep App Lock/secure-window policy on the panel.
+
+### R0 resolutions (2026-10-18)
+
+- The owner documents now record the single-document revision, capacity,
+  migration, backup/deletion and original-preview targets. Runtime remains
+  unchanged until the dependent implementation packages pass their gates.
+- Detail label is `Wypełnij` before and after Save; editor title is
+  `Wypełnij i podpisz`. Localize in all eight languages.
+- Original is in `Więcej`, read-only within Detail with explicit original
+  sharing and return to current; App Flow owns the complete behavior.
+- No permanent `Wypełniony` or element-count badge. Use transient save feedback;
+  existing neutral status styling remains, without claiming form completeness.
+- Undo/redo remains out of scope. Remove is not equivalent to undo.
+
+### Required evidence added to R4/R5
+
+- Real-host Compose test: Text -> tap page -> focus/panel -> type -> live
+  preview -> Done -> move/resize -> Save. Assert Done does not call document
+  save, Save cannot publish an unconfirmed draft, and only successful Save
+  exits editing. Test Date, cancel new/existing text, empty/long/diacritic text,
+  IME Back/refocus, dirty exit with a pending field, retry after save failure,
+  and no duplicate insertion from a background tap after Done.
+- Verify IME appearance changes viewport only, including zoomed/cropped/rotated
+  pages and fields near the bottom edge; preserve placement through IME hide
+  and device rotation. Confirm reopened committed elements are editable.
+- Device screenshots/video: all three reference states plus keyboard open at
+  PL/DE 100/150/200%, narrow portrait, landscape and increased display size.
+  Verify TalkBack focus/order, labelled actions and reachable 48 dp controls.
+  Compare real populated UI to this reference; generated artwork is not QA.
+- Full Kotlin gate and UI gate remain required for the implementation. This
+  documentation-only update runs the docs gate and changes no runtime behavior.
 
 ## Problem
 

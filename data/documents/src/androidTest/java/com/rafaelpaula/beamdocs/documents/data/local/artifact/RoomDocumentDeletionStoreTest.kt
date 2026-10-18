@@ -68,6 +68,33 @@ class RoomDocumentDeletionStoreTest {
     private suspend fun commitOneDeletion(commit: DocumentDeletionCommit) =
         store.commitDeletion(listOf(commit))
 
+    private suspend fun fingerprintOf(documentId: Long): Any =
+        requireNotNull(database.documentsDao().getById(documentId)).artifactFingerprint()
+
+    @Test
+    fun aRowThatChangedSinceItsSnapshotWritesNothing() = runBlocking {
+        val ref = registerArtifact(PDF_ID, ArtifactState.AVAILABLE)
+        val documentId = insertDocument(ref)
+        val asRead = fingerprintOf(documentId)
+        val row = requireNotNull(database.documentsDao().getById(documentId))
+        database.documentsDao().update(row.copy(thumbnailUri = "dthumb:00000000-0000-4000-8000-000000000099"))
+
+        val outcome = commitOneDeletion(
+            DocumentDeletionCommit(
+                documentId = documentId,
+                journalIntentId = INTENT,
+                typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
+                legacyIntents = emptyList(),
+                expectedFingerprint = asRead
+            )
+        )
+
+        assertEquals(listOf(documentId), outcome.staleDocumentIds)
+        assertNotNull(database.documentsDao().getById(documentId))
+        assertEquals(0, database.artifactCommitJournalDao().openCount())
+        assertEquals(ArtifactState.AVAILABLE.name, database.artifactRegistryDao().getById(PDF_ID)?.state)
+    }
+
     @Test
     fun typedArtifactIsJournalledAndRetiredWhileTheRowDisappears() = runBlocking {
         val ref = registerArtifact(PDF_ID, ArtifactState.AVAILABLE)
@@ -78,7 +105,8 @@ class RoomDocumentDeletionStoreTest {
                 documentId = documentId,
                 journalIntentId = INTENT,
                 typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
-                legacyIntents = emptyList()
+                legacyIntents = emptyList(),
+                expectedFingerprint = fingerprintOf(documentId)
             )
         )
 
@@ -107,7 +135,8 @@ class RoomDocumentDeletionStoreTest {
                         documentId = documentId,
                         journalIntentId = "$INTENT-$index",
                         typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
-                        legacyIntents = emptyList()
+                        legacyIntents = emptyList(),
+                        expectedFingerprint = fingerprintOf(documentId)
                     )
                 )
 
@@ -130,7 +159,8 @@ class RoomDocumentDeletionStoreTest {
                 documentId = documentId,
                 journalIntentId = INTENT,
                 typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
-                legacyIntents = emptyList()
+                legacyIntents = emptyList(),
+                expectedFingerprint = fingerprintOf(documentId)
             )
         )
 
@@ -149,7 +179,8 @@ class RoomDocumentDeletionStoreTest {
                 documentId = documentId,
                 journalIntentId = INTENT,
                 typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
-                legacyIntents = emptyList()
+                legacyIntents = emptyList(),
+                expectedFingerprint = fingerprintOf(documentId)
             )
         )
 
@@ -173,7 +204,8 @@ class RoomDocumentDeletionStoreTest {
                         kind = ArtifactKind.DOCUMENT_PDF,
                         artifactId = null
                     )
-                )
+                ),
+                expectedFingerprint = fingerprintOf(documentId)
             )
         )
 
@@ -202,7 +234,8 @@ class RoomDocumentDeletionStoreTest {
                     documentId = documentId,
                     journalIntentId = INTENT,
                     typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
-                    legacyIntents = listOf(duplicated, duplicated)
+                    legacyIntents = listOf(duplicated, duplicated),
+                    expectedFingerprint = fingerprintOf(documentId)
                 )
             )
         }
@@ -229,13 +262,15 @@ class RoomDocumentDeletionStoreTest {
                     documentId = firstId,
                     journalIntentId = INTENT,
                     typedArtifacts = listOf(TypedArtifactDeletion(first, STORAGE_KEY)),
-                    legacyIntents = emptyList()
+                    legacyIntents = emptyList(),
+                    expectedFingerprint = fingerprintOf(firstId)
                 ),
                 DocumentDeletionCommit(
                     documentId = secondId,
                     journalIntentId = SECOND_INTENT,
                     typedArtifacts = listOf(TypedArtifactDeletion(second, STORAGE_KEY)),
-                    legacyIntents = emptyList()
+                    legacyIntents = emptyList(),
+                    expectedFingerprint = fingerprintOf(secondId)
                 )
             )
         )
@@ -279,13 +314,15 @@ class RoomDocumentDeletionStoreTest {
                         documentId = firstId,
                         journalIntentId = INTENT,
                         typedArtifacts = listOf(TypedArtifactDeletion(first, STORAGE_KEY)),
-                        legacyIntents = emptyList()
+                        legacyIntents = emptyList(),
+                        expectedFingerprint = fingerprintOf(firstId)
                     ),
                     DocumentDeletionCommit(
                         documentId = secondId,
                         journalIntentId = SECOND_INTENT,
                         typedArtifacts = listOf(TypedArtifactDeletion(second, STORAGE_KEY)),
-                        legacyIntents = listOf(duplicated, duplicated)
+                        legacyIntents = listOf(duplicated, duplicated),
+                        expectedFingerprint = fingerprintOf(secondId)
                     )
                 )
             )

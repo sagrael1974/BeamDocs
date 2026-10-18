@@ -21,7 +21,8 @@ internal object BdbakWorkspacePayloadBuilder {
     fun build(
         snapshot: BackupWorkspaceSnapshot,
         folderRefById: Map<Long, String>,
-        documentRefById: Map<Long, String>
+        documentRefById: Map<Long, String>,
+        revisionByDocumentId: Map<Long, BdbakWorkspaceRevision> = emptyMap()
     ): BdbakWorkspacePayload {
         val includedDocuments = snapshot.documents.filter { it.id in documentRefById }
         return BdbakWorkspacePayload(
@@ -43,7 +44,8 @@ internal object BdbakWorkspacePayloadBuilder {
                     pageCount = document.pageCount,
                     fileSizeBytes = document.fileSizeBytes,
                     folderRef = document.folderId?.let(folderRefById::get),
-                    isFavorite = document.isFavorite
+                    isFavorite = document.isFavorite,
+                    revision = revisionByDocumentId[document.id]
                 )
             },
             reminders = snapshot.reminders.mapNotNull { reminder ->

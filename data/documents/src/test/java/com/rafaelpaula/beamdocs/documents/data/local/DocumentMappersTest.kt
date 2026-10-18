@@ -73,7 +73,7 @@ class DocumentMappersTest {
             isFavorite = true
         )
 
-        val entity = item.toEntity()
+        val entity = item.toEntity(fileRef = "/docs/Insurance.pdf")
 
         assertEquals("/thumbs/Insurance.jpg", entity.thumbnailUri)
         assertEquals(DocumentNameSource.GENERATED, entity.nameSource)
@@ -98,7 +98,7 @@ class DocumentMappersTest {
             pageCount = 1
         )
 
-        val entity = item.toEntity()
+        val entity = item.toEntity(fileRef = "/docs/Insurance.pdf")
 
         assertEquals("/secure/Insurance.bdthumb", entity.thumbnailUri)
     }

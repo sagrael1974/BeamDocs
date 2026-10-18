@@ -1,9 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.local.artifact
 
 import androidx.room.withTransaction
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactTransitionRejection
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactTransitionResult
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionCommit
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionOutcome
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionStore
@@ -34,11 +31,13 @@ import javax.inject.Singleton
 class RoomDocumentDeletionStore internal constructor(
     private val database: AppDatabase,
     private val documentsDao: DocumentsDao,
-    private val registry: RoomArtifactRegistry,
-    private val journalDao: ArtifactCommitJournalDao,
-    private val intentDao: LegacyArtifactDeleteIntentDao,
+    registry: RoomArtifactRegistry,
+    journalDao: ArtifactCommitJournalDao,
+    intentDao: LegacyArtifactDeleteIntentDao,
     private val clock: () -> Long
 ) : DocumentDeletionStore {
+
+    private val retirementJournal = RoomArtifactRetirementJournal(registry, journalDao, intentDao)
 
     @Inject
     constructor(
@@ -59,37 +58,22 @@ class RoomDocumentDeletionStore internal constructor(
     override suspend fun commitDeletion(
         commits: List<DocumentDeletionCommit>
     ): DocumentDeletionOutcome = database.withTransaction {
+        // Checked before the first write, so a refused batch needs no rollback of its own.
+        val stale = commits.filter { commit ->
+            documentsDao.getById(commit.documentId)?.artifactFingerprint() != commit.expectedFingerprint
+        }
+        if (stale.isNotEmpty()) return@withTransaction DocumentDeletionOutcome.stale(stale.map { it.documentId })
+
         val deletedAt = clock()
         var unexpected = 0
 
         commits.forEach { commit ->
-            commit.typedArtifacts.forEach { artifact ->
-                journalDao.insert(
-                    ArtifactCommitJournalEntity(
-                        intentId = commit.journalIntentId,
-                        artifactId = artifact.ref.id.value,
-                        kind = artifact.ref.kind.token,
-                        storageKey = artifact.storageKey,
-                        createdAt = deletedAt
-                    )
-                )
-                val transition = registry.updateStateWithinTransaction(
-                    ref = artifact.ref,
-                    to = ArtifactState.DELETED
-                )
-                if (transition.isUnexpected()) unexpected++
-            }
-
-            commit.legacyIntents.forEach { intent ->
-                intentDao.insert(
-                    LegacyArtifactDeleteIntentEntity(
-                        intentId = intent.intentId,
-                        kind = intent.kind.token,
-                        artifactId = intent.artifactId,
-                        createdAt = deletedAt
-                    )
-                )
-            }
+            unexpected += retirementJournal.writeWithinTransaction(
+                journalIntentId = commit.journalIntentId,
+                typedArtifacts = commit.typedArtifacts,
+                legacyIntents = commit.legacyIntents,
+                at = deletedAt
+            )
         }
 
         // One statement for the whole batch: the rows go together, and the CASCADE that takes the
@@ -102,14 +86,4 @@ class RoomDocumentDeletionStore internal constructor(
             unexpectedTransitions = unexpected
         )
     }
-
-    /**
-     * `Applied` and `Unchanged` are the ordinary outcomes, and `TERMINAL` means the record was
-     * already `DELETED` — someone got there first, which is the result we wanted. Only
-     * `NOT_ALLOWED` says something is actually wrong: the registry record is gone, or its kind
-     * disagrees with the ref we were handed.
-     */
-    private fun ArtifactTransitionResult.isUnexpected(): Boolean =
-        this is ArtifactTransitionResult.Rejected &&
-            reason == ArtifactTransitionRejection.NOT_ALLOWED
 }

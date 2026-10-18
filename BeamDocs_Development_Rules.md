@@ -178,6 +178,13 @@ code.
   JSON, migration code and targeted MigrationTestHelper/device coverage where
   practical.
 - Store stable IDs, metadata, status and logical refs.
+- Document PDF readers request `DocumentPdfAccess` with an explicit purpose.
+  `DocumentPdfSelector` in `:data:documents` owns source/current selection;
+  missing current never authorizes a source fallback. Existing view/share/A4
+  adapters consume the resolved `DocumentItem.currentPdfPath`/`currentPdfArtifact`
+  supplied by that owner. Raw domain PDF fields are private. The PSI
+  `DocumentPdfSelectionBoundaryTest` gates direct column reads in every shipped
+  Kotlin module, with named persistence/selection/migration owners only.
 - Do not add new raw public paths, raw SAF URIs, passwords or backup internals
   to Room.
 - Do not store document binaries or thumbnails as Room BLOBs by default.

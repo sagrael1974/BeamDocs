@@ -64,11 +64,17 @@ class PdfViewerSessionCoordinator @Inject constructor(
         if (!isClosed) _uiState.value = PdfViewerUiState(viewerError = PdfViewerSessionError.OPEN_FAILED)
     }
 
+    /**
+     * [resolveAgain] is asked once when the resolved path no longer opens: a save or a restore that
+     * committed after the path was resolved retires the file it named. A different path for the
+     * same document is opened instead, without asking again; anything else shows the open error.
+     */
     fun openDocument(
         document: PdfViewerDocument,
         initialPage: Int,
         targetWidthPx: Int,
-        initialRenderPriority: PdfPageRenderPriority = PdfPageRenderPriority.VISIBLE
+        initialRenderPriority: PdfPageRenderPriority = PdfPageRenderPriority.VISIBLE,
+        resolveAgain: (suspend () -> PdfViewerDocument?)? = null
     ) {
         if (isClosed) return
         lastTargetWidthPx = targetWidthPx
@@ -104,7 +110,14 @@ class PdfViewerSessionCoordinator @Inject constructor(
                 pageLoader.openDocument(document.id, document.pdfPath)
             }) {
                 is PdfPageOpenResult.Error -> {
-                    if (isCurrentDocument(document.id, document.pdfPath, generation)) {
+                    if (!isCurrentDocument(document.id, document.pdfPath, generation)) return@launch
+                    val replacement = resolveAgain
+                        ?.takeIf { openResult.error == PdfViewerSessionError.SOURCE_UNAVAILABLE }
+                        ?.invoke()
+                    if (!isCurrentDocument(document.id, document.pdfPath, generation)) return@launch
+                    if (replacement != null && replacement.id == document.id && replacement.pdfPath != document.pdfPath) {
+                        openDocument(replacement, initialPage, targetWidthPx, initialRenderPriority)
+                    } else {
                         _uiState.value = PdfViewerUiState(viewerError = openResult.error)
                     }
                 }

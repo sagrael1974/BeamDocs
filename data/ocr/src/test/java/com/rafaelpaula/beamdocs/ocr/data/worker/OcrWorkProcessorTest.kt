@@ -1,5 +1,9 @@
 package com.rafaelpaula.beamdocs.ocr.data.worker
 
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
+
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
@@ -838,7 +842,16 @@ class OcrWorkProcessorTest {
         smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder()
     ) = OcrWorkProcessor(
         repository = repository,
-        extraction = OcrDocumentExtraction(FakeSecureDocumentStore, extractor),
+        extraction = OcrDocumentExtraction(object : DocumentPdfAccess {
+            override suspend fun select(documentId: Long, purpose: DocumentPdfPurpose) = error("not used")
+            override suspend fun revisionSnapshot(documentId: Long) = null
+            override suspend fun <T> withPdf(documentId: Long, purpose: DocumentPdfPurpose, block: suspend (File) -> T): DocumentPdfReadResult<T> {
+                assertEquals(DocumentPdfPurpose.OCR, purpose)
+                val path = repository.getDocument(documentId)?.currentPdfPath
+                    ?: return DocumentPdfReadResult.Unavailable
+                return DocumentPdfReadResult.Read(block(File(path)))
+            }
+        }, extractor),
         analysis = OcrDocumentAnalysis(
             analyzer = analyzer,
             settingsRepository = settingsRepository,

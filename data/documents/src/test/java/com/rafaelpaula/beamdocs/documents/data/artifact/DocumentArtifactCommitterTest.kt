@@ -12,6 +12,8 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -184,6 +186,27 @@ class DocumentArtifactCommitterTest {
         assertEquals(emptyList<String>(), documentStore.storageKeyFilesLeft())
         assertSourcesKept()
     }
+
+    @Test
+    fun `cancellation that arrives after the transaction committed keeps the committed document`() =
+        runTest(dispatcher) {
+            lateinit var caller: Job
+            caller = launch {
+                committer.commit(PDF_SOURCE, THUMBNAIL_SOURCE) { pdfRef, thumbnailRef ->
+                    database.writeOwningRow(pdfRef, thumbnailRef)
+                    // The screen goes away while the transaction is committing.
+                    caller.cancel()
+                    DOCUMENT_ID
+                }
+            }
+            caller.join()
+
+            assertTrue(caller.isCancelled)
+            assertEquals(2, database.ownerColumns.size)
+            assertEquals(listOf(ArtifactState.REGISTERED, ArtifactState.REGISTERED), database.states())
+            assertEquals(emptyList<String>(), database.openIntents())
+            assertEquals(2, documentStore.storageKeyFilesLeft().size)
+        }
 
     @Test
     fun `a source that refuses to be deleted still leaves a committed document`() = runTest(dispatcher) {

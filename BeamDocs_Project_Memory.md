@@ -2086,6 +2086,38 @@ Paywall:
   baseline; keep checking 150%/200% font scale when Paywall is touched.
 
 Signatures:
+
+**2026-10-18 editable Fill and Sign target (R0 recorded; runtime pending):**
+Rafael authorized the first slice of the revised plan. This decision
+**supersedes** D2 below and the older signed-copy capacity, mandatory-signature,
+copy-on-each-save and session-only committed-element rules as the target.
+The older rules describe the existing implementation until R1-R4 land.
+
+- One logical document keeps its ID, metadata and immutable source PDF, plus
+  one current committed result and editable ordered elements. Save replaces
+  the result, never adds a library row. Reopen uses source plus elements,
+  never stamps again onto the flattened result.
+- Text, date and check mark work without a signature; at most one editable
+  signature. Preserve existing limits, normalization and bitmap rendering
+  (D3), Free/Pro availability (D4), local-only processing and Settings signature
+  management. No AcroForm, field detection, fonts/colours, undo/redo or new types.
+- Free counts this document once; editing works at capacity. Existing separate
+  signed-copy rows remain separate documents and count separately. Normalize
+  their existing PDFs as immutable sources with no recoverable elements; do
+  not merge/delete rows or infer a clean original from legacy source links.
+- Unsaved drafts survive rotation in memory, not process death. Committed
+  elements survive restart and encrypted backup/restore. No autosave promise.
+  Removing all elements and saving makes the original current again, with the
+  same document ID. A failed save preserves the prior commit and retryable draft.
+- Current PDF serves view/share/print/export/A4/thumbnail; original serves
+  editor/OCR/Smart and explicit original preview. Missing current data is an
+  error, never permission to silently share the original. OCR is not rerun and
+  does not claim to include added bitmap text.
+- App Flow owns entry, original preview and dirty exit; UI System owns the
+  keyboard-adjacent editor; Security Architecture owns encrypted revisions and
+  backup compatibility. Execution/status: `docs/codex/FILL_AND_SIGN_LITE_PLAN.md`.
+
+Historical implementation baseline (superseded where stated above):
 - Available in Free and Pro; a signed copy counts toward Free capacity.
 - If no saved signature, the first-time flow offers Draw, Scan and Photo.
   Design Slice 17 supersedes the scan/gallery-only rule and the ban on finger
@@ -2098,7 +2130,7 @@ Signatures:
 - The sign editor keeps scrollable content separate from bottom actions so
   buttons are not clipped at large font scale, and the document preview remains
   visible after choosing a saved signature.
-- **Fill and Sign Lite is an approved direction, not yet implemented** (Rafael,
+- **Original Fill and Sign Lite scope is implemented; see the plan for QA** (Rafael,
   2026-10-16; plan and slice status: `docs/codex/FILL_AND_SIGN_LITE_PLAN.md`).
   Once a signature is placed on Detail's signing surface, one **Add** action
   opens a menu of Text, Date and Check mark; each element moves, resizes and is
@@ -2140,6 +2172,8 @@ Free includes every existing feature: scan and PDF import, folders, OCR, Smart
 Organization, search and sorting, A4 copies, signature setup and PDF signing.
 It may hold up to 60 committed documents. Pending review rows do not count.
 
+The 2026-10-18 Fill and Sign target above supersedes new signed-copy creation
+and its extra capacity charge; the following describes the pre-revision runtime.
 Pro includes the same feature set with unlimited committed documents. A scan,
 import, signed copy and A4 copy each count as one committed document. Existing
 documents remain readable, editable, shareable and deletable at or above the

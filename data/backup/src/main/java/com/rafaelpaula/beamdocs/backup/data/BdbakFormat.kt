@@ -30,9 +30,10 @@ internal object BdbakFormatLimits {
     const val MAX_ENTRY_COUNT: Int = 2_000
 
     /**
-     * Documents that fit in one archive. [MAX_ENTRY_COUNT] bounds *all* entries and the workspace
-     * payload takes one slot, so the document budget is one below it. The parser limit is not
-     * raised for a product reason — it exists to bound parser work.
+     * Entries besides the workspace payload that fit in one archive. [MAX_ENTRY_COUNT] bounds *all*
+     * entries and the workspace payload takes one slot. An edited document needs up to four entries,
+     * so this bounds entries, not documents. The parser limit is not raised for a product reason —
+     * it exists to bound parser work.
      */
     const val MAX_DOCUMENT_ENTRY_COUNT: Int = MAX_ENTRY_COUNT - 1
     const val MAX_REF_LENGTH: Int = 256
@@ -446,7 +447,8 @@ internal enum class BdbakFormatError {
     DECRYPTION_FAILED
 }
 
-internal const val BDBAK_FORMAT_VERSION = 2
+/** v3 adds editable revisions (source, elements, signature entries) and requires workspace v2. */
+internal const val BDBAK_FORMAT_VERSION = 3
 internal const val BDBAK_MIN_SUPPORTED_FORMAT_VERSION = 1
 internal const val BDBAK_MANIFEST_SCHEMA_VERSION = 1
 

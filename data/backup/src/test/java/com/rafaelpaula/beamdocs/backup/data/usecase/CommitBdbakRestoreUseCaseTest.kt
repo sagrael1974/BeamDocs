@@ -491,9 +491,11 @@ class CommitBdbakRestoreUseCaseTest {
         assertEquals("Restored document.pdf", name)
     }
 
+    /** An archive written before v3: every non-workspace entry is a PDF, its workspace is optional. */
     private fun stagedRestore(vararg entries: BdbakStagedRestoreEntry): BdbakRestoreStageResult.Success =
         BdbakRestoreStageResult.Success(
             header = BdbakHeader(
+                formatVersion = 2,
                 kdfAlgorithm = "PBKDF2_HMAC_SHA256",
                 kdfParams = BdbakKdfParams(version = 1, iterations = 120_000, saltBytes = 16),
                 saltBase64 = "c2FsdA==",
@@ -587,7 +589,8 @@ class CommitBdbakRestoreUseCaseTest {
                 ),
                 settingsRepository = settingsRepository,
                 privacyLogger = PrivacyLogger()
-            )
+            ),
+            writePayload = { _, _, _ -> error("Archives in this test carry no editable revision.") }
         )
 
     @OptIn(ExperimentalCoroutinesApi::class)

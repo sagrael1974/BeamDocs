@@ -6,6 +6,8 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRetireOutcome
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenCommitIntent
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * Registry, commit journal and owner columns as one hand-built database.
@@ -17,7 +19,8 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenCommitIntent
  * reads through [ArtifactCommitJournalStore].
  *
  * [commitRow] emulates the transaction it stands for: a declined or throwing row leaves the owner
- * columns and the journal exactly as it found them.
+ * columns and the journal exactly as it found them, and a caller cancelled during the commit still
+ * sees the cancellation after the row is written, as it does through Room.
  */
 internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW }) :
     ArtifactCommitStore, ArtifactCommitJournalStore {
@@ -31,6 +34,8 @@ internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW 
     fun states(): List<ArtifactState> = registry.values.toList()
 
     fun openIntents(): List<String> = journal.map { it.artifactId }
+
+    fun stateOf(artifactId: String): ArtifactState? = registry[artifactId]
 
     fun writeOwningRow(pdfRef: String, thumbnailRef: String?) {
         ownerColumns += pdfRef
@@ -58,6 +63,23 @@ internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW 
         }
     }
 
+    /**
+     * What `RoomArtifactRetirementJournal` writes inside an owner's transaction: one journal row per
+     * typed artifact and the registry moved to `DELETED`, so a later recovery pass can finish it.
+     */
+    fun journalRetirement(intentId: String, artifacts: List<TypedArtifactDeletion>) {
+        artifacts.forEach { artifact ->
+            journal += OpenCommitIntent(
+                intentId = intentId,
+                artifactId = artifact.ref.id.value,
+                kind = artifact.ref.kind.token,
+                storageKey = artifact.storageKey,
+                createdAt = clock()
+            )
+            registry[artifact.ref.id.value] = ArtifactState.DELETED
+        }
+    }
+
     override suspend fun <T : Any> commitRow(
         intentId: String,
         artifacts: Int,
@@ -78,6 +100,9 @@ internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW 
             "Commit journal was closed before the owning row was written."
         }
         journal.removeAll { it.intentId == intentId }
+        // Room's `withTransaction` returns through `withContext`: a caller cancelled while the
+        // transaction committed gets a `CancellationException` for a row that is already written.
+        currentCoroutineContext().ensureActive()
         return written
     }
 

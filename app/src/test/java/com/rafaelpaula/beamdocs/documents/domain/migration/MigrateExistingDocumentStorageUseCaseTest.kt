@@ -334,6 +334,7 @@ class MigrateExistingDocumentStorageUseCaseTest {
             id = id,
             fileName = "Document $id.pdf",
             fileUri = fileUri,
+            pdfPath = fileUri,
             thumbnailUri = thumbnailUri,
             createdAt = id,
             pageCount = 1
@@ -403,7 +404,7 @@ class MigrateExistingDocumentStorageUseCaseTest {
         private val storedLocations: List<DocumentStorageLocation> = documents.map { item ->
             DocumentStorageLocation(
                 documentId = item.id,
-                pdfPath = item.fileUri,
+                pdfPath = item.currentPdfPath,
                 thumbnailPath = item.thumbnailUri,
                 isRegistryOwned = false
             )

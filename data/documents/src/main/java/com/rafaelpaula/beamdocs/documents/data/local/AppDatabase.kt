@@ -36,7 +36,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingSmartSummar
         PendingSmartSummaryCleanupEntity::class,
         LegacyArtifactDeleteIntentEntity::class
     ],
-    version = 32,
+    version = 33,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -617,6 +617,8 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_32_33: Migration = EditableRevisionMigration
+
         /**
          * Every migration, in order, as one list.
          *
@@ -657,7 +659,8 @@ abstract class AppDatabase : RoomDatabase() {
             MIGRATION_28_29,
             MIGRATION_29_30,
             MIGRATION_30_31,
-            MIGRATION_31_32
+            MIGRATION_31_32,
+            MIGRATION_32_33
         )
 
         private data class PendingOwner(

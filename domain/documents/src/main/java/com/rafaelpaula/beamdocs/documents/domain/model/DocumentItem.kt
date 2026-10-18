@@ -11,7 +11,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 data class DocumentItem(
     val id: Long,
     val fileName: String,
-    val fileUri: String,
+    private val fileUri: String = "",
     val thumbnailUri: String?,
     val createdAt: Long,
     val pageCount: Int,
@@ -50,7 +50,7 @@ data class DocumentItem(
      * legacy locator; in the latter case [isFileAvailable] is `false` as well, so a consumer that
      * needs a path must treat `null` as "file unavailable" rather than fall back to [fileUri].
      */
-    val pdfPath: String? = null,
+    private val pdfPath: String? = null,
     /**
      * The artifact this document's PDF is, as opposed to the file it currently lives at.
      *
@@ -62,8 +62,12 @@ data class DocumentItem(
      * a whole list would mean one lookup per row. It is `null` on list items, and `null` on a
      * document whose column holds nothing readable — never a fallback to [fileUri].
      */
-    val pdfRef: DocumentPdfRef? = null
-)
+    private val pdfRef: DocumentPdfRef? = null
+) {
+    /** Resolved current-view adapter value; source access requires DocumentPdfAccess and a purpose. */
+    val currentPdfPath: String? get() = pdfPath
+    val currentPdfArtifact: DocumentPdfRef? get() = pdfRef
+}
 
 const val SOURCE_TYPE_SCAN = "scan"
 const val SOURCE_TYPE_IMPORT = "import"

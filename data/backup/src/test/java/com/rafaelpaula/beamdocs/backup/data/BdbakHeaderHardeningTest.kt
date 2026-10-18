@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.backup.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Base64
 
@@ -18,6 +19,18 @@ class BdbakHeaderHardeningTest {
     @Test
     fun parse_rejectsUnsupportedKdfAlgorithm() {
         assertRejected(header().copy(kdfAlgorithm = "PBKDF2_HMAC_SHA1"))
+    }
+
+    @Test
+    fun archivesAreV3WhichAV1ToV2ReaderRefusesAndAFutureVersionIsRefusedHere() {
+        assertEquals(3, BDBAK_FORMAT_VERSION)
+        // Readers released before R3 accept 1..2, so a revision-aware archive never half-restores there.
+        assertTrue(BDBAK_FORMAT_VERSION !in 1..2)
+        assertTrue(parse(header().copy(formatVersion = 3)) is BdbakParseResult.Success)
+        assertEquals(
+            BdbakParseResult.Invalid(BdbakFormatError.UNSUPPORTED_VERSION),
+            parse(header().copy(formatVersion = 4))
+        )
     }
 
     @Test

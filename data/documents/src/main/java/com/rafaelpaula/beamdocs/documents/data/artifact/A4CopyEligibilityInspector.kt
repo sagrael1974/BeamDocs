@@ -23,7 +23,7 @@ class A4CopyEligibilityInspector @Inject constructor(
 ) {
     suspend fun isEligible(document: DocumentItem): Boolean {
         if (!DocumentA4CopyEligibilityPolicy.shouldInspect(document)) return false
-        val pdfPath = document.pdfPath ?: return false
+        val pdfPath = document.currentPdfPath ?: return false
 
         return documentStore.withReadablePdfSuspending(
             pdfPath,

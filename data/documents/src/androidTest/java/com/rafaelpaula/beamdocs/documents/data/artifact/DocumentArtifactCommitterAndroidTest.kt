@@ -204,24 +204,21 @@ class DocumentArtifactCommitterAndroidTest {
         val thumbnails = sources.mapIndexed { index, source ->
             if (index == 1) null else documentStore.generateThumbnail(source.absolutePath)
         }
-        val entries = sources.mapIndexed { index, source ->
-            BatchArtifactSources(source.absolutePath, thumbnails[index])
+        val committed = committer.commitArtifacts(batchSources(sources, thumbnails)) { refs ->
+            refs.map(ArtifactRefCodec::encode)
         }
 
-        val committed = committer.commitBatch(entries) { refs -> refs }
-
         assertTrue("expected a commit, was $committed", committed is DocumentCommitResult.Committed)
-        val refs = (committed as DocumentCommitResult.Committed).value
-        assertEquals(3, refs.size)
-        assertEquals(null, refs[1].thumbnailRef)
-        refs.forEachIndexed { index, committedRefs ->
+        val flat = (committed as DocumentCommitResult.Committed).value
+        assertEquals(5, flat.size)
+        val refs = listOf(flat[0] to flat[1], flat[2] to null, flat[3] to flat[4])
+        refs.forEachIndexed { index, (pdfRef, thumbnailRef) ->
             assertTrue(
                 "every adopted copy has to decrypt back into a valid pdf",
                 documentStore.validatePdf(
-                    storedPathOf(committedRefs.pdfRef, ArtifactKind.DOCUMENT_PDF)
+                    storedPathOf(pdfRef, ArtifactKind.DOCUMENT_PDF)
                 ) is PdfValidationResult.Valid
             )
-            val thumbnailRef = committedRefs.thumbnailRef
             if (index == 1) {
                 assertEquals(null, thumbnailRef)
             } else {
@@ -232,8 +229,7 @@ class DocumentArtifactCommitterAndroidTest {
                 )
             }
         }
-        val allRefs = refs.flatMap { listOfNotNull(it.pdfRef, it.thumbnailRef) }
-        assertEquals("no ref may be handed to two documents", allRefs.size, allRefs.toSet().size)
+        assertEquals("no ref may be handed to two documents", flat.size, flat.toSet().size)
         assertTrue(
             "the plaintext sources are duplicates once the rows own them",
             sources.none { it.exists() } && thumbnails.filterNotNull().none { File(it).exists() }
@@ -247,11 +243,7 @@ class DocumentArtifactCommitterAndroidTest {
             File(pdfFileManager.documentsDir, "declined-$index.pdf").also(::writeOnePagePdf)
         }
         val thumbnails = sources.map { documentStore.generateThumbnail(it.absolutePath) }
-        val entries = sources.mapIndexed { index, source ->
-            BatchArtifactSources(source.absolutePath, thumbnails[index])
-        }
-
-        val result = committer.commitBatch(entries) { null }
+        val result = committer.commitArtifacts(batchSources(sources, thumbnails)) { null }
 
         // The workspace transaction is all-or-nothing, so one declined write retires all four refs.
         assertEquals(DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN), result)
@@ -273,6 +265,15 @@ class DocumentArtifactCommitterAndroidTest {
         assertTrue(thumbnails.filterNotNull().all { File(it).exists() })
         assertEquals(0, database.artifactCommitJournalDao().openCount())
     }
+
+    /** The `.bdbak` restore shape: per document its PDF, then its thumbnail when there is one. */
+    private fun batchSources(sources: List<File>, thumbnails: List<String?>): List<CommitArtifactSource> =
+        sources.flatMapIndexed { index, source ->
+            listOfNotNull(
+                CommitArtifactSource.File(ArtifactKind.DOCUMENT_PDF, source.absolutePath),
+                thumbnails[index]?.let { CommitArtifactSource.File(ArtifactKind.DOCUMENT_THUMBNAIL, it) }
+            )
+        }
 
     private suspend fun storedPathOf(encodedRef: String, kind: ArtifactKind): String {
         val ref = ArtifactRefCodec.decodeOrNull(encodedRef, kind)

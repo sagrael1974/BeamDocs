@@ -78,11 +78,46 @@ class BdbakWorkspacePayloadTest {
     @Test
     fun decode_rejectsAnUnknownPayloadVersion() {
         val encoded = BdbakWorkspacePayloadCodec
-            .encode(BdbakWorkspacePayload(version = 1))
+            .encode(BdbakWorkspacePayload(version = 2))
             .decodeToString()
-            .replace("\"version\":1", "\"version\":2")
+            .replace("\"version\":2", "\"version\":3")
 
         assertNull(BdbakWorkspacePayloadCodec.decode(encoded.toByteArray()))
+    }
+
+    @Test
+    fun anEditedDocumentKeepsItsArchivedBindingAndAV1PayloadStillReads() {
+        val revision = BdbakWorkspaceRevision(2, "dpdf:source", "dtxt:elements", "dthm:signature")
+        val payload = BdbakWorkspacePayload(
+            documents = listOf(
+                BdbakWorkspaceDocument("dpdf:current", "Filled.pdf", 1L, 1, 3L, null, false, revision),
+                BdbakWorkspaceDocument("dpdf:plain", "Plain.pdf", 1L, 1, 3L, null, false)
+            )
+        )
+        assertEquals(payload, BdbakWorkspacePayloadCodec.decode(BdbakWorkspacePayloadCodec.encode(payload)))
+        val unsigned = payload.copy(documents = listOf(payload.documents[0].copy(revision = revision.copy(signatureRef = null))))
+        assertEquals(unsigned, BdbakWorkspacePayloadCodec.decode(BdbakWorkspacePayloadCodec.encode(unsigned)))
+
+        val v1 = BdbakWorkspacePayloadCodec.encode(payload.copy(version = 1, documents = payload.documents.drop(1)))
+        assertEquals(1, BdbakWorkspacePayloadCodec.decode(v1)?.version)
+    }
+
+    @Test
+    fun aMalformedRevisionFailsThePayloadInsteadOfFlatteningTheDocument() {
+        val document = BdbakWorkspaceDocument(
+            "dpdf:current", "Filled.pdf", 1L, 1, 3L, null, false,
+            BdbakWorkspaceRevision(2, "dpdf:source", "dtxt:elements", null)
+        )
+        val encoded = BdbakWorkspacePayloadCodec.encode(BdbakWorkspacePayload(documents = listOf(document))).decodeToString()
+        listOf(
+            encoded.replace("\"revision\":2", "\"revision\":0"),
+            encoded.replace("\"sourceRef\":\"dpdf:source\"", "\"sourceRef\":\"\""),
+            encoded.replace("\"elementsRef\":\"dtxt:elements\",", ""),
+            encoded.replace("\"signatureRef\":null", "\"signatureRef\":\"\"")
+        ).forEach { malformed ->
+            assertTrue(malformed != encoded)
+            assertNull(malformed, BdbakWorkspacePayloadCodec.decode(malformed.toByteArray()))
+        }
     }
 
     @Test

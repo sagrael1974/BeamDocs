@@ -6,6 +6,26 @@ This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
 project context; use this file as the practical sequencing guide.
 
+## 2026-10-18 Fill and Sign revision sequence
+
+R0 records the revised contract in the owner documents; no Android behavior is
+changed by R0. **Supersedes** the new-copy-only direction in candidate 5 below.
+The existing Lite renderer/placement/save implementation is retained.
+
+1. R0: owner decisions, original-preview flow, keyboard panel and backup
+   compatibility (documentation slice).
+2. R1: encrypted editable revision ownership, migration and one PDF selection
+   owner with its PSI gate; no public activation.
+3. R2: atomic save/load revisions, stable ID/count and failure recovery.
+4. R3: complete backup/restore/deletion/reader lifecycle; v3 archive with
+   required workspace v2, backwards reading of legacy v1/v2 archives.
+5. R4: optional-signature editor, keyboard-adjacent input and original preview.
+6. R5: integrated device QA, external PDF readers and restore/edit verification.
+
+R1-R3 must pass before activating R4. Each Android slice needs the full Kotlin
+gate; UI also needs the UI gate and device QA. Exact scope/status and reference:
+`docs/codex/FILL_AND_SIGN_LITE_PLAN.md`. R0 is not proof of runtime completion.
+
 ## Current Status - 2026-06-14
 
 - Document Intelligence V4.0 is complete; major DI expansion is frozen, except
@@ -1725,11 +1745,13 @@ Priority candidates:
      share text from Detail/OCR viewer.
    - Later consider photo/image import to extract text, but do not add a
      competing Home primary action before the scan/import loop is stable.
-5. Fill and Sign Lite - **planned** (approved 2026-10-16, Free;
+5. Fill and Sign Lite - **original scope implemented; revision sequenced above**
+   (approved 2026-10-16, revised target 2026-10-18, Free;
    `docs/codex/FILL_AND_SIGN_LITE_PLAN.md`, contract in Project Memory)
    - Extend the existing signature direction with simple text/date overlays for
      forms.
-   - Save as a new copy and keep the original unchanged.
+   - Revised target: retain the immutable original and replace the current
+     result of the same logical document; saved elements remain editable.
    - Avoid positioning this as a full form engine until AcroForm handling,
      field detection and PDF compatibility are deliberately designed.
 

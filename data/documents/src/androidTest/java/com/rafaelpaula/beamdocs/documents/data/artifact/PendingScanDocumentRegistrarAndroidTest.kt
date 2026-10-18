@@ -440,7 +440,7 @@ class PendingScanDocumentRegistrarAndroidTest {
             artifactDao = database.documentOcrArtifactDao(),
             documentStore = documentStore,
             artifactPaths = DocumentArtifactPaths(locators, readPaths),
-            artifactRefs = DocumentArtifactRefs(locators = locators, registry = registry),
+            pdfSelector = com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators, registry), DocumentArtifactPaths(locators, readPaths), documentStore, dispatchers),
             autoBackupScheduler = object : AutoBackupScheduler {
                 override fun enqueueNewPdf(documentId: Long) = Unit
             },

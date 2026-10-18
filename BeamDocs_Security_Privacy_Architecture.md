@@ -401,13 +401,45 @@ Out of scope unless explicitly approved:
 
 ### Backup And Restore Boundary
 
+**2026-10-18 editable revision target (R0; implemented by R3d/R3e on
+2026-10-18, device run pending):** the
+following target supersedes v2-only writing and optional-workspace fallback
+below only for the new revision-aware format. Legacy readers remain supported.
+
+- Write revision-aware backups as `.bdbak` format v3 with required encrypted
+  workspace payload v2. Retain v2 authenticated header/manifest/entry binding;
+  no crypto downgrade. Current readers reject format versions above 2, avoiding
+  silent PDF-only restoration by old apps. R3 must test this against old-reader
+  fixtures, not assume a payload-version bump alone is sufficient.
+- New readers retain v1 PDF-only and v2 legacy workspace/default semantics.
+  Legacy PDFs become immutable sources with no editable elements; never infer
+  lost stamps or a clean original. Plaintext folder backup stays compatibility
+  PDF export of the current version and does not preserve editability.
+- v3 requires a consistent source/current/element/signature snapshot and fully
+  validated references. Missing/unsupported/tampered payload or owned assets
+  fails restore before publication; never silently flatten or partially restore
+  a revision. Remap references and retain editability. Existing library stays
+  unchanged on failure.
+- v3 schema: an edited document is four entries - `document_pdf` (current),
+  `document_source_pdf`, `document_elements` (codec v2 plaintext) and
+  `document_signature` (snapshot PNG) - each under its artifact ref; its
+  workspace document carries `revision {revision, sourceRef, elementsRef,
+  signatureRef}`. The elements payload must decode against that source ref,
+  revision and the source's page count and name exactly that snapshot, on
+  write and on restore. Restore re-encodes it for the newly minted source and
+  snapshot refs inside the one restore intent. The 2 000-entry budget counts
+  every entry, not documents. A document whose source is current stays one
+  `document_pdf` entry. A backup skips (and counts) an edited document whose
+  assets are unreadable or whose payload fails that check; it never archives
+  it flattened.
+
 - Current plaintext folder backup is compatibility-oriented and must not be
   expanded or marketed as secure backup.
 - The secure backup format is `.bdbak`.
-- New `.bdbak` archives are written as format v2. v2 entry encryption
+- New `.bdbak` archives are written as format v3. From v2 on, entry encryption
   authenticates the canonical header, canonical manifest and per-entry metadata
   such as ref, kind, byte size, created time and folder reference as AES-GCM
-  AAD. v1 archives remain restore-compatible only.
+  AAD. v1 and v2 archives remain restore-compatible and restore at revision 0.
 - Default restore mode is merge-as-new. Replace-all restore is out of scope
   unless explicitly approved.
 - Restore must validate before commit and must not overwrite the current
@@ -433,6 +465,42 @@ Out of scope unless explicitly approved:
   archive; new optional fields are added without a version bump, and a reader
   that does not find one must fall back to the documented default rather than
   failing the restore. An unusable value restores as that default too.
+
+### Editable Document Revision Boundary (2026-10-18 target)
+
+R0 defines the contract; R1-R3 implement it before the R4 UI activates it.
+Sensitive content includes entered text/date, signature pixels, geometry and
+ordered element payloads, original/current PDFs and thumbnails.
+
+- A versioned encrypted element payload and document-owned encrypted signature
+  snapshot use the existing secure-storage boundary. Room stores only IDs,
+  revision metadata and typed artifact references, not raw entered text. Settings
+  signature replacement/deletion cannot mutate a committed document signature.
+- One purpose-based access contract in `:domain:documents`, implemented in
+  `:data:documents`, selects current for view/share/open/print/export/thumbnail/A4
+  and source for editor/OCR/Smart/explicit original. Missing current content
+  fails closed; it must never fall back to an unsigned source.
+- Stage and validate PDF, thumbnail, payload and signature assets; publish
+  references atomically in Room via the existing artifact commit/recovery owner.
+  Preserve the prior revision until commit; reject stale saves; clean staging
+  after failure/process interruption and retire old artifacts only after commit.
+  A refresh failure after publication is not an uncommitted-save failure.
+- Backup and active readers retain one consistent revision while cleanup runs.
+  Deletion/orphan cleanup covers all owned assets. Cache identities include
+  revision. OCR/Smart stay tied to source and do not learn entered content.
+- No content/locators in logs, navigation or SavedStateHandle; drafts stay in
+  memory and inherit secure-window/App Lock policy. No new permissions/SDKs.
+- R1 implements `DocumentPdfAccess`/`DocumentPdfSelector`, purpose-matrix tests
+  and `DocumentPdfSelectionBoundaryTest`. The PSI gate covers qualified,
+  unqualified, callable, imported/aliased Kotlin reads and literal column names
+  (including SQL), with named owners and no violation baseline. It does not
+  resolve types, reflection, generated `componentN` or dynamically computed SQL
+  identifiers. Private ambiguous domain fields and the existing module boundary
+  gate complement that syntax check. R2/R3 still own active-reader retention,
+  interruption, complete physical cleanup and revision-aware backup validation.
+- R1's backup owner supplies one Room snapshot of source/current/editing refs.
+  Until R3 writes archive v3, the v2 writer rejects any nonzero revision rather
+  than exporting it without editability. No revision writer is activated by R1.
 
 ### Reminder And Notification Boundary
 

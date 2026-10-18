@@ -1,5 +1,9 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
+import com.rafaelpaula.beamdocs.documents.domain.repository.SelectedDocumentPdf
+
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
@@ -1707,7 +1711,17 @@ class DocumentDetailViewModelTest {
             headerRecognition = PreSaveHeaderRecognitionCoordinator(
                 pdfCommands = pdfCommands,
                 errorTracker = errorTracker,
-                privacyLogger = PrivacyLogger()
+                privacyLogger = PrivacyLogger(),
+                pdfAccess = object : DocumentPdfAccess {
+                    override suspend fun select(documentId: Long, purpose: DocumentPdfPurpose): SelectedDocumentPdf? {
+                        assertEquals(DocumentPdfPurpose.SMART, purpose)
+                        return documentsRepository.getDocument(documentId)?.currentPdfArtifact?.let {
+                            SelectedDocumentPdf(it, 0)
+                        }
+                    }
+                    override suspend fun revisionSnapshot(documentId: Long) = null
+                    override suspend fun <T> withPdf(documentId: Long, purpose: DocumentPdfPurpose, block: suspend (File) -> T) = error("not used")
+                }
             ),
             telemetry = DocumentDetailTelemetry(
                 analytics = AnalyticsTracker(),

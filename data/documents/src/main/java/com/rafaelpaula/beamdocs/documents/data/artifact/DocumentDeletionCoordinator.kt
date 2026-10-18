@@ -1,11 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.data.artifact
 
-import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentPrepareResult
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenCommitIntent
+import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -57,12 +56,17 @@ interface DocumentDeleter {
 class DocumentDeletionCoordinator internal constructor(
     private val snapshots: DocumentDeletionSnapshotReader,
     private val deletionStore: DocumentDeletionStore,
-    private val intentStore: LegacyDeletionIntentStore,
-    private val journalRecovery: ArtifactCommitJournalRecovery,
-    private val legacyRecovery: LegacyArtifactDeletionRecovery,
+    intentStore: LegacyDeletionIntentStore,
+    journalRecovery: ArtifactCommitJournalRecovery,
+    legacyRecovery: LegacyArtifactDeletionRecovery,
     private val documentStore: SecureDocumentStore,
-    private val newIntentId: () -> String
+    newIntentId: () -> String,
+    readers: ArtifactReaderGate = ArtifactReaderGate(),
+    materialization: ArtifactMaterializationScheduler = NoArtifactMaterialization
 ) : DocumentDeleter {
+
+    private val retirement =
+        ArtifactRetirement(intentStore, journalRecovery, legacyRecovery, readers, materialization, newIntentId)
 
     @Inject
     constructor(
@@ -71,7 +75,9 @@ class DocumentDeletionCoordinator internal constructor(
         intentStore: LegacyDeletionIntentStore,
         journalRecovery: ArtifactCommitJournalRecovery,
         legacyRecovery: LegacyArtifactDeletionRecovery,
-        documentStore: SecureDocumentStore
+        documentStore: SecureDocumentStore,
+        readers: ArtifactReaderGate,
+        materialization: ArtifactMaterializationScheduler
     ) : this(
         snapshots = snapshots,
         deletionStore = deletionStore,
@@ -79,56 +85,47 @@ class DocumentDeletionCoordinator internal constructor(
         journalRecovery = journalRecovery,
         legacyRecovery = legacyRecovery,
         documentStore = documentStore,
-        newIntentId = { UUID.randomUUID().toString() }
+        newIntentId = { UUID.randomUUID().toString() },
+        readers = readers,
+        materialization = materialization
     )
 
     override suspend fun delete(documentId: Long) = delete(listOf(documentId))
 
+    /**
+     * A row that changed between its snapshot and the transaction — typically a revision saved
+     * meanwhile — would leave the new revision's artifacts with no owner and no journal. The store
+     * refuses such a batch whole, and the batch is planned again from fresh snapshots.
+     */
     override suspend fun delete(documentIds: Collection<Long>) {
-        val planned = documentIds.distinct().mapNotNull { id -> plan(id) }
-        if (planned.isEmpty()) return
+        val ids = documentIds.distinct()
+        repeat(MAX_ATTEMPTS) {
+            val planned = ids.mapNotNull { id -> plan(id) }
+            if (planned.isEmpty()) return
 
-        try {
-            deletionStore.commitDeletion(planned.map(PlannedDeletion::commit))
-        } catch (failure: Throwable) {
-            // The rows are still there, so nothing may claim their artifacts. Take every payload
-            // back before it can be mistaken for work left by a crash — including the payloads of
-            // the documents that would have succeeded, because none of them was written.
-            planned.flatMap(PlannedDeletion::prepared)
-                .forEach { intentStore.discard(it.intent.intentId) }
-            throw failure
+            val outcome = try {
+                deletionStore.commitDeletion(planned.map(PlannedDeletion::commit))
+            } catch (failure: Throwable) {
+                // The rows are still there, so nothing may claim their artifacts. Take every payload
+                // back before it can be mistaken for work left by a crash — including the payloads of
+                // the documents that would have succeeded, because none of them was written.
+                retirement.discard(planned.map(PlannedDeletion::retirement))
+                throw failure
+            }
+            if (outcome.staleDocumentIds.isEmpty()) {
+                runTail(planned)
+                return
+            }
+            retirement.discard(planned.map(PlannedDeletion::retirement))
         }
-
-        runTail(planned)
+        throw IllegalStateException("Documents kept changing during deletion.")
     }
 
     /** Reads what one document owns and writes its payloads, before anything is committed. */
     private suspend fun plan(documentId: Long): PlannedDeletion? {
         val snapshot = snapshots.snapshot(documentId) ?: return null
-        val journalIntentId = newIntentId()
-        return PlannedDeletion(snapshot, journalIntentId, prepareLegacyIntents(snapshot))
+        return PlannedDeletion(snapshot, retirement.plan(snapshot.typedArtifacts, snapshot.legacyArtifacts))
     }
-
-    /**
-     * A locator the target policy refuses is dropped here rather than journalled: an intent that can
-     * never become `Readable` would sit in the table forever. The file is left untouched, which is
-     * the safe half of a refusal — we do not delete what we cannot verify is ours.
-     */
-    private fun prepareLegacyIntents(snapshot: DocumentDeletionSnapshot): List<PreparedIntent> =
-        snapshot.legacyArtifacts.mapNotNull { target ->
-            val intentId = newIntentId()
-            when (intentStore.prepare(intentId, target.locator)) {
-                LegacyDeletionIntentPrepareResult.Prepared -> PreparedIntent(
-                    LegacyArtifactDeleteIntent(
-                        intentId = intentId,
-                        kind = target.kind,
-                        artifactId = target.artifactId
-                    )
-                )
-                LegacyDeletionIntentPrepareResult.Quarantined,
-                LegacyDeletionIntentPrepareResult.Failed -> null
-            }
-        }
 
     /**
      * The rows are already gone, so nothing here may fail the caller. `NonCancellable` is what keeps
@@ -141,45 +138,32 @@ class DocumentDeletionCoordinator internal constructor(
     private suspend fun runTail(planned: List<PlannedDeletion>) {
         withContext(NonCancellable) {
             planned.forEach { deletion ->
-                deletion.snapshot.typedArtifacts.forEach { artifact ->
-                    // The journal already covers this if we die here; running it now is what makes
-                    // the deletion feel immediate instead of waiting for a background pass.
-                    runCatching {
-                        journalRecovery.retireReserved(
-                            OpenCommitIntent(
-                                intentId = deletion.journalIntentId,
-                                artifactId = artifact.ref.id.value,
-                                kind = artifact.ref.kind.token,
-                                storageKey = artifact.storageKey,
-                                createdAt = 0L
-                            )
-                        )
-                    }
-                }
+                retirement.retireTyped(deletion.retirement)
                 deletion.snapshot.ocrTextValues.forEach { value ->
                     runCatching { documentStore.deleteTextArtifact(value) }
                 }
             }
-            if (planned.any { it.prepared.isNotEmpty() }) {
-                runCatching { legacyRecovery.runPending() }
-            }
+            retirement.runPendingLegacy(planned.map(PlannedDeletion::retirement))
         }
     }
 
     /** One document's share of the batch: what it owns, and what was written for it up front. */
     private class PlannedDeletion(
         val snapshot: DocumentDeletionSnapshot,
-        val journalIntentId: String,
-        val prepared: List<PreparedIntent>
+        val retirement: ArtifactRetirementPlan
     ) {
         val commit: DocumentDeletionCommit
             get() = DocumentDeletionCommit(
                 documentId = snapshot.documentId,
-                journalIntentId = journalIntentId,
-                typedArtifacts = snapshot.typedArtifacts,
-                legacyIntents = prepared.map { it.intent }
+                journalIntentId = retirement.journalIntentId,
+                typedArtifacts = retirement.typedArtifacts,
+                legacyIntents = retirement.legacyIntents,
+                expectedFingerprint = snapshot.fingerprint
             )
     }
 
-    private class PreparedIntent(val intent: LegacyArtifactDeleteIntent)
+    private companion object {
+        /** Each attempt loses only to a save that committed in between; three is generous. */
+        const val MAX_ATTEMPTS = 3
+    }
 }

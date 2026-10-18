@@ -96,7 +96,7 @@ fun DocumentItem.toUiModel(): DocumentUiModel {
         pageCount = pageCount,
         thumbnailUri = thumbnailUri,
         thumbnailRef = thumbnailRef,
-        fileUri = fileUri,
+        fileUri = "",
         formattedSize = "",
         ocrStatus = ocrStatus,
         extractedText = extractedText,

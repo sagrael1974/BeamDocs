@@ -25,7 +25,9 @@ class DocumentDeletionSnapshot(
      * Five columns — three in `document_ocr_artifacts`, two in `document_ocr_derived_caches`. All
      * go to `deleteTextArtifact`, never to `deleteArtifact`, and none of them is journalled.
      */
-    val ocrTextValues: List<String>
+    val ocrTextValues: List<String>,
+    /** Opaque token of the row as read; the deletion refuses a row that changed since. */
+    internal val fingerprint: Any
 ) {
     override fun toString(): String = "DocumentDeletionSnapshot(redacted)"
 

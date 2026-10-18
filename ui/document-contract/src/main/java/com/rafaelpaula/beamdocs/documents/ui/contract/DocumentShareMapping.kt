@@ -11,14 +11,14 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentDisplayNameResol
  * not resolve has nothing to hand over (slice 4C-4). Every caller already treats a missing intent
  * as "file unavailable", which is the same outcome.
  *
- * Only single-document reads carry [DocumentItem.pdfPath]; a list row never does, so the list share
+ * Only single-document reads carry [DocumentItem.currentPdfPath]; a list row never does, so the list share
  * path re-reads the row it is about to share.
  *
  * The display name is the list title, resolved from the same inputs the list uses, so a shared copy
  * goes by the name the user sees in BeamDocs.
  */
 fun DocumentItem.toShareableDocument(): ShareableDocument? =
-    pdfPath?.let { path ->
+    currentPdfPath?.let { path ->
         ShareableDocument(
             id = id,
             fileName = fileName,

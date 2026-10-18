@@ -10,8 +10,9 @@ import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
-import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
-import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.core.file.renderPageBitmap
 import com.rafaelpaula.beamdocs.core.file.usePage
 import com.rafaelpaula.beamdocs.core.file.usePdfRenderer
@@ -19,7 +20,6 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.signatures.domain.model.PlacedStamp
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldKeywords
@@ -31,34 +31,29 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
-import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
 
 @Singleton
 class PdfSigningRepository @Inject constructor(
-    private val documentStore: SecureDocumentStore,
     private val documentsRepository: DocumentsRepository,
+    private val pdfAccess: DocumentPdfAccess,
     private val signedCopyRegistrar: SignedCopyRegistrar,
-    private val stampBitmapLoader: StampBitmapLoader,
-    private val overlaySigningStrategy: OverlaySigningStrategy,
-    private val rasterSigningStrategy: RasterSigningStrategy,
+    private val stamper: SourcePdfStamper,
     private val privacyLogger: PrivacyLogger
 ) : com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository {
     override suspend fun renderPage(documentId: Long, pageIndex: Int, targetWidth: Int): SignaturePagePreview? =
         withContext(Dispatchers.IO) {
             val startMs = SystemClock.elapsedRealtime()
             runCatching {
-                val pdfPath = documentsRepository.getDocument(documentId)?.pdfPath
-                    ?: return@runCatching null
-                documentStore.withReadablePdf(pdfPath, ReadablePdfPurpose.SIGNING) { pdfFile ->
-                    if (!PdfProcessingPolicy.isWithinFileSizeLimit(pdfFile.length())) return@withReadablePdf null
+                val read = pdfAccess.withPdf(documentId, DocumentPdfPurpose.EDITOR) { pdfFile ->
+                    if (!PdfProcessingPolicy.isWithinFileSizeLimit(pdfFile.length())) return@withPdf null
                     val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
                     pfd.use {
                         PdfRenderer(it).usePdfRenderer { renderer ->
-                            if (!PdfProcessingPolicy.isWithinSigningPageLimit(renderer.pageCount)) return@withReadablePdf null
-                            if (pageIndex !in 0 until renderer.pageCount) return@withReadablePdf null
+                            if (!PdfProcessingPolicy.isWithinSigningPageLimit(renderer.pageCount)) return@withPdf null
+                            if (pageIndex !in 0 until renderer.pageCount) return@withPdf null
                             renderer.openPage(pageIndex).usePage { page ->
                                 page.renderPageBitmap(
                                     targetWidth = targetWidth,
@@ -68,7 +63,11 @@ class PdfSigningRepository @Inject constructor(
                         }
                     }
                 }
-            }.onFailure { privacyLogger.error(SafeErrorCode.of("signature_pdf_preview_failed")) }
+                (read as? DocumentPdfReadResult.Read)?.value
+            }.onFailure {
+                if (it is CancellationException) throw it
+                privacyLogger.error(SafeErrorCode.of("signature_pdf_preview_failed"))
+            }
                 .getOrNull()
                 .also { logDurationMs("sign_render", startMs) }
         }
@@ -133,23 +132,25 @@ class PdfSigningRepository @Inject constructor(
         // Refuse a full library before rasterising anything, not after.
         val capacity = signedCopyRegistrar.capacity()
         if (!capacity.hasCapacity) return@withContext SignedPdfOutcome.LimitReached
-        val sourcePdfPath = document.pdfPath ?: return@withContext SignedPdfOutcome.UnreadablePdf
         // Stamping and persisting are two steps on purpose: the readable scope holds a
         // decrypted copy of the source, so it closes as soon as the signed file exists,
         // before the thumbnail, the encryption of the copy and the database write.
         val stamped = runCatching {
-            documentStore.withReadablePdfSuspending(sourcePdfPath, ReadablePdfPurpose.SIGNING) { original ->
-                stampCopy(original, document, stamps, startMs)
-            } ?: StampedSignature.Failed(SignedPdfOutcome.UnreadablePdf)
+            val read = pdfAccess.withPdf(documentId, DocumentPdfPurpose.EDITOR) { original ->
+                // Only the physical file: the store sanitizes and de-duplicates it, so its name is
+                // not the copy's title. The registrar stores the original's name instead.
+                stamper.stamp(original, SignedCopyNaming.storedName(document.fileName), stamps, startMs)
+            }
+            (read as? DocumentPdfReadResult.Read)?.value ?: StampedPdf.Failed(SignedPdfOutcome.UnreadablePdf)
         }.onFailure { privacyLogger.error(SafeErrorCode.of("signed_pdf_creation_failed")) }
             .getOrElse { error ->
                 if (error is CancellationException) throw error
-                StampedSignature.Failed(SignedPdfOutcome.UnreadablePdf)
+                StampedPdf.Failed(SignedPdfOutcome.UnreadablePdf)
             }
 
         when (stamped) {
-            is StampedSignature.Failed -> stamped.outcome
-            is StampedSignature.Stamped -> signedCopyRegistrar.register(
+            is StampedPdf.Failed -> stamped.outcome
+            is StampedPdf.Stamped -> signedCopyRegistrar.register(
                 sourceDocumentId = document.id,
                 stampedPdfPath = stamped.outputPath,
                 sourceFileName = document.fileName,
@@ -157,71 +158,6 @@ class PdfSigningRepository @Inject constructor(
                 capacity = capacity
             )
         }
-    }
-
-    /**
-     * Writes the signed file and returns where it landed. Runs inside the readable scope of the
-     * source document and does nothing else, so nothing but the stamping itself sees the plaintext.
-     */
-    private suspend fun stampCopy(
-        original: File,
-        document: DocumentItem,
-        stamps: List<PlacedStamp>,
-        startMs: Long
-    ): StampedSignature {
-        if (!original.exists()) return StampedSignature.Failed(SignedPdfOutcome.UnreadablePdf)
-        if (!PdfProcessingPolicy.isWithinFileSizeLimit(original.length())) {
-            return StampedSignature.Failed(SignedPdfOutcome.TooLarge)
-        }
-
-        var actualPageCount = document.pageCount
-        val validationFailure = ParcelFileDescriptor.open(original, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-            PdfRenderer(pfd).usePdfRenderer { renderer ->
-                actualPageCount = renderer.pageCount
-                SignedCopyValidation.failureFor(renderer.pageCount, stamps)
-            }
-        }
-        if (validationFailure != null) return StampedSignature.Failed(validationFailure)
-
-        val sources = when (val resolution = stampBitmapLoader.resolve(stamps)) {
-            is StampResolution.Failed -> return StampedSignature.Failed(resolution.outcome)
-            is StampResolution.Ready -> resolution.stamps
-        }
-        // Only the physical file: the store sanitizes and de-duplicates it, so its name is not the
-        // copy's title. The registrar stores the original's name instead.
-        val output = documentStore.createDocumentFile(SignedCopyNaming.storedName(document.fileName))
-
-        // Overlay preserves the text layer / size; raster is the reliable
-        // fallback for anything overlay can't place (encrypted, rotated, …).
-        signIntoOutputOrDelete(
-            output = output,
-            overlay = { overlaySigningStrategy.sign(original, output, sources) },
-            raster = { rasterSigningStrategy.sign(original, output, sources) },
-            onPath = { privacyLogger.debug(SafeErrorCode.of(it.marker)) }
-        )
-
-        privacyLogger.debug(
-            SafeErrorCode.of("sign_save"),
-            PrivacyMetadata.of(
-                "duration_ms" to PrivacySafeString.count(SystemClock.elapsedRealtime() - startMs),
-                "pages" to PrivacySafeString.count(actualPageCount),
-                "in_kb" to PrivacySafeString.count(original.length() / 1024L),
-                "out_kb" to PrivacySafeString.count(output.length() / 1024L)
-            )
-        )
-        return StampedSignature.Stamped(
-            outputPath = output.absolutePath,
-            pageCount = actualPageCount
-        )
-    }
-
-    private sealed interface StampedSignature {
-        data class Stamped(
-            val outputPath: String,
-            val pageCount: Int
-        ) : StampedSignature
-
-        data class Failed(val outcome: SignedPdfOutcome) : StampedSignature
     }
 
     private fun Bitmap.toPagePreview(): SignaturePagePreview? {

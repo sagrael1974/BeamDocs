@@ -1,5 +1,9 @@
 package com.rafaelpaula.beamdocs.backup.data
 
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
+
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -109,7 +113,16 @@ class ExternalPdfBackupWriterTest {
         store: SecureDocumentStore
     ): ExternalPdfBackupWriter =
         ExternalPdfBackupWriter(
-            documentStore = store,
+            pdfAccess = object : DocumentPdfAccess {
+                override suspend fun select(documentId: Long, purpose: DocumentPdfPurpose) = error("not used")
+                override suspend fun revisionSnapshot(documentId: Long) = null
+                override suspend fun <T> withPdf(documentId: Long, purpose: DocumentPdfPurpose, block: suspend (File) -> T): DocumentPdfReadResult<T> {
+                    assertEquals(DocumentPdfPurpose.PLAIN_BACKUP, purpose)
+                    return store.withReadablePdfSuspending("secure/source.bdpdf", ReadablePdfPurpose.BACKUP) {
+                        DocumentPdfReadResult.Read(block(it))
+                    } ?: DocumentPdfReadResult.Unavailable
+                }
+            },
             privacyLogger = PrivacyLogger(),
             documentTree = tree,
             autoManifestReader = AutoBackupManifestReader(mock<ContentResolver>()),
@@ -147,7 +160,7 @@ class ExternalPdfBackupWriterTest {
             pdfPath: String,
             purpose: ReadablePdfPurpose,
             block: suspend (File) -> T
-        ): T? = null
+        ): T? = readablePdfs[pdfPath]?.let { block(it) }
 
         override fun createShareablePdfCopy(pdfPath: String, purpose: ReadablePdfPurpose): File? = null
         override fun isSecurePath(path: String): Boolean = path.startsWith("secure/")

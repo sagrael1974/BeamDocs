@@ -71,7 +71,7 @@ class A4CopyRegistrar @Inject constructor(
         source: DocumentItem,
         limit: DocumentCreationLimit
     ): A4CopyOutcome {
-        val sourcePdfPath = source.pdfPath ?: return rejected(A4CopyRejection.SourceUnavailable)
+        val sourcePdfPath = source.currentPdfPath ?: return rejected(A4CopyRejection.SourceUnavailable)
 
         val copyFileName = a4CopyFileName(source.fileName)
         var normalizedPath: String? = null

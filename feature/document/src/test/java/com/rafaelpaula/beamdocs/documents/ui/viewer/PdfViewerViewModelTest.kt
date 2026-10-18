@@ -16,6 +16,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.openDetailDocument
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
@@ -529,6 +530,67 @@ class PdfViewerViewModelTest {
     }
 
     @Test
+    fun `a Detail path retired before the viewer opened it is resolved once and reopened`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false),
+            openResultsByPath = mapOf("secure-ref" to PdfPageOpenResult.Error(PdfViewerSessionError.SOURCE_UNAVAILABLE))
+        )
+        val resolver = FakePdfViewerDocumentResolver(document = detailDocument().copy(pdfPath = "saved-ref"))
+        val viewModel = PdfViewerViewModel(loader, resolver)
+        val events = mutableListOf<PdfViewerEvent>()
+        val collector = backgroundScope.launch { viewModel.events.collect { events += it } }
+
+        viewModel.openDetailEntry(initialPage = 2)
+        runCurrent()
+        viewModel.onShareClick()
+        runCurrent()
+
+        assertEquals(1, resolver.getDocumentCalls)
+        assertEquals(listOf(10L to "secure-ref", 10L to "saved-ref"), loader.openCalls)
+        assertNull(viewModel.uiState.value.viewerError)
+        assertEquals(5, viewModel.uiState.value.pageCount)
+        assertEquals(2, viewModel.uiState.value.visiblePage)
+        assertEquals("saved-ref", (events.single() as PdfViewerEvent.ShareDocument).document.currentPdfPath)
+        collector.cancel()
+    }
+
+    @Test
+    fun `a path that is still gone after resolving again shows the open error without a second resolve`() = runTest(dispatcher) {
+        val gone = PdfPageOpenResult.Error(PdfViewerSessionError.SOURCE_UNAVAILABLE)
+        val loader = FakePdfViewerPageLoader(openResultsByPath = mapOf("secure-ref" to gone, "saved-ref" to gone))
+        val resolver = FakePdfViewerDocumentResolver(document = detailDocument().copy(pdfPath = "saved-ref"))
+        val viewModel = PdfViewerViewModel(loader, resolver)
+
+        viewModel.openDetailEntry()
+        runCurrent()
+
+        assertEquals(1, resolver.getDocumentCalls)
+        assertEquals(listOf(10L to "secure-ref", 10L to "saved-ref"), loader.openCalls)
+        assertEquals(PdfViewerSessionError.SOURCE_UNAVAILABLE, viewModel.uiState.value.viewerError)
+    }
+
+    @Test
+    fun `the same path or a renderer failure is not reopened`() = runTest(dispatcher) {
+        val sameLoader = FakePdfViewerPageLoader(openResult = PdfPageOpenResult.Error(PdfViewerSessionError.SOURCE_UNAVAILABLE))
+        val sameResolver = FakePdfViewerDocumentResolver(document = detailDocument())
+        val same = PdfViewerViewModel(sameLoader, sameResolver)
+        same.openDetailEntry()
+        runCurrent()
+        assertEquals(1, sameResolver.getDocumentCalls)
+        assertEquals(listOf(10L to "secure-ref"), sameLoader.openCalls)
+        assertEquals(PdfViewerSessionError.SOURCE_UNAVAILABLE, same.uiState.value.viewerError)
+
+        val brokenLoader = FakePdfViewerPageLoader(openResult = PdfPageOpenResult.Error(PdfViewerSessionError.OPEN_FAILED))
+        val brokenResolver = FakePdfViewerDocumentResolver(document = detailDocument().copy(pdfPath = "saved-ref"))
+        val broken = PdfViewerViewModel(brokenLoader, brokenResolver)
+        broken.openDetailEntry()
+        runCurrent()
+        assertEquals(0, brokenResolver.getDocumentCalls)
+        assertEquals(listOf(10L to "secure-ref"), brokenLoader.openCalls)
+        assertEquals(PdfViewerSessionError.OPEN_FAILED, broken.uiState.value.viewerError)
+    }
+
+    @Test
     fun `resolver hands the viewer the resolved path, not the stored column value`() = runTest(dispatcher) {
         val repository = mock<DocumentsRepository> {
             onBlocking { getDocumentSnapshot(10L, true) } doReturn DocumentItem(
@@ -635,6 +697,7 @@ private class FakePdfViewerPageLoader(
         reusedSession = false
     ),
     private val openResultDeferred: CompletableDeferred<PdfPageOpenResult>? = null,
+    private val openResultsByPath: Map<String, PdfPageOpenResult> = emptyMap(),
     private val renderResult: PdfPageResult = PdfPageResult.Error(0, PdfViewerPageRenderError.RENDER_FAILED)
 ) : PdfViewerPageLoader {
     val openCalls = mutableListOf<Pair<Long, String>>()
@@ -646,7 +709,7 @@ private class FakePdfViewerPageLoader(
 
     override suspend fun openDocument(documentId: Long, pdfPath: String): PdfPageOpenResult {
         openCalls += documentId to pdfPath
-        return openResultDeferred?.await() ?: openResult
+        return openResultDeferred?.await() ?: openResultsByPath[pdfPath] ?: openResult
     }
 
     override suspend fun renderPage(
