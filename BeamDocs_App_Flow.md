@@ -1054,6 +1054,42 @@ Reminder state rules:
 
 ### Sign Document
 
+**2026-10-18 target (R0; implementation pending):** supersedes the mandatory
+signature, Add/dialog and new-copy flow below. Detail remains the only editing
+surface; existing page-entry rules, signing limits and source options remain.
+
+```text
+Detail: Fill -> Text / Date / Check mark / Signature -> place/edit -> Done -> Save -> same document Detail
+```
+
+- Entry is `Wypełnij` (Fill), including on already edited documents; editor
+  title is `Wypełnij i podpisz` (Fill and sign). Signature source opens only
+  after choosing Signature; cancelling it returns to the editor.
+- Text/Date use the UI System's input panel immediately above the keyboard,
+  with live page preview. Done accepts a field into the session, not the PDF;
+  Save commits all changes. OCR controls are hidden during editing.
+- Successful Save returns to current Detail with `Zapisano zmiany`, no copy
+  or automatic share. Failure stays retryable. Ordinary sharing always uses
+  the current committed result. Preserve normal dock styling; no permanent
+  element-count or form-completion badge. Element presence is not proof that
+  a form is complete. Do not infer signed status from legacy copy links.
+- With saved elements, More offers `Pokaż oryginał`. It opens an explicit
+  read-only mode in the same Detail surface, labelled `Oryginał`, with
+  `Wróć do aktualnej wersji`; Back also returns to the current version first.
+  Hide editing and ordinary current-version share actions in this mode;
+  expose a distinctly labelled `Udostępnij oryginał` action. Leaving Detail
+  clears this mode. Do not silently carry source selection to ordinary Share.
+- Exit with changes offers Save / Discard / Continue. Discard restores the
+  last commit. A valid open field draft is applied before exit-Save; invalid
+  input keeps editing open. Unchanged sessions exit without a dialog.
+- Save is disabled for an unchanged/new empty session and while an open field
+  awaits Done. Deleting all previously saved elements is a real change: Save
+  restores the original as current, retaining the document ID and metadata.
+- Rotation preserves drafts; process death loses unsaved changes. Committed
+  revisions reopen editable. App Lock/secure-window rules remain unchanged.
+
+Historical runtime below remains until R1-R4 implement the target:
+
 Signing is available in Free and Pro. A signed copy is a committed document and
 therefore uses capacity for Free users.
 
@@ -1092,7 +1128,7 @@ Rules:
   dialog is not kept
 - signing UI must explain that BeamDocs creates a signed copy and leaves the original unchanged
 
-Fill and Sign Lite (approved 2026-10-16, **planned, not implemented**; contract
+Original Fill and Sign Lite (approved 2026-10-16, **implemented**; contract
 in Project Memory, Signatures; slices and status in
 `docs/codex/FILL_AND_SIGN_LITE_PLAN.md`):
 

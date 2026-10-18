@@ -1,19 +1,18 @@
 # Fill And Sign Lite Plan
 
-Status 2026-10-18: original approved scope and recorded verification are retained
-in the historical sections below. The R0-R5 architecture revision remains a
-proposal; this documentation update does not authorize implementation. Rafael
-accepted the text-entry direction shown in the mockup: input immediately above
-the keyboard, with the document preview visible, then Done before document Save.
-See **UI handoff - keyboard-adjacent text editor (2026-10-18)** for the current
-visual reference, interaction specification and outstanding decisions.
+Status 2026-10-18: Rafael authorized starting the first revision slice after
+reviewing the UI handoff. R0 records the revised target in Project Memory,
+App Flow, UI System, Security Architecture and Roadmap. Runtime is unchanged;
+R1-R5 are not implemented. This turn executes R0 only.
+The original implementation/QA history remains below. Code facts dated
+2026-10-17 must be rechecked before each Android slice.
 
 The revision section was reconciled from local branch
 `codex/fill-and-sign-revision-plan`; the historical Status table below was kept
 from the current checkout, not replaced by that older branch. Code facts in the
 revision are dated 2026-10-17 and must be rechecked before implementation.
 
-## Revision proposal - editable document, optional signature (2026-10-17)
+## Revision - editable document, optional signature (draft 2026-10-17; R0 2026-10-18)
 
 ### Historical assessment against 2026-10-17 code
 
@@ -40,12 +39,12 @@ This historical assessment is source-based. The original attachment contained a 
 referenced screenshots; no screenshot/device inspection or competitor
 verification was performed for that assessment. The 2026-10-18 UI handoff below adds a visual reference; it is not device evidence.
 
-### Recommended product contract (pending approval)
+### Product contract (promoted by R0, runtime pending)
 
 1. Keep one visible document and its stable document ID. Preserve an immutable
    source PDF and one current committed result. Repeated Save updates that
    result, without another library row; do not merely hide duplicate rows.
-2. Detail remains the editing surface. Entry becomes "Fill and sign". Editing
+2. Detail remains the editing surface. Entry becomes "Fill"; the editor title is "Fill and sign". Editing
    replaces the normal bottom actions with a horizontally scrollable labelled
    toolbar: Text, Date, Check mark, Signature. OCR controls are hidden while
    editing. Save and exit remain reachable outside the scrolling toolbar.
@@ -53,7 +52,7 @@ verification was performed for that assessment. The 2026-10-18 UI handoff below 
    dismissing it returns to editing, even when there is no signature. Keep
    the existing draw/scan/photo and optional save-for-next-time flows.
 4. Keep at most one signature for this revision; permit text/date/check-only
-   saves. Derive Filled/Signed from committed elements, never from translated
+   saves. Derive any internal edited/signed classification from committed elements, never from translated
    labels or the legacy source-document link. Preserve current element limits.
 5. Reopen from the immutable source plus the saved ordered elements, not the
    flattened current result. The 2026-10-18 UI handoff below replaces the
@@ -72,7 +71,7 @@ verification was performed for that assessment. The 2026-10-18 UI handoff below 
    committed result usable.
 9. Count the logical document once for Free capacity, including after filling.
    Editing at the limit remains possible. This explicitly changes the old
-   signed-copy capacity rule and needs approval; billing itself is unchanged.
+   signed-copy capacity rule as recorded in R0; billing itself is unchanged.
 10. Use one document model, including pre-release flattened signed copies.
     Normalize those copies to ordinary documents with their existing PDF as
     immutable source and no editable elements. Preserve IDs, files and user
@@ -82,7 +81,7 @@ verification was performed for that assessment. The 2026-10-18 UI handoff below 
     old signed-copy restriction/status derived from `signatureSourceDocumentId`
     and its runtime branching; handle legacy links only at migration/old-backup
     import boundaries. Do not recover a "clean original" from those links.
-    Filled/Signed describes new committed elements, not detection of ink in
+    Any edited/signed classification describes new committed elements, not detection of ink in
     arbitrary PDFs. Separate existing rows still count separately; normalization
     does not deduplicate them. An explicit independent-copy action, undo/redo,
     multiple editable signatures, images, shapes and AcroForm stay out of scope.
@@ -114,7 +113,7 @@ a format change; do not silently restore only a flattened PDF as editable.
 Legacy plaintext folder backup remains a PDF compatibility export, without
 claiming it preserves the editing state.
 
-OCR/Smart remain tied to the original document in this proposal; filling does
+OCR/Smart remain tied to the original document in this target; filling does
 not rerun OCR or teach naming/folder rules. Current PDF/thumbnail/render caches
 must invalidate by revision. Verify the original OCR panel is not presented as
 recognition of newly entered bitmap text. No text, signatures, locators or
@@ -156,12 +155,12 @@ the static gate alone cannot prove a caller requested the correct purpose.
 
 ### Implementation sequence and evidence required
 
-These are proposed work packages, not code-ready approval. Before each package,
+R0 records the contract; remaining packages require scoped code analysis. Before each package,
 trace its remaining consumers, record exact files and confirm size limits.
 
 | Package | Scope and existing entry points | Required evidence |
 |---|---|---|
-| R0: approved contract | Promote explicit supersedes for D2, copy/capacity and session rules into Project Memory/App Flow; storage rules into Security Architecture; toolbar into UI System; sequence into Roadmap. Resolve original-preview navigation and backup compatibility. | Docs gate; no conflicting owner rules; current save characterization retained. |
+| R0: approved contract | Promote explicit supersedes for D2, copy/capacity and session rules into Project Memory/App Flow; storage rules into Security Architecture; toolbar into UI System; sequence into Roadmap. Original-preview navigation and backup compatibility are resolved in the R0 outcome below. | Docs gate; no conflicting owner rules; current save characterization retained. |
 | R1: persisted revision ownership | `domain:signatures` element contracts; `domain:documents` purpose-based PDF access contract; `data:documents` `DocumentEntity`, `AppDatabase`, migrations, artifact ownership and selection implementation; `core:storage` encrypted payload seam. Add the PSI gate in this slice and migrate consumers before it passes; split R1 into smaller verified commits as needed. No public UI switch. | Migration preserves old IDs/files/user metadata and normalizes signed copies to ordinary documents; payload roundtrip/validation, purpose matrix, missing/tampered current refs fail without source fallback; negative gate fixtures, ownership/deletion tests. |
 | R2: save/load revisions | `LoadSigningSessionUseCase`, `SaveSignedCopyUseCase`, data `PdfSigningRepository`, `SignedCopyRegistrar`/artifact committer seam; preserve existing overlay/raster strategies. Extract cohesive state responsibility before exceeding VM's 8 dependencies. | Text-only and signature-only saves, stable ID/count, reopen/edit/remove, repeated save without double stamping, signature independence, stale-save rejection; failures/cancellation/process interruption before and after publication preserve a readable committed state. |
 | R3: lifecycle and consumers | `data:backup` workspace/restore staging and commit, `data:documents` deletion/registry; verify share/open/print/export/A4-copy/thumbnail/OCR/auto-backup consumers use R1's selection owner. Normalize old backup signed copies at import, not via a second runtime model. | Encrypted backup -> restore -> edit roundtrip; old backup normalization; wrong password/tamper/partial restore; snapshot consistency during save and reader-safe cleanup; delete removes owned assets; share/open/print and refreshed preview show current revision. No public activation before this passes. |
@@ -170,11 +169,11 @@ trace its remaining consumers, record exact files and confirm size limits.
 
 Every Android package must pass `codex_check.ps1 -Mode kotlin`; UI changes also
 run `-Mode ui`. Storage packages need targeted migration/artifact/backup tests
-and interruption checks beyond that gate. R0 and this draft use `-Mode docs`.
+and interruption checks beyond that gate. R0 uses `-Mode docs`.
 
 UI verification: reuse `DetailRailShell`/`beamBottomBarSurface`, `BeamUi`
 spacing and existing surfaces rather than inventing a second visual system.
-The text/date dialog proposal is superseded within this draft by the keyboard-
+The earlier text/date dialog is superseded as the target by the keyboard-
 adjacent panel specified in the 2026-10-18 UI handoff below.
 Test visible overflow affordance, scroll-to-focused tool, TalkBack reachability,
 48 dp targets, zoom/pan versus element gestures, keyboard and landscape/side
@@ -210,12 +209,32 @@ Do not repeat the historical draft-transfer step or overwrite the Status table.
 
 ### Approval boundary
 
-Rafael's current request authorizes reviewing and revising this plan. Before
-implementation, confirm the proposed single-document model, optional signature,
-capacity counting and expanded persistence/backup/deletion scope. This is
-required by the repository's protected-area rules and changes the previously
-approved D2. The original sections below remain the implementation history
-until R0 promotes an explicit superseding decision.
+Rafael authorized starting the first slice on 2026-10-18. R0 promotes the
+single-document, optional-signature and capacity contract and its protected
+storage/backup/deletion boundaries as the implementation target. This does not
+claim runtime completion or authorize adding features beyond this plan.
+
+### R0 outcome - 2026-10-18
+
+- Owner documents now explicitly supersede historical D2, extra-copy/capacity,
+  signature-gated UI and session-only committed elements; implementation still
+  follows the old model until the later slices land.
+- Original preview is a read-only mode within Detail, entered through More,
+  with explicit original title/share and return-to-current. Back returns to
+  current first. No new independent editing surface or silent share switch.
+- Backup compatibility: write archive v3 with required encrypted workspace v2;
+  retain authenticated manifest binding. Old readers reject v3. New readers
+  still read v1 PDFs and legacy v2 workspaces. Malformed revision-aware archives
+  fail before publication, never degrade silently to flattened-only documents.
+  Evidence: current `BdbakFormat` accepts versions 1..2; workspace decoder only
+  accepts payload v1 and returns null otherwise. Compatibility tests belong to R3.
+- Detail label stays Fill after save; no permanent completion/count badge.
+  Contextual editor Sage selection does not change the normal equal-action dock.
+- R0 adds no runtime architecture gate: R1 must introduce the PSI gate with its
+  new contract; R2/R3 own the failure/consumer/backup checks specified above.
+- Verification: docs gate, scoped diff and owner/plan consistency check. Android
+  tests and device QA are not run for this documentation-only slice.
+- R0 complete; R1-R5 pending. Do not repeat the draft-transfer step.
 
 ## UI handoff - keyboard-adjacent text editor (2026-10-18)
 
@@ -223,10 +242,10 @@ until R0 promotes an explicit superseding decision.
 
 Rafael explicitly liked the text input directly above the keyboard and asked to
 record how this design should look and work for the next implementing agent.
-This approves that UI direction, not the entire R0-R5 storage/product revision.
+The subsequent request to start the first slice authorized R0 promotion of the target.
 The following details specify the recommended implementation of that direction;
-unsettled choices are listed separately below. Do not start Android work from
-this handoff alone. R0 still promotes the approved contracts into their owners.
+R0 resolutions are listed below. Read the owner documents and perform scoped
+analysis before Android work; this handoff is not a claim of implementation.
 
 ![Three states: adding, editing text above the keyboard, saved preview](../design/fill-and-sign/keyboard-editor-reference.png)
 
@@ -312,20 +331,18 @@ title and numbered captions are presentation annotations, not in-app UI.
   navigation, logs or SavedStateHandle. Process death may lose unsaved edits;
   no autosave promise. Keep App Lock/secure-window policy on the panel.
 
-### Decisions still open (do not infer approval from the image)
+### R0 resolutions (2026-10-18)
 
-- Full R0-R5 single-document revision, capacity, migration, backup and deletion
-  contract: still requires explicit approval before implementation.
-- Recommendation: Detail label `Wypełnij` both before and after saving;
-  editor title `Wypełnij i podpisz`. Generic `Edytuj` could imply editing source
-  PDF text. Confirm final entry/status copy in R0 and localize all 8 languages.
-- Recommendation: original preview lives in `Więcej`, clearly labelled
-  `Oryginał`, with `Wróć do aktualnej wersji`. Exact navigation/original sharing
-  remains an R0 decision; do not add a permanent original chip by default.
-- Optional neutral `Dodano uzupełnienia` status is not a claim that the form is
-  complete. Do not infer `Wypełniony` from a count or show `4 elementy` by default.
-- Undo/redo remains outside this revision unless Rafael separately expands
-  scope. A Remove action is not equivalent to undo.
+- The owner documents now record the single-document revision, capacity,
+  migration, backup/deletion and original-preview targets. Runtime remains
+  unchanged until the dependent implementation packages pass their gates.
+- Detail label is `Wypełnij` before and after Save; editor title is
+  `Wypełnij i podpisz`. Localize in all eight languages.
+- Original is in `Więcej`, read-only within Detail with explicit original
+  sharing and return to current; App Flow owns the complete behavior.
+- No permanent `Wypełniony` or element-count badge. Use transient save feedback;
+  existing neutral status styling remains, without claiming form completeness.
+- Undo/redo remains out of scope. Remove is not equivalent to undo.
 
 ### Required evidence added to R4/R5
 

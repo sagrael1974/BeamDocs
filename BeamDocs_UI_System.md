@@ -1,5 +1,39 @@
 # BeamDocs UI System
 
+## 2026-10-18 Fill and Sign keyboard editor target (R0; implementation pending)
+
+**Supersedes** the text/date dialog and signature-gated Add tool as the target.
+The existing Detail dock remains the shared surface owner. The reference and
+full interaction/test matrix are in
+[`FILL_AND_SIGN_LITE_PLAN.md`](docs/codex/FILL_AND_SIGN_LITE_PLAN.md#ui-handoff---keyboard-adjacent-text-editor-2026-10-18).
+
+- Keep PDF source colours, including white paper in dark UI. Use BeamUi tokens
+  and Sage only for active editing tools/Save, not new sampled colours. The
+  normal Detail dock keeps its equal action styling; the mockup is not an
+  override of its surface or a reason to emphasize Fill outside editing.
+- Editor top: Close, Fill and sign, Save. Bottom: labelled Text, Date, Check
+  mark, Signature, with tool-specific hint outside the paper and page count.
+  Labels are localized in all eight languages; preserve 48 dp touch targets.
+- Choosing Text then tapping the page opens a compact app panel directly above
+  the system keyboard. Date shares this panel and the existing date prefill.
+  Show input, Done and accessible Cancel, keeping the selected page area visible.
+  Hide the tool rail while typing. Draft text previews live at its placement.
+- Done validates and applies the draft only to the session, closes panel/IME,
+  and leaves the element selected. Save commits the document later; disable it
+  while a field awaits Done. Cancel restores existing content or drops a new
+  pending insertion. Empty text cannot apply or silently remove an element.
+- IME Back hides the keyboard without losing the field draft/panel; refocus
+  restores it. Use measured insets; keyboard/rotation must never alter stored
+  page geometry. Reveal the edited region without recentering each keystroke.
+- A completed insertion disarms add mode. Background taps deselect rather than
+  duplicate. Existing elements select/move/resize using the shared geometry;
+  offer applicable edit/change, resize and remove actions above the tool rail,
+  not over the text. Retain TalkBack move/resize alternatives to dragging.
+- Short height, landscape, hardware keyboard and large fonts require an adaptive
+  layout keeping input, Done/Cancel and a useful preview region reachable.
+  Verify PL/DE 100/150/200%, 48 dp targets, zoom/crop/rotation and IME transitions
+  in real-host Compose tests and device screenshots/video. Artwork is not QA.
+
 ## 2026-10-10 Detail actions dock on the bottom-bar surface (device QA pending)
 
 Rafael asked whether the floating Detail rail clashes with the fixed full-width
