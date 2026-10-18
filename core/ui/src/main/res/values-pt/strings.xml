@@ -361,7 +361,7 @@
     <string name="cd_sign_document_already_signed">Assinar documento: este documento já é uma cópia assinada</string>
     <string name="sign_document_title">Assinar documento</string>
     <string name="add_signature_prompt">Adicione sua assinatura para assinar este PDF localmente.</string>
-    <string name="signature_first_time_body">Desenhe, digitalize ou escolha uma foto. A assinatura vai só para esta cópia, a menos que você a salve para a próxima vez.</string>
+    <string name="signature_first_time_body">Desenhe, digitalize ou escolha uma foto. A assinatura vai só para este documento, a menos que você a salve para a próxima vez.</string>
     <string name="signature_saved_locally">Assinatura salva carregada. Arraste para ajustar a posição.</string>
     <string name="signature_field_found">Campo de assinatura encontrado. Você ainda pode ajustar.</string>
     <string name="scan_signature">Digitalizar</string>
@@ -429,7 +429,7 @@
     <string name="settings_data_backup_desc">Recuperação criptografada e cópias PDF</string>
     <string name="settings_signature_private_title">Local e privada</string>
     <string name="settings_signature_saved_local">Assinatura salva</string>
-    <string name="signature_local_private_note">O BeamDocs mantém a assinatura local e cria uma nova cópia assinada.</string>
+    <string name="signature_local_private_note">O BeamDocs mantém a assinatura só neste dispositivo.</string>
     <string name="premium_status_saved_locally">Salva localmente neste dispositivo</string>
     <string name="settings_delete_signature">Excluir assinatura</string>
     <string name="settings_replace_signature">Substituir</string>

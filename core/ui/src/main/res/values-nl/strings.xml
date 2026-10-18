@@ -361,7 +361,7 @@
     <string name="cd_sign_document_already_signed">Document ondertekenen: dit document is al een ondertekende kopie</string>
     <string name="sign_document_title">Document ondertekenen</string>
     <string name="add_signature_prompt">Voeg je handtekening toe om deze PDF lokaal te ondertekenen.</string>
-    <string name="signature_first_time_body">Teken, scan of kies een foto. De handtekening komt alleen in deze kopie, tenzij u hem bewaart voor later.</string>
+    <string name="signature_first_time_body">Teken, scan of kies een foto. De handtekening komt alleen in dit document, tenzij u hem bewaart voor later.</string>
     <string name="signature_saved_locally">Opgeslagen handtekening geladen. Sleep om de positie aan te passen.</string>
     <string name="signature_field_found">Handtekeningveld gevonden. Je kunt het nog aanpassen.</string>
     <string name="scan_signature">Scannen</string>
@@ -429,7 +429,7 @@
     <string name="settings_data_backup_desc">Versleuteld herstel en pdf-kopieën</string>
     <string name="settings_signature_private_title">Lokaal en privé</string>
     <string name="settings_signature_saved_local">Handtekening opgeslagen</string>
-    <string name="signature_local_private_note">BeamDocs bewaart de handtekening lokaal en maakt een nieuwe ondertekende kopie.</string>
+    <string name="signature_local_private_note">BeamDocs bewaart de handtekening alleen op dit apparaat.</string>
     <string name="premium_status_saved_locally">Lokaal opgeslagen op dit apparaat</string>
     <string name="settings_delete_signature">Handtekening verwijderen</string>
     <string name="settings_replace_signature">Vervangen</string>

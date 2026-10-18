@@ -386,9 +386,9 @@
     <string name="cd_sign_document_already_signed">Podpisz dokument — ten dokument jest już podpisaną kopią</string>
     <string name="sign_document_title">Podpisz dokument</string>
     <string name="add_signature_prompt">Dodaj swój podpis, aby podpisać ten PDF lokalnie.</string>
-    <string name="signature_first_time_body">Narysuj, zeskanuj lub wybierz zdjęcie. Podpis trafi tylko do tej kopii, chyba że zapiszesz go na później.</string>
+    <string name="signature_first_time_body">Narysuj, zeskanuj lub wybierz zdjęcie. Podpis trafi tylko do tego dokumentu, chyba że zapiszesz go na później.</string>
     <string name="signature_saved_locally">Wczytano zapisany podpis. Przeciągnij go, aby poprawić pozycję.</string>
-    <string name="signature_local_private_note">BeamDocs trzyma podpis lokalnie i tworzy nową podpisaną kopię.</string>
+    <string name="signature_local_private_note">BeamDocs przechowuje podpis tylko na tym urządzeniu.</string>
     <string name="signature_field_found">Znaleziono pole podpisu. Nadal możesz je poprawić.</string>
     <string name="scan_signature">Skanuj</string>
     <string name="pick_signature">Zdjęcie</string>
