@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -40,6 +41,25 @@ class RunEncryptedBackupUseCaseTest {
             org.junit.Assert.fail("Snapshot cancellation must reach caller")
         } catch (_: kotlinx.coroutines.CancellationException) { }
         assertEquals(0, tree.createdCount)
+    }
+
+    @Test fun theWholeRunIsOneReaderFromTheSnapshotOnAndLeavesOnCancellation() = runTest {
+        val root = Files.createTempDirectory("bdbak-reader-gate").toFile()
+        val tree = InMemoryDocumentTree()
+        val readers = ArtifactReaderGate()
+        var idleAtSnapshot: Boolean? = null
+        val useCase = RunEncryptedBackupUseCase(mock<Context> { on { cacheDir }.thenReturn(root) },
+            object : BackupSnapshotRepository {
+                override suspend fun snapshot(): BackupWorkspaceSnapshot {
+                    idleAtSnapshot = readers.isIdle
+                    throw kotlinx.coroutines.CancellationException("cancel")
+                }
+            }, BdbakDestinationWriter(tree), FakeSecureDocumentStore(root), readers)
+
+        runCatching { useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from("password123".toCharArray())) }
+
+        assertEquals(false, idleAtSnapshot)
+        assertTrue(readers.isIdle)
     }
 
     @Test fun legacyArchiveWriterRefusesToFlattenAnEditableRevision() = runTest {

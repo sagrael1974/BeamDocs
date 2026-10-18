@@ -433,6 +433,15 @@ commit on this stack):
   readable, the next pass after release removes it, cancellation releases,
   a fresh gate (process death) deletes immediately; reservation rollback is
   unaffected.
+  Implemented 2026-10-18: `ArtifactReaderGate` (process-wide reader count);
+  `ArtifactRetirement` defers its typed and legacy tails and enqueues the
+  background pass; `ArtifactCommitJournalRecovery` and
+  `LegacyArtifactDeletionRecovery` sweep nothing while a reader is inside;
+  readers are `DocumentPdfSelector.withPdf` and the encrypted, manual and
+  automatic backup runs. The in-process rollback of a commit's own reservation
+  is not gated. JVM tests for each owner fail with their gate check removed.
+  Not covered here: consumers that resolve a path and open it later (viewer,
+  share mapping) - R3f.
 - **R3b - delete/save race** (`data:documents`): extract the row fingerprint
   now private to `RoomDocumentRevisionRows` into one owner; deletion commits
   carry it and the store refuses a changed row; the coordinator re-snapshots

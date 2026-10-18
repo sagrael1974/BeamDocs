@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.core.file.LegacyDeletionTargetPolicy
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecords
+import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.CancellationException
@@ -55,13 +56,16 @@ class DocumentRevisionCommitterTest {
     private val payloads = mutableMapOf<String, Pair<EncryptedPayloadKind, ByteArray>>()
     private var payloadWrites = true
     private var minted = 0
+    private val readers = ArtifactReaderGate()
+    private var backgroundPasses = 0
 
     private val recovery = ArtifactCommitJournalRecovery(
         journal = database,
         documentStore = documentStore,
         dispatchers = dispatchers(),
         clock = { NOW },
-        graceWindowMillis = 0L
+        graceWindowMillis = 0L,
+        readers = readers
     )
     private val artifacts = DocumentArtifactCommitter(
         store = database,
@@ -74,7 +78,17 @@ class DocumentRevisionCommitterTest {
     private val committer = DocumentRevisionCommitter(
         artifacts = artifacts,
         rows = rows,
-        retirement = ArtifactRetirement(intents, recovery, legacyRecovery()) { "retire-${++minted}" },
+        retirement = ArtifactRetirement(
+            intents,
+            recovery,
+            legacyRecovery(),
+            readers,
+            object : ArtifactMaterializationScheduler {
+                override fun enqueue() {
+                    backgroundPasses++
+                }
+            }
+        ) { "retire-${++minted}" },
         writePayload = { key, kind, bytes ->
             if (payloadWrites) {
                 payloads[key] = kind to bytes.copyOf()
@@ -260,6 +274,27 @@ class DocumentRevisionCommitterTest {
     }
 
     @Test
+    fun `a save while a reader is inside keeps the superseded files until the next pass`() = runTest(dispatcher) {
+        val previousThumbnail = seedThumbnail()
+        documentStore.produce(CURRENT_PDF)
+        val previousPath = documentStore.artifactPath(storageKeyOf(previousThumbnail), previousThumbnail.kind)
+
+        val outcome = readers.reading {
+            committer.commit(edited(RevisionSignature.None) { _, _ -> ELEMENTS.copyOf() })
+        }
+
+        assertEquals(DocumentRevisionOutcome.Committed(1), outcome)
+        assertTrue("a reader may still open it", documentStore.exists(previousPath))
+        assertEquals(1, backgroundPasses)
+        assertEquals(1, database.openIntents().size)
+
+        recovery.recover()
+
+        assertRetired(previousThumbnail)
+        assertEquals(emptyList<String>(), database.openIntents())
+    }
+
+    @Test
     fun `a legacy thumbnail is journalled with the publication and not discarded`() = runTest(dispatcher) {
         rows.legacyThumbnail = LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, "/legacy/thumb.png", null)
         documentStore.produce(CURRENT_PDF)
@@ -332,7 +367,8 @@ class DocumentRevisionCommitterTest {
         targetPolicy = LegacyDeletionTargetPolicy(layout),
         documentStore = documentStore,
         orphanTextArtifacts = FileSystemOrphanTextArtifactStore(layout),
-        dispatchers = dispatchers()
+        dispatchers = dispatchers(),
+        readers = readers
     )
 
     private fun dispatchers() = CoroutineDispatchers(dispatcher, dispatcher, dispatcher)
@@ -402,6 +438,7 @@ class DocumentRevisionCommitterTest {
             row.thumbnail?.let { everOwned += it }
             row = next
             lastPublication = publication
+            database.journalRetirement(retirement.journalIntentId, retirement.typedArtifacts)
             lastRetirement = retirement
             onPublished?.invoke()
             return true

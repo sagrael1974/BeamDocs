@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.data.local.artifact
 import com.rafaelpaula.beamdocs.core.artifact.*
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.*
+import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.domain.repository.*
@@ -25,14 +26,40 @@ class DocumentPdfSelectorTest {
     private val sourcePurposes = setOf(DocumentPdfPurpose.OCR, DocumentPdfPurpose.SMART, DocumentPdfPurpose.EDITOR,
         DocumentPdfPurpose.ORIGINAL_PREVIEW, DocumentPdfPurpose.ORIGINAL_SHARE)
 
-    private fun subject(scheduler: TestCoroutineScheduler): DocumentPdfSelector {
+    private fun subject(
+        scheduler: TestCoroutineScheduler,
+        readers: ArtifactReaderGate = ArtifactReaderGate()
+    ): DocumentPdfSelector {
         val dispatcher = StandardTestDispatcher(scheduler)
         val locators = LegacyArtifactLocatorResolver(registry)
         val paths = DocumentArtifactPaths(locators, ArtifactReadPathResolver(
             locators, ArtifactStoragePathResolver(registry, store), mock()
         ))
         return DocumentPdfSelector(dao, DocumentArtifactRefs(locators, registry), paths, store,
-            CoroutineDispatchers(dispatcher, dispatcher, dispatcher))
+            CoroutineDispatchers(dispatcher, dispatcher, dispatcher), readers)
+    }
+
+    @Test fun `a read is one reader from the row read to the end of its block`() = runTest {
+        val readers = ArtifactReaderGate()
+        var idleAtRowRead: Boolean? = null
+        var idleInBlock: Boolean? = null
+        whenever(dao.getById(7)).thenAnswer {
+            idleAtRowRead = readers.isIdle
+            edited()
+        }
+        readable(current, "/current")
+        whenever(store.withReadablePdfSuspending<DocumentPdfReadResult<String>>(eq("/current"), any(), any()))
+            .thenAnswer {
+                idleInBlock = readers.isIdle
+                DocumentPdfReadResult.Read("current")
+            }
+
+        val read = subject(testScheduler, readers).withPdf(7, DocumentPdfPurpose.SHARE) { "unused" }
+
+        assertEquals(DocumentPdfReadResult.Read("current"), read)
+        assertEquals(false, idleAtRowRead)
+        assertEquals(false, idleInBlock)
+        assertTrue(readers.isIdle)
     }
 
     @Test fun `purpose matrix selects source for recognition editor original and current for every output`() = runTest {

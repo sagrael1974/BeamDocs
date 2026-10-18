@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
+import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -59,10 +60,13 @@ class DocumentDeletionCoordinator internal constructor(
     journalRecovery: ArtifactCommitJournalRecovery,
     legacyRecovery: LegacyArtifactDeletionRecovery,
     private val documentStore: SecureDocumentStore,
-    newIntentId: () -> String
+    newIntentId: () -> String,
+    readers: ArtifactReaderGate = ArtifactReaderGate(),
+    materialization: ArtifactMaterializationScheduler = NoArtifactMaterialization
 ) : DocumentDeleter {
 
-    private val retirement = ArtifactRetirement(intentStore, journalRecovery, legacyRecovery, newIntentId)
+    private val retirement =
+        ArtifactRetirement(intentStore, journalRecovery, legacyRecovery, readers, materialization, newIntentId)
 
     @Inject
     constructor(
@@ -71,7 +75,9 @@ class DocumentDeletionCoordinator internal constructor(
         intentStore: LegacyDeletionIntentStore,
         journalRecovery: ArtifactCommitJournalRecovery,
         legacyRecovery: LegacyArtifactDeletionRecovery,
-        documentStore: SecureDocumentStore
+        documentStore: SecureDocumentStore,
+        readers: ArtifactReaderGate,
+        materialization: ArtifactMaterializationScheduler
     ) : this(
         snapshots = snapshots,
         deletionStore = deletionStore,
@@ -79,7 +85,9 @@ class DocumentDeletionCoordinator internal constructor(
         journalRecovery = journalRecovery,
         legacyRecovery = legacyRecovery,
         documentStore = documentStore,
-        newIntentId = { UUID.randomUUID().toString() }
+        newIntentId = { UUID.randomUUID().toString() },
+        readers = readers,
+        materialization = materialization
     )
 
     override suspend fun delete(documentId: Long) = delete(listOf(documentId))

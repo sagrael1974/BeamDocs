@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.data.backup.BuildConfig
+import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -48,18 +49,28 @@ class RunEncryptedBackupUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
     private val backupSnapshotRepository: BackupSnapshotRepository,
     private val destinationWriter: BdbakDestinationWriter,
-    private val documentStore: SecureDocumentStore
+    private val documentStore: SecureDocumentStore,
+    private val readers: ArtifactReaderGate = ArtifactReaderGate()
 ) {
     suspend operator fun invoke(
         treeUri: OperationalUri,
         password: WipeablePassword,
         onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> }
     ): EncryptedBackupResult = withContext(Dispatchers.IO) {
-        try {
+        // The whole run is one reader: the files named by the snapshot are read long after it.
+        readers.reading { createArchive(treeUri, password, onProgress) }
+    }
+
+    private suspend fun createArchive(
+        treeUri: OperationalUri,
+        password: WipeablePassword,
+        onProgress: (completed: Int, total: Int) -> Unit
+    ): EncryptedBackupResult {
+        return try {
             val snapshot = backupSnapshotRepository.snapshot()
             // R3 introduces archive v3. The legacy v2 writer must never flatten away editability.
             if (snapshot.documentRevisions.values.any { it.revision != 0L }) {
-                return@withContext EncryptedBackupResult(0, 0, EncryptedBackupError.CREATE_FAILED)
+                return EncryptedBackupResult(0, 0, EncryptedBackupError.CREATE_FAILED)
             }
             val folderRefById = BdbakWorkspacePayloadBuilder.folderRefsById(snapshot.folders)
             val prePass = planEntries(
@@ -68,14 +79,14 @@ class RunEncryptedBackupUseCase @Inject constructor(
                 artifactRefByDocumentId = snapshot.documentArtifactRefs
             )
             prePass.error?.let { error ->
-                return@withContext EncryptedBackupResult(
+                return EncryptedBackupResult(
                     exported = 0,
                     skipped = prePass.skipped,
                     error = error
                 )
             }
             if (prePass.plan.isEmpty()) {
-                return@withContext EncryptedBackupResult(
+                return EncryptedBackupResult(
                     exported = 0,
                     skipped = prePass.skipped,
                     error = EncryptedBackupError.EMPTY_LIBRARY
@@ -87,7 +98,7 @@ class RunEncryptedBackupUseCase @Inject constructor(
             // real requirement — checked here rather than dying halfway through the write.
             val requiredCacheBytes = prePass.plan.maxOf { it.byteSize } + CACHE_HEADROOM_BYTES
             if (context.cacheDir.usableSpace < requiredCacheBytes) {
-                return@withContext EncryptedBackupResult(
+                return EncryptedBackupResult(
                     exported = 0,
                     skipped = prePass.skipped,
                     error = EncryptedBackupError.NOT_ENOUGH_SPACE

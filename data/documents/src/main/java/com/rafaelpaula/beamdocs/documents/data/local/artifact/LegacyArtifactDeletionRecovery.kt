@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentStore
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionTargetPolicy
 import com.rafaelpaula.beamdocs.core.file.OrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -47,7 +48,8 @@ class LegacyArtifactDeletionRecovery internal constructor(
     private val orphanTextArtifacts: OrphanTextArtifactStore,
     private val dispatchers: CoroutineDispatchers,
     private val clock: () -> Long,
-    private val graceWindowMillis: Long
+    private val graceWindowMillis: Long,
+    private val readers: ArtifactReaderGate = ArtifactReaderGate()
 ) {
 
     @Inject
@@ -57,7 +59,8 @@ class LegacyArtifactDeletionRecovery internal constructor(
         targetPolicy: LegacyDeletionTargetPolicy,
         documentStore: SecureDocumentStore,
         orphanTextArtifacts: OrphanTextArtifactStore,
-        dispatchers: CoroutineDispatchers
+        dispatchers: CoroutineDispatchers,
+        readers: ArtifactReaderGate = ArtifactReaderGate()
     ) : this(
         records = records,
         intentStore = intentStore,
@@ -66,7 +69,8 @@ class LegacyArtifactDeletionRecovery internal constructor(
         orphanTextArtifacts = orphanTextArtifacts,
         dispatchers = dispatchers,
         clock = System::currentTimeMillis,
-        graceWindowMillis = DEFAULT_GRACE_WINDOW_MILLIS
+        graceWindowMillis = DEFAULT_GRACE_WINDOW_MILLIS,
+        readers = readers
     )
 
     suspend fun runPending(limit: Int = DEFAULT_BATCH_SIZE): LegacyDeletionRecoveryReport =
@@ -82,6 +86,8 @@ class LegacyArtifactDeletionRecovery internal constructor(
         }
 
     private suspend fun runPass(limit: Int): LegacyDeletionRecoveryReport {
+        // A legacy locator may be a file a reader picked before the deletion committed.
+        if (!readers.isIdle) return LegacyDeletionRecoveryReport.UNREADABLE.copy(remaining = records.openCount())
         var deleted = 0
         var shared = 0
         var alreadyGone = 0

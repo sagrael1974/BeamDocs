@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenCommitIntent
+import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 
 /**
  * Artifacts an owner stops referencing, prepared for the one transaction that drops the reference.
@@ -24,6 +25,11 @@ class ArtifactRetirementPlan(
     override fun toString(): String = "ArtifactRetirementPlan(redacted)"
 }
 
+/** For owners whose tests have no background pass to hand deferred files to. */
+internal object NoArtifactMaterialization : ArtifactMaterializationScheduler {
+    override fun enqueue() = Unit
+}
+
 /**
  * The half of retirement that runs outside the transaction: preparing legacy intents before it,
  * taking them back when it fails, and removing the files once it has committed.
@@ -32,6 +38,8 @@ internal class ArtifactRetirement(
     private val intentStore: LegacyDeletionIntentStore,
     private val journalRecovery: ArtifactCommitJournalRecovery,
     private val legacyRecovery: LegacyArtifactDeletionRecovery,
+    private val readers: ArtifactReaderGate,
+    private val materialization: ArtifactMaterializationScheduler,
     private val newIntentId: () -> String
 ) {
 
@@ -73,8 +81,13 @@ internal class ArtifactRetirement(
      * fail it, because the reference is already gone and the journal and the intents cover the rest
      * if the process dies mid-way. Running it now is what makes the retirement feel immediate
      * instead of waiting for a background pass.
+     *
+     * While a reader is inside [ArtifactReaderGate] the files stay: the journal rows are already
+     * durable, so the recovery pass the background work runs removes them once the gate is idle.
      */
     suspend fun retireTyped(plan: ArtifactRetirementPlan) {
+        if (plan.typedArtifacts.isEmpty()) return
+        if (!readers.isIdle) return deferToRecovery()
         plan.typedArtifacts.forEach { artifact ->
             runCatching {
                 journalRecovery.retireReserved(
@@ -92,8 +105,12 @@ internal class ArtifactRetirement(
 
     /** `runPending()` sweeps every open intent, so a batch runs it once, not once per plan. */
     suspend fun runPendingLegacy(plans: List<ArtifactRetirementPlan>) {
-        if (plans.any { it.legacyIntents.isNotEmpty() }) {
-            runCatching { legacyRecovery.runPending() }
-        }
+        if (plans.none { it.legacyIntents.isNotEmpty() }) return
+        if (!readers.isIdle) return deferToRecovery()
+        runCatching { legacyRecovery.runPending() }
+    }
+
+    private fun deferToRecovery() {
+        runCatching { materialization.enqueue() }
     }
 }

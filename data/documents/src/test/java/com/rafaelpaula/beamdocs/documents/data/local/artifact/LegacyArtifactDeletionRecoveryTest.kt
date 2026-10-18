@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -53,6 +54,7 @@ class LegacyArtifactDeletionRecoveryTest {
     /** Real time to start with: the sweep compares against a real file's `lastModified`. */
     private var now = System.currentTimeMillis()
 
+    private val readers = ArtifactReaderGate()
     private val recovery = LegacyArtifactDeletionRecovery(
         records = records,
         intentStore = intentStore,
@@ -61,8 +63,26 @@ class LegacyArtifactDeletionRecoveryTest {
         orphanTextArtifacts = orphanTextArtifacts,
         dispatchers = testDispatchers(),
         clock = { now },
-        graceWindowMillis = GRACE_WINDOW
+        graceWindowMillis = GRACE_WINDOW,
+        readers = readers
     )
+
+    @Test
+    fun `a pass while a reader is inside deletes nothing and asks to come back`() = runTest {
+        val pdf = pdf("scan.pdf")
+        prepare(INTENT, pdf)
+        records.open += intent(INTENT)
+
+        val held = readers.reading { recovery.runPending() }
+
+        assertEquals(0, held.deleted)
+        assertTrue(held.needsRetry)
+        assertTrue(pdf.exists())
+        assertEquals(1, records.open.size)
+
+        assertEquals(1, recovery.runPending().deleted)
+        assertFalse(pdf.exists())
+    }
 
     @Test
     fun `deletes the file confirms its absence and closes the intent`() = runTest {

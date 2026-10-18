@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.core.file.EncryptedPayloadKind
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
+import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -49,11 +50,13 @@ class DocumentRevisionCommitter internal constructor(
         payloads: EncryptedDocumentPayloadStore,
         intentStore: LegacyDeletionIntentStore,
         journalRecovery: ArtifactCommitJournalRecovery,
-        legacyRecovery: LegacyArtifactDeletionRecovery
+        legacyRecovery: LegacyArtifactDeletionRecovery,
+        readers: ArtifactReaderGate,
+        materialization: ArtifactMaterializationScheduler
     ) : this(
         artifacts = artifacts,
         rows = rows,
-        retirement = ArtifactRetirement(intentStore, journalRecovery, legacyRecovery) {
+        retirement = ArtifactRetirement(intentStore, journalRecovery, legacyRecovery, readers, materialization) {
             UUID.randomUUID().toString()
         },
         writePayload = payloads::write

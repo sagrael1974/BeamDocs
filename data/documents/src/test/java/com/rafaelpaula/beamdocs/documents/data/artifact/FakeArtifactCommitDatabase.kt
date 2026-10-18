@@ -63,6 +63,23 @@ internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW 
         }
     }
 
+    /**
+     * What `RoomArtifactRetirementJournal` writes inside an owner's transaction: one journal row per
+     * typed artifact and the registry moved to `DELETED`, so a later recovery pass can finish it.
+     */
+    fun journalRetirement(intentId: String, artifacts: List<TypedArtifactDeletion>) {
+        artifacts.forEach { artifact ->
+            journal += OpenCommitIntent(
+                intentId = intentId,
+                artifactId = artifact.ref.id.value,
+                kind = artifact.ref.kind.token,
+                storageKey = artifact.storageKey,
+                createdAt = clock()
+            )
+            registry[artifact.ref.id.value] = ArtifactState.DELETED
+        }
+    }
+
     override suspend fun <T : Any> commitRow(
         intentId: String,
         artifacts: Int,

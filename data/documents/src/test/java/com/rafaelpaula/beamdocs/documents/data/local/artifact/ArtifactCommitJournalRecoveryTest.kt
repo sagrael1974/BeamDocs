@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -43,15 +44,38 @@ class ArtifactCommitJournalRecoveryTest {
         }.whenever(documentStore).deleteArtifact(any())
     }
 
-    private fun recovery(scheduler: TestCoroutineScheduler) = ArtifactCommitJournalRecovery(
+    private fun recovery(
+        scheduler: TestCoroutineScheduler,
+        readers: ArtifactReaderGate = ArtifactReaderGate()
+    ) = ArtifactCommitJournalRecovery(
         journal = journal,
         documentStore = documentStore,
         dispatchers = StandardTestDispatcher(scheduler).let {
             CoroutineDispatchers(main = it, io = it, default = it)
         },
         clock = { NOW },
-        graceWindowMillis = GRACE
+        graceWindowMillis = GRACE,
+        readers = readers
     )
+
+    @Test
+    fun `nothing is swept while a reader is inside the gate, and the next pass finishes it`() = runTest {
+        givenOpenCommit(createdAt = NOW - GRACE - 1, fileOnDisk = true)
+        val readers = ArtifactReaderGate()
+        val subject = recovery(testScheduler, readers)
+
+        val held = readers.reading { subject.recover() }
+
+        assertEquals(0, held.recovered)
+        assertEquals(1, held.remaining)
+        assertTrue(held.needsRetry)
+        assertTrue(STORAGE_PATH in files)
+        assertEquals(ArtifactState.REGISTERED, journal.refStates[ARTIFACT_ID])
+
+        assertEquals(1, subject.recover().recovered)
+        assertFalse(STORAGE_PATH in files)
+        assertTrue(journal.rows.isEmpty())
+    }
 
     @Test
     fun `an unfinished commit loses its file and its ref`() = runTest {

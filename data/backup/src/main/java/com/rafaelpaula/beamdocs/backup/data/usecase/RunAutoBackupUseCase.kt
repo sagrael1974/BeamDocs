@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.data.backup.BuildConfig
+import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import kotlinx.coroutines.flow.first
@@ -17,9 +18,13 @@ class RunAutoBackupUseCase @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val documentsRepository: DocumentsRepository,
     private val foldersRepository: FoldersRepository,
-    private val writer: ExternalPdfBackupWriter
+    private val writer: ExternalPdfBackupWriter,
+    private val readers: ArtifactReaderGate = ArtifactReaderGate()
 ) {
-    suspend operator fun invoke(documentId: Long): BackupResult {
+    /** One reader from the row read to the copied file, so a concurrent save cannot remove it. */
+    suspend operator fun invoke(documentId: Long): BackupResult = readers.reading { backUp(documentId) }
+
+    private suspend fun backUp(documentId: Long): BackupResult {
         val settings = settingsRepository.backupSettingsFlow.first()
         if (!settings.autoBackupEnabled) {
             return BackupResult(0, 0, 0)

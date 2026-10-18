@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.core.artifact.DocumentTextArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
+import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
@@ -28,18 +29,23 @@ class DocumentPdfSelector @Inject constructor(
     private val refs: DocumentArtifactRefs,
     private val paths: DocumentArtifactPaths,
     private val store: SecureDocumentStore,
-    private val dispatchers: CoroutineDispatchers
+    private val dispatchers: CoroutineDispatchers,
+    private val readers: ArtifactReaderGate = ArtifactReaderGate()
 ) : DocumentPdfAccess {
     override suspend fun <T> withPdf(
         documentId: Long,
         purpose: DocumentPdfPurpose,
         block: suspend (File) -> T
     ): DocumentPdfReadResult<T> = withContext(dispatchers.io) {
-        val row = documents.getById(documentId) ?: return@withContext DocumentPdfReadResult.Unavailable
-        val path = paths.pdfPath(storedPdf(row, purpose)) ?: return@withContext DocumentPdfReadResult.Unavailable
-        store.withReadablePdfSuspending(path, readablePurpose(purpose)) {
-            DocumentPdfReadResult.Read(block(it))
-        } ?: DocumentPdfReadResult.Unavailable
+        // Entered before the row is read, so a save or deletion that commits meanwhile cannot
+        // remove the file this read is about to decrypt.
+        readers.reading {
+            val row = documents.getById(documentId) ?: return@reading DocumentPdfReadResult.Unavailable
+            val path = paths.pdfPath(storedPdf(row, purpose)) ?: return@reading DocumentPdfReadResult.Unavailable
+            store.withReadablePdfSuspending(path, readablePurpose(purpose)) {
+                DocumentPdfReadResult.Read(block(it))
+            } ?: DocumentPdfReadResult.Unavailable
+        }
     }
     override suspend fun select(documentId: Long, purpose: DocumentPdfPurpose): SelectedDocumentPdf? =
         documents.getById(documentId)?.let { select(it, purpose) }
