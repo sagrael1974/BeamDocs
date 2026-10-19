@@ -160,6 +160,73 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
+    fun `sharing the original reads its own purpose once and ordinary share keeps the current file`() = runTest(dispatcher) {
+        val purposes = mutableListOf<DocumentPdfPurpose>()
+        val viewModel = createViewModel(
+            documentsRepository = FakeDocumentsRepository(editedDocument()),
+            settingsRepository = FakeDocumentSettingsRepository(),
+            pdfPathFor = { _, purpose -> purposes += purpose; "secure/original.bdpdf" }
+        )
+        viewModel.loadDocument(7L)
+        runCurrent()
+        val loaded = (viewModel.uiState.value as DocumentDetailUiState.Success).document
+        assertTrue(loaded.hasOriginal)
+
+        viewModel.onAction(DocumentDetailAction.ShareOriginalClick)
+        runCurrent()
+        val shared = viewModel.events.first() as DocumentDetailEvent.ShareDocument
+        assertEquals("secure/original.bdpdf", shared.uiModel.pdfPath)
+        assertEquals(listOf(DocumentPdfPurpose.ORIGINAL_SHARE), purposes)
+
+        // The original's path lived in that one event only.
+        assertEquals("secure/current.bdpdf", (viewModel.uiState.value as DocumentDetailUiState.Success).document.pdfPath)
+        viewModel.onAction(DocumentDetailAction.ShareClick)
+        runCurrent()
+        assertEquals("secure/current.bdpdf", (viewModel.events.first() as DocumentDetailEvent.ShareDocument).uiModel.pdfPath)
+        assertEquals(listOf(DocumentPdfPurpose.ORIGINAL_SHARE), purposes)
+    }
+
+    @Test
+    fun `an original that cannot be read is reported instead of sharing the current file`() = runTest(dispatcher) {
+        val viewModel = createViewModel(
+            documentsRepository = FakeDocumentsRepository(editedDocument()),
+            settingsRepository = FakeDocumentSettingsRepository()
+        )
+        viewModel.loadDocument(7L)
+        runCurrent()
+
+        viewModel.onAction(DocumentDetailAction.ShareOriginalClick)
+        runCurrent()
+
+        assertEquals(
+            DocumentDetailEvent.ShowError(com.rafaelpaula.beamdocs.core.ui.R.string.error_file_missing),
+            viewModel.events.first()
+        )
+    }
+
+    @Test
+    fun `a document never saved by Fill and sign offers no original`() = runTest(dispatcher) {
+        val viewModel = createViewModel(
+            documentsRepository = FakeDocumentsRepository(editedDocument().copy(revision = 0)),
+            settingsRepository = FakeDocumentSettingsRepository()
+        )
+        viewModel.loadDocument(7L)
+        runCurrent()
+
+        assertFalse((viewModel.uiState.value as DocumentDetailUiState.Success).document.hasOriginal)
+    }
+
+    private fun editedDocument() = DocumentItem(
+        id = 7L,
+        fileName = "Form.pdf",
+        thumbnailUri = null,
+        createdAt = 1L,
+        pageCount = 1,
+        pdfPath = "secure/current.bdpdf",
+        revision = 2
+    )
+
+    @Test
     fun `unavailable document emitted by repository renders file not found`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
@@ -1601,7 +1668,8 @@ class DocumentDetailViewModelTest {
         remindersRepository: DocumentRemindersRepository = FakeDocumentRemindersRepository(),
         reminderScheduler: ReminderScheduler = FakeReminderScheduler(),
         smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder(),
-        proAccessManager: ProAccessManager = FakeProAccessManager()
+        proAccessManager: ProAccessManager = FakeProAccessManager(),
+        pdfPathFor: (Long, DocumentPdfPurpose) -> String? = { _, _ -> null }
     ): DocumentDetailViewModel {
         val resolveTargetFolder = ResolveTargetFolderUseCase(foldersRepository)
         val errorTracker = ErrorTracker(PrivacyLogger())
@@ -1620,6 +1688,17 @@ class DocumentDetailViewModelTest {
             io = dispatcher,
             default = dispatcher
         )
+        val pdfAccess = object : DocumentPdfAccess {
+            override suspend fun select(documentId: Long, purpose: DocumentPdfPurpose): SelectedDocumentPdf? {
+                assertEquals(DocumentPdfPurpose.SMART, purpose)
+                return documentsRepository.getDocument(documentId)?.currentPdfArtifact?.let {
+                    SelectedDocumentPdf(it, 0)
+                }
+            }
+            override suspend fun revisionSnapshot(documentId: Long) = null
+            override suspend fun pdfPath(documentId: Long, purpose: DocumentPdfPurpose): String? = pdfPathFor(documentId, purpose)
+            override suspend fun <T> withPdf(documentId: Long, purpose: DocumentPdfPurpose, block: suspend (File) -> T) = error("not used")
+        }
         val pdfCommands = DocumentPdfCommands(
             createA4Copy = CreateA4CopyUseCase(
                 documentsRepository = documentsRepository,
@@ -1630,7 +1709,8 @@ class DocumentDetailViewModelTest {
                     proAccessManager = proAccessManager
                 )
             ),
-            preSaveHeaderRecognizer = preSaveHeaderRecognizer
+            preSaveHeaderRecognizer = preSaveHeaderRecognizer,
+            pdfAccess = pdfAccess
         )
         val smartOrganization = DocumentSmartOrganizationCommands(
             documentsRepository = documentsRepository,
@@ -1712,16 +1792,7 @@ class DocumentDetailViewModelTest {
                 pdfCommands = pdfCommands,
                 errorTracker = errorTracker,
                 privacyLogger = PrivacyLogger(),
-                pdfAccess = object : DocumentPdfAccess {
-                    override suspend fun select(documentId: Long, purpose: DocumentPdfPurpose): SelectedDocumentPdf? {
-                        assertEquals(DocumentPdfPurpose.SMART, purpose)
-                        return documentsRepository.getDocument(documentId)?.currentPdfArtifact?.let {
-                            SelectedDocumentPdf(it, 0)
-                        }
-                    }
-                    override suspend fun revisionSnapshot(documentId: Long) = null
-                    override suspend fun <T> withPdf(documentId: Long, purpose: DocumentPdfPurpose, block: suspend (File) -> T) = error("not used")
-                }
+                pdfAccess = pdfAccess
             ),
             telemetry = DocumentDetailTelemetry(
                 analytics = AnalyticsTracker(),
@@ -1822,15 +1893,6 @@ private class FakeDocumentsRepository(
 
     override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> =
         emptyList()
-
-    override suspend fun saveSignedCopy(
-        sourceDocumentId: Long,
-        fileName: String,
-        fileUri: String,
-        thumbnailUri: String?,
-        pageCount: Int,
-        fileSizeBytes: Long?
-    ): Long = 1L
 
     override suspend fun renameDocument(id: Long, newName: String) {
         renameDocumentWithNameSource(id, newName, DocumentNameSource.USER)

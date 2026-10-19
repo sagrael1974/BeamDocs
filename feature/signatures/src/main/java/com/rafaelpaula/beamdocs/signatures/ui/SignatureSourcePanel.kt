@@ -28,24 +28,29 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /**
  * Source-picker content (draw / saved / gallery / photo) for the body of the detail
- * screen's in-place source `BeamBottomSheet`. The host owns the sheet and its "two-close rule" (dismiss =
- * exit signing when no signature yet, else back to placement); this only renders the
- * options.
+ * screen's in-place source `BeamBottomSheet`. The host owns the sheet, and dismissing
+ * it always returns to editing; this only renders the options. Each option reports
+ * [onSourceChosen] first, so the sheet is gone before the dialog or picker it opens.
  */
 @Composable
 internal fun SignatureSourceSheetContent(
     session: SignDocumentSession,
+    onSourceChosen: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    fun chosen(source: () -> Unit): () -> Unit = {
+        onSourceChosen()
+        source()
+    }
     Column(modifier = modifier) {
         SignatureSourcePanel(
             hasSignature = session.hasSignature,
             hasSavedSignature = session.state.hasSavedSignature,
             foundField = session.state.foundSignatureField,
-            onDrawSignature = session.onDrawSignature,
-            onUseSavedSignature = session.onUseSavedSignature,
-            onScanSignature = session.onScanSignature,
-            onPickSignature = session.onPickSignature
+            onDrawSignature = chosen(session.onDrawSignature),
+            onUseSavedSignature = chosen(session.onUseSavedSignature),
+            onScanSignature = chosen(session.onScanSignature),
+            onPickSignature = chosen(session.onPickSignature)
         )
     }
 }

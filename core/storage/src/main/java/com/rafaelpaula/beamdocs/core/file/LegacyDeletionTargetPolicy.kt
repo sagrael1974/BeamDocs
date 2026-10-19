@@ -87,6 +87,10 @@ class LegacyDeletionTargetPolicy @Inject constructor(
         return target.takeIf { isUnderAllowedRoot(it) }
     }
 
+    /** Whether any of [locators] names [target], aliases included. */
+    fun anyNames(locators: Iterable<String>, target: File): Boolean =
+        locators.any { locator -> canonicalTargetOf(locator) == target }
+
     private fun pathOf(locator: String): String? {
         val trimmed = locator.trim()
         if (trimmed.isBlank()) return null

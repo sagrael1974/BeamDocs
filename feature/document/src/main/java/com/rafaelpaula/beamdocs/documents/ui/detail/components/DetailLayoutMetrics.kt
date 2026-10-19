@@ -54,7 +54,7 @@ private fun rememberDetailLayoutMetrics(): DetailLayoutMetrics {
     val measurer = rememberTextMeasurer()
     val labels = listOf(
         stringResource(R.string.post_scan_action_share),
-        stringResource(R.string.sign_document_action_short),
+        stringResource(R.string.fill_sign_action_short),
         stringResource(R.string.post_scan_action_add_reminder),
         stringResource(R.string.post_scan_action_more)
     )

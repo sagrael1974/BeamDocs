@@ -129,6 +129,7 @@ class SavePdfToDestinationUseCaseTest {
 
         override suspend fun select(documentId: Long, purpose: DocumentPdfPurpose) = error("not used")
         override suspend fun revisionSnapshot(documentId: Long) = null
+        override suspend fun pdfPath(documentId: Long, purpose: DocumentPdfPurpose): String? = null
         override suspend fun <T> withPdf(documentId: Long, purpose: DocumentPdfPurpose, block: suspend (File) -> T): DocumentPdfReadResult<T> {
             assertEquals(DocumentPdfPurpose.EXPORT, purpose)
             val file = readableFile ?: return DocumentPdfReadResult.Unavailable
@@ -180,14 +181,6 @@ class SavePdfToDestinationUseCaseTest {
         ): Long = error("unused")
         override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> =
             error("unused")
-        override suspend fun saveSignedCopy(
-            sourceDocumentId: Long,
-            fileName: String,
-            fileUri: String,
-            thumbnailUri: String?,
-            pageCount: Int,
-            fileSizeBytes: Long?
-        ): Long = error("unused")
         override suspend fun renameDocument(id: Long, newName: String) = Unit
         override suspend fun renameDocumentWithNameSource(
             id: Long,

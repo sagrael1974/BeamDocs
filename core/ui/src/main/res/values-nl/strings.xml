@@ -9,6 +9,10 @@
     <!-- Document Detail -->
     <string name="open_pdf">PDF openen</string>
     <string name="detail_action_open_externally">Extern openen</string>
+    <string name="detail_original_title">Origineel</string>
+    <string name="detail_action_show_original">Origineel tonen</string>
+    <string name="detail_action_share_original">Origineel delen</string>
+    <string name="detail_action_back_to_current">Terug naar huidige versie</string>
     <string name="pdf_viewer_rotate_view">Weergave draaien</string>
     <string name="pdf_viewer_page_indicator">%1$d van %2$d</string>
     <string name="pdf_viewer_page_indicator_compact">%1$d / %2$d</string>
@@ -101,7 +105,6 @@
     <string name="error_signing_too_many_pages">Ondertekenen ondersteunt PDF’s tot 30 pagina’s.</string>
     <string name="signature_preview_unavailable_title">Voorbeeld niet beschikbaar</string>
     <string name="signature_preview_unavailable_body">Deze PDF kan momenteel niet worden weergegeven om te ondertekenen. Het originele bestand is niet gewijzigd.</string>
-    <string name="signature_success_title">Ondertekende kopie opgeslagen</string>
     <string name="signature_unavailable_too_many_pages_title">Te veel pagina’s om te ondertekenen</string>
     <string name="signature_unavailable_too_many_pages_body">Deze PDF heeft %1$d pagina’s. Ondertekenen ondersteunt tot %2$d pagina’s. Het originele bestand is niet gewijzigd.</string>
     <string name="signature_unavailable_too_large_title">PDF te groot</string>
@@ -117,8 +120,6 @@
     <string name="signature_change">Wijzigen</string>
     <string name="signature_change_description">Handtekening wijzigen</string>
     <string name="signature_overlay_state">Handtekening, pagina %1$d, %2$d%% van links, %3$d%% van boven</string>
-    <string name="stamp_add">Toevoegen</string>
-    <string name="stamp_add_description">Tekst, datum of vinkje toevoegen</string>
     <string name="stamp_menu_text">Tekst</string>
     <string name="stamp_menu_date">Datum</string>
     <string name="stamp_menu_check">Vinkje</string>
@@ -360,19 +361,31 @@
     <string name="smart_folder">Map</string>
     <string name="smart_analyzing_body">OCR wordt uitgevoerd. Suggesties verschijnen hier zodra de tekst klaar is.</string>
     <string name="no_folder">Geen map</string>
-    <string name="sign_document_action">Document ondertekenen</string>
-    <string name="sign_document_action_short">Ondertekenen</string>
-    <string name="cd_sign_document_already_signed">Document ondertekenen: dit document is al een ondertekende kopie</string>
     <string name="sign_document_title">Document ondertekenen</string>
     <string name="add_signature_prompt">Voeg je handtekening toe om deze PDF lokaal te ondertekenen.</string>
-    <string name="signature_first_time_body">Teken, scan of kies een foto. De handtekening komt alleen in deze kopie, tenzij u hem bewaart voor later.</string>
+    <string name="signature_first_time_body">Teken, scan of kies een foto. De handtekening komt alleen in dit document, tenzij u hem bewaart voor later.</string>
     <string name="signature_saved_locally">Opgeslagen handtekening geladen. Sleep om de positie aan te passen.</string>
     <string name="signature_field_found">Handtekeningveld gevonden. Je kunt het nog aanpassen.</string>
     <string name="scan_signature">Scannen</string>
     <string name="pick_signature">Foto</string>
     <string name="use_saved_signature">Gebruik opgeslagen</string>
-    <string name="save_signed_copy">Ondertekende kopie opslaan</string>
     <string name="signature_error_save">Handtekening kon niet worden opgeslagen.</string>
+    <string name="fill_sign_changes_saved">Wijzigingen opgeslagen.</string>
+    <string name="fill_sign_error_save">De wijzigingen konden niet worden opgeslagen.</string>
+    <string name="fill_sign_action_short">Invullen</string>
+    <string name="fill_sign_title">Invullen en ondertekenen</string>
+    <string name="fill_sign_save">Opslaan</string>
+    <string name="fill_sign_close">Bewerken sluiten</string>
+    <string name="fill_sign_tool_signature">Handtekening</string>
+    <string name="fill_sign_hint_text">Tik op de pagina waar de tekst moet komen.</string>
+    <string name="fill_sign_hint_date">Tik op de pagina waar de datum moet komen.</string>
+    <string name="fill_sign_hint_check">Tik op de pagina waar het vinkje moet komen.</string>
+    <string name="fill_sign_place_in_middle">Midden op de pagina toevoegen</string>
+    <string name="fill_sign_done">Klaar</string>
+    <string name="fill_sign_exit_title">Wijzigingen opslaan?</string>
+    <string name="fill_sign_exit_body">Als je ze verwerpt, blijft het document zoals het het laatst is opgeslagen.</string>
+    <string name="fill_sign_exit_discard">Verwerpen</string>
+    <string name="fill_sign_exit_keep_editing">Verder bewerken</string>
     <string name="signature_save_for_future">Deze handtekening bewaren voor later</string>
     <string name="signature_draw">Tekenen</string>
     <string name="draw_signature_title">Handtekening tekenen</string>
@@ -384,7 +397,6 @@
     <string name="draw_signature_save">Handtekening gebruiken</string>
     <string name="draw_signature_save_default">Handtekening opslaan</string>
     <string name="cd_draw_signature_area">Tekengebied voor handtekening</string>
-    <string name="share_signed_copy">Kopie delen</string>
     <string name="signature_error_document">Document niet beschikbaar.</string>
     <plurals name="folder_document_count">
         <item quantity="one">%d document</item>
@@ -427,7 +439,7 @@
     <string name="settings_data_backup_desc">Versleuteld herstel en pdf-kopieën</string>
     <string name="settings_signature_private_title">Lokaal en privé</string>
     <string name="settings_signature_saved_local">Handtekening opgeslagen</string>
-    <string name="signature_local_private_note">BeamDocs bewaart de handtekening lokaal en maakt een nieuwe ondertekende kopie.</string>
+    <string name="signature_local_private_note">BeamDocs bewaart de handtekening alleen op dit apparaat.</string>
     <string name="premium_status_saved_locally">Lokaal opgeslagen op dit apparaat</string>
     <string name="settings_delete_signature">Handtekening verwijderen</string>
     <string name="settings_replace_signature">Vervangen</string>
@@ -479,7 +491,6 @@
     <string name="restore_auto_no_manifest">Geen back-up gevonden. Kies de hoofdmap, een Manual-sessiemap of een Auto-maandmap, niet alleen een map met PDF\'s.</string>
     <string name="restore_auto_refresh_required">De back-up is gewijzigd. Vernieuw het voorbeeld voordat je herstelt.</string>
     <string name="restore_auto_result_summary">%1$d hersteld, %2$d overgeslagen, %3$d mislukt</string>
-    <string name="signing_trust_original_stays">Het origineel blijft ongewijzigd. BeamDocs maakt een ondertekende kopie.</string>
     <string name="scan_paper_document">Document scannen</string>
     <string name="import_pdf">PDF importeren</string>
     <string name="scanner_loading">Scanner voorbereiden…</string>
@@ -487,8 +498,6 @@
     <string name="quick_filter_recent">Recent</string>
     <string name="quick_filter_this_month">Deze maand</string>
     <string name="quick_filter_invoices">Facturen</string>
-    <string name="signed_status">Ondertekend</string>
-    <string name="document_card_signed_copy">Ondertekende kopie</string>
     <plurals name="documents_deleted">
         <item quantity="one">Document verwijderd</item>
         <item quantity="other">%d documenten verwijderd</item>
@@ -511,7 +520,6 @@
     <string name="detail_a4_copy_error">Kan geen A4-kopie maken.</string>
     <string name="search_empty_for_query">Geen resultaten voor: %1$s</string>
     <string name="clear_search">Zoekopdracht wissen</string>
-    <string name="signature_signed_copy_success">Document ondertekend en als kopie opgeslagen.</string>
 
     <!-- Analysis Summary -->
     <string name="analysis_detected_prefix">Gedetecteerd</string>

@@ -102,6 +102,17 @@ interface DocumentsDao {
     @Query("UPDATE documents SET fileUri = :fileUri, thumbnailUri = :thumbnailUri WHERE id = :id")
     suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?)
 
+    /** The raw PDF column of [id], for the materialiser of a lazily minted pending ref only. */
+    @Query("SELECT fileUri FROM documents WHERE id = :id")
+    suspend fun storedPdfLocator(id: Long): String?
+
+    /**
+     * Compare-and-set of the PDF column from the legacy value the materialiser copied to the ref it
+     * committed. `0` means the row moved on, and the caller's transaction must not commit.
+     */
+    @Query("UPDATE documents SET fileUri = :encodedRef WHERE id = :id AND fileUri = :legacyLocator")
+    suspend fun adoptPdfRef(id: Long, legacyLocator: String, encodedRef: String): Int
+
     @Query("SELECT * FROM documents WHERE isPending = 0 AND folderId = :folderId ORDER BY createdAt DESC")
     fun getByFolderId(folderId: Long): Flow<List<DocumentEntity>>
 

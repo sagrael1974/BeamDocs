@@ -95,7 +95,7 @@ class FolderHubUiMapperTest {
         val actual = FolderHubUiMapper.map(
             documents = listOf(
                 buildDocument(id = 1, folderId = null, requiresSignature = true),
-                buildDocument(id = 2, folderId = 4, requiresSignature = true, isSignedCopy = true),
+                buildDocument(id = 2, folderId = 4, requiresSignature = true),
                 buildDocument(id = 3, folderId = 4, requiresSignature = true)
             ),
             folders = listOf(FolderItem(id = 4, name = "Contracts", createdAt = 1, isPinned = true)),
@@ -147,8 +147,7 @@ class FolderHubUiMapperTest {
         listTitle: String = displayName,
         formattedDate: String = "today",
         folderName: String? = null,
-        requiresSignature: Boolean = false,
-        isSignedCopy: Boolean = false
+        requiresSignature: Boolean = false
     ): DocumentUiModel =
         DocumentUiModel(
             id = id,
@@ -165,8 +164,7 @@ class FolderHubUiMapperTest {
             extractedText = null,
             folderId = folderId,
             folderName = folderName,
-            requiresSignature = requiresSignature,
-            isSignedCopy = isSignedCopy
+            requiresSignature = requiresSignature
         )
 
     private fun buildReminder(

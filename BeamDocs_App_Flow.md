@@ -1057,6 +1057,20 @@ Reminder state rules:
 **2026-10-18 target (R0; implementation pending):** supersedes the mandatory
 signature, Add/dialog and new-copy flow below. Detail remains the only editing
 surface; existing page-entry rules, signing limits and source options remain.
+Runtime on `codex/fill-and-sign-r4` (R4b-R4f): saves revisions of the same
+document; entry, title, top-row close/Save, the tool bar, the
+Signature-only source sheet, the contextual row, tap-to-place, the
+keyboard field, the exit question and original preview follow the target.
+In original preview the dock holds only `Udostępnij oryginał` and `Wróć do
+aktualnej wersji` - no Reminder, More, OCR dock or Smart suggestion
+(Rafael, 2026-10-19) - and a background or App Lock resume reopens the
+original, not the current file. While typing, the page shrinks to fit above the keyboard
+(Rafael, 2026-10-18). Back or close asks only when something would be lost:
+changes since the opened revision, or text typed into the open field (an
+empty field alone leaves). Keep editing is also the question's Back and
+outside tap. Discard leaves; the next entry loads the last saved revision. A
+failed Save from the question stays in the editor to retry; a save in flight
+is aborted by Back or close instead of leaving.
 
 ```text
 Detail: Fill -> Text / Date / Check mark / Signature -> place/edit -> Done -> Save -> same document Detail

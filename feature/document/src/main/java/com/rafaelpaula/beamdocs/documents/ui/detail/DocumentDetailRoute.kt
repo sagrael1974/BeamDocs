@@ -16,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
@@ -25,8 +26,8 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.contract.toDomainForShare
 import com.rafaelpaula.beamdocs.documents.ui.contract.toShareableDocument
 import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
+import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerVersion
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
-import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import kotlinx.coroutines.launch
 
 /**
@@ -75,6 +76,7 @@ fun DocumentDetailRoute(
 
     val context = LocalContext.current
     val pdfViewerState by pdfViewerViewModel.uiState.collectAsStateWithLifecycle()
+    val viewerVersion by pdfViewerViewModel.version.collectAsStateWithLifecycle()
     // Folders are read once the document has loaded, as they were before Loading
     // shared the screen; nothing on the Loading screen shows them.
     val folders = if (uiState is DocumentDetailUiState.Loading) {
@@ -114,13 +116,10 @@ fun DocumentDetailRoute(
                 isPreparingShare = isPreparingShare,
                 openReminderSheet = args.openReminderSheet,
                 startSigning = args.startSigning,
-                navigationOwnsCollapsedBack = args.navigationOwnsCollapsedBack
+                navigationOwnsCollapsedBack = args.navigationOwnsCollapsedBack,
+                showsOriginal = viewerVersion == PdfViewerVersion.ORIGINAL
             ),
-            viewerCallbacks = DocumentDetailViewerCallbacks(
-                onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
-                onPageNeedsRender = pdfViewerViewModel::onPageNeedsRender,
-                onRetryPage = pdfViewerViewModel::retryPage
-            ),
+            viewerCallbacks = detailViewerCallbacks(documentId, pdfViewerViewModel),
             telemetry = detailTelemetryCallbacks(
                 documentId = documentId,
                 viewModel = viewModel,
@@ -133,12 +132,20 @@ fun DocumentDetailRoute(
                 viewModel = viewModel,
                 navigation = navigation,
                 callbacks = callbacks,
+                onRevisionSaved = { savedId ->
+                    // Same document, new current file: the viewer reads it again where it was.
+                    pdfViewerViewModel.onRevisionSaved(savedId)
+                    routeScope.launch {
+                        snackbarHostState.showSnackbar(context.getString(R.string.fill_sign_changes_saved))
+                    }
+                },
                 onPrepareShare = { document ->
                     routeScope.launch {
                         document.toDomainForShare().toShareableDocument()
                             ?.let { shareManager.prepareShare(it) }
                     }
-                }
+                },
+                onShowVersion = { version -> pdfViewerViewModel.showVersion(documentId, version) }
             ),
             reminderNotificationHost = reminderNotificationHost,
             snackbarHostState = snackbarHostState
@@ -174,17 +181,18 @@ private fun detailScreenActions(
     viewModel: DocumentDetailViewModel,
     navigation: DocumentDetailRouteNavigation,
     callbacks: DocumentDetailRouteCallbacks,
-    onPrepareShare: (DocumentDetailUiModel) -> Unit
+    onRevisionSaved: (Long) -> Unit,
+    onPrepareShare: (DocumentDetailUiModel) -> Unit,
+    onShowVersion: (PdfViewerVersion) -> Unit
 ): DocumentDetailScreenActions = DocumentDetailScreenActions(
     onSharePress = { document?.let(onPrepareShare) },
     onNavigateBack = navigation.onNavigateBack,
     onAction = viewModel::onAction,
     onOpenReminderSheetConsumed = { callbacks.onOpenReminderSheetConsumed(documentId) },
     onStartSigningConsumed = { callbacks.onStartSigningConsumed(documentId) },
-    onSignedCopySaved = navigation.onSignedCopySaved,
-    onNavigateToSigningCapacityPaywall = {
-        navigation.onNavigateToPaywall(PaywallSource.DOCUMENT_LIMIT)
-    }
+    onRevisionSaved = onRevisionSaved,
+    onShowOriginal = { onShowVersion(PdfViewerVersion.ORIGINAL) },
+    onShowCurrent = { onShowVersion(PdfViewerVersion.CURRENT) }
 )
 
 /**
@@ -331,6 +339,17 @@ private fun DocumentDetailViewerLifecycle(
             shareManager.clearPreparedShare()
         }
     }
+}
+
+/** The viewer's page callbacks, and the editor's move to the source and back, on this route's viewer. */
+@Composable
+private fun detailViewerCallbacks(documentId: Long, viewer: PdfViewerViewModel) = remember(documentId, viewer) {
+    DocumentDetailViewerCallbacks(
+        onVisiblePageChanged = viewer::onVisiblePageChanged,
+        onPageNeedsRender = viewer::onPageNeedsRender,
+        onRetryPage = viewer::retryPage,
+        onEditingChanged = { editing -> viewer.onEditingChanged(documentId, editing) }
+    )
 }
 
 /** Workspace telemetry, all of it reported against this route's document id. */

@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
-import com.rafaelpaula.beamdocs.signing.ui.SignedCopy
 
 /**
  * The signing feature's binding of the host-facing [InPlaceSigningUi] contract.
@@ -28,39 +27,37 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
         currentPageIndex: Int?,
         snackbarHostState: SnackbarHostState,
         onExit: () -> Unit,
-        onSignedCopySaved: (SignedCopy) -> Unit,
-        onNavigateToCapacityPaywall: () -> Unit,
+        onRevisionSaved: (Long) -> Unit,
     ): InPlaceSigningSession = rememberInPlaceSigningSession(
         documentId = documentId,
         currentPageIndex = currentPageIndex,
         snackbarHostState = snackbarHostState,
         onExit = onExit,
-        onSignedCopySaved = onSignedCopySaved,
-        onNavigateToCapacityPaywall = onNavigateToCapacityPaywall
+        onRevisionSaved = onRevisionSaved
     )
 
     @Composable
-    override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int, onChangeSignature: () -> Unit) {
-        SigningPageOverlay(
-            signing = session.asSignDocumentSession(),
-            pageIndex = pageIndex,
-            onChangeSignature = onChangeSignature
+    override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int) {
+        SigningPageOverlay(signing = session.asSignDocumentSession(), pageIndex = pageIndex)
+    }
+
+    @Composable
+    override fun SourceSheetContent(session: InPlaceSigningSession, onSourceChosen: () -> Unit, modifier: Modifier) {
+        SignatureSourceSheetContent(
+            session = session.asSignDocumentSession(),
+            onSourceChosen = onSourceChosen,
+            modifier = modifier
         )
     }
 
     @Composable
-    override fun SourceSheetContent(session: InPlaceSigningSession, modifier: Modifier) {
-        SignatureSourceSheetContent(session = session.asSignDocumentSession(), modifier = modifier)
-    }
-
-    @Composable
-    override fun ActionBar(session: InPlaceSigningSession, modifier: Modifier) {
+    override fun ContextRow(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) {
         val signing = session.asSignDocumentSession()
         val unavailableReason = signing.state.unavailableReason
         if (unavailableReason != null) {
             SigningUnavailableCard(reason = unavailableReason, onBack = signing.onCancel, modifier = modifier)
         } else {
-            SignatureActionBar(session = signing, modifier = modifier)
+            SigningContextRow(session = signing, onChangeSignature = onChangeSignature, modifier = modifier)
         }
     }
 
@@ -71,21 +68,19 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
             ?: error("Session was not created by SignaturesInPlaceSigningUi.rememberSession")
 }
 
-/** [pageIndex]'s signature and elements, wired to the session; nothing until a signature exists. */
+/** [pageIndex]'s elements, wired to the session; the signature is one of them when there is one. */
 @Composable
-internal fun SigningPageOverlay(signing: SignDocumentSession, pageIndex: Int, onChangeSignature: () -> Unit) {
-    val preview = signing.state.signaturePreview ?: return
+internal fun SigningPageOverlay(signing: SignDocumentSession, pageIndex: Int) {
     val elements = signing.elements
     SignatureOverlay(
-        signatureBitmap = preview,
-        elements = signing.state.elementsOn(pageIndex),
-        selectedId = signing.state.selectedId,
+        signatureBitmap = signing.state.signaturePreview,
+        elements = signing.shown.elementsOn(pageIndex),
+        selectedId = signing.shown.selectedElementId,
         callbacks = SignatureOverlayCallbacks(
             element = elements.actions,
             onPageAspectRatio = signing.onPageAspectRatio,
-            onChangeSignature = onChangeSignature,
-            onEditElement = { id -> elements.onOpenTextDialog(StampTextRequest.Edit(id)) },
-            onRemoveElement = elements.onRemove,
+            onPageTap = signing::onPageTap,
+            armedPrompt = signing.state.armedTool?.let { armedToolPrompt(it) },
             textPreview = elements.textPreview
         )
     )
@@ -93,8 +88,8 @@ internal fun SigningPageOverlay(signing: SignDocumentSession, pageIndex: Int, on
 
 /**
  * Headless in-place signing session for the "1A" flow: it owns the
- * [SignDocumentViewModel] (load, event collection, scan/image launchers, draw +
- * signed-copy dialogs) but renders **no** page chrome. The host screen (document
+ * [SignDocumentViewModel] (load, event collection, scan/image launchers, the draw
+ * dialog, the unsaved-changes question) but renders **no** page chrome; text is typed in the context row's keyboard field. The host screen (document
  * detail) draws the shared PDF viewer itself and injects [SignatureOverlay] into
  * the viewer's `pageOverlay`, so signing reuses the already-rendered document
  * instead of a second pager. Callers read [SignDocumentSession.state] and wire
@@ -109,18 +104,13 @@ internal fun rememberInPlaceSigningSession(
     currentPageIndex: Int?,
     snackbarHostState: SnackbarHostState,
     onExit: () -> Unit,
-    onSignedCopySaved: (SignedCopy) -> Unit,
-    onNavigateToCapacityPaywall: () -> Unit,
+    onRevisionSaved: (Long) -> Unit,
     viewModel: SignDocumentViewModel = hiltViewModel()
 ): SignDocumentSession {
     var showDrawDialog by remember { mutableStateOf(false) }
-    // Plain remember, like the draw dialog: the request may point at document text, and
-    // nothing of it belongs in saved instance state.
-    var textRequest by remember { mutableStateOf<StampTextRequest?>(null) }
     val session = rememberSignDocumentSession(
         viewModel = viewModel,
-        onDrawSignature = { showDrawDialog = true },
-        onOpenTextDialog = { textRequest = it }
+        onDrawSignature = { showDrawDialog = true }
     )
 
     // Load once per document. Keyed on documentId ONLY: [currentPageIndex] just seeds
@@ -136,17 +126,10 @@ internal fun rememberInPlaceSigningSession(
         viewModel.events.collect { event ->
             when (event) {
                 SignDocumentEvent.NavigateBack -> onExit()
-                SignDocumentEvent.NavigateToCapacityPaywall -> onNavigateToCapacityPaywall()
-                // Terminal success: hand the new copy to the host, which decides the
-                // destination (home vs. swap the viewer to the copy) and the confirmation
-                // toast. No blocking dialog. Promotion already happened during placement.
-                // The save read the copy back with its readable thumbnail; pass it on so
-                // the host can show the page at once instead of a placeholder.
-                is SignDocumentEvent.SignedCopyReady -> onSignedCopySaved(
-                    SignedCopy(documentId = event.document.id, thumbnailUri = event.document.thumbnailUri)
-                )
+                // Terminal success: the host leaves editing, shows the saved document and
+                // confirms it. Promotion already happened during placement.
+                is SignDocumentEvent.RevisionSaved -> onRevisionSaved(event.documentId)
                 is SignDocumentEvent.ShowError -> snackbarHostState.showSnackbar(event.message)
-                is SignDocumentEvent.ShowSuccess -> snackbarHostState.showSnackbar(event.message)
             }
         }
     }
@@ -160,16 +143,7 @@ internal fun rememberInPlaceSigningSession(
             }
         )
     }
-
-    textRequest?.let { request ->
-        StampTextDialogHost(
-            request = request,
-            state = session.state,
-            onAddText = viewModel::addTextElement,
-            onEditText = viewModel::editTextElement,
-            onClose = { textRequest = null }
-        )
-    }
+    SigningExitDialog(session)
 
     return session
 }

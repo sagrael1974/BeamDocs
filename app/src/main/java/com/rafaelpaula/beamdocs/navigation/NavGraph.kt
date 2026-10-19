@@ -75,10 +75,6 @@ internal fun NavGraph(
         appLockEnabled = appLockState.appLockEnabled,
         screenshotsAllowed = screenshotsAllowed
     )
-    SignedCopyToastEffect(
-        documentTransitionCoordinator = documentTransitionCoordinator,
-        snackbarHostState = snackbarHostState
-    )
     val documentAcquisitionInProgress = scanFlow.documentAcquisitionInProgress(scanState)
     val layout = deriveAppShellLayout(
         currentRoute = currentRoute,
@@ -247,12 +243,6 @@ internal suspend fun prewarmPreSaveHeaderRecognizer(context: Context) {
 @InstallIn(SingletonComponent::class)
 private interface PreSaveHeaderRecognizerEntryPoint {
     fun preSaveHeaderRecognizer(): PreSaveHeaderRecognizer
-}
-
-@EntryPoint
-@InstallIn(SingletonComponent::class)
-internal interface SignedCopyShareEntryPoint {
-    fun documentsRepository(): DocumentsRepository
 }
 
 @EntryPoint

@@ -116,6 +116,7 @@ class ExternalPdfBackupWriterTest {
             pdfAccess = object : DocumentPdfAccess {
                 override suspend fun select(documentId: Long, purpose: DocumentPdfPurpose) = error("not used")
                 override suspend fun revisionSnapshot(documentId: Long) = null
+                override suspend fun pdfPath(documentId: Long, purpose: DocumentPdfPurpose): String? = null
                 override suspend fun <T> withPdf(documentId: Long, purpose: DocumentPdfPurpose, block: suspend (File) -> T): DocumentPdfReadResult<T> {
                     assertEquals(DocumentPdfPurpose.PLAIN_BACKUP, purpose)
                     return store.withReadablePdfSuspending("secure/source.bdpdf", ReadablePdfPurpose.BACKUP) {

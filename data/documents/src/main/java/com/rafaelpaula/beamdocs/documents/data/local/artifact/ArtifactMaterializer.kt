@@ -13,6 +13,12 @@ import javax.inject.Singleton
  *
  * File work runs before the Room transaction. The transaction then records the opaque storage key
  * and rewrites the owner column as one commit; after that point dual-read resolves the new file.
+ *
+ * For a row the 26 -> 27 upgrade escrowed, the upgrade already rewrote the owner column to the ref,
+ * so the commit only drops the escrow. A ref minted lazily by [DocumentArtifactRefs] has no escrow:
+ * its owner column still holds the legacy path, which is therefore the source, and the commit
+ * rewrites that column to the same ref. Either way the ref survives materialisation, which is what
+ * a revision payload bound to it depends on.
  */
 @Singleton
 class ArtifactMaterializer @Inject constructor(
@@ -86,7 +92,10 @@ class ArtifactMaterializer @Inject constructor(
             ArtifactCommitResult.APPLIED -> {
                 // The database now resolves the new key. A kill or IO failure here can leave only
                 // an orphan legacy file; it must never turn a completed materialisation into loss.
-                candidate.sourcePath?.let { source -> runCatching { documentStore.deleteArtifact(source) } }
+                val source = candidate.sourcePath
+                if (source != null && records.mayDeleteLegacySource(candidate)) {
+                    runCatching { documentStore.deleteArtifact(source) }
+                }
                 CandidateOutcome.MATERIALIZED
             }
             ArtifactCommitResult.LOST_RACE -> CandidateOutcome.LOST_RACE
@@ -102,16 +111,28 @@ class ArtifactMaterializer @Inject constructor(
 interface ArtifactMaterializationStore {
     suspend fun pending(limit: Int): List<PendingArtifact>
     suspend fun commit(candidate: PendingArtifact, target: ArtifactCommitState): ArtifactCommitResult
+
+    /**
+     * Whether the committed [candidate]'s legacy source may go. `false` keeps the file, as an orphan
+     * at worst: that is the answer for a file another document still names, and for any doubt.
+     */
+    suspend fun mayDeleteLegacySource(candidate: PendingArtifact): Boolean
     suspend fun processablePendingCount(): Int
     suspend fun stagingPendingCount(): Int
 }
 
-/** The raw locator is data-layer-only and deliberately redacted from diagnostics. */
+/**
+ * The raw locator is data-layer-only and deliberately redacted from diagnostics.
+ *
+ * [sourceInOwnerColumn] says where [sourcePath] came from: the owner column of a lazily minted ref
+ * rather than the upgrade's escrow, which decides what the commit has to rewrite.
+ */
 class PendingArtifact(
     val ref: ArtifactRef,
     val storageKey: String,
     val sourcePath: String?,
-    val owner: com.rafaelpaula.beamdocs.core.artifact.ArtifactOwner
+    val owner: com.rafaelpaula.beamdocs.core.artifact.ArtifactOwner,
+    val sourceInOwnerColumn: Boolean = false
 ) {
     override fun toString(): String = "PendingArtifact(redacted)"
 }

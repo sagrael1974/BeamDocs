@@ -9,6 +9,10 @@
     <!-- Document Detail -->
     <string name="open_pdf">Apri PDF</string>
     <string name="detail_action_open_externally">Apri esternamente</string>
+    <string name="detail_original_title">Originale</string>
+    <string name="detail_action_show_original">Mostra originale</string>
+    <string name="detail_action_share_original">Condividi originale</string>
+    <string name="detail_action_back_to_current">Torna alla versione attuale</string>
     <string name="pdf_viewer_rotate_view">Ruota vista</string>
     <string name="pdf_viewer_page_indicator">%1$d di %2$d</string>
     <string name="pdf_viewer_page_indicator_compact">%1$d / %2$d</string>
@@ -101,7 +105,6 @@
     <string name="error_signing_too_many_pages">La firma supporta PDF fino a 30 pagine.</string>
     <string name="signature_preview_unavailable_title">Anteprima non disponibile</string>
     <string name="signature_preview_unavailable_body">Al momento non è possibile mostrare questo PDF per la firma. Il file originale non è stato modificato.</string>
-    <string name="signature_success_title">Copia firmata salvata</string>
     <string name="signature_unavailable_too_many_pages_title">Troppe pagine da firmare</string>
     <string name="signature_unavailable_too_many_pages_body">Questo PDF ha %1$d pagine. La firma supporta fino a %2$d pagine. Il file originale non è stato modificato.</string>
     <string name="signature_unavailable_too_large_title">PDF troppo grande</string>
@@ -117,8 +120,6 @@
     <string name="signature_change">Cambia</string>
     <string name="signature_change_description">Cambia firma</string>
     <string name="signature_overlay_state">Firma, pagina %1$d, %2$d%% da sinistra, %3$d%% dall\'alto</string>
-    <string name="stamp_add">Aggiungi</string>
-    <string name="stamp_add_description">Aggiungi testo, data o segno di spunta</string>
     <string name="stamp_menu_text">Testo</string>
     <string name="stamp_menu_date">Data</string>
     <string name="stamp_menu_check">Segno di spunta</string>
@@ -360,19 +361,31 @@
     <string name="smart_folder">Cartella</string>
     <string name="smart_analyzing_body">OCR è in corso. I suggerimenti appariranno qui quando il testo sarà pronto.</string>
     <string name="no_folder">Nessuna cartella</string>
-    <string name="sign_document_action">Firma documento</string>
-    <string name="sign_document_action_short">Firma</string>
-    <string name="cd_sign_document_already_signed">Firma documento: questo documento è già una copia firmata</string>
     <string name="sign_document_title">Firma documento</string>
     <string name="add_signature_prompt">Aggiungi la tua firma per firmare questo PDF localmente.</string>
-    <string name="signature_first_time_body">Disegna, digitalizza o scegli una foto. La firma va solo in questa copia, a meno che tu non la salvi per la prossima volta.</string>
+    <string name="signature_first_time_body">Disegna, digitalizza o scegli una foto. La firma va solo in questo documento, a meno che tu non la salvi per la prossima volta.</string>
     <string name="signature_saved_locally">Firma salvata caricata. Trascinala per regolare la posizione.</string>
     <string name="signature_field_found">Campo firma trovato. Puoi ancora regolarlo.</string>
     <string name="scan_signature">Scansiona</string>
     <string name="pick_signature">Foto</string>
     <string name="use_saved_signature">Usa salvata</string>
-    <string name="save_signed_copy">Salva copia firmata</string>
     <string name="signature_error_save">Impossibile salvare la firma.</string>
+    <string name="fill_sign_changes_saved">Modifiche salvate.</string>
+    <string name="fill_sign_error_save">Impossibile salvare le modifiche.</string>
+    <string name="fill_sign_action_short">Compila</string>
+    <string name="fill_sign_title">Compila e firma</string>
+    <string name="fill_sign_save">Salva</string>
+    <string name="fill_sign_close">Chiudi modifica</string>
+    <string name="fill_sign_tool_signature">Firma</string>
+    <string name="fill_sign_hint_text">Tocca la pagina dove deve andare il testo.</string>
+    <string name="fill_sign_hint_date">Tocca la pagina dove deve andare la data.</string>
+    <string name="fill_sign_hint_check">Tocca la pagina dove deve andare il segno di spunta.</string>
+    <string name="fill_sign_place_in_middle">Aggiungi al centro della pagina</string>
+    <string name="fill_sign_done">Fine</string>
+    <string name="fill_sign_exit_title">Salvare le modifiche?</string>
+    <string name="fill_sign_exit_body">Se le scarti, il documento resta com\'era all\'ultimo salvataggio.</string>
+    <string name="fill_sign_exit_discard">Scarta</string>
+    <string name="fill_sign_exit_keep_editing">Continua a modificare</string>
     <string name="signature_save_for_future">Salva questa firma per la prossima volta</string>
     <string name="signature_draw">Disegna</string>
     <string name="draw_signature_title">Disegna la firma</string>
@@ -384,7 +397,6 @@
     <string name="draw_signature_save">Usa la firma</string>
     <string name="draw_signature_save_default">Salva firma</string>
     <string name="cd_draw_signature_area">Area di disegno della firma</string>
-    <string name="share_signed_copy">Condividi copia</string>
     <string name="signature_error_document">Documento non disponibile.</string>
     <plurals name="folder_document_count">
         <item quantity="one">%d documento</item>
@@ -427,7 +439,7 @@
     <string name="settings_data_backup_desc">Ripristino cifrato e copie PDF</string>
     <string name="settings_signature_private_title">Locale e privata</string>
     <string name="settings_signature_saved_local">Firma salvata</string>
-    <string name="signature_local_private_note">BeamDocs conserva la firma localmente e crea una nuova copia firmata.</string>
+    <string name="signature_local_private_note">BeamDocs conserva la firma solo su questo dispositivo.</string>
     <string name="premium_status_saved_locally">Salvata localmente su questo dispositivo</string>
     <string name="settings_delete_signature">Elimina firma</string>
     <string name="settings_replace_signature">Sostituisci</string>
@@ -479,7 +491,6 @@
     <string name="restore_auto_no_manifest">Nessun backup trovato. Scegli la cartella principale, una sessione Manual o una cartella mensile Auto, non solo una cartella con PDF.</string>
     <string name="restore_auto_refresh_required">Il backup è cambiato. Aggiorna l’anteprima prima del ripristino.</string>
     <string name="restore_auto_result_summary">Ripristinati %1$d, saltati %2$d, non riusciti %3$d</string>
-    <string name="signing_trust_original_stays">L\'originale rimane invariato. BeamDocs creerà una copia firmata.</string>
     <string name="scan_paper_document">Scansiona documento</string>
     <string name="import_pdf">Importa PDF</string>
     <string name="scanner_loading">Preparazione scanner…</string>
@@ -487,8 +498,6 @@
     <string name="quick_filter_recent">Recenti</string>
     <string name="quick_filter_this_month">Questo mese</string>
     <string name="quick_filter_invoices">Fatture</string>
-    <string name="signed_status">Firmato</string>
-    <string name="document_card_signed_copy">Copia firmata</string>
     <plurals name="documents_deleted">
         <item quantity="one">Documento eliminato</item>
         <item quantity="other">%d documenti eliminati</item>
@@ -511,7 +520,6 @@
     <string name="detail_a4_copy_error">Impossibile creare la copia A4.</string>
     <string name="search_empty_for_query">Nessun risultato per: %1$s</string>
     <string name="clear_search">Cancella ricerca</string>
-    <string name="signature_signed_copy_success">Documento firmato e salvato come copia.</string>
 
     <!-- Analysis Summary -->
     <string name="analysis_detected_prefix">Rilevato</string>

@@ -132,6 +132,10 @@ class DocumentDetailViewModel @Inject constructor(
                 eventEmitter.trySend(DocumentDetailEvent.ShareDocument(doc))
             }
 
+            is DocumentDetailAction.ShareOriginalClick -> withDoc { doc ->
+                documentActions.shareOriginal(eventEmitter, doc)
+            }
+
             is DocumentDetailAction.OpenPdfClick -> currentDoc()?.let { doc ->
                 eventEmitter.trySend(DocumentDetailEvent.OpenDocument(doc))
             }

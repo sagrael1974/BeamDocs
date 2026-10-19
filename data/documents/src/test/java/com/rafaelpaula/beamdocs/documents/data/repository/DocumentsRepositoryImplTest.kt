@@ -291,41 +291,6 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
-    fun `saveSignedCopy inserts committed copy and enqueues auto backup`() = runTest {
-        whenever(dao.getById(10L)).thenReturn(
-            DocumentEntity(
-                id = 10L,
-                fileName = "source.pdf",
-                fileUri = "path/to/source.pdf",
-                thumbnailUri = null,
-                createdAt = 1L,
-                pageCount = 1,
-                folderId = 5L
-            )
-        )
-        whenever(dao.insert(any())).thenReturn(77L)
-
-        val id = repository.saveSignedCopy(
-            sourceDocumentId = 10L,
-            fileName = "source signed.pdf",
-            fileUri = "path/to/source signed.pdf",
-            thumbnailUri = "path/to/source signed.jpg",
-            pageCount = 1
-        )
-
-        org.junit.Assert.assertEquals(77L, id)
-        verify(dao).insert(argThat {
-            fileName == "source signed.pdf" &&
-                nameSource == DocumentNameSource.USER &&
-                fileUri == "path/to/source signed.pdf" &&
-                signatureSourceDocumentId == 10L &&
-                folderId == 5L &&
-                !isPending
-        })
-        verify(autoBackupScheduler).enqueueNewPdf(77L)
-    }
-
-    @Test
     fun `getDocumentFlow observes single document updates`() = runTest {
         val entity = DocumentEntity(
             id = 5L,

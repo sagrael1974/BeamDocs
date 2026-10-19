@@ -48,6 +48,21 @@ class DocumentMappersTest {
     }
 
     @Test
+    fun `entity to domain carries the revision number Detail offers the original by`() {
+        val entity = DocumentEntity(
+            id = 42L,
+            fileName = "Form.pdf",
+            fileUri = "/docs/Form.pdf",
+            thumbnailUri = null,
+            createdAt = 123L,
+            pageCount = 1
+        )
+
+        assertEquals(0L, entity.toDomain().revision)
+        assertEquals(3L, entity.copy(revisionNumber = 3).toDomain().revision)
+    }
+
+    @Test
     fun `domain to entity preserves analysis fields`() {
         val item = DocumentItem(
             id = 42L,
@@ -63,7 +78,6 @@ class DocumentMappersTest {
             category = "other",
             suggestedName = "AOK Insurance 2026-05",
             requiresSignature = false,
-            signatureSourceDocumentId = null,
             sourceType = "import",
             analysisType = "INSURANCE",
             analysisIssuer = "AOK",

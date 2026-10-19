@@ -60,8 +60,6 @@
     <string name="signature_change">Ändern</string>
     <string name="signature_change_description">Unterschrift ändern</string>
     <string name="signature_overlay_state">Unterschrift, Seite %1$d, %2$d%% von links, %3$d%% von oben</string>
-    <string name="stamp_add">Hinzufügen</string>
-    <string name="stamp_add_description">Text, Datum oder Häkchen hinzufügen</string>
     <string name="stamp_menu_text">Text</string>
     <string name="stamp_menu_date">Datum</string>
     <string name="stamp_menu_check">Häkchen</string>
@@ -101,6 +99,10 @@
     <string name="post_scan_save">Dokument speichern</string>
     <string name="open_pdf">PDF öffnen</string>
     <string name="detail_action_open_externally">Extern öffnen</string>
+    <string name="detail_original_title">Original</string>
+    <string name="detail_action_show_original">Original anzeigen</string>
+    <string name="detail_action_share_original">Original teilen</string>
+    <string name="detail_action_back_to_current">Zurück zur aktuellen Version</string>
     <string name="pdf_viewer_rotate_view">Ansicht drehen</string>
     <string name="pdf_viewer_page_indicator">%1$d von %2$d</string>
     <string name="pdf_viewer_page_indicator_compact">%1$d / %2$d</string>
@@ -374,24 +376,35 @@
     <string name="privacy_trust_footer">Deine Dokumente werden nur auf diesem Gerät verarbeitet</string>
 
     <!-- PDF Signatures -->
-    <string name="sign_document_action">Dokument signieren</string>
-    <string name="sign_document_action_short">Signieren</string>
-    <string name="cd_sign_document_already_signed">Dokument signieren – dieses Dokument ist bereits eine signierte Kopie</string>
     <string name="sign_document_title">Dokument signieren</string>
     <string name="add_signature_prompt">Füge deine Unterschrift hinzu, um dieses PDF lokal zu signieren.</string>
-    <string name="signature_first_time_body">Zeichne, scanne oder wähle ein Foto. Die Unterschrift kommt nur in diese Kopie, außer du speicherst sie für später.</string>
+    <string name="signature_first_time_body">Zeichne, scanne oder wähle ein Foto. Die Unterschrift kommt nur in dieses Dokument, außer du speicherst sie für später.</string>
     <string name="signature_saved_locally">Gespeicherte Unterschrift geladen. Ziehe sie, um die Position anzupassen.</string>
-    <string name="signature_local_private_note">BeamDocs speichert die Unterschrift lokal und erstellt eine neue signierte Kopie.</string>
+    <string name="signature_local_private_note">BeamDocs speichert die Unterschrift nur auf diesem Gerät.</string>
     <string name="signature_field_found">Unterschriftsfeld gefunden. Du kannst es noch anpassen.</string>
     <string name="scan_signature">Scannen</string>
     <string name="pick_signature">Foto</string>
     <string name="use_saved_signature">Gespeicherte nutzen</string>
-    <string name="save_signed_copy">Signierte Kopie speichern</string>
     <string name="signature_error_save">Unterschrift konnte nicht gespeichert werden.</string>
+    <string name="fill_sign_changes_saved">Änderungen gespeichert.</string>
+    <string name="fill_sign_error_save">Die Änderungen konnten nicht gespeichert werden.</string>
+    <string name="fill_sign_action_short">Ausfüllen</string>
+    <string name="fill_sign_title">Ausfüllen und unterschreiben</string>
+    <string name="fill_sign_save">Speichern</string>
+    <string name="fill_sign_close">Bearbeitung schließen</string>
+    <string name="fill_sign_tool_signature">Unterschrift</string>
+    <string name="fill_sign_hint_text">Tippe auf die Seite, wo der Text stehen soll.</string>
+    <string name="fill_sign_hint_date">Tippe auf die Seite, wo das Datum stehen soll.</string>
+    <string name="fill_sign_hint_check">Tippe auf die Seite, wo das Häkchen stehen soll.</string>
+    <string name="fill_sign_place_in_middle">In der Seitenmitte hinzufügen</string>
+    <string name="fill_sign_done">Fertig</string>
+    <string name="fill_sign_exit_title">Änderungen speichern?</string>
+    <string name="fill_sign_exit_body">Wenn du sie verwirfst, bleibt das Dokument so, wie es zuletzt gespeichert wurde.</string>
+    <string name="fill_sign_exit_discard">Verwerfen</string>
+    <string name="fill_sign_exit_keep_editing">Weiter bearbeiten</string>
     <string name="signature_error_document">Dokument nicht verfügbar.</string>
     <string name="signature_preview_unavailable_title">Vorschau nicht verfügbar</string>
     <string name="signature_preview_unavailable_body">Dieses PDF kann gerade nicht zum Signieren angezeigt werden. Die Originaldatei wurde nicht geändert.</string>
-    <string name="signature_success_title">Signierte Kopie gespeichert</string>
     <string name="signature_save_for_future">Diese Unterschrift für später speichern</string>
     <string name="signature_draw">Zeichnen</string>
     <string name="draw_signature_title">Unterschrift zeichnen</string>
@@ -403,7 +416,6 @@
     <string name="draw_signature_save">Unterschrift verwenden</string>
     <string name="draw_signature_save_default">Unterschrift speichern</string>
     <string name="cd_draw_signature_area">Zeichenbereich für Unterschrift</string>
-    <string name="share_signed_copy">Kopie teilen</string>
     <string name="error_document_limit_reached">Free umfasst bis zu 60 Dokumente. Upgrade auf Pro für unbegrenzte Dokumente.</string>
     <string name="error_scanner_unavailable">Dokumentenscannen ist auf diesem Gerät nicht verfügbar.</string>
     <string name="settings_my_signature">Meine Unterschrift</string>
@@ -524,7 +536,6 @@
     <string name="backup_pdf_copy_now_action">PDF-Kopien jetzt erstellen</string>
     <string name="backup_pdf_restore_action">PDFs aus dem Ordner wiederherstellen</string>
     <string name="backup_auto_initial_full_pending">Aktiv, aber die erste vollständige PDF-Kopie wurde noch nicht erstellt.</string>
-    <string name="signing_trust_original_stays">Das Original bleibt unverändert. BeamDocs erstellt eine signierte Kopie.</string>
     <string name="scan_paper_document">Dokument scannen</string>
     <string name="import_pdf">PDF importieren</string>
     <string name="scanner_loading">Scanner wird vorbereitet…</string>
@@ -532,8 +543,6 @@
     <string name="quick_filter_recent">Letzte</string>
     <string name="quick_filter_this_month">Diesen Monat</string>
     <string name="quick_filter_invoices">Rechnungen</string>
-    <string name="signed_status">Unterschrieben</string>
-    <string name="document_card_signed_copy">Signierte Kopie</string>
 
     <plurals name="documents_deleted">
         <item quantity="one">Dokument gelöscht</item>
@@ -596,7 +605,6 @@
     <string name="detail_a4_copy_error">A4-Kopie konnte nicht erstellt werden.</string>
     <string name="search_empty_for_query">Keine Ergebnisse für: %1$s</string>
     <string name="clear_search">Suche löschen</string>
-    <string name="signature_signed_copy_success">Dokument unterschrieben und als Kopie gespeichert.</string>
 
     <!-- Analysis Summary -->
     <string name="analysis_detected_prefix">Erkannt</string>

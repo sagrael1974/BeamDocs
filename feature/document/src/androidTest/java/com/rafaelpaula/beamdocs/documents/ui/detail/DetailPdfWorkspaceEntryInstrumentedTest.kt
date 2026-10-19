@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerDocument
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerDocumentResolver
+import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerVersion
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerPageLoader
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
 import java.util.concurrent.CopyOnWriteArrayList
@@ -234,7 +235,7 @@ private const val WIDTH_PX = 900
 
 /** Restore re-reads the row through the resolver; the synthetic row matches [document]. */
 private object SyntheticDocumentResolver : PdfViewerDocumentResolver {
-    override suspend fun getDocument(documentId: Long) = PdfViewerDocument(
+    override suspend fun getDocument(documentId: Long, version: PdfViewerVersion) = PdfViewerDocument(
         id = documentId,
         fileName = "Synthetic.pdf",
         displayName = "Synthetic",

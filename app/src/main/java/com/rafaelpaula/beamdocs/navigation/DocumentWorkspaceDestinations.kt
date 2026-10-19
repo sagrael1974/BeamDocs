@@ -110,21 +110,6 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
                         popUpTo(Routes.DOCUMENTS) { inclusive = false }
                         launchSingleTop = true
                     }
-                },
-                onSignedCopySaved = { signedCopy ->
-                    // Confirmation is shown on the destination, not on the (torn-down)
-                    // signing surface — carry it across the navigation as a one-shot.
-                    documentTransitionCoordinator.requestSignedCopyToast(signedCopy.documentId)
-                    // Swap the viewer to the freshly signed copy. It opens on page 0, the
-                    // page its thumbnail pictures, so the thumbnail stands in until that
-                    // page renders instead of an empty placeholder.
-                    beginDocumentDetailFadeNavigation(
-                        navController = navController,
-                        documentTransitionCoordinator = documentTransitionCoordinator,
-                        documentId = signedCopy.documentId,
-                        thumbnailUri = signedCopy.thumbnailUri,
-                        popUpToDocuments = true
-                    )
                 }
             ),
             callbacks = DocumentDetailRouteCallbacks(

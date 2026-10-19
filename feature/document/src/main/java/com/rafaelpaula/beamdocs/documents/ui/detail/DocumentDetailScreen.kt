@@ -14,10 +14,12 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.FIRST_PAGE_INDEX
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.ProvideDetailLayoutMetrics
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentHolders
+import com.rafaelpaula.beamdocs.documents.ui.detail.content.rememberInPlaceSigningSession
 import com.rafaelpaula.beamdocs.documents.ui.detail.sheets.DocumentDetailOverlays
 import com.rafaelpaula.beamdocs.documents.ui.viewer.rememberDocumentViewerState
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageSlot
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
+import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
 
 @Composable
 fun DocumentDetailScreen(
@@ -67,18 +69,34 @@ fun DocumentDetailScreen(
         documentId = doc?.id,
         signing = signing,
         onCollapseOcr = viewerState::collapseOcr,
-        onConsumed = actions.onStartSigningConsumed
+        onConsumed = actions.onStartSigningConsumed,
+        onEditingChanged = viewerCallbacks.onEditingChanged
+    )
+
+    val signingSession = rememberInPlaceSigningSession(
+        documentId = doc?.id,
+        visiblePage = previewPdfStateWithHandoff.visiblePage,
+        signing = signing,
+        signingUi = LocalInPlaceSigningUi.current,
+        snackbarHostState = snackbarHostState,
+        onRevisionSaved = actions.onRevisionSaved
     )
 
     // While Loading, system Back stays with the navigation host: there is nothing
     // of Detail's own to close yet, and a signing mode restored after process
     // death must not take the gesture before the document is there.
     val isLoaded = state.uiState !is DocumentDetailUiState.Loading
-    // While signing in place, hardware/predictive back exits signing mode and
-    // returns to the normal detail view — not out of the document.
-    BackHandler(enabled = isLoaded && signing.signingMode) { signing.signingMode = false }
+    // While editing in place, hardware/predictive back closes the editor the way its
+    // close control does and returns to the normal detail view — not out of the document.
+    BackHandler(enabled = isLoaded && signing.signingMode) {
+        signingSession?.close() ?: run { signing.signingMode = false }
+    }
+    // Showing the original, Back returns to the current version before it leaves the document.
+    BackHandler(enabled = isLoaded && state.showsOriginal && !overlays.isAnyVisible) {
+        actions.onShowCurrent()
+    }
     DocumentDetailPredictiveBackHandler(
-        enabled = isLoaded && !overlays.isAnyVisible && !signing.signingMode &&
+        enabled = isLoaded && !overlays.isAnyVisible && !signing.signingMode && !state.showsOriginal &&
             !leavesCollapsedBackToNavigation(state.navigationOwnsCollapsedBack, viewerState),
         viewerState = viewerState,
         onNavigateBack = actions.onNavigateBack
@@ -95,7 +113,8 @@ fun DocumentDetailScreen(
             viewerState = viewerState,
             signing = signing,
             overlays = overlays,
-            snackbarHostState = snackbarHostState
+            snackbarHostState = snackbarHostState,
+            signingSession = signingSession
         ),
         viewerCallbacks = viewerCallbacks,
         telemetry = telemetry,
@@ -110,7 +129,8 @@ fun DocumentDetailScreen(
             folders = state.folders,
             overlays = overlays,
             reminderNotificationHost = reminderNotificationHost,
-            onAction = actions.onAction
+            onAction = actions.onAction,
+            onShowOriginal = actions.onShowOriginal
         )
     }
 }

@@ -151,7 +151,7 @@ code.
   application boundary before committing data or granting access.
 - Prefer small use cases with one public `invoke(...)` entrypoint when they own
   real sequencing, cleanup, validation or error mapping. For signing, prefer
-  separate `LoadSigningSessionUseCase` and `SaveSignedCopyUseCase`, optionally
+  separate `LoadSigningSessionUseCase` and `SaveDocumentRevisionUseCase`, optionally
   coordinated by a thin orchestration facade, instead of one large coordinator
   that combines load and save responsibilities.
 - Repository reads should be side-effect free unless they are explicitly named

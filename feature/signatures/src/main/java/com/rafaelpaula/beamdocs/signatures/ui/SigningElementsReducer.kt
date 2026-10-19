@@ -1,7 +1,5 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
-import android.graphics.Bitmap
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
@@ -9,150 +7,67 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import com.rafaelpaula.beamdocs.signatures.policy.StampSizeBounds
+import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
+
+/** A point on the page shown, as fractions of its width and height from the top-left corner. */
+data class PagePoint(val xPercent: Float, val yPercent: Float)
 
 /**
- * Where the signature and the added text, date and check elements sit on the page, as pure state
- * transitions. Each element clamps by its own aspect ratio; text also by the readability floor.
+ * Where the elements sit on the page, as pure state transitions. Each element clamps by its own
+ * aspect ratio and size bounds (the signature its own, text the readability floor). The signature
+ * is one element among the others; what only the signature does — choosing its ink, the default
+ * size, a detected field — is [SignatureElementReducer].
  *
- * Every gesture, control and detected field ends up here, so the safe margin and the height cap are
- * applied once instead of in each caller's pixel maths. It holds no coroutines and no saved state —
- * the ViewModel persists whatever comes back — which is what makes the geometry testable on its own.
+ * Every gesture and control ends up here, so the safe margin and the height cap are applied once
+ * instead of in each caller's pixel maths. It holds no coroutines and no saved state, which is what
+ * makes the geometry testable on its own.
  *
- * A `null` result means "nothing changed"; the caller must then leave the state and the saved
- * handle alone rather than writing an identical value back.
+ * A `null` result means "nothing changed"; the caller must then leave the state alone rather than
+ * writing an identical value back.
  */
 internal object SigningElementsReducer {
 
-    /** The single funnel for user-driven placement: drag, pinch, corner handle, nudge, resize. */
-    fun place(state: SignDocumentUiState, placement: SignaturePlacement): SignDocumentUiState {
-        val normalized = state.clampToPage(
-            placement.copy(pageIndex = state.currentPageIndex, isUserPositioned = true)
-        )
-        return state.copy(
-            placementByPage = state.placementByPage + (state.currentPageIndex to normalized),
-            userMovedSignature = true
-        )
-    }
-
     /**
-     * Re-sizes the current page's stored placement to the height-aware default. The default cannot
-     * be computed at load time — the page aspect ratio arrives with the first rendered page and the
-     * signature bitmap only when one is chosen — so this runs whenever either lands. Placements
-     * marked [SignaturePlacement.isUserPositioned] are left alone.
-     */
-    fun applyDefaultSizing(state: SignDocumentUiState): SignDocumentUiState? {
-        val signature = state.signaturePreview ?: return null
-        val stored = state.placementByPage[state.currentPageIndex] ?: return null
-        if (stored.isUserPositioned) return null
-
-        val resized = state.clampToPage(
-            stored.copy(
-                widthPercent = SignatureScalePolicy.defaultWidthPercent(
-                    signatureAspectRatio = signature.aspectRatio(),
-                    pageAspectRatio = state.currentPageAspectRatio
-                )
-            )
-        )
-        if (resized == stored) return null
-        return state.copy(
-            placementByPage = state.placementByPage + (state.currentPageIndex to resized)
-        )
-    }
-
-    /**
-     * Shows [pageIndex]. The new page may carry a placement seeded before a signature existed,
-     * and the aspect-ratio report stays silent when the ratio happens to be unchanged, so the
-     * default sizing runs here too.
+     * Shows [pageIndex]. Elements stay on their own pages; a signature on the new page that was
+     * never positioned by hand takes the default size there.
      */
     fun changePage(state: SignDocumentUiState, pageIndex: Int): SignDocumentUiState? {
         if (pageIndex == state.currentPageIndex || pageIndex !in 0 until state.pageCount) return null
         val paged = state.copy(currentPageIndex = pageIndex)
-        return applyDefaultSizing(paged) ?: paged
+        return SignatureElementReducer.applyDefaultSizing(paged) ?: paged
     }
 
     /** Records the rendered page's aspect ratio so sheet controls can clamp vertically. */
     fun pageAspectRatio(state: SignDocumentUiState, ratio: Float): SignDocumentUiState? {
         if (!ratio.isFinite() || ratio <= 0f || state.currentPageAspectRatio == ratio) return null
         val measured = state.copy(currentPageAspectRatio = ratio)
-        return applyDefaultSizing(measured) ?: measured
-    }
-
-    /** [nudge] committed through [place]. */
-    fun move(state: SignDocumentUiState, direction: SignatureNudgeDirection): SignDocumentUiState? =
-        nudge(state, direction)?.let { place(state, it) }
-
-    /** [resize] committed through [place]. */
-    fun resizeBy(state: SignDocumentUiState, deltaWidthPercent: Float): SignDocumentUiState? =
-        resize(state, deltaWidthPercent)?.let { place(state, it) }
-
-    /** Precise 1%-of-page move (accessibility action or visible control). */
-    fun nudge(state: SignDocumentUiState, direction: SignatureNudgeDirection): SignaturePlacement? {
-        val signature = state.signaturePreview ?: return null
-        return SignatureScalePolicy.nudgePlacement(
-            placement = state.currentPlacement,
-            direction = direction,
-            signatureAspectRatio = signature.aspectRatio(),
-            pageAspectRatio = state.currentPageAspectRatio,
-            stepPercent = SignatureScalePolicy.MOVE_STEP_PERCENT
-        )
-    }
-
-    /** Precise resize by a page-width fraction (positive grows, negative shrinks). */
-    fun resize(state: SignDocumentUiState, deltaWidthPercent: Float): SignaturePlacement? {
-        val signature = state.signaturePreview ?: return null
-        return SignatureScalePolicy.resizePlacement(
-            placement = state.currentPlacement,
-            deltaWidthPercent = deltaWidthPercent,
-            signatureAspectRatio = signature.aspectRatio(),
-            pageAspectRatio = state.currentPageAspectRatio
-        )
+        return SignatureElementReducer.applyDefaultSizing(measured) ?: measured
     }
 
     /**
-     * Moves the signature onto a detected field. Width is bounded — a tall signature must not blow
-     * past the height cap even in a detected field — but the position is taken verbatim: the field
-     * is where the document says to sign, and the safe margin must not nudge the signature off a
-     * line that legitimately sits close to the page edge.
+     * Arms [kind] for the next tap on the page, or disarms it when it is armed already. Nothing can
+     * be armed once the [com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits] are reached.
      */
-    fun applyFieldSuggestion(
-        state: SignDocumentUiState,
-        suggestion: SignatureFieldSuggestion
-    ): SignDocumentUiState {
-        val signature = state.signaturePreview
-        val placement = SignaturePlacement(
-            pageIndex = suggestion.pageIndex,
-            xPercent = suggestion.xPercent,
-            yPercent = suggestion.yPercent,
-            widthPercent = if (signature != null) {
-                SignatureScalePolicy.clampWidthForPage(
-                    widthPercent = suggestion.widthPercent,
-                    signatureAspectRatio = signature.aspectRatio(),
-                    pageAspectRatio = state.currentPageAspectRatio
-                )
-            } else {
-                SignatureScalePolicy.clampWidth(suggestion.widthPercent)
-            },
-            // Detected geometry is a deliberate placement — the height-aware default
-            // must not size it back to a generic width.
-            isUserPositioned = true
-        )
-        return state.copy(
-            currentPageIndex = suggestion.pageIndex,
-            placementByPage = state.placementByPage + (suggestion.pageIndex to placement),
-            foundSignatureField = true
-        )
+    fun arm(state: SignDocumentUiState, kind: SigningAddKind): SignDocumentUiState? {
+        if (state.armedTool == kind) return state.copy(armedTool = null)
+        if (!state.canAddElement) return null
+        return state.copy(armedTool = kind)
     }
 
     /**
-     * Adds a text, date or check element on top of the stack, on the page shown, just above the
-     * signature, and selects it. Refused (`null`) without a placed signature, at the [StampLimits],
-     * for text [TextStampSpec] would not produce after normalizing, or without a usable aspect.
+     * Adds a text, date or check element on top of the stack, on the page shown, and selects it.
+     * At [at], the point the user tapped, text starts there and a check mark is centred on it, both
+     * centred on it vertically; without a point it goes just above the signature when it is on this
+     * page. A successful insertion consumes the armed tool. Refused (`null`) at the
+     * [com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits], for text [TextStampSpec] would
+     * not produce after normalizing, or without a usable aspect. No signature is needed.
      */
     fun addText(
         state: SignDocumentUiState,
         rawText: String,
         kind: TextStampKind,
-        aspectRatio: (String) -> Float
+        aspectRatio: (String) -> Float,
+        at: PagePoint? = null
     ): SignDocumentUiState? {
         if (!state.canAddElement) return null
         val text = TextStampSpec.normalize(rawText)
@@ -160,20 +75,22 @@ internal object SigningElementsReducer {
         val aspect = aspectRatio(text).takeIf { it.isFinite() && it > 0f } ?: return null
         val page = state.currentPageIndex
         val width = SignatureScalePolicy.defaultWidthPercent(aspect, state.currentPageAspectRatio, StampSizeBounds.Text)
-        val step = SignatureScalePolicy.heightPercent(width, aspect, state.currentPageAspectRatio) + NEW_ELEMENT_GAP_PERCENT
-        val alreadyOnPage = state.addedElements.count { it.placement.pageIndex == page }
-        val anchor = state.currentPlacement
+        val height = SignatureScalePolicy.heightPercent(width, aspect, state.currentPageAspectRatio)
         val element = SigningElement(
             id = state.nextElementId,
             content = StampContent.Text(text, kind),
             placement = SignatureScalePolicy.clampPlacement(
-                placement = SignaturePlacement(
-                    pageIndex = page,
-                    xPercent = anchor.xPercent,
-                    yPercent = anchor.yPercent - step * (alreadyOnPage + 1),
-                    widthPercent = width,
-                    isUserPositioned = true
-                ),
+                placement = if (at != null) {
+                    SignaturePlacement(
+                        pageIndex = page,
+                        xPercent = if (kind == TextStampKind.Check) at.xPercent - width / 2 else at.xPercent,
+                        yPercent = at.yPercent - height / 2,
+                        widthPercent = width,
+                        isUserPositioned = true
+                    )
+                } else {
+                    stackedPlacement(state, page, width, height)
+                },
                 signatureAspectRatio = aspect,
                 pageAspectRatio = state.currentPageAspectRatio,
                 bounds = StampSizeBounds.Text
@@ -181,9 +98,24 @@ internal object SigningElementsReducer {
             aspectRatio = aspect
         )
         return state.copy(
-            addedElements = state.addedElements + element,
+            elements = state.elements + element,
             selectedElementId = element.id,
-            nextElementId = element.id + 1
+            nextElementId = element.id + 1,
+            armedTool = null
+        )
+    }
+
+    /** Without a tapped point: just above the signature on this page, one element over the other. */
+    private fun stackedPlacement(state: SignDocumentUiState, page: Int, width: Float, height: Float): SignaturePlacement {
+        val onPage = state.elementsOn(page)
+        val alreadyOnPage = onPage.count { !it.isSignature }
+        val anchor = onPage.lastOrNull { it.isSignature }?.placement ?: SignatureScalePolicy.defaultPlacement(page)
+        return SignaturePlacement(
+            pageIndex = page,
+            xPercent = anchor.xPercent,
+            yPercent = anchor.yPercent - (height + NEW_ELEMENT_GAP_PERCENT) * (alreadyOnPage + 1),
+            widthPercent = width,
+            isUserPositioned = true
         )
     }
 
@@ -197,7 +129,7 @@ internal object SigningElementsReducer {
         rawText: String,
         aspectRatio: (String) -> Float
     ): SignDocumentUiState? {
-        val element = state.addedElements.firstOrNull { it.id == id } ?: return null
+        val element = state.elements.firstOrNull { it.id == id } ?: return null
         val content = element.content as? StampContent.Text ?: return null
         val text = TextStampSpec.normalize(rawText)
         if (!TextStampSpec.isPlaceable(text) || text == content.text) return null
@@ -207,15 +139,23 @@ internal object SigningElementsReducer {
             placement = element.placement.copy(widthPercent = element.placement.widthPercent * aspect / element.aspectRatio),
             aspectRatio = aspect
         )
-        return state.replace(edited.copy(placement = state.clampElement(edited.placement, edited)))
+        return state.replace(edited.copy(placement = state.clamp(edited.placement, edited)))
     }
 
-    /** Removes an added element; the signature cannot be removed here. */
+    /** Removes any element; removing the signature also lets go of its ink and keep choice. */
     fun remove(state: SignDocumentUiState, id: Long): SignDocumentUiState? {
-        if (state.addedElements.none { it.id == id }) return null
-        return state.copy(
-            addedElements = state.addedElements.filterNot { it.id == id },
+        val element = state.elements.firstOrNull { it.id == id } ?: return null
+        val removed = state.copy(
+            elements = state.elements - element,
             selectedElementId = state.selectedElementId.takeUnless { it == id }
+        )
+        if (!element.isSignature) return removed
+        return removed.copy(
+            signaturePreview = null,
+            signaturePath = null,
+            signatureIsTransient = false,
+            promoteSignatureOnSave = false,
+            foundSignatureField = false
         )
     }
 
@@ -228,80 +168,62 @@ internal object SigningElementsReducer {
 
     /** A tap at a normalized point on the page shown selects the topmost element under it. */
     fun selectAt(state: SignDocumentUiState, xPercent: Float, yPercent: Float): SignDocumentUiState? {
-        val hit = state.elements.lastOrNull { element ->
+        val hit = state.elementsOn(state.currentPageIndex).lastOrNull { element ->
             val box = element.placement
             val height = SignatureScalePolicy.heightPercent(box.widthPercent, element.aspectRatio, state.currentPageAspectRatio)
-            box.pageIndex == state.currentPageIndex &&
-                xPercent in box.xPercent..(box.xPercent + box.widthPercent) &&
+            xPercent in box.xPercent..(box.xPercent + box.widthPercent) &&
                 yPercent in box.yPercent..(box.yPercent + height)
         }
         return select(state, hit?.id)
     }
 
-    /** Drag/pinch result for any element; the signature goes through [place] as before. */
+    /** The single funnel for drag, pinch and corner handle; the element keeps its page. */
     fun placeElement(state: SignDocumentUiState, id: Long, placement: SignaturePlacement): SignDocumentUiState? {
-        if (id == SigningElement.SIGNATURE_ID) return place(state, placement)
-        val element = state.addedElements.firstOrNull { it.id == id } ?: return null
+        val element = state.elements.firstOrNull { it.id == id } ?: return null
         val moved = placement.copy(pageIndex = element.placement.pageIndex, isUserPositioned = true)
-        return state.replace(element.copy(placement = state.clampElement(moved, element)))
+        return state.replace(element.copy(placement = state.clamp(moved, element)))
     }
 
-    /** Precise move for any element; the signature goes through [move] as before. */
+    /** Precise 1%-of-page move (accessibility action or visible control). */
     fun moveElement(state: SignDocumentUiState, id: Long, direction: SignatureNudgeDirection): SignDocumentUiState? {
-        if (id == SigningElement.SIGNATURE_ID) return move(state, direction)
-        val element = state.addedElements.firstOrNull { it.id == id } ?: return null
+        val element = state.elements.firstOrNull { it.id == id } ?: return null
         val moved = SignatureScalePolicy.nudgePlacement(
             placement = element.placement,
             direction = direction,
             signatureAspectRatio = element.aspectRatio,
             pageAspectRatio = state.currentPageAspectRatio,
             stepPercent = SignatureScalePolicy.MOVE_STEP_PERCENT,
-            bounds = StampSizeBounds.Text
+            bounds = element.sizeBounds
         )
-        return state.replace(element.copy(placement = moved))
+        return state.replace(element.copy(placement = moved.copy(isUserPositioned = true)))
     }
 
-    /** Precise resize for any element, clamped by its own aspect and the readability floor. */
+    /** Precise resize by a page-width fraction, clamped by the element's own aspect and bounds. */
     fun resizeElement(state: SignDocumentUiState, id: Long, deltaWidthPercent: Float): SignDocumentUiState? {
-        if (id == SigningElement.SIGNATURE_ID) return resizeBy(state, deltaWidthPercent)
-        val element = state.addedElements.firstOrNull { it.id == id } ?: return null
+        val element = state.elements.firstOrNull { it.id == id } ?: return null
         val resized = SignatureScalePolicy.resizePlacement(
             placement = element.placement,
             deltaWidthPercent = deltaWidthPercent,
             signatureAspectRatio = element.aspectRatio,
             pageAspectRatio = state.currentPageAspectRatio,
-            bounds = StampSizeBounds.Text
+            bounds = element.sizeBounds
         )
-        return state.replace(element.copy(placement = resized))
+        return state.replace(element.copy(placement = resized.copy(isUserPositioned = true)))
     }
 
-    private fun SignDocumentUiState.clampElement(placement: SignaturePlacement, element: SigningElement) =
+    /** Clamp against the page currently shown, by the element's own aspect and bounds. */
+    internal fun SignDocumentUiState.clamp(placement: SignaturePlacement, element: SigningElement) =
         SignatureScalePolicy.clampPlacement(
             placement = placement,
             signatureAspectRatio = element.aspectRatio,
             pageAspectRatio = currentPageAspectRatio,
-            bounds = StampSizeBounds.Text
+            bounds = element.sizeBounds
         )
 
-    private fun SignDocumentUiState.replace(element: SigningElement): SignDocumentUiState? {
-        val updated = addedElements.map { if (it.id == element.id) element else it }
-        return if (updated == addedElements) null else copy(addedElements = updated)
+    internal fun SignDocumentUiState.replace(element: SigningElement): SignDocumentUiState? {
+        val updated = elements.map { if (it.id == element.id) element else it }
+        return if (updated == elements) null else copy(elements = updated)
     }
-
-    /** Clamp against the page currently shown, using the active signature's aspect ratio. */
-    private fun SignDocumentUiState.clampToPage(placement: SignaturePlacement): SignaturePlacement {
-        val signature = signaturePreview
-            ?: return placement.copy(
-                widthPercent = SignatureScalePolicy.clampWidth(placement.widthPercent)
-            )
-        return SignatureScalePolicy.clampPlacement(
-            placement = placement,
-            signatureAspectRatio = signature.aspectRatio(),
-            pageAspectRatio = currentPageAspectRatio
-        )
-    }
-
-    private fun Bitmap.aspectRatio(): Float = width.toFloat() / height
 
     // Vertical air between a new element and the one below it.
     private const val NEW_ELEMENT_GAP_PERCENT = 0.01f

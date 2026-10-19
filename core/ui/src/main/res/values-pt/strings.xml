@@ -16,6 +16,10 @@
     <!-- Document Detail -->
     <string name="open_pdf">Abrir PDF</string>
     <string name="detail_action_open_externally">Abrir externamente</string>
+    <string name="detail_original_title">Original</string>
+    <string name="detail_action_show_original">Mostrar original</string>
+    <string name="detail_action_share_original">Compartilhar original</string>
+    <string name="detail_action_back_to_current">Voltar à versão atual</string>
     <string name="pdf_viewer_rotate_view">Girar visualização</string>
     <string name="pdf_viewer_page_indicator">%1$d de %2$d</string>
     <string name="pdf_viewer_page_indicator_compact">%1$d / %2$d</string>
@@ -101,7 +105,6 @@
     <string name="error_signing_too_many_pages">A assinatura aceita PDFs de até 30 páginas.</string>
     <string name="signature_preview_unavailable_title">Pré-visualização indisponível</string>
     <string name="signature_preview_unavailable_body">Não é possível exibir este PDF para assinatura no momento. O arquivo original não foi alterado.</string>
-    <string name="signature_success_title">Cópia assinada salva</string>
     <string name="signature_unavailable_too_many_pages_title">Páginas demais para assinar</string>
     <string name="signature_unavailable_too_many_pages_body">Este PDF tem %1$d páginas. A assinatura aceita até %2$d páginas. O arquivo original não foi alterado.</string>
     <string name="signature_unavailable_too_large_title">PDF grande demais</string>
@@ -117,8 +120,6 @@
     <string name="signature_change">Alterar</string>
     <string name="signature_change_description">Alterar assinatura</string>
     <string name="signature_overlay_state">Assinatura, página %1$d, %2$d%% da esquerda, %3$d%% do topo</string>
-    <string name="stamp_add">Adicionar</string>
-    <string name="stamp_add_description">Adicionar texto, data ou visto</string>
     <string name="stamp_menu_text">Texto</string>
     <string name="stamp_menu_date">Data</string>
     <string name="stamp_menu_check">Visto</string>
@@ -360,19 +361,31 @@
     <string name="smart_folder">Pasta</string>
     <string name="smart_analyzing_body">OCR em andamento. As sugestões aparecerão aqui quando o texto estiver pronto.</string>
     <string name="no_folder">Sem pasta</string>
-    <string name="sign_document_action">Assinar documento</string>
-    <string name="sign_document_action_short">Assinar</string>
-    <string name="cd_sign_document_already_signed">Assinar documento: este documento já é uma cópia assinada</string>
     <string name="sign_document_title">Assinar documento</string>
     <string name="add_signature_prompt">Adicione sua assinatura para assinar este PDF localmente.</string>
-    <string name="signature_first_time_body">Desenhe, digitalize ou escolha uma foto. A assinatura vai só para esta cópia, a menos que você a salve para a próxima vez.</string>
+    <string name="signature_first_time_body">Desenhe, digitalize ou escolha uma foto. A assinatura vai só para este documento, a menos que você a salve para a próxima vez.</string>
     <string name="signature_saved_locally">Assinatura salva carregada. Arraste para ajustar a posição.</string>
     <string name="signature_field_found">Campo de assinatura encontrado. Você ainda pode ajustar.</string>
     <string name="scan_signature">Digitalizar</string>
     <string name="pick_signature">Foto</string>
     <string name="use_saved_signature">Usar salva</string>
-    <string name="save_signed_copy">Salvar cópia assinada</string>
     <string name="signature_error_save">Não foi possível salvar a assinatura.</string>
+    <string name="fill_sign_changes_saved">Alterações guardadas.</string>
+    <string name="fill_sign_error_save">Não foi possível guardar as alterações.</string>
+    <string name="fill_sign_action_short">Preencher</string>
+    <string name="fill_sign_title">Preencher e assinar</string>
+    <string name="fill_sign_save">Guardar</string>
+    <string name="fill_sign_close">Fechar edição</string>
+    <string name="fill_sign_tool_signature">Assinatura</string>
+    <string name="fill_sign_hint_text">Toque na página onde o texto deve ficar.</string>
+    <string name="fill_sign_hint_date">Toque na página onde a data deve ficar.</string>
+    <string name="fill_sign_hint_check">Toque na página onde a marca de verificação deve ficar.</string>
+    <string name="fill_sign_place_in_middle">Adicionar no centro da página</string>
+    <string name="fill_sign_done">Concluído</string>
+    <string name="fill_sign_exit_title">Guardar as alterações?</string>
+    <string name="fill_sign_exit_body">Se as descartar, o documento fica como foi guardado pela última vez.</string>
+    <string name="fill_sign_exit_discard">Descartar</string>
+    <string name="fill_sign_exit_keep_editing">Continuar a editar</string>
     <string name="signature_save_for_future">Salvar esta assinatura para a próxima vez</string>
     <string name="signature_draw">Desenhar</string>
     <string name="draw_signature_title">Desenhar assinatura</string>
@@ -384,7 +397,6 @@
     <string name="draw_signature_save">Usar assinatura</string>
     <string name="draw_signature_save_default">Salvar assinatura</string>
     <string name="cd_draw_signature_area">Área de desenho da assinatura</string>
-    <string name="share_signed_copy">Compartilhar cópia</string>
     <string name="signature_error_document">Documento indisponível.</string>
     <plurals name="folder_document_count">
         <item quantity="one">%d documento</item>
@@ -427,7 +439,7 @@
     <string name="settings_data_backup_desc">Recuperação criptografada e cópias PDF</string>
     <string name="settings_signature_private_title">Local e privada</string>
     <string name="settings_signature_saved_local">Assinatura salva</string>
-    <string name="signature_local_private_note">O BeamDocs mantém a assinatura local e cria uma nova cópia assinada.</string>
+    <string name="signature_local_private_note">O BeamDocs mantém a assinatura só neste dispositivo.</string>
     <string name="premium_status_saved_locally">Salva localmente neste dispositivo</string>
     <string name="settings_delete_signature">Excluir assinatura</string>
     <string name="settings_replace_signature">Substituir</string>
@@ -479,7 +491,6 @@
     <string name="restore_auto_no_manifest">Nenhum backup encontrado. Escolha a pasta principal, uma sessão Manual ou uma pasta mensal Auto, não apenas uma pasta com PDFs.</string>
     <string name="restore_auto_refresh_required">O backup mudou. Atualize a prévia antes de restaurar.</string>
     <string name="restore_auto_result_summary">Restaurados %1$d, ignorados %2$d, falharam %3$d</string>
-    <string name="signing_trust_original_stays">O original permanece inalterado. BeamDocs criará uma cópia assinada.</string>
     <string name="scan_paper_document">Digitalizar documento</string>
     <string name="import_pdf">Importar PDF</string>
     <string name="scanner_loading">Preparando scanner…</string>
@@ -487,8 +498,6 @@
     <string name="quick_filter_recent">Recentes</string>
     <string name="quick_filter_this_month">Este mês</string>
     <string name="quick_filter_invoices">Faturas</string>
-    <string name="signed_status">Assinado</string>
-    <string name="document_card_signed_copy">Cópia assinada</string>
     <plurals name="documents_deleted">
         <item quantity="one">Documento eliminado</item>
         <item quantity="other">%d documentos eliminados</item>
@@ -511,7 +520,6 @@
     <string name="detail_a4_copy_error">Não foi possível criar a cópia A4.</string>
     <string name="search_empty_for_query">Sem resultados para: %1$s</string>
     <string name="clear_search">Limpar pesquisa</string>
-    <string name="signature_signed_copy_success">Documento assinado e guardado como cópia.</string>
 
     <!-- Analysis Summary -->
     <string name="analysis_detected_prefix">Detetado</string>

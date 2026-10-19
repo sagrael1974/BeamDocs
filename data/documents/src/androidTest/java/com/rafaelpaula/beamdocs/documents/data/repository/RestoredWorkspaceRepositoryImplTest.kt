@@ -347,14 +347,6 @@ class RestoredWorkspaceRepositoryImplTest {
             sourceType: String,
             isPending: Boolean
         ): Long = unsupported()
-        override suspend fun saveSignedCopy(
-            sourceDocumentId: Long,
-            fileName: String,
-            fileUri: String,
-            thumbnailUri: String?,
-            pageCount: Int,
-            fileSizeBytes: Long?
-        ): Long = unsupported()
         override suspend fun renameDocumentWithNameSource(
             id: Long,
             newName: String,

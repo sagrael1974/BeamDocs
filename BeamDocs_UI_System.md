@@ -1043,6 +1043,7 @@ Preferred BeamDocs component vocabulary:
 | `BeamMenuRow` / `BeamDropdownMenu` | Consistent lightweight kebab, overflow and short action-menu rows, including destructive actions after a separator. |
 | `BeamDestructiveConfirmDialog` | Shared confirmation surface for irreversible local actions; use it for document, folder, reminder, signature, scan-discard and comparable deletion/forget flows. |
 | `BeamDialog` | Non-destructive decision or short input - consent, a name, a password, a choice from a list. Renders through the same `BeamDialogFrame` as the destructive dialog: title, optional message, content, Cancel and a plain primary confirm. |
+| `BeamUnsavedChangesDialog` | Leaving would lose unsaved work: Discard (danger pill, start of the row), Keep editing (the dismiss, also Back and a tap outside) and Save (plain primary, end of the row), through the same `BeamDialogFrame`. Used by the fill-and-sign editor's exit. |
 | `BeamSnackbarHost` | The one snackbar appearance: Material's queue, duration, action and live region on `surfaceFloating` with a primary action, plus the swipe-to-dismiss Material does not provide. The caller keeps its own bottom reservation above sticky bars and docks. |
 | `SelectionTopAppBar` | Shared multi-select header for document surfaces; preserve the regular top-level header footprint so selection never shifts list content. |
 | `BeamQuickActions` | Adaptive quick action layout that stacks safely at narrow width or large font scale. |

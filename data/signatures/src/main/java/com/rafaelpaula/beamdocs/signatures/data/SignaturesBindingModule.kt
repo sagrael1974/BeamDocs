@@ -23,12 +23,6 @@ abstract class SignaturesBindingModule {
 
     @Binds
     @Singleton
-    abstract fun bindSignedCopyArtifactCommitter(
-        impl: DocumentArtifactSignedCopyCommitter
-    ): SignedCopyArtifactCommitter
-
-    @Binds
-    @Singleton
     abstract fun bindDocumentRevisionRepository(
         impl: DocumentRevisionSigningRepository
     ): com.rafaelpaula.beamdocs.signatures.domain.repository.DocumentRevisionRepository

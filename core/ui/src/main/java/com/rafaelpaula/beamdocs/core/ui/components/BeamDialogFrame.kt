@@ -40,9 +40,9 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
  * The one dialog frame in BeamDocs: window, surface, title, message, content and
  * the button row.
  *
- * [BeamDialog] and [BeamDestructiveConfirmDialog] differ only in what their
- * confirm button means, so both render through this frame instead of each
- * repeating the layout. Before it existed the app mixed Material's default
+ * [BeamDialog], [BeamDestructiveConfirmDialog] and [BeamUnsavedChangesDialog]
+ * differ only in what their buttons mean, so all render through this frame
+ * instead of each repeating the layout. Before it existed the app mixed Material's default
  * `AlertDialog` - headline title, square buttons, filled or text confirm by call
  * site - with the hand-built destructive dialog. A guard test pins that nothing
  * else in production opens a `Dialog` or an `AlertDialog`.
@@ -125,7 +125,8 @@ internal enum class BeamDialogConfirmTone { Neutral, Destructive }
 @Composable
 internal fun BeamDialogDismissButton(
     onClick: () -> Unit,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    label: String = stringResource(R.string.cancel)
 ) {
     val palette = BeamColors.current
     TextButton(
@@ -137,7 +138,7 @@ internal fun BeamDialogDismissButton(
             disabledContentColor = palette.disabledContent
         )
     ) {
-        BeamDialogButtonLabel(stringResource(R.string.cancel))
+        BeamDialogButtonLabel(label)
     }
 }
 

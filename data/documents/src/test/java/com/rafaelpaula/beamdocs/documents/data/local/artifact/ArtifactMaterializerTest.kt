@@ -94,6 +94,31 @@ class ArtifactMaterializerTest {
         assertEquals(listOf(ArtifactCommitState.REGISTERED), records.commits)
     }
 
+    @Test
+    fun `an owner-column source the store still sees named elsewhere is kept`() = runTest {
+        val records = FakeRecords(candidate(source, inOwnerColumn = true), mayDelete = false)
+        val store: SecureDocumentStore = mock()
+        whenever(store.copyArtifactToStorageKey(source, key, ref.kind)).thenReturn(SecureArtifactCopyResult.Created)
+
+        val result = materializer(records, store, testScheduler).materializeBatch()
+
+        assertEquals(1, result.materialized)
+        assertEquals(listOf(ArtifactCommitState.REGISTERED), records.commits)
+        verify(store, never()).deleteArtifact(any())
+    }
+
+    @Test
+    fun `an owner-column source nothing else names is deleted after the commit`() = runTest {
+        val records = FakeRecords(candidate(source, inOwnerColumn = true))
+        val store: SecureDocumentStore = mock()
+        whenever(store.copyArtifactToStorageKey(source, key, ref.kind)).thenReturn(SecureArtifactCopyResult.Created)
+
+        val result = materializer(records, store, testScheduler).materializeBatch()
+
+        assertEquals(1, result.materialized)
+        verify(store).deleteArtifact(source)
+    }
+
     /**
      * A failed commit is counted and retried; a cancelled one is not an outcome at all. Two
      * candidates are queued so the assertion can tell "the batch stopped" apart from "the batch
@@ -132,17 +157,19 @@ class ArtifactMaterializerTest {
         )
     }
 
-    private fun candidate(sourcePath: String?) = PendingArtifact(
+    private fun candidate(sourcePath: String?, inOwnerColumn: Boolean = false) = PendingArtifact(
         ref = ref,
         storageKey = key,
         sourcePath = sourcePath,
-        owner = ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, 7L)
+        owner = ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, 7L),
+        sourceInOwnerColumn = inOwnerColumn
     )
 
     private class FakeRecords(
         private vararg val candidates: PendingArtifact,
         private val commitResult: ArtifactCommitResult = ArtifactCommitResult.APPLIED,
-        private val commitFailure: Throwable? = null
+        private val commitFailure: Throwable? = null,
+        private val mayDelete: Boolean = true
     ) : ArtifactMaterializationStore {
         val commits = mutableListOf<ArtifactCommitState>()
 
@@ -156,6 +183,8 @@ class ArtifactMaterializerTest {
             commitFailure?.let { throw it }
             return commitResult
         }
+
+        override suspend fun mayDeleteLegacySource(candidate: PendingArtifact): Boolean = mayDelete
 
         override suspend fun processablePendingCount(): Int = 0
 

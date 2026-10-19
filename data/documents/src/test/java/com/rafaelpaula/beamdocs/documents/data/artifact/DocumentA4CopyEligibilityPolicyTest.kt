@@ -50,12 +50,6 @@ class DocumentA4CopyEligibilityPolicyTest {
         )
         assertFalse(
             DocumentA4CopyEligibilityPolicy.canCreateA4Copy(
-                importedDocument(signatureSourceDocumentId = 9L),
-                nonA4Inspection
-            )
-        )
-        assertFalse(
-            DocumentA4CopyEligibilityPolicy.canCreateA4Copy(
                 importedDocument(),
                 inspection = null
             )
@@ -64,8 +58,7 @@ class DocumentA4CopyEligibilityPolicyTest {
 
     private fun importedDocument(
         sourceType: String = SOURCE_TYPE_IMPORT,
-        isPending: Boolean = false,
-        signatureSourceDocumentId: Long? = null
+        isPending: Boolean = false
     ) = DocumentItem(
         id = 7L,
         fileName = "import.pdf",
@@ -74,8 +67,7 @@ class DocumentA4CopyEligibilityPolicyTest {
         createdAt = 0L,
         pageCount = 1,
         sourceType = sourceType,
-        isPending = isPending,
-        signatureSourceDocumentId = signatureSourceDocumentId
+        isPending = isPending
     )
 
     private fun inspection(allPagesPortraitA4: Boolean) = PdfPageFormatInspection(

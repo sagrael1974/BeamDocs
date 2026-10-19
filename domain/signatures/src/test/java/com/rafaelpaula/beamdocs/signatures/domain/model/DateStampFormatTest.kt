@@ -1,33 +1,35 @@
 package com.rafaelpaula.beamdocs.signatures.domain.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 
 class DateStampFormatTest {
     // Day 7 and month 3 differ, so a swapped day/month order fails.
     private val date = LocalDate.of(2026, 3, 7)
 
+    /**
+     * The locale data behind a short date differs between JDKs (CI runs 17, Android Studio 21: zero
+     * padding in Polish, for one), so the oracle is this JDK's own short date of the language. Only
+     * the year may differ from it, and only by growing to four digits.
+     */
     @Test
     fun `every app language gets its short date with a four-digit year`() {
-        val expected = mapOf(
-            "en" to "3/7/2026",
-            "pl" to "7.03.2026",
-            "de" to "07.03.2026",
-            "es" to "7/3/2026",
-            "fr" to "07/03/2026",
-            "it" to "07/03/2026",
-            "nl" to "07-03-2026",
-            "pt" to "07/03/2026"
-        )
+        listOf("en", "pl", "de", "es", "fr", "it", "nl", "pt").forEach { language ->
+            val locale = Locale.forLanguageTag(language)
+            val short = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(locale).format(date)
+            assertTrue(language, short.endsWith("26"))
+            val expected = if (short.endsWith("2026")) short else short.removeSuffix("26") + "2026"
 
-        expected.forEach { (language, text) ->
-            assertEquals(language, text, DateStampFormat.format(date, Locale.forLanguageTag(language)))
+            assertEquals(language, expected, DateStampFormat.format(date, locale))
         }
     }
 

@@ -19,6 +19,10 @@
     <string name="post_scan_save">Zapisz dokument</string>
     <string name="open_pdf">Otwórz PDF</string>
     <string name="detail_action_open_externally">Otwórz zewnętrznie</string>
+    <string name="detail_original_title">Oryginał</string>
+    <string name="detail_action_show_original">Pokaż oryginał</string>
+    <string name="detail_action_share_original">Udostępnij oryginał</string>
+    <string name="detail_action_back_to_current">Wróć do aktualnej wersji</string>
     <string name="pdf_viewer_rotate_view">Obróć widok</string>
     <string name="pdf_viewer_page_indicator">%1$d z %2$d</string>
     <string name="pdf_viewer_page_indicator_compact">%1$d / %2$d</string>
@@ -126,8 +130,6 @@
     <string name="signature_change">Zmień</string>
     <string name="signature_change_description">Zmień podpis</string>
     <string name="signature_overlay_state">Podpis, strona %1$d, %2$d%% od lewej, %3$d%% od góry</string>
-    <string name="stamp_add">Dodaj</string>
-    <string name="stamp_add_description">Dodaj tekst, datę lub ptaszek</string>
     <string name="stamp_menu_text">Tekst</string>
     <string name="stamp_menu_date">Data</string>
     <string name="stamp_menu_check">Ptaszek</string>
@@ -385,24 +387,35 @@
     <string name="privacy_trust_footer">Twoje dokumenty są przetwarzane tylko na tym urządzeniu</string>
 
     <!-- PDF Signatures -->
-    <string name="sign_document_action">Podpisz dokument</string>
-    <string name="sign_document_action_short">Podpisz</string>
-    <string name="cd_sign_document_already_signed">Podpisz dokument — ten dokument jest już podpisaną kopią</string>
     <string name="sign_document_title">Podpisz dokument</string>
     <string name="add_signature_prompt">Dodaj swój podpis, aby podpisać ten PDF lokalnie.</string>
-    <string name="signature_first_time_body">Narysuj, zeskanuj lub wybierz zdjęcie. Podpis trafi tylko do tej kopii, chyba że zapiszesz go na później.</string>
+    <string name="signature_first_time_body">Narysuj, zeskanuj lub wybierz zdjęcie. Podpis trafi tylko do tego dokumentu, chyba że zapiszesz go na później.</string>
     <string name="signature_saved_locally">Wczytano zapisany podpis. Przeciągnij go, aby poprawić pozycję.</string>
-    <string name="signature_local_private_note">BeamDocs trzyma podpis lokalnie i tworzy nową podpisaną kopię.</string>
+    <string name="signature_local_private_note">BeamDocs przechowuje podpis tylko na tym urządzeniu.</string>
     <string name="signature_field_found">Znaleziono pole podpisu. Nadal możesz je poprawić.</string>
     <string name="scan_signature">Skanuj</string>
     <string name="pick_signature">Zdjęcie</string>
     <string name="use_saved_signature">Użyj zapisanej</string>
-    <string name="save_signed_copy">Zapisz podpisaną kopię</string>
     <string name="signature_error_save">Nie udało się zapisać podpisu.</string>
+    <string name="fill_sign_changes_saved">Zapisano zmiany.</string>
+    <string name="fill_sign_error_save">Nie udało się zapisać zmian.</string>
+    <string name="fill_sign_action_short">Wypełnij</string>
+    <string name="fill_sign_title">Wypełnij i podpisz</string>
+    <string name="fill_sign_save">Zapisz</string>
+    <string name="fill_sign_close">Zamknij edycję</string>
+    <string name="fill_sign_tool_signature">Podpis</string>
+    <string name="fill_sign_hint_text">Dotknij strony tam, gdzie ma być tekst.</string>
+    <string name="fill_sign_hint_date">Dotknij strony tam, gdzie ma być data.</string>
+    <string name="fill_sign_hint_check">Dotknij strony tam, gdzie ma być ptaszek.</string>
+    <string name="fill_sign_place_in_middle">Dodaj na środku strony</string>
+    <string name="fill_sign_done">Gotowe</string>
+    <string name="fill_sign_exit_title">Zapisać zmiany?</string>
+    <string name="fill_sign_exit_body">Jeśli je odrzucisz, dokument zostanie taki, jak przy ostatnim zapisie.</string>
+    <string name="fill_sign_exit_discard">Odrzuć</string>
+    <string name="fill_sign_exit_keep_editing">Kontynuuj edycję</string>
     <string name="signature_error_document">Dokument jest niedostępny.</string>
     <string name="signature_preview_unavailable_title">Podgląd niedostępny</string>
     <string name="signature_preview_unavailable_body">Nie możemy teraz pokazać tego PDF-u do podpisu. Oryginalny plik nie został zmieniony.</string>
-    <string name="signature_success_title">Podpisana kopia zapisana</string>
     <string name="signature_save_for_future">Zapisz ten podpis na przyszłość</string>
     <string name="signature_draw">Rysuj</string>
     <string name="draw_signature_title">Narysuj podpis</string>
@@ -414,7 +427,6 @@
     <string name="draw_signature_save">Użyj podpisu</string>
     <string name="draw_signature_save_default">Zapisz podpis</string>
     <string name="cd_draw_signature_area">Obszar rysowania podpisu</string>
-    <string name="share_signed_copy">Udostępnij kopię</string>
     <string name="error_document_limit_reached">Free obejmuje do 60 dokumentów. Przejdź na Pro, aby mieć nielimitowaną liczbę dokumentów.</string>
     <string name="error_scanner_unavailable">Skanowanie dokumentów nie jest dostępne na tym urządzeniu.</string>
     <string name="settings_my_signature">Mój podpis</string>
@@ -534,7 +546,6 @@
     <string name="encrypted_restore_wrong_password">Nie udało się odblokować tego backupu. Sprawdź hasło i spróbuj ponownie.</string>
     <string name="encrypted_restore_empty_archive">Ten backup nie zawiera dokumentów do przywrócenia.</string>
     <string name="encrypted_restore_failed">Przywracanie kopii nie powiodło się. Obecna biblioteka nie została nadpisana.</string>
-    <string name="signing_trust_original_stays">Oryginał zostanie bez zmian. BeamDocs utworzy podpisaną kopię.</string>
     <string name="scan_paper_document">Skanuj dokument</string>
     <string name="import_pdf">Importuj PDF</string>
     <string name="scanner_loading">Przygotowywanie skanera…</string>
@@ -542,8 +553,6 @@
     <string name="quick_filter_recent">Ostatnie</string>
     <string name="quick_filter_this_month">W tym miesiącu</string>
     <string name="quick_filter_invoices">Faktury</string>
-    <string name="signed_status">Podpisany</string>
-    <string name="document_card_signed_copy">Podpisana kopia</string>
 
     <string name="bulk_action_move">Przenieś do folderu</string>
     <string name="bulk_action_share">Udostępnij</string>
@@ -608,7 +617,6 @@
     <string name="detail_a4_copy_error">Nie udało się utworzyć kopii A4.</string>
     <string name="search_empty_for_query">Brak wyników dla: %1$s</string>
     <string name="clear_search">Wyczyść wyszukiwanie</string>
-    <string name="signature_signed_copy_success">Dokument podpisany i zapisany jako kopia.</string>
 
     <!-- Analysis Summary -->
     <string name="analysis_detected_prefix">Rozpoznano</string>

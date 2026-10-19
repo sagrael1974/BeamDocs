@@ -12,9 +12,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
  */
 internal object DocumentA4CopyEligibilityPolicy {
     fun shouldInspect(document: DocumentItem): Boolean =
-        document.sourceType == SOURCE_TYPE_IMPORT &&
-            !document.isPending &&
-            document.signatureSourceDocumentId == null
+        document.sourceType == SOURCE_TYPE_IMPORT && !document.isPending
 
     fun canCreateA4Copy(
         document: DocumentItem,

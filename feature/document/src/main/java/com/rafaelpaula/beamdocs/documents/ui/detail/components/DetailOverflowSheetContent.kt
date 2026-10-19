@@ -53,6 +53,13 @@ internal fun DetailOverflowSheetContent(
             label = stringResource(R.string.rename),
             onClick = actions.onRename
         )
+        if (document.hasOriginal) {
+            DetailOverflowAction(
+                icon = BeamIcons.PdfDocument,
+                label = stringResource(R.string.detail_action_show_original),
+                onClick = actions.onShowOriginal
+            )
+        }
         DetailOverflowAction(
             icon = BeamIcons.External,
             label = stringResource(R.string.detail_action_open_externally),

@@ -4,7 +4,6 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
-import com.rafaelpaula.beamdocs.documents.ui.contract.toDetailUiModel
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -66,48 +65,4 @@ class DocumentUiModelTest {
         assertNotNull(uiModel.formattedDocumentDate)
         assertTrue(uiModel.formattedDocumentDate.orEmpty().startsWith("26."))
     }
-
-    @Test
-    fun `signed status agrees between list and detail for the same document row`() {
-        val signed = signedCopyCandidate(
-            fileName = "Contract - signed.pdf",
-            signatureSourceDocumentId = 42L
-        )
-        // A name that merely looks signed: an import or a manual rename. Detail
-        // used to trust the name and disagree with the list; both must now read
-        // the foreign key only.
-        val namedLikeSigned = signedCopyCandidate(
-            fileName = "Contract - signed.pdf",
-            signatureSourceDocumentId = null
-        )
-        val plain = signedCopyCandidate(
-            fileName = "Contract.pdf",
-            signatureSourceDocumentId = null
-        )
-
-        listOf(signed, namedLikeSigned, plain).forEach { document ->
-            assertEquals(
-                "signed status must match for ${document.fileName}",
-                document.toUiModel().isSignedCopy,
-                document.toDetailUiModel().isSignedCopy
-            )
-        }
-
-        assertEquals(true, signed.toUiModel().isSignedCopy)
-        assertEquals(false, namedLikeSigned.toUiModel().isSignedCopy)
-        assertEquals(false, plain.toUiModel().isSignedCopy)
-    }
-
-    private fun signedCopyCandidate(
-        fileName: String,
-        signatureSourceDocumentId: Long?
-    ) = DocumentItem(
-        id = 1L,
-        fileName = fileName,
-        fileUri = "/tmp/document.pdf",
-        thumbnailUri = null,
-        createdAt = 0L,
-        pageCount = 1,
-        signatureSourceDocumentId = signatureSourceDocumentId
-    )
 }

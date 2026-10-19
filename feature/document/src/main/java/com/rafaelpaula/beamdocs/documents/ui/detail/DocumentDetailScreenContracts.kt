@@ -8,7 +8,6 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
-import com.rafaelpaula.beamdocs.signing.ui.SignedCopy
 
 /**
  * What the detail screen renders, plus the two entry requests it consumes once:
@@ -26,7 +25,9 @@ data class DocumentDetailScreenState(
     val detailChromeVisible: Boolean = true,
     val openReminderSheet: Boolean = false,
     val startSigning: Boolean = false,
-    val navigationOwnsCollapsedBack: Boolean = false
+    val navigationOwnsCollapsedBack: Boolean = false,
+    /** Detail shows the original a Fill and sign save kept, read-only, instead of the current file. */
+    val showsOriginal: Boolean = false
 )
 
 /** Viewer paging callbacks; the screen owns none of this state itself. */
@@ -34,7 +35,9 @@ data class DocumentDetailScreenState(
 data class DocumentDetailViewerCallbacks(
     val onVisiblePageChanged: (Int, Int) -> Unit,
     val onPageNeedsRender: (Int, Int) -> Unit,
-    val onRetryPage: (Int, Int) -> Unit
+    val onRetryPage: (Int, Int) -> Unit,
+    /** Fill and sign opened (`true`) or closed: the viewer moves to the page the editor draws on and back. */
+    val onEditingChanged: (Boolean) -> Unit
 )
 
 /**
@@ -67,6 +70,7 @@ data class DocumentDetailScreenActions(
     val onAction: (DocumentDetailAction) -> Unit,
     val onOpenReminderSheetConsumed: () -> Unit = noOp(),
     val onStartSigningConsumed: () -> Unit = noOp(),
-    val onSignedCopySaved: (SignedCopy) -> Unit = noOp1(),
-    val onNavigateToSigningCapacityPaywall: () -> Unit = noOp()
+    val onRevisionSaved: (Long) -> Unit = noOp1(),
+    val onShowOriginal: () -> Unit = noOp(),
+    val onShowCurrent: () -> Unit = noOp()
 )

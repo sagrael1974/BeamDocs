@@ -7,6 +7,8 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwner
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwnerType
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
+import com.rafaelpaula.beamdocs.core.file.AndroidLegacyDeletionStorageLayout
+import com.rafaelpaula.beamdocs.core.file.LegacyDeletionTargetPolicy
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
@@ -70,7 +72,12 @@ class RoomArtifactMaterializationStoreCancellationTest {
     private fun storeThrowing(failure: Throwable) = RoomArtifactMaterializationStore(
         database = database,
         registryDao = ThrowingArtifactRegistryDao(failure),
-        escrowDao = database.artifactEscrowDao()
+        escrowDao = database.artifactEscrowDao(),
+        documentsDao = database.documentsDao(),
+        ownerReferences = database.artifactOwnerReferenceDao(),
+        targetPolicy = LegacyDeletionTargetPolicy(
+            AndroidLegacyDeletionStorageLayout(InstrumentationRegistry.getInstrumentation().targetContext)
+        )
     )
 
     private fun candidate() = PendingArtifact(

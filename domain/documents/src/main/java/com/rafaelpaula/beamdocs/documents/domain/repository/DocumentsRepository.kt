@@ -44,23 +44,6 @@ interface DocumentsRepository {
     ): DocumentCreationResult = DocumentCreationResult.LimitReached
     suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? = null
     suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long>
-    suspend fun saveSignedCopy(
-        sourceDocumentId: Long,
-        fileName: String,
-        fileUri: String,
-        thumbnailUri: String?,
-        pageCount: Int,
-        fileSizeBytes: Long? = null
-    ): Long
-    suspend fun saveSignedCopyWithinLimit(
-        sourceDocumentId: Long,
-        fileName: String,
-        fileUri: String,
-        thumbnailUri: String?,
-        pageCount: Int,
-        fileSizeBytes: Long? = null,
-        limit: DocumentCreationLimit
-    ): DocumentCreationResult = DocumentCreationResult.LimitReached
     suspend fun renameDocument(id: Long, newName: String) =
         renameDocumentWithNameSource(id, newName, DocumentNameSource.USER)
     suspend fun renameDocumentWithNameSource(id: Long, newName: String, nameSource: DocumentNameSource)

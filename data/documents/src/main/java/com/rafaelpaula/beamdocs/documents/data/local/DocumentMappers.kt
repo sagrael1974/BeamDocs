@@ -23,7 +23,6 @@ fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
     category = category,
     suggestedName = suggestedName,
     requiresSignature = requiresSignature,
-    signatureSourceDocumentId = signatureSourceDocumentId,
     sourceType = sourceType,
     analysisType = analysisType,
     analysisIssuer = analysisIssuer,
@@ -34,7 +33,8 @@ fun DocumentEntity.toDomain(): DocumentItem = DocumentItem(
     suggestedNameBasis = suggestedNameBasis?.let { stored -> SuggestedNameBasis.entries.firstOrNull { it.name == stored } },
     namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
     isFavorite = isFavorite,
-    isPending = isPending
+    isPending = isPending,
+    revision = revisionNumber
 )
 
 fun DocumentItem.toEntity(fileRef: String): DocumentEntity = DocumentEntity(
@@ -52,7 +52,6 @@ fun DocumentItem.toEntity(fileRef: String): DocumentEntity = DocumentEntity(
     category = category,
     suggestedName = suggestedName,
     requiresSignature = requiresSignature,
-    signatureSourceDocumentId = signatureSourceDocumentId,
     sourceType = sourceType,
     analysisType = analysisType,
     analysisIssuer = analysisIssuer,

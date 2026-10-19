@@ -214,7 +214,8 @@ class DetailRouteHostInstrumentedTest {
                         viewerCallbacks = DocumentDetailViewerCallbacks(
                             onVisiblePageChanged = { _, _ -> },
                             onPageNeedsRender = { _, _ -> },
-                            onRetryPage = { _, _ -> }
+                            onRetryPage = { _, _ -> },
+                            onEditingChanged = {}
                         ),
                         telemetry = DocumentDetailTelemetryCallbacks(
                             onShellFirstDraw = { shellFirstDraws++ },

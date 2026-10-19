@@ -31,6 +31,8 @@ import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardMetrics
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardPresentation
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardSelection
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.HomeDocumentCard
+import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
+import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -52,9 +54,6 @@ class DocumentCardMarkersInstrumentedTest {
     private val favoritesLabel: String
         get() = composeRule.activity.getString(R.string.favorites)
 
-    private val signedCopyLabel: String
-        get() = composeRule.activity.getString(R.string.document_card_signed_copy)
-
     private val onePixel: Float
         get() = 1f / composeRule.activity.resources.displayMetrics.density
 
@@ -70,25 +69,25 @@ class DocumentCardMarkersInstrumentedTest {
     }
 
     @Test
-    fun theSignedCopyMarkLeadsTheStatusRowAtTheNameColumn() {
+    fun theDeadlineMarkLeadsTheStatusRowAtTheNameColumn() {
         composeRule.setContent { CardScene() }
 
-        // The star left the status row, so the bare signed-copy mark starts at the name column: its
-        // text follows the signature icon and a space4 gap, with no pill padding.
+        // The star left the status row, so the bare deadline mark starts at the name column: its
+        // text follows the reminder icon and a space4 gap, with no pill padding.
         val nameLeft = name().getUnclippedBoundsInRoot().left
-        val textLeft = signedCopy().getUnclippedBoundsInRoot().left
+        val textLeft = deadline().getUnclippedBoundsInRoot().left
         val expected = nameLeft + BeamUi.documentChipIcon + BeamUi.space4
         assertEquals(expected.value, textLeft.value, 2 * onePixel)
     }
 
     @Test
-    fun favoritesListPresentationDropsTheStarAndKeepsTheSignedCopy() {
+    fun favoritesListPresentationDropsTheStarAndKeepsTheDeadline() {
         composeRule.setContent {
             CardScene(presentation = DocumentCardPresentation.FavoritesList)
         }
 
         star().assertDoesNotExist()
-        signedCopy().assertIsDisplayed()
+        deadline().assertIsDisplayed()
     }
 
     @Test
@@ -96,13 +95,13 @@ class DocumentCardMarkersInstrumentedTest {
         composeRule.setContent { CardScene(fontScale = 2f) }
 
         star().assertIsDisplayed()
-        signedCopy().assertIsDisplayed()
+        deadline().assertIsDisplayed()
     }
 
     @Test
     fun aCardWithoutStatusesKeepsTheSharedHeight() {
         composeRule.setContent {
-            CardScene(document = document(isFavorite = false, isSignedCopy = false))
+            CardScene(document = document(isFavorite = false), reminder = null)
         }
 
         assertCardHeightIsTheSharedMinimum()
@@ -117,14 +116,14 @@ class DocumentCardMarkersInstrumentedTest {
         composeRule.setContent {
             Box(modifier = Modifier.width(CardWidth)) {
                 CardScene(
-                    document = document(isFavorite = false, isSignedCopy = true)
+                    document = document(isFavorite = false)
                         .copy(displayName = LongName, listTitle = LongName)
                 )
             }
         }
 
         val card = composeRule.onNodeWithTag(CardTag).getUnclippedBoundsInRoot()
-        val chipTextBottom = signedCopy().getUnclippedBoundsInRoot().bottom
+        val chipTextBottom = deadline().getUnclippedBoundsInRoot().bottom
         val minimum = DocumentCardMetrics().outerMinHeight
         assertTrue("card is ${card.bottom - card.top}, not above $minimum", card.bottom - card.top > minimum)
         assertTrue(
@@ -174,8 +173,9 @@ class DocumentCardMarkersInstrumentedTest {
         composeRule.setContent {
             Box(modifier = Modifier.width(CardWidth)) {
                 CardScene(
-                    document = document(isFavorite = true, isSignedCopy = false)
-                        .copy(displayName = LongName, listTitle = LongName)
+                    document = document(isFavorite = true)
+                        .copy(displayName = LongName, listTitle = LongName),
+                    reminder = null
                 )
             }
         }
@@ -209,8 +209,8 @@ class DocumentCardMarkersInstrumentedTest {
             useUnmergedTree = true
         )
 
-    private fun signedCopy() =
-        composeRule.onNodeWithText(signedCopyLabel, useUnmergedTree = true)
+    private fun deadline() =
+        composeRule.onNodeWithText(DueDate, useUnmergedTree = true)
 
     private fun name() =
         composeRule.onNodeWithText(ShortName, useUnmergedTree = true)
@@ -238,7 +238,8 @@ class DocumentCardMarkersInstrumentedTest {
 
     @Composable
     private fun CardScene(
-        document: DocumentUiModel = document(isFavorite = true, isSignedCopy = true),
+        document: DocumentUiModel = document(isFavorite = true),
+        reminder: DocumentReminderUiModel? = upcomingReminder(),
         selection: DocumentCardSelection = DocumentCardSelection(),
         presentation: DocumentCardPresentation = DocumentCardPresentation.Standard,
         fontScale: Float = 1f
@@ -257,6 +258,7 @@ class DocumentCardMarkersInstrumentedTest {
                         onAction = {}
                     ),
                     selection = selection,
+                    reminder = reminder,
                     presentation = presentation,
                     modifier = Modifier.testTag(CardTag)
                 )
@@ -264,7 +266,18 @@ class DocumentCardMarkersInstrumentedTest {
         }
     }
 
-    private fun document(isFavorite: Boolean, isSignedCopy: Boolean) = DocumentUiModel(
+    private fun upcomingReminder() = DocumentReminderUiModel(
+        reminderId = "reminder-1",
+        documentId = 1L,
+        title = ShortName,
+        documentName = ShortName,
+        dueDateIso = "2026-08-30",
+        formattedDueDate = "30 Aug 2026",
+        compactDueDate = DueDate,
+        status = ReminderStatus.UPCOMING
+    )
+
+    private fun document(isFavorite: Boolean) = DocumentUiModel(
         id = 1L,
         fileName = "invoice.pdf",
         displayName = ShortName,
@@ -277,7 +290,6 @@ class DocumentCardMarkersInstrumentedTest {
         extractedText = null,
         folderName = FolderName,
         folderId = 7L,
-        isSignedCopy = isSignedCopy,
         isFavorite = isFavorite
     )
 
@@ -285,6 +297,7 @@ class DocumentCardMarkersInstrumentedTest {
         const val CardTag = "document_card_under_test"
         const val ShortName = "invoice"
         const val FolderName = "Taxes"
+        const val DueDate = "30.08.26"
         const val LongName = "Stadtwerke Musterstadt GmbH Rechnung 2026-09-01 - signiert " +
             "Abrechnung September Kundennummer Vertragskonto Zahlungsbeleg"
         val CardWidth = 360.dp

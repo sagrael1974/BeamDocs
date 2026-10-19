@@ -14,9 +14,10 @@ import androidx.compose.ui.Modifier
  * feature must not depend on another. So the host only knows this contract; the
  * composition root binds the real implementation through [LocalInPlaceSigningUi].
  *
- * The host owns the shared PDF viewer and draws it itself — this contract just hands
- * back the pieces that get injected into it: the per-page overlay, the source sheet
- * body and the bottom action bar, all driven by one [InPlaceSigningSession].
+ * The host owns the shared PDF viewer and the editor's chrome — the top row with close
+ * and Save, the tool bar and the source sheet — and draws them itself. This contract
+ * hands back what only signing can draw: the per-page overlay, the source sheet body
+ * and the row of context above the tool bar, all driven by one [InPlaceSigningSession].
  *
  * Every composable here is pinned to the UI applier: the Compose applier inference
  * cannot resolve an open composable across module boundaries and crashes on the
@@ -31,17 +32,17 @@ import androidx.compose.ui.Modifier
 interface InPlaceSigningUi {
 
     /**
-     * Starts (and keeps alive) a signing session for [documentId]. Call this only
+     * Starts (and keeps alive) an editing session for [documentId]. Call this only
      * while signing is active; the session owns the signing ViewModel, its event
-     * collection, the scan/image pickers and the draw + signed-copy dialogs.
+     * collection, the scan/image pickers and the draw and text dialogs.
      *
      * [currentPageIndex] seeds the entry page once — ongoing page changes go through
      * [InPlaceSigningSession.onPageChanged].
      *
-     * [onSignedCopySaved] is the terminal success path: the [SignedCopy] now exists.
-     * The host decides where to go (home vs. swap the viewer to the
-     * copy) and how to confirm it — the signing feature stays ignorant of the entry
-     * intent. [onExit] is the cancel/back-out path (no copy was produced).
+     * [onRevisionSaved] is the terminal success path: the edits are now the current
+     * revision of the same document, whose id it carries. The host leaves editing,
+     * shows the document again and confirms the save. [onExit] is the cancel/back-out
+     * path (nothing was saved).
      */
     @Composable
     @ComposableTarget("androidx.compose.ui.UiComposable")
@@ -50,55 +51,54 @@ interface InPlaceSigningUi {
         currentPageIndex: Int?,
         snackbarHostState: SnackbarHostState,
         onExit: () -> Unit,
-        onSignedCopySaved: (SignedCopy) -> Unit,
-        onNavigateToCapacityPaywall: () -> Unit,
+        onRevisionSaved: (Long) -> Unit,
     ): InPlaceSigningSession
 
     /**
-     * The draggable/resizable signature for [pageIndex], meant for the viewer's page
-     * overlay slot. Renders nothing while the session has no ink. The host decides
-     * *which* page gets the overlay (the visible one).
-     *
-     * [onChangeSignature] is the signature's own Change control: the host owns the
-     * source sheet, so it decides how to reopen it.
+     * The draggable/resizable elements of [pageIndex], meant for the viewer's page
+     * overlay slot. The host decides *which* page gets the overlay (the visible one).
+     * Nothing but the elements sits over the page.
      */
     @Composable
     @ComposableTarget("androidx.compose.ui.UiComposable")
     fun PageOverlay(
         session: InPlaceSigningSession,
         pageIndex: Int,
-        onChangeSignature: () -> Unit,
     )
 
-    /** Source picker (draw / saved / gallery / photo) for the host's source sheet. */
+    /**
+     * Source picker (draw / saved / gallery / photo) for the host's source sheet.
+     * [onSourceChosen] runs as soon as the user picks one, before its result arrives, so
+     * the host can close the sheet under the dialog or picker that source opens.
+     */
     @Composable
     @ComposableTarget("androidx.compose.ui.UiComposable")
     fun SourceSheetContent(
         session: InPlaceSigningSession,
+        onSourceChosen: () -> Unit,
         modifier: Modifier,
     )
 
     /**
-     * Docked Save/Cancel bar for the placement phase, for the host's bottom slot. For
-     * an unavailable session it shows the reason and a way back out of signing.
+     * What the editor says about the session right now, for the space above the host's
+     * tool bar: the selected element's actions, the keep-this-signature choice and a
+     * reached element limit - or, while [InPlaceSigningSession.isEditingText], the text field. For an unavailable session it is the reason and a way back
+     * out, and the host then shows no tool bar.
+     *
+     * [onChangeSignature] is the selected signature's Change: the host owns the source
+     * sheet, so it decides how to reopen it.
      */
     @Composable
     @ComposableTarget("androidx.compose.ui.UiComposable")
-    fun ActionBar(
+    fun ContextRow(
         session: InPlaceSigningSession,
+        onChangeSignature: () -> Unit,
         modifier: Modifier,
     )
 }
 
-/**
- * A signed copy that now exists. [thumbnailUri] is its first-page thumbnail, already
- * readable because the save resolved it, or null; the host shows it while the
- * copy's first page renders, as every other way into a document does.
- */
-data class SignedCopy(
-    val documentId: Long,
-    val thumbnailUri: String?
-)
+/** What the host's tool bar adds directly. The signature comes through the source sheet. */
+enum class SigningAddKind { Text, Date, CheckMark }
 
 /**
  * Opaque handle to a running signing session. The host reads only what it needs to
@@ -106,21 +106,51 @@ data class SignedCopy(
  */
 @Stable
 interface InPlaceSigningSession {
-    /** The session is still resolving the document and the saved default signature. */
+    /** The session is still resolving the document and its committed elements. */
     val isLoading: Boolean
 
-    /** Ink is selected and placed — drives the overlay and the "two-close rule". */
-    val hasSignature: Boolean
-
     /**
-     * The document cannot be signed (over the page or size limit, or unreadable).
-     * The action bar then explains why instead of offering Save, so the host must
-     * not open the source sheet or offer to change the signature.
+     * The document cannot be edited (over the page or size limit, or unreadable).
+     * The context row explains why, so the host offers no tools and no source sheet.
      */
     val isUnavailable: Boolean
 
-    /** Reports the viewer's authoritative visible page; decides what gets signed. */
+    /** The elements differ from the opened revision and nothing blocks a save. Drives Save. */
+    val canSave: Boolean
+
+    /** A save is in flight: Save shows progress, and closing aborts the save instead. */
+    val isSaving: Boolean
+
+    /** The text, date and check mark tools can add: loaded, editable and under the limits. */
+    val canAddElement: Boolean
+
+    /** The tool the next tap on the page adds with, if one is armed. The host shows it selected. */
+    val armedTool: SigningAddKind?
+
+    /**
+     * A text or date is being typed: the context row is the field above the keyboard, so the
+     * host hides its tool bar and lets the page shrink above the keyboard. Save waits for Done.
+     */
+    val isEditingText: Boolean
+
+    /** Reports the viewer's authoritative visible page; decides what gets edited. */
     fun onPageChanged(pageIndex: Int)
+
+    /**
+     * Arms [kind] so that the next tap on the page adds it there, or disarms it when it is the
+     * armed tool already. A successful insertion disarms it again.
+     */
+    fun armTool(kind: SigningAddKind)
+
+    /** Saves the elements as the document's next revision. */
+    fun save()
+
+    /**
+     * Back or close. Leaves editing when nothing would be lost; with unsaved changes or typed
+     * text the session asks first - Save, Discard or keep editing - in its own dialog. A save
+     * in flight is aborted instead, and the session stays.
+     */
+    fun close()
 }
 
 /**

@@ -108,22 +108,19 @@ class DocumentReminderPillInstrumentedTest {
 
     /** Since 2026-10-01 a status is a bare mark: the page shows through between icon and text. */
     @Test
-    fun signedCopyMarkHasNoFillOnTheLightPage() {
+    fun deadlineMarkHasNoFillOnTheLightPage() {
         composeRule.setContent {
             ScannerAppTheme(themeMode = ThemeMode.LIGHT) {
                 Box(modifier = Modifier.width(360.dp).background(BackgroundLight).testTag(SCENE)) {
-                    DocumentCardStatusRegion(reminder = null, isSignedCopy = true)
+                    DocumentCardStatusRegion(reminder = reminder(ReminderStatus.UPCOMING))
                 }
             }
         }
         val scene = composeRule.onNodeWithTag(SCENE).getUnclippedBoundsInRoot()
-        val label = composeRule.onNodeWithText(
-            composeRule.activity.getString(R.string.document_card_signed_copy),
-            useUnmergedTree = true
-        ).getUnclippedBoundsInRoot()
+        val label = composeRule.onNodeWithText(COMPACT_DATE, useUnmergedTree = true).getUnclippedBoundsInRoot()
         val pixels = composeRule.onNodeWithTag(SCENE).captureToImage().toPixelMap()
         val density = composeRule.density.density
-        // In the space4 gap between the signature icon and the label: page, not a fill.
+        // In the space4 gap between the reminder icon and the label: page, not a fill.
         val x = ((label.left - scene.left).value * density - 2f).toInt()
         val y = (((label.top + label.bottom) / 2f - scene.top).value * density).toInt()
         val fill = pixels[x, y]
@@ -132,7 +129,7 @@ class DocumentReminderPillInstrumentedTest {
             abs(fill.green - BackgroundLight.green),
             abs(fill.blue - BackgroundLight.blue)
         )
-        assertTrue("signed-copy mark must have no fill, saw $fill", distance < 0.01f)
+        assertTrue("deadline mark must have no fill, saw $fill", distance < 0.01f)
     }
 
     private fun overdue(): String = composeRule.activity.getString(R.string.reminder_status_overdue)
@@ -160,10 +157,7 @@ class DocumentReminderPillInstrumentedTest {
         ScannerAppTheme {
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
                 Box(modifier = Modifier.width(width)) {
-                    DocumentCardStatusRegion(
-                        reminder = reminder,
-                        isSignedCopy = false
-                    )
+                    DocumentCardStatusRegion(reminder = reminder)
                 }
             }
         }

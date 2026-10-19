@@ -41,27 +41,9 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderDueWording
 import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
 import com.rafaelpaula.beamdocs.documents.ui.reminders.reminderDueWording
 
-/** A card's statuses in reading order. */
-internal enum class DocumentCardStatus {
-    Deadline,
-    SignedCopy
-}
-
 /**
- * The deadline comes first, then the signed copy. An empty list means the card has no status region.
- * The favorite star is not a status: it ends the folder line (2026-10-01).
- */
-internal fun documentCardStatuses(
-    hasDeadline: Boolean,
-    isSignedCopy: Boolean
-): List<DocumentCardStatus> =
-    buildList {
-        if (hasDeadline) add(DocumentCardStatus.Deadline)
-        if (isSignedCopy) add(DocumentCardStatus.SignedCopy)
-    }
-
-/**
- * The status region under a card's folder line, in the text column. It wraps within that column when
+ * The status region under a card's folder line, in the text column. The deadline is its only status;
+ * the favorite star is not one, it ends the folder line (2026-10-01). It wraps within that column when
  * its marks do not fit and is absent when there is nothing to show. A mark is an icon and coloured
  * text with no pill behind it, like Luma's clock and amber time (2026-10-01): no border, shadow,
  * container or button role.
@@ -70,14 +52,9 @@ internal fun documentCardStatuses(
 @Composable
 internal fun DocumentCardStatusRegion(
     reminder: DocumentReminderUiModel?,
-    isSignedCopy: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val statuses = documentCardStatuses(
-        hasDeadline = reminder != null,
-        isSignedCopy = isSignedCopy
-    )
-    if (statuses.isEmpty()) return
+    if (reminder == null) return
     FlowRow(
         modifier = modifier
             .fillMaxWidth()
@@ -86,12 +63,7 @@ internal fun DocumentCardStatusRegion(
         verticalArrangement = Arrangement.spacedBy(BeamUi.space8),
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
-        statuses.forEach { status ->
-            when (status) {
-                DocumentCardStatus.Deadline -> reminder?.let { DocumentDeadlineMark(reminder = it) }
-                DocumentCardStatus.SignedCopy -> DocumentSignedCopyMark()
-            }
-        }
+        DocumentDeadlineMark(reminder = reminder)
     }
 }
 
@@ -138,38 +110,20 @@ private fun DocumentDeadlineMark(reminder: DocumentReminderUiModel) {
 }
 
 /**
- * An existing signed copy: the signature icon and words in `textSub`. It says nothing about verifying
- * an electronic signature.
- */
-@Composable
-private fun DocumentSignedCopyMark() {
-    DocumentStatusMark(contentColor = BeamColors.current.textSub, description = null) {
-        StatusIcon(imageVector = BeamIcons.Signature)
-        Text(text = stringResource(R.string.document_card_signed_copy), style = BeamType.documentCardStatus)
-    }
-}
-
-/**
  * One status: icon and text in [contentColor], straight on the card. The minimum height stays from
  * the chip it replaced, so the card does not jump.
  */
 @Composable
 private fun DocumentStatusMark(
     contentColor: Color,
-    description: String?,
+    description: String,
     content: @Composable RowScope.() -> Unit
 ) {
     CompositionLocalProvider(LocalContentColor provides contentColor) {
         Row(
             modifier = Modifier
                 .heightIn(min = BeamUi.documentMetadataItemMinHeight)
-                .then(
-                    if (description == null) {
-                        Modifier
-                    } else {
-                        Modifier.semantics { contentDescription = description }
-                    }
-                ),
+                .semantics { contentDescription = description },
             verticalAlignment = Alignment.CenterVertically,
             content = content
         )

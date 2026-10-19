@@ -10,6 +10,8 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageRepository
 import com.rafaelpaula.beamdocs.core.file.PdfPageResult
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import dagger.Binds
 import dagger.Module
@@ -17,7 +19,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.components.ViewModelComponent
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -41,15 +45,25 @@ class PdfViewerViewModel @Inject constructor(
     private var activeExternalDocument: PdfViewerDocument? = null
     private var hasOpenedDetailEntry = false
 
+    /**
+     * Which file of the document the session shows. Every later open - a resume after the
+     * background or App Lock, a reload - reads this same version, so a screen titled Original
+     * never comes back showing the current file. It lives as long as this view model, which is
+     * the Detail entry: leaving Detail clears it.
+     */
+    private val _version = MutableStateFlow(PdfViewerVersion.CURRENT)
+    val version: StateFlow<PdfViewerVersion> = _version.asStateFlow()
+
     fun loadDocument(
         documentId: Long,
         initialPage: Int = 0,
         targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX
     ) {
         val requestGeneration = sessionCoordinator.beginDocumentResolution()
+        val version = _version.value
         viewModelScope.launch {
             val document = traceViewerSection("DocumentWorkspace.RouteDocumentResolve.IO") {
-                documentResolver.getDocument(documentId)
+                documentResolver.getDocument(documentId, version)
             }
             if (!sessionCoordinator.isCurrentDocumentResolution(requestGeneration)) return@launch
             if (document == null) {
@@ -97,6 +111,38 @@ class PdfViewerViewModel @Inject constructor(
         sessionCoordinator.openDocument(document, initialPage, targetWidthPx, resolveAgain = resolveAgain(documentId))
     }
 
+    /**
+     * Opens [documentId] again from its row, on the page in view: a save that published a new
+     * current file for the same document retires the one this session reads.
+     */
+    fun reloadDocument(documentId: Long) =
+        loadDocument(documentId, uiState.value.visiblePage, sessionCoordinator.targetWidthPx)
+
+    /**
+     * Fill and sign draws its elements on the immutable source, never on the current file that
+     * already carries them baked in. Leaving the editor returns to the current file only from that
+     * base, so an explicit [PdfViewerVersion.ORIGINAL] view is never cleared by it.
+     */
+    fun onEditingChanged(documentId: Long, editing: Boolean) {
+        when {
+            editing -> showVersion(documentId, PdfViewerVersion.EDITING_BASE)
+            _version.value == PdfViewerVersion.EDITING_BASE -> showVersion(documentId, PdfViewerVersion.CURRENT)
+        }
+    }
+
+    /** A save published a new current file: the viewer shows it, wherever editing left the version. */
+    fun onRevisionSaved(documentId: Long) {
+        if (_version.value == PdfViewerVersion.EDITING_BASE) _version.value = PdfViewerVersion.CURRENT
+        reloadDocument(documentId)
+    }
+
+    /** Shows [version] of [documentId] on the page in view; showing the version already shown does nothing. */
+    fun showVersion(documentId: Long, version: PdfViewerVersion) {
+        if (_version.value == version) return
+        _version.value = version
+        reloadDocument(documentId)
+    }
+
     fun openDocument(
         documentId: Long,
         pdfPath: String,
@@ -136,7 +182,7 @@ class PdfViewerViewModel @Inject constructor(
 
     /** Share, print and open-with follow the document the viewer actually reopened. */
     private fun resolveAgain(documentId: Long): suspend () -> PdfViewerDocument? = {
-        documentResolver.getDocument(documentId)?.also { document ->
+        documentResolver.getDocument(documentId, _version.value)?.also { document ->
             if (sessionCoordinator.activeDocumentId == documentId) activeExternalDocument = document
         }
     }
@@ -200,19 +246,31 @@ class RepositoryPdfViewerPageLoader @Inject constructor(
     override suspend fun purgeSensitiveArtifacts() = repository.purgeSensitiveArtifacts()
 }
 
+/**
+ * The current committed file, or the original a Fill and sign save left untouched - either as the
+ * explicit read-only [ORIGINAL] view, or as [EDITING_BASE], the page the editor draws on.
+ */
+enum class PdfViewerVersion { CURRENT, ORIGINAL, EDITING_BASE }
+
 interface PdfViewerDocumentResolver {
-    suspend fun getDocument(documentId: Long): PdfViewerDocument?
+    suspend fun getDocument(documentId: Long, version: PdfViewerVersion = PdfViewerVersion.CURRENT): PdfViewerDocument?
 }
 
 class RepositoryPdfViewerDocumentResolver @Inject constructor(
-    private val documentsRepository: DocumentsRepository
+    private val documentsRepository: DocumentsRepository,
+    private val pdfAccess: DocumentPdfAccess
 ) : PdfViewerDocumentResolver {
-    override suspend fun getDocument(documentId: Long): PdfViewerDocument? {
+    override suspend fun getDocument(documentId: Long, version: PdfViewerVersion): PdfViewerDocument? {
         // The readable thumbnail stands in for the page until it renders. A restore after the
         // background reopens through here, and the copy the session had may be gone by then
         // (App Lock cleanup, cache expiry), so it is resolved again rather than left out.
         val document = documentsRepository.getDocumentSnapshot(documentId, resolveReadableThumbnail = true) ?: return null
-        val pdfPath = document.currentPdfPath ?: return null
+        val pdfPath = when (version) {
+            PdfViewerVersion.CURRENT -> document.currentPdfPath
+            // The original never stands in for a missing current file: only this explicit ask reads it.
+            PdfViewerVersion.ORIGINAL -> pdfAccess.pdfPath(documentId, DocumentPdfPurpose.ORIGINAL_PREVIEW)
+            PdfViewerVersion.EDITING_BASE -> pdfAccess.pdfPath(documentId, DocumentPdfPurpose.EDITOR)
+        } ?: return null
         return PdfViewerDocument(
             id = document.id,
             fileName = document.fileName,
@@ -221,7 +279,8 @@ class RepositoryPdfViewerDocumentResolver @Inject constructor(
                 document.nameSource
             ),
             pdfPath = pdfPath,
-            thumbnailUri = document.thumbnailUri,
+            // The thumbnail pictures the current file; the original's first page renders instead.
+            thumbnailUri = document.thumbnailUri.takeIf { version == PdfViewerVersion.CURRENT },
             pageCount = document.pageCount
         )
     }

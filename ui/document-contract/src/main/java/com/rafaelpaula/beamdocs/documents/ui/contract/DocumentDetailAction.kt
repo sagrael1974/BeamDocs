@@ -39,6 +39,8 @@ sealed class DocumentDetailAction {
     data object BackClick : DocumentDetailAction()
     data object OpenPdfClick : DocumentDetailAction()
     data object ShareClick : DocumentDetailAction()
+    /** Shares the original a Fill and sign save kept, never the current file. */
+    data object ShareOriginalClick : DocumentDetailAction()
     data object PrintClick : DocumentDetailAction()
     data object CreateA4Copy : DocumentDetailAction()
     data class ToggleFavorite(val isFavorite: Boolean) : DocumentDetailAction()

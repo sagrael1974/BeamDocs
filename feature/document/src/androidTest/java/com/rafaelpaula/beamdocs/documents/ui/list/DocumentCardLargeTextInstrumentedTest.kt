@@ -89,11 +89,10 @@ class DocumentCardLargeTextInstrumentedTest {
 
         val card = composeRule.onNodeWithTag(CardTag).getUnclippedBoundsInRoot()
         val contentBottom = card.bottom - DocumentCardMetrics().verticalPadding
-        val signedCopy = composeRule.activity.getString(R.string.document_card_signed_copy)
 
         val shownName = documentCardTitleForDisplay(Name)
         val pageCount = composeRule.activity.resources.getQuantityString(R.plurals.page_count, 3, 3)
-        listOf(shownName, folderName, pageCount, signedCopy).forEach { text ->
+        listOf(shownName, folderName, pageCount).forEach { text ->
             val node = composeRule.onNodeWithText(text, substring = true, useUnmergedTree = true)
             node.assertIsDisplayed()
             val bounds = node.getUnclippedBoundsInRoot()
@@ -168,7 +167,6 @@ class DocumentCardLargeTextInstrumentedTest {
         extractedText = null,
         folderName = folderName,
         folderId = 7L,
-        isSignedCopy = true,
         isFavorite = true
     )
 

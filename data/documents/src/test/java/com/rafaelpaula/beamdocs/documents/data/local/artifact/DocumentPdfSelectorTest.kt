@@ -103,6 +103,23 @@ class DocumentPdfSelectorTest {
         assertEquals(DocumentPdfReadResult.Read("original"), subject.withPdf(7, DocumentPdfPurpose.ORIGINAL_SHARE) { "unused" })
     }
 
+    @Test fun `handed-over paths follow the purpose and a broken current never yields the original`() = runTest {
+        whenever(dao.getById(7)).thenReturn(edited())
+        readable(source, "/source")
+        readable(current, "/current")
+        val subject = subject(testScheduler)
+        assertEquals("/source", subject.pdfPath(7, DocumentPdfPurpose.ORIGINAL_PREVIEW))
+        assertEquals("/source", subject.pdfPath(7, DocumentPdfPurpose.ORIGINAL_SHARE))
+        assertEquals("/current", subject.pdfPath(7, DocumentPdfPurpose.VIEW))
+        assertEquals("/current", subject.pdfPath(7, DocumentPdfPurpose.SHARE))
+
+        whenever(dao.getById(7)).thenReturn(edited().copy(currentPdfRef = "corrupt"))
+        assertNull(subject.pdfPath(7, DocumentPdfPurpose.SHARE))
+        assertEquals("/source", subject.pdfPath(7, DocumentPdfPurpose.ORIGINAL_SHARE))
+        whenever(dao.getById(7)).thenReturn(null)
+        assertNull(subject.pdfPath(7, DocumentPdfPurpose.ORIGINAL_PREVIEW))
+    }
+
     @Test fun `legacy source reads through the existing secure boundary and cancellation propagates`() = runTest {
         whenever(dao.getById(7)).thenReturn(edited().copy(fileUri = "/legacy", revisionNumber = 0,
             currentPdfRef = null, editingPayloadRef = null, signatureSnapshotRef = null))

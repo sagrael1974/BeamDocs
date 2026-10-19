@@ -126,8 +126,7 @@ class QuickFilterTest {
         createdAtMillis: Long = NOW,
         category: String? = null,
         folderId: Long? = null,
-        requiresSignature: Boolean = false,
-        isSignedCopy: Boolean = false
+        requiresSignature: Boolean = false
     ): DocumentUiModel {
         return DocumentUiModel(
             id = id,
@@ -146,8 +145,7 @@ class QuickFilterTest {
             category = category,
             categoryLabel = null,
             suggestedName = null,
-            requiresSignature = requiresSignature,
-            isSignedCopy = isSignedCopy
+            requiresSignature = requiresSignature
         )
     }
 
