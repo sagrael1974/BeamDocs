@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.signatures.ui
 
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,10 +11,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -35,7 +34,8 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
  * layout jump. Renders **only** the elements (the viewer owns the page bitmap and its
  * border), one [SigningElementFrame] each in stacking order, so the topmost takes a
  * touch first. The selected element's actions are in the context row under the page,
- * not over the document text.
+ * not over the document text. Who owns a gesture - an element or the page - is decided
+ * at its first down ([SigningGestureOwnership]).
  */
 @Composable
 internal fun SignatureOverlay(
@@ -46,8 +46,12 @@ internal fun SignatureOverlay(
     modifier: Modifier = Modifier
 ) {
     val onPageAspectRatio = callbacks.onPageAspectRatio
+    val currentOnPageTap by rememberUpdatedState(callbacks.onPageTap)
+    val ownership = remember { SigningGestureOwnership() }
     BoxWithConstraints(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .signingPageGestures(ownership) { point -> currentOnPageTap(point) },
         contentAlignment = Alignment.TopStart
     ) {
         val density = LocalDensity.current
@@ -62,10 +66,8 @@ internal fun SignatureOverlay(
             onPageAspectRatio(pageWidthPx / pageHeightPx)
         }
 
-        // Under the elements, so each element still takes its own touches first. Only a tap
-        // reaches it - a swipe still pages the viewer.
+        // Under the elements: what TalkBack finds on the page between them.
         SigningPageTapLayer(
-            pageSizePx = pageSizePx,
             armedPrompt = callbacks.armedPrompt,
             onPageTap = callbacks.onPageTap
         )
@@ -77,6 +79,7 @@ internal fun SignatureOverlay(
                     image = elementImage(element, signatureBitmap, callbacks.textPreview),
                     selected = element.id == selectedId,
                     pageSizePx = pageSizePx,
+                    ownership = ownership,
                     labels = signingElementLabels(element),
                     actions = callbacks.element
                 )
@@ -98,13 +101,14 @@ internal class SignatureOverlayCallbacks(
 )
 
 /**
- * The page outside the elements: a tap reports where it landed, as fractions of the page.
- * While a tool is armed the page is a button for TalkBack too, saying where to tap and
- * offering to add in the middle of the page, so the tap is never the only way in.
+ * The page outside the elements. A touch here is the page's: the overlay's
+ * [signingPageGestures] reports a tap where it landed, as fractions of the page, and
+ * leaves a pinch or a pan to the zoomable page. While a tool is armed the page is a
+ * button for TalkBack too, saying where to tap and offering to add in the middle of the
+ * page, so the tap is never the only way in.
  */
 @Composable
 private fun SigningPageTapLayer(
-    pageSizePx: Size,
     armedPrompt: String?,
     onPageTap: (PagePoint) -> Unit
 ) {
@@ -114,11 +118,6 @@ private fun SigningPageTapLayer(
         modifier = Modifier
             .fillMaxSize()
             .testTag(SigningPageTapLayerTag)
-            .pointerInput(pageSizePx) {
-                detectTapGestures { offset ->
-                    currentOnPageTap(PagePoint(offset.x / pageSizePx.width, offset.y / pageSizePx.height))
-                }
-            }
             .then(
                 if (armedPrompt != null) {
                     Modifier.semantics {

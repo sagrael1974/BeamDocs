@@ -1,12 +1,13 @@
 package com.rafaelpaula.beamdocs.documents.ui.contract
 
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 
@@ -147,6 +149,8 @@ fun ZoomableDocumentTransformBox(
     // When false, the box consumes no zoom/pan gestures and the page stays fixed —
     // used by in-place signing, where an overlay owns drag/pinch and the page must
     // not move. Any existing zoom is reset so signing starts on a flat page.
+    // A gesture whose first down a child consumed (an element in the page overlay
+    // took it) is the child's: the box neither zooms nor pans with any of its fingers.
     gesturesEnabled: Boolean = true,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -169,7 +173,7 @@ fun ZoomableDocumentTransformBox(
                         }
                         .pointerInput(transformState, viewportSize, contentAspectRatio) {
                             awaitEachGesture {
-                                awaitFirstDown(requireUnconsumed = false)
+                                if (awaitFirstDown(requireUnconsumed = false).isConsumed) return@awaitEachGesture
                                 do {
                                     val event = awaitPointerEvent()
                                     if (event.pressedPointerCount >= MinimumPinchPointerCount) {
@@ -196,9 +200,17 @@ fun ZoomableDocumentTransformBox(
             .then(
                 if (gesturesEnabled && transformState.isZoomed) {
                     Modifier.pointerInput(transformState, viewportSize, contentAspectRatio) {
-                        detectDragGestures { change, dragAmount ->
-                            change.consume()
-                            transformState.pan(dragAmount, viewportSize, contentAspectRatio)
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            if (down.isConsumed) return@awaitEachGesture
+                            val start = awaitTouchSlopOrCancellation(down.id) { change, overSlop ->
+                                change.consume()
+                                transformState.pan(overSlop, viewportSize, contentAspectRatio)
+                            } ?: return@awaitEachGesture
+                            drag(start.id) { change ->
+                                change.consume()
+                                transformState.pan(change.positionChange(), viewportSize, contentAspectRatio)
+                            }
                         }
                     }
                 } else {

@@ -42,7 +42,7 @@ import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
  * [SignatureOverlay] hosts one of these per element inside the shared viewer's page
  * cell, in stacking order, so the topmost element takes a touch first. The host owns
  * the page rectangle and passes it as [pageSizePx]; everything here is expressed
- * against it. [image] is null while a text element's image is still rendering; the
+ * against it. [ownership] is the overlay's: a gesture this frame starts is its own. [image] is null while a text element's image is still rendering; the
  * box, the gestures and the semantics are there already.
  */
 @Composable
@@ -51,6 +51,7 @@ internal fun SigningElementFrame(
     image: Bitmap?,
     selected: Boolean,
     pageSizePx: Size,
+    ownership: SigningGestureOwnership,
     labels: SigningElementLabels,
     actions: SigningElementActions,
     modifier: Modifier = Modifier
@@ -97,6 +98,7 @@ internal fun SigningElementFrame(
             )
             .signatureGrabGestures(
                 frame = frame,
+                ownership = ownership,
                 placement = { currentPlacement },
                 canResize = { currentSelected },
                 minTouchPx = minTouchPx,
