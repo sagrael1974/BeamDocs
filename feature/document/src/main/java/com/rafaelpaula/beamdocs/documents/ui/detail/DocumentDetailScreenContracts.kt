@@ -35,7 +35,9 @@ data class DocumentDetailScreenState(
 data class DocumentDetailViewerCallbacks(
     val onVisiblePageChanged: (Int, Int) -> Unit,
     val onPageNeedsRender: (Int, Int) -> Unit,
-    val onRetryPage: (Int, Int) -> Unit
+    val onRetryPage: (Int, Int) -> Unit,
+    /** Fill and sign opened (`true`) or closed: the viewer moves to the page the editor draws on and back. */
+    val onEditingChanged: (Boolean) -> Unit
 )
 
 /**

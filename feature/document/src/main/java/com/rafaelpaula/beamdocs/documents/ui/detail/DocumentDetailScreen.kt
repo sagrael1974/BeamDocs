@@ -69,7 +69,8 @@ fun DocumentDetailScreen(
         documentId = doc?.id,
         signing = signing,
         onCollapseOcr = viewerState::collapseOcr,
-        onConsumed = actions.onStartSigningConsumed
+        onConsumed = actions.onStartSigningConsumed,
+        onEditingChanged = viewerCallbacks.onEditingChanged
     )
 
     val signingSession = rememberInPlaceSigningSession(

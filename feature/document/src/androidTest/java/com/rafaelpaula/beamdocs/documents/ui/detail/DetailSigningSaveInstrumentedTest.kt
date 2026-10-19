@@ -63,6 +63,27 @@ class DetailSigningSaveInstrumentedTest {
         }
     }
 
+    /** The viewer moves to the source under the editor and back, so saved elements never show twice. */
+    @Test
+    fun theViewerFollowsEditingInAndOut() {
+        val editing = mutableListOf<Boolean>()
+        val entry = DocumentDetailSigningState()
+        composeRule.setContent {
+            DocumentDetailSigningEntry(
+                startSigning = false,
+                documentId = DocumentId,
+                signing = entry,
+                onCollapseOcr = {},
+                onConsumed = {},
+                onEditingChanged = { editing += it }
+            )
+        }
+        composeRule.runOnIdle { entry.signingMode = true }
+        composeRule.runOnIdle { entry.signingMode = false }
+
+        composeRule.runOnIdle { assertEquals(listOf(false, true, false), editing) }
+    }
+
     private fun setHost() {
         composeRule.setContent {
             rememberInPlaceSigningSession(

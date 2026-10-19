@@ -118,6 +118,24 @@ class PdfViewerViewModel @Inject constructor(
     fun reloadDocument(documentId: Long) =
         loadDocument(documentId, uiState.value.visiblePage, sessionCoordinator.targetWidthPx)
 
+    /**
+     * Fill and sign draws its elements on the immutable source, never on the current file that
+     * already carries them baked in. Leaving the editor returns to the current file only from that
+     * base, so an explicit [PdfViewerVersion.ORIGINAL] view is never cleared by it.
+     */
+    fun onEditingChanged(documentId: Long, editing: Boolean) {
+        when {
+            editing -> showVersion(documentId, PdfViewerVersion.EDITING_BASE)
+            _version.value == PdfViewerVersion.EDITING_BASE -> showVersion(documentId, PdfViewerVersion.CURRENT)
+        }
+    }
+
+    /** A save published a new current file: the viewer shows it, wherever editing left the version. */
+    fun onRevisionSaved(documentId: Long) {
+        if (_version.value == PdfViewerVersion.EDITING_BASE) _version.value = PdfViewerVersion.CURRENT
+        reloadDocument(documentId)
+    }
+
     /** Shows [version] of [documentId] on the page in view; showing the version already shown does nothing. */
     fun showVersion(documentId: Long, version: PdfViewerVersion) {
         if (_version.value == version) return
@@ -228,8 +246,11 @@ class RepositoryPdfViewerPageLoader @Inject constructor(
     override suspend fun purgeSensitiveArtifacts() = repository.purgeSensitiveArtifacts()
 }
 
-/** The current committed file, or the original a Fill and sign save left untouched. */
-enum class PdfViewerVersion { CURRENT, ORIGINAL }
+/**
+ * The current committed file, or the original a Fill and sign save left untouched - either as the
+ * explicit read-only [ORIGINAL] view, or as [EDITING_BASE], the page the editor draws on.
+ */
+enum class PdfViewerVersion { CURRENT, ORIGINAL, EDITING_BASE }
 
 interface PdfViewerDocumentResolver {
     suspend fun getDocument(documentId: Long, version: PdfViewerVersion = PdfViewerVersion.CURRENT): PdfViewerDocument?
@@ -248,6 +269,7 @@ class RepositoryPdfViewerDocumentResolver @Inject constructor(
             PdfViewerVersion.CURRENT -> document.currentPdfPath
             // The original never stands in for a missing current file: only this explicit ask reads it.
             PdfViewerVersion.ORIGINAL -> pdfAccess.pdfPath(documentId, DocumentPdfPurpose.ORIGINAL_PREVIEW)
+            PdfViewerVersion.EDITING_BASE -> pdfAccess.pdfPath(documentId, DocumentPdfPurpose.EDITOR)
         } ?: return null
         return PdfViewerDocument(
             id = document.id,

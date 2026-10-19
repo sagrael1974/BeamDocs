@@ -244,7 +244,8 @@ internal fun DocumentDetailSigningEntry(
     documentId: Long?,
     signing: DocumentDetailSigningState,
     onCollapseOcr: () -> Unit,
-    onConsumed: () -> Unit
+    onConsumed: () -> Unit,
+    onEditingChanged: (Boolean) -> Unit
 ) {
     val signingUi = LocalInPlaceSigningUi.current
     LaunchedEffect(startSigning, documentId) {
@@ -260,6 +261,7 @@ internal fun DocumentDetailSigningEntry(
     // here would flash it over a session that already carries a saved signature.
     LaunchedEffect(signing.signingMode) {
         if (!signing.signingMode) signing.showSignatureSources = false
+        onEditingChanged(signing.signingMode)
     }
 }
 

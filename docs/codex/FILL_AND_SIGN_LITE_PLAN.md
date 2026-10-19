@@ -978,6 +978,21 @@ branch). Strings land in all eight languages in the slice that shows them.
   lost ref (M3) are not repaired. Evidence: `LazyPendingRefMaterializationAndroidTest`
   on A065 (source ref equal before/after a pass, column rewritten, file kept
   when shared); three mutations red; full `kotlin` and `ui` gates green.
+  Rafael declined M3: documents 1 and 32 are test data.
+- **R5-E - the editor draws on the source** (done 2026-10-19, found in R5
+  RESTART, approved): the in-place editor overlaid its elements on Detail's
+  preview of the current file, which already carries them, so after a cold
+  reopen every saved element showed twice (one baked, untappable). The
+  viewer's render cache had hidden it in every same-session check.
+  `PdfViewerVersion.EDITING_BASE` resolves `DocumentPdfPurpose.EDITOR` (the
+  table's "editor base = immutable source") without the read-only Original
+  chrome; `PdfViewerViewModel.onEditingChanged` switches to it while Fill and
+  sign is on and back to current only from that base (an explicit Original
+  view survives a recomposed entry), and `onRevisionSaved` shows the new
+  current. Evidence: `PdfViewerViewModelTest` (switch, save, exit, Original
+  kept, resolver purpose), `DetailSigningSaveInstrumentedTest` entry callback,
+  A065 Detail host tests 45/45; five mutations red; full `kotlin` and `ui`
+  gates green.
 
 R5 (device QA) follows R4g. Risks: R4a changes established signature
 placement behaviour (decision 1); R4c-R4e are the first user-visible

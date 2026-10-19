@@ -628,6 +628,64 @@ class PdfViewerViewModelTest {
         assertEquals(3, viewModel.uiState.value.visiblePage)
     }
 
+    /**
+     * The R5 RESTART defect: the editor drew its elements over the current file, which already
+     * carries them, so after a cold reopen every saved element showed twice.
+     */
+    @Test
+    fun `editing draws on the source and a save or exit returns to the current file`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val resolver = FakePdfViewerDocumentResolver(
+            document = detailDocument(),
+            original = detailDocument().copy(pdfPath = "source-ref")
+        )
+        val viewModel = PdfViewerViewModel(loader, resolver)
+        viewModel.openDetailEntry()
+        runCurrent()
+
+        viewModel.onEditingChanged(10L, editing = true)
+        runCurrent()
+        assertEquals(PdfViewerVersion.EDITING_BASE, viewModel.version.value)
+        assertEquals(10L to "source-ref", loader.openCalls.last())
+
+        viewModel.onRevisionSaved(10L)
+        runCurrent()
+        assertEquals(PdfViewerVersion.CURRENT, viewModel.version.value)
+        assertEquals(10L to "secure-ref", loader.openCalls.last())
+
+        viewModel.onEditingChanged(10L, editing = true)
+        runCurrent()
+        viewModel.onEditingChanged(10L, editing = false)
+        runCurrent()
+        assertEquals(PdfViewerVersion.CURRENT, viewModel.version.value)
+        assertEquals(10L to "secure-ref", loader.openCalls.last())
+    }
+
+    @Test
+    fun `closing an editor that is not open leaves the explicit original alone`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val resolver = FakePdfViewerDocumentResolver(
+            document = detailDocument(),
+            original = detailDocument().copy(pdfPath = "original-ref")
+        )
+        val viewModel = PdfViewerViewModel(loader, resolver)
+        viewModel.openDetailEntry()
+        runCurrent()
+        viewModel.showVersion(10L, PdfViewerVersion.ORIGINAL)
+        runCurrent()
+
+        // A rotation composes the editor entry again with editing off.
+        viewModel.onEditingChanged(10L, editing = false)
+        runCurrent()
+
+        assertEquals(PdfViewerVersion.ORIGINAL, viewModel.version.value)
+        assertEquals(10L to "original-ref", loader.openCalls.last())
+    }
+
     @Test
     fun `showing the version already shown opens nothing`() = runTest(dispatcher) {
         val loader = FakePdfViewerPageLoader(
@@ -660,8 +718,13 @@ class PdfViewerViewModelTest {
         }
         val access = mock<DocumentPdfAccess> {
             onBlocking { pdfPath(10L, DocumentPdfPurpose.ORIGINAL_PREVIEW) } doReturn "secure/original.bdpdf"
+            onBlocking { pdfPath(10L, DocumentPdfPurpose.EDITOR) } doReturn "secure/source.bdpdf"
         }
         val resolver = RepositoryPdfViewerDocumentResolver(repository, access)
+
+        val base = resolver.getDocument(10L, PdfViewerVersion.EDITING_BASE)
+        assertEquals("secure/source.bdpdf", base?.pdfPath)
+        assertNull(base?.thumbnailUri)
 
         val original = resolver.getDocument(10L, PdfViewerVersion.ORIGINAL)
         assertEquals("secure/original.bdpdf", original?.pdfPath)
@@ -773,7 +836,7 @@ private class FakePdfViewerDocumentResolver(
     override suspend fun getDocument(documentId: Long, version: PdfViewerVersion): PdfViewerDocument? {
         getDocumentCalls += 1
         versions += version
-        val chosen = if (version == PdfViewerVersion.ORIGINAL) original else document
+        val chosen = if (version == PdfViewerVersion.CURRENT) document else original
         return chosen?.takeIf { it.id == documentId }
     }
 }

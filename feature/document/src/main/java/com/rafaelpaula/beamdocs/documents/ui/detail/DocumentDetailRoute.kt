@@ -119,11 +119,7 @@ fun DocumentDetailRoute(
                 navigationOwnsCollapsedBack = args.navigationOwnsCollapsedBack,
                 showsOriginal = viewerVersion == PdfViewerVersion.ORIGINAL
             ),
-            viewerCallbacks = DocumentDetailViewerCallbacks(
-                onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
-                onPageNeedsRender = pdfViewerViewModel::onPageNeedsRender,
-                onRetryPage = pdfViewerViewModel::retryPage
-            ),
+            viewerCallbacks = detailViewerCallbacks(documentId, pdfViewerViewModel),
             telemetry = detailTelemetryCallbacks(
                 documentId = documentId,
                 viewModel = viewModel,
@@ -138,7 +134,7 @@ fun DocumentDetailRoute(
                 callbacks = callbacks,
                 onRevisionSaved = { savedId ->
                     // Same document, new current file: the viewer reads it again where it was.
-                    pdfViewerViewModel.reloadDocument(savedId)
+                    pdfViewerViewModel.onRevisionSaved(savedId)
                     routeScope.launch {
                         snackbarHostState.showSnackbar(context.getString(R.string.fill_sign_changes_saved))
                     }
@@ -343,6 +339,17 @@ private fun DocumentDetailViewerLifecycle(
             shareManager.clearPreparedShare()
         }
     }
+}
+
+/** The viewer's page callbacks, and the editor's move to the source and back, on this route's viewer. */
+@Composable
+private fun detailViewerCallbacks(documentId: Long, viewer: PdfViewerViewModel) = remember(documentId, viewer) {
+    DocumentDetailViewerCallbacks(
+        onVisiblePageChanged = viewer::onVisiblePageChanged,
+        onPageNeedsRender = viewer::onPageNeedsRender,
+        onRetryPage = viewer::retryPage,
+        onEditingChanged = { editing -> viewer.onEditingChanged(documentId, editing) }
+    )
 }
 
 /** Workspace telemetry, all of it reported against this route's document id. */
