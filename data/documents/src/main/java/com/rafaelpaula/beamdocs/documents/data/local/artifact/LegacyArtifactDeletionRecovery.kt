@@ -269,9 +269,7 @@ class LegacyArtifactDeletionRecovery internal constructor(
     }
 
     private suspend fun isStillOwned(target: File): Boolean =
-        records.locatorsNaming(target.name).any { locator ->
-            targetPolicy.canonicalTargetOf(locator) == target
-        }
+        targetPolicy.anyNames(records.locatorsNaming(target.name), target)
 
     /**
      * Carries the deleted owner's `MIGRATION_PENDING` record to `DELETED` and drops the escrow

@@ -12,6 +12,8 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
+import com.rafaelpaula.beamdocs.core.file.AndroidLegacyDeletionStorageLayout
+import com.rafaelpaula.beamdocs.core.file.LegacyDeletionTargetPolicy
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
@@ -139,7 +141,10 @@ class ArtifactMaterializerUpgradeAndroidTest {
             records = RoomArtifactMaterializationStore(
                 database = openedDatabase,
                 registryDao = openedDatabase.artifactRegistryDao(),
-                escrowDao = openedDatabase.artifactEscrowDao()
+                escrowDao = openedDatabase.artifactEscrowDao(),
+                documentsDao = openedDatabase.documentsDao(),
+                ownerReferences = openedDatabase.artifactOwnerReferenceDao(),
+                targetPolicy = LegacyDeletionTargetPolicy(AndroidLegacyDeletionStorageLayout(context))
             ),
             documentStore = documentStore,
             dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)

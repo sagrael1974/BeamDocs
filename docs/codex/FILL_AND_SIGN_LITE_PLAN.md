@@ -964,6 +964,21 @@ branch). Strings land in all eight languages in the slice that shows them.
     `ui` gates green; on A065 the card markers, reminder pill, large-text and
     title-wrap tests 18/18.
 
+- **R5-M - stable source ref for legacy documents** (done 2026-10-19,
+  found in R5 KLAWIATURA, approved as M1+M2): a document whose `fileUri`
+  still held a legacy path got its source ref minted lazily on read, with no
+  escrow. The materialiser had no source for it, committed it `MISSING`,
+  dropped the back-reference and left the path in the column, so the next
+  read minted a new ref and the revision payload bound to the old one was
+  rejected (`revision_payload_rejected`). `RoomArtifactMaterializationStore`
+  now takes such a ref's source from `documents.fileUri` (plain path inside
+  the legacy roots only), and the commit compare-and-sets that column to the
+  same ref in the materialisation transaction. The legacy file is deleted
+  only when no other living document names it. Payloads already bound to a
+  lost ref (M3) are not repaired. Evidence: `LazyPendingRefMaterializationAndroidTest`
+  on A065 (source ref equal before/after a pass, column rewritten, file kept
+  when shared); three mutations red; full `kotlin` and `ui` gates green.
+
 R5 (device QA) follows R4g. Risks: R4a changes established signature
 placement behaviour (decision 1); R4c-R4e are the first user-visible
 activation, so no build with R4b but without R4c should reach Rafael's phone
