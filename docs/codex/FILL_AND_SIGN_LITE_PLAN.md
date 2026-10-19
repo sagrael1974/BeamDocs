@@ -855,11 +855,16 @@ branch). Strings land in all eight languages in the slice that shows them.
   Evidence: JVM `SigningExitTest` (11) and five ViewModel tests (unchanged
   exit, Save applies the field then saves, failed save stays, Discard never
   saves, rotation keeps the question and the field); six mutations each turn
-  their test red; full `kotlin` and `ui` gates green. Written and compiled,
-  device run pending: `SigningElementsInstrumentedTest` (unchanged close
-  leaves, Keep editing returns to the text, Save applies then saves, Save
-  returns to an empty field, Discard leaves) and the answers whole with 48 dp
-  targets at PL/DE 200 %. Not covered by an automated test: the dialog over the open
+  their test red; full `kotlin` and `ui` gates green. On A065:
+  `:feature:signatures` 48/48 - `SigningElementsInstrumentedTest` (unchanged
+  close leaves, Keep editing returns to the text, Save applies then saves,
+  Save returns to an empty field, Discard leaves) and the answers whole with
+  48 dp targets at PL/DE 100/150/200 % - and `DetailEditorHostInstrumentedTest`
+  24/24; one device mutation (Keep editing wired to Discard) turns its test
+  red. The unchanged-close test reopens the signature the way the ViewModel
+  loads a revision (committed elements count as placed by hand); a fixture
+  without that let the page measurement re-size the signature into a change.
+  Not covered by an automated test: the dialog over the open
   keyboard and a real rotation with the question open - R5 device QA.
 - **R4f - original preview** (`domain/data:documents` mapper,
   `feature:document`): `DocumentItem.revision`; More shows `Pokaż oryginał`

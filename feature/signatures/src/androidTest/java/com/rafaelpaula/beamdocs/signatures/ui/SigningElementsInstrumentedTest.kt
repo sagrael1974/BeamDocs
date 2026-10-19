@@ -448,9 +448,13 @@ class SigningElementsInstrumentedTest {
 
     private fun signedState(): SignDocumentUiState = signedSigningState()
 
-    // The signature already saved: reopened, the session has no changes.
-    private fun savedSignedState(): SignDocumentUiState = signedState().let { signed ->
-        signed.copy(opened = EditableRevision(1L, signed.revisionElements(), null))
+    // The signature already saved and reopened the way the ViewModel loads a revision: committed
+    // elements count as placed by hand, so measuring the page re-sizes nothing, and the session
+    // has no changes.
+    private fun savedSignedState(): SignDocumentUiState {
+        val signed = signedState()
+        val loaded = signed.withRevision(EditableRevision(1L, signed.revisionElements(), null), signed.signaturePreview)
+        return loaded.copy(opened = EditableRevision(1L, loaded.revisionElements(), null))
     }
 
     private fun withText(from: SignDocumentUiState, text: String): SignDocumentUiState =
