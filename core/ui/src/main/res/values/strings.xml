@@ -27,6 +27,10 @@
     <string name="post_scan_save">Save document</string>
     <string name="open_pdf">Open PDF</string>
     <string name="detail_action_open_externally">Open externally</string>
+    <string name="detail_original_title">Original</string>
+    <string name="detail_action_show_original">Show original</string>
+    <string name="detail_action_share_original">Share original</string>
+    <string name="detail_action_back_to_current">Back to current version</string>
     <string name="pdf_viewer_rotate_view">Rotate view</string>
     <string name="pdf_viewer_page_indicator">%1$d of %2$d</string>
     <string name="pdf_viewer_page_indicator_compact">%1$d / %2$d</string>

@@ -4,11 +4,12 @@ Status 2026-10-18: R0-R3g (contract, persisted revisions, save/load,
 lifecycle, backup v3, consumer audit, device run) merged in #198, main
 `0ed1cb71`. R4 (editor activation, see "R4 analysis and slice plan") is
 approved; R4a (session model), R4b (revision load/save), R4c (entry,
-top row, tool bar, contextual row), R4d (tap-to-place, keyboard field) and
-R4e (dirty exit) are implemented on `codex/fill-and-sign-r4`; R4f-R4g are
-pending. The editor saves revisions of the same document, opens on the
-document with its own tools, places elements where the page is tapped, types
-text in a field above the keyboard and asks before leaving unsaved work.
+top row, tool bar, contextual row), R4d (tap-to-place, keyboard field),
+R4e (dirty exit) and R4f (original preview) are implemented on
+`codex/fill-and-sign-r4`; R4g is pending. The editor saves revisions of the
+same document, opens on the document with its own tools, places elements
+where the page is tapped, types text in a field above the keyboard and asks
+before leaving unsaved work; Detail shows and shares the original read-only.
 R4c-R4e passed device QA on A065 on 2026-10-19
 (`device-ok/2026-10-19-fill-sign-r4d1`, `-r4d2`; TalkBack not checked on
 that phone). R5 device QA follows R4.
@@ -878,6 +879,48 @@ branch). Strings land in all eight languages in the slice that shows them.
   Back returns to current first; leaving Detail clears it. Evidence: host
   tests for entry, back order, original share purpose, no carry-over to
   ordinary Share.
+  **R4f implemented 2026-10-19.** Rafael chose (2026-10-19) that the
+  original mode's dock holds only its two actions - no Reminder, More, OCR
+  dock or Smart tray, since Print and Open with in More act on the current
+  file. `DocumentItem.revision` comes from the existing `revisionNumber`
+  column; Detail's model has `hasOriginal` (revision > 0) and More lists
+  `Pokaż oryginał` only then. Paths still come from the one selector:
+  `DocumentPdfAccess.pdfPath(id, purpose)` resolves the same stored file as
+  `withPdf`, for a consumer that hands a path on. The mode lives in
+  `PdfViewerViewModel.version` (`CURRENT`/`ORIGINAL`), which already owns
+  which file is open: it lives as long as the Detail entry, so rotation keeps
+  it and leaving Detail clears it, and every reopen - resume after the
+  background or App Lock, reload - reads the version shown, so a screen
+  titled Original never comes back on the current file. The resolver reads
+  the original only through `ORIGINAL_PREVIEW` and never stands it in for a
+  missing current file (or the reverse); the current thumbnail does not
+  stand in for the original's page. In the mode the top bar is titled
+  `Oryginał` with its back arrow labelled `Wróć do aktualnej wersji`, Fill and
+  the ordinary rail are gone, and `DetailOriginalDock` offers `Udostępnij
+  oryginał` and `Wróć do aktualnej wersji` (one row while both labels fit on
+  one line, stacked otherwise, keeping the reading dock's height). System and
+  predictive Back return to the current version first. Sharing the original
+  is `DocumentDetailAction.ShareOriginalClick`: the path is resolved through
+  `ORIGINAL_SHARE` at the click and lives only in that one share event, so the
+  loaded model and ordinary Share keep the current file (`ShareManager` keys
+  prepared files by path as well); an unreadable original reports
+  `error_file_missing` rather than sharing the current file. It is not warmed
+  on press and adds no analytics event; the existing share-completed report
+  covers it. Four keys in all eight languages. Evidence: JVM selector (paths
+  per purpose, broken current never yields the original), mapper,
+  `PdfViewerViewModelTest` (+3: page kept, resume reads the original, same
+  version is a no-op, resolver purpose and no fallback),
+  `DocumentDetailViewModelTest` (+3: one `ORIGINAL_SHARE` read, ordinary
+  Share after it stays current, unreadable original, no original at revision
+  0); four mutations (original falls back to current, resume reads current,
+  original share through `SHARE`, Back leaves from the original - the last on
+  A065) each turn their test red. On A065 the real-screen
+  `DetailOriginalModeInstrumentedTest` 15/15 at PL 100/200 % and DE 200 % (More
+  offers it only after a save, read-only title and two actions, original
+  share then ordinary share, Back and the top arrow return to current, both
+  actions whole with 48 dp targets) and the neighbouring Detail host tests
+  35/35. Not covered by an automated test: the original's file actually
+  rendering and sharing on a device with a saved revision - R5 device QA.
 - **R4g - retire signed copies** (`feature:*`, `data:signatures`,
   `data:documents`, `ui:document-contract`): delete the legacy save chain
   and every `isSignedCopy` branch (rail, card menu, title marker, card

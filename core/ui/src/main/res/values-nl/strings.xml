@@ -9,6 +9,10 @@
     <!-- Document Detail -->
     <string name="open_pdf">PDF openen</string>
     <string name="detail_action_open_externally">Extern openen</string>
+    <string name="detail_original_title">Origineel</string>
+    <string name="detail_action_show_original">Origineel tonen</string>
+    <string name="detail_action_share_original">Origineel delen</string>
+    <string name="detail_action_back_to_current">Terug naar huidige versie</string>
     <string name="pdf_viewer_rotate_view">Weergave draaien</string>
     <string name="pdf_viewer_page_indicator">%1$d van %2$d</string>
     <string name="pdf_viewer_page_indicator_compact">%1$d / %2$d</string>

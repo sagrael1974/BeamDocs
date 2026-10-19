@@ -26,6 +26,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDocumentCon
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDockStack
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOcrDockToRailGap
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOcrBottomPanel
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOriginalDock
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceFrame
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailWorkspaceLayout
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
@@ -149,8 +150,8 @@ private fun DetailOcrPanelSlot(
 }
 
 /**
- * The bottom slot: the editor's dock while editing, otherwise the OCR dock and the
- * action rail. Both reserve the same height so the shared viewer above never
+ * The bottom slot: the editor's dock while editing, the original's two actions while
+ * the original is shown, otherwise the OCR dock and the action rail. Both reserve the same height so the shared viewer above never
  * resizes when editing starts.
  */
 @Composable
@@ -169,6 +170,13 @@ private fun ColumnScope.DetailBottomSlot(
             signingUi = signingUi,
             session = signingSession,
             onChooseSignature = { holders.signing.showSignatureSources = true }
+        )
+        return
+    }
+    if (state.showsOriginal) {
+        DetailOriginalDock(
+            onShareOriginal = { actions.onAction(DocumentDetailAction.ShareOriginalClick) },
+            onBackToCurrent = actions.onShowCurrent
         )
         return
     }

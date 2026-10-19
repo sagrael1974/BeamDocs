@@ -99,7 +99,8 @@ internal fun DocumentDetailScaffoldContent(
                     isPreparingShare = state.isPreparingShare,
                     isSmartSuggestionHandled = success.isSmartSuggestionHandled,
                     detailChromeVisible = state.detailChromeVisible,
-                    detailChromeAlpha = chrome.detailChromeAlpha
+                    detailChromeAlpha = chrome.detailChromeAlpha,
+                    showsOriginal = state.showsOriginal
                 ),
                 holders = holders,
                 callbacks = DocumentDetailContentCallbacks(
@@ -113,7 +114,8 @@ internal fun DocumentDetailScaffoldContent(
                 actions = DocumentDetailContentActions(
                     onSharePress = actions.onSharePress,
                     onRevisionSaved = actions.onRevisionSaved,
-                    onAction = actions.onAction
+                    onAction = actions.onAction,
+                    onShowCurrent = actions.onShowCurrent
                 )
             )
         }
@@ -294,7 +296,8 @@ internal fun DocumentDetailTopBar(
     isSignedCopy: Boolean,
     detailChromeVisible: Boolean,
     detailChromeAlpha: Float,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    backLabel: String = stringResource(R.string.cd_back_button)
 ) {
     val palette = postScanPalette()
     CenterAlignedTopAppBar(
@@ -320,7 +323,7 @@ internal fun DocumentDetailTopBar(
             ) {
                 Icon(
                     BeamIcons.Back,
-                    contentDescription = stringResource(R.string.cd_back_button)
+                    contentDescription = backLabel
                 )
             }
         },

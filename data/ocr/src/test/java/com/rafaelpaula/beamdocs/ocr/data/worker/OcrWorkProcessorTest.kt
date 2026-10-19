@@ -845,6 +845,7 @@ class OcrWorkProcessorTest {
         extraction = OcrDocumentExtraction(object : DocumentPdfAccess {
             override suspend fun select(documentId: Long, purpose: DocumentPdfPurpose) = error("not used")
             override suspend fun revisionSnapshot(documentId: Long) = null
+            override suspend fun pdfPath(documentId: Long, purpose: DocumentPdfPurpose): String? = null
             override suspend fun <T> withPdf(documentId: Long, purpose: DocumentPdfPurpose, block: suspend (File) -> T): DocumentPdfReadResult<T> {
                 assertEquals(DocumentPdfPurpose.OCR, purpose)
                 val path = repository.getDocument(documentId)?.currentPdfPath

@@ -19,6 +19,10 @@
     <string name="post_scan_save">Zapisz dokument</string>
     <string name="open_pdf">Otwórz PDF</string>
     <string name="detail_action_open_externally">Otwórz zewnętrznie</string>
+    <string name="detail_original_title">Oryginał</string>
+    <string name="detail_action_show_original">Pokaż oryginał</string>
+    <string name="detail_action_share_original">Udostępnij oryginał</string>
+    <string name="detail_action_back_to_current">Wróć do aktualnej wersji</string>
     <string name="pdf_viewer_rotate_view">Obróć widok</string>
     <string name="pdf_viewer_page_indicator">%1$d z %2$d</string>
     <string name="pdf_viewer_page_indicator_compact">%1$d / %2$d</string>

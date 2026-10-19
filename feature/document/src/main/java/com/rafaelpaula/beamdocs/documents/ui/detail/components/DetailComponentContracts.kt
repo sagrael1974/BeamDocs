@@ -53,6 +53,7 @@ internal data class DetailOverflowActions(
     val onChangeDocumentType: () -> Unit,
     val onForgetCorrectionMemory: () -> Unit,
     val onRename: () -> Unit,
+    val onShowOriginal: () -> Unit,
     val onOpenExternally: () -> Unit,
     val onPrint: () -> Unit,
     val onToggleFavorite: () -> Unit,

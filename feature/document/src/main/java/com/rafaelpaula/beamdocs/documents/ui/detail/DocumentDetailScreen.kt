@@ -90,8 +90,12 @@ fun DocumentDetailScreen(
     BackHandler(enabled = isLoaded && signing.signingMode) {
         signingSession?.close() ?: run { signing.signingMode = false }
     }
+    // Showing the original, Back returns to the current version before it leaves the document.
+    BackHandler(enabled = isLoaded && state.showsOriginal && !overlays.isAnyVisible) {
+        actions.onShowCurrent()
+    }
     DocumentDetailPredictiveBackHandler(
-        enabled = isLoaded && !overlays.isAnyVisible && !signing.signingMode &&
+        enabled = isLoaded && !overlays.isAnyVisible && !signing.signingMode && !state.showsOriginal &&
             !leavesCollapsedBackToNavigation(state.navigationOwnsCollapsedBack, viewerState),
         viewerState = viewerState,
         onNavigateBack = actions.onNavigateBack
@@ -124,7 +128,8 @@ fun DocumentDetailScreen(
             folders = state.folders,
             overlays = overlays,
             reminderNotificationHost = reminderNotificationHost,
-            onAction = actions.onAction
+            onAction = actions.onAction,
+            onShowOriginal = actions.onShowOriginal
         )
     }
 }

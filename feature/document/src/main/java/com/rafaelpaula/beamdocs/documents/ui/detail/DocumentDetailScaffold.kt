@@ -41,6 +41,15 @@ internal fun DocumentDetailScaffold(
             val editingSession = holders.signingSession
             if (editingSession != null) {
                 DetailEditorTopBar(session = editingSession)
+            } else if (state.showsOriginal) {
+                DocumentDetailTopBar(
+                    title = stringResource(R.string.detail_original_title),
+                    isSignedCopy = false,
+                    detailChromeVisible = state.detailChromeVisible,
+                    detailChromeAlpha = chrome.detailChromeAlpha,
+                    onBack = actions.onShowCurrent,
+                    backLabel = stringResource(R.string.detail_action_back_to_current)
+                )
             } else {
                 DocumentDetailTopBar(
                     title = doc?.displayName ?: stringResource(R.string.detail_title),

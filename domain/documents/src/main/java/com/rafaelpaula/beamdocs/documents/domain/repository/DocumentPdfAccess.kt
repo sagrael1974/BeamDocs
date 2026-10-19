@@ -9,6 +9,12 @@ import java.io.File
 interface DocumentPdfAccess {
     suspend fun select(documentId: Long, purpose: DocumentPdfPurpose): SelectedDocumentPdf?
     suspend fun revisionSnapshot(documentId: Long): DocumentRevisionSnapshot?
+
+    /**
+     * The file [purpose] reads, for a consumer that hands a path on (the viewer's renderer, the
+     * share sheet's `FileProvider`); `null` when there is none. The same choice as [withPdf].
+     */
+    suspend fun pdfPath(documentId: Long, purpose: DocumentPdfPurpose): String?
     suspend fun <T> withPdf(
         documentId: Long,
         purpose: DocumentPdfPurpose,

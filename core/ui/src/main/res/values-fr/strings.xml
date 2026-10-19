@@ -9,6 +9,10 @@
     <!-- Document Detail -->
     <string name="open_pdf">Ouvrir le PDF</string>
     <string name="detail_action_open_externally">Ouvrir en externe</string>
+    <string name="detail_original_title">Original</string>
+    <string name="detail_action_show_original">Afficher l\'original</string>
+    <string name="detail_action_share_original">Partager l\'original</string>
+    <string name="detail_action_back_to_current">Revenir à la version actuelle</string>
     <string name="pdf_viewer_rotate_view">Faire pivoter la vue</string>
     <string name="pdf_viewer_page_indicator">%1$d sur %2$d</string>
     <string name="pdf_viewer_page_indicator_compact">%1$d / %2$d</string>

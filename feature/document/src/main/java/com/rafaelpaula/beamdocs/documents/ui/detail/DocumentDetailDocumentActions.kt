@@ -115,6 +115,19 @@ class DocumentDetailDocumentActions @Inject constructor(
         }
     }
 
+    /**
+     * Shares the original under the document's own name. The original's path lives only in this
+     * one event: the loaded model keeps the current file, so ordinary Share never inherits it.
+     */
+    suspend fun shareOriginal(events: DocumentDetailEventEmitter, doc: DocumentDetailUiModel) {
+        val originalPath = pdfCommands.originalSharePath(doc.id)
+        events.send(
+            originalPath
+                ?.let { DocumentDetailEvent.ShareDocument(doc.copy(pdfPath = it)) }
+                ?: DocumentDetailEvent.ShowError(R.string.error_file_missing)
+        )
+    }
+
     suspend fun delete(events: DocumentDetailEventEmitter, doc: DocumentDetailUiModel) {
         try {
             deleteDocument(doc.id)

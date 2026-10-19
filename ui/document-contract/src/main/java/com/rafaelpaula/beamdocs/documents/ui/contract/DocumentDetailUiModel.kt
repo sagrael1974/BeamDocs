@@ -97,7 +97,9 @@ data class DocumentDetailUiModel(
     val dueDateCandidate: DocumentDueDateCandidate? = null,
     val reminder: DocumentDetailReminderUiModel? = null,
     val canCreateA4Copy: Boolean = false,
-    val isPending: Boolean = false
+    val isPending: Boolean = false,
+    /** A Fill and sign save left the original behind, so Detail can show it (revision > 0). */
+    val hasOriginal: Boolean = false
 ) {
     /** False for an import: Smart proposes only its folder, never a name ([SourceNamingPolicy]). */
     val allowsNameSuggestion: Boolean
@@ -181,7 +183,8 @@ fun DocumentItem.toDetailUiModel(
         dueDateCandidate = dueDateCandidate.takeIf { smartReady },
         reminder = reminder?.toDetailReminderUiModel(),
         canCreateA4Copy = canCreateA4Copy,
-        isPending = isPending
+        isPending = isPending,
+        hasOriginal = revision > 0
     )
 }
 

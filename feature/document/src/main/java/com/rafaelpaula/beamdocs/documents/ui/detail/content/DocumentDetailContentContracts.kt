@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail.content
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Stable
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailOverlayState
@@ -19,7 +20,8 @@ internal data class DocumentDetailContentState(
     val isPreparingShare: Boolean,
     val isSmartSuggestionHandled: Boolean,
     val detailChromeVisible: Boolean,
-    val detailChromeAlpha: Float
+    val detailChromeAlpha: Float,
+    val showsOriginal: Boolean = false
 )
 
 /**
@@ -55,5 +57,6 @@ internal data class DocumentDetailContentCallbacks(
 internal data class DocumentDetailContentActions(
     val onSharePress: () -> Unit,
     val onRevisionSaved: (Long) -> Unit,
-    val onAction: (DocumentDetailAction) -> Unit
+    val onAction: (DocumentDetailAction) -> Unit,
+    val onShowCurrent: () -> Unit = noOp()
 )

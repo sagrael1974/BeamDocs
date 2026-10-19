@@ -37,10 +37,16 @@ internal fun DocumentDetailOverlays(
     folders: List<FolderItem>,
     overlays: DocumentDetailOverlayState,
     reminderNotificationHost: ReminderNotificationHost,
-    onAction: (DocumentDetailAction) -> Unit
+    onAction: (DocumentDetailAction) -> Unit,
+    onShowOriginal: () -> Unit
 ) {
     val doc = successState?.document
-    DetailOverflowSheet(successState = successState, overlays = overlays, onAction = onAction)
+    DetailOverflowSheet(
+        successState = successState,
+        overlays = overlays,
+        onAction = onAction,
+        onShowOriginal = onShowOriginal
+    )
     DetailOrganizeOverlays(
         document = doc,
         folders = folders,
@@ -67,7 +73,8 @@ internal fun DocumentDetailOverlays(
 private fun DetailOverflowSheet(
     successState: DocumentDetailUiState.Success?,
     overlays: DocumentDetailOverlayState,
-    onAction: (DocumentDetailAction) -> Unit
+    onAction: (DocumentDetailAction) -> Unit,
+    onShowOriginal: () -> Unit
 ) {
     val overflowSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     if (!overlays.showOverflowSheet || successState == null) return
@@ -98,6 +105,10 @@ private fun DetailOverflowSheet(
                 onRename = {
                     overlays.showOverflowSheet = false
                     overlays.showRenameDialog = true
+                },
+                onShowOriginal = {
+                    overlays.showOverflowSheet = false
+                    onShowOriginal()
                 },
                 onOpenExternally = {
                     overlays.showOverflowSheet = false

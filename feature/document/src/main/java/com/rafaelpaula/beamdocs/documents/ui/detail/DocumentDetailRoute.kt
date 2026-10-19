@@ -26,6 +26,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager
 import com.rafaelpaula.beamdocs.documents.ui.contract.toDomainForShare
 import com.rafaelpaula.beamdocs.documents.ui.contract.toShareableDocument
 import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
+import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerVersion
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
 import kotlinx.coroutines.launch
 
@@ -75,6 +76,7 @@ fun DocumentDetailRoute(
 
     val context = LocalContext.current
     val pdfViewerState by pdfViewerViewModel.uiState.collectAsStateWithLifecycle()
+    val viewerVersion by pdfViewerViewModel.version.collectAsStateWithLifecycle()
     // Folders are read once the document has loaded, as they were before Loading
     // shared the screen; nothing on the Loading screen shows them.
     val folders = if (uiState is DocumentDetailUiState.Loading) {
@@ -114,7 +116,8 @@ fun DocumentDetailRoute(
                 isPreparingShare = isPreparingShare,
                 openReminderSheet = args.openReminderSheet,
                 startSigning = args.startSigning,
-                navigationOwnsCollapsedBack = args.navigationOwnsCollapsedBack
+                navigationOwnsCollapsedBack = args.navigationOwnsCollapsedBack,
+                showsOriginal = viewerVersion == PdfViewerVersion.ORIGINAL
             ),
             viewerCallbacks = DocumentDetailViewerCallbacks(
                 onVisiblePageChanged = pdfViewerViewModel::onVisiblePageChanged,
@@ -145,7 +148,8 @@ fun DocumentDetailRoute(
                         document.toDomainForShare().toShareableDocument()
                             ?.let { shareManager.prepareShare(it) }
                     }
-                }
+                },
+                onShowVersion = { version -> pdfViewerViewModel.showVersion(documentId, version) }
             ),
             reminderNotificationHost = reminderNotificationHost,
             snackbarHostState = snackbarHostState
@@ -182,14 +186,17 @@ private fun detailScreenActions(
     navigation: DocumentDetailRouteNavigation,
     callbacks: DocumentDetailRouteCallbacks,
     onRevisionSaved: (Long) -> Unit,
-    onPrepareShare: (DocumentDetailUiModel) -> Unit
+    onPrepareShare: (DocumentDetailUiModel) -> Unit,
+    onShowVersion: (PdfViewerVersion) -> Unit
 ): DocumentDetailScreenActions = DocumentDetailScreenActions(
     onSharePress = { document?.let(onPrepareShare) },
     onNavigateBack = navigation.onNavigateBack,
     onAction = viewModel::onAction,
     onOpenReminderSheetConsumed = { callbacks.onOpenReminderSheetConsumed(documentId) },
     onStartSigningConsumed = { callbacks.onStartSigningConsumed(documentId) },
-    onRevisionSaved = onRevisionSaved
+    onRevisionSaved = onRevisionSaved,
+    onShowOriginal = { onShowVersion(PdfViewerVersion.ORIGINAL) },
+    onShowCurrent = { onShowVersion(PdfViewerVersion.CURRENT) }
 )
 
 /**

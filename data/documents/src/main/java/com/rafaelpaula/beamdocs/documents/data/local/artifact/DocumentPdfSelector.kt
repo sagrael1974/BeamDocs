@@ -47,6 +47,9 @@ class DocumentPdfSelector @Inject constructor(
             } ?: DocumentPdfReadResult.Unavailable
         }
     }
+    override suspend fun pdfPath(documentId: Long, purpose: DocumentPdfPurpose): String? =
+        documents.getById(documentId)?.let { paths.pdfPath(storedPdf(it, purpose)) }
+
     override suspend fun select(documentId: Long, purpose: DocumentPdfPurpose): SelectedDocumentPdf? =
         documents.getById(documentId)?.let { select(it, purpose) }
 

@@ -39,6 +39,11 @@ data class DocumentItem(
     val isFileAvailable: Boolean = true,
     val nameSource: DocumentNameSource = DocumentNameSource.USER,
     /**
+     * How many times Fill and sign saved this document; 0 while its current PDF is the original.
+     * The one fact Detail offers the original by. No edited or signed status derives from it.
+     */
+    val revision: Long = 0,
+    /**
      * The file this document's PDF currently lives at, already resolved by the data layer
      * (slice 4C): a legacy column value passes through, a registry ref resolves through its
      * pending back-reference, and anything else resolves to `null`.

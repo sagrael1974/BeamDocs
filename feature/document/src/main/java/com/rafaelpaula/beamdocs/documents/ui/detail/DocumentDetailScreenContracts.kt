@@ -25,7 +25,9 @@ data class DocumentDetailScreenState(
     val detailChromeVisible: Boolean = true,
     val openReminderSheet: Boolean = false,
     val startSigning: Boolean = false,
-    val navigationOwnsCollapsedBack: Boolean = false
+    val navigationOwnsCollapsedBack: Boolean = false,
+    /** Detail shows the original a Fill and sign save kept, read-only, instead of the current file. */
+    val showsOriginal: Boolean = false
 )
 
 /** Viewer paging callbacks; the screen owns none of this state itself. */
@@ -66,5 +68,7 @@ data class DocumentDetailScreenActions(
     val onAction: (DocumentDetailAction) -> Unit,
     val onOpenReminderSheetConsumed: () -> Unit = noOp(),
     val onStartSigningConsumed: () -> Unit = noOp(),
-    val onRevisionSaved: (Long) -> Unit = noOp1()
+    val onRevisionSaved: (Long) -> Unit = noOp1(),
+    val onShowOriginal: () -> Unit = noOp(),
+    val onShowCurrent: () -> Unit = noOp()
 )

@@ -8,6 +8,8 @@ import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerEvent
@@ -591,6 +593,87 @@ class PdfViewerViewModelTest {
     }
 
     @Test
+    fun `the original opens on the page in view and every reopen reads the version shown`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val resolver = FakePdfViewerDocumentResolver(
+            document = detailDocument(),
+            original = detailDocument().copy(pdfPath = "original-ref")
+        )
+        val viewModel = PdfViewerViewModel(loader, resolver)
+        viewModel.openDetailEntry()
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 3, targetWidthPx = 900)
+        runCurrent()
+
+        viewModel.showVersion(10L, PdfViewerVersion.ORIGINAL)
+        runCurrent()
+        assertEquals(PdfViewerVersion.ORIGINAL, viewModel.version.value)
+        assertEquals(10L to "original-ref", loader.openCalls.last())
+        assertEquals(3, viewModel.uiState.value.visiblePage)
+
+        // App Lock or the background drops the session; the resume must not bring back the current file.
+        viewModel.onBackgroundedOrLocked()
+        runCurrent()
+        viewModel.restoreAfterBackgroundIfNeeded()
+        runCurrent()
+        assertEquals(10L to "original-ref", loader.openCalls.last())
+        assertEquals(listOf(PdfViewerVersion.ORIGINAL, PdfViewerVersion.ORIGINAL), resolver.versions)
+
+        viewModel.showVersion(10L, PdfViewerVersion.CURRENT)
+        runCurrent()
+        assertEquals(PdfViewerVersion.CURRENT, viewModel.version.value)
+        assertEquals(10L to "secure-ref", loader.openCalls.last())
+        assertEquals(3, viewModel.uiState.value.visiblePage)
+    }
+
+    @Test
+    fun `showing the version already shown opens nothing`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
+        )
+        val resolver = FakePdfViewerDocumentResolver(document = detailDocument())
+        val viewModel = PdfViewerViewModel(loader, resolver)
+        viewModel.openDetailEntry()
+        runCurrent()
+
+        viewModel.showVersion(10L, PdfViewerVersion.CURRENT)
+        runCurrent()
+
+        assertEquals(0, resolver.getDocumentCalls)
+        assertEquals(listOf(10L to "secure-ref"), loader.openCalls)
+    }
+
+    @Test
+    fun `resolver opens the original only through its own purpose and never stands it in for current`() = runTest(dispatcher) {
+        val repository = mock<DocumentsRepository> {
+            onBlocking { getDocumentSnapshot(10L, true) } doReturn DocumentItem(
+                id = 10L,
+                fileName = "document.pdf",
+                thumbnailUri = "cache/current-thumbnail.jpg",
+                createdAt = 0L,
+                pageCount = 5,
+                pdfPath = "secure/current.bdpdf",
+                revision = 2
+            )
+        }
+        val access = mock<DocumentPdfAccess> {
+            onBlocking { pdfPath(10L, DocumentPdfPurpose.ORIGINAL_PREVIEW) } doReturn "secure/original.bdpdf"
+        }
+        val resolver = RepositoryPdfViewerDocumentResolver(repository, access)
+
+        val original = resolver.getDocument(10L, PdfViewerVersion.ORIGINAL)
+        assertEquals("secure/original.bdpdf", original?.pdfPath)
+        // The thumbnail pictures the current file, so it does not stand in for the original's page.
+        assertNull(original?.thumbnailUri)
+        assertEquals("secure/current.bdpdf", resolver.getDocument(10L, PdfViewerVersion.CURRENT)?.pdfPath)
+
+        val noOriginal = mock<DocumentPdfAccess>()
+        assertNull(RepositoryPdfViewerDocumentResolver(repository, noOriginal).getDocument(10L, PdfViewerVersion.ORIGINAL))
+    }
+
+    @Test
     fun `resolver hands the viewer the resolved path, not the stored column value`() = runTest(dispatcher) {
         val repository = mock<DocumentsRepository> {
             onBlocking { getDocumentSnapshot(10L, true) } doReturn DocumentItem(
@@ -604,7 +687,7 @@ class PdfViewerViewModelTest {
             )
         }
 
-        val document = RepositoryPdfViewerDocumentResolver(repository).getDocument(10L)
+        val document = RepositoryPdfViewerDocumentResolver(repository, mock()).getDocument(10L)
 
         assertEquals("secure/document.bdpdf", document?.pdfPath)
     }
@@ -624,7 +707,7 @@ class PdfViewerViewModelTest {
             )
         }
 
-        assertNull(RepositoryPdfViewerDocumentResolver(repository).getDocument(10L))
+        assertNull(RepositoryPdfViewerDocumentResolver(repository, mock()).getDocument(10L))
     }
 
     @Test
@@ -641,7 +724,7 @@ class PdfViewerViewModelTest {
             )
         }
 
-        val document = RepositoryPdfViewerDocumentResolver(repository).getDocument(10L)
+        val document = RepositoryPdfViewerDocumentResolver(repository, mock()).getDocument(10L)
 
         assertEquals("cache/readable-thumbnail.jpg", document?.thumbnailUri)
     }
@@ -680,14 +763,18 @@ private fun PdfViewerViewModel.openDetailEntry(initialPage: Int = 0) = openDetai
 )
 
 private class FakePdfViewerDocumentResolver(
-    private val document: PdfViewerDocument? = null
+    private val document: PdfViewerDocument? = null,
+    private val original: PdfViewerDocument? = null
 ) : PdfViewerDocumentResolver {
     var getDocumentCalls = 0
         private set
+    val versions = mutableListOf<PdfViewerVersion>()
 
-    override suspend fun getDocument(documentId: Long): PdfViewerDocument? {
+    override suspend fun getDocument(documentId: Long, version: PdfViewerVersion): PdfViewerDocument? {
         getDocumentCalls += 1
-        return document?.takeIf { it.id == documentId }
+        versions += version
+        val chosen = if (version == PdfViewerVersion.ORIGINAL) original else document
+        return chosen?.takeIf { it.id == documentId }
     }
 }
 
