@@ -89,7 +89,7 @@ internal fun SigningPageOverlay(signing: SignDocumentSession, pageIndex: Int) {
 /**
  * Headless in-place signing session for the "1A" flow: it owns the
  * [SignDocumentViewModel] (load, event collection, scan/image launchers, the draw
- * dialog) but renders **no** page chrome; text is typed in the context row's keyboard field. The host screen (document
+ * dialog, the unsaved-changes question) but renders **no** page chrome; text is typed in the context row's keyboard field. The host screen (document
  * detail) draws the shared PDF viewer itself and injects [SignatureOverlay] into
  * the viewer's `pageOverlay`, so signing reuses the already-rendered document
  * instead of a second pager. Callers read [SignDocumentSession.state] and wire
@@ -143,6 +143,7 @@ internal fun rememberInPlaceSigningSession(
             }
         )
     }
+    SigningExitDialog(session)
 
     return session
 }

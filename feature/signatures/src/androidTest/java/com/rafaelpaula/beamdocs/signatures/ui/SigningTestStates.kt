@@ -32,3 +32,27 @@ internal fun signedSigningState(): SignDocumentUiState {
         opened = EditableRevision(revision = 0L, elements = emptyList(), signaturePng = null)
     )
 }
+
+/** A session over [state] whose callbacks do nothing, for composables that only read it. */
+internal fun inertSigningSession(state: SignDocumentUiState): SignDocumentSession = SignDocumentSession(
+    state = state,
+    onDrawSignature = {},
+    onUseSavedSignature = {},
+    onScanSignature = {},
+    onPickSignature = {},
+    elements = SigningSessionElements(
+        actions = SigningElementActions(onSelect = {}, onPlace = { _, _ -> }, onMove = { _, _ -> }, onResize = { _, _ -> }),
+        onRemove = {},
+        onArm = {},
+        onClearSelection = {},
+        onAddCheckMark = {},
+        textDraft = SigningTextDraftActions(onOpen = {}, onTextChange = {}, onMove = {}, onApply = {}, onCancel = {}),
+        textPreview = { null }
+    ),
+    onPageAspectRatio = {},
+    pageChanged = {},
+    onSave = {},
+    exit = SigningExitActions(onClose = {}, onSave = {}, onDiscard = {}, onKeepEditing = {}),
+    onCancel = {},
+    onSetPromoteOnSave = {}
+)

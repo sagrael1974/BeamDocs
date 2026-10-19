@@ -380,6 +380,10 @@
     <string name="fill_sign_hint_check">Toque na página onde a marca de verificação deve ficar.</string>
     <string name="fill_sign_place_in_middle">Adicionar no centro da página</string>
     <string name="fill_sign_done">Concluído</string>
+    <string name="fill_sign_exit_title">Guardar as alterações?</string>
+    <string name="fill_sign_exit_body">Se as descartar, o documento fica como foi guardado pela última vez.</string>
+    <string name="fill_sign_exit_discard">Descartar</string>
+    <string name="fill_sign_exit_keep_editing">Continuar a editar</string>
     <string name="signature_save_for_future">Salvar esta assinatura para a próxima vez</string>
     <string name="signature_draw">Desenhar</string>
     <string name="draw_signature_title">Desenhar assinatura</string>

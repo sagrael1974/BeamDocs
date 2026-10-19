@@ -35,8 +35,8 @@ class SharedSurfaceOwnershipTest {
         }
 
         assertTrue(
-            "Overlays must go through BeamBottomSheet, BeamDialog, " +
-                "BeamDestructiveConfirmDialog, BeamDropdownMenu or BeamSnackbarHost: $strays",
+            "Overlays must go through BeamBottomSheet, BeamDialog, BeamDestructiveConfirmDialog, " +
+                "BeamUnsavedChangesDialog, BeamDropdownMenu or BeamSnackbarHost: $strays",
             strays.isEmpty()
         )
     }
@@ -53,14 +53,14 @@ class SharedSurfaceOwnershipTest {
     }
 
     @Test
-    fun `both dialogs render through the one frame`() {
+    fun `every dialog renders through the one frame`() {
         assertOwnerNames(
             DialogFrameOwner,
             "color = BeamSurface.surfaceFloating",
             "shape = RoundedCornerShape(BeamRadius.xl)",
             "BeamDialogConfirmTone.Destructive -> palette.danger to palette.dangerCont"
         )
-        listOf(DialogOwner, DestructiveDialogOwner).forEach { owner ->
+        listOf(DialogOwner, DestructiveDialogOwner, UnsavedChangesDialogOwner).forEach { owner ->
             assertOwnerNames(owner, "BeamDialogFrame(")
         }
     }
@@ -166,6 +166,7 @@ class SharedSurfaceOwnershipTest {
         private const val DialogFrameOwner = "$Components/BeamDialogFrame.kt"
         private const val DialogOwner = "$Components/BeamDialog.kt"
         private const val DestructiveDialogOwner = "$Components/BeamDestructiveConfirmDialog.kt"
+        private const val UnsavedChangesDialogOwner = "$Components/BeamUnsavedChangesDialog.kt"
         private const val SnackbarOwner = "$Components/BeamSnackbarHost.kt"
 
         private const val HeaderFrameOwner = "$Components/BeamRootHeader.kt"

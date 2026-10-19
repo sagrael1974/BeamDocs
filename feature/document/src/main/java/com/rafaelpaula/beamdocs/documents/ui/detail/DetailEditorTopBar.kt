@@ -29,8 +29,9 @@ import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 /**
  * The top row while editing in place: close, the editor's title and Save. It takes the
  * place of the document's own top bar at the same height, so the page below keeps its
- * size. Close goes through the session, which aborts a save in flight instead of
- * leaving; Save applies only to a session with changes.
+ * size. Close goes through the session, which asks before unsaved work is lost and
+ * aborts a save in flight instead of leaving; Save applies only to a session with
+ * changes.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

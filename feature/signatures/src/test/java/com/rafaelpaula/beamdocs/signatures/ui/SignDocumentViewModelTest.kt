@@ -344,6 +344,96 @@ class SignDocumentViewModelTest {
     }
 
     @Test
+    fun `leaving an unchanged session goes back without asking`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        val vm = viewModel()
+        vm.load(7L, SessionKey)
+
+        vm.requestExit()
+
+        assertFalse(vm.uiState.value.confirmingExit)
+        assertEquals(SignDocumentEvent.NavigateBack, vm.events.first())
+    }
+
+    @Test
+    fun `the exit question's Save applies the typed field, saves it and leaves only on success`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        savesSucceed()
+        val vm = viewModel()
+        vm.load(7L, SessionKey)
+        vm.elements.addText("Jan Kowalski", TextStampKind.Text)
+        vm.typeIntoNewField("Anna")
+
+        vm.requestExit()
+        assertTrue(vm.uiState.value.confirmingExit)
+        vm.saveAndExit()
+
+        verify(saveDocumentRevisionUseCase).invoke(
+            eq(7L),
+            any(),
+            check { elements -> assertEquals(listOf("Jan Kowalski", "Anna"), elements.map { (it.content as StampContent.Text).text }) }
+        )
+        assertEquals(SignDocumentEvent.RevisionSaved(7L), vm.events.first())
+    }
+
+    @Test
+    fun `a failed exit save stays in the editor with its changes to retry`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        whenever(stringResourceProvider.getString(any())).thenReturn("failed")
+        whenever(saveDocumentRevisionUseCase(any(), any(), any()))
+            .thenReturn(SaveDocumentRevisionResult.Failed(RevisionSaveOutcome.SaveFailed))
+        val vm = viewModel()
+        vm.load(7L, SessionKey)
+        vm.elements.addText("Jan Kowalski", TextStampKind.Text)
+
+        vm.requestExit()
+        vm.saveAndExit()
+
+        assertEquals(SignDocumentEvent.ShowError("failed"), vm.events.first())
+        assertFalse(vm.uiState.value.confirmingExit)
+        assertTrue(vm.uiState.value.canSave)
+        assertEquals(1, vm.uiState.value.elements.size)
+    }
+
+    @Test
+    fun `discarding leaves without saving`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        val vm = viewModel()
+        vm.load(7L, SessionKey)
+        vm.elements.addText("Jan Kowalski", TextStampKind.Text)
+        vm.typeIntoNewField("Anna")
+
+        vm.requestExit()
+        vm.discardAndExit()
+
+        assertEquals(SignDocumentEvent.NavigateBack, vm.events.first())
+        assertNull(vm.uiState.value.textDraft)
+        assertFalse(vm.uiState.value.confirmingExit)
+        verify(saveDocumentRevisionUseCase, never()).invoke(any(), any(), any())
+    }
+
+    @Test
+    fun `a rotation keeps the exit question, the typed field and the changes`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        val vm = viewModel()
+        vm.load(7L, SessionKey)
+        vm.elements.addText("Jan Kowalski", TextStampKind.Text)
+        vm.typeIntoNewField("Anna")
+        vm.requestExit()
+        val asking = vm.uiState.value
+
+        // The recreated activity composes the session again under the same key.
+        vm.load(7L, SessionKey)
+
+        assertEquals(asking, vm.uiState.value)
+        assertTrue(vm.uiState.value.confirmingExit)
+        assertEquals("Anna", vm.uiState.value.textDraft?.text)
+        vm.keepEditing()
+        assertFalse(vm.uiState.value.confirmingExit)
+        assertEquals("Anna", vm.uiState.value.textDraft?.text)
+    }
+
+    @Test
     fun `an unavailable document opens no revision and cannot be saved`() = runTest {
         whenever(loadSigningSessionUseCase(7L)).thenReturn(
             loadSuccess().copy(revision = null, unavailableReason = SigningUnavailableReason.Unreadable)
@@ -709,6 +799,11 @@ class SignDocumentViewModelTest {
     }
 
     private fun signature(vm: SignDocumentViewModel): SigningElement = checkNotNull(vm.uiState.value.signatureElement)
+
+    private fun SignDocumentViewModel.typeIntoNewField(text: String) {
+        elements.openDraft(StampTextRequest.AddText(PagePoint(0.5f, 0.5f))) { "" }
+        elements.typeDraft(text)
+    }
 
     private fun signaturePreview(width: Int, height: Int): Bitmap = mock<Bitmap>().also {
         whenever(it.width).thenReturn(width)

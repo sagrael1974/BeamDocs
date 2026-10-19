@@ -380,6 +380,10 @@
     <string name="fill_sign_hint_check">Touchez la page là où la coche doit aller.</string>
     <string name="fill_sign_place_in_middle">Ajouter au centre de la page</string>
     <string name="fill_sign_done">Terminé</string>
+    <string name="fill_sign_exit_title">Enregistrer les modifications ?</string>
+    <string name="fill_sign_exit_body">Si vous les ignorez, le document restera tel qu\'il a été enregistré la dernière fois.</string>
+    <string name="fill_sign_exit_discard">Ignorer</string>
+    <string name="fill_sign_exit_keep_editing">Continuer la modification</string>
     <string name="signature_save_for_future">Enregistrer cette signature pour la prochaine fois</string>
     <string name="signature_draw">Dessiner</string>
     <string name="draw_signature_title">Dessiner la signature</string>

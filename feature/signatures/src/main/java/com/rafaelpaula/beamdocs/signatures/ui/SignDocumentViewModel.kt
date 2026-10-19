@@ -196,6 +196,31 @@ class SignDocumentViewModel @Inject constructor(
         _events.trySend(SignDocumentEvent.NavigateBack)
     }
 
+    /** Back or close: leaves, asks first, or aborts a running save. See [SigningExitReducer]. */
+    fun requestExit() = exit(SigningExitReducer.close(_uiState.value, textStampImages::aspectRatio))
+
+    /** The question's Save: applies the open field, then saves; a successful save leaves. */
+    fun saveAndExit() = exit(SigningExitReducer.save(_uiState.value, textStampImages::aspectRatio))
+
+    fun discardAndExit() = exit(SigningExitReducer.discard(_uiState.value))
+
+    fun keepEditing() = exit(SigningExitReducer.keepEditing(_uiState.value))
+
+    private fun exit(step: SigningExitStep) {
+        when (step) {
+            SigningExitStep.AbortSave -> cancelSave()
+            is SigningExitStep.Stay -> _uiState.value = step.state
+            is SigningExitStep.Save -> {
+                _uiState.value = step.state
+                save()
+            }
+            is SigningExitStep.Leave -> {
+                _uiState.value = step.state
+                back()
+            }
+        }
+    }
+
     private fun detectSignatureField(documentId: Long, pageCount: Int) {
         viewModelScope.launch {
             val suggestion = detectSignatureFieldUseCase(documentId, pageCount) ?: return@launch

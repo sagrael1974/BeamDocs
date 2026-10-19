@@ -380,6 +380,10 @@
     <string name="fill_sign_hint_check">Tik op de pagina waar het vinkje moet komen.</string>
     <string name="fill_sign_place_in_middle">Midden op de pagina toevoegen</string>
     <string name="fill_sign_done">Klaar</string>
+    <string name="fill_sign_exit_title">Wijzigingen opslaan?</string>
+    <string name="fill_sign_exit_body">Als je ze verwerpt, blijft het document zoals het het laatst is opgeslagen.</string>
+    <string name="fill_sign_exit_discard">Verwerpen</string>
+    <string name="fill_sign_exit_keep_editing">Verder bewerken</string>
     <string name="signature_save_for_future">Deze handtekening bewaren voor later</string>
     <string name="signature_draw">Tekenen</string>
     <string name="draw_signature_title">Handtekening tekenen</string>

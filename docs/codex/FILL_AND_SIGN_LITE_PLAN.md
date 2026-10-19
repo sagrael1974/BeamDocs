@@ -4,11 +4,11 @@ Status 2026-10-18: R0-R3g (contract, persisted revisions, save/load,
 lifecycle, backup v3, consumer audit, device run) merged in #198, main
 `0ed1cb71`. R4 (editor activation, see "R4 analysis and slice plan") is
 approved; R4a (session model), R4b (revision load/save), R4c (entry,
-top row, tool bar, contextual row) and R4d (tap-to-place, keyboard field)
-are implemented on `codex/fill-and-sign-r4`; R4e-R4g are pending. The
-editor saves revisions of the same document, opens on the document with its
-own tools, places elements where the page is tapped and types text in a
-field above the keyboard. R4c-R4d1 passed device QA on A065 on 2026-10-19
+top row, tool bar, contextual row), R4d (tap-to-place, keyboard field) and
+R4e (dirty exit) are implemented on `codex/fill-and-sign-r4`; R4f-R4g are
+pending. The editor saves revisions of the same document, opens on the
+document with its own tools, places elements where the page is tapped, types
+text in a field above the keyboard and asks before leaving unsaved work. R4c-R4d1 passed device QA on A065 on 2026-10-19
 (`device-ok/2026-10-19-fill-sign-r4d1`; TalkBack not checked on that
 phone). R5 device QA follows R4.
 The original implementation/QA history remains below. Code facts dated
@@ -834,6 +834,33 @@ branch). Strings land in all eight languages in the slice that shows them.
   applies a valid draft first, invalid input returns to the field; Discard
   restores the last commit. Evidence: host tests for each branch, unchanged
   exit without a dialog, rotation keeps draft and session.
+  **R4e implemented 2026-10-19:** Back and the top row's close ask only when
+  something would be lost: the page as shown - the open field applied - no
+  longer equals the opened revision (`SigningExitReducer.close`). An empty or
+  unedited field alone leaves without asking; a save in flight is aborted
+  instead, as before. The question (`SignDocumentUiState.confirmingExit`,
+  memory only like the elements, so a rotation asks again) is
+  `SigningExitDialog` on the new `:core:ui` `BeamUnsavedChangesDialog`:
+  `Odrzuć` (danger pill), `Kontynuuj edycję` (the dismiss, also Back and a tap
+  outside) and `Zapisz`, title `Zapisać zmiany?` with a line saying the
+  document stays as last saved; four new keys in all eight languages. Save
+  applies a valid field first, as Done would, and saves; a field that cannot
+  be applied (nothing typed) returns to the field, a signature still
+  importing keeps editing, and a field that changed nothing just leaves. A
+  failed save stays in the editor to be retried; only a successful one
+  leaves. Discard drops the field and leaves; the next entry loads the last
+  saved revision with a new session key. The interim R4d2 rule (close
+  cancels only the field) is gone; the host is unchanged, as
+  `InPlaceSigningSession.close` already went through the session.
+  Evidence: JVM `SigningExitTest` (11) and five ViewModel tests (unchanged
+  exit, Save applies the field then saves, failed save stays, Discard never
+  saves, rotation keeps the question and the field); six mutations each turn
+  their test red; full `kotlin` and `ui` gates green. Written and compiled,
+  device run pending: `SigningElementsInstrumentedTest` (unchanged close
+  leaves, Keep editing returns to the text, Save applies then saves, Save
+  returns to an empty field, Discard leaves) and the answers whole with 48 dp
+  targets at PL/DE 200 %. Not covered by an automated test: the dialog over the open
+  keyboard and a real rotation with the question open - R5 device QA.
 - **R4f - original preview** (`domain/data:documents` mapper,
   `feature:document`): `DocumentItem.revision`; More shows `Pokaż oryginał`
   when revision > 0; read-only Detail mode titled `Oryginał` that opens the

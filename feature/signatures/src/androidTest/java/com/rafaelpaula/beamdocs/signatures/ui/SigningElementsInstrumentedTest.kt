@@ -46,6 +46,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.signatures.domain.model.DateStampFormat
+import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
@@ -78,6 +79,8 @@ class SigningElementsInstrumentedTest {
 
     private var state by mutableStateOf(SignDocumentUiState())
     private var changeTaps = 0
+    private var surfaceSession: SignDocumentSession? = null
+    private val exits = mutableListOf<String>()
 
     // One unit of width per character plus padding: aspects the frames can draw.
     private val aspect: (String) -> Float = { text -> 0.5f + text.length * 0.5f }
@@ -142,6 +145,89 @@ class SigningElementsInstrumentedTest {
 
         element("Berlin").assertIsDisplayed()
         composeRule.runOnIdle { assertEquals(null, state.textDraft) }
+    }
+
+    @Test
+    fun closingAnUnchangedSessionLeavesWithoutAsking() {
+        setSurface(savedSignedState())
+
+        close()
+
+        exitQuestion().assertDoesNotExist()
+        composeRule.runOnIdle { assertEquals(listOf("leave"), exits) }
+    }
+
+    @Test
+    fun closingWhileTypingAsksAndKeepEditingReturnsToTheText() {
+        setSurface(savedSignedState())
+        placeWith(R.string.stamp_menu_text)
+        textField().performTextInput("Anna")
+
+        close()
+        exitQuestion().assertIsDisplayed()
+        listOf(R.string.fill_sign_save, R.string.fill_sign_exit_discard, R.string.fill_sign_exit_keep_editing)
+            .forEach { id -> exitAnswer(id).assertIsDisplayed() }
+        exitAnswer(R.string.fill_sign_exit_keep_editing).performClick()
+
+        exitQuestion().assertDoesNotExist()
+        composeRule.onNodeWithTag(SigningTextDraftPanelTag).assertIsDisplayed()
+        composeRule.runOnIdle {
+            assertEquals("Anna", state.textDraft?.text)
+            assertTrue("left on Keep editing: $exits", exits.isEmpty())
+        }
+    }
+
+    @Test
+    fun theQuestionsSaveAppliesTheTypedTextThenSaves() {
+        setSurface(savedSignedState())
+        placeWith(R.string.stamp_menu_text)
+        textField().performTextInput("Anna")
+
+        close()
+        exitAnswer(R.string.fill_sign_save).performClick()
+
+        exitQuestion().assertDoesNotExist()
+        composeRule.onNodeWithTag(SigningTextDraftPanelTag).assertDoesNotExist()
+        element("Anna").assertIsDisplayed()
+        composeRule.runOnIdle {
+            assertEquals(listOf("save"), exits)
+            assertEquals(2, state.elements.size)
+            assertTrue("saved a state Save would refuse", state.canSave)
+        }
+    }
+
+    @Test
+    fun theQuestionsSaveReturnsToAFieldWithNothingTyped() {
+        // The signature is new: the session has a change, and the field is still empty.
+        setSurface(signedState())
+        placeWith(R.string.stamp_menu_text)
+
+        close()
+        exitAnswer(R.string.fill_sign_save).performClick()
+
+        exitQuestion().assertDoesNotExist()
+        composeRule.onNodeWithTag(SigningTextDraftPanelTag).assertIsDisplayed()
+        composeRule.runOnIdle {
+            assertTrue("left or saved: $exits", exits.isEmpty())
+            assertEquals(1, state.elements.size)
+        }
+    }
+
+    @Test
+    fun discardDropsTheTypedTextAndLeaves() {
+        setSurface(savedSignedState())
+        placeWith(R.string.stamp_menu_text)
+        textField().performTextInput("Anna")
+
+        close()
+        exitAnswer(R.string.fill_sign_exit_discard).performClick()
+
+        exitQuestion().assertDoesNotExist()
+        composeRule.runOnIdle {
+            assertEquals(listOf("leave"), exits)
+            assertEquals(null, state.textDraft)
+            assertEquals(1, state.elements.size)
+        }
     }
 
     @Test
@@ -362,6 +448,11 @@ class SigningElementsInstrumentedTest {
 
     private fun signedState(): SignDocumentUiState = signedSigningState()
 
+    // The signature already saved: reopened, the session has no changes.
+    private fun savedSignedState(): SignDocumentUiState = signedState().let { signed ->
+        signed.copy(opened = EditableRevision(1L, signed.revisionElements(), null))
+    }
+
     private fun withText(from: SignDocumentUiState, text: String): SignDocumentUiState =
         checkNotNull(SigningElementsReducer.addText(from, text, TextStampKind.Text, aspect))
 
@@ -407,11 +498,18 @@ class SigningElementsInstrumentedTest {
             onPageAspectRatio = { ratio -> update(SigningElementsReducer.pageAspectRatio(state, ratio)) },
             pageChanged = {},
             onSave = {},
-            onCancelSave = {},
+            exit = SigningExitActions(
+                onClose = { runExit(SigningExitReducer.close(state, aspect)) },
+                onSave = { runExit(SigningExitReducer.save(state, aspect)) },
+                onDiscard = { runExit(SigningExitReducer.discard(state)) },
+                onKeepEditing = { runExit(SigningExitReducer.keepEditing(state)) }
+            ),
             onCancel = {},
             onSetPromoteOnSave = {},
             shown = SigningTextDraftReducer.shown(state, aspect)
         )
+        surfaceSession = session
+        SigningExitDialog(session)
         Column(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.fillMaxWidth().aspectRatio(PageAspectRatio).testTag(PageTag)) {
                 SigningPageOverlay(signing = session, pageIndex = 0)
@@ -476,6 +574,32 @@ class SigningElementsInstrumentedTest {
     private fun update(next: SignDocumentUiState?) {
         if (next != null) state = next
     }
+
+    /** What the ViewModel does with an exit step; the save and the navigation are only recorded. */
+    private fun runExit(step: SigningExitStep) {
+        when (step) {
+            SigningExitStep.AbortSave -> exits += "abort save"
+            is SigningExitStep.Stay -> state = step.state
+            is SigningExitStep.Save -> {
+                state = step.state
+                exits += "save"
+            }
+            is SigningExitStep.Leave -> {
+                state = step.state
+                exits += "leave"
+            }
+        }
+    }
+
+    /** Back or the top row's close, as Detail calls it. */
+    private fun close() {
+        composeRule.runOnUiThread { checkNotNull(surfaceSession).close() }
+        composeRule.waitForIdle()
+    }
+
+    private fun exitQuestion() = composeRule.onNodeWithText(string(R.string.fill_sign_exit_title))
+
+    private fun exitAnswer(id: Int) = composeRule.onNode(hasText(string(id)) and hasClickAction())
 
     private fun tool(id: Int) = composeRule.onNode(hasText(string(id)) and hasClickAction())
 

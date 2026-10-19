@@ -1057,13 +1057,17 @@ Reminder state rules:
 **2026-10-18 target (R0; implementation pending):** supersedes the mandatory
 signature, Add/dialog and new-copy flow below. Detail remains the only editing
 surface; existing page-entry rules, signing limits and source options remain.
-Runtime on `codex/fill-and-sign-r4` (R4b-R4d2): saves revisions of the same
+Runtime on `codex/fill-and-sign-r4` (R4b-R4e): saves revisions of the same
 document; entry, title, top-row close/Save, the tool bar, the
-Signature-only source sheet, the contextual row, tap-to-place and the
-keyboard field follow the target; dirty exit and original preview are not
-implemented yet. While typing, the page shrinks to fit above the keyboard
-(Rafael, 2026-10-18). Until dirty exit lands, Back or close with an open
-field cancels only that field; a second Back leaves as before.
+Signature-only source sheet, the contextual row, tap-to-place, the
+keyboard field and the exit question follow the target; original preview is
+not implemented yet. While typing, the page shrinks to fit above the keyboard
+(Rafael, 2026-10-18). Back or close asks only when something would be lost:
+changes since the opened revision, or text typed into the open field (an
+empty field alone leaves). Keep editing is also the question's Back and
+outside tap. Discard leaves; the next entry loads the last saved revision. A
+failed Save from the question stays in the editor to retry; a save in flight
+is aborted by Back or close instead of leaving.
 
 ```text
 Detail: Fill -> Text / Date / Check mark / Signature -> place/edit -> Done -> Save -> same document Detail

@@ -145,7 +145,11 @@ interface InPlaceSigningSession {
     /** Saves the elements as the document's next revision. */
     fun save()
 
-    /** Leaves editing through the session, aborts the save in flight, or closes the open text field. */
+    /**
+     * Back or close. Leaves editing when nothing would be lost; with unsaved changes or typed
+     * text the session asks first - Save, Discard or keep editing - in its own dialog. A save
+     * in flight is aborted instead, and the session stays.
+     */
     fun close()
 }
 

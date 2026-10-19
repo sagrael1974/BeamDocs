@@ -45,7 +45,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 /**
- * The keyboard field and the selected element's actions stay reachable at 200% text in
+ * The keyboard field, the selected element's actions and the exit question's answers stay reachable at 200% text in
  * Polish and German at the narrowest editing width: every control keeps a 48 dp target,
  * no label is cut, and the row scrolls inside the 320 dp column instead of leaving it. 320 dp is the column beside a landscape page on A065 and a
  * 360 dp phone in portrait. The tools themselves are Detail's, and tested there.
@@ -80,6 +80,19 @@ class SigningAddElementReachabilityInstrumentedTest(
             button.assertIsDisplayed()
             assertTarget("field '${string(id)}'", button)
             assertInsideColumn("field '${string(id)}'", button)
+            assertWhole("'${string(id)}'", composeRule.onNodeWithText(string(id), useUnmergedTree = true))
+        }
+    }
+
+    @Test
+    fun theExitQuestionKeepsItsAnswersWholeAndReachable() {
+        setContent { SigningExitDialog(inertSigningSession(signedSigningState().copy(confirmingExit = true))) }
+
+        composeRule.onNodeWithText(string(R.string.fill_sign_exit_title)).assertIsDisplayed()
+        listOf(R.string.fill_sign_exit_discard, R.string.fill_sign_exit_keep_editing, R.string.fill_sign_save).forEach { id ->
+            val answer = composeRule.onNode(hasText(string(id)) and hasClickAction())
+            answer.assertIsDisplayed()
+            assertTarget("exit '${string(id)}'", answer)
             assertWhole("'${string(id)}'", composeRule.onNodeWithText(string(id), useUnmergedTree = true))
         }
     }

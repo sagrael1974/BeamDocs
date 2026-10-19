@@ -15,7 +15,7 @@ import org.junit.Test
 /**
  * What the host's tool bar, the page and the top row reach through the session: a tool is
  * armed and a tap on the page adds with it there, only for a loaded, editable session under
- * the limits; closing aborts a save in flight instead of leaving, and an open text field
+ * the limits; closing is the exit decision's ([SigningExitTest]), and an open text field
  * holds the tools and Save until it is done.
  */
 class SignDocumentSessionTest {
@@ -79,11 +79,12 @@ class SignDocumentSessionTest {
     }
 
     @Test
-    fun `closing leaves the session, or aborts the save in flight`() {
+    fun `closing goes through the exit decision, whatever the session holds`() {
         session(editable()).close()
         session(editable().copy(isSaving = true)).close()
+        session(typing()).close()
 
-        assertEquals(listOf("cancel", "cancel save"), calls)
+        assertEquals(listOf("close", "close", "close"), calls)
     }
 
     @Test
@@ -102,18 +103,12 @@ class SignDocumentSessionTest {
     }
 
     @Test
-    fun `an open text field turns the tools and Save off, and closing gives up only the field`() {
-        val typing = changed().copy(
-            textDraft = SigningTextDraft(SigningTextDraft.Target.New(null), TextStampKind.Text, "Jan")
-        )
-        val session = session(typing)
+    fun `an open text field turns the tools and Save off`() {
+        val session = session(typing())
 
         assertTrue(session.isEditingText)
         assertFalse("Save before Done", session.canSave)
         assertFalse("tools while typing", session.canAddElement)
-        session.close()
-
-        assertEquals(listOf("cancel draft"), calls)
         assertFalse(session(changed()).isEditingText)
     }
 
@@ -123,6 +118,10 @@ class SignDocumentSessionTest {
         assertTrue(session(changed()).canSave)
         assertFalse(session(changed().copy(isSaving = true)).canSave)
     }
+
+    private fun typing() = changed().copy(
+        textDraft = SigningTextDraft(SigningTextDraft.Target.New(null), TextStampKind.Text, "Jan")
+    )
 
     private fun changed() = editable().copy(
         elements = listOf(
@@ -186,7 +185,12 @@ class SignDocumentSessionTest {
         onPageAspectRatio = {},
         pageChanged = {},
         onSave = { calls += "save" },
-        onCancelSave = { calls += "cancel save" },
+        exit = SigningExitActions(
+            onClose = { calls += "close" },
+            onSave = { calls += "exit save" },
+            onDiscard = { calls += "discard" },
+            onKeepEditing = { calls += "keep editing" }
+        ),
         onCancel = { calls += "cancel" },
         onSetPromoteOnSave = {}
     )

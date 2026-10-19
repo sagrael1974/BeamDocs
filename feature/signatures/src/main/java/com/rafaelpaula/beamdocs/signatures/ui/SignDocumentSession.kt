@@ -43,7 +43,7 @@ class SignDocumentSession internal constructor(
     val onPageAspectRatio: (Float) -> Unit,
     private val pageChanged: (Int) -> Unit,
     val onSave: () -> Unit,
-    val onCancelSave: () -> Unit,
+    internal val exit: SigningExitActions,
     val onCancel: () -> Unit,
     val onSetPromoteOnSave: (Boolean) -> Unit,
     // What the page shows: [state] with the open text field applied, so typing is seen in place.
@@ -98,13 +98,9 @@ class SignDocumentSession internal constructor(
 
     override fun save() = onSave()
 
-    // A save in flight is what closing aborts: the session stays, with its edits. An open text
-    // field is closed first, so Back after the keyboard is down gives up only what was typed.
-    override fun close() = when {
-        state.isSaving -> onCancelSave()
-        state.textDraft != null -> elements.textDraft.onCancel()
-        else -> onCancel()
-    }
+    // Leaves with nothing to lose, asks first with unsaved changes or typed text, and aborts a
+    // save in flight instead of leaving. The decision is [SigningExitReducer]'s.
+    override fun close() = exit.onClose()
 }
 
 /**
@@ -194,7 +190,12 @@ internal fun rememberSignDocumentSession(
             onPageAspectRatio = viewModel.elements::onPageAspectRatio,
             pageChanged = viewModel.elements::onPageChanged,
             onSave = viewModel::save,
-            onCancelSave = viewModel::cancelSave,
+            exit = SigningExitActions(
+                onClose = viewModel::requestExit,
+                onSave = viewModel::saveAndExit,
+                onDiscard = viewModel::discardAndExit,
+                onKeepEditing = viewModel::keepEditing
+            ),
             onCancel = viewModel::back,
             onSetPromoteOnSave = viewModel::setPromoteSignatureOnSave,
             shown = viewModel.elements.shown(state)

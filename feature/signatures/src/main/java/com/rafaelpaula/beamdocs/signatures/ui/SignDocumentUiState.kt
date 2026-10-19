@@ -50,6 +50,9 @@ data class SignDocumentUiState(
     val armedTool: SigningAddKind? = null,
     // The text field open above the keyboard, if any. Memory only, like the elements.
     val textDraft: SigningTextDraft? = null,
+    // Back or close asked whether to save, discard or keep editing, and has no answer yet.
+    // Memory only: a rotation asks again, process death drops it with the changes.
+    val confirmingExit: Boolean = false,
     val nextElementId: Long = SigningElement.FIRST_ID,
     // The committed revision the session was opened on, as the session first showed it: what a
     // save publishes against, and what an unchanged session still equals. Null until loaded and

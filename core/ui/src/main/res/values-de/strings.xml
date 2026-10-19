@@ -395,6 +395,10 @@
     <string name="fill_sign_hint_check">Tippe auf die Seite, wo das Häkchen stehen soll.</string>
     <string name="fill_sign_place_in_middle">In der Seitenmitte hinzufügen</string>
     <string name="fill_sign_done">Fertig</string>
+    <string name="fill_sign_exit_title">Änderungen speichern?</string>
+    <string name="fill_sign_exit_body">Wenn du sie verwirfst, bleibt das Dokument so, wie es zuletzt gespeichert wurde.</string>
+    <string name="fill_sign_exit_discard">Verwerfen</string>
+    <string name="fill_sign_exit_keep_editing">Weiter bearbeiten</string>
     <string name="signature_error_document">Dokument nicht verfügbar.</string>
     <string name="signature_preview_unavailable_title">Vorschau nicht verfügbar</string>
     <string name="signature_preview_unavailable_body">Dieses PDF kann gerade nicht zum Signieren angezeigt werden. Die Originaldatei wurde nicht geändert.</string>
