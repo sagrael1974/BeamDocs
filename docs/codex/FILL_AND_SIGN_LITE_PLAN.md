@@ -8,9 +8,10 @@ top row, tool bar, contextual row), R4d (tap-to-place, keyboard field) and
 R4e (dirty exit) are implemented on `codex/fill-and-sign-r4`; R4f-R4g are
 pending. The editor saves revisions of the same document, opens on the
 document with its own tools, places elements where the page is tapped, types
-text in a field above the keyboard and asks before leaving unsaved work. R4c-R4d1 passed device QA on A065 on 2026-10-19
-(`device-ok/2026-10-19-fill-sign-r4d1`; TalkBack not checked on that
-phone). R5 device QA follows R4.
+text in a field above the keyboard and asks before leaving unsaved work.
+R4c-R4e passed device QA on A065 on 2026-10-19
+(`device-ok/2026-10-19-fill-sign-r4d1`, `-r4d2`; TalkBack not checked on
+that phone). R5 device QA follows R4.
 The original implementation/QA history remains below. Code facts dated
 2026-10-17 must be rechecked before each Android slice.
 
@@ -865,7 +866,10 @@ branch). Strings land in all eight languages in the slice that shows them.
   loads a revision (committed elements count as placed by hand); a fixture
   without that let the page measurement re-size the signature into a change.
   Not covered by an automated test: the dialog over the open
-  keyboard and a real rotation with the question open - R5 device QA.
+  keyboard and a real rotation with the question open - both passed
+  manual QA on A065 on 2026-10-19 (unchanged exit, Keep editing and Back,
+  Save with an open field, Discard, Save back to an empty field, rotation
+  with the question open).
 - **R4f - original preview** (`domain/data:documents` mapper,
   `feature:document`): `DocumentItem.revision`; More shows `Pokaż oryginał`
   when revision > 0; read-only Detail mode titled `Oryginał` that opens the
