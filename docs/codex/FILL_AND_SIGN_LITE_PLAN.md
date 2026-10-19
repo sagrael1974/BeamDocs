@@ -1045,6 +1045,41 @@ fractions). The ordinary Detail viewer keeps double-tap zoom. Maximum 4x
 looks soft (accepted). The signature/element placement protected area is
 covered by Rafael's approval.
 
+**Slice Z outcome - 2026-10-19**, branch `codex/editor-zoom`:
+
+- **Z0** `4179b740`: this plan closed, R4d1's zoom-off superseded here and in
+  `BeamDocs_App_Flow.md`.
+- **Z1** `03c30160`: an element consumes the first down of a gesture it
+  starts; `SigningGestureOwnership` records the first pointer and the overlay's
+  `signingPageGestures` drives an element's move/pinch with every finger and
+  reports one-finger page taps; `ZoomableDocumentTransformBox` skips a gesture
+  whose first down a child consumed. `SigningGestureOwnershipInstrumentedTest`
+  (6); three mutations red.
+- **Z3** `f812219b`: `pageOverlay(pageIndex, scale)` through the viewer,
+  Detail and `InPlaceSigningUi.PageOverlay`; the frame divides touch target,
+  handle reach, stroke, knob and both slops by the scale, and the overlay gives
+  the elements a `ViewConfiguration` whose minimum touch target is divided too
+  (Compose grows a small pointer target to 48 dp in its own, unzoomed pixels,
+  which at 3x answered across about 144 dp on screen).
+  `SigningZoomedElementInstrumentedTest` (6, on-screen bounds and pixels at
+  1x/3x, page edge); six mutations red. The overlay draws no text, so PL/DE at
+  200 % is covered by the unchanged reachability tests (green).
+- **Z2** `68825c64`: `DocumentPageZoomGestures` (`Off`, `PinchOnly`,
+  `PinchAndDoubleTap`) replaces the zoom boolean; the editor is `PinchOnly`
+  and leaving it resets the zoom; paging (also TalkBack's page turns) is
+  locked while a page is zoomed; the one-finger pan follows the finger, slop
+  included; a smaller viewport re-clamps the offset. It also fixes a Z1
+  regression: the pan read `positionChange()` after `consume()`.
+  `DetailEditorZoomInstrumentedTest` (9); four mutations red. Dropped as
+  unprovable: consuming the rest of a gesture after a pinch (the pager cannot
+  take over mid-gesture anyway; its mutation survived).
+- Evidence: A065 `:feature:signatures` 60/60, `:feature:document` 443/443,
+  `:ui:pdf-viewer` 9/9; full `kotlin` and `ui` gates green.
+- **Z4 device QA 2026-10-19**, A065 (`7280e13d`, Android 16), build
+  `68825c64`, Rafael's manual pass: LUPA, SZCZYPCE, PRZESUW, KLAWISZ and ZAPIS
+  passed. The ordinary viewer's double tap and pan were checked in PRZESUW. Not
+  covered on the device: a failed save (host test only) and TalkBack.
+
 ### R0 outcome - 2026-10-18
 
 - Owner documents now explicitly supersede historical D2, extra-copy/capacity,

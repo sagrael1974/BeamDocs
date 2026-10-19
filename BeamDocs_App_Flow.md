@@ -1081,7 +1081,7 @@ Detail: Fill -> Text / Date / Check mark / Signature -> place/edit -> Done -> Sa
   after choosing Signature; cancelling it returns to the editor.
 - Zoom while editing: R4d1 kept it off. Superseded 2026-10-19 by Slice Z
   (`docs/codex/FILL_AND_SIGN_LITE_PLAN.md`; implemented on
-  `codex/editor-zoom`, device QA pending): two-finger pinch only, no double
+  `codex/editor-zoom`, device QA passed 2026-10-19): two-finger pinch only, no double
   tap in the editor (`DocumentPageZoomGestures.PinchOnly`); a gesture whose
   first finger lands on an element belongs to that element, every finger of
   it; above 1x one finger pans and the pager is locked; touch targets,
