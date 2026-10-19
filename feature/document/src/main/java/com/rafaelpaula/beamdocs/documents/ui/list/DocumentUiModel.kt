@@ -40,7 +40,6 @@ data class DocumentUiModel(
     val analysisConfidence: Float? = null,
     val namingFinalPrivacyBand: PrivacySafetyBand? = null,
     val requiresSignature: Boolean = false,
-    val isSignedCopy: Boolean = false,
     val isFavorite: Boolean = false,
     val sourceType: String = "scan",
     val thumbnailRef: String? = null,
@@ -108,7 +107,6 @@ fun DocumentItem.toUiModel(): DocumentUiModel {
         analysisConfidence = analysisConfidence,
         namingFinalPrivacyBand = namingFinalPrivacyBand,
         requiresSignature = requiresSignature,
-        isSignedCopy = signatureSourceDocumentId != null,
         isFavorite = isFavorite,
         sourceType = sourceType
     )

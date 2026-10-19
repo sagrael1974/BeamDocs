@@ -93,7 +93,6 @@ class DocumentCardTitleWrapInstrumentedTest {
         extractedText = null,
         folderName = "Rechnungen",
         folderId = 7L,
-        isSignedCopy = false,
         isFavorite = false
     )
 

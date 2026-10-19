@@ -23,7 +23,6 @@ data class DocumentItem(
     val category: String? = null,
     val suggestedName: String? = null,
     val requiresSignature: Boolean = false,
-    val signatureSourceDocumentId: Long? = null,
     val sourceType: String = SOURCE_TYPE_SCAN,
     val analysisType: String? = null,
     val analysisIssuer: String? = null,

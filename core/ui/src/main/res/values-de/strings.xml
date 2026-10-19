@@ -376,7 +376,6 @@
     <string name="privacy_trust_footer">Deine Dokumente werden nur auf diesem Gerät verarbeitet</string>
 
     <!-- PDF Signatures -->
-    <string name="cd_sign_document_already_signed">Dokument signieren – dieses Dokument ist bereits eine signierte Kopie</string>
     <string name="sign_document_title">Dokument signieren</string>
     <string name="add_signature_prompt">Füge deine Unterschrift hinzu, um dieses PDF lokal zu signieren.</string>
     <string name="signature_first_time_body">Zeichne, scanne oder wähle ein Foto. Die Unterschrift kommt nur in dieses Dokument, außer du speicherst sie für später.</string>
@@ -544,8 +543,6 @@
     <string name="quick_filter_recent">Letzte</string>
     <string name="quick_filter_this_month">Diesen Monat</string>
     <string name="quick_filter_invoices">Rechnungen</string>
-    <string name="signed_status">Unterschrieben</string>
-    <string name="document_card_signed_copy">Signierte Kopie</string>
 
     <plurals name="documents_deleted">
         <item quantity="one">Dokument gelöscht</item>

@@ -361,7 +361,6 @@
     <string name="smart_folder">Carpeta</string>
     <string name="smart_analyzing_body">OCR está en curso. Las sugerencias aparecerán aquí cuando el texto esté listo.</string>
     <string name="no_folder">Sin carpeta</string>
-    <string name="cd_sign_document_already_signed">Firmar documento: este documento ya es una copia firmada</string>
     <string name="sign_document_title">Firmar documento</string>
     <string name="add_signature_prompt">Añade tu firma para firmar este PDF localmente.</string>
     <string name="signature_first_time_body">Dibuja, escanea o elige una foto. La firma solo va a este documento, salvo que la guardes para la próxima vez.</string>
@@ -499,8 +498,6 @@
     <string name="quick_filter_recent">Recientes</string>
     <string name="quick_filter_this_month">Este mes</string>
     <string name="quick_filter_invoices">Facturas</string>
-    <string name="signed_status">Firmado</string>
-    <string name="document_card_signed_copy">Copia firmada</string>
     <plurals name="documents_deleted">
         <item quantity="one">Documento eliminado</item>
         <item quantity="other">%d documentos eliminados</item>

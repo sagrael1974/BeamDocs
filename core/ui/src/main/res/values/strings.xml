@@ -381,7 +381,6 @@
     <string name="no_folder">No folder</string>
 
     <!-- PDF Signatures -->
-    <string name="cd_sign_document_already_signed">Sign document — this document is already a signed copy</string>
     <string name="sign_document_title">Sign document</string>
     <string name="add_signature_prompt">Add your signature to sign this PDF locally.</string>
     <string name="signature_first_time_body">Draw, scan or choose a photo. The signature goes only into this document unless you save it for next time.</string>
@@ -543,8 +542,6 @@
     <string name="import_pdf">Import PDF</string>
     <string name="scanner_loading">Preparing scanner…</string>
     <string name="import_original_unchanged">The original file stays unchanged. BeamDocs saves a local copy.</string>
-    <string name="signed_status">Signed</string>
-    <string name="document_card_signed_copy">Signed copy</string>
 
     <plurals name="documents_deleted">
         <item quantity="one">Document deleted</item>

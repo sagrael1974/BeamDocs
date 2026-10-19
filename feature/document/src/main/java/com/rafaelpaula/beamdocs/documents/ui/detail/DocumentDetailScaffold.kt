@@ -44,7 +44,6 @@ internal fun DocumentDetailScaffold(
             } else if (state.showsOriginal) {
                 DocumentDetailTopBar(
                     title = stringResource(R.string.detail_original_title),
-                    isSignedCopy = false,
                     detailChromeVisible = state.detailChromeVisible,
                     detailChromeAlpha = chrome.detailChromeAlpha,
                     onBack = actions.onShowCurrent,
@@ -53,7 +52,6 @@ internal fun DocumentDetailScaffold(
             } else {
                 DocumentDetailTopBar(
                     title = doc?.displayName ?: stringResource(R.string.detail_title),
-                    isSignedCopy = doc?.isSignedCopy == true,
                     detailChromeVisible = state.detailChromeVisible,
                     detailChromeAlpha = chrome.detailChromeAlpha,
                     onBack = if (isLoading) {

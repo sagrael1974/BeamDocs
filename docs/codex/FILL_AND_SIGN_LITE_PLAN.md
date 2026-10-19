@@ -5,8 +5,8 @@ lifecycle, backup v3, consumer audit, device run) merged in #198, main
 `0ed1cb71`. R4 (editor activation, see "R4 analysis and slice plan") is
 approved; R4a (session model), R4b (revision load/save), R4c (entry,
 top row, tool bar, contextual row), R4d (tap-to-place, keyboard field),
-R4e (dirty exit), R4f (original preview) and R4g1 (legacy save chain
-deleted) are implemented on `codex/fill-and-sign-r4`; R4g2 is pending. The editor saves revisions of the
+R4e (dirty exit), R4f (original preview) and R4g (signed copies retired)
+are implemented on `codex/fill-and-sign-r4`. The editor saves revisions of the
 same document, opens on the document with its own tools, places elements
 where the page is tapped, types text in a field above the keyboard and asks
 before leaving unsaved work; Detail shows and shares the original read-only.
@@ -946,10 +946,23 @@ branch). Strings land in all eight languages in the slice that shows them.
     strategies) stays: revisions render through it. No runtime behaviour
     changes, since nothing reached the chain after R4b. Evidence: grep finds
     no remaining caller or key; full `kotlin` and `ui` gates green.
-  - **R4g2 - `isSignedCopy` branches**: rail, card menu, title marker, card
-    status, A4 eligibility, the domain/UI fields and their strings and tests,
-    plus an automated guard that only the entity, the migrations and
-    `AppDatabase` name `signatureSourceDocumentId`.
+  - **R4g2 - `isSignedCopy` branches** (done 2026-10-19): the Detail rail
+    no longer disables Fill and Sign, the card menu always offers Sign, the
+    title marker and the card's signed-copy status are gone (the deadline is
+    the card's only status), A4 eligibility no longer checks the column, and
+    `DocumentItem.signatureSourceDocumentId`, `DocumentUiModel.isSignedCopy`
+    and `DocumentDetailUiModel.isSignedCopy` are removed with the keys
+    `signed_status`, `cd_sign_document_already_signed` and
+    `document_card_signed_copy` in all eight languages. Since 32->33 clears
+    the column, none of these branches could show for any row. The column
+    stays on `DocumentEntity`. `SignedCopyColumnRetiredTest` (PSI) fails any
+    production reference, declaration or SQL literal naming
+    `signatureSourceDocumentId` or `isSignedCopy` outside `DocumentEntity`,
+    `AppDatabase` and `EditableRevisionMigration`; a mapper extension reading
+    the column turns it red. Card tests that used the signed-copy mark as
+    their status now use an upcoming deadline. Evidence: full `kotlin` and
+    `ui` gates green; on A065 the card markers, reminder pill, large-text and
+    title-wrap tests 18/18.
 
 R5 (device QA) follows R4g. Risks: R4a changes established signature
 placement behaviour (decision 1); R4c-R4e are the first user-visible

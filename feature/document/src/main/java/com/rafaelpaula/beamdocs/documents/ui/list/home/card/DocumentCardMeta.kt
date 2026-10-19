@@ -59,10 +59,7 @@ internal fun DocumentCardHeadline(
                 showStar = showFavoriteMarker
             )
         }
-        DocumentCardStatusRegion(
-            reminder = reminder,
-            isSignedCopy = document.isSignedCopy
-        )
+        DocumentCardStatusRegion(reminder = reminder)
     }
 }
 

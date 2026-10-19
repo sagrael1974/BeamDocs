@@ -133,17 +133,8 @@ private fun detailRailActionEntries(
             spec = DetailRailActionSpec(
                 icon = BeamIcons.Signature,
                 label = labels[1],
-                // A control that is off without a reason reads as a defect, so the
-                // reason travels with the action itself. The same fact is on
-                // screen in the signed marker beside the title.
-                contentDescription = stringResource(
-                    if (document.isSignedCopy) {
-                        R.string.cd_sign_document_already_signed
-                    } else {
-                        R.string.fill_sign_title
-                    }
-                ),
-                enabled = enabled && !document.isSignedCopy
+                contentDescription = stringResource(R.string.fill_sign_title),
+                enabled = enabled
             ),
             onClick = actions.onSign
         ),

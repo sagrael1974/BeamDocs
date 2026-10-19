@@ -361,7 +361,6 @@
     <string name="smart_folder">Pasta</string>
     <string name="smart_analyzing_body">OCR em andamento. As sugestões aparecerão aqui quando o texto estiver pronto.</string>
     <string name="no_folder">Sem pasta</string>
-    <string name="cd_sign_document_already_signed">Assinar documento: este documento já é uma cópia assinada</string>
     <string name="sign_document_title">Assinar documento</string>
     <string name="add_signature_prompt">Adicione sua assinatura para assinar este PDF localmente.</string>
     <string name="signature_first_time_body">Desenhe, digitalize ou escolha uma foto. A assinatura vai só para este documento, a menos que você a salve para a próxima vez.</string>
@@ -499,8 +498,6 @@
     <string name="quick_filter_recent">Recentes</string>
     <string name="quick_filter_this_month">Este mês</string>
     <string name="quick_filter_invoices">Faturas</string>
-    <string name="signed_status">Assinado</string>
-    <string name="document_card_signed_copy">Cópia assinada</string>
     <plurals name="documents_deleted">
         <item quantity="one">Documento eliminado</item>
         <item quantity="other">%d documentos eliminados</item>

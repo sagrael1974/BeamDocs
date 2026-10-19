@@ -91,24 +91,4 @@ class DocumentCardTest {
         assertEquals(0.dp, documentCardMenuTopInset(thumbnailSize = 40.dp, touchTarget = 48.dp))
         assertEquals(0.dp, documentCardMenuTopInset(thumbnailSize = 48.dp, touchTarget = 48.dp))
     }
-
-    @Test
-    fun `statuses read deadline, then signed copy, and a card without any has no region`() {
-        assertEquals(
-            listOf(DocumentCardStatus.Deadline, DocumentCardStatus.SignedCopy),
-            documentCardStatuses(hasDeadline = true, isSignedCopy = true)
-        )
-        assertEquals(
-            listOf(DocumentCardStatus.Deadline),
-            documentCardStatuses(hasDeadline = true, isSignedCopy = false)
-        )
-        assertEquals(
-            listOf(DocumentCardStatus.SignedCopy),
-            documentCardStatuses(hasDeadline = false, isSignedCopy = true)
-        )
-        assertEquals(
-            emptyList<DocumentCardStatus>(),
-            documentCardStatuses(hasDeadline = false, isSignedCopy = false)
-        )
-    }
 }

@@ -361,7 +361,6 @@
     <string name="smart_folder">Map</string>
     <string name="smart_analyzing_body">OCR wordt uitgevoerd. Suggesties verschijnen hier zodra de tekst klaar is.</string>
     <string name="no_folder">Geen map</string>
-    <string name="cd_sign_document_already_signed">Document ondertekenen: dit document is al een ondertekende kopie</string>
     <string name="sign_document_title">Document ondertekenen</string>
     <string name="add_signature_prompt">Voeg je handtekening toe om deze PDF lokaal te ondertekenen.</string>
     <string name="signature_first_time_body">Teken, scan of kies een foto. De handtekening komt alleen in dit document, tenzij u hem bewaart voor later.</string>
@@ -499,8 +498,6 @@
     <string name="quick_filter_recent">Recent</string>
     <string name="quick_filter_this_month">Deze maand</string>
     <string name="quick_filter_invoices">Facturen</string>
-    <string name="signed_status">Ondertekend</string>
-    <string name="document_card_signed_copy">Ondertekende kopie</string>
     <plurals name="documents_deleted">
         <item quantity="one">Document verwijderd</item>
         <item quantity="other">%d documenten verwijderd</item>

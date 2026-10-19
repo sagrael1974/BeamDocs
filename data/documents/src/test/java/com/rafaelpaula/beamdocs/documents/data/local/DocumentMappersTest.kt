@@ -78,7 +78,6 @@ class DocumentMappersTest {
             category = "other",
             suggestedName = "AOK Insurance 2026-05",
             requiresSignature = false,
-            signatureSourceDocumentId = null,
             sourceType = "import",
             analysisType = "INSURANCE",
             analysisIssuer = "AOK",

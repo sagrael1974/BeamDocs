@@ -80,7 +80,6 @@ data class DocumentDetailUiModel(
     /** Stable key for a high-confidence Smart proposal to create a new folder. */
     val proposedNewFolderCategoryKey: String? = null,
     val preferredFolderMemoryRuleId: String? = null,
-    val isSignedCopy: Boolean = false,
     val requiresSignature: Boolean = false,
     val sourceType: String = "scan",
     val analysisType: String? = null,
@@ -162,11 +161,6 @@ fun DocumentItem.toDetailUiModel(
         suggestedFolderId = suggestedFolderId.takeIf { smartReady },
         proposedNewFolderCategoryKey = proposedNewFolderCategoryKey.takeIf { smartReady },
         preferredFolderMemoryRuleId = preferredFolderMemoryRuleId.takeIf { smartReady },
-        // Signed status is the FK and nothing else — the same rule the list model
-        // uses, so the two can never disagree. Name matching only ever produced
-        // false positives on imported or renamed files: every signed copy is
-        // created with signatureSourceDocumentId set.
-        isSignedCopy = signatureSourceDocumentId != null,
         requiresSignature = requiresSignature,
         sourceType = sourceType,
         analysisType = analysisType.takeIf { smartReady },

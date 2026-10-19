@@ -137,7 +137,7 @@ private fun DocumentCardMenuItems(
     scope: DocumentCardMenuScope,
     onAction: (DocumentsAction) -> Unit
 ) {
-    if (scope == DocumentCardMenuScope.Full && !document.isSignedCopy) {
+    if (scope == DocumentCardMenuScope.Full) {
         BeamMenuRow(
             icon = BeamIcons.Signature,
             label = stringResource(R.string.action_sign_now),
