@@ -62,7 +62,7 @@ internal fun SigningSelectionRow(
             content is StampContent.Text && content.kind != TextStampKind.Check -> SelectionTextAction(
                 label = stringResource(R.string.stamp_edit),
                 description = stringResource(R.string.stamp_edit_description),
-                onClick = { elements.onOpenTextDialog(StampTextRequest.Edit(element.id)) }
+                onClick = { elements.textDraft.onOpen(StampTextRequest.Edit(element.id)) }
             )
         }
         SelectionTextAction(

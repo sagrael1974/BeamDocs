@@ -57,6 +57,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationState
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailEditorToolbarTag
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceTestTags
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
@@ -200,6 +201,29 @@ class DetailEditorHostInstrumentedTest(
         )
     }
 
+    /**
+     * While a text is typed the context row is the keyboard field alone: the tools go, and so
+     * does the reserved dock height, so the page gains the room instead of the bar.
+     */
+    @Test
+    fun typingHidesTheToolsAndGivesThePageTheirRoom() {
+        setScreen()
+        val before = composeRule.onNodeWithTag(DetailWorkspaceTestTags.Preview).getUnclippedBoundsInRoot().height
+
+        composeRule.runOnIdle { session.isEditingText = true }
+
+        composeRule.onNodeWithTag(DetailEditorToolbarTag).assertDoesNotExist()
+        composeRule.onNodeWithTag(ContextRowTag).assertIsDisplayed()
+        val typing = composeRule.onNodeWithTag(DetailWorkspaceTestTags.Preview).getUnclippedBoundsInRoot().height
+        // Beside the page the column never reserved a height, so only the stacked page grows.
+        if (composeRule.activity.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
+            assertTrue("$case: page $before -> $typing while typing", typing > before)
+        }
+
+        composeRule.runOnIdle { session.isEditingText = false }
+        composeRule.onNodeWithTag(DetailEditorToolbarTag).assertIsDisplayed()
+    }
+
     /** TalkBack reads the top row first and the tools after the page. */
     @Test
     fun theTopRowIsReadBeforeTheTools() {
@@ -341,6 +365,7 @@ class DetailEditorHostInstrumentedTest(
         var closes by mutableIntStateOf(0)
         val added = mutableListOf<SigningAddKind>()
         override var armedTool: SigningAddKind? by mutableStateOf(null)
+        override var isEditingText: Boolean by mutableStateOf(false)
 
         override fun onPageChanged(pageIndex: Int) = Unit
         override fun armTool(kind: SigningAddKind) {

@@ -26,7 +26,9 @@ import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
  * The bottom slot while editing: what signing says about the session, over the tool
  * bar. Stacked under the page it reserves the reading dock's height, so the page keeps
  * its size when editing starts; beside the page the column already holds that size. A
- * document that cannot be edited gets the explanation and no tools.
+ * document that cannot be edited gets the explanation and no tools. While a text is
+ * typed the row is the field above the keyboard alone: no tools and no reserved height,
+ * so the page keeps what the keyboard leaves.
  */
 @Composable
 internal fun DetailEditorDock(
@@ -34,7 +36,8 @@ internal fun DetailEditorDock(
     session: InPlaceSigningSession,
     onChooseSignature: () -> Unit
 ) {
-    val reservesDockHeight = !rememberDetailWorkspaceLayout().isSideBySide
+    val isEditingText = session.isEditingText
+    val reservesDockHeight = !rememberDetailWorkspaceLayout().isSideBySide && !isEditingText
     val signingChromeHeight = rememberDetailBottomChrome().signingChromeHeight
     Column(
         modifier = Modifier
@@ -49,7 +52,7 @@ internal fun DetailEditorDock(
                 .fillMaxWidth()
                 .padding(horizontal = BeamUi.space20)
         )
-        if (detailSigningPhase(session) != DetailSigningPhase.Unavailable) {
+        if (detailSigningPhase(session) != DetailSigningPhase.Unavailable && !isEditingText) {
             DetailEditorToolbar(tools = detailEditorTools(session, onChooseSignature))
         }
     }

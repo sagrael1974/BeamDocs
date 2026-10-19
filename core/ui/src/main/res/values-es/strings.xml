@@ -379,6 +379,7 @@
     <string name="fill_sign_hint_date">Toca la página donde debe ir la fecha.</string>
     <string name="fill_sign_hint_check">Toca la página donde debe ir la marca de verificación.</string>
     <string name="fill_sign_place_in_middle">Añadir en el centro de la página</string>
+    <string name="fill_sign_done">Listo</string>
     <string name="signature_save_for_future">Guardar esta firma para la próxima vez</string>
     <string name="signature_draw">Dibujar</string>
     <string name="draw_signature_title">Dibujar firma</string>

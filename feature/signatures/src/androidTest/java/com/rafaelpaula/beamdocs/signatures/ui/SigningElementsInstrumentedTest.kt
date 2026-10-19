@@ -23,6 +23,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -54,6 +55,7 @@ import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 import java.time.Clock
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -61,7 +63,7 @@ import org.junit.runner.RunWith
 
 /**
  * Fill and Sign Lite on the real signing composables: the session's add calls, the
- * text dialog, one frame per element with the handle on the selected one,
+ * keyboard field, one frame per element with the selected one's actions under the page,
  * selection by touch, the topmost element winning an overlap, the limit and TalkBack.
  *
  * The session is wired to [SigningElementsReducer] directly - the reducer the
@@ -75,7 +77,6 @@ class SigningElementsInstrumentedTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private var state by mutableStateOf(SignDocumentUiState())
-    private var request by mutableStateOf<StampTextRequest?>(null)
     private var changeTaps = 0
 
     // One unit of width per character plus padding: aspects the frames can draw.
@@ -84,15 +85,28 @@ class SigningElementsInstrumentedTest {
     private fun string(id: Int, vararg args: Any): String = composeRule.activity.getString(id, *args)
 
     @Test
-    fun addTextThroughTheToolAndTheDialogPlacesASelectedFrame() {
+    fun addTextThroughTheToolAndTheKeyboardFieldPlacesASelectedFrame() {
         setSurface(signedState())
 
         placeWith(R.string.stamp_menu_text)
         composeRule.onNodeWithText(string(R.string.stamp_dialog_text_title)).assertIsDisplayed()
-        okButton().assertIsNotEnabled()
+        textField().assertIsFocused()
+        doneButton().assertIsNotEnabled()
         textField().performTextInput("Zażółć gęślą jaźń")
-        okButton().assertIsEnabled().performClick()
 
+        // Typed text shows on the page at once, but is not in the session until Done.
+        element("Zażółć gęślą jaźń").assertIsDisplayed()
+        composeRule.runOnIdle {
+            assertEquals(1, state.elements.size)
+            assertFalse("Save before Done", state.canSave)
+        }
+        doneButton().assertIsEnabled().performClick()
+
+        composeRule.onNodeWithTag(SigningTextDraftPanelTag).assertDoesNotExist()
+        composeRule.runOnIdle {
+            assertEquals(2, state.elements.size)
+            assertTrue("Save after Done", state.canSave)
+        }
         element("Zażółć gęślą jaźń").assertIsSelected()
         signature().assertIsNotSelected()
         handleAction(R.string.stamp_edit_description).assertIsDisplayed()
@@ -101,13 +115,48 @@ class SigningElementsInstrumentedTest {
     }
 
     @Test
-    fun okStaysDisabledForWhitespace() {
+    fun doneStaysDisabledForWhitespace() {
         setSurface(signedState())
 
         placeWith(R.string.stamp_menu_text)
         textField().performTextInput("   ")
 
-        okButton().assertIsNotEnabled()
+        doneButton().assertIsNotEnabled()
+    }
+
+    @Test
+    fun cancelAddsNothingAndKeepsAnEditedText() {
+        setSurface(withText(signedState(), "Berlin"))
+
+        placeWith(R.string.stamp_menu_text)
+        textField().performTextInput("Jan")
+        cancelButton().performClick()
+        composeRule.onNodeWithTag(SigningTextDraftPanelTag).assertDoesNotExist()
+        assertTrue(elements("Jan").isEmpty())
+
+        element("Berlin").performTouchInput { click(center) }
+        handleAction(R.string.stamp_edit_description).performClick()
+        textField().performTextReplacement("")
+        doneButton().assertIsNotEnabled()
+        cancelButton().performClick()
+
+        element("Berlin").assertIsDisplayed()
+        composeRule.runOnIdle { assertEquals(null, state.textDraft) }
+    }
+
+    @Test
+    fun aTapOnThePageAfterDoneAddsNoSecondElement() {
+        setSurface(signedState())
+
+        placeWith(R.string.stamp_menu_text)
+        textField().performTextInput("Jan")
+        doneButton().performClick()
+        pageTapLayer().performTouchInput { click(percentOffset(0.6f, 0.15f)) }
+
+        composeRule.runOnIdle {
+            assertEquals(2, state.elements.size)
+            assertEquals(null, state.textDraft)
+        }
     }
 
     @Test
@@ -119,7 +168,7 @@ class SigningElementsInstrumentedTest {
 
         val today = DateStampFormat.today(locale, Clock.systemUTC(), ZoneId.systemDefault())
         textField().assert(hasText(today))
-        okButton().performClick()
+        doneButton().performClick()
         composeRule.onNode(hasContentDescription(string(R.string.stamp_menu_date), substring = true) and
             hasContentDescription(today, substring = true)).assertIsSelected()
     }
@@ -183,7 +232,7 @@ class SigningElementsInstrumentedTest {
         composeRule.onNodeWithText(string(R.string.stamp_dialog_edit_title)).assertIsDisplayed()
         textField().assert(hasText("Berlin"))
         textField().performTextReplacement("Hamburg")
-        okButton().performClick()
+        doneButton().performClick()
 
         element("Hamburg").assertIsSelected()
         assertTrue(elements("Berlin").isEmpty())
@@ -210,7 +259,7 @@ class SigningElementsInstrumentedTest {
 
         placeWith(R.string.stamp_menu_check)
 
-        composeRule.runOnIdle { assertEquals(null, request) }
+        composeRule.runOnIdle { assertEquals(null, state.textDraft) }
         composeRule.onNode(hasContentDescription(string(R.string.stamp_menu_check), substring = true))
             .assertIsSelected()
         handleAction(R.string.stamp_remove_description).assertIsDisplayed()
@@ -346,7 +395,13 @@ class SigningElementsInstrumentedTest {
                 onAddCheckMark = { point ->
                     update(SigningElementsReducer.addText(state, TextStampSpec.CHECK_MARK, TextStampKind.Check, aspect, point))
                 },
-                onOpenTextDialog = { request = it },
+                textDraft = SigningTextDraftActions(
+                    onOpen = { request -> update(SigningTextDraftReducer.open(state, request) { today() }) },
+                    onTextChange = { text -> update(SigningTextDraftReducer.type(state, text)) },
+                    onMove = { point -> update(SigningTextDraftReducer.moveTo(state, point)) },
+                    onApply = { update(SigningTextDraftReducer.apply(state, aspect)) },
+                    onCancel = { update(SigningTextDraftReducer.cancel(state)) }
+                ),
                 textPreview = { null }
             ),
             onPageAspectRatio = { ratio -> update(SigningElementsReducer.pageAspectRatio(state, ratio)) },
@@ -354,25 +409,24 @@ class SigningElementsInstrumentedTest {
             onSave = {},
             onCancelSave = {},
             onCancel = {},
-            onSetPromoteOnSave = {}
+            onSetPromoteOnSave = {},
+            shown = SigningTextDraftReducer.shown(state, aspect)
         )
         Column(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.fillMaxWidth().aspectRatio(PageAspectRatio).testTag(PageTag)) {
                 SigningPageOverlay(signing = session, pageIndex = 0)
             }
             SigningContextRow(session = session, onChangeSignature = { changeTaps++ })
-            SessionTools(session)
-        }
-        request?.let { current ->
-            StampTextDialogHost(
-                request = current,
-                state = state,
-                onAddText = { text, kind, at -> update(SigningElementsReducer.addText(state, text, kind, aspect, at)) },
-                onEditText = { id, text -> update(SigningElementsReducer.editText(state, id, text, aspect)) },
-                onClose = { request = null }
-            )
+            // Detail hides its tools while a text is typed; so does the stand-in.
+            if (!session.isEditingText) SessionTools(session)
         }
     }
+
+    private fun today(): String = DateStampFormat.today(
+        composeRule.activity.resources.configuration.locales[0],
+        Clock.systemUTC(),
+        ZoneId.systemDefault()
+    )
 
     /**
      * Stands in for the host's tool bar, which lives in Detail: the same calls into the
@@ -434,8 +488,11 @@ class SigningElementsInstrumentedTest {
         composeRule.waitForIdle()
     }
 
-    private fun okButton() =
-        composeRule.onNode(hasText(string(R.string.stamp_dialog_confirm)) and hasClickAction())
+    private fun doneButton() =
+        composeRule.onNode(hasText(string(R.string.fill_sign_done)) and hasClickAction())
+
+    private fun cancelButton() =
+        composeRule.onNode(hasText(string(R.string.cancel)) and hasClickAction())
 
     private fun textField() = composeRule.onNode(hasSetTextAction())
 

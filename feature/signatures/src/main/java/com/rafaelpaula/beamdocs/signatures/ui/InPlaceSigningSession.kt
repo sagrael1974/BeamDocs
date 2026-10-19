@@ -74,8 +74,8 @@ internal fun SigningPageOverlay(signing: SignDocumentSession, pageIndex: Int) {
     val elements = signing.elements
     SignatureOverlay(
         signatureBitmap = signing.state.signaturePreview,
-        elements = signing.state.elementsOn(pageIndex),
-        selectedId = signing.state.selectedElementId,
+        elements = signing.shown.elementsOn(pageIndex),
+        selectedId = signing.shown.selectedElementId,
         callbacks = SignatureOverlayCallbacks(
             element = elements.actions,
             onPageAspectRatio = signing.onPageAspectRatio,
@@ -88,8 +88,8 @@ internal fun SigningPageOverlay(signing: SignDocumentSession, pageIndex: Int) {
 
 /**
  * Headless in-place signing session for the "1A" flow: it owns the
- * [SignDocumentViewModel] (load, event collection, scan/image launchers, draw and
- * text dialogs) but renders **no** page chrome. The host screen (document
+ * [SignDocumentViewModel] (load, event collection, scan/image launchers, the draw
+ * dialog) but renders **no** page chrome; text is typed in the context row's keyboard field. The host screen (document
  * detail) draws the shared PDF viewer itself and injects [SignatureOverlay] into
  * the viewer's `pageOverlay`, so signing reuses the already-rendered document
  * instead of a second pager. Callers read [SignDocumentSession.state] and wire
@@ -108,13 +108,9 @@ internal fun rememberInPlaceSigningSession(
     viewModel: SignDocumentViewModel = hiltViewModel()
 ): SignDocumentSession {
     var showDrawDialog by remember { mutableStateOf(false) }
-    // Plain remember, like the draw dialog: the request may point at document text, and
-    // nothing of it belongs in saved instance state.
-    var textRequest by remember { mutableStateOf<StampTextRequest?>(null) }
     val session = rememberSignDocumentSession(
         viewModel = viewModel,
-        onDrawSignature = { showDrawDialog = true },
-        onOpenTextDialog = { textRequest = it }
+        onDrawSignature = { showDrawDialog = true }
     )
 
     // Load once per document. Keyed on documentId ONLY: [currentPageIndex] just seeds
@@ -145,16 +141,6 @@ internal fun rememberInPlaceSigningSession(
                 showDrawDialog = false
                 viewModel.useDrawnSignature(drawn)
             }
-        )
-    }
-
-    textRequest?.let { request ->
-        StampTextDialogHost(
-            request = request,
-            state = session.state,
-            onAddText = viewModel.elements::addText,
-            onEditText = viewModel.elements::editText,
-            onClose = { textRequest = null }
         )
     }
 

@@ -48,6 +48,8 @@ data class SignDocumentUiState(
     val selectedElementId: Long? = null,
     // The tool the next tap on the page adds with; a successful insertion clears it.
     val armedTool: SigningAddKind? = null,
+    // The text field open above the keyboard, if any. Memory only, like the elements.
+    val textDraft: SigningTextDraft? = null,
     val nextElementId: Long = SigningElement.FIRST_ID,
     // The committed revision the session was opened on, as the session first showed it: what a
     // save publishes against, and what an unchanged session still equals. Null until loaded and
@@ -59,9 +61,13 @@ data class SignDocumentUiState(
     val hasChanges: Boolean
         get() = opened != null && revisionElements() != opened.elements
 
-    /** Save applies: something changed, and no save, import or completed save is in the way. */
+    /**
+     * Save applies: something changed, and no save, import, completed save or open text field is
+     * in the way. A field is applied with Done first, so Save never publishes text not confirmed.
+     */
     val canSave: Boolean
-        get() = hasChanges && pageCount > 0 && !isSaving && !saveCompleted && !isImportingSignature
+        get() = hasChanges && pageCount > 0 && !isSaving && !saveCompleted && !isImportingSignature &&
+            textDraft == null
 
     /** The signature element, if the session has one. */
     val signatureElement: SigningElement?

@@ -118,6 +118,7 @@ class DetailSigningSaveInstrumentedTest {
         override val canAddElement: Boolean = true
         override fun onPageChanged(pageIndex: Int) = Unit
         override val armedTool: SigningAddKind? = null
+        override val isEditingText: Boolean = false
         override fun armTool(kind: SigningAddKind) = Unit
         override fun save() = Unit
         override fun close() = Unit

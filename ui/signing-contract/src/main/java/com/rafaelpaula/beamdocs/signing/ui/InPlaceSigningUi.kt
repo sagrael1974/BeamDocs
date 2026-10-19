@@ -82,7 +82,7 @@ interface InPlaceSigningUi {
     /**
      * What the editor says about the session right now, for the space above the host's
      * tool bar: the selected element's actions, the keep-this-signature choice and a
-     * reached element limit. For an unavailable session it is the reason and a way back
+     * reached element limit - or, while [InPlaceSigningSession.isEditingText], the text field. For an unavailable session it is the reason and a way back
      * out, and the host then shows no tool bar.
      *
      * [onChangeSignature] is the selected signature's Change: the host owns the source
@@ -127,6 +127,12 @@ interface InPlaceSigningSession {
     /** The tool the next tap on the page adds with, if one is armed. The host shows it selected. */
     val armedTool: SigningAddKind?
 
+    /**
+     * A text or date is being typed: the context row is the field above the keyboard, so the
+     * host hides its tool bar and lets the page shrink above the keyboard. Save waits for Done.
+     */
+    val isEditingText: Boolean
+
     /** Reports the viewer's authoritative visible page; decides what gets edited. */
     fun onPageChanged(pageIndex: Int)
 
@@ -139,7 +145,7 @@ interface InPlaceSigningSession {
     /** Saves the elements as the document's next revision. */
     fun save()
 
-    /** Leaves editing through the session, or aborts the save in flight. */
+    /** Leaves editing through the session, aborts the save in flight, or closes the open text field. */
     fun close()
 }
 

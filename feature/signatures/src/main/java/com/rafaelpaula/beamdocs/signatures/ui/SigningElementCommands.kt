@@ -33,6 +33,22 @@ internal class SigningElementCommands(
 
     fun editText(id: Long, text: String) = update { SigningElementsReducer.editText(it, id, text, textAspectRatio) }
 
+    /** Opens the keyboard field for [request]; a date starts from [today]. */
+    fun openDraft(request: StampTextRequest, today: () -> String) =
+        update { SigningTextDraftReducer.open(it, request, today) }
+
+    fun typeDraft(text: String) = update { SigningTextDraftReducer.type(it, text) }
+
+    fun moveDraft(point: PagePoint) = update { SigningTextDraftReducer.moveTo(it, point) }
+
+    /** Done: applies the field to the session. It saves nothing. */
+    fun applyDraft() = update { SigningTextDraftReducer.apply(it, textAspectRatio) }
+
+    fun cancelDraft() = update { SigningTextDraftReducer.cancel(it) }
+
+    /** [state] as the page shows it, with the open field's text in place. */
+    fun shown(state: SignDocumentUiState): SignDocumentUiState = SigningTextDraftReducer.shown(state, textAspectRatio)
+
     fun remove(id: Long) = update { SigningElementsReducer.remove(it, id) }
 
     fun select(id: Long?) = update { SigningElementsReducer.select(it, id) }

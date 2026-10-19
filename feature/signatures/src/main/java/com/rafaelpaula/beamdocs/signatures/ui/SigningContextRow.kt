@@ -25,6 +25,7 @@ import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
  * The editor's word on the session, above the host's tool bar: what the selected
  * element offers, the "keep this signature" opt-in while a one-off is active, and why
  * the tools are off once [StampLimits] is reached. With nothing to say it is empty.
+ * While a text is typed it is the keyboard field instead, and the host hides its tools.
  * Close, Save and the tools are the host's chrome, so none of them is here.
  */
 @Composable
@@ -34,6 +35,10 @@ internal fun SigningContextRow(
     modifier: Modifier = Modifier
 ) {
     val state = session.state
+    state.textDraft?.let { draft ->
+        SigningTextDraftPanel(draft = draft, actions = session.elements.textDraft, modifier = modifier)
+        return
+    }
     val selected = state.elements.firstOrNull { it.id == state.selectedElementId }
     val limitReached = !state.isLoading && state.opened != null && !state.canAddElement && state.armedTool == null
     Column(

@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -82,6 +83,9 @@ internal fun DocumentDetailSuccessContent(
             modifier = Modifier
                 .fillMaxSize()
                 .navigationBarsPadding()
+                // While editing, the keyboard takes its height from the workspace: the page
+                // shrinks to stay whole above the field instead of sliding under the keyboard.
+                .then(if (signingSession != null) Modifier.imePadding() else Modifier)
         ) {
             DetailWorkspaceFrame(
                 layout = workspaceLayout,

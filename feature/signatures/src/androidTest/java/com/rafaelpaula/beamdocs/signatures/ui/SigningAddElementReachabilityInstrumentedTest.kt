@@ -45,7 +45,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 /**
- * The text dialog and the selected element's actions stay reachable at 200% text in
+ * The keyboard field and the selected element's actions stay reachable at 200% text in
  * Polish and German at the narrowest editing width: every control keeps a 48 dp target,
  * no label is cut, and the row scrolls inside the 320 dp column instead of leaving it. 320 dp is the column beside a landscape page on A065 and a
  * 360 dp phone in portrait. The tools themselves are Detail's, and tested there.
@@ -65,21 +65,22 @@ class SigningAddElementReachabilityInstrumentedTest(
     private fun string(id: Int): String = localizedContext(composeRule.activity, locale).getString(id)
 
     @Test
-    fun theTextDialogKeepsItsButtonsReachable() {
+    fun theKeyboardFieldKeepsItsButtonsReachable() {
         setContent {
-            StampTextDialog(
-                title = string(R.string.stamp_dialog_edit_title),
-                initialText = "Zażółć gęślą jaźń",
-                onConfirm = {},
-                onDismiss = {}
+            SigningTextDraftPanel(
+                draft = SigningTextDraft(SigningTextDraft.Target.Existing(2L), TextStampKind.Text, "Zażółć gęślą jaźń"),
+                actions = SigningTextDraftActions(onOpen = {}, onTextChange = {}, onMove = {}, onApply = {}, onCancel = {})
             )
         }
 
         composeRule.onNodeWithText(string(R.string.stamp_dialog_edit_title)).assertIsDisplayed()
-        listOf(R.string.stamp_dialog_confirm, R.string.cancel).forEach { id ->
+        assertInsideColumn("field", composeRule.onNodeWithTag(SigningTextDraftPanelTag))
+        listOf(R.string.fill_sign_done, R.string.cancel).forEach { id ->
             val button = composeRule.onNode(hasText(string(id)) and hasClickAction())
             button.assertIsDisplayed()
-            assertTarget("dialog '${string(id)}'", button)
+            assertTarget("field '${string(id)}'", button)
+            assertInsideColumn("field '${string(id)}'", button)
+            assertWhole("'${string(id)}'", composeRule.onNodeWithText(string(id), useUnmergedTree = true))
         }
     }
 
@@ -123,7 +124,7 @@ class SigningAddElementReachabilityInstrumentedTest(
                     onArm = {},
                     onClearSelection = {},
                     onAddCheckMark = {},
-                    onOpenTextDialog = {},
+                    textDraft = SigningTextDraftActions(onOpen = {}, onTextChange = {}, onMove = {}, onApply = {}, onCancel = {}),
                     textPreview = { null }
                 ),
                 onChangeSignature = {}

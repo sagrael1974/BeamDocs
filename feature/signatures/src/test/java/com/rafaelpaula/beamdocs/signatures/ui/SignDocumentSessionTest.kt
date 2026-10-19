@@ -15,7 +15,8 @@ import org.junit.Test
 /**
  * What the host's tool bar, the page and the top row reach through the session: a tool is
  * armed and a tap on the page adds with it there, only for a loaded, editable session under
- * the limits; closing aborts a save in flight instead of leaving.
+ * the limits; closing aborts a save in flight instead of leaving, and an open text field
+ * holds the tools and Save until it is done.
  */
 class SignDocumentSessionTest {
 
@@ -37,7 +38,7 @@ class SignDocumentSessionTest {
         session(editable().copy(armedTool = SigningAddKind.CheckMark)).onPageTap(point)
 
         assertEquals(
-            listOf("dialog ${StampTextRequest.AddText(point)}", "dialog ${StampTextRequest.AddDate(point)}", "check $point"),
+            listOf("open ${StampTextRequest.AddText(point)}", "open ${StampTextRequest.AddDate(point)}", "check $point"),
             calls
         )
     }
@@ -86,21 +87,53 @@ class SignDocumentSessionTest {
     }
 
     @Test
+    fun `while a new text is typed a tap on the page moves it, and adds nothing`() {
+        val point = PagePoint(0.6f, 0.7f)
+        val typing = editable().copy(
+            armedTool = SigningAddKind.Text,
+            textDraft = SigningTextDraft(SigningTextDraft.Target.New(PagePoint(0.1f, 0.1f)), TextStampKind.Text, "Jan")
+        )
+
+        session(typing).onPageTap(point)
+        session(typing.copy(textDraft = typing.textDraft?.copy(target = SigningTextDraft.Target.Existing(1L))))
+            .onPageTap(point)
+
+        assertEquals(listOf("move $point"), calls)
+    }
+
+    @Test
+    fun `an open text field turns the tools and Save off, and closing gives up only the field`() {
+        val typing = changed().copy(
+            textDraft = SigningTextDraft(SigningTextDraft.Target.New(null), TextStampKind.Text, "Jan")
+        )
+        val session = session(typing)
+
+        assertTrue(session.isEditingText)
+        assertFalse("Save before Done", session.canSave)
+        assertFalse("tools while typing", session.canAddElement)
+        session.close()
+
+        assertEquals(listOf("cancel draft"), calls)
+        assertFalse(session(changed()).isEditingText)
+    }
+
+    @Test
     fun `save is offered only for a changed session`() {
         assertFalse(session(editable()).canSave)
-        val changed = editable().copy(
-            elements = listOf(
-                SigningElement(
-                    id = 1L,
-                    content = StampContent.Text("Jan Kowalski", TextStampKind.Text),
-                    placement = SignaturePlacement(pageIndex = 0, xPercent = 0.1f, yPercent = 0.1f, widthPercent = 0.2f),
-                    aspectRatio = 4f
-                )
+        assertTrue(session(changed()).canSave)
+        assertFalse(session(changed().copy(isSaving = true)).canSave)
+    }
+
+    private fun changed() = editable().copy(
+        elements = listOf(
+            SigningElement(
+                id = 1L,
+                content = StampContent.Text("Jan Kowalski", TextStampKind.Text),
+                placement = SignaturePlacement(pageIndex = 0, xPercent = 0.1f, yPercent = 0.1f, widthPercent = 0.2f),
+                aspectRatio = 4f
             )
         )
-        assertTrue(session(changed).canSave)
-        assertFalse(session(changed.copy(isSaving = true)).canSave)
-    }
+    )
 
     private fun assertNoTools(state: SignDocumentUiState) {
         val session = session(state)
@@ -141,7 +174,13 @@ class SignDocumentSessionTest {
             onArm = { kind -> calls += "arm $kind" },
             onClearSelection = { calls += "clear selection" },
             onAddCheckMark = { point -> calls += "check $point" },
-            onOpenTextDialog = { request -> calls += "dialog $request" },
+            textDraft = SigningTextDraftActions(
+                onOpen = { request -> calls += "open $request" },
+                onTextChange = { text -> calls += "type $text" },
+                onMove = { point -> calls += "move $point" },
+                onApply = { calls += "apply" },
+                onCancel = { calls += "cancel draft" }
+            ),
             textPreview = { null }
         ),
         onPageAspectRatio = {},

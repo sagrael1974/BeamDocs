@@ -3,13 +3,14 @@
 Status 2026-10-18: R0-R3g (contract, persisted revisions, save/load,
 lifecycle, backup v3, consumer audit, device run) merged in #198, main
 `0ed1cb71`. R4 (editor activation, see "R4 analysis and slice plan") is
-approved; R4a (session model), R4b (revision load/save) and R4c (entry,
-top row, tool bar, contextual row) are implemented on
-`codex/fill-and-sign-r4`, with R4d1 (tap-to-place); R4d2 (keyboard panel)
-and R4e-R4g are pending. The editor saves revisions of the same document,
-opens on the document with its own tools and places elements where the page
-is tapped; Text and Date still type into the old dialog until R4d2. R5 device
-QA follows R4.
+approved; R4a (session model), R4b (revision load/save), R4c (entry,
+top row, tool bar, contextual row) and R4d (tap-to-place, keyboard field)
+are implemented on `codex/fill-and-sign-r4`; R4e-R4g are pending. The
+editor saves revisions of the same document, opens on the document with its
+own tools, places elements where the page is tapped and types text in a
+field above the keyboard. R4c-R4d1 passed device QA on A065 on 2026-10-19
+(`device-ok/2026-10-19-fill-sign-r4d1`; TalkBack not checked on that
+phone). R5 device QA follows R4.
 The original implementation/QA history remains below. Code facts dated
 2026-10-17 must be rechecked before each Android slice.
 
@@ -798,6 +799,36 @@ branch). Strings land in all eight languages in the slice that shows them.
   `SigningElementsInstrumentedTest` (check where tapped, tool put away, the
   second tap only deselects, TalkBack middle, no click on an unarmed page) and
   the Detail host test (only the armed tool shows selected).
+  **R4d2 implemented 2026-10-19:** `StampTextDialog` is gone. Text and Date
+  open one field draft (`SignDocumentUiState.textDraft`, memory only: a
+  rotation keeps it through the ViewModel, process death drops it, nothing in
+  SavedStateHandle) for a new point or an existing id; Edit in the context row
+  opens it with the element's text. While it is open the context row is
+  `SigningTextDraftPanel` - title (`Dodaj tekst` / `Dodaj datę` / the existing
+  `Edytuj tekst` instead of the handoff's `Zmień tekst`, reusing localized
+  keys), the field focused with the keyboard, `Anuluj` and `Gotowe`
+  (`fill_sign_done`, 8 languages) - and Detail hides the tool bar and its
+  reserved dock height (contract `isEditingText`). The workspace takes
+  `imePadding` while editing, so the page shrinks above the field. The page
+  shows the typed text in place through `SigningTextDraftReducer.shown` and
+  the existing text-preview boundary; a tap on the page moves a new draft.
+  Done (button or keyboard) applies the draft through the existing add/edit
+  reducer - same normalization, cap and clamp - selects the element and
+  saves nothing; whitespace cannot be applied, so clearing a field never
+  deletes its element; a second Done finds no draft. Save is disabled while a
+  draft is open (`canSave`). Cancel drops only the draft; an armed tool stays
+  armed, as after the old dialog. Keyboard Back hides the keyboard and keeps
+  the draft (tapping the field reopens it); until R4e, Back or close with the
+  keyboard down cancels only the draft. Evidence: JVM `SigningTextDraftTest`
+  (10) and `SignDocumentSessionTest` (12); five mutations (Save ignores the
+  draft, whitespace applies, tap while typing adds, no live preview, close
+  leaves while typing) and one device mutation (tools kept while typing) each turn their test red; `SigningElementsInstrumentedTest`
+  (type -> live preview -> Done -> Save enabled, Date prefill, cancel new and
+  existing, whitespace, no second element after Done), panel reachability at
+  PL/DE 200 % in 320 dp, and the Detail host test (typing hides the tools and
+  the page gains their room). Not covered by an automated test: the keyboard
+  resizing the page on a device, IME Back/refocus, landscape with the keyboard
+  open - R5 device QA.
 - **R4e - dirty exit** (`feature:document`, `feature:signatures`): Back and
   close with changes or an open draft offer Save / Discard / Continue; Save
   applies a valid draft first, invalid input returns to the field; Discard

@@ -10,7 +10,7 @@ import com.rafaelpaula.beamdocs.signatures.policy.StampSizeBounds
 import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 
 /** A point on the page shown, as fractions of its width and height from the top-left corner. */
-internal data class PagePoint(val xPercent: Float, val yPercent: Float)
+data class PagePoint(val xPercent: Float, val yPercent: Float)
 
 /**
  * Where the elements sit on the page, as pure state transitions. Each element clamps by its own

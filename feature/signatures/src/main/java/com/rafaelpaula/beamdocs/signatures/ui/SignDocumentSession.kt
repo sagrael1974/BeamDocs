@@ -10,15 +10,19 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
+import com.rafaelpaula.beamdocs.signatures.domain.model.DateStampFormat
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
+import java.time.Clock
+import java.time.ZoneId
 
 /**
  * State + callbacks of one signing session. It is what the host-facing
@@ -41,7 +45,9 @@ class SignDocumentSession internal constructor(
     val onSave: () -> Unit,
     val onCancelSave: () -> Unit,
     val onCancel: () -> Unit,
-    val onSetPromoteOnSave: (Boolean) -> Unit
+    val onSetPromoteOnSave: (Boolean) -> Unit,
+    // What the page shows: [state] with the open text field applied, so typing is seen in place.
+    internal val shown: SignDocumentUiState = state
 ) : InPlaceSigningSession {
     override val isLoading: Boolean get() = state.isLoading
 
@@ -55,7 +61,9 @@ class SignDocumentSession internal constructor(
 
     override val canAddElement: Boolean
         get() = !state.isLoading && !isUnavailable && state.opened != null &&
-            !state.isSaving && !state.saveCompleted && state.canAddElement
+            !state.isSaving && !state.saveCompleted && state.canAddElement && state.textDraft == null
+
+    override val isEditingText: Boolean get() = state.textDraft != null
 
     override fun onPageChanged(pageIndex: Int) = pageChanged(pageIndex)
 
@@ -66,27 +74,37 @@ class SignDocumentSession internal constructor(
     }
 
     /**
-     * A tap on the page outside every element. With a tool armed it adds there - a check mark at
-     * once, text and dates through their dialog, which keeps the point - otherwise it clears the
-     * selection.
+     * A tap on the page outside every element. While a new text is typed it moves where the text
+     * goes; with a tool armed it adds there - a check mark at once, text and dates through the
+     * keyboard field, which keeps the point - otherwise it clears the selection.
      */
     internal fun onPageTap(point: PagePoint) {
+        val draft = state.textDraft
+        if (draft != null) {
+            if (draft.target is SigningTextDraft.Target.New) elements.textDraft.onMove(point)
+            return
+        }
         val armed = state.armedTool
         if (armed == null || !canAddElement) {
             elements.onClearSelection()
             return
         }
         when (armed) {
-            SigningAddKind.Text -> elements.onOpenTextDialog(StampTextRequest.AddText(point))
-            SigningAddKind.Date -> elements.onOpenTextDialog(StampTextRequest.AddDate(point))
+            SigningAddKind.Text -> elements.textDraft.onOpen(StampTextRequest.AddText(point))
+            SigningAddKind.Date -> elements.textDraft.onOpen(StampTextRequest.AddDate(point))
             SigningAddKind.CheckMark -> elements.onAddCheckMark(point)
         }
     }
 
     override fun save() = onSave()
 
-    // A save in flight is what closing aborts: the session stays, with its edits.
-    override fun close() = if (state.isSaving) onCancelSave() else onCancel()
+    // A save in flight is what closing aborts: the session stays, with its edits. An open text
+    // field is closed first, so Back after the keyboard is down gives up only what was typed.
+    override fun close() = when {
+        state.isSaving -> onCancelSave()
+        state.textDraft != null -> elements.textDraft.onCancel()
+        else -> onCancel()
+    }
 }
 
 /**
@@ -99,7 +117,7 @@ internal class SigningSessionElements(
     val onArm: (SigningAddKind) -> Unit,
     val onClearSelection: () -> Unit,
     val onAddCheckMark: (PagePoint) -> Unit,
-    val onOpenTextDialog: (StampTextRequest) -> Unit,
+    val textDraft: SigningTextDraftActions,
     val textPreview: suspend (String) -> Bitmap?
 )
 
@@ -114,10 +132,11 @@ internal class SigningSessionElements(
 @Composable
 internal fun rememberSignDocumentSession(
     viewModel: SignDocumentViewModel,
-    onDrawSignature: () -> Unit,
-    onOpenTextDialog: (StampTextRequest) -> Unit
+    onDrawSignature: () -> Unit
 ): SignDocumentSession {
     val context = LocalContext.current
+    // A date starts from today in the app language's format.
+    val locale = LocalConfiguration.current.locales[0]
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
 
@@ -133,7 +152,7 @@ internal fun rememberSignDocumentSession(
         if (uri != null) viewModel.saveSignatureFromImage(OperationalUri.from(uri))
     }
 
-    return remember(state) {
+    return remember(state, locale) {
         SignDocumentSession(
             state = state,
             onDrawSignature = onDrawSignature,
@@ -159,7 +178,17 @@ internal fun rememberSignDocumentSession(
                 onArm = viewModel.elements::arm,
                 onClearSelection = { viewModel.elements.select(null) },
                 onAddCheckMark = { point -> viewModel.elements.addText(TextStampSpec.CHECK_MARK, TextStampKind.Check, point) },
-                onOpenTextDialog = onOpenTextDialog,
+                textDraft = SigningTextDraftActions(
+                    onOpen = { request ->
+                        viewModel.elements.openDraft(request) {
+                            DateStampFormat.today(locale, Clock.systemUTC(), ZoneId.systemDefault())
+                        }
+                    },
+                    onTextChange = viewModel.elements::typeDraft,
+                    onMove = viewModel.elements::moveDraft,
+                    onApply = viewModel.elements::applyDraft,
+                    onCancel = viewModel.elements::cancelDraft
+                ),
                 textPreview = viewModel::textPreview
             ),
             onPageAspectRatio = viewModel.elements::onPageAspectRatio,
@@ -167,7 +196,8 @@ internal fun rememberSignDocumentSession(
             onSave = viewModel::save,
             onCancelSave = viewModel::cancelSave,
             onCancel = viewModel::back,
-            onSetPromoteOnSave = viewModel::setPromoteSignatureOnSave
+            onSetPromoteOnSave = viewModel::setPromoteSignatureOnSave,
+            shown = viewModel.elements.shown(state)
         )
     }
 }

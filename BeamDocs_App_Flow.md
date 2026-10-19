@@ -1057,12 +1057,13 @@ Reminder state rules:
 **2026-10-18 target (R0; implementation pending):** supersedes the mandatory
 signature, Add/dialog and new-copy flow below. Detail remains the only editing
 surface; existing page-entry rules, signing limits and source options remain.
-Runtime on `codex/fill-and-sign-r4` (R4b-R4d1): saves revisions of the same
+Runtime on `codex/fill-and-sign-r4` (R4b-R4d2): saves revisions of the same
 document; entry, title, top-row close/Save, the tool bar, the
-Signature-only source sheet, the contextual row and tap-to-place follow the
-target; Text/Date still type into the old dialog, and dirty exit and
-original preview are not implemented yet. While typing, the page shrinks to
-fit above the keyboard (Rafael, 2026-10-18).
+Signature-only source sheet, the contextual row, tap-to-place and the
+keyboard field follow the target; dirty exit and original preview are not
+implemented yet. While typing, the page shrinks to fit above the keyboard
+(Rafael, 2026-10-18). Until dirty exit lands, Back or close with an open
+field cancels only that field; a second Back leaves as before.
 
 ```text
 Detail: Fill -> Text / Date / Check mark / Signature -> place/edit -> Done -> Save -> same document Detail
