@@ -10,7 +10,7 @@ R4e (dirty exit) and R4f (original preview) are implemented on
 same document, opens on the document with its own tools, places elements
 where the page is tapped, types text in a field above the keyboard and asks
 before leaving unsaved work; Detail shows and shares the original read-only.
-R4c-R4e passed device QA on A065 on 2026-10-19
+R4c-R4f passed device QA on A065 on 2026-10-19
 (`device-ok/2026-10-19-fill-sign-r4d1`, `-r4d2`; TalkBack not checked on
 that phone). R5 device QA follows R4.
 The original implementation/QA history remains below. Code facts dated
@@ -919,8 +919,13 @@ branch). Strings land in all eight languages in the slice that shows them.
   offers it only after a save, read-only title and two actions, original
   share then ordinary share, Back and the top arrow return to current, both
   actions whole with 48 dp targets) and the neighbouring Detail host tests
-  35/35. Not covered by an automated test: the original's file actually
-  rendering and sharing on a device with a saved revision - R5 device QA.
+  35/35. Not covered by an automated test, passed manual QA on A065 on
+  2026-10-19 instead: More offers the original only after a save; the page
+  shows without the added elements and the dock has only the two actions;
+  Back, the top arrow and the dock action return to current, and the next
+  Back leaves; the shared original has no elements while ordinary Share
+  after it has them; rotation, the background and App Lock keep the
+  original; reopening Detail shows the current version.
 - **R4g - retire signed copies** (`feature:*`, `data:signatures`,
   `data:documents`, `ui:document-contract`): delete the legacy save chain
   and every `isSignedCopy` branch (rail, card menu, title marker, card
