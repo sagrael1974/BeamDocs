@@ -273,11 +273,16 @@ data class PdfWorkspaceConfig(
     val rotationRequests: Map<Int, Int> = emptyMap(),
     val zoomEnabled: Boolean = true,
     val pageIndicatorFormat: PdfViewerPageIndicatorFormat = PdfViewerPageIndicatorFormat.Words,
-    val pageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = NoPageOverlay
+    /**
+     * Drawn over each page, inside its zoom, so it shares the page's coordinates. [scale] is
+     * the page's current zoom: an overlay that wants something to keep its size on screen -
+     * a touch target, a stroke - divides by it.
+     */
+    val pageOverlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = NoPageOverlay
 )
 
 /** The shared empty overlay: a default lambda literal would make two equal configs unequal. */
-internal val NoPageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = {}
+internal val NoPageOverlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = { _, _ -> }
 
 private fun LazyListState.centerVisibleItemIndex(): Int {
     val layoutInfo = layoutInfo

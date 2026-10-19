@@ -57,13 +57,16 @@ interface InPlaceSigningUi {
     /**
      * The draggable/resizable elements of [pageIndex], meant for the viewer's page
      * overlay slot. The host decides *which* page gets the overlay (the visible one).
-     * Nothing but the elements sits over the page.
+     * Nothing but the elements sits over the page. [scale] is the page's current zoom,
+     * which the overlay sits inside: touch targets, the selection frame and the move slop
+     * divide by it to keep their size on screen.
      */
     @Composable
     @ComposableTarget("androidx.compose.ui.UiComposable")
     fun PageOverlay(
         session: InPlaceSigningSession,
         pageIndex: Int,
+        scale: Float,
     )
 
     /**

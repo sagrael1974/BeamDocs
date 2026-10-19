@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.signatures.ui
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.calculateCentroidSize
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
@@ -78,11 +77,13 @@ internal class SigningGestureOwnership {
  * and the gesture goes on as a move: an element that was not selected shows no resize
  * handle, so its corner must not resize it either. A move is claimed in [ownership] and
  * driven by [signingPageGestures], which sees the fingers that land beside the element;
- * a resize follows the one finger on the handle here.
+ * a resize follows the one finger on the handle here. [scale] is the page's zoom: the
+ * handle's slop is a distance on screen, so it is divided by it.
  */
 internal fun Modifier.signatureGrabGestures(
     frame: SignaturePageFrame,
     ownership: SigningGestureOwnership,
+    scale: () -> Float,
     placement: () -> SignaturePlacement,
     canResize: () -> Boolean,
     minTouchPx: Float,
@@ -120,7 +121,7 @@ internal fun Modifier.signatureGrabGestures(
                 )
             }
 
-            SignatureGrab.Resize -> awaitHandleDrag(down.id) { drag ->
+            SignatureGrab.Resize -> awaitHandleDrag(down.id, viewConfiguration.touchSlop / scale()) { drag ->
                 onPlacementChange(
                     SignaturePlacementGestures.handleDrag(
                         placement = placement(),
@@ -139,10 +140,13 @@ internal fun Modifier.signatureGrabGestures(
  * finger on the page. It opens the gesture in [ownership] before the elements see the
  * first down, then runs whichever owner took it: an element's move with all fingers, or
  * the page's tap, reported as fractions of the page. A page gesture leaves the first down unconsumed, so the zoomable page
- * around the overlay can take it as a pinch or a pan.
+ * around the overlay can take it as a pinch or a pan. An element's move waits for the
+ * touch slop on screen: [scale] is the page's zoom, and the overlay's coordinates are the
+ * page's, so the slop is divided by it.
  */
 internal fun Modifier.signingPageGestures(
     ownership: SigningGestureOwnership,
+    scale: () -> Float,
     onPageTap: (PagePoint) -> Unit
 ): Modifier = pointerInput(ownership) {
     awaitEachGesture {
@@ -153,7 +157,7 @@ internal fun Modifier.signingPageGestures(
             val down = awaitPointerEvent(PointerEventPass.Main).changes.first { it.id == first.id }
             val elementMove = ownership.claimedMove()
             when {
-                elementMove != null -> awaitMoveOrPinch(elementMove)
+                elementMove != null -> awaitMoveOrPinch(viewConfiguration.touchSlop / scale(), elementMove)
                 !down.isConsumed -> awaitPageTap(first.id)?.let { up ->
                     up.consume()
                     onPageTap(PagePoint(up.position.x / size.width, up.position.y / size.height))
@@ -168,13 +172,13 @@ internal fun Modifier.signingPageGestures(
 /**
  * Drag to move and pinch to scale, with the same touch-slop rule as
  * `detectTransformGestures`: nothing moves until one finger or the pinch has
- * travelled past the slop, and from then on every change is consumed so the pager
- * underneath does not also turn the page.
+ * travelled past [touchSlop] (in page pixels), and from then on every change is
+ * consumed so the pager underneath does not also turn the page.
  */
 private suspend fun AwaitPointerEventScope.awaitMoveOrPinch(
+    touchSlop: Float,
     onTransform: (pan: Offset, zoom: Float) -> Unit
 ) {
-    val touchSlop = viewConfiguration.touchSlop
     var zoom = 1f
     var pan = Offset.Zero
     var pastTouchSlop = false
@@ -215,16 +219,30 @@ private suspend fun AwaitPointerEventScope.awaitPageTap(pointer: PointerId): Poi
     }
 }
 
-/** One finger on the resize handle, reported the way `detectDragGestures` reports it. */
+/**
+ * One finger on the resize handle, reported the way `detectDragGestures` reports it, but
+ * past [touchSlop] in page pixels: `awaitTouchSlopOrCancellation` would measure the
+ * platform slop in the zoomed page's own pixels and ask for more finger travel the more
+ * the page is zoomed.
+ */
 private suspend fun AwaitPointerEventScope.awaitHandleDrag(
     pointerId: PointerId,
+    touchSlop: Float,
     onDrag: (Offset) -> Unit
 ) {
-    val start = awaitTouchSlopOrCancellation(pointerId) { change, overSlop ->
-        change.consume()
-        onDrag(overSlop)
-    } ?: return
-    drag(start.id) { change ->
+    var travel = Offset.Zero
+    while (true) {
+        val change = awaitPointerEvent().changes.firstOrNull { it.id == pointerId } ?: return
+        if (!change.pressed || change.isConsumed) return
+        travel += change.positionChange()
+        val distance = travel.getDistance()
+        if (distance > touchSlop) {
+            change.consume()
+            onDrag(travel * ((distance - touchSlop) / distance))
+            break
+        }
+    }
+    drag(pointerId) { change ->
         onDrag(change.positionChange())
         change.consume()
     }

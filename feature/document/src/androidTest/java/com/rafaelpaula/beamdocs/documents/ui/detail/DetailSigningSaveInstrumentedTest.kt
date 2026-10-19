@@ -119,7 +119,7 @@ class DetailSigningSaveInstrumentedTest {
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int) = Unit
+        override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int, scale: Float) = Unit
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")

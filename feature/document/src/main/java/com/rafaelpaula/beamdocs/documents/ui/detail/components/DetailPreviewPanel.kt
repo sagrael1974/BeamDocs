@@ -24,7 +24,7 @@ internal fun DetailPreviewPanel(
     chromeAlpha: Float,
     modifier: Modifier = Modifier,
     zoomEnabled: Boolean = true,
-    pageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = {}
+    pageOverlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = { _, _ -> }
 ) {
     Column(
         modifier = modifier,

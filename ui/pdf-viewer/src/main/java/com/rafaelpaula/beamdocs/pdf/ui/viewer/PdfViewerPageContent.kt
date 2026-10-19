@@ -124,8 +124,9 @@ internal fun PdfViewerPageItem(
                 }
             }
             // Layered over the page bitmap, inside the transform box, so it shares
-            // the page's coordinate space (fills the same rect as the Fit bitmap).
-            pageOverlay(pageIndex)
+            // the page's coordinate space (fills the same rect as the Fit bitmap); the
+            // zoom is passed along for what must keep its size on screen.
+            pageOverlay(pageIndex, transformState.scale)
         }
     }
 }
@@ -154,7 +155,7 @@ internal data class PdfViewerPageItemCallbacks(
 internal data class PdfViewerPageItemConfig(
     val modifier: Modifier = Modifier.fillMaxWidth().aspectRatio(DefaultPdfPageAspectRatio),
     val zoomEnabled: Boolean = true,
-    val pageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = NoPageOverlay
+    val pageOverlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = NoPageOverlay
 )
 
 @Composable

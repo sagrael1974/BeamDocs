@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -16,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -23,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.DpSize
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 
@@ -35,10 +39,12 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
  * border), one [SigningElementFrame] each in stacking order, so the topmost takes a
  * touch first. The selected element's actions are in the context row under the page,
  * not over the document text. Who owns a gesture - an element or the page - is decided
- * at its first down ([SigningGestureOwnership]).
+ * at its first down ([SigningGestureOwnership]). [scale] is the page's zoom around the
+ * overlay; what must keep its size on screen divides by it.
  */
 @Composable
 internal fun SignatureOverlay(
+    scale: Float,
     signatureBitmap: Bitmap?,
     elements: List<SigningElement>,
     selectedId: Long?,
@@ -48,10 +54,11 @@ internal fun SignatureOverlay(
     val onPageAspectRatio = callbacks.onPageAspectRatio
     val currentOnPageTap by rememberUpdatedState(callbacks.onPageTap)
     val ownership = remember { SigningGestureOwnership() }
+    val currentScale by rememberUpdatedState(scale)
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .signingPageGestures(ownership) { point -> currentOnPageTap(point) },
+            .signingPageGestures(ownership, scale = { currentScale }) { point -> currentOnPageTap(point) },
         contentAlignment = Alignment.TopStart
     ) {
         val density = LocalDensity.current
@@ -59,6 +66,7 @@ internal fun SignatureOverlay(
         val pageHeightPx = with(density) { maxHeight.toPx() }
         if (pageWidthPx <= 0f || pageHeightPx <= 0f) return@BoxWithConstraints
         val pageSizePx = Size(pageWidthPx, pageHeightPx)
+        val page = SigningPageContext(sizePx = pageSizePx, scale = scale, ownership = ownership)
 
         // The displayed page cell is the placement's reference frame; report its
         // aspect so the nudge policy can clamp the elements vertically.
@@ -72,20 +80,39 @@ internal fun SignatureOverlay(
             onPageTap = callbacks.onPageTap
         )
 
-        elements.forEach { element ->
-            key(element.id) {
-                SigningElementFrame(
-                    element = element,
-                    image = elementImage(element, signatureBitmap, callbacks.textPreview),
-                    selected = element.id == selectedId,
-                    pageSizePx = pageSizePx,
-                    ownership = ownership,
-                    labels = signingElementLabels(element),
-                    actions = callbacks.element
-                )
+        // Compose grows a pointer target smaller than the platform minimum to that minimum,
+        // in the target's own, unzoomed pixels: at 3x a frame would answer across three
+        // times 48 dp on screen. The frames size their targets themselves.
+        CompositionLocalProvider(
+            LocalViewConfiguration provides ZoomedViewConfiguration(LocalViewConfiguration.current, scale)
+        ) {
+            elements.forEach { element ->
+                key(element.id) {
+                    SigningElementFrame(
+                        element = element,
+                        image = elementImage(element, signatureBitmap, callbacks.textPreview),
+                        selected = element.id == selectedId,
+                        page = page,
+                        labels = signingElementLabels(element),
+                        actions = callbacks.element
+                    )
+                }
             }
         }
     }
+}
+
+/**
+ * The platform's view configuration with the minimum touch target measured on screen: the
+ * elements sit inside the page's zoom, [scale], so the minimum in their own pixels is
+ * divided by it. Everything else, the touch slop included, is the platform's.
+ */
+private class ZoomedViewConfiguration(
+    private val platform: ViewConfiguration,
+    private val scale: Float
+) : ViewConfiguration by platform {
+    override val minimumTouchTargetSize: DpSize
+        get() = platform.minimumTouchTargetSize / scale
 }
 
 /**

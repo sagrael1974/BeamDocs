@@ -37,8 +37,8 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
     )
 
     @Composable
-    override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int) {
-        SigningPageOverlay(signing = session.asSignDocumentSession(), pageIndex = pageIndex)
+    override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int, scale: Float) {
+        SigningPageOverlay(signing = session.asSignDocumentSession(), pageIndex = pageIndex, scale = scale)
     }
 
     @Composable
@@ -68,11 +68,15 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
             ?: error("Session was not created by SignaturesInPlaceSigningUi.rememberSession")
 }
 
-/** [pageIndex]'s elements, wired to the session; the signature is one of them when there is one. */
+/**
+ * [pageIndex]'s elements, wired to the session; the signature is one of them when there is one.
+ * [scale] is the page's zoom around the overlay.
+ */
 @Composable
-internal fun SigningPageOverlay(signing: SignDocumentSession, pageIndex: Int) {
+internal fun SigningPageOverlay(signing: SignDocumentSession, pageIndex: Int, scale: Float) {
     val elements = signing.elements
     SignatureOverlay(
+        scale = scale,
         signatureBitmap = signing.state.signaturePreview,
         elements = signing.shown.elementsOn(pageIndex),
         selectedId = signing.shown.selectedElementId,

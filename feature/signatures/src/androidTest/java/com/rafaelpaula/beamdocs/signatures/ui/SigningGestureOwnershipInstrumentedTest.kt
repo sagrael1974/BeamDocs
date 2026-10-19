@@ -252,7 +252,7 @@ class SigningGestureOwnershipInstrumentedTest {
                 gesturesEnabled = true,
                 modifier = Modifier.fillMaxSize()
             ) {
-                SigningPageOverlay(signing = session, pageIndex = 0)
+                SigningPageOverlay(signing = session, pageIndex = 0, scale = transform.scale)
             }
         }
     }
