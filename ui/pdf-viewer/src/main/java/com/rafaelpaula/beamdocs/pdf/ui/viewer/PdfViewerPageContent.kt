@@ -28,8 +28,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp2
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -49,6 +52,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
 import com.rafaelpaula.beamdocs.documents.ui.contract.ZoomableDocumentTransformBox
 import com.rafaelpaula.beamdocs.documents.ui.contract.rememberDocumentPageTransformState
 import kotlinx.coroutines.delay
@@ -67,9 +71,17 @@ internal fun PdfViewerPageItem(
     val modifier = config.modifier
     val onRetryPage = callbacks.onRetryPage
     val onPageContentSettled = callbacks.onPageContentSettled
-    val zoomEnabled = config.zoomEnabled
+    val zoom = config.zoom
     val pageOverlay = config.pageOverlay
     val transformState = rememberDocumentPageTransformState(pageIndex)
+    // The workspace locks paging while any page is zoomed, so a pan is never also a swipe.
+    val onZoomedChanged = callbacks.onZoomedChanged
+    LaunchedEffect(transformState, pageIndex) {
+        snapshotFlow { transformState.isZoomed }.collect { onZoomedChanged(pageIndex, it) }
+    }
+    DisposableEffect(transformState, pageIndex) {
+        onDispose { onZoomedChanged(pageIndex, false) }
+    }
     LaunchedEffect(rotationRequest) {
         if (rotationRequest > 0) {
             transformState.rotateClockwise()
@@ -95,7 +107,7 @@ internal fun PdfViewerPageItem(
     ) {
         ZoomableDocumentTransformBox(
             transformState = transformState,
-            gesturesEnabled = zoomEnabled,
+            gestures = zoom,
             modifier = Modifier.fillMaxSize()
         ) {
             // The new content fades in over the old one, which stays opaque until it is covered:
@@ -149,12 +161,13 @@ internal data class PdfViewerPageItemState(
 internal data class PdfViewerPageItemCallbacks(
     val onPageNeedsRender: (() -> Unit)?,
     val onRetryPage: (() -> Unit)? = null,
-    val onPageContentSettled: (Int) -> Unit = noOp1()
+    val onPageContentSettled: (Int) -> Unit = noOp1(),
+    val onZoomedChanged: (pageIndex: Int, zoomed: Boolean) -> Unit = noOp2()
 )
 
 internal data class PdfViewerPageItemConfig(
     val modifier: Modifier = Modifier.fillMaxWidth().aspectRatio(DefaultPdfPageAspectRatio),
-    val zoomEnabled: Boolean = true,
+    val zoom: DocumentPageZoomGestures = DocumentPageZoomGestures.PinchAndDoubleTap,
     val pageOverlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = NoPageOverlay
 )
 

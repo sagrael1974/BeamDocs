@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -113,7 +114,7 @@ class PdfViewerPlaceholderContinuityInstrumentedTest {
                         rotationRequest = 0
                     ),
                     callbacks = PdfViewerPageItemCallbacks(onPageNeedsRender = null),
-                    config = PdfViewerPageItemConfig(modifier = Modifier.fillMaxSize(), zoomEnabled = false)
+                    config = PdfViewerPageItemConfig(modifier = Modifier.fillMaxSize(), zoom = DocumentPageZoomGestures.Off)
                 )
             }
         }

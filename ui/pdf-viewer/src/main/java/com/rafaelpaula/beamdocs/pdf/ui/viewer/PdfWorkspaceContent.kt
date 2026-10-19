@@ -21,6 +21,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
@@ -93,10 +95,14 @@ fun PdfWorkspaceContent(
                 availableHeightPx = maxHeight.toPx().toInt()
             )
         }
+        // Pages report their zoom here; while any is zoomed the user cannot page, so a pan
+        // that reaches the page's edge, or a pinch back to 1x, never also turns the page.
+        val zoomedPages = remember { mutableStateMapOf<Int, Boolean>() }
         val model = PdfWorkspaceRenderModel(
             uiState = uiState,
             callbacks = callbacks,
             config = config,
+            zoomedPages = zoomedPages,
             targetWidthPx = targetWidthPx,
             pageIndexes = remember(uiState.pageCount) {
                 if (uiState.pageCount > 0) (0 until uiState.pageCount).toList() else listOf(0)
@@ -157,7 +163,7 @@ private fun PdfHorizontalWorkspace(model: PdfWorkspaceRenderModel) {
         // A host with no session behind it has exactly one page it can show. Letting the user swipe
         // to the others would offer pages that can never render, because there is nothing to
         // render them with.
-        userScrollEnabled = model.config.pagingEnabled,
+        userScrollEnabled = model.userScrollEnabled,
         pageSpacing = PdfWorkspaceMetrics.pageSpacing
     ) { pageIndex ->
         Box(
@@ -196,7 +202,7 @@ private fun PdfVerticalWorkspace(model: PdfWorkspaceRenderModel) {
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        userScrollEnabled = model.config.pagingEnabled,
+        userScrollEnabled = model.userScrollEnabled,
         contentPadding = PaddingValues(PdfWorkspaceMetrics.pageContentPadding),
         verticalArrangement = Arrangement.spacedBy(PdfWorkspaceMetrics.pageSpacing)
     ) {
@@ -215,8 +221,12 @@ private data class PdfWorkspaceRenderModel(
     val callbacks: PdfWorkspaceCallbacks,
     val config: PdfWorkspaceConfig,
     val targetWidthPx: Int,
-    val pageIndexes: List<Int>
+    val pageIndexes: List<Int>,
+    val zoomedPages: MutableMap<Int, Boolean>
 ) {
+    val userScrollEnabled: Boolean
+        get() = config.pagingEnabled && zoomedPages.values.none { it }
+
     fun pageItemState(pageIndex: Int) = PdfViewerPageItemState(
         pageIndex = pageIndex,
         slot = if (uiState.pageCount == 0) PdfViewerPageSlot.Loading else uiState.slots[pageIndex] ?: PdfViewerPageSlot.Empty,
@@ -227,7 +237,8 @@ private data class PdfWorkspaceRenderModel(
     fun pageItemCallbacks(pageIndex: Int) = PdfViewerPageItemCallbacks(
         onPageNeedsRender = { callbacks.onPageNeedsRender(pageIndex, targetWidthPx) },
         onRetryPage = callbacks.onRetryPage?.let { retry -> { retry(pageIndex, targetWidthPx) } },
-        onPageContentSettled = callbacks.onPageContentSettled
+        onPageContentSettled = callbacks.onPageContentSettled,
+        onZoomedChanged = { page, zoomed -> zoomedPages[page] = zoomed }
     )
 
     @Composable
@@ -237,7 +248,7 @@ private data class PdfWorkspaceRenderModel(
         } else {
             Modifier.fillMaxWidth().aspectRatio(DefaultPdfPageAspectRatio)
         },
-        zoomEnabled = config.zoomEnabled,
+        zoom = config.zoom,
         pageOverlay = config.pageOverlay
     )
 }
@@ -271,7 +282,8 @@ data class PdfWorkspaceConfig(
      */
     val pagingEnabled: Boolean = true,
     val rotationRequests: Map<Int, Int> = emptyMap(),
-    val zoomEnabled: Boolean = true,
+    /** Which gestures zoom a page; the editor zooms by pinch only, so a tap is never delayed. */
+    val zoom: DocumentPageZoomGestures = DocumentPageZoomGestures.PinchAndDoubleTap,
     val pageIndicatorFormat: PdfViewerPageIndicatorFormat = PdfViewerPageIndicatorFormat.Words,
     /**
      * Drawn over each page, inside its zoom, so it shares the page's coordinates. [scale] is

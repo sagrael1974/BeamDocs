@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageTransformState
 import com.rafaelpaula.beamdocs.documents.ui.contract.ZoomableDocumentTransformBox
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
@@ -311,7 +312,7 @@ class SigningZoomedElementInstrumentedTest {
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(PageAspectRatio).testTag(PageTag)) {
             ZoomableDocumentTransformBox(
                 transformState = transform,
-                gesturesEnabled = true,
+                gestures = DocumentPageZoomGestures.PinchOnly,
                 modifier = Modifier.fillMaxSize()
             ) {
                 SigningPageOverlay(signing = session, pageIndex = 0, scale = transform.scale)
