@@ -105,7 +105,6 @@
     <string name="error_signing_too_many_pages">La firma admite PDF de hasta 30 páginas.</string>
     <string name="signature_preview_unavailable_title">Vista previa no disponible</string>
     <string name="signature_preview_unavailable_body">Este PDF no se puede mostrar para firmar ahora. El archivo original no se modificó.</string>
-    <string name="signature_success_title">Copia firmada guardada</string>
     <string name="signature_unavailable_too_many_pages_title">Demasiadas páginas para firmar</string>
     <string name="signature_unavailable_too_many_pages_body">Este PDF tiene %1$d páginas. La firma admite hasta %2$d páginas. El archivo original no se modificó.</string>
     <string name="signature_unavailable_too_large_title">PDF demasiado grande</string>
@@ -399,7 +398,6 @@
     <string name="draw_signature_save">Usar firma</string>
     <string name="draw_signature_save_default">Guardar firma</string>
     <string name="cd_draw_signature_area">Área de dibujo de la firma</string>
-    <string name="share_signed_copy">Compartir copia</string>
     <string name="signature_error_document">Documento no disponible.</string>
     <plurals name="folder_document_count">
         <item quantity="one">%d documento</item>
@@ -525,7 +523,6 @@
     <string name="detail_a4_copy_error">No se pudo crear la copia A4.</string>
     <string name="search_empty_for_query">Sin resultados para: %1$s</string>
     <string name="clear_search">Borrar búsqueda</string>
-    <string name="signature_signed_copy_success">Documento firmado y guardado como copia.</string>
 
     <!-- Analysis Summary -->
     <string name="analysis_detected_prefix">Detectado</string>

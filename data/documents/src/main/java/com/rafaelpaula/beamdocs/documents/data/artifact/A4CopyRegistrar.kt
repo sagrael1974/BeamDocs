@@ -35,13 +35,6 @@ import kotlinx.coroutines.withContext
  * migration still has to convert. This class produces the two source files and stays responsible for
  * them; the committer owns everything it creates from them.
  *
- * **Deliberately not generalised with `SignedCopyRegistrar` in `:data:signatures`.** The two share
- * the same shape — a `committed` flag plus one `discard()` helper — but differ in input (a produced
- * output here, an already-stamped file there) and in sink (`createDocumentWithinLimit` here,
- * `saveSignedCopyWithinLimit` there). Signatures are a protected area; merging ~20 common lines
- * would put one implementation in front of two different commit semantics. They converge on their
- * own once both go through the artifact committer.
- *
  * **Dispatcher:** this class owns [CoroutineDispatchers.io] for store, renderer, validation, cleanup
  * and commit work. The caller does not pick it.
  */

@@ -22,11 +22,10 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * Characterizes today's signature-only save (Fill and Sign Lite, Slice 0B): the stamping half of
- * `PdfSigningRepository.createSignedCopy`, i.e. [signIntoOutputOrDelete] over the real overlay and
- * raster strategies. For each fixture it pins which strategy path ran, the page count, the output page
- * geometry, and where the signature lands when the signed page is rendered again. The registrar's
- * outcome mapping is pinned separately by `SignedCopyRegistrarTest`.
+ * Characterizes the signature-only save (Fill and Sign Lite, Slice 0B): the stamping step that
+ * revisions still render through, i.e. [signIntoOutputOrDelete] over the real overlay and raster
+ * strategies. For each fixture it pins which strategy path ran, the page count, the output page
+ * geometry, and where the signature lands when the signed page is rendered again.
  *
  * This is the "before" of the multi-stamp save path and stays as its regression test: the contract is
  * the same path, page count, geometry and a visually equivalent render, not byte-identical files.

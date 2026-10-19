@@ -181,14 +181,6 @@ class SavePdfToDestinationUseCaseTest {
         ): Long = error("unused")
         override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> =
             error("unused")
-        override suspend fun saveSignedCopy(
-            sourceDocumentId: Long,
-            fileName: String,
-            fileUri: String,
-            thumbnailUri: String?,
-            pageCount: Int,
-            fileSizeBytes: Long?
-        ): Long = error("unused")
         override suspend fun renameDocument(id: Long, newName: String) = Unit
         override suspend fun renameDocumentWithNameSource(
             id: Long,

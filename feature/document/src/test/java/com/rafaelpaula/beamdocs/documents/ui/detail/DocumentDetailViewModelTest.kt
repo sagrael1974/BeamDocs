@@ -1894,15 +1894,6 @@ private class FakeDocumentsRepository(
     override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> =
         emptyList()
 
-    override suspend fun saveSignedCopy(
-        sourceDocumentId: Long,
-        fileName: String,
-        fileUri: String,
-        thumbnailUri: String?,
-        pageCount: Int,
-        fileSizeBytes: Long?
-    ): Long = 1L
-
     override suspend fun renameDocument(id: Long, newName: String) {
         renameDocumentWithNameSource(id, newName, DocumentNameSource.USER)
     }

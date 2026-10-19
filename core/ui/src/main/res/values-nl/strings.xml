@@ -105,7 +105,6 @@
     <string name="error_signing_too_many_pages">Ondertekenen ondersteunt PDF’s tot 30 pagina’s.</string>
     <string name="signature_preview_unavailable_title">Voorbeeld niet beschikbaar</string>
     <string name="signature_preview_unavailable_body">Deze PDF kan momenteel niet worden weergegeven om te ondertekenen. Het originele bestand is niet gewijzigd.</string>
-    <string name="signature_success_title">Ondertekende kopie opgeslagen</string>
     <string name="signature_unavailable_too_many_pages_title">Te veel pagina’s om te ondertekenen</string>
     <string name="signature_unavailable_too_many_pages_body">Deze PDF heeft %1$d pagina’s. Ondertekenen ondersteunt tot %2$d pagina’s. Het originele bestand is niet gewijzigd.</string>
     <string name="signature_unavailable_too_large_title">PDF te groot</string>
@@ -399,7 +398,6 @@
     <string name="draw_signature_save">Handtekening gebruiken</string>
     <string name="draw_signature_save_default">Handtekening opslaan</string>
     <string name="cd_draw_signature_area">Tekengebied voor handtekening</string>
-    <string name="share_signed_copy">Kopie delen</string>
     <string name="signature_error_document">Document niet beschikbaar.</string>
     <plurals name="folder_document_count">
         <item quantity="one">%d document</item>
@@ -525,7 +523,6 @@
     <string name="detail_a4_copy_error">Kan geen A4-kopie maken.</string>
     <string name="search_empty_for_query">Geen resultaten voor: %1$s</string>
     <string name="clear_search">Zoekopdracht wissen</string>
-    <string name="signature_signed_copy_success">Document ondertekend en als kopie opgeslagen.</string>
 
     <!-- Analysis Summary -->
     <string name="analysis_detected_prefix">Gedetecteerd</string>

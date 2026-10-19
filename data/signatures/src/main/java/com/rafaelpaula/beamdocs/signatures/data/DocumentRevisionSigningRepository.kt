@@ -221,8 +221,6 @@ class DocumentRevisionSigningRepository @Inject constructor(
         SignedPdfOutcome.TooManyPages -> RevisionSaveOutcome.TooManyPages
         SignedPdfOutcome.UnreadablePdf -> RevisionSaveOutcome.UnreadablePdf
         SignedPdfOutcome.DocumentMissing -> RevisionSaveOutcome.DocumentMissing
-        is SignedPdfOutcome.Success,
-        SignedPdfOutcome.LimitReached,
         SignedPdfOutcome.SaveFailed -> RevisionSaveOutcome.SaveFailed
     }
 

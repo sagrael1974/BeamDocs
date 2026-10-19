@@ -411,7 +411,6 @@
     <string name="signature_error_document">Document unavailable.</string>
     <string name="signature_preview_unavailable_title">Preview unavailable</string>
     <string name="signature_preview_unavailable_body">This PDF cannot be shown for signing right now. The original file was not changed.</string>
-    <string name="signature_success_title">Signed copy saved</string>
     <string name="signature_save_for_future">Save this signature for next time</string>
     <string name="signature_draw">Draw</string>
     <string name="draw_signature_title">Draw signature</string>
@@ -423,7 +422,6 @@
     <string name="draw_signature_save">Use signature</string>
     <string name="draw_signature_save_default">Save signature</string>
     <string name="cd_draw_signature_area">Signature drawing area</string>
-    <string name="share_signed_copy">Share copy</string>
     <string name="settings_my_signature">My Signature</string>
     <string name="settings_my_signature_desc">Local signature for PDFs.</string>
     <string name="settings_my_signature_state_saved">Signature saved</string>
@@ -616,7 +614,6 @@
     <string name="detail_a4_copy_error">Could not create A4 copy.</string>
     <string name="search_empty_for_query">No results for: %1$s</string>
     <string name="clear_search">Clear search</string>
-    <string name="signature_signed_copy_success">Document signed and saved as a copy.</string>
 
     <!-- Analysis Summary -->
     <string name="analysis_detected_prefix">Detected</string>

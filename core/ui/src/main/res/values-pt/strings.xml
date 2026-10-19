@@ -105,7 +105,6 @@
     <string name="error_signing_too_many_pages">A assinatura aceita PDFs de até 30 páginas.</string>
     <string name="signature_preview_unavailable_title">Pré-visualização indisponível</string>
     <string name="signature_preview_unavailable_body">Não é possível exibir este PDF para assinatura no momento. O arquivo original não foi alterado.</string>
-    <string name="signature_success_title">Cópia assinada salva</string>
     <string name="signature_unavailable_too_many_pages_title">Páginas demais para assinar</string>
     <string name="signature_unavailable_too_many_pages_body">Este PDF tem %1$d páginas. A assinatura aceita até %2$d páginas. O arquivo original não foi alterado.</string>
     <string name="signature_unavailable_too_large_title">PDF grande demais</string>
@@ -399,7 +398,6 @@
     <string name="draw_signature_save">Usar assinatura</string>
     <string name="draw_signature_save_default">Salvar assinatura</string>
     <string name="cd_draw_signature_area">Área de desenho da assinatura</string>
-    <string name="share_signed_copy">Compartilhar cópia</string>
     <string name="signature_error_document">Documento indisponível.</string>
     <plurals name="folder_document_count">
         <item quantity="one">%d documento</item>
@@ -525,7 +523,6 @@
     <string name="detail_a4_copy_error">Não foi possível criar a cópia A4.</string>
     <string name="search_empty_for_query">Sem resultados para: %1$s</string>
     <string name="clear_search">Limpar pesquisa</string>
-    <string name="signature_signed_copy_success">Documento assinado e guardado como cópia.</string>
 
     <!-- Analysis Summary -->
     <string name="analysis_detected_prefix">Detetado</string>

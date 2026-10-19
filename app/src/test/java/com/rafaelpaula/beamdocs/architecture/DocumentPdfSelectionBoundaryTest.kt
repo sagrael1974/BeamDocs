@@ -70,7 +70,7 @@ class DocumentPdfSelectionBoundaryTest {
         root + "local/EditableRevisionMigration.kt"
     )
     private val persistenceFunctions = setOf(
-        "saveDocument", "createDocumentWithinLimit", "saveSignedCopy", "saveSignedCopyWithinLimit",
+        "saveDocument", "createDocumentWithinLimit",
         "updateDocumentStorage", "renameDocumentWithNameSource", "getDocumentStorageLocations", "isRegistryOwned"
     )
     private val protectedColumns = setOf("fileUri", "currentPdfRef", "editingPayloadRef", "signatureSnapshotRef", "sourceThumbnailRef")

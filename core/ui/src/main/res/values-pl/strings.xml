@@ -417,7 +417,6 @@
     <string name="signature_error_document">Dokument jest niedostępny.</string>
     <string name="signature_preview_unavailable_title">Podgląd niedostępny</string>
     <string name="signature_preview_unavailable_body">Nie możemy teraz pokazać tego PDF-u do podpisu. Oryginalny plik nie został zmieniony.</string>
-    <string name="signature_success_title">Podpisana kopia zapisana</string>
     <string name="signature_save_for_future">Zapisz ten podpis na przyszłość</string>
     <string name="signature_draw">Rysuj</string>
     <string name="draw_signature_title">Narysuj podpis</string>
@@ -429,7 +428,6 @@
     <string name="draw_signature_save">Użyj podpisu</string>
     <string name="draw_signature_save_default">Zapisz podpis</string>
     <string name="cd_draw_signature_area">Obszar rysowania podpisu</string>
-    <string name="share_signed_copy">Udostępnij kopię</string>
     <string name="error_document_limit_reached">Free obejmuje do 60 dokumentów. Przejdź na Pro, aby mieć nielimitowaną liczbę dokumentów.</string>
     <string name="error_scanner_unavailable">Skanowanie dokumentów nie jest dostępne na tym urządzeniu.</string>
     <string name="settings_my_signature">Mój podpis</string>
@@ -622,7 +620,6 @@
     <string name="detail_a4_copy_error">Nie udało się utworzyć kopii A4.</string>
     <string name="search_empty_for_query">Brak wyników dla: %1$s</string>
     <string name="clear_search">Wyczyść wyszukiwanie</string>
-    <string name="signature_signed_copy_success">Dokument podpisany i zapisany jako kopia.</string>
 
     <!-- Analysis Summary -->
     <string name="analysis_detected_prefix">Rozpoznano</string>

@@ -406,7 +406,6 @@
     <string name="signature_error_document">Dokument nicht verfügbar.</string>
     <string name="signature_preview_unavailable_title">Vorschau nicht verfügbar</string>
     <string name="signature_preview_unavailable_body">Dieses PDF kann gerade nicht zum Signieren angezeigt werden. Die Originaldatei wurde nicht geändert.</string>
-    <string name="signature_success_title">Signierte Kopie gespeichert</string>
     <string name="signature_save_for_future">Diese Unterschrift für später speichern</string>
     <string name="signature_draw">Zeichnen</string>
     <string name="draw_signature_title">Unterschrift zeichnen</string>
@@ -418,7 +417,6 @@
     <string name="draw_signature_save">Unterschrift verwenden</string>
     <string name="draw_signature_save_default">Unterschrift speichern</string>
     <string name="cd_draw_signature_area">Zeichenbereich für Unterschrift</string>
-    <string name="share_signed_copy">Kopie teilen</string>
     <string name="error_document_limit_reached">Free umfasst bis zu 60 Dokumente. Upgrade auf Pro für unbegrenzte Dokumente.</string>
     <string name="error_scanner_unavailable">Dokumentenscannen ist auf diesem Gerät nicht verfügbar.</string>
     <string name="settings_my_signature">Meine Unterschrift</string>
@@ -610,7 +608,6 @@
     <string name="detail_a4_copy_error">A4-Kopie konnte nicht erstellt werden.</string>
     <string name="search_empty_for_query">Keine Ergebnisse für: %1$s</string>
     <string name="clear_search">Suche löschen</string>
-    <string name="signature_signed_copy_success">Dokument unterschrieben und als Kopie gespeichert.</string>
 
     <!-- Analysis Summary -->
     <string name="analysis_detected_prefix">Erkannt</string>

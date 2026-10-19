@@ -1168,15 +1168,6 @@ class OcrWorkProcessorTest {
         override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> =
             unsupported()
 
-        override suspend fun saveSignedCopy(
-            sourceDocumentId: Long,
-            fileName: String,
-            fileUri: String,
-            thumbnailUri: String?,
-            pageCount: Int,
-            fileSizeBytes: Long?
-        ): Long = unsupported()
-
         override suspend fun renameDocument(id: Long, newName: String): Unit = unsupported()
         override suspend fun renameDocumentWithNameSource(
             id: Long,
