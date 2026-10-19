@@ -1079,6 +1079,12 @@ Detail: Fill -> Text / Date / Check mark / Signature -> place/edit -> Done -> Sa
 - Entry is `Wypełnij` (Fill), including on already edited documents; editor
   title is `Wypełnij i podpisz` (Fill and sign). Signature source opens only
   after choosing Signature; cancelling it returns to the editor.
+- Zoom while editing: R4d1 kept it off. Superseded 2026-10-19 (Slice Z in
+  `docs/codex/FILL_AND_SIGN_LITE_PLAN.md`, approved, not yet implemented):
+  two-finger pinch only, no double tap in the editor; a gesture whose first
+  finger lands on an element belongs to that element; one finger pans and
+  the pager stays locked above 1x; the view resets to 1x only after a
+  successful save and a real exit. Ordinary Detail keeps double-tap zoom.
 - Text/Date use the UI System's input panel immediately above the keyboard,
   with live page preview. Done accepts a field into the session, not the PDF;
   Save commits all changes. OCR controls are hidden during editing.
