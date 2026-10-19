@@ -993,6 +993,16 @@ branch). Strings land in all eight languages in the slice that shows them.
   kept, resolver purpose), `DetailSigningSaveInstrumentedTest` entry callback,
   A065 Detail host tests 45/45; five mutations red; full `kotlin` and `ui`
   gates green.
+- **R5 outcome - 2026-10-19**, A065 (`7280e13d`, Android 16), build
+  `b163ab6e`, Rafael's manual pass. EDYCJA, KLAWIATURA, STRONY, ZEWNĘTRZNE,
+  RESTART, KOPIE and BACKUP passed. KLAWIATURA: a floating Gboard covers the
+  field in landscape; Android reports no IME insets for a floating keyboard,
+  so this is a system limitation (the user moves it), not a defect. The
+  docked keyboard passed. ZEWNĘTRZNE: reader names were not recorded. RESTART
+  first failed (R5-E) and passed after the fix; documents 1 and 32 stay
+  unreadable as declined M3 test data. LIMIT skipped by Rafael's decision:
+  Free limits are being redesigned, so the count rule is re-verified with
+  that work. Found and fixed during R5: R5-M, R5-E.
 
 R5 (device QA) follows R4g. Risks: R4a changes established signature
 placement behaviour (decision 1); R4c-R4e are the first user-visible
