@@ -1,7 +1,17 @@
 # List Entry Motion Plan
 
-Status 2026-10-20: **v2 proposed, awaiting Rafael's approval.** Branch
-`codex/list-entry-motion` (from main `ccbb6c3e`). Nothing is implemented.
+Status 2026-10-20: **v3 proposed.** L0 may start once Rafael approves it. L1-L3
+start only after L0's facts are recorded here. Branch `codex/list-entry-motion`
+(from main `ccbb6c3e`). Nothing is implemented.
+
+v3 closes a second review of v2 on the same day. The reviewer judged v2 "a
+sound basis" and asked for the contract to be made precise before L1. Two of
+the five points were confirmed in code:
+
+- `Error` comes from the whole stream's final `.catch`
+  (`DocumentsListStreams.kt:213/320`).
+- `DocumentsScreenTopBar` is outside `DocumentsContentPages`
+  (`DocumentsScreen.kt:144`) and reads the live `binding` and `modes`.
 
 v2 replaces v1 (`14c667fc`) after a colleague's review on the same day. The
 review found five problems, all confirmed in code:
@@ -80,8 +90,41 @@ Three things that are kept separate:
   - Start's `home` stream is a separate preview with its own identity and is
     not part of this contract.
 - **Presented page.** What is on screen: one immutable snapshot of a result and
-  the view configuration it belongs to (header, presentation, grouping). A page
-  is presented only when its result identity matches the requested view.
+  the view configuration it belongs to (header, presentation, grouping).
+  - A page is presented only when its result identity matches the requested
+    view.
+  - The snapshot covers the **top bar** as well: title, subtitle and the
+    available actions. A folder B title must never sit over folder A's
+    content.
+  - Back stays live while a page is held. It acts on the requested view and is
+    never blocked by waiting for a result.
+
+Rules that follow:
+
+- **Page key versus snapshot.** The page key is the presented page's view
+  identity: top-level mode, folder id, quick filter, category, query and sort.
+  - A new snapshot with the **same page key**, such as a document deleted, a
+    thumbnail resolved or a reminder edited, is an in-list change. It never
+    starts a page transition.
+  - Only a **change of page key** starts one.
+- **Held page.** While the requested view has no matching result, the page
+  already on screen stays, current or fading out.
+  - A late result for an older request (B, after C was requested) never
+    replaces it, and it is never shown as C.
+  - Only C's own result ends the hold.
+- **No previous page.** A route composed for the first time can receive a
+  non-matching result from the shared `DocumentsViewModel`. It then shows the
+  route's own neutral opening state: the existing `LoadingContent` or the
+  Folders hub's loading-empty page. It never shows the foreign result. Its
+  first matching result is revealed once, as in L2.
+- **Identity beyond `Success`.** `Empty` and an `Error` that belongs to a
+  request carry the result identity too.
+  - Today's `Error` is produced by the stream's final `.catch` and ends the
+    stream, so it cannot honestly be tied to one filter.
+  - L1 either makes the error request-scoped, keeping the stream alive and
+    stamping the request that failed, or treats it as **screen-wide**: it
+    replaces any page whatever was requested, and Retry restarts the stream.
+  - L1 picks one in code and records it here.
 
 ## Slices
 
@@ -101,31 +144,45 @@ Three things that are kept separate:
 
 ### L1 - present only a consistent page
 
-- Make the result identity part of `DocumentsUiState.Success`. Both builders in
-  `DocumentsListStreams.kt` (about lines 173 and 273) set it from the inputs
-  they used; the Home preview gets its own identity. This is UI state only: no
-  Room, no migration.
+- Attach the result identity to every request-scoped result: `Success`,
+  `Empty` and, per the contract, `Error` or a screen-wide error.
+  - Both builders in `DocumentsListStreams.kt` (about lines 173 and 273) set it
+    from the inputs they used.
+  - The Home preview gets its own identity.
+  - This is UI state only: no Room, no migration.
 - The UI decides the presented page from the requested view and the latest
   result:
   - If they match, present that result with that view's configuration.
   - If they do not match, keep presenting the **previous page from its own
     snapshot**.
   - Every page, including one fading out, renders from its own snapshot, never
-    from the live `binding`, `modes` or `uiState`. Today `AnimatedContent` reads
-    those inside its content; that must change in this slice.
+    from the live `binding`, `modes` or `uiState`, and that includes its top
+    bar.
+  - Today `AnimatedContent` reads those inside its content, and
+    `DocumentsScreenTopBar` reads them outside it. Both change in this slice.
 - Cases, each with a test:
-  - Hub → folder: no card outside the folder is ever composed.
-  - Another tab → Favorites (shared ViewModel): no non-favorite card is ever
-    composed.
-  - Rapid A → B → C: neither A's nor B's result is presented once C is
-    requested. A late B result does not flash.
-  - Back before the result arrives: the hub returns, and the late folder result
-    is never presented.
+  - Hub → folder: the **folder's page** never composes a card outside the
+    folder. The outgoing hub may still be on screen while it fades.
+  - Another tab → Favorites (shared ViewModel): the **Favorites page** never
+    composes a non-favorite card. The outgoing tab's page is not affected.
+  - Rapid A → B → C: A stays as the held or outgoing page until C's result. A
+    late B result never replaces A and is never presented as C.
+  - First composition of a route with a foreign result in the shared
+    ViewModel: the neutral opening state, never the foreign cards.
+  - Snapshot of the same page key (delete, thumbnail, reminder): no page
+    transition. The change runs as an in-list change.
+  - Top bar: while folder A is held after folder B was requested, the title and
+    actions are A's. When B's result is presented, they switch together with the
+    content.
+  - Back before the result arrives: the hub returns at once, Back is not
+    blocked, and the late folder result is never presented.
   - Folder renamed while open: no re-entry, and the page keeps its place.
   - Search with the 300 ms debounce: typing keeps presenting the last matched
     page, so search is not blanked or flashed while typing.
-  - Empty and Error results are pages too and follow the same match rule. A
-    folder with no documents presents its empty state only after its own result.
+  - An Empty result is a page and follows the same match rule. A folder with no
+    documents presents its empty state only after its own result.
+  - Error follows the choice recorded in the contract: request-scoped and
+    matched, or screen-wide with Retry.
 - Mutations:
   - Present the latest result regardless of identity: the folder test turns red.
   - Render the outgoing page from the live state: the A → B → C test turns red.
@@ -136,10 +193,12 @@ Depends on L0's findings. Shape of the rule, to be confirmed by L0:
 
 - A page is revealed when its **entry layout is ready**: the header decision and
   the first screen of rows come from the same result.
-  - Changes that are known to land shortly after a result (as L0 measures
-    them) are folded in before the reveal, within a bounded wait.
-  - Otherwise the page is revealed and the late change is applied as an
-    in-list change.
+  - A wait before the reveal exists only for a **specific cause** that L0
+    identified, such as a header decision or a reminder join arriving one
+    emission later. Its bound is set from L0's measurement of that cause.
+  - No entry is delayed arbitrarily: a list without such a cause is revealed
+    on its first matching result.
+  - Anything that lands after the reveal is an in-list change.
 - Row placement animates only for a change to the **same presented page** after
   its reveal: delete, move, a new scan, a reminder edited.
   - A new presented page never animates rows from the previous one; it
@@ -172,8 +231,9 @@ Depends on L0's findings. Shape of the rule, to be confirmed by L0:
   DOCUMENT_LIST and DOCUMENT_REMINDERS, and back). Write them down here.
   Measuring the visible fade does not settle the configured duration.
 - Favorites is a bottom-nav tab, not a drill-down. It needs the same
-  rows-at-rest rule (L1, L2) but not necessarily a list crossfade. Read how tab
-  switches transition today and keep them consistent with the other tabs.
+  rows-at-rest rule (L1, L2), but its transition follows the **tab switch**
+  rule, not the list crossfade. Read how tab switches transition today, write
+  it down here and keep Favorites consistent with the other tabs.
 - Apply the spec to:
   - those route pairs: enter and pop exit on the list route, exit and pop
     enter on the source;
@@ -195,10 +255,18 @@ Depends on L0's findings. Shape of the rule, to be confirmed by L0:
 - Run the full `kotlin` and `ui` gates.
 - Repeat the A065 measurement with the same recipe on the same screens, a
   folder and Favorites. Pass criteria:
-  - every entry is the same crossfade;
-  - no frame shows a foreign list;
-  - no row shift after an entry;
-  - a delete inside a list still animates.
+  - **Stable entry:**
+    - every drill-down entry and exit (Reminders, Unfiled, PDFs, a folder) uses
+      the shared crossfade;
+    - Favorites uses the tab-switch transition recorded in L3;
+    - no frame of a target page shows a foreign list;
+    - between the reveal and the end of the transition, no row moves.
+  - **Later data changes:**
+    - a change after the reveal (delete, thumbnail, reminder) may animate in
+      the list and never starts a page transition;
+    - a delete inside a list still animates.
+  - **Wait bound:** if L2 introduced a wait, the measured entry delay stays
+    within the bound set from L0 for its cause.
 - Run Rafael's device QA blocks, one per message with a code word: folder,
   Favorites, Unfiled, Reminders, PDFs, rapid folder switching, delete in a
   list, PL/DE at 200 %.
