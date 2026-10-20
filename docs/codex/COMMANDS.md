@@ -281,3 +281,38 @@ Use only for local, redacted OCR/Smart QA:
 .\scripts\export_ocr_qa_from_device.ps1
 python scripts/test_export_ocr_qa_from_db.py
 ```
+
+## Agent Guard Hook
+
+`scripts/agent_guard.py` is a Claude Code `PreToolUse` hook for two rules from
+`AGENTS.md` -> Git Discipline: it refuses file edits in a checkout on `main`
+(ignored paths excepted; the branch is read from the edited file's own
+checkout, so worktrees are judged by their own branch) and refuses
+`git commit -a`/`--all`. Codex does not run Claude hooks; for Codex the rules
+stay text in `AGENTS.md`. Start a session with `BEAMDOCS_ALLOW_MAIN_EDIT=1` to
+allow edits on `main` for that session.
+
+```powershell
+python -I scripts/test_agent_guard.py
+```
+
+It is wired in the tracked `.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I \"$CLAUDE_PROJECT_DIR/scripts/agent_guard.py\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}
+```
