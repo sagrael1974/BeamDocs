@@ -21,6 +21,31 @@ fixes (see "When To Skip").
 - A plan is a hypothesis. State how you will verify it and what would prove it
   wrong.
 
+## Scoped Code Analysis
+
+This applies to every implementation task, including the small ones that skip
+the formal plan.
+
+Before implementation, inspect the relevant existing application code. Scope the
+analysis to the feature, screen, component, module or flow being modified.
+
+For example, when changing `PdfPreviewScreen`, inspect that screen, its
+ViewModel or state holder, related UI components, navigation entry, theme usage
+and any data or repository calls it depends on.
+
+Do not scan the entire application unless the change affects shared
+architecture, global state, navigation, design system, persistence, networking
+or cross-feature behavior.
+
+Prefer using existing local abstractions before introducing new ones. Extending
+a local pattern means calling or composing it, not copying its decision logic.
+If the same business or policy rule would exist in two places, extract it to the
+owning module instead. When a local pattern conflicts with a rule in
+`AGENTS.md`, follow the rule and explain the decision in the final report.
+
+If the relevant scope is unclear, first identify likely affected files with
+search before editing.
+
 ## Phase 1 - Analysis
 
 Goal: know enough to predict which files change and how, before writing code.

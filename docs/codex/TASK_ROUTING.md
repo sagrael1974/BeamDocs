@@ -2,6 +2,47 @@
 
 Use this file to choose the smallest useful context and verification set.
 
+## Owner Documents And When To Read Them
+
+Read sections, not whole files. The owner documents are long; the headings
+below are their `##` sections.
+
+- `AI_LESSONS.md` - short agent failure patterns. Read for implementation,
+  debugging, review or planning work; skip for a small docs-only task.
+- `BeamDocs_Project_Memory.md` - product baseline and current decisions.
+  Required before product, architecture, UI or code work, in this shape:
+  - always: `Product Baseline` up to `Current product decisions:` (core
+    promise and main loop);
+  - `Current product decisions:` is a long list - search it for the feature,
+    screen or keyword you touch instead of reading it whole;
+  - then only the sections for the area: `Design Baseline` and
+    `Current Screens` (UI), `Free vs Pro` (billing), `OCR And Smart
+    Organization` (OCR/Smart), `Localization`, `Architecture And Code Style`
+    (architecture), `Device QA`, `Open Follow-Ups` (planning).
+- `BeamDocs_Development_Rules.md` - required before any change to Kotlin,
+  Compose or data code, regardless of task size. Always read `Core
+  Principles`, `Repo Hygiene` and `Verification Map`; then the sections for
+  the touched area (Compose, ViewModel, Room, WorkManager, OCR, PDF/export,
+  backup, App Lock, billing, dependencies, localization).
+- `BeamDocs_Security_Privacy_Architecture.md` - when touching storage, OCR,
+  Smart metadata, logging, diagnostics, permissions, URI handling,
+  FileProvider, export/share, backup/restore, encryption, migration, App Lock,
+  external SDKs or release Data Safety.
+- `BeamDocs_App_Flow.md` - when touching navigation, scan/import/save, document
+  detail, signatures, onboarding, settings, permissions, billing, account/sync,
+  OCR workflow or other critical behavior.
+- `BeamDocs_UI_System.md` - for UI design, spacing, typography, shared
+  components, accessibility, large-font behavior, motion, screenshot QA,
+  redesign or token cleanup.
+- `BeamDocs_Roadmap.md` - only for planning, sequencing, milestones, phase
+  decisions or task prioritization.
+- `docs/codex/GIT_WORKFLOW.md` - before committing, opening or merging a PR,
+  tagging, deleting a branch or working with stacked PRs.
+- `docs/codex/ANALYSIS_AND_PLANNING.md` - scoped code analysis before every
+  implementation; the planning method for "plan first" tasks.
+
+Do not use Notion unless Rafael explicitly asks for it in the current task.
+
 ## Documentation Only
 
 Read:
@@ -19,8 +60,8 @@ Verify:
 
 Read:
 
-- `BeamDocs_Project_Memory.md`
-- `BeamDocs_Development_Rules.md`
+- `BeamDocs_Project_Memory.md` (sections, see above)
+- `BeamDocs_Development_Rules.md` (sections, see above)
 - feature-specific source files
 - `BeamDocs_UI_System.md` for UI/layout changes
 - `BeamDocs_App_Flow.md` for workflow/navigation changes
@@ -28,7 +69,9 @@ Read:
 Verify:
 
 - targeted unit tests when logic changes
-- `:app:compileDebugKotlin`
+- `:app:compileDebugKotlin` while working
+- `codex_check.ps1 -Mode kotlin` before calling the slice done or opening a PR
+  (see `docs/codex/COMMANDS.md`)
 - `git diff --check`
 - screenshot/device QA when layout-sensitive
 
@@ -120,6 +163,16 @@ Read:
 - `BeamDocs_Project_Memory.md`
 - relevant feature source
 - v3 mockups only when the task explicitly asks for redesign/matching
+
+For visual/product UI work, use the relevant design skill or design plugin
+before implementation when the task involves a new screen, redesign,
+multi-state flow, mockup, visual direction, product UX critique or substantial
+component system change. Use `BeamDocs_UI_System.md` together with that design
+context.
+
+For small mechanical UI fixes, token cleanup, text overflow fixes or narrowly
+scoped accessibility repairs, the existing UI system and local code context are
+enough unless Rafael explicitly asks for design exploration.
 
 Verify:
 
