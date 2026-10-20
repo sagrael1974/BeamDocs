@@ -371,6 +371,7 @@
     <string name="signature_error_save">No se pudo guardar la firma.</string>
     <string name="fill_sign_changes_saved">Cambios guardados.</string>
     <string name="fill_sign_error_save">No se pudieron guardar los cambios.</string>
+    <string name="fill_sign_error_stale">El documento cambió mientras lo editabas. Cierra el editor y vuelve a abrirlo.</string>
     <string name="fill_sign_action_short">Rellenar</string>
     <string name="fill_sign_title">Rellenar y firmar</string>
     <string name="fill_sign_save">Guardar</string>

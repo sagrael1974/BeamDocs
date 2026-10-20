@@ -387,6 +387,7 @@
     <string name="signature_error_save">Unterschrift konnte nicht gespeichert werden.</string>
     <string name="fill_sign_changes_saved">Änderungen gespeichert.</string>
     <string name="fill_sign_error_save">Die Änderungen konnten nicht gespeichert werden.</string>
+    <string name="fill_sign_error_stale">Das Dokument hat sich während der Bearbeitung geändert. Schließe den Editor und öffne ihn erneut.</string>
     <string name="fill_sign_action_short">Ausfüllen</string>
     <string name="fill_sign_title">Ausfüllen und unterschreiben</string>
     <string name="fill_sign_save">Speichern</string>

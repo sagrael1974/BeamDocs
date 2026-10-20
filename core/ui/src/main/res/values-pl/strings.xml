@@ -398,6 +398,7 @@
     <string name="signature_error_save">Nie udało się zapisać podpisu.</string>
     <string name="fill_sign_changes_saved">Zapisano zmiany.</string>
     <string name="fill_sign_error_save">Nie udało się zapisać zmian.</string>
+    <string name="fill_sign_error_stale">Dokument zmienił się w trakcie edycji. Zamknij edytor i otwórz go ponownie.</string>
     <string name="fill_sign_action_short">Wypełnij</string>
     <string name="fill_sign_title">Wypełnij i podpisz</string>
     <string name="fill_sign_save">Zapisz</string>

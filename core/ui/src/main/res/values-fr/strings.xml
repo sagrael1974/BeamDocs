@@ -371,6 +371,7 @@
     <string name="signature_error_save">Impossible d’enregistrer la signature.</string>
     <string name="fill_sign_changes_saved">Modifications enregistrées.</string>
     <string name="fill_sign_error_save">Impossible d\'enregistrer les modifications.</string>
+    <string name="fill_sign_error_stale">Le document a changé pendant la modification. Fermez l\'éditeur et rouvrez-le.</string>
     <string name="fill_sign_action_short">Remplir</string>
     <string name="fill_sign_title">Remplir et signer</string>
     <string name="fill_sign_save">Enregistrer</string>

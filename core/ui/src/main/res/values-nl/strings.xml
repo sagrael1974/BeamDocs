@@ -371,6 +371,7 @@
     <string name="signature_error_save">Handtekening kon niet worden opgeslagen.</string>
     <string name="fill_sign_changes_saved">Wijzigingen opgeslagen.</string>
     <string name="fill_sign_error_save">De wijzigingen konden niet worden opgeslagen.</string>
+    <string name="fill_sign_error_stale">Het document is tijdens het bewerken gewijzigd. Sluit de editor en open hem opnieuw.</string>
     <string name="fill_sign_action_short">Invullen</string>
     <string name="fill_sign_title">Invullen en ondertekenen</string>
     <string name="fill_sign_save">Opslaan</string>

@@ -371,6 +371,7 @@
     <string name="signature_error_save">Não foi possível salvar a assinatura.</string>
     <string name="fill_sign_changes_saved">Alterações guardadas.</string>
     <string name="fill_sign_error_save">Não foi possível guardar as alterações.</string>
+    <string name="fill_sign_error_stale">O documento mudou durante a edição. Feche o editor e abra-o novamente.</string>
     <string name="fill_sign_action_short">Preencher</string>
     <string name="fill_sign_title">Preencher e assinar</string>
     <string name="fill_sign_save">Guardar</string>
