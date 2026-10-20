@@ -148,6 +148,17 @@ Kotlin implementation gate:
 powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode kotlin
 ```
 
+While working, `:app:compileDebugKotlin` plus `git diff --check` is enough to
+see whether an edit holds together. Before a PR, or before calling a slice with
+Android code changes done, it is not: run this gate. It compiles every test
+source, including `androidTest`, and runs the unit tests of all modules - which
+`:app:compileDebugKotlin` does not. Two defects shipped in one slice on
+2026-09-06 because a `core:*` token was deleted without its `:core:ui` contract
+test, and because the raw-`.dp` ratchet fails downward as well as upward. Both
+were invisible to the scoped compile and both went red on CI. Do not substitute
+a narrower task list for the gate; if the gate is genuinely unavailable, say so
+explicitly instead of reporting the compile as the verification.
+
 The `kotlin` and `all` modes invoke `compileDebugUnitTestKotlin`, `compileTestKotlin`,
 `compileDebugAndroidTestKotlin`, `testDebugUnitTest` and `test` **unqualified**, so
 every module that owns those tasks runs. Do not narrow them back to a module list: a

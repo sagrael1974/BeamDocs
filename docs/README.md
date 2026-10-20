@@ -20,6 +20,18 @@ implementation reference until its accepted decision is promoted to an owner
 document. `AI_LESSONS.md` contains only short recurring agent-failure patterns;
 it must not become a second product or UI specification.
 
+Route documentation updates to the smallest durable source of truth:
+
+- Product/behavior/UX/technical decision: `BeamDocs_Project_Memory.md`.
+- Reusable UI-system decision: `BeamDocs_UI_System.md`.
+- Security/privacy decision: `BeamDocs_Security_Privacy_Architecture.md`.
+- Reusable engineering rule or verification map: `BeamDocs_Development_Rules.md`.
+- Workflow/navigation change: `BeamDocs_App_Flow.md`.
+- Sequencing or milestone change: `BeamDocs_Roadmap.md`.
+- Harness/process/checklist change: `docs/codex/`.
+- Detailed implementation history: git history and committed docs, not
+  `AGENTS.md`.
+
 ## Agent And Harness
 
 - `docs/codex/COLD_START_REVEAL_PLAN.md` - plan zimnego startu: bramka splasha
@@ -69,7 +81,9 @@ it must not become a second product or UI specification.
 - `docs/codex/BEAMDOCS_PRODUCT_ARCHITECTURE_BRIEF.md` - product, privacy,
   Android-only MVP, architecture-risk and review-file briefing.
 - `docs/codex/COMMANDS.md` - install, build, test, lint and QA commands.
-- `docs/codex/TASK_ROUTING.md` - context and verification routing by task type.
+- `docs/codex/TASK_ROUTING.md` - which owner-document sections to read and
+  which checks to run, by task type.
+- `docs/codex/GIT_WORKFLOW.md` - branches, commits, PRs, tags and stacked PRs.
 - `docs/codex/ACCEPTANCE_CRITERIA.md` - done criteria by change type.
 - `docs/codex/REVIEW_CHECKLIST.md` - practical code review checklist.
 - `docs/codex/FEEDBACK_LOOPS.md` - reproducible local feedback loops.
