@@ -128,7 +128,6 @@
     <string name="stamp_dialog_date_title">Aggiungi data</string>
     <string name="stamp_dialog_edit_title">Modifica testo</string>
     <string name="stamp_dialog_field">Testo</string>
-    <string name="stamp_dialog_confirm">OK</string>
     <string name="stamp_edit">Modifica</string>
     <string name="stamp_edit_description">Modifica testo</string>
     <string name="stamp_remove">Rimuovi</string>
