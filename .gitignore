@@ -77,5 +77,7 @@ __pycache__/
 
 # Local agent state: compaction summaries, machine-local settings, agent
 # worktrees (stray copies there break the repo-walking guard tests) and the
-# installed copy of the skills. `codex-skills/` is the tracked source.
-/.claude/
+# installed copy of the skills. `codex-skills/` is the tracked source. The
+# shared `settings.json` (agent guard hook) is the one tracked file.
+/.claude/*
+!/.claude/settings.json
