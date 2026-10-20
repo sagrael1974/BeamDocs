@@ -615,14 +615,4 @@ failure exists to prevent.
 
 ## Practical Review Checklist
 
-Before finalizing a change, ask:
-
-- Did the change stay inside the requested slice?
-- Did it preserve protected flows and product behavior?
-- Are sensitive values kept out of logs, UI state and persistence?
-- Are errors typed and user-safe?
-- Are destructive actions still clear and protected?
-- Did UI changes follow `BeamDocs_UI_System.md`?
-- Did localization/accessibility get reasonable coverage for the risk?
-- Were the right tests or checks run?
-- Are skipped checks and remaining risks explicit?
+The review checklist lives in `docs/codex/REVIEW_CHECKLIST.md`.

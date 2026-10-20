@@ -1,8 +1,7 @@
 # Post-Scan Action Labels & Post-Signing Flow — Implementation Plan
 
-Status: **implementation complete (uncommitted)** — WS1–WS6 landed; `:app:assembleDebug`
-+ signatures/document/app unit tests green. Device pass + commit still pending.
-Branch: `codex/document-viewer-flow` (not committed).
+Status: **landed** — WS1–WS6 committed in `8a46d6e3` (2026-08-08). The progress
+notes below are the original record.
 
 Progress:
 - **WS1 done (2026-08-05):** added `post_scan_action_save_and_sign` to all 8

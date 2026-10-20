@@ -49,8 +49,6 @@ below are their `##` sections.
 - `docs/codex/ANALYSIS_AND_PLANNING.md` - scoped code analysis before every
   implementation; the planning method for "plan first" tasks.
 
-Do not use Notion unless Rafael explicitly asks for it in the current task.
-
 ## Documentation Only
 
 Read:

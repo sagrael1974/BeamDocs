@@ -2,7 +2,7 @@
 
 Data: 2026-09-24. Plan do przekazania innej AI.
 Baseline analizy: `main`, commit `b51ede37`; drzewo robocze było czyste.
-Status: etap 0 i etap 1 wykonane 2026-09-24 (sekcje 10-11); etapy 2-5 bez implementacji.
+Status: etapy 0-6 wykonane 2026-09-24 (sekcje 10-17); otwarte pozycje w sekcji 17.
 
 ## 1. Cel i zakres decyzji
 

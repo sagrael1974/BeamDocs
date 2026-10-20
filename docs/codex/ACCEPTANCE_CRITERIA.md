@@ -9,7 +9,7 @@ Use these criteria before calling a task done.
 - Existing project patterns were followed.
 - Unrelated user changes were not reverted, staged or reformatted.
 - Verification was run or skipped with a concrete reason.
-- Final response names touched files, verification, skipped checks and risks.
+- The final response follows `AGENTS.md` -> Final Response.
 
 ## Documentation
 

@@ -1,6 +1,6 @@
 # Flow podpisywania dokumentów — plan wdrożenia poprawek
 
-Status: **plan otwarty, żaden slice nie wdrożony.** Punkt wejścia: §0.
+Status: **slice'y S0-S10 wdrożone** (stan w tabeli §0). Punkt wejścia: §0.
 Branch bazowy: `codex/document-viewer-flow`
 Data ustaleń: 2026-08-02
 Podstawa: audyt kodu ścieżki `Settings › Meine Unterschrift` → `Dokument signieren` → `Signierte Kopie speichern`
