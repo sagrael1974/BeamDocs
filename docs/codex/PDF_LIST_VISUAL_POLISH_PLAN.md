@@ -1,7 +1,7 @@
 # Karty PDF, grupy dat i pływający dół — plan wdrożenia
 
 Status: etapy 0–2 wdrożone 2026-09-15 (PR #81); etap 3 wdrożony i potwierdzony
-QA urządzeniowym Rafaela 2026-09-15; etap 4 otwarty. Właściciel: `:feature:document`
+QA urządzeniowym Rafaela 2026-09-15; etap 4 scalony w PR #83. Właściciel: `:feature:document`
 dla prezentacji listy/karty, `:app` dla shellu.
 
 ## Cel i granice
