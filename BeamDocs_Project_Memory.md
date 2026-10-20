@@ -55,29 +55,18 @@ Home -> Scan/Import -> PostScanReview -> Save -> List/Detail/Sign
 ```
 
 Current product decisions:
-- Smart Naming + Smart Organization Quality Pass (slices 0–7, approved
-  2026-08-19) is a deliberately bounded exception to the Document Intelligence
-  expansion freeze. Its only outcomes are: removing identified dead paths,
-  aggregate-only local shadow statistics, a redacted regression corpus,
-  generalizing issuer extraction, deciding whether to adopt or remove the
-  existing layout-aware extractors, repairing category-folder aliases,
-  user-confirmed proposed-folder creation in PostScan and Detail, privacy
-  evaluator precision, and naming new Smart suggestions in the app UI language.
-  It must not add cloud processing, accounts, tracking, automatic folder
-  creation, automatic renaming of stored documents, or persist/expose raw OCR,
-  names, issuers or entity values in diagnostics. Pre-save and full-OCR Smart
-  labels must use the same UI-language policy; source document titles remain in
-  their original language. Completion of slices 0–7 re-freezes further Document
-  Intelligence expansion unless Rafael explicitly approves a new scope.
-- `Poznaj BeamDocs` has two route variants: first-run `welcome/value` and
-  Settings-owned `settings/freeProInfo`. The Settings variant is informational,
-  reads existing legal Pro entitlement only to display status, closes with
-  back/Done, and must not mark first-run as seen.
+
+### Cross-cutting rules
+
 - A redesign plan is an implementation reference, not a standing override.
   Promote accepted product, flow and UI decisions to this file,
   `BeamDocs_App_Flow.md` or `BeamDocs_UI_System.md` before treating them as
   current. Existing production code may lag the documented target until the
   relevant slice lands.
+- Do not tie behavior to localized UI strings. Use stable keys/IDs.
+
+### Shell and navigation
+
 - Redesign terminology is standardized for user-facing copy: bottom navigation
   destination labels are `Start`, `Foldery`, `Ulubione` and `Ustawienia`.
   `Skanuj` remains the separate shell action label/semantics rather than a
@@ -99,21 +88,6 @@ Current product decisions:
   scan immediately. Long-press opens an anchored import menu; it must not launch
   the SAF picker directly. The menu exposes `Importuj PDF`, and the picker
   starts only after the user taps that menu item.
-- PDF import has layered discoverability: empty Start keeps its secondary
-  import action, populated Home exposes icon-only `Importuj PDF` beside Search
-  in a single tonal top-action pill, contextual overflow may include
-  `Importuj PDF` where a non-Home list or document context naturally has an
-  overflow, and long-press/custom accessibility action on the right-side
-  `Skanuj` button opens the anchored menu as the fast shortcut. Search stays a
-  top-app-bar magnifier; do not add a separate global `+`.
-- The import shortcut is taught with a one-time coach mark after the first
-  successfully saved scan, shown only on a later idle top-level screen. Copy
-  should be plain, for example: `Przytrzymaj Skanuj, aby dodac PDF z
-  urzadzenia.` Do not show the coach mark during PostScan, saving, OCR,
-  scanner/import handoff, transitions or the strong empty Start first-action
-  state. Validate the shell at PL/DE/EN and 100/150/200% font scale with an
-  approved responsive fallback instead of clipping labels or shrinking touch
-  targets.
 - Bottom shell state is now modeled explicitly in app navigation. `BottomShellState`
   separates `visible`, `scanEnabled` and `selectedDestination`; `ShellPresentation`
   distinguishes top-level, nested-with-shell and task-fullscreen routes; and
@@ -126,6 +100,46 @@ Current product decisions:
   button wired to the existing ML Kit scan start path, not a route or tab. The
   anchored import menu is part of that Scan action; the import coach mark
   remains a later shell slice.
+- **2026-09-24 navigation rail in landscape (fixed shell stage 6):** in a
+  wide window of compact height (`isWideCompactHeightWindow`, shared with
+  Detail's side dock) the four tabs stand in a start-edge rail headed by Scan
+  instead of the bottom shell, so content keeps the full height. Same routes,
+  tab order, Scan gating and import menu; selection swaps the rail to
+  Share/Move/More without moving content. Device QA passed on A065. Contract:
+  UI System top entry.
+- **2026-09-24 fixed shell (accepted direction, pending implementation):** Start
+  and the shell move to a stable frame - fixed opaque Start header outside the
+  list, full-width opaque bottom shell (Scan row above four labelled tabs,
+  icon-only selection indicator), content ending above the measured shell, no
+  edge fades. It supersedes, as the target, the floating nav pill, the
+  2026-09-15/18 bottom and 2026-09-23 top edge fades and content under the
+  shell; the older entries stay the implemented baseline until stages 1-2
+  land. Stage 1 landed 2026-09-24: the Start header is the inner Scaffold
+  `topBar` (`HomeTopBar`), the pinned pill, its placeholder and the top fade
+  are gone. Stage 2 landed 2026-09-24 (device QA pending): every shell consumer
+  ends above the measured slot (`TopLevelDestination`, which also consumes the
+  shell padding as insets), lists keep only the 24 dp end gap, the bottom fade
+  and `BeamEdgeFade` are gone, after Rafael's device QA the slot holds only the
+  tabs on the page background under one hairline, and Scan floats above them
+  as the Scaffold's action (lists scroll under it and end 88 dp above the tabs,
+  superseding "Scan never covers a card"); the band shows only while a layer
+  is on screen, tabs carry the indicator around the icon, and the
+  shell snackbar clears the layer on screen. Full-screen search keeps the slot
+  height (no list jump on close) and paints no band. Cards stay unchanged in this scope; a lighter-card vs card-less list
+  comparison is a later decision for Rafael. Plan, stage status and the
+  Scaffold/insets strategy: `docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md`.
+- **2026-09-06 design-consistency target, pending implementation:** the shell
+  must visibly label all four destinations in its normal composition; an
+  icon-only destination fallback is superseded. Slice 1a owns the measured,
+  all-labelled narrow/large-text fallback and must preserve the existing route,
+  selected-origin and Scan/import contracts. The synthetic visual states and
+  QA matrix live in `docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md`; the
+  delivery plan is `docs/codex/DESIGN_CONSISTENCY_PLAN.md`. This does not
+  reopen the closed Settings root IA, current entitlement model or any
+  privacy/security behavior.
+
+### Launch, startup and performance
+
 - **2026-10-13 cold start reveals a ready Start (Rafael, 2026-10-12/13;
   plan `docs/codex/COLD_START_REVEAL_PLAN.md`, closed):** a cold start shows
   the system splash and lifts it on a Start that is already at rest - list,
@@ -161,6 +175,80 @@ Current product decisions:
   `splash_logo` on `@color/splash_icon_background`. `SplashLogoResourcesTest`
   checks the safe zone. The themed (monochrome) icon is a separate, older
   shape and is unchanged.
+- Startup/preview/share performance Stage 1 from 2026-06-18 is implemented as
+  a low-risk architecture cleanup. `ShareManager` is a Hilt singleton resolved
+  through a shared UI helper instead of being manually created in composables,
+  while preserving prepared-share TTL, in-flight dedupe and lifecycle cleanup.
+  Home/list `DocumentsViewModel` no longer runs thumbnail repair directly
+  during init; it only enqueues a unique `KEEP` WorkManager repair job.
+  Encrypted thumbnail readable paths now reuse an existing short-lived
+  `SecureThumbnailRead` cache file for the same secure thumbnail ref instead
+  of decrypting into a new random JPG on every list/detail mapping. Stage 2
+  later reused readable PDF materialization across viewer/share and moved
+  thumbnail read resolution off Main for the primary read APIs.
+- Startup/preview/share performance Stage 2 from 2026-06-18 is implemented.
+  `SecureDocumentRead` remains the existing FileProvider root, but readable PDF
+  materialization now reuses a short-lived opaque cached PDF per secure ref when
+  the source fingerprint still matches. Viewer and share use the same reusable
+  readable PDF cache with TTL, fingerprint mismatch invalidation, per-ref
+  single-flight and App Lock/background cleanup through the existing sensitive
+  cache policy. OCR, validation, backup/export/signing and thumbnail generation
+  reads go through the same reusable readable PDF path for encrypted PDFs
+  instead of creating and deleting a separate decrypted temp copy for each
+  operation. Fresh secure PDF writes seed that readable cache from the
+  just-validated plaintext before plaintext cleanup, so the first viewer/share
+  or OCR pass after a scan does not need to decrypt the encrypted PDF again.
+  Readable thumbnail materialization also has per-ref
+  single-flight, and `DocumentsRepositoryImpl` resolves display thumbnail paths
+  on the IO dispatcher for `getDocuments()`, `getDocument()` and
+  `getDocumentFlow()` so cache misses do not block Main-thread list/detail
+  mapping. Scan commit now defaults to the fast ML Kit PDF path, skips Auto
+  Clean and hidden A4 rasterization unless `ScanProcessingMode.HIGH_QUALITY` is
+  explicitly requested internally, and records whether the saved ML Kit PDF is
+  already portrait A4 through privacy-safe timing metadata.
+- Startup maintenance polish from 2026-07-12 keeps Home/List first render ahead
+  of non-critical maintenance. `DocumentsViewModel` still performs stale
+  pending draft/session cleanup and enqueues thumbnail repair, but schedules
+  that maintenance after a short post-start delay so an empty or populated
+  Start screen is not competing with cleanup work during first composition.
+  Cleanup semantics, OCR cancellation for deleted pending rows, privacy-safe
+  timing logs and WorkManager thumbnail repair behavior are unchanged.
+- Performance diagnostics from 2026-06-18 add privacy-safe timing logs across
+  app startup, document list mapping, readable thumbnail reuse, PDF readable
+  materialization, viewer session/renderer/page rendering, share preparation,
+  thumbnail repair scheduling/worker execution and scan/import commit steps.
+  These logs use `PrivacyLogger` with safe counts/status flags only. They do
+  not log document titles, file names, paths, SAF URIs, OCR text, raw entity
+  values or raw document identifiers. Use `privacy_event=*timing` in logcat to
+  correlate slow flows and decide whether further lazy visible-only thumbnail
+  resolution is still needed.
+- Home/Folder/Przypomnienia cold-entry polish from 2026-06-23 removes the visible
+  full-screen spinner from normal top-level entry. Home now starts from a
+  neutral empty dashboard state while the first Room flows emit, Foldery map
+  top-level `Loading` to the folder hub shell, and Przypomnienia show their normal
+  top-level empty/reminder shell instead of a blocking spinner. The shared
+  `DocumentsViewModel` also prewarms the full library state after Home's first
+  frame so Foldery and Przypomnienia are usually ready before the user switches tabs.
+  This is UI-state polish only: document queries, reminders, folder filters,
+  pending scan semantics, OCR and storage behavior are unchanged.
+
+### Scan, import and PostScan
+
+- PDF import has layered discoverability: empty Start keeps its secondary
+  import action, populated Home exposes icon-only `Importuj PDF` beside Search
+  in a single tonal top-action pill, contextual overflow may include
+  `Importuj PDF` where a non-Home list or document context naturally has an
+  overflow, and long-press/custom accessibility action on the right-side
+  `Skanuj` button opens the anchored menu as the fast shortcut. Search stays a
+  top-app-bar magnifier; do not add a separate global `+`.
+- The import shortcut is taught with a one-time coach mark after the first
+  successfully saved scan, shown only on a later idle top-level screen. Copy
+  should be plain, for example: `Przytrzymaj Skanuj, aby dodac PDF z
+  urzadzenia.` Do not show the coach mark during PostScan, saving, OCR,
+  scanner/import handoff, transitions or the strong empty Start first-action
+  state. Validate the shell at PL/DE/EN and 100/150/200% font scale with an
+  approved responsive fallback instead of clipping labels or shrinking touch
+  targets.
 - **2026-09-25 PostScan intuitive review (accepted target, pending
   implementation):** PostScan always shows the values Save commits - the name
   draft and the selected folder or `Brak folderu`, never a proposed folder in
@@ -171,13 +259,223 @@ Current product decisions:
   rules, save, folder creation and discard confirmation are unchanged.
   Contract: UI System PostScanReview and App Flow PostScanReview; plan
   `docs/codex/POSTSCAN_INTUITIVE_REVIEW_PLAN.md`.
-- **2026-09-24 navigation rail in landscape (fixed shell stage 6):** in a
-  wide window of compact height (`isWideCompactHeightWindow`, shared with
-  Detail's side dock) the four tabs stand in a start-edge rail headed by Scan
-  instead of the bottom shell, so content keeps the full height. Same routes,
-  tab order, Scan gating and import menu; selection swaps the rail to
-  Share/Move/More without moving content. Device QA passed on A065. Contract:
-  UI System top entry.
+- ML Kit Document Scanner is the default scanner engine. BeamDocs requests
+  `SCANNER_MODE_FULL` for on-device crop/rotate/cleanup, but quality still
+  requires real-device QA and is not a pixel-perfect guarantee for every
+  document, shadow or stain.
+- PDF import is secondary but discoverable. **Supersedes the OpenDocument
+  launch, 2026-10-02, Rafael:** import uses the Android content picker through
+  `ActivityResultContracts.GetContent()` with direct `application/pdf`, matching
+  the action observed in Tiny Scanner. The starting location remains owned by
+  the system picker; always starting in Recents is not guaranteed. Temporary
+  read access suffices for the immediate app-private copy. A065 / Android 16 QA
+  on 2026-10-05 confirmed that selecting a PDF from Recents persists that view;
+  switching views and cancelling alone does not. Import defensively
+  verifies the selected URI by MIME type or
+  `.pdf` display name before copying it into BeamDocs storage. Do not add a
+  custom all-files PDF browser or broad storage permission just to bypass
+  Android DocumentsUI remembering its last folder; prefer the system picker
+  and existing PDF structure validation.
+- PostScanReview is a check/decide/save screen. OCR runs in the background and
+  must not block preview, share, print, discard or save. For new
+  `PendingScanSession` scan/import flows, OCR is intentionally queued only
+  after `Save document` commits the hidden pending row, so first-review
+  rendering and immediate save are not competing with OCR work.
+- Normal scans default to a fast local PDF path after ML Kit output is copied
+  into app storage. BeamDocs inspects the saved ML Kit PDF for diagnostics and,
+  when it already satisfies the portrait A4 policy, records that in safe timing
+  logs. In default `ScanProcessingMode.FAST`, non-A4 ML Kit output is still used
+  directly for validation, thumbnail, pending Room row and OCR so the user can
+  reach PostScanReview quickly; hidden A4 rasterization is not allowed to block
+  review. The existing Auto Clean raster enhancement and automatic A4
+  normalization remain available only through the internal
+  `ScanProcessingMode.HIGH_QUALITY` policy for a future explicit quality path;
+  no Settings UI or user toggle is shipped for it yet. Imported PDFs are not
+  rasterized by Auto Clean or automatically A4-normalized.
+- New scanned PDFs have a separate, debug-flagged size optimization rollout
+  (`-Pbeamdocs.scanPdfOptimizationEnabled=true` for debug builds only; release
+  is forced off). The optimizer is attempted only for ML Kit scan sources after
+  the scanner PDF is copied locally and before pending-session validation; PDF
+  imports are never recompressed. It renders a single lower-width candidate,
+  validates page count, readable output, minimum size, smaller output and page
+  geometry, then switches the pending session to the optimized file only after
+  validation. Failure or skip keeps the original ML Kit PDF, and OCR continues
+  to run on the final effective PDF after save.
+- New normal scan PDFs are inspected for portrait A4 before validation,
+  thumbnails, secure storage and OCR. A4 normalization runs only when the saved
+  ML Kit PDF does not already satisfy the v1 portrait A4 policy or inspection
+  is unavailable. A4 normalization is render-based and failure-safe: when it
+  fails with a typed storage reason, BeamDocs logs only the safe reason code and
+  falls back to the prior effective scan PDF. Imported PDFs are not
+  automatically normalized.
+- The A4-copy capability for committed imported originals remains a storage/
+  document operation, but the current preview-first Detail surface no longer
+  exposes `Create A4 copy` in its overflow menu. Reintroducing a user-facing
+  A4-copy action needs a separate approved surface decision so Detail keeps one
+  simple overflow sheet.
+- PostScan preview keeps one in-flight render per page; requests for neighboring
+  pages do not cancel the visible page, and duplicate requests reuse its job.
+  Only session teardown cancels and joins all renders before closing the file.
+  Renderer `status=ready` is not proof of UI delivery: cancellation can discard
+  the result on dispatcher return, before a later `NonCancellable` block runs.
+  `PostScanPreviewRenderDeliveryTest` guards that return boundary and duplicate
+  requests using separate renderer/main dispatchers.
+- P0 Performance Unblock from 2026-06-18 is implemented. Scan/import commit now
+  runs the heavy PDF pipeline on the app IO dispatcher contract, preserves the
+  pending-review model, inserts only a hidden pending row before PostScanReview,
+  and cleans copied/processed artifacts on failure or cancellation before any
+  Room row exists. Root navigation owns a blocking Preparing Review overlay so
+  scan/import cannot flash Home between scanner/import and PostScanReview; slow
+  commits only switch copy to a taking-longer state. Share/open/print/bulk
+  intent preparation now uses the existing `ShareManager` suspend APIs so
+  secure copy materialization, validation and FileProvider URI creation stay
+  off Main while UI launch/print calls remain on Main. FileProvider exposure
+  remains canonical-root checked, PDF-only, `ClipData` backed and read-only.
+- Scan review transition stabilization from 2026-06-21 is implemented as a
+  scoped root-flow fix for the ML Kit scan path. Debug-only
+  `DebugTimelineLogger` records lifecycle, route, scan-state and first-frame
+  markers only in debuggable builds, with no document titles, paths, SAF URIs,
+  OCR text or raw document identifiers. Device logs showed the old Home flash
+  was the system showing the last stable Activity frame before the Activity
+  Result callback and Compose navigation reached PostScanReview. `NavGraph`
+  now switches to a dedicated `ScanFlowShell` before launching ML Kit, waits one
+  frame before opening the scanner, blocks Back while the scan flow is active,
+  and keeps Home out of composition until `postScanReview/{id}` is current.
+  **Supersedes for the external-scanner stages (2026-10-08, Rafael):** while
+  the scanner is launched or its result awaited, Home stays composed - hidden,
+  out of the accessibility tree and inert for Back - so a cancelled scan does
+  not compose Home from scratch; from `PreparingReview` on it stays out as
+  above. The list no longer clears resolved thumbnails on every start; removed
+  readable copies repair through the failed-load path. Details:
+  `BeamDocs_App_Flow.md`, scan transition update.
+  The Preparing Review shell visually matches the PostScanReview top-bar and
+  preview skeleton so any remaining commit latency is spent on review-shaped UI
+  instead of Home. The 2026-06-22 polish pass renders page 0 directly from the
+  PDF URI returned by ML Kit before handing the result to `ScanViewModel`, after
+  prewarming Android `PdfRenderer` during scanner launch. The temporary handoff
+  bitmap uses a smaller fast target width, appears only inside the root
+  `ScanFlowShell`, and is kept until the final review reports its first ready
+  frame. If the immediate PDF render is unavailable, the shell may show only
+  localized preparing copy; it must not show an empty review container. Later
+  session preview callbacks keep the already-visible early bitmap to avoid a
+  last-moment visual swap before the final review. The visible handoff surface
+  is implemented in `feature:postscan` as `PostScanReviewHandoffSurface` and
+  reuses final post-scan UI components instead of a local `NavGraph` skeleton.
+  This does not change scan/import commit semantics: the hidden pending
+  document row is created before the existing `postScanReview/{id}` route can
+  fully load. That row is written by `FinalizePendingScanSessionUseCase`
+  (`app/.../data/worker/`), driven by `PendingScanSessionFinalizeWorker`.
+  An earlier version of this note named `CommitScannedDocumentUseCase`, which
+  was never wired to anything and has been deleted; `ScanViewModel` calls
+  `CreatePendingScanSessionUseCase`, which creates the session, not the row.
+- Long-term scan/import review refactor is planned around a durable
+  `PendingScanSession` model. The target contract is: `READY_FOR_REVIEW` means
+  the staged PDF is copied to app-private staging, validated and safe for
+  preview, but not technically finalized; `FINALIZED` means the secure PDF,
+  thumbnail status and hidden pending document row are complete. OCR enqueue
+  happens at finalization, right after the document row is attached to the
+  session, so the analysis is available while the user is still in PostScan.
+  The `Save document` path keeps a guarded second enqueue as a safety net: it
+  fires only when the document would otherwise have no OCR (`NONE`, `NO_TEXT`,
+  `FAILED`, or `DONE` with no text), never on work in flight or on a finished
+  analysis. Until 2026-07-30 the save path was the *only* enqueue, which left
+  PostScan with no analysis at all.
+  Until `FINALIZED`, the session is the review source of truth; the hidden
+  pending document row is only an adapter to the existing save/detail/OCR
+  pipeline. Finalization should be idempotent, run as unique WorkManager work by
+  `sessionId`, recover cleanly after crash/restart, and keep `Save document` as
+  the separate user action that commits the hidden pending row to the library
+  and counts scanned pages. Routes and saved state must carry only `sessionId`,
+  never raw PDF paths or URIs. Active-session cleanup must protect sessions with
+  a valid lease and eventually purge old inactive `READY_FOR_REVIEW`,
+  `FINALIZE_FAILED`, `FINALIZED` and `DISCARDED` sessions according to the
+  documented cleanup policy.
+- PendingScanSession refactor groundwork from 2026-06-21 is implemented through
+  Slices 0-9. Slice 0 preserves the current `ScanFlowShell`/debug timeline
+  and adds DAO/device regression coverage that hidden pending document rows stay
+  out of Home/list/search/folder counts before `Save document`. Slice 1 adds the
+  domain model, status/source types, repository contract, Room
+  `pending_scan_sessions` table in DB v18, repository implementation, DI binding
+  and schema assets. Slice 2 adds `CreatePendingScanSessionUseCase` for quota
+  and import validation, naming, app-private PDF staging, current
+  effective-PDF/A4 policy and PDF validation, then writes `READY_FOR_REVIEW`
+  sessions. It intentionally does not generate thumbnails, secure PDFs, hidden
+  Room document rows or OCR work. Slice 3 adds `postScanReview/session/{sessionId}`,
+  a minimal `PostScanReviewSessionViewModel` and review-shaped session loading
+  route. New scan/import results now navigate to the session route as soon as a
+  `READY_FOR_REVIEW` session exists, mark the session active with a short lease,
+  and keep the legacy `postScanReview/{id}` document route working for
+  compatibility. Slice 4 originally rendered the staged PDF first page through
+  the existing local PDF session manager using only the session's internal
+  `stagedPdfRef`, showed draft metadata, and kept document-dependent actions
+  disabled until technical finalization completed. After the full review
+  handoff was completed, the normal happy path uses this staged preview only as
+  hidden handoff data for the root `ScanFlowShell`, rendered at the same target
+  width as the final review preview. It must not expose a separate session
+  preview screen. `FINALIZE_FAILED` remains the user-facing recovery case where
+  the session route itself shows staged preview. Slice 5 adds unique WorkManager
+  finalization by `sessionId`: `READY_FOR_REVIEW` sessions move through `FINALIZING`,
+  generate thumbnail best-effort, secure the staged PDF, create the hidden
+  pending document row, attach `documentId`/thumbnail refs to the session, and
+  mark `FINALIZED`. OCR is queued best-effort only after the user saves the
+  pending review, which keeps first-review and immediate-save work responsive.
+  Existing `documentId` retries verify the row and return without creating
+  another document; secure-PDF failure marks `FINALIZE_FAILED`. The session review UI treats
+  `FINALIZE_FAILED` as the user-facing recovery session state with staged
+  preview, retry and discard. Normal `READY_FOR_REVIEW`, `FINALIZING` and
+  `FINALIZED` states are handoff states: they may feed or preserve the hidden
+  handoff bitmap, but must not expose the session route as a visible preview
+  screen before the final review screen is ready.
+  Slice 6 bridges `FINALIZED` sessions into the existing full
+  `postScanReview/{documentId}` review controller so rename, folder, signature
+  flag, reminders, pending-row commit, scan quota counting and save-and-sign use
+  the established idempotent save path. Session discard cancels unique
+  finalization work, cancels OCR only if it has already been queued for the
+  hidden row, deletes the pending document through the repository, removes
+  staged PDFs and deletes the session. The 2026-06-23 discard polish makes the
+  user-visible exit immediate: PostScan navigates back to Home as soon as the
+  user confirms discard, while pending/session cleanup continues in a
+  non-cancellable local cleanup path and failures are logged only as safe
+  cleanup failures. Successful save/sign completion removes
+  the staged PDF and session without deleting the committed document. Crash/restart recovery and retention
+  cleanup remain later slices. Slice 7 adds session-route restart recovery:
+  active WorkManager states keep the review in `FINALIZING`, missing work
+  without `documentId` gets one persisted automatic retry, a second missing
+  retry maps to `FINALIZE_FAILED`, and sessions with `documentId` verify the
+  hidden document row before handing off as `FINALIZED`. The `FINALIZE_FAILED`
+  session UI keeps the staged preview visible, keeps document actions disabled,
+  and exposes retry plus discard. Slice 8 adds repository-owned cleanup and
+  retention: active `activeLeaseUntil` protects sessions, `DISCARDED` sessions
+  are eligible immediately after lease expiry, `FINALIZED` sessions are removed
+  after 24h only when their document row still exists, inactive
+  `FINALIZE_FAILED` sessions after 7 days, and inactive `READY_FOR_REVIEW`
+  sessions after 14 days. Cleanup deletes staged PDFs and orphan pre-finalized
+  thumbnails, but never deletes committed library document rows or finalized
+  document thumbnails. Slice 9 closes the bridge: scan/import root navigation
+  now responds only to session-ready states and routes to
+  `postScanReview/session/{sessionId}`; the legacy `postScanReview/{id}` route
+  remains only as a compatibility/deep internal entry for existing hidden
+  pending document rows. The root transition state tracks `sessionId` only, so
+  the old document-id preparing path no longer competes with the session flow.
+  `ScanFlowShell` remains the external Activity launch/waiting and
+  session-route-loading guard that prevents Home flash during scanner/import
+  handoff.
+- A4 normalization/localization QA baseline from 2026-06-17: EN, PL, DE, ES,
+  FR, IT, NL and PT include localized A4-copy strings and success/error snackbar
+  copy for the underlying storage/document capability. The current
+  preview-first Detail surface no longer exposes the action; automated A4
+  regression gates still cover storage policy, scan commit normalization and
+  A4-copy creation cleanup paths. Device smoke for real scan/import/open/share
+  preview remains deferred until a QA device is attached; `adb devices`
+  returned no connected device during this slice.
+- SAF PDF imports enforce the existing 50 MiB policy while copying the
+  untrusted input stream into app storage, not only during subsequent PDF
+  validation. A missing or false provider-reported size cannot create an
+  oversized partial file; the partial destination is deleted and the import
+  follows the existing `PDF_TOO_LARGE` outcome.
+
+### Start, document list and search
+
 - **2026-09-24 saved documents are rows (fixed shell stage 5, variant B):**
   Rafael chose rows on the page background over lighter cards. Every
   saved-document list draws `HomeDocumentCard` without a container; rows of a
@@ -186,36 +484,6 @@ Current product decisions:
   The thumbnail grew to 80dp, flush with the page margin (Rafael's Luma
   reference); rows are at least 96dp. Contract: UI System top entry. The Start
   header edge line stays open.
-- **2026-09-24 fixed shell (accepted direction, pending implementation):** Start
-  and the shell move to a stable frame - fixed opaque Start header outside the
-  list, full-width opaque bottom shell (Scan row above four labelled tabs,
-  icon-only selection indicator), content ending above the measured shell, no
-  edge fades. It supersedes, as the target, the floating nav pill, the
-  2026-09-15/18 bottom and 2026-09-23 top edge fades and content under the
-  shell; the older entries stay the implemented baseline until stages 1-2
-  land. Stage 1 landed 2026-09-24: the Start header is the inner Scaffold
-  `topBar` (`HomeTopBar`), the pinned pill, its placeholder and the top fade
-  are gone. Stage 2 landed 2026-09-24 (device QA pending): every shell consumer
-  ends above the measured slot (`TopLevelDestination`, which also consumes the
-  shell padding as insets), lists keep only the 24 dp end gap, the bottom fade
-  and `BeamEdgeFade` are gone, after Rafael's device QA the slot holds only the
-  tabs on the page background under one hairline, and Scan floats above them
-  as the Scaffold's action (lists scroll under it and end 88 dp above the tabs,
-  superseding "Scan never covers a card"); the band shows only while a layer
-  is on screen, tabs carry the indicator around the icon, and the
-  shell snackbar clears the layer on screen. Full-screen search keeps the slot
-  height (no list jump on close) and paints no band. Cards stay unchanged in this scope; a lighter-card vs card-less list
-  comparison is a later decision for Rafael. Plan, stage status and the
-  Scaffold/insets strategy: `docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md`.
-- **2026-09-06 design-consistency target, pending implementation:** the shell
-  must visibly label all four destinations in its normal composition; an
-  icon-only destination fallback is superseded. Slice 1a owns the measured,
-  all-labelled narrow/large-text fallback and must preserve the existing route,
-  selected-origin and Scan/import contracts. The synthetic visual states and
-  QA matrix live in `docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md`; the
-  delivery plan is `docs/codex/DESIGN_CONSISTENCY_PLAN.md`. This does not
-  reopen the closed Settings root IA, current entitlement model or any
-  privacy/security behavior.
 - Home/Start production baseline from 2026-07-05 uses a vertical recent
   documents list, not a horizontal carousel. The carousel experiment and its
   test were removed in commit `1f321d77`; reintroducing a carousel requires a
@@ -253,6 +521,484 @@ Current product decisions:
   is never the title. Existing copies are not renamed. The former gap (an
   original with a generated name showing a Smart title while its copy showed
   the persisted name) closed on 2026-10-01: the list shows stored names only.
+- **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
+  and Foldery open search as one shared full-screen overlay
+  (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field
+  inside the tab's list. Field state for all three lives in
+  `DocumentsScreenState`; queries stay where they were (`DocumentsViewModel`
+  for Start and Ulubione, `FolderHubSearchStateHolder` for Foldery), so search
+  scope is unchanged. The overlay reports its visibility to the shell, which
+  hides the bottom navigation and Scan while it is open. Behavior contract:
+  `BeamDocs_App_Flow.md`; UI pattern: `BeamDocs_UI_System.md`.
+- Shared document-list drill-down uses the enum-backed
+  `DocumentListFilter` route input with only `all`, `recent` and `unassigned`
+  accepted as route keys. Entering `documents/list/{filter}` resets the shared
+  `DocumentsViewModel` search query, folder filter, category filter, quick
+  filter and selection before applying the requested list filter, so Home,
+  Foldery and Ulubione do not leak list state into each other. Home `Zobacz
+  wszystkie` enters `ALL`. `Ostatnie` means the top 10 newest committed
+  documents, not a rolling 7-day window; Home renders the top 7 inline, while
+  the full `RECENT` drill-down and Foldery badge use the same top-10 policy.
+  Home `Zobacz wszystkie` appears only when more than 7 committed documents
+  exist and opens the full `ALL` document list.
+- Recent PDF cards share one repeated `HomeDocumentCard` visual contract across
+  Home, Ulubione, Foldery/search lists and other saved-document list surfaces.
+  Separation comes from tonal surfaces, not decorative frames. Tap opens the
+  document, long-press enters multi-select, and the three-dot menu owns
+  per-document actions such as sign, favorite, share, move and delete. Manual
+  `oznacz do podpisu` task marking is not exposed in the saved-document UI.
+- **2026-09-15 PDF-list visual-polish contract, stages 1 (grouping, date
+  context, dates off the card) and 2 (shared card, status region, warning-family
+  deadline/favorite roles) implemented (PR #81); stage 3 (content under the
+  bottom shell) implemented, device QA passed 2026-09-15; stage 4 cleanup open:** lists
+  sorted by date added group their post-filter/post-limit output by the local
+  `createdAtMillis` day with stable day keys and `Dzisiaj`/`Wczoraj`/localized
+  full-date labels. Other sort orders have no added-day groups; the existing
+  `Bez daty dokumentu` group remains exclusive to document-date sorting. The
+  shared card no longer shows either date; both remain in document information.
+  Its hierarchy is thumbnail, title/favorite/menu, folder + page count, then
+  wrapping deadline → signed-copy statuses. **2026-09-15 card columns (stage 1 of
+  `docs/codex/PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md`) supersedes the reserved
+  second title line, the status region under the whole row, the star beside the
+  name and the top-aligned menu:** the card is thumbnail (OCR top-left, favorite
+  bottom-left, selection check bottom-right) + one text column (title without a
+  reserved line, folder + page count, then the status chips) + the menu centred
+  on the thumbnail. A card stays 88 dp (72 dp thumbnail, 2026-09-17 list-plan slice 8) until its text column outgrows the
+  thumbnail. The shell supplies one
+  Scaffold-measured bottom height, system inset included, through
+  `UnderBottomShellDestination` to Start, the PDF lists, Foldery, Ulubione and
+  Ustawienia; content ends at that height + 24dp and their snackbars, Ustawienia
+  included, use the shell host above the slot, so the list scrolls under the
+  controls rather than a full-width blocker. **2026-09-15 edge fade (stage 2 of
+  the same plan) supersedes the transparent gap:** content fades into the
+  background from 12dp above the top of the shell to 8dp inside it; the fade
+  only draws, so scrolling still works across the whole band, and the last item
+  of a list at its end stays unfaded. The slot places only its live (or still
+  fading) layer, so the hidden selection bar never blocks scrolling beside Scan.
+  Reminders keep their padded host and no fade. This
+  supersedes only the card date-metadata and no-day-grouping directions of
+  Design Consistency Slices 7/8; it does not change ordering, document-date
+  grouping, reminders, routes or persistence. Plan:
+  `docs/codex/PDF_LIST_VISUAL_POLISH_PLAN.md`.
+- **Supersedes "`USER`/`SMART_APPLIED` names are shown as stored" (2026-10-01,
+  `codex/title-first-letter`, Luma third pass S1, variant A approved by Rafael
+  2026-09-30):** every document title starts with a capital letter.
+  `TitleFirstLetter` in `:domain:documents` is the one rule: when the first word
+  that contains letters has only lowercase letters, its first letter is
+  title-cased in the configuration locale; `iPhone`/`eBay` and the rest of the
+  name are unchanged. Saving calls it (PostScan save for scan and import,
+  Detail rename, Smart name apply/edit), and so does showing:
+  `DocumentDisplayNameResolver` applies it for every `nameSource`, and
+  `storedTitle` gives Detail, the viewer and the rename prefill the same casing
+  as the list without the Smart suggestion. Existing rows are not migrated.
+  An untouched import name that only gains its capital keeps its `nameSource`
+  (an import stays `GENERATED`). Shared copies follow the list (`bilet.pdf`
+  becomes `Bilet.pdf`). Name fields use `KeyboardCapitalization.Sentences`.
+  Known gap: sort by name compares the raw stored `fileName` case-sensitively,
+  so a legacy lowercase name can sort apart from how it is shown.
+- **Supersedes "a `GENERATED` name may show a safe Smart suggestion" (2026-10-01,
+  `codex/list-title-stored-name`, variant A approved by Rafael 2026-10-01):**
+  the list title and the shared file name are always the stored name, for
+  every `nameSource`. A Smart suggestion becomes the title only when the user
+  accepts it (PostScan or Detail), which renames the document. Before, a
+  `GENERATED` name was shown as the suggestion once full OCR finished with a
+  detected confidence and a HIGH privacy band, so a scan saved without
+  accepting looked renamed in the list and in shared files while Detail kept
+  offering the same suggestion. `DocumentDisplayNameResolver.resolve` now
+  equals `storedTitle`; search matches the stored title. Unchanged: Detail
+  still offers an unaccepted suggestion, ignore/accept memory, casing rules,
+  and nothing is renamed or migrated in Room.
+- Home visual alignment from 2026-06-28 moves the production Home screen closer
+  to the mockup direction without changing navigation or document behavior.
+  Recent document cards are taller, roomier, more contrasted and use larger PDF
+  thumbnails with one-line titles and highlighted folder chips. Home search now
+  uses the same subtle outlined surface language as document cards and the
+  filter affordance uses a tune/sliders icon. The top PDF import action uses a
+  Lucide-style `sticky-note-plus` document icon without a surrounding mini-card,
+  and the section action reads `Zobacz wszystkie` in Polish with a trailing
+  chevron. The bottom navigation shell now reuses the document-card surface
+  family while Scan keeps its distinct primary action treatment in the shell.
+  This note is historical. The current 2026-07-05 Home baseline supersedes the
+  carousel/outlined/gradient-era visual details with a vertical recent list,
+  shared document-card component contract and flat tonal app background.
+
+### Document Detail, viewer and share
+
+- In-app PDF Viewer V1 Slice 1 is implemented as a `:core:storage` session
+  foundation only. `PdfViewerSessionManager` opens readable PDFs through
+  `SecureDocumentStore` with `ReadablePdfPurpose.PREVIEW_RENDER`, keeps
+  `PdfRenderer`/descriptor lifetime inside the readable scope, exposes only
+  typed page count/render results, serializes page renders per session and maps
+  missing/corrupt/empty PDFs to privacy-safe errors. Detail still uses the
+  existing external/open behavior until later viewer UI slices wire navigation.
+- In-app PDF Viewer V1 Slice 2 adds the `:core:storage` page repository/cache
+  layer. `PdfPageRepository` owns one active in-process viewer session,
+  reuses it for same-document re-entry, closes the prior session when another
+  document opens, queues render jobs by `VISIBLE > ADJACENT_PREFETCH >
+  DELAYED_PRELOAD`, keeps a session-local synchronized LRU cache of 5 pages and
+  prefetches only adjacent in-range pages. The layer still exposes typed
+  session/page errors only and does not change Detail navigation or user-facing
+  viewer behavior yet.
+- In-app PDF Viewer V1 Slice 3 adds `PdfViewerViewModel` in
+  `:feature:document`. Viewer state is slot-based (`Empty`, `Loading`,
+  `Ready(bitmap)`, `Error`) with page count, visible page, session-opening and
+  typed viewer error fields. Detail now starts a cancellable page-0 preload
+  after a 400 ms profiling-tuned delay while a committed document is visible,
+  and cancels/closes the viewer session when Detail leaves or the app stops
+  for background/App Lock. The tap/open behavior is still unchanged until the
+  later Compose viewer/navigation slice.
+- In-app PDF Viewer V1 Slice 4 wires the first local viewer UI. Navigation uses
+  only `documentId` (`pdfViewer/{id}`); the viewer ViewModel resolves the local
+  document internally and keeps raw PDF paths out of route args. Detail preview
+  taps now open the in-app viewer, while external `Open PDF` remains a
+  deliberate menu action. The viewer is a secure-window route, renders pages in
+  a `LazyColumn` with stable page keys, reports the visible page for prioritized
+  rendering/prefetch, shows thumbnail/placeholder before page 0 is ready and
+  keeps zoom/pan/90-degree rotation as local, view-only per-page UI state.
+- In-app PDF Viewer V1 Slice 5 completed the cleanup/QA pass without widening
+  FileProvider roots or replacing existing `ShareManager` share/print/open
+  paths. The viewer route now closes the active session/cache on `ON_STOP` as
+  well as route disposal/back and ViewModel clearing, covering background and
+  App Lock transitions. Debug-only render/cache metrics remain a follow-up
+  rather than production state.
+- Supersedes the preview-tap entry above: Detail is preview-first and nothing
+  navigates to `pdfViewer/{id}` any more. The route, `PdfViewerRoute` and its
+  secure-window entry are kept as a reserved, UI-unreachable route by decision
+  (`DOCUMENT_OPEN_PERFORMANCE_PLAN.md` §10.1, option A, 2026-07-31); removal is
+  a separate ticket, not a cleanup.
+- Detail in landscape (Rafael, 2026-09-14): a window of compact height puts the
+  OCR row, the rail and the signing bar in a column beside the page, and the OCR
+  panel opens in that column (variant A; the full-width sheet over the page was
+  variant B). Before, the stacked chrome left an A065 page about 90-110 dp tall.
+  The signing contract and the portrait layout are unchanged. Rule and sizes:
+  `BeamDocs_UI_System.md`, Detail workspace.
+- Back onto Start closed as measured and accepted (Rafael, 2026-10-09;
+  supersedes "stays open for optimisation" in the entry below and the "open
+  follow-up" in the shared-axis entry). Without composition tracing the first
+  frame of the Back motion is presented ~70 ms after the key: ~18 ms
+  recomposing Detail and the returning shell, then 37-39 ms rebuilding Start
+  (28-30 ms of it list layout), which starts straight after the first frame.
+  The in-place candidates (Detail not recomposing on Back, one reduced-motion
+  source, a card meta line without subcomposition) add up to ~5-8 ms, under
+  10%; only keeping the source list composed under Detail removes the rebuild,
+  and that navigation change is not worth about two frames. The slow-start
+  Back curve covers the hold.
+- Detail entry and Back measured (Rafael, 2026-10-09, `benchmarkRelease` with
+  composition tracing): the row tap now also warms the opening thumbnail into
+  Coil's memory cache at its original size, beside the PDF warm-up
+  (`warmUpThumbnailAtOriginalSize` through `AppNavGraphContext.warmUpDetailEntry`).
+  A list card had cached the same key sampled to card size, which the larger
+  placeholder cannot use, so the first entry after a process start drew an
+  empty page for two frames of the slide. Back onto Start held ~84 ms (traced):
+  24 ms recomposing Detail and the returning shell, then 42 ms rebuilding
+  Start, 32 ms of it list layout. That stays open for optimisation in the
+  current architecture; keeping the source list composed under Detail is
+  chosen only on a measured comparison.
+- Supersedes the 2026-10-08 Detail crossfade (Rafael, 2026-10-09, after a
+  second Luma recording at 60 fps): list and Detail move along one horizontal
+  axis, 40 dp and 180 ms, and Back reverses it in 220 ms with a slow start
+  (Start can hold Back ~100 ms while it is rebuilt; keeping it composed under
+  Detail is the open follow-up); the tabs and Scan travel with
+  the list and return with it, touchable only once Detail has gone; Back onto
+  a list commits on release instead of following the finger. Same recording:
+  page zero no longer fades towards an empty sheet as it starts loading.
+  Owners: `DocumentDetailTransition.kt`, `isListChromeShown`,
+  `DocumentDetailListBackHandler`, `PdfViewerPageItem`; rule in
+  `BeamDocs_UI_System.md`.
+- Supersedes the 2026-09-21 Detail slide for its motion (Rafael, 2026-10-08,
+  after recording Luma and comparing Compose renders): Detail crossfades over
+  the list from a 1.04 zoom, 220 ms, and Back reverses it; the shell keeps the
+  bottom slot measured under Detail so the list never relays out. Owners:
+  `DocumentDetailTransition.kt` and `deriveAppShellLayout`; rule in
+  `BeamDocs_UI_System.md`.
+- Supersedes the 2026-07-17 Detail crossfade and the shared-element thumbnail
+  model (Rafael, 2026-09-21): Detail opened from a list, search or Reminders
+  slides in from the right as one full-screen surface and slides back out to
+  the right on Back, over a list that holds still; 220 ms
+  `durationScreenTransition`, instant with animations off. The shared-element
+  plumbing (`DocumentSharedKey`, `LocalDocumentSharedTransition`,
+  `SharedTransitionLayout`, `activeSharedThumbnailKeyFor`, the source
+  back-stack entry and item key in `DocumentTransitionOrigin`, the PDF
+  workspace `sharedPageModifier`) is removed, not parked. The 160 ms settle
+  timer is gone: the transition ends when the popped Detail's content is
+  disposed. With OCR collapsed, system Back belongs to the navigation host, so
+  the predictive gesture drags the whole screen. Detail chrome no longer fades
+  on exit, and the Back tap no longer releases the PDF bitmap cache before the
+  animation (it would blank the sliding page); release happens on dispose.
+  The earlier "release at back tap" note below is superseded; watch for the
+  list-thumbnail flash it guarded against in device QA. Signed-copy
+  replacement and all other Detail transitions keep their motion. Rule:
+  `BeamDocs_App_Flow.md`, Document Viewer flow; `BeamDocs_UI_System.md`.
+- Document Viewer Flow final contract from 2026-07-15 makes saved-document
+  entry a coordinated local viewer flow: list cards pass only `documentId` to
+  Detail, `PdfViewerUiState` owns page, zoom, pan and renderer state, and
+  `DocumentViewerUiState` owns only OCR presentation plus the panel position.
+  `DocumentTransitionOrigin` and `DocumentThumbnailHandoff` are in-memory
+  route-lifetime handoffs only; process recreation falls back to normal PDF
+  loading. Shared transition is allowed only for the concrete thumbnail
+  instance identified by document ID, source back-stack entry ID and source item
+  key. Card title, dates, folder/page metadata, favorite/menu controls, app
+  chrome, Detail action rail and OCR content never participate in shared
+  element motion. Superseded on 2026-09-21: shared-element motion and its
+  key/scoping model are removed; see the slide entry above.
+- Detail OCR now uses one always-composed `DocumentViewer` overlay with
+  `Collapsed`, `Half` and `Expanded` positions. Normal open/close uses
+  `animateTo`; `snapTo(Collapsed)` is reserved for committed predictive Back
+  synchronization and initialization. The OCR panel moves by render-layer
+  offset, so PDF workspace constraints, page state, zoom and renderer lifetime
+  remain stable. The first Back or committed predictive Back closes OCR when it
+  is open; the next Back navigates to the list and lets the viewer reverse
+  transition run. While OCR is open, PDF and Detail actions are hidden from
+  accessibility, the OCR panel exposes a pane title and expand/collapse/close
+  actions, and focus returns to the OCR opener after dismissal.
+- Document viewer chrome is coordinated by `DocumentFlowChromeState`: list
+  bottom shell controls are active in `List`, fade and stop taking input during
+  `EnteringDetail`, stay hidden in `Detail`, and return only after
+  `ExitingDetail` settles. This governs the outer app shell
+  only. As of 2026-07-17, Detail's own chrome (top bar, action rail, page
+  indicator) is no longer gated by this state machine on entry - see below.
+  The final QA gate for this flow is visual as well as automated: no scaled
+  card text, no dual bottom shells/actions, no empty first PDF frame, stable PDF
+  page/zoom across OCR, OCR motion through intermediate positions, fallback
+  fade when the source thumbnail is missing, and PL/DE light/dark checks at
+  100%, 150% and 200% font scale where practical.
+- Document viewer transition polish from 2026-07-17 removes the remaining
+  causes of visible jank around opening/closing a document, found via
+  frame-by-frame analysis of screen recordings rather than guesswork:
+  - The shared-element thumbnail grow/shrink (`documentSharedThumbnail`) is
+    now disabled on both entry and return (`DocumentTransitionCoordinator.
+    beginReturnTransition` always sets `reverseTransitionUsesSharedThumbnail
+    = false`). Both directions use a plain crossfade instead. The prior
+    per-direction split (no grow on entry, shrink on return) still produced a
+    ~2-frame double-exposure ghost and a one-frame thumbnail-icon flash on
+    return, because the shrink animation and the list's fade-in were not
+    synchronized.
+  - Detail's own chrome (top bar, action rail, page indicator) is visible
+    from the first composed frame (`detailChromeVisible = chromeState !=
+    ExitingDetail` in `AppDestinations.kt`, not gated on `completeDetailEntry
+    ()`), and fades out only on the way out. It used to wait for a fixed
+    170 ms timer that was decoupled from render readiness, so on a render
+    slower than 170 ms the chrome visibly appeared before the page did.
+  - `PdfPageWarmupCoordinator` (new, `:feature:document`, `@Singleton`) opens
+    the PDF session and renders page zero as soon as the user taps a
+    document in a list row, before navigation even starts. It races
+    `PdfViewerViewModel.loadDocument()` safely because `PdfPageRepository`
+    only ever holds one active session; whichever call opens it first wins
+    and the other gets a cache hit.
+  - `DocumentDetailRoute` must render a lightweight opening shell while the
+    document record is still `Loading`. Do not collect viewer/folder state,
+    create share helpers or compose `PdfWorkspaceContent` on this route-entry
+    frame; the real viewer can attach after the document reaches `Success` and
+    warmup/cache supplies the first PDF page.
+  - (Superseded 2026-09-21: release now happens on dispose, after the slide.)
+    `DocumentDetailScreen` releases the PDF page bitmap cache
+    (`pdfViewerViewModel.onBackgroundedOrLocked()`) at the moment the user
+    taps back, not when the composable is later disposed by the exit
+    animation. The PDF bitmap cache and Coil's default (unconfigured) memory
+    cache compete for the same memory budget; releasing late meant the two
+    caches peaked together right when the list needed to redecode its row
+    thumbnails, which showed up as a ~150-300 ms blank-thumbnail flash on
+    every return to Home.
+- Document first-page preview cache from 2026-07-18 is a UI-only speed layer in
+  `:core:storage`. It stores opaque, versioned page-0 preview files under the
+  app-private cache using document ID, source content revision, cache schema,
+  page index and size/quality bucket as the fingerprint. It may feed Detail
+  and saved-document preview surfaces, but it must not enter route args, logs,
+  share, export or FileProvider roots. App Lock/background cleanup clears the
+  memory and disk preview cache; `onTrimMemory` only degrades the memory LRU.
+- Document Detail viewer entry performance from 2026-07-15 keeps the first
+  committed-document `Success` path minimal so viewer startup is not blocked by
+  Smart/OCR enrichment. Detail may show the document and start
+  `PdfViewerViewModel.loadDocument()` after file-existence validation and the
+  active reminder calculation only; OCR layout loading, due-date detection,
+  folder/correction-memory suggestions and A4-copy eligibility run as
+  asynchronous enrichment and must not gate the first PDF render. This keeps
+  scanned OCR-heavy PDFs from feeling slower than imported PDFs while preserving
+  the existing Smart sections once enrichment completes.
+- Detail/PostScan document preview polish from 2026-06-23 aligns Detail's
+  bottom rail with the global floating bottom-nav shell sizing and surface
+  treatment, while preserving the existing Detail actions. Document preview
+  gestures now use one shared UI transform helper for Detail/PDF workspace and
+  PostScan full preview: double-tap toggles 1x/2x zoom, pinch zoom is bounded
+  to 1x-4x, drag works only while zoomed, and offset is clamped to the fitted
+  document bounds. The small PostScan preview remains a launcher for the full
+  preview so it does not conflict with review-form scrolling.
+- Detail Share now prewarms the readable PDF only after explicit Share intent
+  such as pointer-down on the Share action, reuses it through a short 60s
+  in-memory prepared-share cache, and deduplicates concurrent prepare/build
+  work per document key. Cache reuse requires a matching source fingerprint,
+  valid canonical PDF path under the allowed FileProvider roots and a read-only
+  share grant; prepared share state is cleared when Detail backgrounds or
+  disposes for App Lock/background safety.
+- Shared PDFs carry the document list title as their file name (2026-09-24,
+  `codex/share-display-name` S1-S4): `qa-a` reaches the recipient as
+  `qa-a.pdf`, also for an accepted Smart name, and the name survives a BeamDocs
+  process restart for 10 minutes. `DocumentDisplayNameResolver` in
+  `:domain:documents` decides the title for the list and for every share
+  mapper; `PdfExportFileNamePolicy` in `:core:storage` turns it into the file
+  name (trim, strip repeated `.pdf`/`.bdpdf`, sanitize, one `.pdf`, 120 UTF-16
+  units, fallback `Scan.pdf`, no signed suffix, no numbering). Share, bulk
+  share, open-with and print all take their URI from
+  `ShareManager.createPreparedShare`; a reused prepared share keeps its token,
+  and the cache is invalidated by a title change or name expiry. The print job
+  name and App Lock clearing are unchanged. Physical cache file names and PDF
+  bytes are unchanged. Security contract: `BeamDocs_Security_Privacy_Architecture.md`
+  (Export And Share Boundary). Device and WhatsApp QA is S5.
+- OCR text viewing from 2026-07-15 uses the persistent in-layout
+  `DocumentViewer` panel in Detail. Copy/share actions stay reachable in the
+  recognized-text surface (the manual retry was removed in Slice 16a), text
+  remains selectable, and the viewer surface does not change OCR extraction,
+  date parsing or Smart Naming behavior.
+- Detail screen behavior from 2026-07-05 is preview-first: the app bar shows
+  the document display name with one-line ellipsis, the local PDF workspace is
+  primary, the page indicator floats at the preview top-right and the OCR/Text
+  button floats at the preview bottom-right. The main action row is
+  `Share`/`Sign`/`Reminder`; `Reminder` opens the real add/edit/delete due-date
+  flow and updates saved due dates. The folder row is informational only, while
+  folder moves and document info live in the overflow menu. Delete remains a
+  visible red confirmation-protected action at the bottom of Detail metadata.
+
+### Foldery
+
+- Folders visual alignment from 2026-06-28 makes the production Foldery root a
+  dedicated organization surface instead of a second recent-documents area.
+  `Recent scans` are removed from Foldery. The root now uses a compact
+  `Organizacja dokumentów` guidance card with create-folder action, a distinct
+  amber `Bez folderu` inbox card for unassigned documents, and custom folder
+  cards that show only the folder name and document count. The existing local
+  folder model, unfiled/filter drill-down behavior, folder options and global
+  bottom navigation are unchanged. This note is historical; the current shell
+  contract keeps a separate right-side `Skanuj` action above the navigation
+  pill in the top-level bottom shell.
+- Folders premium polish from 2026-06-29 keeps the same domain model, routes,
+  sorting, search and click behavior while tightening the visual system. The
+  Foldery root now uses the shared top-level header, an anchored local trust
+  hint above the global bottom nav safe area, a 2-column compact grid without
+  odd-item full-row stretching, one shared custom-folder icon visual contract,
+  lighter/inset list separators, list-row pressed/hover/focus states, a lighter
+  tonal search surface and a 8/12/16/24 vertical rhythm.
+- Folders Slice 2 from 2026-06-29 keeps the same domain model, routes, folder
+  limits, sorting, search and document filters while replacing the standalone
+  `Bez folderu` root section with a compact horizontal `Szybki dostep` utility
+  row. The row exposes only active visible filters such as `Ostatnie` and
+  `Nieprzypisane`; the legacy `Do podpisu` shortcut is no longer exposed.
+  Custom folders remain the primary
+  `Moje foldery` section with the existing grid/list toggle, sort, pinning and
+  options behavior. Folder search searches custom folders only; quick shortcuts
+  disappear while searching, and search no-results remain separate from the
+  empty custom-folder state.
+- Folders Slice 3/4 from 2026-06-29 keeps the same domain model, routes, folder
+  limits, filters, sorting, pinning and options behavior while tightening the
+  card component system. Quick access cards and folder rows now share the same
+  radius, border, tonal surface and pressed/focused state recipe. Custom
+  folders render as full-width row cards with folder icon, name, document count
+  and options affordance; the previous two-column custom-folder grid is no
+  longer exposed in the production Foldery root. Quick shortcuts keep explicit
+  document marks for recent and unfiled. The prior loose name-based
+  custom-folder icon mapping was removed.
+- Folders Slice 5 from 2026-06-29 closes the Foldery premium-light/document-mark
+  pass as behavior-preserving polish. Folder search now uses folder-specific
+  placeholder copy, Foldery spacing keeps the local 8/12/16/24 rhythm with named
+  mark dimensions instead of one-off values, and Foldery strings for EN, PL, DE,
+  ES, FR, IT, NL and PT include the quick-access, custom-folder section and
+  local-trust labels. The durable UI contract now treats light-mode blue,
+  `Szybki dostep`, shared card state and `FolderDocumentMark` rules as the
+  current Foldery baseline.
+- Folders Slice 8 from 2026-06-29 adds a small derived activity panel to the
+  Foldery root. It is not a persisted activity log: rows are built only from
+  existing document, folder and actionable reminder data, are capped at three,
+  use human object/action/place/time copy, and the panel is hidden when those
+  sources cannot produce useful rows. Search mode continues to hide the rail and
+  activity context.
+- Folders Slice 9 from 2026-06-29 adds a focused search mode to the Foldery
+  root without changing navigation, data sources or search scope. Search focus
+  or a non-empty folder query compresses the top area, gives the search field an
+  active tonal/focus border, hides the smart rail and derived activity panel,
+  keeps the utility row visible, and changes its heading to `Results` or
+  `No results`. Search v1 still filters only custom folders.
+- Folders Slice 10 from 2026-06-29 originally calmed the shared bottom shell
+  treatment on non-Home top-level routes. That FAB-specific note is historical:
+  the current contract uses the same four-destination bottom shell with a
+  separate right-side `Skanuj` action on top-level routes, while Foldery and Ustawienia avoid extra
+  local scan/import affordances.
+- Folders Slice 11 from 2026-06-29 adds behavior-preserving custom-folder
+  selection, swipe reveal and motion polish to the Foldery root. Selection mode
+  is feature-local UI state for custom folders only, shows a tonal contextual
+  bar with selected count, clear/select-all and single-folder options, and
+  clears when search mode takes over. Swipe v1 only reveals `Options` for a
+  custom folder; it does not add swipe delete, bulk folder mutations, database
+  changes, navigation changes or new folder repository behavior.
+- Folders final polish from 2026-06-29 approves the Foldery root as a
+  single-list organization screen: search, lightweight smart rail, supporting
+  activity panel, utility row and full-width folder rows. Folder rows are the
+  primary visual anchor; smart rail, activity and utility controls must remain
+  lighter than the list. The root no longer exposes grid view or `View: List`
+  status controls. Local-trust copy appears only as an empty-state footer, not
+  as a floating populated-screen hint. Swipe remains one action only:
+  partially reveal `Options`, snap to a stable threshold, tap opens the folder
+  options sheet, reverse swipe closes. No swipe delete, auto-open menu or
+  multi-action reveal is approved.
+- Folders swipe polish closure from 2026-06-30 keeps the one-action reveal but
+  makes the interaction stricter: folder row content stays pinned in place,
+  only the right-side `Options` surface reveals, snap-open requires at least
+  60% reveal, shorter drags close, only one row may be open, scroll/search/tap
+  on row content closes the reveal, and tapping `Options` opens the existing
+  folder options sheet. This is interaction polish only; folder routes, sort,
+  filters, options sheet events and delete flow are unchanged.
+- Home + Foldery UI Fixes Slice 5 from 2026-07-08 updates Foldery Action Center
+  and loading polish without changing folder data, routes, reminders or saved
+  document behavior. Action Center is reminder-only (`Przypomnienia: X`) with a
+  centered mint `Przejrzyj` CTA when reminders exist and a calm `Gotowe` state
+  at zero. It must not reintroduce `Do podpisu` / to-sign shortcuts. Foldery
+  loading now uses skeletons proportional to the final Action Center, smart
+  rail and full-width folder rows, with no pager dots or unrelated geometry.
+- Foldery attention priority polish from 2026-07-20 makes `Wymaga uwagi` a
+  true first-look surface without changing routes, reminder data or document
+  filters. The panel uses amber/dark-amber tint, explicit warning/reminder
+  iconography and localized microstatus text such as due timing or oldest
+  unfiled age, so priority is structural and not color-only.
+- Foldery shortcut direction from 2026-07-23 supersedes the larger
+  `Wymaga uwagi` / Action Center treatment for the root. Foldery should stay a
+  calm organizer, with only lightweight chips under search when actionable
+  states exist: `Bez folderu` for unassigned documents and `Przypomnienia` for
+  saved reminders. Hide each chip at zero, do not show counts on the root, do
+  not add an `Ostatnie` chip because recent documents belong on Start, and do
+  not use Polish deadline-style wording such as `Terminy`. Localized shortcut
+  labels may be shorter when they fit the document-organizer context, such as
+  German `Unsortiert` and `Fristen`. `Przypomnienia` uses a neutral bell plus a
+  small amber dot for active reminders; stronger amber treatment is reserved
+  for a later explicit overdue/aged-attention state.
+- Foldery row hierarchy direction from 2026-07-23 keeps custom folders as
+  folder objects, not document preview rows. When pinned folders exist, show a
+  distinct `Przypięte` section above the remaining custom folders instead of
+  relying only on sort order plus a tiny pin mark. Folders use only the
+  document count on the root, for example `2 dokumenty`, without
+  created/updated dates. **2026-09-21 supersedes** the quieter `Pusty` meta and
+  the later blank line: an empty folder shows `0 dokumentów` / `0 Dokumente`
+  like any other row, because a missing count read as missing data. The two
+  root shortcut tiles (`Unsortiert`, `Fristen`) got a quiet gradient finish
+  plus the group outline on 2026-09-21 (blue-grey and sage, never amber); see
+  `BeamDocs_UI_System.md`. Populated folders may gain presence through a very
+  subtle cool blue-neutral shadow or hairline depth treatment, while keeping
+  icons clearly visible and avoiding colorful per-folder identities. Smart-made
+  and manually created folders look the same.
+
+### Smart Naming, OCR and Smart Organization
+
+- Smart Naming + Smart Organization Quality Pass (slices 0–7, approved
+  2026-08-19) is a deliberately bounded exception to the Document Intelligence
+  expansion freeze. Its only outcomes are: removing identified dead paths,
+  aggregate-only local shadow statistics, a redacted regression corpus,
+  generalizing issuer extraction, deciding whether to adopt or remove the
+  existing layout-aware extractors, repairing category-folder aliases,
+  user-confirmed proposed-folder creation in PostScan and Detail, privacy
+  evaluator precision, and naming new Smart suggestions in the app UI language.
+  It must not add cloud processing, accounts, tracking, automatic folder
+  creation, automatic renaming of stored documents, or persist/expose raw OCR,
+  names, issuers or entity values in diagnostics. Pre-save and full-OCR Smart
+  labels must use the same UI-language policy; source document titles remain in
+  their original language. Completion of slices 0–7 re-freezes further Document
+  Intelligence expansion unless Rafael explicitly approves a new scope.
 - **Supersedes 2026-09-26 (OCR naming quality), Rafael:** approved as a new
   Document Intelligence scope above the Quality Pass freeze. New Smart name
   proposals pick exactly one source, in order: a concrete safe title (kept in
@@ -479,115 +1225,6 @@ Current product decisions:
   closed words confirm (policy A). An object outside the table keeps the
   family word alone. Objects that are also common surnames (`Mesa`, `Tisch`,
   `Camera`, `Zimmer`) are deliberately absent.
-- **Supersedes inline top-level search, 2026-09-16 (Rafael):** Start, Ulubione
-  and Foldery open search as one shared full-screen overlay
-  (`SearchOverlay`, hosted by `DocumentsSearchOverlayHost`) instead of a field
-  inside the tab's list. Field state for all three lives in
-  `DocumentsScreenState`; queries stay where they were (`DocumentsViewModel`
-  for Start and Ulubione, `FolderHubSearchStateHolder` for Foldery), so search
-  scope is unchanged. The overlay reports its visibility to the shell, which
-  hides the bottom navigation and Scan while it is open. Behavior contract:
-  `BeamDocs_App_Flow.md`; UI pattern: `BeamDocs_UI_System.md`.
-- Shared document-list drill-down uses the enum-backed
-  `DocumentListFilter` route input with only `all`, `recent` and `unassigned`
-  accepted as route keys. Entering `documents/list/{filter}` resets the shared
-  `DocumentsViewModel` search query, folder filter, category filter, quick
-  filter and selection before applying the requested list filter, so Home,
-  Foldery and Ulubione do not leak list state into each other. Home `Zobacz
-  wszystkie` enters `ALL`. `Ostatnie` means the top 10 newest committed
-  documents, not a rolling 7-day window; Home renders the top 7 inline, while
-  the full `RECENT` drill-down and Foldery badge use the same top-10 policy.
-  Home `Zobacz wszystkie` appears only when more than 7 committed documents
-  exist and opens the full `ALL` document list.
-- Recent PDF cards share one repeated `HomeDocumentCard` visual contract across
-  Home, Ulubione, Foldery/search lists and other saved-document list surfaces.
-  Separation comes from tonal surfaces, not decorative frames. Tap opens the
-  document, long-press enters multi-select, and the three-dot menu owns
-  per-document actions such as sign, favorite, share, move and delete. Manual
-  `oznacz do podpisu` task marking is not exposed in the saved-document UI.
-- **2026-09-15 PDF-list visual-polish contract, stages 1 (grouping, date
-  context, dates off the card) and 2 (shared card, status region, warning-family
-  deadline/favorite roles) implemented (PR #81); stage 3 (content under the
-  bottom shell) implemented, device QA passed 2026-09-15; stage 4 cleanup open:** lists
-  sorted by date added group their post-filter/post-limit output by the local
-  `createdAtMillis` day with stable day keys and `Dzisiaj`/`Wczoraj`/localized
-  full-date labels. Other sort orders have no added-day groups; the existing
-  `Bez daty dokumentu` group remains exclusive to document-date sorting. The
-  shared card no longer shows either date; both remain in document information.
-  Its hierarchy is thumbnail, title/favorite/menu, folder + page count, then
-  wrapping deadline → signed-copy statuses. **2026-09-15 card columns (stage 1 of
-  `docs/codex/PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md`) supersedes the reserved
-  second title line, the status region under the whole row, the star beside the
-  name and the top-aligned menu:** the card is thumbnail (OCR top-left, favorite
-  bottom-left, selection check bottom-right) + one text column (title without a
-  reserved line, folder + page count, then the status chips) + the menu centred
-  on the thumbnail. A card stays 88 dp (72 dp thumbnail, 2026-09-17 list-plan slice 8) until its text column outgrows the
-  thumbnail. The shell supplies one
-  Scaffold-measured bottom height, system inset included, through
-  `UnderBottomShellDestination` to Start, the PDF lists, Foldery, Ulubione and
-  Ustawienia; content ends at that height + 24dp and their snackbars, Ustawienia
-  included, use the shell host above the slot, so the list scrolls under the
-  controls rather than a full-width blocker. **2026-09-15 edge fade (stage 2 of
-  the same plan) supersedes the transparent gap:** content fades into the
-  background from 12dp above the top of the shell to 8dp inside it; the fade
-  only draws, so scrolling still works across the whole band, and the last item
-  of a list at its end stays unfaded. The slot places only its live (or still
-  fading) layer, so the hidden selection bar never blocks scrolling beside Scan.
-  Reminders keep their padded host and no fade. This
-  supersedes only the card date-metadata and no-day-grouping directions of
-  Design Consistency Slices 7/8; it does not change ordering, document-date
-  grouping, reminders, routes or persistence. Plan:
-  `docs/codex/PDF_LIST_VISUAL_POLISH_PLAN.md`.
-- Light and dark top-level surfaces are flat/tonal, not global gradients.
-  BeamDocs now uses the Quiet Professional palette: neutral paper/obsidian
-  surfaces dominate, Sage marks actions and selected states, Steel marks
-  OCR/Smart/PRO, muted Brass marks attention, and Clay Red marks destructive or
-  failed states. Do not make the same semantic card look different from
-  separate call sites by adding ad hoc style flags.
-- Color Migration Slice 1 established the token foundation for the prior
-  Obsidian/Mint/Indigo direction in `:core:ui`: Material primary mapped to
-  Mint, secondary mapped to Indigo, tertiary was a neutral fallback,
-  `surfaceTint` stays
-  transparent, inverse roles and `BeamStateAlpha` are explicit, and legacy
-  `accent`, `premium` and `processing` roles were kept only as temporary
-  migration aliases during the later component/screen cleanup slices.
-- Color Migration Slice 7 finalized the prior Obsidian/Mint/Indigo cleanup
-  direction. Quiet Professional supersedes it as of 2026-07-25. `docs/design.md`,
-  `docs/design.html`, `BeamDocs_UI_System.md`, `Color.kt` and the palette
-  contract test must stay synchronized. Legacy `accent`, `premium` and
-  `processing` palette roles are no longer production token APIs; use Sage
-  `primary`, Steel `secondary`, semantic badge roles, success/warning/error
-  roles or feature-local semantic mappings instead.
-- BeamDocs owns its production icon system through `BeamIcons` in `:core:ui`.
-  Slices 1a-4 established the semantic registry, migrated global chrome, main
-  screens, document operations, storage/privacy, status and technical/
-  directional icons, and removed `androidx.compose.material.icons*` imports
-  from production `src/main` sources. Directional icons mirror at the vector
-  boundary where appropriate. New production UI should use `BeamIcons` first;
-  adding a new Material Icons dependency or import requires an explicit,
-  documented exception and a matching allowlist/gate update.
-- ML Kit Document Scanner is the default scanner engine. BeamDocs requests
-  `SCANNER_MODE_FULL` for on-device crop/rotate/cleanup, but quality still
-  requires real-device QA and is not a pixel-perfect guarantee for every
-  document, shadow or stain.
-- PDF import is secondary but discoverable. **Supersedes the OpenDocument
-  launch, 2026-10-02, Rafael:** import uses the Android content picker through
-  `ActivityResultContracts.GetContent()` with direct `application/pdf`, matching
-  the action observed in Tiny Scanner. The starting location remains owned by
-  the system picker; always starting in Recents is not guaranteed. Temporary
-  read access suffices for the immediate app-private copy. A065 / Android 16 QA
-  on 2026-10-05 confirmed that selecting a PDF from Recents persists that view;
-  switching views and cancelling alone does not. Import defensively
-  verifies the selected URI by MIME type or
-  `.pdf` display name before copying it into BeamDocs storage. Do not add a
-  custom all-files PDF browser or broad storage permission just to bypass
-  Android DocumentsUI remembering its last folder; prefer the system picker
-  and existing PDF structure validation.
-- PostScanReview is a check/decide/save screen. OCR runs in the background and
-  must not block preview, share, print, discard or save. For new
-  `PendingScanSession` scan/import flows, OCR is intentionally queued only
-  after `Save document` commits the hidden pending row, so first-review
-  rendering and immediate save are not competing with OCR work.
 - Smart name review is explicit. An unresolved pre-save header proposal saved
   from PostScanReview is `DEFERRED`: the base name is committed without Smart
   fingerprints, local shadow telemetry or clearing Smart metadata. The
@@ -595,735 +1232,10 @@ Current product decisions:
   Detail can surface a proposal only after full OCR satisfies the usual policy.
   Detail banners always open the review sheet, including folder-only proposals;
   direct name/folder apply actions are not part of the flow.
-- Normal scans default to a fast local PDF path after ML Kit output is copied
-  into app storage. BeamDocs inspects the saved ML Kit PDF for diagnostics and,
-  when it already satisfies the portrait A4 policy, records that in safe timing
-  logs. In default `ScanProcessingMode.FAST`, non-A4 ML Kit output is still used
-  directly for validation, thumbnail, pending Room row and OCR so the user can
-  reach PostScanReview quickly; hidden A4 rasterization is not allowed to block
-  review. The existing Auto Clean raster enhancement and automatic A4
-  normalization remain available only through the internal
-  `ScanProcessingMode.HIGH_QUALITY` policy for a future explicit quality path;
-  no Settings UI or user toggle is shipped for it yet. Imported PDFs are not
-  rasterized by Auto Clean or automatically A4-normalized.
-- New scanned PDFs have a separate, debug-flagged size optimization rollout
-  (`-Pbeamdocs.scanPdfOptimizationEnabled=true` for debug builds only; release
-  is forced off). The optimizer is attempted only for ML Kit scan sources after
-  the scanner PDF is copied locally and before pending-session validation; PDF
-  imports are never recompressed. It renders a single lower-width candidate,
-  validates page count, readable output, minimum size, smaller output and page
-  geometry, then switches the pending session to the optimized file only after
-  validation. Failure or skip keeps the original ML Kit PDF, and OCR continues
-  to run on the final effective PDF after save.
-- New local PDFs, generated thumbnails and canonical OCR/Smart artifact
-  payloads are routed through `SecureDocumentStore`. The encrypted store writes
-  new local PDFs to `filesDir/SecureDocuments`, thumbnails to
-  `filesDir/SecureThumbnails`, and OCR artifact refs to
-  `filesDir/SecureTextArtifacts`. Existing legacy PDF and thumbnail records are
-  migrated by the storage migration worker into the secure store with an
-  app-private prepared-migration journal under `filesDir/StorageMigrationJournal`
-  so interruption/crash can resume. Prepared-but-uncommitted secure copies are
-  rolled back on the next run; committed journal entries retry plaintext PDF and
-  thumbnail deletion until no plaintext leftovers remain. UI thumbnail display
-  may materialize a short-lived decrypted cache copy under
-  `cacheDir/SecureThumbnailRead`, but Room keeps the secure ref.
-- Debug `adb run-as` can still inspect the app sandbox in debug/dev builds and
-  must not be treated as an App Lock or release-security failure. App Lock is a
-  UI, lifecycle and snapshot gate; encryption is the storage boundary that makes
-  visible files unreadable as plaintext PDF/JPG/OCR payloads. App Lock
-  background handling now aggressively clears readable operation caches,
-  especially `cacheDir/SecureDocumentRead`, `cacheDir/SecureThumbnailRead`,
-  root OCR text-artifact temp files and ML Kit scanner cache such as
-  `cacheDir/mlkit_docscan_ui_client` when no scanner flow is active, instead of
-  relying only on TTL cleanup.
-- Normal scan does not ask about signing. Signing belongs after save through
-  document actions/detail.
-- New normal scan PDFs are inspected for portrait A4 before validation,
-  thumbnails, secure storage and OCR. A4 normalization runs only when the saved
-  ML Kit PDF does not already satisfy the v1 portrait A4 policy or inspection
-  is unavailable. A4 normalization is render-based and failure-safe: when it
-  fails with a typed storage reason, BeamDocs logs only the safe reason code and
-  falls back to the prior effective scan PDF. Imported PDFs are not
-  automatically normalized.
-- The A4-copy capability for committed imported originals remains a storage/
-  document operation, but the current preview-first Detail surface no longer
-  exposes `Create A4 copy` in its overflow menu. Reintroducing a user-facing
-  A4-copy action needs a separate approved surface decision so Detail keeps one
-  simple overflow sheet.
-- In-app PDF Viewer V1 Slice 1 is implemented as a `:core:storage` session
-  foundation only. `PdfViewerSessionManager` opens readable PDFs through
-  `SecureDocumentStore` with `ReadablePdfPurpose.PREVIEW_RENDER`, keeps
-  `PdfRenderer`/descriptor lifetime inside the readable scope, exposes only
-  typed page count/render results, serializes page renders per session and maps
-  missing/corrupt/empty PDFs to privacy-safe errors. Detail still uses the
-  existing external/open behavior until later viewer UI slices wire navigation.
-- In-app PDF Viewer V1 Slice 2 adds the `:core:storage` page repository/cache
-  layer. `PdfPageRepository` owns one active in-process viewer session,
-  reuses it for same-document re-entry, closes the prior session when another
-  document opens, queues render jobs by `VISIBLE > ADJACENT_PREFETCH >
-  DELAYED_PRELOAD`, keeps a session-local synchronized LRU cache of 5 pages and
-  prefetches only adjacent in-range pages. The layer still exposes typed
-  session/page errors only and does not change Detail navigation or user-facing
-  viewer behavior yet.
-- PostScan preview keeps one in-flight render per page; requests for neighboring
-  pages do not cancel the visible page, and duplicate requests reuse its job.
-  Only session teardown cancels and joins all renders before closing the file.
-  Renderer `status=ready` is not proof of UI delivery: cancellation can discard
-  the result on dispatcher return, before a later `NonCancellable` block runs.
-  `PostScanPreviewRenderDeliveryTest` guards that return boundary and duplicate
-  requests using separate renderer/main dispatchers.
-- In-app PDF Viewer V1 Slice 3 adds `PdfViewerViewModel` in
-  `:feature:document`. Viewer state is slot-based (`Empty`, `Loading`,
-  `Ready(bitmap)`, `Error`) with page count, visible page, session-opening and
-  typed viewer error fields. Detail now starts a cancellable page-0 preload
-  after a 400 ms profiling-tuned delay while a committed document is visible,
-  and cancels/closes the viewer session when Detail leaves or the app stops
-  for background/App Lock. The tap/open behavior is still unchanged until the
-  later Compose viewer/navigation slice.
-- In-app PDF Viewer V1 Slice 4 wires the first local viewer UI. Navigation uses
-  only `documentId` (`pdfViewer/{id}`); the viewer ViewModel resolves the local
-  document internally and keeps raw PDF paths out of route args. Detail preview
-  taps now open the in-app viewer, while external `Open PDF` remains a
-  deliberate menu action. The viewer is a secure-window route, renders pages in
-  a `LazyColumn` with stable page keys, reports the visible page for prioritized
-  rendering/prefetch, shows thumbnail/placeholder before page 0 is ready and
-  keeps zoom/pan/90-degree rotation as local, view-only per-page UI state.
-- In-app PDF Viewer V1 Slice 5 completed the cleanup/QA pass without widening
-  FileProvider roots or replacing existing `ShareManager` share/print/open
-  paths. The viewer route now closes the active session/cache on `ON_STOP` as
-  well as route disposal/back and ViewModel clearing, covering background and
-  App Lock transitions. Debug-only render/cache metrics remain a follow-up
-  rather than production state.
-- Supersedes the preview-tap entry above: Detail is preview-first and nothing
-  navigates to `pdfViewer/{id}` any more. The route, `PdfViewerRoute` and its
-  secure-window entry are kept as a reserved, UI-unreachable route by decision
-  (`DOCUMENT_OPEN_PERFORMANCE_PLAN.md` §10.1, option A, 2026-07-31); removal is
-  a separate ticket, not a cleanup.
-- Detail in landscape (Rafael, 2026-09-14): a window of compact height puts the
-  OCR row, the rail and the signing bar in a column beside the page, and the OCR
-  panel opens in that column (variant A; the full-width sheet over the page was
-  variant B). Before, the stacked chrome left an A065 page about 90-110 dp tall.
-  The signing contract and the portrait layout are unchanged. Rule and sizes:
-  `BeamDocs_UI_System.md`, Detail workspace.
-- Supersedes the v2.3 "sign where you are" last-page hint (Rafael, 2026-09-14):
-  signing in Detail no longer floats a "Go to last page" button over the page,
-  in either orientation. In landscape it covered the lower part of an A065 page
-  about 190 dp wide, where a signature usually goes, and moving it into the side
-  column would have grown a column that already overflows at 200 % text.
-  Signing still starts on the page in view and paging reaches the others;
-  signing opened without a page in view still defaults to the last page.
-  Accepted cost: up to 29 swipes on a 30-page document. Rule:
-  `BeamDocs_App_Flow.md`, Sign Document.
-- Supersedes the standalone signing route kept for list entry points (Rafael,
-  2026-09-14): `signDocument/{id}` and its screen are gone, and Detail is the
-  only signing surface. Sign in a document card menu opens Detail with signing
-  armed through a one-shot `DocumentTransitionCoordinator` request, on the last
-  page (option B; option A, the first page, was rejected because it made the
-  swipes the norm for list signing). The standalone screen's explanation for a
-  document over the signing limits moved into Detail's signing bar, so that
-  entry lost nothing. Also removed with it: the floating move pill, the "go to
-  found field" button and the unused `DocumentDetailAction.SignClick` path.
-  Rule: `BeamDocs_App_Flow.md`, Sign Document.
-- Back onto Start closed as measured and accepted (Rafael, 2026-10-09;
-  supersedes "stays open for optimisation" in the entry below and the "open
-  follow-up" in the shared-axis entry). Without composition tracing the first
-  frame of the Back motion is presented ~70 ms after the key: ~18 ms
-  recomposing Detail and the returning shell, then 37-39 ms rebuilding Start
-  (28-30 ms of it list layout), which starts straight after the first frame.
-  The in-place candidates (Detail not recomposing on Back, one reduced-motion
-  source, a card meta line without subcomposition) add up to ~5-8 ms, under
-  10%; only keeping the source list composed under Detail removes the rebuild,
-  and that navigation change is not worth about two frames. The slow-start
-  Back curve covers the hold.
-- Detail entry and Back measured (Rafael, 2026-10-09, `benchmarkRelease` with
-  composition tracing): the row tap now also warms the opening thumbnail into
-  Coil's memory cache at its original size, beside the PDF warm-up
-  (`warmUpThumbnailAtOriginalSize` through `AppNavGraphContext.warmUpDetailEntry`).
-  A list card had cached the same key sampled to card size, which the larger
-  placeholder cannot use, so the first entry after a process start drew an
-  empty page for two frames of the slide. Back onto Start held ~84 ms (traced):
-  24 ms recomposing Detail and the returning shell, then 42 ms rebuilding
-  Start, 32 ms of it list layout. That stays open for optimisation in the
-  current architecture; keeping the source list composed under Detail is
-  chosen only on a measured comparison.
-- Supersedes the 2026-10-08 Detail crossfade (Rafael, 2026-10-09, after a
-  second Luma recording at 60 fps): list and Detail move along one horizontal
-  axis, 40 dp and 180 ms, and Back reverses it in 220 ms with a slow start
-  (Start can hold Back ~100 ms while it is rebuilt; keeping it composed under
-  Detail is the open follow-up); the tabs and Scan travel with
-  the list and return with it, touchable only once Detail has gone; Back onto
-  a list commits on release instead of following the finger. Same recording:
-  page zero no longer fades towards an empty sheet as it starts loading.
-  Owners: `DocumentDetailTransition.kt`, `isListChromeShown`,
-  `DocumentDetailListBackHandler`, `PdfViewerPageItem`; rule in
-  `BeamDocs_UI_System.md`.
-- Supersedes the 2026-09-21 Detail slide for its motion (Rafael, 2026-10-08,
-  after recording Luma and comparing Compose renders): Detail crossfades over
-  the list from a 1.04 zoom, 220 ms, and Back reverses it; the shell keeps the
-  bottom slot measured under Detail so the list never relays out. Owners:
-  `DocumentDetailTransition.kt` and `deriveAppShellLayout`; rule in
-  `BeamDocs_UI_System.md`.
-- Supersedes the 2026-07-17 Detail crossfade and the shared-element thumbnail
-  model (Rafael, 2026-09-21): Detail opened from a list, search or Reminders
-  slides in from the right as one full-screen surface and slides back out to
-  the right on Back, over a list that holds still; 220 ms
-  `durationScreenTransition`, instant with animations off. The shared-element
-  plumbing (`DocumentSharedKey`, `LocalDocumentSharedTransition`,
-  `SharedTransitionLayout`, `activeSharedThumbnailKeyFor`, the source
-  back-stack entry and item key in `DocumentTransitionOrigin`, the PDF
-  workspace `sharedPageModifier`) is removed, not parked. The 160 ms settle
-  timer is gone: the transition ends when the popped Detail's content is
-  disposed. With OCR collapsed, system Back belongs to the navigation host, so
-  the predictive gesture drags the whole screen. Detail chrome no longer fades
-  on exit, and the Back tap no longer releases the PDF bitmap cache before the
-  animation (it would blank the sliding page); release happens on dispose.
-  The earlier "release at back tap" note below is superseded; watch for the
-  list-thumbnail flash it guarded against in device QA. Signed-copy
-  replacement and all other Detail transitions keep their motion. Rule:
-  `BeamDocs_App_Flow.md`, Document Viewer flow; `BeamDocs_UI_System.md`.
-- Document Viewer Flow final contract from 2026-07-15 makes saved-document
-  entry a coordinated local viewer flow: list cards pass only `documentId` to
-  Detail, `PdfViewerUiState` owns page, zoom, pan and renderer state, and
-  `DocumentViewerUiState` owns only OCR presentation plus the panel position.
-  `DocumentTransitionOrigin` and `DocumentThumbnailHandoff` are in-memory
-  route-lifetime handoffs only; process recreation falls back to normal PDF
-  loading. Shared transition is allowed only for the concrete thumbnail
-  instance identified by document ID, source back-stack entry ID and source item
-  key. Card title, dates, folder/page metadata, favorite/menu controls, app
-  chrome, Detail action rail and OCR content never participate in shared
-  element motion. Superseded on 2026-09-21: shared-element motion and its
-  key/scoping model are removed; see the slide entry above.
-- Detail OCR now uses one always-composed `DocumentViewer` overlay with
-  `Collapsed`, `Half` and `Expanded` positions. Normal open/close uses
-  `animateTo`; `snapTo(Collapsed)` is reserved for committed predictive Back
-  synchronization and initialization. The OCR panel moves by render-layer
-  offset, so PDF workspace constraints, page state, zoom and renderer lifetime
-  remain stable. The first Back or committed predictive Back closes OCR when it
-  is open; the next Back navigates to the list and lets the viewer reverse
-  transition run. While OCR is open, PDF and Detail actions are hidden from
-  accessibility, the OCR panel exposes a pane title and expand/collapse/close
-  actions, and focus returns to the OCR opener after dismissal.
-- Document viewer chrome is coordinated by `DocumentFlowChromeState`: list
-  bottom shell controls are active in `List`, fade and stop taking input during
-  `EnteringDetail`, stay hidden in `Detail`, and return only after
-  `ExitingDetail` settles. This governs the outer app shell
-  only. As of 2026-07-17, Detail's own chrome (top bar, action rail, page
-  indicator) is no longer gated by this state machine on entry - see below.
-  The final QA gate for this flow is visual as well as automated: no scaled
-  card text, no dual bottom shells/actions, no empty first PDF frame, stable PDF
-  page/zoom across OCR, OCR motion through intermediate positions, fallback
-  fade when the source thumbnail is missing, and PL/DE light/dark checks at
-  100%, 150% and 200% font scale where practical.
-- Document viewer transition polish from 2026-07-17 removes the remaining
-  causes of visible jank around opening/closing a document, found via
-  frame-by-frame analysis of screen recordings rather than guesswork:
-  - The shared-element thumbnail grow/shrink (`documentSharedThumbnail`) is
-    now disabled on both entry and return (`DocumentTransitionCoordinator.
-    beginReturnTransition` always sets `reverseTransitionUsesSharedThumbnail
-    = false`). Both directions use a plain crossfade instead. The prior
-    per-direction split (no grow on entry, shrink on return) still produced a
-    ~2-frame double-exposure ghost and a one-frame thumbnail-icon flash on
-    return, because the shrink animation and the list's fade-in were not
-    synchronized.
-  - Detail's own chrome (top bar, action rail, page indicator) is visible
-    from the first composed frame (`detailChromeVisible = chromeState !=
-    ExitingDetail` in `AppDestinations.kt`, not gated on `completeDetailEntry
-    ()`), and fades out only on the way out. It used to wait for a fixed
-    170 ms timer that was decoupled from render readiness, so on a render
-    slower than 170 ms the chrome visibly appeared before the page did.
-  - `PdfPageWarmupCoordinator` (new, `:feature:document`, `@Singleton`) opens
-    the PDF session and renders page zero as soon as the user taps a
-    document in a list row, before navigation even starts. It races
-    `PdfViewerViewModel.loadDocument()` safely because `PdfPageRepository`
-    only ever holds one active session; whichever call opens it first wins
-    and the other gets a cache hit.
-  - `DocumentDetailRoute` must render a lightweight opening shell while the
-    document record is still `Loading`. Do not collect viewer/folder state,
-    create share helpers or compose `PdfWorkspaceContent` on this route-entry
-    frame; the real viewer can attach after the document reaches `Success` and
-    warmup/cache supplies the first PDF page.
-  - (Superseded 2026-09-21: release now happens on dispose, after the slide.)
-    `DocumentDetailScreen` releases the PDF page bitmap cache
-    (`pdfViewerViewModel.onBackgroundedOrLocked()`) at the moment the user
-    taps back, not when the composable is later disposed by the exit
-    animation. The PDF bitmap cache and Coil's default (unconfigured) memory
-    cache compete for the same memory budget; releasing late meant the two
-    caches peaked together right when the list needed to redecode its row
-    thumbnails, which showed up as a ~150-300 ms blank-thumbnail flash on
-    every return to Home.
-- Document first-page preview cache from 2026-07-18 is a UI-only speed layer in
-  `:core:storage`. It stores opaque, versioned page-0 preview files under the
-  app-private cache using document ID, source content revision, cache schema,
-  page index and size/quality bucket as the fingerprint. It may feed Detail
-  and saved-document preview surfaces, but it must not enter route args, logs,
-  share, export or FileProvider roots. App Lock/background cleanup clears the
-  memory and disk preview cache; `onTrimMemory` only degrades the memory LRU.
-- Document Detail viewer entry performance from 2026-07-15 keeps the first
-  committed-document `Success` path minimal so viewer startup is not blocked by
-  Smart/OCR enrichment. Detail may show the document and start
-  `PdfViewerViewModel.loadDocument()` after file-existence validation and the
-  active reminder calculation only; OCR layout loading, due-date detection,
-  folder/correction-memory suggestions and A4-copy eligibility run as
-  asynchronous enrichment and must not gate the first PDF render. This keeps
-  scanned OCR-heavy PDFs from feeling slower than imported PDFs while preserving
-  the existing Smart sections once enrichment completes.
-- Detail/PostScan document preview polish from 2026-06-23 aligns Detail's
-  bottom rail with the global floating bottom-nav shell sizing and surface
-  treatment, while preserving the existing Detail actions. Document preview
-  gestures now use one shared UI transform helper for Detail/PDF workspace and
-  PostScan full preview: double-tap toggles 1x/2x zoom, pinch zoom is bounded
-  to 1x-4x, drag works only while zoomed, and offset is clamped to the fitted
-  document bounds. The small PostScan preview remains a launcher for the full
-  preview so it does not conflict with review-form scrolling.
-- Detail Share now prewarms the readable PDF only after explicit Share intent
-  such as pointer-down on the Share action, reuses it through a short 60s
-  in-memory prepared-share cache, and deduplicates concurrent prepare/build
-  work per document key. Cache reuse requires a matching source fingerprint,
-  valid canonical PDF path under the allowed FileProvider roots and a read-only
-  share grant; prepared share state is cleared when Detail backgrounds or
-  disposes for App Lock/background safety.
-- **Supersedes "`USER`/`SMART_APPLIED` names are shown as stored" (2026-10-01,
-  `codex/title-first-letter`, Luma third pass S1, variant A approved by Rafael
-  2026-09-30):** every document title starts with a capital letter.
-  `TitleFirstLetter` in `:domain:documents` is the one rule: when the first word
-  that contains letters has only lowercase letters, its first letter is
-  title-cased in the configuration locale; `iPhone`/`eBay` and the rest of the
-  name are unchanged. Saving calls it (PostScan save for scan and import,
-  Detail rename, Smart name apply/edit), and so does showing:
-  `DocumentDisplayNameResolver` applies it for every `nameSource`, and
-  `storedTitle` gives Detail, the viewer and the rename prefill the same casing
-  as the list without the Smart suggestion. Existing rows are not migrated.
-  An untouched import name that only gains its capital keeps its `nameSource`
-  (an import stays `GENERATED`). Shared copies follow the list (`bilet.pdf`
-  becomes `Bilet.pdf`). Name fields use `KeyboardCapitalization.Sentences`.
-  Known gap: sort by name compares the raw stored `fileName` case-sensitively,
-  so a legacy lowercase name can sort apart from how it is shown.
-- **Supersedes "a `GENERATED` name may show a safe Smart suggestion" (2026-10-01,
-  `codex/list-title-stored-name`, variant A approved by Rafael 2026-10-01):**
-  the list title and the shared file name are always the stored name, for
-  every `nameSource`. A Smart suggestion becomes the title only when the user
-  accepts it (PostScan or Detail), which renames the document. Before, a
-  `GENERATED` name was shown as the suggestion once full OCR finished with a
-  detected confidence and a HIGH privacy band, so a scan saved without
-  accepting looked renamed in the list and in shared files while Detail kept
-  offering the same suggestion. `DocumentDisplayNameResolver.resolve` now
-  equals `storedTitle`; search matches the stored title. Unchanged: Detail
-  still offers an unaccepted suggestion, ignore/accept memory, casing rules,
-  and nothing is renamed or migrated in Room.
-- Shared PDFs carry the document list title as their file name (2026-09-24,
-  `codex/share-display-name` S1-S4): `qa-a` reaches the recipient as
-  `qa-a.pdf`, also for an accepted Smart name, and the name survives a BeamDocs
-  process restart for 10 minutes. `DocumentDisplayNameResolver` in
-  `:domain:documents` decides the title for the list and for every share
-  mapper; `PdfExportFileNamePolicy` in `:core:storage` turns it into the file
-  name (trim, strip repeated `.pdf`/`.bdpdf`, sanitize, one `.pdf`, 120 UTF-16
-  units, fallback `Scan.pdf`, no signed suffix, no numbering). Share, bulk
-  share, open-with and print all take their URI from
-  `ShareManager.createPreparedShare`; a reused prepared share keeps its token,
-  and the cache is invalidated by a title change or name expiry. The print job
-  name and App Lock clearing are unchanged. Physical cache file names and PDF
-  bytes are unchanged. Security contract: `BeamDocs_Security_Privacy_Architecture.md`
-  (Export And Share Boundary). Device and WhatsApp QA is S5.
-- Startup/preview/share performance Stage 1 from 2026-06-18 is implemented as
-  a low-risk architecture cleanup. `ShareManager` is a Hilt singleton resolved
-  through a shared UI helper instead of being manually created in composables,
-  while preserving prepared-share TTL, in-flight dedupe and lifecycle cleanup.
-  Home/list `DocumentsViewModel` no longer runs thumbnail repair directly
-  during init; it only enqueues a unique `KEEP` WorkManager repair job.
-  Encrypted thumbnail readable paths now reuse an existing short-lived
-  `SecureThumbnailRead` cache file for the same secure thumbnail ref instead
-  of decrypting into a new random JPG on every list/detail mapping. Stage 2
-  later reused readable PDF materialization across viewer/share and moved
-  thumbnail read resolution off Main for the primary read APIs.
-- Startup/preview/share performance Stage 2 from 2026-06-18 is implemented.
-  `SecureDocumentRead` remains the existing FileProvider root, but readable PDF
-  materialization now reuses a short-lived opaque cached PDF per secure ref when
-  the source fingerprint still matches. Viewer and share use the same reusable
-  readable PDF cache with TTL, fingerprint mismatch invalidation, per-ref
-  single-flight and App Lock/background cleanup through the existing sensitive
-  cache policy. OCR, validation, backup/export/signing and thumbnail generation
-  reads go through the same reusable readable PDF path for encrypted PDFs
-  instead of creating and deleting a separate decrypted temp copy for each
-  operation. Fresh secure PDF writes seed that readable cache from the
-  just-validated plaintext before plaintext cleanup, so the first viewer/share
-  or OCR pass after a scan does not need to decrypt the encrypted PDF again.
-  Readable thumbnail materialization also has per-ref
-  single-flight, and `DocumentsRepositoryImpl` resolves display thumbnail paths
-  on the IO dispatcher for `getDocuments()`, `getDocument()` and
-  `getDocumentFlow()` so cache misses do not block Main-thread list/detail
-  mapping. Scan commit now defaults to the fast ML Kit PDF path, skips Auto
-  Clean and hidden A4 rasterization unless `ScanProcessingMode.HIGH_QUALITY` is
-  explicitly requested internally, and records whether the saved ML Kit PDF is
-  already portrait A4 through privacy-safe timing metadata.
-- Startup maintenance polish from 2026-07-12 keeps Home/List first render ahead
-  of non-critical maintenance. `DocumentsViewModel` still performs stale
-  pending draft/session cleanup and enqueues thumbnail repair, but schedules
-  that maintenance after a short post-start delay so an empty or populated
-  Start screen is not competing with cleanup work during first composition.
-  Cleanup semantics, OCR cancellation for deleted pending rows, privacy-safe
-  timing logs and WorkManager thumbnail repair behavior are unchanged.
-- Performance diagnostics from 2026-06-18 add privacy-safe timing logs across
-  app startup, document list mapping, readable thumbnail reuse, PDF readable
-  materialization, viewer session/renderer/page rendering, share preparation,
-  thumbnail repair scheduling/worker execution and scan/import commit steps.
-  These logs use `PrivacyLogger` with safe counts/status flags only. They do
-  not log document titles, file names, paths, SAF URIs, OCR text, raw entity
-  values or raw document identifiers. Use `privacy_event=*timing` in logcat to
-  correlate slow flows and decide whether further lazy visible-only thumbnail
-  resolution is still needed.
-- Home/Folder/Przypomnienia cold-entry polish from 2026-06-23 removes the visible
-  full-screen spinner from normal top-level entry. Home now starts from a
-  neutral empty dashboard state while the first Room flows emit, Foldery map
-  top-level `Loading` to the folder hub shell, and Przypomnienia show their normal
-  top-level empty/reminder shell instead of a blocking spinner. The shared
-  `DocumentsViewModel` also prewarms the full library state after Home's first
-  frame so Foldery and Przypomnienia are usually ready before the user switches tabs.
-  This is UI-state polish only: document queries, reminders, folder filters,
-  pending scan semantics, OCR and storage behavior are unchanged.
-- Home/Folders/Settings/Detail visual direction brainstorming from 2026-06-27
-  is captured in the local design artifact
-  `design/beamdocs-home-v2-mockup.html`. It is a
-  mockup pack only, not production UI. The current direction keeps BeamDocs as
-  a compact scanner hub: Home uses a clear top search, recent documents as the
-  main content and no quick chips under search. The current Home top action
-  groups `Importuj PDF` and Search into one borderless tonal pill when the
-  populated state can expose import directly; empty/list-context affordances
-  and the right-side `Skanuj` long-press anchored menu remain part of the
-  import discovery model.
-  The then-existing bottom navigation used a central Scan FAB.
-  The current target is the four-destination bottom shell with a separate
-  right-side `Skanuj` action.
-  Document cards should stand apart from the background in both light and dark
-  mode, use PDF thumbnails, two-line-safe titles and date/page/folder metadata.
-  The mockup-era `do podpisu` badge is no longer part of the current UI target.
-  Folders now have a matching light/dark concept with a compact summary surface,
-  create-folder action, folder rows with counts, and the Foldery bottom-nav item
-  selected.
-  The pack also includes a bottom-bar lab, Settings light/free and dark/pro
-  directions, and Detail workspace states for PDF preview, OCR sheet, folder
-  move dialog and overflow menu; its document-marked-`do podpisu` state is
-  historical only.
-  This does not approve new navigation, new folder data models or production
-  implementation yet.
-- Home visual alignment from 2026-06-28 moves the production Home screen closer
-  to the mockup direction without changing navigation or document behavior.
-  Recent document cards are taller, roomier, more contrasted and use larger PDF
-  thumbnails with one-line titles and highlighted folder chips. Home search now
-  uses the same subtle outlined surface language as document cards and the
-  filter affordance uses a tune/sliders icon. The top PDF import action uses a
-  Lucide-style `sticky-note-plus` document icon without a surrounding mini-card,
-  and the section action reads `Zobacz wszystkie` in Polish with a trailing
-  chevron. The bottom navigation shell now reuses the document-card surface
-  family while Scan keeps its distinct primary action treatment in the shell.
-  This note is historical. The current 2026-07-05 Home baseline supersedes the
-  carousel/outlined/gradient-era visual details with a vertical recent list,
-  shared document-card component contract and flat tonal app background.
-- Folders visual alignment from 2026-06-28 makes the production Foldery root a
-  dedicated organization surface instead of a second recent-documents area.
-  `Recent scans` are removed from Foldery. The root now uses a compact
-  `Organizacja dokumentów` guidance card with create-folder action, a distinct
-  amber `Bez folderu` inbox card for unassigned documents, and custom folder
-  cards that show only the folder name and document count. The existing local
-  folder model, unfiled/filter drill-down behavior, folder options and global
-  bottom navigation are unchanged. This note is historical; the current shell
-  contract keeps a separate right-side `Skanuj` action above the navigation
-  pill in the top-level bottom shell.
-- Folders premium polish from 2026-06-29 keeps the same domain model, routes,
-  sorting, search and click behavior while tightening the visual system. The
-  Foldery root now uses the shared top-level header, an anchored local trust
-  hint above the global bottom nav safe area, a 2-column compact grid without
-  odd-item full-row stretching, one shared custom-folder icon visual contract,
-  lighter/inset list separators, list-row pressed/hover/focus states, a lighter
-  tonal search surface and a 8/12/16/24 vertical rhythm.
-- Folders Slice 2 from 2026-06-29 keeps the same domain model, routes, folder
-  limits, sorting, search and document filters while replacing the standalone
-  `Bez folderu` root section with a compact horizontal `Szybki dostep` utility
-  row. The row exposes only active visible filters such as `Ostatnie` and
-  `Nieprzypisane`; the legacy `Do podpisu` shortcut is no longer exposed.
-  Custom folders remain the primary
-  `Moje foldery` section with the existing grid/list toggle, sort, pinning and
-  options behavior. Folder search searches custom folders only; quick shortcuts
-  disappear while searching, and search no-results remain separate from the
-  empty custom-folder state.
-- Folders Slice 3/4 from 2026-06-29 keeps the same domain model, routes, folder
-  limits, filters, sorting, pinning and options behavior while tightening the
-  card component system. Quick access cards and folder rows now share the same
-  radius, border, tonal surface and pressed/focused state recipe. Custom
-  folders render as full-width row cards with folder icon, name, document count
-  and options affordance; the previous two-column custom-folder grid is no
-  longer exposed in the production Foldery root. Quick shortcuts keep explicit
-  document marks for recent and unfiled. The prior loose name-based
-  custom-folder icon mapping was removed.
-- Folders Slice 5 from 2026-06-29 closes the Foldery premium-light/document-mark
-  pass as behavior-preserving polish. Folder search now uses folder-specific
-  placeholder copy, Foldery spacing keeps the local 8/12/16/24 rhythm with named
-  mark dimensions instead of one-off values, and Foldery strings for EN, PL, DE,
-  ES, FR, IT, NL and PT include the quick-access, custom-folder section and
-  local-trust labels. The durable UI contract now treats light-mode blue,
-  `Szybki dostep`, shared card state and `FolderDocumentMark` rules as the
-  current Foldery baseline.
-- Folders Slice 8 from 2026-06-29 adds a small derived activity panel to the
-  Foldery root. It is not a persisted activity log: rows are built only from
-  existing document, folder and actionable reminder data, are capped at three,
-  use human object/action/place/time copy, and the panel is hidden when those
-  sources cannot produce useful rows. Search mode continues to hide the rail and
-  activity context.
-- Folders Slice 9 from 2026-06-29 adds a focused search mode to the Foldery
-  root without changing navigation, data sources or search scope. Search focus
-  or a non-empty folder query compresses the top area, gives the search field an
-  active tonal/focus border, hides the smart rail and derived activity panel,
-  keeps the utility row visible, and changes its heading to `Results` or
-  `No results`. Search v1 still filters only custom folders.
-- Folders Slice 10 from 2026-06-29 originally calmed the shared bottom shell
-  treatment on non-Home top-level routes. That FAB-specific note is historical:
-  the current contract uses the same four-destination bottom shell with a
-  separate right-side `Skanuj` action on top-level routes, while Foldery and Ustawienia avoid extra
-  local scan/import affordances.
-- Folders Slice 11 from 2026-06-29 adds behavior-preserving custom-folder
-  selection, swipe reveal and motion polish to the Foldery root. Selection mode
-  is feature-local UI state for custom folders only, shows a tonal contextual
-  bar with selected count, clear/select-all and single-folder options, and
-  clears when search mode takes over. Swipe v1 only reveals `Options` for a
-  custom folder; it does not add swipe delete, bulk folder mutations, database
-  changes, navigation changes or new folder repository behavior.
-- Folders final polish from 2026-06-29 approves the Foldery root as a
-  single-list organization screen: search, lightweight smart rail, supporting
-  activity panel, utility row and full-width folder rows. Folder rows are the
-  primary visual anchor; smart rail, activity and utility controls must remain
-  lighter than the list. The root no longer exposes grid view or `View: List`
-  status controls. Local-trust copy appears only as an empty-state footer, not
-  as a floating populated-screen hint. Swipe remains one action only:
-  partially reveal `Options`, snap to a stable threshold, tap opens the folder
-  options sheet, reverse swipe closes. No swipe delete, auto-open menu or
-  multi-action reveal is approved.
-- Folders swipe polish closure from 2026-06-30 keeps the one-action reveal but
-  makes the interaction stricter: folder row content stays pinned in place,
-  only the right-side `Options` surface reveals, snap-open requires at least
-  60% reveal, shorter drags close, only one row may be open, scroll/search/tap
-  on row content closes the reveal, and tapping `Options` opens the existing
-  folder options sheet. This is interaction polish only; folder routes, sort,
-  filters, options sheet events and delete flow are unchanged.
-- Home + Foldery UI Fixes Slice 5 from 2026-07-08 updates Foldery Action Center
-  and loading polish without changing folder data, routes, reminders or saved
-  document behavior. Action Center is reminder-only (`Przypomnienia: X`) with a
-  centered mint `Przejrzyj` CTA when reminders exist and a calm `Gotowe` state
-  at zero. It must not reintroduce `Do podpisu` / to-sign shortcuts. Foldery
-  loading now uses skeletons proportional to the final Action Center, smart
-  rail and full-width folder rows, with no pager dots or unrelated geometry.
-- Foldery attention priority polish from 2026-07-20 makes `Wymaga uwagi` a
-  true first-look surface without changing routes, reminder data or document
-  filters. The panel uses amber/dark-amber tint, explicit warning/reminder
-  iconography and localized microstatus text such as due timing or oldest
-  unfiled age, so priority is structural and not color-only.
-- Foldery shortcut direction from 2026-07-23 supersedes the larger
-  `Wymaga uwagi` / Action Center treatment for the root. Foldery should stay a
-  calm organizer, with only lightweight chips under search when actionable
-  states exist: `Bez folderu` for unassigned documents and `Przypomnienia` for
-  saved reminders. Hide each chip at zero, do not show counts on the root, do
-  not add an `Ostatnie` chip because recent documents belong on Start, and do
-  not use Polish deadline-style wording such as `Terminy`. Localized shortcut
-  labels may be shorter when they fit the document-organizer context, such as
-  German `Unsortiert` and `Fristen`. `Przypomnienia` uses a neutral bell plus a
-  small amber dot for active reminders; stronger amber treatment is reserved
-  for a later explicit overdue/aged-attention state.
-- Foldery row hierarchy direction from 2026-07-23 keeps custom folders as
-  folder objects, not document preview rows. When pinned folders exist, show a
-  distinct `Przypięte` section above the remaining custom folders instead of
-  relying only on sort order plus a tiny pin mark. Folders use only the
-  document count on the root, for example `2 dokumenty`, without
-  created/updated dates. **2026-09-21 supersedes** the quieter `Pusty` meta and
-  the later blank line: an empty folder shows `0 dokumentów` / `0 Dokumente`
-  like any other row, because a missing count read as missing data. The two
-  root shortcut tiles (`Unsortiert`, `Fristen`) got a quiet gradient finish
-  plus the group outline on 2026-09-21 (blue-grey and sage, never amber); see
-  `BeamDocs_UI_System.md`. Populated folders may gain presence through a very
-  subtle cool blue-neutral shadow or hairline depth treatment, while keeping
-  icons clearly visible and avoiding colorful per-folder identities. Smart-made
-  and manually created folders look the same.
-- App-wide visual polish from 2026-06-29 makes top-level headers more stable
-  between Home, Foldery, Przypomnienia and Opcje by giving shared headers a common
-  48dp minimum row and centered action alignment. The Home wordmark remains the
-  brand exception, but its import action no longer has a local vertical offset.
-  **2026-09-21:** Przypomnienia is a subpage, not a top-level header: it moved
-  to the small pinned `BeamSubpageTopBar` (20sp title, back arrow) shared with
-  Settings subpages and matching `Bez folderu` / folder lists. Top-level roots
-  keep the 27sp `BeamScreenTitleStyle`; see `BeamDocs_UI_System.md`.
-  Dark mode uses the prior subtle app-root teal gradient/radial background
-  treatment again after visual QA showed the uniform canvas felt too flat.
-  Typography uses the platform sans stack with BeamDocs-controlled
-  weights, tracking and line heights; ordinary titles, row titles, section
-  labels and metadata have clearer optical separation through `Type.kt` and
-  the documented `BeamDocs_UI_System.md` scale.
-  This note is historical. Current top-level surfaces no longer use the global
-  gradient root; UI contrast is handled through flat app background plus tonal
-  component surfaces.
-- P0 Performance Unblock from 2026-06-18 is implemented. Scan/import commit now
-  runs the heavy PDF pipeline on the app IO dispatcher contract, preserves the
-  pending-review model, inserts only a hidden pending row before PostScanReview,
-  and cleans copied/processed artifacts on failure or cancellation before any
-  Room row exists. Root navigation owns a blocking Preparing Review overlay so
-  scan/import cannot flash Home between scanner/import and PostScanReview; slow
-  commits only switch copy to a taking-longer state. Share/open/print/bulk
-  intent preparation now uses the existing `ShareManager` suspend APIs so
-  secure copy materialization, validation and FileProvider URI creation stay
-  off Main while UI launch/print calls remain on Main. FileProvider exposure
-  remains canonical-root checked, PDF-only, `ClipData` backed and read-only.
-- Scan review transition stabilization from 2026-06-21 is implemented as a
-  scoped root-flow fix for the ML Kit scan path. Debug-only
-  `DebugTimelineLogger` records lifecycle, route, scan-state and first-frame
-  markers only in debuggable builds, with no document titles, paths, SAF URIs,
-  OCR text or raw document identifiers. Device logs showed the old Home flash
-  was the system showing the last stable Activity frame before the Activity
-  Result callback and Compose navigation reached PostScanReview. `NavGraph`
-  now switches to a dedicated `ScanFlowShell` before launching ML Kit, waits one
-  frame before opening the scanner, blocks Back while the scan flow is active,
-  and keeps Home out of composition until `postScanReview/{id}` is current.
-  **Supersedes for the external-scanner stages (2026-10-08, Rafael):** while
-  the scanner is launched or its result awaited, Home stays composed - hidden,
-  out of the accessibility tree and inert for Back - so a cancelled scan does
-  not compose Home from scratch; from `PreparingReview` on it stays out as
-  above. The list no longer clears resolved thumbnails on every start; removed
-  readable copies repair through the failed-load path. Details:
-  `BeamDocs_App_Flow.md`, scan transition update.
-  The Preparing Review shell visually matches the PostScanReview top-bar and
-  preview skeleton so any remaining commit latency is spent on review-shaped UI
-  instead of Home. The 2026-06-22 polish pass renders page 0 directly from the
-  PDF URI returned by ML Kit before handing the result to `ScanViewModel`, after
-  prewarming Android `PdfRenderer` during scanner launch. The temporary handoff
-  bitmap uses a smaller fast target width, appears only inside the root
-  `ScanFlowShell`, and is kept until the final review reports its first ready
-  frame. If the immediate PDF render is unavailable, the shell may show only
-  localized preparing copy; it must not show an empty review container. Later
-  session preview callbacks keep the already-visible early bitmap to avoid a
-  last-moment visual swap before the final review. The visible handoff surface
-  is implemented in `feature:postscan` as `PostScanReviewHandoffSurface` and
-  reuses final post-scan UI components instead of a local `NavGraph` skeleton.
-  This does not change scan/import commit semantics: the hidden pending
-  document row is created before the existing `postScanReview/{id}` route can
-  fully load. That row is written by `FinalizePendingScanSessionUseCase`
-  (`app/.../data/worker/`), driven by `PendingScanSessionFinalizeWorker`.
-  An earlier version of this note named `CommitScannedDocumentUseCase`, which
-  was never wired to anything and has been deleted; `ScanViewModel` calls
-  `CreatePendingScanSessionUseCase`, which creates the session, not the row.
-- Long-term scan/import review refactor is planned around a durable
-  `PendingScanSession` model. The target contract is: `READY_FOR_REVIEW` means
-  the staged PDF is copied to app-private staging, validated and safe for
-  preview, but not technically finalized; `FINALIZED` means the secure PDF,
-  thumbnail status and hidden pending document row are complete. OCR enqueue
-  happens at finalization, right after the document row is attached to the
-  session, so the analysis is available while the user is still in PostScan.
-  The `Save document` path keeps a guarded second enqueue as a safety net: it
-  fires only when the document would otherwise have no OCR (`NONE`, `NO_TEXT`,
-  `FAILED`, or `DONE` with no text), never on work in flight or on a finished
-  analysis. Until 2026-07-30 the save path was the *only* enqueue, which left
-  PostScan with no analysis at all.
-  Until `FINALIZED`, the session is the review source of truth; the hidden
-  pending document row is only an adapter to the existing save/detail/OCR
-  pipeline. Finalization should be idempotent, run as unique WorkManager work by
-  `sessionId`, recover cleanly after crash/restart, and keep `Save document` as
-  the separate user action that commits the hidden pending row to the library
-  and counts scanned pages. Routes and saved state must carry only `sessionId`,
-  never raw PDF paths or URIs. Active-session cleanup must protect sessions with
-  a valid lease and eventually purge old inactive `READY_FOR_REVIEW`,
-  `FINALIZE_FAILED`, `FINALIZED` and `DISCARDED` sessions according to the
-  documented cleanup policy.
-- PendingScanSession refactor groundwork from 2026-06-21 is implemented through
-  Slices 0-9. Slice 0 preserves the current `ScanFlowShell`/debug timeline
-  and adds DAO/device regression coverage that hidden pending document rows stay
-  out of Home/list/search/folder counts before `Save document`. Slice 1 adds the
-  domain model, status/source types, repository contract, Room
-  `pending_scan_sessions` table in DB v18, repository implementation, DI binding
-  and schema assets. Slice 2 adds `CreatePendingScanSessionUseCase` for quota
-  and import validation, naming, app-private PDF staging, current
-  effective-PDF/A4 policy and PDF validation, then writes `READY_FOR_REVIEW`
-  sessions. It intentionally does not generate thumbnails, secure PDFs, hidden
-  Room document rows or OCR work. Slice 3 adds `postScanReview/session/{sessionId}`,
-  a minimal `PostScanReviewSessionViewModel` and review-shaped session loading
-  route. New scan/import results now navigate to the session route as soon as a
-  `READY_FOR_REVIEW` session exists, mark the session active with a short lease,
-  and keep the legacy `postScanReview/{id}` document route working for
-  compatibility. Slice 4 originally rendered the staged PDF first page through
-  the existing local PDF session manager using only the session's internal
-  `stagedPdfRef`, showed draft metadata, and kept document-dependent actions
-  disabled until technical finalization completed. After the full review
-  handoff was completed, the normal happy path uses this staged preview only as
-  hidden handoff data for the root `ScanFlowShell`, rendered at the same target
-  width as the final review preview. It must not expose a separate session
-  preview screen. `FINALIZE_FAILED` remains the user-facing recovery case where
-  the session route itself shows staged preview. Slice 5 adds unique WorkManager
-  finalization by `sessionId`: `READY_FOR_REVIEW` sessions move through `FINALIZING`,
-  generate thumbnail best-effort, secure the staged PDF, create the hidden
-  pending document row, attach `documentId`/thumbnail refs to the session, and
-  mark `FINALIZED`. OCR is queued best-effort only after the user saves the
-  pending review, which keeps first-review and immediate-save work responsive.
-  Existing `documentId` retries verify the row and return without creating
-  another document; secure-PDF failure marks `FINALIZE_FAILED`. The session review UI treats
-  `FINALIZE_FAILED` as the user-facing recovery session state with staged
-  preview, retry and discard. Normal `READY_FOR_REVIEW`, `FINALIZING` and
-  `FINALIZED` states are handoff states: they may feed or preserve the hidden
-  handoff bitmap, but must not expose the session route as a visible preview
-  screen before the final review screen is ready.
-  Slice 6 bridges `FINALIZED` sessions into the existing full
-  `postScanReview/{documentId}` review controller so rename, folder, signature
-  flag, reminders, pending-row commit, scan quota counting and save-and-sign use
-  the established idempotent save path. Session discard cancels unique
-  finalization work, cancels OCR only if it has already been queued for the
-  hidden row, deletes the pending document through the repository, removes
-  staged PDFs and deletes the session. The 2026-06-23 discard polish makes the
-  user-visible exit immediate: PostScan navigates back to Home as soon as the
-  user confirms discard, while pending/session cleanup continues in a
-  non-cancellable local cleanup path and failures are logged only as safe
-  cleanup failures. Successful save/sign completion removes
-  the staged PDF and session without deleting the committed document. Crash/restart recovery and retention
-  cleanup remain later slices. Slice 7 adds session-route restart recovery:
-  active WorkManager states keep the review in `FINALIZING`, missing work
-  without `documentId` gets one persisted automatic retry, a second missing
-  retry maps to `FINALIZE_FAILED`, and sessions with `documentId` verify the
-  hidden document row before handing off as `FINALIZED`. The `FINALIZE_FAILED`
-  session UI keeps the staged preview visible, keeps document actions disabled,
-  and exposes retry plus discard. Slice 8 adds repository-owned cleanup and
-  retention: active `activeLeaseUntil` protects sessions, `DISCARDED` sessions
-  are eligible immediately after lease expiry, `FINALIZED` sessions are removed
-  after 24h only when their document row still exists, inactive
-  `FINALIZE_FAILED` sessions after 7 days, and inactive `READY_FOR_REVIEW`
-  sessions after 14 days. Cleanup deletes staged PDFs and orphan pre-finalized
-  thumbnails, but never deletes committed library document rows or finalized
-  document thumbnails. Slice 9 closes the bridge: scan/import root navigation
-  now responds only to session-ready states and routes to
-  `postScanReview/session/{sessionId}`; the legacy `postScanReview/{id}` route
-  remains only as a compatibility/deep internal entry for existing hidden
-  pending document rows. The root transition state tracks `sessionId` only, so
-  the old document-id preparing path no longer competes with the session flow.
-  `ScanFlowShell` remains the external Activity launch/waiting and
-  session-route-loading guard that prevents Home flash during scanner/import
-  handoff.
-- A4 normalization/localization QA baseline from 2026-06-17: EN, PL, DE, ES,
-  FR, IT, NL and PT include localized A4-copy strings and success/error snackbar
-  copy for the underlying storage/document capability. The current
-  preview-first Detail surface no longer exposes the action; automated A4
-  regression gates still cover storage policy, scan commit normalization and
-  A4-copy creation cleanup paths. Device smoke for real scan/import/open/share
-  preview remains deferred until a QA device is attached; `adb devices`
-  returned no connected device during this slice.
-- Paywall should appear before blocked Pro actions where possible.
-- Screenshot permission is now a production Settings privacy control. It is
-  disabled by default, persisted in DataStore only after an informed-consent
-  dialog, and intentionally overrides `FLAG_SECURE` for sensitive routes and
-  App Lock while enabled. Revoking it restores protection immediately. The
-  remaining `Enable Pro access` control is debug-only, in-memory and never a
-  purchase source.
-- Signature creation offers Draw, Scan and Photo from both signing and
-  Settings (Design Slice 17 supersedes scan/gallery-only onboarding).
-- Do not tie behavior to localized UI strings. Use stable keys/IDs.
 - Recognized document dates are persisted as strict `yyyy-MM-dd` metadata even
   when no Smart suggestion is shown. The list may display that date and sort by
   it; missing or invalid values fall back to the immutable added timestamp.
   This changes neither OCR extraction nor the Room schema.
-- SAF PDF imports enforce the existing 50 MiB policy while copying the
-  untrusted input stream into app storage, not only during subsequent PDF
-  validation. A missing or false provider-reported size cannot create an
-  oversized partial file; the partial destination is deleted and the import
-  follows the existing `PDF_TOO_LARGE` outcome.
 - For official letters and contracts, the local title extractor can recognize
   allowlisted regulation/terms headings from the first six OCR header lines.
   This is a rule-based local suggestion only: it does not add cloud processing,
@@ -1376,11 +1288,6 @@ Current product decisions:
   decisions that pass the same quality and privacy guards as Free. Low
   confidence must never perform a silent rename, and `USER` or `SMART_APPLIED`
   names remain user-owned across tiers.
-- OCR text viewing from 2026-07-15 uses the persistent in-layout
-  `DocumentViewer` panel in Detail. Copy/share actions stay reachable in the
-  recognized-text surface (the manual retry was removed in Slice 16a), text
-  remains selectable, and the viewer surface does not change OCR extraction,
-  date parsing or Smart Naming behavior.
 - Receipt Smart Recognition guards from 2026-07-05 block receipt-like sales
   context from resolving as an official letter and prevent receipt table labels
   such as `RABAT`, `NIP`, `PARAGON`, `SUMA`, `RAZEM`, `PTU`, `VAT`, payment
@@ -1398,14 +1305,59 @@ Current product decisions:
   suggestion when the user has not edited that field manually. Manual title
   edits and explicit folder choices remain user-owned; selecting no folder
   intentionally must suppress a proposed folder on Save.
-- Detail screen behavior from 2026-07-05 is preview-first: the app bar shows
-  the document display name with one-line ellipsis, the local PDF workspace is
-  primary, the page indicator floats at the preview top-right and the OCR/Text
-  button floats at the preview bottom-right. The main action row is
-  `Share`/`Sign`/`Reminder`; `Reminder` opens the real add/edit/delete due-date
-  flow and updates saved due dates. The folder row is informational only, while
-  folder moves and document info live in the overflow menu. Delete remains a
-  visible red confirmation-protected action at the bottom of Detail metadata.
+
+### Signing
+
+- Normal scan does not ask about signing. Signing belongs after save through
+  document actions/detail.
+- Supersedes the v2.3 "sign where you are" last-page hint (Rafael, 2026-09-14):
+  signing in Detail no longer floats a "Go to last page" button over the page,
+  in either orientation. In landscape it covered the lower part of an A065 page
+  about 190 dp wide, where a signature usually goes, and moving it into the side
+  column would have grown a column that already overflows at 200 % text.
+  Signing still starts on the page in view and paging reaches the others;
+  signing opened without a page in view still defaults to the last page.
+  Accepted cost: up to 29 swipes on a 30-page document. Rule:
+  `BeamDocs_App_Flow.md`, Sign Document.
+- Supersedes the standalone signing route kept for list entry points (Rafael,
+  2026-09-14): `signDocument/{id}` and its screen are gone, and Detail is the
+  only signing surface. Sign in a document card menu opens Detail with signing
+  armed through a one-shot `DocumentTransitionCoordinator` request, on the last
+  page (option B; option A, the first page, was rejected because it made the
+  swipes the norm for list signing). The standalone screen's explanation for a
+  document over the signing limits moved into Detail's signing bar, so that
+  entry lost nothing. Also removed with it: the floating move pill, the "go to
+  found field" button and the unused `DocumentDetailAction.SignClick` path.
+  Rule: `BeamDocs_App_Flow.md`, Sign Document.
+- Signature creation offers Draw, Scan and Photo from both signing and
+  Settings (Design Slice 17 supersedes scan/gallery-only onboarding).
+- A signature can be drawn from both entry points as of 2026-09-10 (Design
+  Slice 17). Settings › My signature offers Draw / Scan / Photo with the signing
+  sheet's labels, icons and order; `:app` hosts `DrawSignatureDialog` as the
+  Settings drawing surface, so `:feature:settings` gains no feature dependency.
+  The sheet says whether it adds or replaces and where the signature goes; the
+  drawing button reads "Save signature" in Settings and "Use signature" when
+  signing. Replacing the saved default is atomic: `SignatureFileWriter` runs
+  every signature file write under one lock and moves a complete staging file
+  over the target, so a failed render, encryption, copy or move keeps the
+  previous default. **Supersedes** "Signature onboarding uses scan/gallery, not
+  on-screen drawing", "Do not use finger drawing as the signature creation
+  model" and the note that Free users hit a paywall before add/replace - none of
+  them matched the code.
+- A placed signature is grabbed through one pointer handler as of 2026-09-11
+  (Design Slice 17b). `SignatureGrabPolicy` decides move or resize at touch-down
+  and the decision holds until release: the whole image moves, grown to at least
+  the 48 dp touch target for a small signature, and only the bottom-end knob
+  resizes, from a 48 dp square that overlaps the image by the corner under the
+  knob and extends outward. Both areas are cut to the page, so at the bottom-end
+  page edge the image still moves and resizing falls to the knob corner, the
+  − / + controls or a pinch (Rafael, 2026-09-11, checked against Figma's
+  move-over-resize choice for small objects and WCAG 2.5.7). **Supersedes** the
+  four invisible 48 dp corner resize zones (Signature Flow S7-B, S8-A): at the
+  default ~86 × 29 dp size they covered the whole image and no drag moved it.
+
+### Reminders and due dates
+
 - Due-date notifications are local reminders. Notification copy may use
   approved document title metadata, but must never include raw OCR text, entity
   values, local paths, SAF URIs, backup details or technical errors. Re-check
@@ -1453,6 +1405,19 @@ Current product decisions:
   with the state and full date in the pill's accessibility text. The compact
   due date keeps its existing form, including the two-digit year for another
   year; that is recorded, not changed.
+- The due-date screen renders the shared document card instead of a bespoke flat
+  row, with the menu narrowed to the two due-date actions. The narrowing is not
+  cosmetic: the other card actions resolve on `DocumentsRoute`, which that screen
+  never passes through, so a full menu would have rendered entries that did
+  nothing. Before putting a shared card on a new surface, check which of its
+  actions the host route can carry out - `BeamDocs_UI_System.md` owns the rule.
+
+### Settings and onboarding
+
+- `Poznaj BeamDocs` has two route variants: first-run `welcome/value` and
+  Settings-owned `settings/freeProInfo`. The Settings variant is informational,
+  reads existing legal Pro entitlement only to display status, closes with
+  back/Done, and must not mark first-run as seen.
 - Settings matches Foldery as of 2026-09-10 (Design Slice 13), without
   reopening the root IA. Groups and the Pro card share the tonal `surfaceLow`
   surface with no outline, row icons are plain, and the three subpages share one
@@ -1460,6 +1425,90 @@ Current product decisions:
   copy, filled action and behaviour are untouched. The build line is no longer a
   row in the About group; it is a caption under the trust footer, and About
   keeps the privacy policy and store rating.
+- `Poznaj BeamDocs` is short as of 2026-09-11 (Design Slice 18). One layout
+  serves both routes: title (under the wordmark on first run, with a close
+  button from Settings), three benefits (scan or import, organize and find, no
+  account with documents, OCR and Smart kept on the device), one capacity
+  comparison (Free up to 60, Pro unlimited, and the current entitlement status)
+  and a labelled `Wszystkie funkcje` disclosure with the feature list from
+  `welcomeFeatureSections()`. The list starts collapsed on first run and
+  expanded from Settings; expanding never completes onboarding. The Continue bar
+  sits below the list, never over it. **Supersedes** the per-row Free/Pro
+  comparison table, the trust chips and the separate privacy panel: every row
+  but capacity was identical and privacy was stated three times.
+
+### Visual system, dialogs and design
+
+- Light and dark top-level surfaces are flat/tonal, not global gradients.
+  BeamDocs now uses the Quiet Professional palette: neutral paper/obsidian
+  surfaces dominate, Sage marks actions and selected states, Steel marks
+  OCR/Smart/PRO, muted Brass marks attention, and Clay Red marks destructive or
+  failed states. Do not make the same semantic card look different from
+  separate call sites by adding ad hoc style flags.
+- Color Migration Slice 1 established the token foundation for the prior
+  Obsidian/Mint/Indigo direction in `:core:ui`: Material primary mapped to
+  Mint, secondary mapped to Indigo, tertiary was a neutral fallback,
+  `surfaceTint` stays
+  transparent, inverse roles and `BeamStateAlpha` are explicit, and legacy
+  `accent`, `premium` and `processing` roles were kept only as temporary
+  migration aliases during the later component/screen cleanup slices.
+- Color Migration Slice 7 finalized the prior Obsidian/Mint/Indigo cleanup
+  direction. Quiet Professional supersedes it as of 2026-07-25. `docs/design.md`,
+  `docs/design.html`, `BeamDocs_UI_System.md`, `Color.kt` and the palette
+  contract test must stay synchronized. Legacy `accent`, `premium` and
+  `processing` palette roles are no longer production token APIs; use Sage
+  `primary`, Steel `secondary`, semantic badge roles, success/warning/error
+  roles or feature-local semantic mappings instead.
+- BeamDocs owns its production icon system through `BeamIcons` in `:core:ui`.
+  Slices 1a-4 established the semantic registry, migrated global chrome, main
+  screens, document operations, storage/privacy, status and technical/
+  directional icons, and removed `androidx.compose.material.icons*` imports
+  from production `src/main` sources. Directional icons mirror at the vector
+  boundary where appropriate. New production UI should use `BeamIcons` first;
+  adding a new Material Icons dependency or import requires an explicit,
+  documented exception and a matching allowlist/gate update.
+- Home/Folders/Settings/Detail visual direction brainstorming from 2026-06-27
+  is captured in the local design artifact
+  `design/beamdocs-home-v2-mockup.html`. It is a
+  mockup pack only, not production UI. The current direction keeps BeamDocs as
+  a compact scanner hub: Home uses a clear top search, recent documents as the
+  main content and no quick chips under search. The current Home top action
+  groups `Importuj PDF` and Search into one borderless tonal pill when the
+  populated state can expose import directly; empty/list-context affordances
+  and the right-side `Skanuj` long-press anchored menu remain part of the
+  import discovery model.
+  The then-existing bottom navigation used a central Scan FAB.
+  The current target is the four-destination bottom shell with a separate
+  right-side `Skanuj` action.
+  Document cards should stand apart from the background in both light and dark
+  mode, use PDF thumbnails, two-line-safe titles and date/page/folder metadata.
+  The mockup-era `do podpisu` badge is no longer part of the current UI target.
+  Folders now have a matching light/dark concept with a compact summary surface,
+  create-folder action, folder rows with counts, and the Foldery bottom-nav item
+  selected.
+  The pack also includes a bottom-bar lab, Settings light/free and dark/pro
+  directions, and Detail workspace states for PDF preview, OCR sheet, folder
+  move dialog and overflow menu; its document-marked-`do podpisu` state is
+  historical only.
+  This does not approve new navigation, new folder data models or production
+  implementation yet.
+- App-wide visual polish from 2026-06-29 makes top-level headers more stable
+  between Home, Foldery, Przypomnienia and Opcje by giving shared headers a common
+  48dp minimum row and centered action alignment. The Home wordmark remains the
+  brand exception, but its import action no longer has a local vertical offset.
+  **2026-09-21:** Przypomnienia is a subpage, not a top-level header: it moved
+  to the small pinned `BeamSubpageTopBar` (20sp title, back arrow) shared with
+  Settings subpages and matching `Bez folderu` / folder lists. Top-level roots
+  keep the 27sp `BeamScreenTitleStyle`; see `BeamDocs_UI_System.md`.
+  Dark mode uses the prior subtle app-root teal gradient/radial background
+  treatment again after visual QA showed the uniform canvas felt too flat.
+  Typography uses the platform sans stack with BeamDocs-controlled
+  weights, tracking and line heights; ordinary titles, row titles, section
+  labels and metadata have clearer optical separation through `Type.kt` and
+  the documented `BeamDocs_UI_System.md` scale.
+  This note is historical. Current top-level surfaces no longer use the global
+  gradient root; UI contrast is handled through flat app background plus tonal
+  component surfaces.
 - **Supersedes the outline-free light groups, 2026-09-14 (group surface
   contrast).** On the light canvas the tonal `surfaceLow` groups barely
   separated from the page. Foldery groups, Nieprzypisane, the Settings sections
@@ -1481,41 +1530,61 @@ Current product decisions:
   which. The "Scan/PDF ready to review" snackbars are gone: they announced a
   screen that was already showing and sat over Save and Discard.
   `SharedSurfaceOwnershipTest` pins the owners from parsed calls.
-- A signature can be drawn from both entry points as of 2026-09-10 (Design
-  Slice 17). Settings › My signature offers Draw / Scan / Photo with the signing
-  sheet's labels, icons and order; `:app` hosts `DrawSignatureDialog` as the
-  Settings drawing surface, so `:feature:settings` gains no feature dependency.
-  The sheet says whether it adds or replaces and where the signature goes; the
-  drawing button reads "Save signature" in Settings and "Use signature" when
-  signing. Replacing the saved default is atomic: `SignatureFileWriter` runs
-  every signature file write under one lock and moves a complete staging file
-  over the target, so a failed render, encryption, copy or move keeps the
-  previous default. **Supersedes** "Signature onboarding uses scan/gallery, not
-  on-screen drawing", "Do not use finger drawing as the signature creation
-  model" and the note that Free users hit a paywall before add/replace - none of
-  them matched the code.
-- A placed signature is grabbed through one pointer handler as of 2026-09-11
-  (Design Slice 17b). `SignatureGrabPolicy` decides move or resize at touch-down
-  and the decision holds until release: the whole image moves, grown to at least
-  the 48 dp touch target for a small signature, and only the bottom-end knob
-  resizes, from a 48 dp square that overlaps the image by the corner under the
-  knob and extends outward. Both areas are cut to the page, so at the bottom-end
-  page edge the image still moves and resizing falls to the knob corner, the
-  − / + controls or a pinch (Rafael, 2026-09-11, checked against Figma's
-  move-over-resize choice for small objects and WCAG 2.5.7). **Supersedes** the
-  four invisible 48 dp corner resize zones (Signature Flow S7-B, S8-A): at the
-  default ~86 × 29 dp size they covered the whole image and no drag moved it.
-- `Poznaj BeamDocs` is short as of 2026-09-11 (Design Slice 18). One layout
-  serves both routes: title (under the wordmark on first run, with a close
-  button from Settings), three benefits (scan or import, organize and find, no
-  account with documents, OCR and Smart kept on the device), one capacity
-  comparison (Free up to 60, Pro unlimited, and the current entitlement status)
-  and a labelled `Wszystkie funkcje` disclosure with the feature list from
-  `welcomeFeatureSections()`. The list starts collapsed on first run and
-  expanded from Settings; expanding never completes onboarding. The Continue bar
-  sits below the list, never over it. **Supersedes** the per-row Free/Pro
-  comparison table, the trust chips and the separate privacy panel: every row
-  but capacity was identical and privacy was stated three times.
+
+### Privacy, security and storage
+
+- New local PDFs, generated thumbnails and canonical OCR/Smart artifact
+  payloads are routed through `SecureDocumentStore`. The encrypted store writes
+  new local PDFs to `filesDir/SecureDocuments`, thumbnails to
+  `filesDir/SecureThumbnails`, and OCR artifact refs to
+  `filesDir/SecureTextArtifacts`. Existing legacy PDF and thumbnail records are
+  migrated by the storage migration worker into the secure store with an
+  app-private prepared-migration journal under `filesDir/StorageMigrationJournal`
+  so interruption/crash can resume. Prepared-but-uncommitted secure copies are
+  rolled back on the next run; committed journal entries retry plaintext PDF and
+  thumbnail deletion until no plaintext leftovers remain. UI thumbnail display
+  may materialize a short-lived decrypted cache copy under
+  `cacheDir/SecureThumbnailRead`, but Room keeps the secure ref.
+- Debug `adb run-as` can still inspect the app sandbox in debug/dev builds and
+  must not be treated as an App Lock or release-security failure. App Lock is a
+  UI, lifecycle and snapshot gate; encryption is the storage boundary that makes
+  visible files unreadable as plaintext PDF/JPG/OCR payloads. App Lock
+  background handling now aggressively clears readable operation caches,
+  especially `cacheDir/SecureDocumentRead`, `cacheDir/SecureThumbnailRead`,
+  root OCR text-artifact temp files and ML Kit scanner cache such as
+  `cacheDir/mlkit_docscan_ui_client` when no scanner flow is active, instead of
+  relying only on TTL cleanup.
+- Screenshot permission is now a production Settings privacy control. It is
+  disabled by default, persisted in DataStore only after an informed-consent
+  dialog, and intentionally overrides `FLAG_SECURE` for sensitive routes and
+  App Lock while enabled. Revoking it restores protection immediately. The
+  remaining `Enable Pro access` control is debug-only, in-memory and never a
+  purchase source.
+- BeamDocs now has a dedicated privacy-first trust-layer baseline:
+  privacy-safe logging/types, operational URI boundaries, hardened SAF export
+  and FileProvider sharing, `SecureDocumentStore`, encrypted local storage for
+  new documents/artifacts, `.bdbak` encrypted backup, staged merge-as-new
+  restore, existing-storage migration, readable cache cleanup and App Lock.
+  Preserve this baseline and extend it only through small compiling slices; do
+  not combine backup format changes, storage encryption, migration, App Lock,
+  billing or release hardening in one PR unless Rafael explicitly scopes it.
+- Privacy baseline decision: BeamDocs does not include direct Firebase,
+  Crashlytics, Google services plugin/BOM, external analytics or crash upload
+  SDKs, and removes `INTERNET` / `ACCESS_NETWORK_STATE` from the app manifest.
+  Google ML Kit scanner/text-recognition dependencies are accepted for local
+  scanner/OCR behavior even though they pull Firebase component discovery and
+  DataTransport runtime classes transitively. Treat that as a documented ML Kit
+  exception, not as permission to add BeamDocs telemetry.
+- Operational URI boundary decision: Android picker callbacks should wrap
+  selected user URIs immediately in `OperationalUri`; ViewModel/use-case entry
+  points for scan/import PDF, backup, restore, encrypted backup and signature
+  import should not accept raw `Uri`. The only approved persisted SAF raw token
+  is the backup folder permission token in DataStore, exposed to UI/state as
+  `PersistedSafPermissionToken` with a redacted `toString()` and unwrapped only
+  for `ContentResolver`/permission operations.
+
+### Backup and restore
+
 - Backup settings keep the PDF copies behind a disclosure as of 2026-09-13
   (Design Slice 19). `Backup BeamDocs` (folder, last backup, the filled Create
   and the outlined Restore) stays fully visible. Under `Zaawansowane`, the
@@ -1532,39 +1601,6 @@ Current product decisions:
   switched on nor a failure - so the layout never moves by itself (Rafael,
   2026-09-13). Collapsing never stops a run or changes a setting. **Supersedes**
   the always-expanded PDF-copies controls under the encrypted backup.
-- The due-date screen renders the shared document card instead of a bespoke flat
-  row, with the menu narrowed to the two due-date actions. The narrowing is not
-  cosmetic: the other card actions resolve on `DocumentsRoute`, which that screen
-  never passes through, so a full menu would have rendered entries that did
-  nothing. Before putting a shared card on a new surface, check which of its
-  actions the host route can carry out - `BeamDocs_UI_System.md` owns the rule.
-- BeamDocs now has a dedicated privacy-first trust-layer baseline:
-  privacy-safe logging/types, operational URI boundaries, hardened SAF export
-  and FileProvider sharing, `SecureDocumentStore`, encrypted local storage for
-  new documents/artifacts, `.bdbak` encrypted backup, staged merge-as-new
-  restore, existing-storage migration, readable cache cleanup and App Lock.
-  Preserve this baseline and extend it only through small compiling slices; do
-  not combine backup format changes, storage encryption, migration, App Lock,
-  billing or release hardening in one PR unless Rafael explicitly scopes it.
-- Privacy baseline decision: BeamDocs does not include direct Firebase,
-  Crashlytics, Google services plugin/BOM, external analytics or crash upload
-  SDKs, and removes `INTERNET` / `ACCESS_NETWORK_STATE` from the app manifest.
-  Google ML Kit scanner/text-recognition dependencies are accepted for local
-  scanner/OCR behavior even though they pull Firebase component discovery and
-  DataTransport runtime classes transitively. Treat that as a documented ML Kit
-  exception, not as permission to add BeamDocs telemetry.
-- Billing release boundary decision: Pro entitlement is read through
-  `ProAccessManager`; production callers may request an upgrade flow but must
-  not manually mutate Pro state. Until Google Play Billing is implemented,
-  release Paywall CTA clicks do not unlock Pro locally, and hidden/fake Pro
-  toggles are not allowed in production source sets.
-- Operational URI boundary decision: Android picker callbacks should wrap
-  selected user URIs immediately in `OperationalUri`; ViewModel/use-case entry
-  points for scan/import PDF, backup, restore, encrypted backup and signature
-  import should not accept raw `Uri`. The only approved persisted SAF raw token
-  is the backup folder permission token in DataStore, exposed to UI/state as
-  `PersistedSafPermissionToken` with a redacted `toString()` and unwrapped only
-  for `ContentResolver`/permission operations.
 - Current plaintext folder backup is compatibility-oriented and must not be
   expanded or marketed as secure backup. The secure backup format is
   `.bdbak`; default restore mode remains merge-as-new.
@@ -1576,6 +1612,15 @@ Current product decisions:
   prepare/transaction failure must clean prepared artifacts and restore zero
   documents. After Room commit succeeds, follow-up work such as OCR scheduling
   is best-effort and must never delete committed PDFs/thumbnails if it fails.
+
+### Billing and Free vs Pro
+
+- Paywall should appear before blocked Pro actions where possible.
+- Billing release boundary decision: Pro entitlement is read through
+  `ProAccessManager`; production callers may request an upgrade flow but must
+  not manually mutate Pro state. Until Google Play Billing is implemented,
+  release Paywall CTA clicks do not unlock Pro locally, and hidden/fake Pro
+  toggles are not allowed in production source sets.
 
 ## Planning State
 
