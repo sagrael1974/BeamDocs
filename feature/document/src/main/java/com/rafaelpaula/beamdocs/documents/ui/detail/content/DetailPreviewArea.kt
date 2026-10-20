@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailPreviewCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailPreviewPanel
 import com.rafaelpaula.beamdocs.documents.ui.detail.previewArtifactName
@@ -56,8 +57,14 @@ internal fun DetailPreviewArea(
                 }
             ),
             chromeAlpha = state.detailChromeAlpha,
-            zoomEnabled = !signing.signingMode,
-            pageOverlay = { pageIndex ->
+            // The editor zooms by pinch only: a double-tap detector would hold every tap that
+            // places an element. Leaving the editor resets the zoom.
+            zoom = if (signing.signingMode) {
+                DocumentPageZoomGestures.PinchOnly
+            } else {
+                DocumentPageZoomGestures.PinchAndDoubleTap
+            },
+            pageOverlay = { pageIndex, scale ->
                 // Show the elements on the page the viewer is actually showing
                 // (authoritative), following manual swipes; each element stays on
                 // the page it was put on.
@@ -65,7 +72,7 @@ internal fun DetailPreviewArea(
                     detailSigningPhase(signingSession) == DetailSigningPhase.Editing &&
                     pageIndex == previewPdfState.visiblePage
                 ) {
-                    signingUi.PageOverlay(session = signingSession, pageIndex = pageIndex)
+                    signingUi.PageOverlay(session = signingSession, pageIndex = pageIndex, scale = scale)
                 }
             },
             modifier = Modifier

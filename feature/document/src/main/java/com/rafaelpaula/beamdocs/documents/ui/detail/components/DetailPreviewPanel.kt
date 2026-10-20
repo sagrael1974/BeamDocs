@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceConfig
@@ -23,8 +24,8 @@ internal fun DetailPreviewPanel(
     callbacks: DetailPreviewCallbacks,
     chromeAlpha: Float,
     modifier: Modifier = Modifier,
-    zoomEnabled: Boolean = true,
-    pageOverlay: @Composable BoxScope.(pageIndex: Int) -> Unit = {}
+    zoom: DocumentPageZoomGestures = DocumentPageZoomGestures.PinchAndDoubleTap,
+    pageOverlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = { _, _ -> }
 ) {
     Column(
         modifier = modifier,
@@ -51,7 +52,7 @@ internal fun DetailPreviewPanel(
                 config = PdfWorkspaceConfig(
                     pageLayout = PdfWorkspacePageLayout.Horizontal,
                     chromeAlpha = chromeAlpha,
-                    zoomEnabled = zoomEnabled,
+                    zoom = zoom,
                     pageOverlay = pageOverlay
                 ),
                 modifier = Modifier

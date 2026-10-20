@@ -551,7 +551,7 @@ class DetailLandscapeWorkspaceInstrumentedTest(
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int) {
+        override fun PageOverlay(session: InPlaceSigningSession, pageIndex: Int, scale: Float) {
             // Stands in for the signature itself, the only touchable thing over the page.
             if ((session as FakeSession).hasSignature) {
                 Box(modifier = Modifier.size(48.dp).testTag(FakeSignatureHandleTag).clickable {})

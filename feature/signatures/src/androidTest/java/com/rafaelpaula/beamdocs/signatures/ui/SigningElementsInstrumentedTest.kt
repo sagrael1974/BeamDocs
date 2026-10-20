@@ -516,7 +516,7 @@ class SigningElementsInstrumentedTest {
         SigningExitDialog(session)
         Column(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.fillMaxWidth().aspectRatio(PageAspectRatio).testTag(PageTag)) {
-                SigningPageOverlay(signing = session, pageIndex = 0)
+                SigningPageOverlay(signing = session, pageIndex = 0, scale = 1f)
             }
             SigningContextRow(session = session, onChangeSignature = { changeTaps++ })
             // Detail hides its tools while a text is typed; so does the stand-in.

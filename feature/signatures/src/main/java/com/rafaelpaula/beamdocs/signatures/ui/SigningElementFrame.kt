@@ -41,8 +41,12 @@ import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
  *
  * [SignatureOverlay] hosts one of these per element inside the shared viewer's page
  * cell, in stacking order, so the topmost element takes a touch first. The host owns
- * the page rectangle and passes it as [pageSizePx]; everything here is expressed
- * against it. [image] is null while a text element's image is still rendering; the
+ * the page rectangle and passes it in [page]; everything here is expressed against it.
+ *
+ * The frame sits inside the page's zoom, [SigningPageContext.scale]. Three things keep their size on the
+ * screen rather than on the page, each divided by it: the touch target (at least
+ * [BeamUi.minTouchTarget] on screen, and no larger), the handle's reach and the drawn
+ * frame - its stroke and knob. The frame still hugs the zoomed element. [image] is null while a text element's image is still rendering; the
  * box, the gestures and the semantics are there already.
  */
 @Composable
@@ -50,12 +54,14 @@ internal fun SigningElementFrame(
     element: SigningElement,
     image: Bitmap?,
     selected: Boolean,
-    pageSizePx: Size,
+    page: SigningPageContext,
     labels: SigningElementLabels,
     actions: SigningElementActions,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
+    val pageSizePx = page.sizePx
+    val scale = page.scale
     val frame = SignaturePageFrame(
         widthPx = pageSizePx.width,
         heightPx = pageSizePx.height,
@@ -67,8 +73,9 @@ internal fun SigningElementFrame(
     // so they must read the latest one rather than the one captured at setup.
     val currentPlacement by rememberUpdatedState(element.placement)
     val currentSelected by rememberUpdatedState(selected)
-    val minTouchPx = with(density) { BeamUi.minTouchTarget.toPx() }
-    val handleInsetPx = with(density) { SignatureHandleInset.toPx() }
+    val currentScale by rememberUpdatedState(scale)
+    val minTouchPx = with(density) { BeamUi.minTouchTarget.toPx() } / scale
+    val handleInsetPx = with(density) { SignatureHandleInset.toPx() } / scale
     val zones = SignatureGrabPolicy.zones(
         placement = element.placement,
         frame = frame,
@@ -97,6 +104,8 @@ internal fun SigningElementFrame(
             )
             .signatureGrabGestures(
                 frame = frame,
+                ownership = page.ownership,
+                scale = { currentScale },
                 placement = { currentPlacement },
                 canResize = { currentSelected },
                 minTouchPx = minTouchPx,
@@ -122,10 +131,21 @@ internal fun SigningElementFrame(
                     modifier = Modifier.fillMaxSize()
                 )
             }
-            if (selected) SignatureSelectionFrame(modifier = Modifier.fillMaxSize())
+            if (selected) SignatureSelectionFrame(scale = scale, modifier = Modifier.fillMaxSize())
         }
     }
 }
+
+/**
+ * The page an element frame lives on: its size in the overlay's (unzoomed) pixels, the
+ * page's zoom around the overlay and the overlay's [SigningGestureOwnership], under
+ * which a gesture the frame starts is its own.
+ */
+internal class SigningPageContext(
+    val sizePx: Size,
+    val scale: Float,
+    val ownership: SigningGestureOwnership
+)
 
 /** What one element's frame reports back, each keyed by the element's id. */
 internal class SigningElementActions(
@@ -168,20 +188,21 @@ private fun Modifier.signingElementSemantics(
  * A selection frame with a single knob at the bottom-end corner. The knob is the only
  * resize affordance, so no other corner is marked: a dot there would suggest a handle
  * that does not exist. Drawing only — the touch areas come from [SignatureGrabPolicy].
+ * Stroke and knob are divided by the page's [scale], so they look the same at any zoom.
  */
 @Composable
-private fun SignatureSelectionFrame(modifier: Modifier = Modifier) {
+private fun SignatureSelectionFrame(scale: Float, modifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.primary
     val knobInner = MaterialTheme.colorScheme.onPrimary
     Canvas(modifier = modifier) {
-        val strokeWidth = 1.5.dp.toPx()
+        val strokeWidth = 1.5.dp.toPx() / scale
         drawRect(
             color = color.copy(alpha = 0.9f),
             topLeft = Offset.Zero,
             size = size,
             style = Stroke(width = strokeWidth)
         )
-        val knobR = 7.dp.toPx()
+        val knobR = 7.dp.toPx() / scale
         drawCircle(knobInner, knobR + strokeWidth, Offset(size.width, size.height))
         drawCircle(color, knobR, Offset(size.width, size.height))
     }

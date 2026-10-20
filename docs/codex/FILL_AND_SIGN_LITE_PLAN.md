@@ -12,7 +12,17 @@ where the page is tapped, types text in a field above the keyboard and asks
 before leaving unsaved work; Detail shows and shares the original read-only.
 R4c-R4f passed device QA on A065 on 2026-10-19
 (`device-ok/2026-10-19-fill-sign-r4d1`, `-r4d2`; TalkBack not checked on
-that phone). R5 device QA follows R4.
+that phone).
+Status 2026-10-19: **closed.** R4a-R4g and R5 merged in #199, main
+`747ee16e`; R5 passed on A065 (`device-ok/2026-10-19-fill-sign-r5`, see
+"R5 outcome"), with the fixes R5-M and R5-E. Left open, not closed by R5:
+TalkBack on the editor (not checked on A065); the LIMIT block (Free limits
+are being redesigned and re-verify the count rule); the ~520 artifact
+registry rows committed `MISSING` before R5-M; the unused
+`stamp_dialog_confirm` string; `BeamPageOverlaySurface` without a caller
+outside its preview; a stale save answered with the generic save failure.
+Follow-up approved 2026-10-19: **Slice Z - pinch zoom in the editor**
+(section below), which supersedes R4d1's "zoom is off while editing".
 The original implementation/QA history remains below. Code facts dated
 2026-10-17 must be rechecked before each Android slice.
 
@@ -788,7 +798,9 @@ branch). Strings land in all eight languages in the slice that shows them.
   row and the page say where to tap. `SigningPageTapLayer` lies under the
   elements in the page overlay, so an element keeps its own touches and a
   swipe still pages; zoom is off while editing, so the overlay cell is the
-  page and a tap is its fraction. A check mark is centred on the point at
+  page and a tap is its fraction (*superseded 2026-10-19 by Slice Z: the
+  editor zooms by pinch; the overlay stays inside the zoomed page, so a tap
+  is still a page fraction*). A check mark is centred on the point at
   once; text and dates start there through the old dialog
   (`StampTextRequest.AddText/AddDate(at)`), vertically centred, and the
   existing clamp keeps them on the page. A successful insertion disarms the
@@ -1009,6 +1021,64 @@ placement behaviour (decision 1); R4c-R4e are the first user-visible
 activation, so no build with R4b but without R4c should reach Rafael's phone
 as a daily driver. Rollback before R5 is a revert of the slices; persisted
 revisions written by R4b are read by the R1-R3 code already on main.
+
+### Slice Z - pinch zoom in the editor (approved 2026-10-19)
+
+Rafael approved (2026-10-19) zooming the page in the Fill and Sign editor so
+text, dates and check marks are easier to place: **two-finger pinch only, no
+double tap in the editor** (a double-tap detector delays every single tap and
+slows tap-to-place). This supersedes R4d1's "zoom is off while editing"
+(today `DetailPreviewArea` passes `zoomEnabled = !signing.signingMode`).
+Branch `codex/editor-zoom`, one commit per stage, order Z0-Z1-Z3-Z2-Z4.
+
+| # | Content | Evidence |
+|---|---|---|
+| Z0 | Close this plan; mark R4d1's zoom-off decision superseded here and in `BeamDocs_App_Flow.md`; leave the deferred items open. | `docs` gate |
+| Z1 | Gesture ownership is decided at the first down. First finger on an element: the whole gesture belongs to the element (a pinch scales the element even when the second finger lands outside it) and the page does not zoom. First finger off the elements: the gesture belongs to the page. Holds across 1->2->1 fingers and for movement below `touchSlop`. | Compose test with the real `SigningElementFrame`; mutation red |
+| Z3 | The overlay learns the scale through an explicit `pageOverlay(pageIndex, scale)` (no CompositionLocal). Kept apart: touch target >= 48 dp on screen, constant visual handle size, constant frame stroke; the frame still encloses the scaled element. The move slop in `SignatureGrabGestures` is converted to screen distance (slop / scale). | On-screen hit checks at 1x and 3x, also at the page edge; PL/DE at 200 % font; mutations red |
+| Z2 | Editor activation: pinch only, no double tap. One finger pans only above 1x; the pager is locked above 1x. Reset to 1x only after a successful save and a real exit; a failed save and Continue keep the view. The IME at 3x keeps the edited field visible and changes no stored coordinate. | Host tests: a tap at 2x places at the right page fraction; a pinch with an armed tool places nothing; a pan at 2x follows the finger exactly; no page change while zoomed, at the pan limit or when returning to 1x; a failed save keeps the view |
+| Z4 | Device QA on A065 (numbered Polish blocks with a code word) and its outcome here. | `docs` gate |
+
+Limits: no change to the stored format, payload or element coordinates (page
+fractions). The ordinary Detail viewer keeps double-tap zoom. Maximum 4x
+(`DocumentPageZoomDefaults.MaxScale`). No re-render while zoomed, so 3-4x
+looks soft (accepted). The signature/element placement protected area is
+covered by Rafael's approval.
+
+**Slice Z outcome - 2026-10-19**, branch `codex/editor-zoom`:
+
+- **Z0** `4179b740`: this plan closed, R4d1's zoom-off superseded here and in
+  `BeamDocs_App_Flow.md`.
+- **Z1** `03c30160`: an element consumes the first down of a gesture it
+  starts; `SigningGestureOwnership` records the first pointer and the overlay's
+  `signingPageGestures` drives an element's move/pinch with every finger and
+  reports one-finger page taps; `ZoomableDocumentTransformBox` skips a gesture
+  whose first down a child consumed. `SigningGestureOwnershipInstrumentedTest`
+  (6); three mutations red.
+- **Z3** `f812219b`: `pageOverlay(pageIndex, scale)` through the viewer,
+  Detail and `InPlaceSigningUi.PageOverlay`; the frame divides touch target,
+  handle reach, stroke, knob and both slops by the scale, and the overlay gives
+  the elements a `ViewConfiguration` whose minimum touch target is divided too
+  (Compose grows a small pointer target to 48 dp in its own, unzoomed pixels,
+  which at 3x answered across about 144 dp on screen).
+  `SigningZoomedElementInstrumentedTest` (6, on-screen bounds and pixels at
+  1x/3x, page edge); six mutations red. The overlay draws no text, so PL/DE at
+  200 % is covered by the unchanged reachability tests (green).
+- **Z2** `68825c64`: `DocumentPageZoomGestures` (`Off`, `PinchOnly`,
+  `PinchAndDoubleTap`) replaces the zoom boolean; the editor is `PinchOnly`
+  and leaving it resets the zoom; paging (also TalkBack's page turns) is
+  locked while a page is zoomed; the one-finger pan follows the finger, slop
+  included; a smaller viewport re-clamps the offset. It also fixes a Z1
+  regression: the pan read `positionChange()` after `consume()`.
+  `DetailEditorZoomInstrumentedTest` (9); four mutations red. Dropped as
+  unprovable: consuming the rest of a gesture after a pinch (the pager cannot
+  take over mid-gesture anyway; its mutation survived).
+- Evidence: A065 `:feature:signatures` 60/60, `:feature:document` 443/443,
+  `:ui:pdf-viewer` 9/9; full `kotlin` and `ui` gates green.
+- **Z4 device QA 2026-10-19**, A065 (`7280e13d`, Android 16), build
+  `68825c64`, Rafael's manual pass: LUPA, SZCZYPCE, PRZESUW, KLAWISZ and ZAPIS
+  passed. The ordinary viewer's double tap and pan were checked in PRZESUW. Not
+  covered on the device: a failed save (host test only) and TalkBack.
 
 ### R0 outcome - 2026-10-18
 
