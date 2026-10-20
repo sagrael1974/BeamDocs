@@ -13,6 +13,13 @@ the five points were confirmed in code:
 - `DocumentsScreenTopBar` is outside `DocumentsContentPages`
   (`DocumentsScreen.kt:144`) and reads the live `binding` and `modes`.
 
+v3.1 adds three points from the same reviewer:
+
+- L0's logging goes through `PrivacyLogger` with `DocumentRef` from the first
+  measurement.
+- The page key includes the surface kind.
+- The rule for an emission that arrives during the 220 ms transition.
+
 v2 replaces v1 (`14c667fc`) after a colleague's review on the same day. The
 review found five problems, all confirmed in code:
 
@@ -102,11 +109,25 @@ Three things that are kept separate:
 Rules that follow:
 
 - **Page key versus snapshot.** The page key is the presented page's view
-  identity: top-level mode, folder id, quick filter, category, query and sort.
+  identity: the **surface kind**, plus top-level mode, folder id, quick filter,
+  category, query and sort.
+  - Surface kinds: Start dashboard, Folders hub, document list (including a
+    `forceDocumentList` list), Favorites, reminders.
+  - `forceDocumentList` stays out of the result identity, because the stream
+    does not read it. It is part of the page key through the surface kind, so
+    a hub and a list over the same result are different pages.
   - A new snapshot with the **same page key**, such as a document deleted, a
     thumbnail resolved or a reminder edited, is an in-list change. It never
     starts a page transition.
   - Only a **change of page key** starts one.
+- **Emission during a transition.** A new snapshot of the incoming page that
+  arrives while its 220 ms transition runs is **held and applied when the
+  transition ends**. From then on it is an in-list change and may animate.
+  - Rows therefore never move during a transition.
+  - The outgoing page never takes new snapshots.
+  - If L0 shows that holding visibly delays a real change, such as a delete
+    confirmed by the user, record it and narrow the rule. A user action on the
+    incoming page cannot happen inside the transition anyway.
 - **Held page.** While the requested view has no matching result, the page
   already on screen stays, current or fading out.
   - A late result for an older request (B, after C was requested) never
@@ -130,8 +151,17 @@ Rules that follow:
 
 ### L0 - make the remaining motion observable (investigation, no behavior change)
 
-- Run a debug-only, privacy-safe timeline: counts, ids and enum keys; no titles,
-  no folder names.
+- Run a debug-only timeline that is privacy-compliant **from the first
+  measurement**. Removing the logging later does not fix a non-compliant run.
+  - Log through `PrivacyLogger` only, never `Timber` or `Log` directly.
+  - Documents are identified only by `DocumentRef` (`asMetadataValue()`).
+  - Folders are identified only by an opaque, per-run key, never the raw id or
+    the name.
+  - Other values are counts, booleans and enum keys (surface kind, top-level
+    mode, quick filter, request sequence number).
+  - Never titles, folder names, paths, URIs, OCR text or reminder text
+    (`BeamDocs_Security_Privacy_Architecture.md`, logging section).
+  - A JVM test pins the event's fields to that allowed set.
   - Record for every emission whether it is the first for a request, and
     whether the header, the hints or the row set changed.
   - Record when the presented page changes.
@@ -171,6 +201,8 @@ Rules that follow:
     ViewModel: the neutral opening state, never the foreign cards.
   - Snapshot of the same page key (delete, thumbnail, reminder): no page
     transition. The change runs as an in-list change.
+  - Same result under a different surface kind (hub vs list): different pages,
+    one transition.
   - Top bar: while folder A is held after folder B was requested, the title and
     actions are A's. When B's result is presented, they switch together with the
     content.
@@ -214,6 +246,9 @@ Depends on L0's findings. Shape of the rule, to be confirmed by L0:
   - First reveal: every row's top position is the same in the first frame and
     after settling, including when the header decision comes from the same
     result.
+  - Emission during the transition: a snapshot that changes the rows arrives
+    at mid-transition. No row moves before the transition ends, and the change
+    is applied right after it.
   - A late change after the reveal animates (a delete still slides the rows
     below).
   - Back from Detail keeps the first visible item and its offset.
@@ -260,10 +295,12 @@ Depends on L0's findings. Shape of the rule, to be confirmed by L0:
       the shared crossfade;
     - Favorites uses the tab-switch transition recorded in L3;
     - no frame of a target page shows a foreign list;
-    - between the reveal and the end of the transition, no row moves.
+    - between the reveal and the end of the transition, no row moves, even if
+      an emission arrives meanwhile (it is held, per the contract).
   - **Later data changes:**
-    - a change after the reveal (delete, thumbnail, reminder) may animate in
-      the list and never starts a page transition;
+    - a change after the transition ends (delete, thumbnail, reminder, or a
+      held emission being applied) may animate in the list and never starts a
+      page transition;
     - a delete inside a list still animates.
   - **Wait bound:** if L2 introduced a wait, the measured entry delay stays
     within the bound set from L0 for its cause.
