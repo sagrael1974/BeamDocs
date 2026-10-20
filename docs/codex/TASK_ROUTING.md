@@ -13,8 +13,16 @@ below are their `##` sections.
   Required before product, architecture, UI or code work, in this shape:
   - always: `Product Baseline` up to `Current product decisions:` (core
     promise and main loop);
-  - `Current product decisions:` is a long list - search it for the feature,
-    screen or keyword you touch instead of reading it whole;
+  - `Current product decisions:` is a long list split into `###`
+    subsections; read only the ones for the area: `Cross-cutting rules`
+    (always), `Shell and navigation`, `Launch, startup and performance`,
+    `Scan, import and PostScan`, `Start, document list and search`,
+    `Document Detail, viewer and share`, `Foldery`, `Smart Naming, OCR and
+    Smart Organization`, `Signing`, `Reminders and due dates`, `Settings and
+    onboarding`, `Visual system, dialogs and design`, `Privacy, security and
+    storage`, `Backup and restore`, `Billing and Free vs Pro`. Entries inside a
+    subsection keep their original order, so "the entry above/below" still
+    points at its neighbour;
   - then only the sections for the area: `Design Baseline` and
     `Current Screens` (UI), `Free vs Pro` (billing), `OCR And Smart
     Organization` (OCR/Smart), `Localization`, `Architecture And Code Style`
