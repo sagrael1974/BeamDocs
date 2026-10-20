@@ -24,11 +24,13 @@ EDIT_TOOLS = {"Edit", "Write", "NotebookEdit"}
 SHELL_TOOLS = {"Bash", "PowerShell"}
 PROTECTED_BRANCHES = {"main"}
 
-# `git commit` followed, within the same command segment, by `--all` or a short
+# `git commit` in command position (start of the command or after `;`, `&`,
+# `|`, `(` or a newline), followed within the same segment by `--all` or a short
 # flag cluster containing `a` (`-a`, `-am`, `-qa`). `--amend` and
-# `--allow-empty` are long options and do not match.
+# `--allow-empty` are long options and do not match; `git commit -a` quoted in
+# a message or an echo is not in command position.
 _COMMIT_ALL = re.compile(
-    r"\bgit(?:\s+-C\s+\S+)?\s+commit\b[^;&|\n]*?\s(?:--all\b|-[A-Za-z]*a[A-Za-z]*\b)"
+    r"(?:^|[;&|(\n])\s*git(?:\s+-C\s+\S+)?\s+commit\b[^;&|\n]*?\s(?:--all\b|-[A-Za-z]*a[A-Za-z]*\b)"
 )
 
 

@@ -33,6 +33,8 @@ class CommitAllTest(unittest.TestCase):
             "git commit --allow-empty -m x",
             "git add -A docs && git commit -m x",
             "git log --all; git commit -m x",
+            "printf '%s\\n' 'Probed: git commit -a is refused' > msg.txt",
+            "echo \"never run git commit -a\"",
             "",
         ]:
             self.assertFalse(agent_guard.commits_all(command), command)
