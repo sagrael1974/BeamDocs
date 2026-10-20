@@ -1599,36 +1599,16 @@ Current product decisions:
 
 ## Planning State
 
-Planning source:
-- `BeamDocs_Roadmap.md` owns phase sequencing and active priorities.
-- Completed work becomes baseline, not a task to redo.
+`BeamDocs_Roadmap.md` owns phase sequencing, active priorities and the status
+of each phase. Completed work becomes baseline, not a task to redo.
 
-Current phase baseline:
-- Phase 3 P0/P0a touch target/layout foundation is done.
-- P1 Home component split is done and manually verified.
-- P2 search/filter/retrieval states are done and smoke-tested.
-- P3 direct scan flow is done and user-verified.
-- P4 PostScanReview check/decide/save is implemented in slices and continues
-  through visual/font-scale polish.
-- P5/P6 polish baseline is implemented; durable coverage is in
-  `docs/qa/release-qa-matrix.md`.
-- Ongoing redesign polish is now tracked on targeted PostScan, Detail,
-  Paywall, Signature and Settings cards.
-- P0b token cleanup is now partially implemented as a consistency baseline:
-  `BeamUi` / `BeamColors` own shared sheet/dialog, preview, FAB, quick action,
-  Settings row, sticky-bottom and list-bottom tokens. Continue cleaning touched
-  files incrementally instead of doing broad repo-wide visual refactors.
-- P0b Slice 03 through Slice 06 are implemented and accepted:
-  Home/list token surfaces, recent/list row large-font fixes, PostScanReview
-  and active Detail token rhythm, sheet/dialog token consistency, and
-  Paywall/Signature token polish are now part of the baseline.
-- P0b token cleanup remains incremental. Before each slice, list expected
-  touched components and intended token replacements.
-  Do not redesign screens, extract new shared components, change primary action
-  priority, or expand a slice just because similar values exist elsewhere.
-- Design-only follow-up cards can sit in `Backlog / P2` when not actively being
-  implemented. On 2026-06-01, `Design P1: ujednolicic tokeny kolorow v3/v5`
-  and `Figma handoff: BeamDocs UI v1` were moved back to Backlog.
+P0b token cleanup stays incremental:
+- Continue cleaning touched files incrementally instead of doing broad
+  repo-wide visual refactors.
+- Before each slice, list expected touched components and intended token
+  replacements. Do not redesign screens, extract new shared components,
+  change primary action priority, or expand a slice just because similar
+  values exist elsewhere.
 
 ## Design Baseline
 
@@ -1647,17 +1627,10 @@ When translating mockups into Compose:
 - Keep BeamDocs compact and tool-like, not like a marketing landing page.
 
 Current palette after theme reconciliation:
-- Quiet Professional is the current source of truth. The authoritative token
-  values and Material 3 mapping live in `BeamDocs_UI_System.md`.
-- Light base: background `#F5F7FA`, cards/surfaces `#FFFFFF`, secondary
-  surfaces `#F0F3F7`, elevated surfaces `#E8EDF3`, primary text `#17202B`,
-  secondary text `#536172`, Sage action `#2F6F5E`, Steel OCR/Smart/PRO
-  `#53627F`, warning `#8A5A1F` and error `#9E3E3E`.
-- Dark base: background `#090D12`, cards/surfaces `#111722`, secondary
-  surfaces `#0D1219`, elevated surfaces `#192131`, primary text `#F3F6FA`,
-  secondary text `#B6C1D0`, Sage action `#8FC7B8`, Steel OCR/Smart/PRO
-  `#A8B4D6`, warning `#D2A66D` and error `#E08A8A`.
-  Neutral tokens are hand-authored and must not be generated from `primary` as
+- Quiet Professional is the current source of truth. The authoritative light
+  and dark token values and the Material 3 mapping live in
+  `BeamDocs_UI_System.md`.
+- Neutral tokens are hand-authored and must not be generated from `primary` as
   a Material seed palette.
 
 UI consistency rules:
@@ -2518,6 +2491,179 @@ QA exporter:
   German OCR-confused IBAN fallback.
 - It also redacts common person/address patterns from Rafael's scan QA.
 
+Smart Recognition V1 current baseline:
+- Final user-visible decisions remain rule-based. Release binds
+  `NoOpDocumentTypeModelClassifier`; LiteRT/model assets are debug/benchmark
+  only until a real redacted-fixture benchmark justifies release inclusion.
+- Classifier, correction-memory and benchmark work stays local, privacy-safe and
+  must not persist or log raw OCR, entity values, document names, paths or URIs.
+
+### Smart Recognition implementation baseline
+- Debug/benchmark-only implementation: DI uses the Android LiteRT Interpreter runtime binding for
+  `document_type_v1.tflite` as a shadow-only signal. Release DI binds
+  `NoOpDocumentTypeModelClassifier`; LiteRT remains available only for
+  debug/benchmark tests and fallbacks.
+- Runtime is lazy and failure-safe: initialization or inference failure returns
+  `null` without blocking document analysis or app startup, and repeated failures
+  are suppressed after the runtime is disabled. Logs stay technical and do not
+  include raw OCR text, entity values, issuer names, file names or raw feature
+  vectors.
+- Benchmark output now reports `model_runtime_available`, `model_signal_count`,
+  `model_coverage_percent`, model agreement and model latency while preserving
+  rule-selected final decisions.
+- Verification passed: targeted `documents.domain.intelligence.*` unit tests,
+  `:app:compileDebugKotlin --console=plain`, `:app:assembleDebug
+  --console=plain`, dependency inspection, APK asset inspection, `git diff
+  --check`, and an A065 / Android 16 instrumented native runtime smoke test.
+- Dependency inspection confirmed `com.google.ai.edge.litert:litert:1.4.2`
+  plus transitive `litert-api:1.4.2`; legacy `org.tensorflow:tensorflow-lite`
+  is absent. APK contains only `assets/models/document_type_v1.tflite` from
+  model artifacts and no training fixtures, metrics or exported CSV. Debug APK
+  grew from 65,040,119 bytes to 85,098,752 bytes (+20,058,633 bytes).
+- Rafael approved Slice C as implementation Done with follow-up QA. The
+  `1.4.2` LiteRT Interpreter API path is a conscious compatibility pin, not a
+  latest-version claim: newer `2.1.x` artifacts were rejected for this slice due
+  to Kotlin/API compatibility, and `2.0.3` CompiledModel failed native buffer
+  creation on device.
+- Final Smart Recognition behavior remains unchanged and rule-based. The parent
+  epic remains `In Progress / P1` until QA / Decision Gate decides whether the
+  model should ever influence final decisions.
+- QA / Decision Gate follow-up decision: LiteRT shadow runtime is now
+  debug/benchmark-only. Release binds NoOp and excludes the LiteRT dependency
+  and `document_type_v1.tflite`, because the model still has no user-visible
+  value and the prior APK size increase was not justified for release. The
+  next model step should be a real LiteRT benchmark over the fixture set, not
+  the fake-runtime benchmark, reporting coverage, agreement/disagreement,
+  confidence, latency, per-type behavior and high-confidence wrong cases.
+- Local Smart Recognition v1 Slice 3 is implemented as a domain-only confidence
+  guard. User-facing Smart suggestions now require type-specific minimum
+  evidence packs for invoice, receipt, bank, insurance, official/tax, medical,
+  car, housing/contract and work categories instead of accepting any single base
+  signal. Strong conflict guards prevent invoice suggestions from amount/date-
+  like support alone, block IBAN-only bank suggestions, keep receipt-with-NIP
+  from becoming an invoice, and suppress high-confidence invoice suggestions for
+  pro forma/offer contexts. The change does not add cloud processing, UI wiring,
+  model influence, data-model changes or raw OCR/entity logging.
+- Local Smart Recognition v1 Slice 4 is implemented as Correction Memory Safety
+  for document-type confidence only. Learned type memory stores a privacy-safe
+  signal fingerprint built from stable signal buckets, entity/structure types,
+  evidence-pack state and conflict keys, not raw OCR, vendor strings, entity
+  values or file paths. A learned boost can only promote an already eligible
+  base `MEDIUM` Smart Recognition result to `HIGH`; it cannot replace a missing
+  evidence pack, beat a strong conflict, create a suggestion from `LOW`, or
+  change the selected document type. Existing folder/title correction memory is
+  unchanged. If the user makes a wrong correction and never scans another
+  document from the same issuer, there is no later local interaction from which
+  BeamDocs can learn the repair.
+- Local Smart Recognition v1 Slice 6 is implemented as a domain-local corpus
+  benchmark/report over the synthetic privacy-safe fixture corpus. The gate
+  reports expected vs actual type, strength, score, top/second candidate,
+  margin, stable evidence keys, conflict keys, forbidden high-confidence hits
+  and abstention rate. It fails on high-confidence wrong predictions,
+  non-abstaining negative/adversarial cases, forbidden high-confidence types
+  and report output that leaks raw fixture text, paths, SAF URIs, emails or
+  synthetic entity-like values. The report is test/QA local only and does not
+  change runtime Smart Recognition, UI wiring, model influence or logging.
+
+Correction Memory V2 current baseline:
+- `Correction Memory V2 - Shadow + Folder` is implemented. It added V2 Room
+  storage/migration, DAO support, privacy-safe
+  normalizers, repository APIs, shadow title-pattern learning, V2 folder
+  ranking, pruning and demotion by memory `sourceRuleId`, while preserving the
+  V4.0 folder-memory fallback.
+- Title learning records only explicit user corrections such as rename,
+  manually changed PostScanReview save and explicit suggestion apply. It does
+  not learn from Save alone when the user did not touch the name.
+- Folder learning records explicit save/move/apply actions only. V2 folder
+  suggestions require a clear winner and fall back to V4.0 memory, category
+  preference, category aliases/defaults or no folder when confidence is weak,
+  tied or demoted.
+- **Supersedes 2026-09-26 (OCR naming quality, slice 6, Rafael):** a tied or
+  demoted V2 folder rule no longer falls back to V4.0 memory; that fallback
+  masked the conflict with the legacy counter, which is never demoted. V4.0
+  answers only when no V2 folder rule points at an existing folder, or to
+  confirm a clear but immature V2 leader (below 70 points) with its own counter
+  (keeps the two-correction threshold). Folders that no longer exist are
+  dropped before ranking, in V2 and V4.0 alike, so a deleted folder can neither
+  win nor narrow a live folder's lead. A memory conflict names no folder; the
+  category preference or a single alias may still suggest one. Thresholds,
+  keys and schema are unchanged. `CorrectionMemoryFolderRanking` in
+  `:domain:folders` owns the ranking; `CorrectionMemoryRuleScore` in
+  `:domain:documents` owns the rule score for folder, title and type memory.
+  Rules and counters of a deleted folder stay in the database (cleanup on
+  delete is a write change, not part of this slice).
+- `Correction Memory V2 - Learned Title Proposal` is implemented. Learned title
+  memory is now surfaced only as an explicit
+  proposal to accept in PostScanReview/Detail when the signal is strong
+  (`positiveCount >= 3`, score `>= 75`, score gap `>= 20`, zero negatives and
+  matching safe title pattern). BeamDocs does not automatically overwrite the
+  document name.
+- Localized learned-title strings were added for EN/PL/DE/ES/FR/IT/NL/PT.
+  Screenshot QA was deferred because this was a narrow proposal/string slice;
+  PL/DE label length should still be checked during the next visual QA pass.
+- `Correction Memory V2 - Pro Auto-Prefill` is implemented after Rafael
+  approved the Slice 3 direction. For Pro users only,
+  PostScanReview can auto-fill the pending document name when a learned title
+  signal is very strong: proposal gate passed, positive count >= 5, score >=
+  90, score gap >= 25 and zero negatives. Saving an untouched auto-filled title
+  renames the pending document but does not increase title positive count.
+  Manual typing, Smart name apply and learned-title `Use name` remain explicit
+  title corrections. Free behavior, Detail behavior, folder learning, billing,
+  OCR, Smart final decisions and the data model were not changed.
+- Verification passed for the combined V2 work: Correction Memory targeted unit
+  tests, `documents.domain.intelligence.*` unit tests, focused
+  `DocumentDetailUiModelTest`, `compileDebugKotlin` and `git diff --check`
+  with only existing CRLF warnings. Screenshot/device QA for Slice 3 was
+  deferred; one Pro PostScanReview smoke with a seeded strong learned-title rule
+  should still verify auto-fill, undo, manual edit and Save learning behavior on
+  device.
+- Follow-up fix from Rafael's repeated-scan test: learned title memory now
+  returns its own safe display title from the winning V2 title rule, so a
+  learned value such as `MANDAT` can surface as `Mandat` even when the current
+  Smart/OCR suggested name is still a generic `Scan 2026...` value. The proposal
+  threshold now matches the intended three explicit corrections: positive count
+  >= 3, score >= 75, score gap >= 20 and zero negatives. Pro auto-prefill still
+  requires the stronger Slice 3 thresholds.
+- Learned title date-pattern shadow logic is implemented. Short allowlisted
+  manual titles such as `Mandat`, `Faktura` and `Kontoauszug` now learn
+  versioned V1 pattern keys such as `TITLE_PATTERN_V1|MANDAT|DATE` or
+  `TITLE_PATTERN_V1|KONTOAUSZUG|MONTH_YEAR` instead of a fixed dated string.
+  Shadow `suggestedTitle` uses best title date order: trusted document date,
+  document period, then scan/save date. UI learned-title proposals now consume
+  these versioned keys only as a safe base title without the shadow date, for
+  example `TITLE_PATTERN_V1|MANDAT|DATE` displays and auto-prefills as
+  `Mandat`. This avoids copying weak OCR/Smart dates into the visible name
+  while still allowing short manual titles to be learned.
+- Learned title selection uses a dominant-candidate policy. A one-off alternate
+  manual title such as `Mandacik` should be recorded as a candidate, but it must
+  not hide a much stronger existing learned title such as `Mandat`. If competing
+  titles have similar strength, BeamDocs should suppress auto-prefill/proposal
+  rather than guessing.
+- PostScan review: the top bar shows the name Save would actually write - the
+  draft, or the document's own name - and never an unapplied Smart suggestion.
+  The review has no inline name field, so that title is the only name the user
+  sees; showing a recognized-but-unapplied name there promised a rename Save
+  never performed and the original import filename was saved instead. A proposed
+  name is offered by the Smart strip behind an explicit "Use this name" CTA, and
+  becomes the title only once it has been applied to the draft. Accepting from
+  the strip records a name-only confirmation; it must not be folded into the
+  sheet decision, which would teach folder learning a choice the user never
+  made.
+- The same rule covers the OCR race. Save takes the name from the draft at the
+  moment of the tap. If full OCR finishes after that tap, Save must not wait for
+  it and must not rename the document afterwards: the title stays the draft name
+  that was saved, and the late suggestion surfaces in Detail on the stored
+  document instead. PostScan auto-apply is therefore frozen once saving starts -
+  applying a result the save is not writing would put a name in the title that
+  no longer matches what was persisted.
+- PostScan name auto-apply does not read the confidence band at all. The gate is
+  recognized type + issuer + date, fed exclusively from full-OCR fields on the
+  document, so a pre-save header suggestion is structurally review-only whatever
+  its band - by design, since the header pass runs before OCR. The gate is
+  date-only despite older "date or number" wording: the analysis document number
+  never leaves the domain pipeline and is not persisted, so widening the rule
+  would need a new column and a migration. Deferred, not decided.
+
 ## Localization
 
 Conversation with Rafael should continue in Polish unless he asks otherwise.
@@ -2844,179 +2990,6 @@ Current device-QA constraints:
   scan, a today-after-09:00 due date showing disabled options and firing nothing,
   a time-zone change keeping the chosen local time, and both new picker rows at
   Polish/German with 150%/200% font scale.
-
-Smart Recognition V1 current baseline:
-- Final user-visible decisions remain rule-based. Release binds
-  `NoOpDocumentTypeModelClassifier`; LiteRT/model assets are debug/benchmark
-  only until a real redacted-fixture benchmark justifies release inclusion.
-- Classifier, correction-memory and benchmark work stays local, privacy-safe and
-  must not persist or log raw OCR, entity values, document names, paths or URIs.
-
-### Smart Recognition implementation baseline
-- Debug/benchmark-only implementation: DI uses the Android LiteRT Interpreter runtime binding for
-  `document_type_v1.tflite` as a shadow-only signal. Release DI binds
-  `NoOpDocumentTypeModelClassifier`; LiteRT remains available only for
-  debug/benchmark tests and fallbacks.
-- Runtime is lazy and failure-safe: initialization or inference failure returns
-  `null` without blocking document analysis or app startup, and repeated failures
-  are suppressed after the runtime is disabled. Logs stay technical and do not
-  include raw OCR text, entity values, issuer names, file names or raw feature
-  vectors.
-- Benchmark output now reports `model_runtime_available`, `model_signal_count`,
-  `model_coverage_percent`, model agreement and model latency while preserving
-  rule-selected final decisions.
-- Verification passed: targeted `documents.domain.intelligence.*` unit tests,
-  `:app:compileDebugKotlin --console=plain`, `:app:assembleDebug
-  --console=plain`, dependency inspection, APK asset inspection, `git diff
-  --check`, and an A065 / Android 16 instrumented native runtime smoke test.
-- Dependency inspection confirmed `com.google.ai.edge.litert:litert:1.4.2`
-  plus transitive `litert-api:1.4.2`; legacy `org.tensorflow:tensorflow-lite`
-  is absent. APK contains only `assets/models/document_type_v1.tflite` from
-  model artifacts and no training fixtures, metrics or exported CSV. Debug APK
-  grew from 65,040,119 bytes to 85,098,752 bytes (+20,058,633 bytes).
-- Rafael approved Slice C as implementation Done with follow-up QA. The
-  `1.4.2` LiteRT Interpreter API path is a conscious compatibility pin, not a
-  latest-version claim: newer `2.1.x` artifacts were rejected for this slice due
-  to Kotlin/API compatibility, and `2.0.3` CompiledModel failed native buffer
-  creation on device.
-- Final Smart Recognition behavior remains unchanged and rule-based. The parent
-  epic remains `In Progress / P1` until QA / Decision Gate decides whether the
-  model should ever influence final decisions.
-- QA / Decision Gate follow-up decision: LiteRT shadow runtime is now
-  debug/benchmark-only. Release binds NoOp and excludes the LiteRT dependency
-  and `document_type_v1.tflite`, because the model still has no user-visible
-  value and the prior APK size increase was not justified for release. The
-  next model step should be a real LiteRT benchmark over the fixture set, not
-  the fake-runtime benchmark, reporting coverage, agreement/disagreement,
-  confidence, latency, per-type behavior and high-confidence wrong cases.
-- Local Smart Recognition v1 Slice 3 is implemented as a domain-only confidence
-  guard. User-facing Smart suggestions now require type-specific minimum
-  evidence packs for invoice, receipt, bank, insurance, official/tax, medical,
-  car, housing/contract and work categories instead of accepting any single base
-  signal. Strong conflict guards prevent invoice suggestions from amount/date-
-  like support alone, block IBAN-only bank suggestions, keep receipt-with-NIP
-  from becoming an invoice, and suppress high-confidence invoice suggestions for
-  pro forma/offer contexts. The change does not add cloud processing, UI wiring,
-  model influence, data-model changes or raw OCR/entity logging.
-- Local Smart Recognition v1 Slice 4 is implemented as Correction Memory Safety
-  for document-type confidence only. Learned type memory stores a privacy-safe
-  signal fingerprint built from stable signal buckets, entity/structure types,
-  evidence-pack state and conflict keys, not raw OCR, vendor strings, entity
-  values or file paths. A learned boost can only promote an already eligible
-  base `MEDIUM` Smart Recognition result to `HIGH`; it cannot replace a missing
-  evidence pack, beat a strong conflict, create a suggestion from `LOW`, or
-  change the selected document type. Existing folder/title correction memory is
-  unchanged. If the user makes a wrong correction and never scans another
-  document from the same issuer, there is no later local interaction from which
-  BeamDocs can learn the repair.
-- Local Smart Recognition v1 Slice 6 is implemented as a domain-local corpus
-  benchmark/report over the synthetic privacy-safe fixture corpus. The gate
-  reports expected vs actual type, strength, score, top/second candidate,
-  margin, stable evidence keys, conflict keys, forbidden high-confidence hits
-  and abstention rate. It fails on high-confidence wrong predictions,
-  non-abstaining negative/adversarial cases, forbidden high-confidence types
-  and report output that leaks raw fixture text, paths, SAF URIs, emails or
-  synthetic entity-like values. The report is test/QA local only and does not
-  change runtime Smart Recognition, UI wiring, model influence or logging.
-
-Correction Memory V2 current baseline:
-- `Correction Memory V2 - Shadow + Folder` is implemented. It added V2 Room
-  storage/migration, DAO support, privacy-safe
-  normalizers, repository APIs, shadow title-pattern learning, V2 folder
-  ranking, pruning and demotion by memory `sourceRuleId`, while preserving the
-  V4.0 folder-memory fallback.
-- Title learning records only explicit user corrections such as rename,
-  manually changed PostScanReview save and explicit suggestion apply. It does
-  not learn from Save alone when the user did not touch the name.
-- Folder learning records explicit save/move/apply actions only. V2 folder
-  suggestions require a clear winner and fall back to V4.0 memory, category
-  preference, category aliases/defaults or no folder when confidence is weak,
-  tied or demoted.
-- **Supersedes 2026-09-26 (OCR naming quality, slice 6, Rafael):** a tied or
-  demoted V2 folder rule no longer falls back to V4.0 memory; that fallback
-  masked the conflict with the legacy counter, which is never demoted. V4.0
-  answers only when no V2 folder rule points at an existing folder, or to
-  confirm a clear but immature V2 leader (below 70 points) with its own counter
-  (keeps the two-correction threshold). Folders that no longer exist are
-  dropped before ranking, in V2 and V4.0 alike, so a deleted folder can neither
-  win nor narrow a live folder's lead. A memory conflict names no folder; the
-  category preference or a single alias may still suggest one. Thresholds,
-  keys and schema are unchanged. `CorrectionMemoryFolderRanking` in
-  `:domain:folders` owns the ranking; `CorrectionMemoryRuleScore` in
-  `:domain:documents` owns the rule score for folder, title and type memory.
-  Rules and counters of a deleted folder stay in the database (cleanup on
-  delete is a write change, not part of this slice).
-- `Correction Memory V2 - Learned Title Proposal` is implemented. Learned title
-  memory is now surfaced only as an explicit
-  proposal to accept in PostScanReview/Detail when the signal is strong
-  (`positiveCount >= 3`, score `>= 75`, score gap `>= 20`, zero negatives and
-  matching safe title pattern). BeamDocs does not automatically overwrite the
-  document name.
-- Localized learned-title strings were added for EN/PL/DE/ES/FR/IT/NL/PT.
-  Screenshot QA was deferred because this was a narrow proposal/string slice;
-  PL/DE label length should still be checked during the next visual QA pass.
-- `Correction Memory V2 - Pro Auto-Prefill` is implemented after Rafael
-  approved the Slice 3 direction. For Pro users only,
-  PostScanReview can auto-fill the pending document name when a learned title
-  signal is very strong: proposal gate passed, positive count >= 5, score >=
-  90, score gap >= 25 and zero negatives. Saving an untouched auto-filled title
-  renames the pending document but does not increase title positive count.
-  Manual typing, Smart name apply and learned-title `Use name` remain explicit
-  title corrections. Free behavior, Detail behavior, folder learning, billing,
-  OCR, Smart final decisions and the data model were not changed.
-- Verification passed for the combined V2 work: Correction Memory targeted unit
-  tests, `documents.domain.intelligence.*` unit tests, focused
-  `DocumentDetailUiModelTest`, `compileDebugKotlin` and `git diff --check`
-  with only existing CRLF warnings. Screenshot/device QA for Slice 3 was
-  deferred; one Pro PostScanReview smoke with a seeded strong learned-title rule
-  should still verify auto-fill, undo, manual edit and Save learning behavior on
-  device.
-- Follow-up fix from Rafael's repeated-scan test: learned title memory now
-  returns its own safe display title from the winning V2 title rule, so a
-  learned value such as `MANDAT` can surface as `Mandat` even when the current
-  Smart/OCR suggested name is still a generic `Scan 2026...` value. The proposal
-  threshold now matches the intended three explicit corrections: positive count
-  >= 3, score >= 75, score gap >= 20 and zero negatives. Pro auto-prefill still
-  requires the stronger Slice 3 thresholds.
-- Learned title date-pattern shadow logic is implemented. Short allowlisted
-  manual titles such as `Mandat`, `Faktura` and `Kontoauszug` now learn
-  versioned V1 pattern keys such as `TITLE_PATTERN_V1|MANDAT|DATE` or
-  `TITLE_PATTERN_V1|KONTOAUSZUG|MONTH_YEAR` instead of a fixed dated string.
-  Shadow `suggestedTitle` uses best title date order: trusted document date,
-  document period, then scan/save date. UI learned-title proposals now consume
-  these versioned keys only as a safe base title without the shadow date, for
-  example `TITLE_PATTERN_V1|MANDAT|DATE` displays and auto-prefills as
-  `Mandat`. This avoids copying weak OCR/Smart dates into the visible name
-  while still allowing short manual titles to be learned.
-- Learned title selection uses a dominant-candidate policy. A one-off alternate
-  manual title such as `Mandacik` should be recorded as a candidate, but it must
-  not hide a much stronger existing learned title such as `Mandat`. If competing
-  titles have similar strength, BeamDocs should suppress auto-prefill/proposal
-  rather than guessing.
-- PostScan review: the top bar shows the name Save would actually write - the
-  draft, or the document's own name - and never an unapplied Smart suggestion.
-  The review has no inline name field, so that title is the only name the user
-  sees; showing a recognized-but-unapplied name there promised a rename Save
-  never performed and the original import filename was saved instead. A proposed
-  name is offered by the Smart strip behind an explicit "Use this name" CTA, and
-  becomes the title only once it has been applied to the draft. Accepting from
-  the strip records a name-only confirmation; it must not be folded into the
-  sheet decision, which would teach folder learning a choice the user never
-  made.
-- The same rule covers the OCR race. Save takes the name from the draft at the
-  moment of the tap. If full OCR finishes after that tap, Save must not wait for
-  it and must not rename the document afterwards: the title stays the draft name
-  that was saved, and the late suggestion surfaces in Detail on the stored
-  document instead. PostScan auto-apply is therefore frozen once saving starts -
-  applying a result the save is not writing would put a name in the title that
-  no longer matches what was persisted.
-- PostScan name auto-apply does not read the confidence band at all. The gate is
-  recognized type + issuer + date, fed exclusively from full-OCR fields on the
-  document, so a pre-save header suggestion is structurally review-only whatever
-  its band - by design, since the header pass runs before OCR. The gate is
-  date-only despite older "date or number" wording: the analysis document number
-  never leaves the domain pipeline and is not persisted, so widening the rule
-  would need a new column and a migration. Deferred, not decided.
 
 Release QA uses `docs/qa/release-qa-matrix.md` for light/dark, PL/DE,
 360dp-class width, 100/150/200% font scale, core workflow and trust/App Lock.
