@@ -10,7 +10,8 @@ review found five problems, all confirmed in code:
 2. "Keep the previous page" had no data of its own.
 3. `listKey` mixed the query's origin with the page's identity.
 4. The crossfade duration was framed wrongly.
-5. "From the top" was asserted rather than shown.
+5. "From the top" was asserted rather than shown. Rafael then confirmed there is
+   no such effect, so it is out of scope.
 
 Code facts are dated 2026-10-20; recheck them before each slice.
 
@@ -37,6 +38,7 @@ How it was measured:
 |---|---|---|
 | Reminders (Start, Folders), PDFs / all documents | A crossfade, about 0.3 s visible, no shift | The list routes in `DocumentListDestinations.kt` define only the Detail pair (`exitTransition`, `popEnterTransition`). Entering one is the `NavHost` default (navigation-compose 2.8.5). The visible length is not the configured length: confirm the configured spec in L3. |
 | Unfiled (from Folders) | Crossfade, then rows creep up about 25 px | The crossfade, plus a later emission that moves rows while `animateItem()` (`DocumentsList.kt:202/234`) animates their placement. Which emission it is has not been identified (see L0). |
+| Favorites (bottom-nav tab) | Rows come in from the bottom (Rafael's report, 2026-10-20; not yet in a recording) | By code, the same race as a folder: the `FAVORITES` route uses the **shared** `DocumentsViewModel` (`sharedDocumentsViewModelOrLocal`) and sets `topLevelMode = Favorites` on entry (`DocumentsRouteEntry`). Until the Favorites result arrives, `Success` holds the previous tab's documents, and `animateItem()` then slides the rows into place. Confirm in L0. |
 | **A folder** (from the Folders hub) | **No transition: a one-frame swap.** The first frame shows the **wrong list** (unfiltered documents), then rows slide **up** about 400 px over about 350 ms. Back to the hub is also a one-frame swap. | Explained below. |
 
 Why the folder behaves this way:
@@ -56,16 +58,10 @@ Why the folder behaves this way:
   `DocumentsListStreams.kt:75-77`). This one is the UI-side race between the
   request and its result.
 
-**"From the top" is an unconfirmed hypothesis.** `OrganizationHint` and the OCR
-hint are items after the documents in the `LazyColumn` (`DocumentsList.kt`), so
-they cannot push cards down from above.
-
-The sort/filter header is drawn by `DocumentListSurface` **above** the
-`LazyColumn`, with `visible` depending on the document count. If it appears in
-a later emission, it would move the whole list down in one jump. That would not
-be an `animateItem()` slide.
-
-L0 investigates this; nothing in the plan rests on it.
+**"From the top" is not a symptom.** Rafael confirmed on 2026-10-20 that it does
+not happen. `OrganizationHint` and the OCR hint are after the documents anyway,
+and the header above the `LazyColumn` would cause a jump, not a slide. Nothing
+in the plan addresses it.
 
 ## Contract
 
@@ -96,10 +92,10 @@ Three things that are kept separate:
   - Record for every emission whether it is the first for a request, and
     whether the header, the hints or the row set changed.
   - Record when the presented page changes.
-- Re-run the A065 recording for the five screens. Match the Unfiled 25 px creep
-  and any "from the top" case to a concrete emission or layout change.
-- Output: the facts L2 needs, recorded in this plan. If "from the top" cannot be
-  reproduced, say so and drop it from scope.
+- Re-run the A065 recording for the screens: Reminders, Unfiled, a folder,
+  PDFs, Favorites. Match the Unfiled 25 px creep and the Favorites entry to a
+  concrete emission or layout change.
+- Output: the facts L2 needs, recorded in this plan.
 - Remove the temporary logging before L1 if it does not fit the project's
   privacy logger.
 
@@ -119,6 +115,8 @@ Three things that are kept separate:
     those inside its content; that must change in this slice.
 - Cases, each with a test:
   - Hub → folder: no card outside the folder is ever composed.
+  - Another tab → Favorites (shared ViewModel): no non-favorite card is ever
+    composed.
   - Rapid A → B → C: neither A's nor B's result is presented once C is
     requested. A late B result does not flash.
   - Back before the result arrives: the hub returns, and the late folder result
@@ -173,6 +171,9 @@ Depends on L0's findings. Shape of the rule, to be confirmed by L0:
   **both sides** of every route pair in scope (Start, Folders and Favorites to
   DOCUMENT_LIST and DOCUMENT_REMINDERS, and back). Write them down here.
   Measuring the visible fade does not settle the configured duration.
+- Favorites is a bottom-nav tab, not a drill-down. It needs the same
+  rows-at-rest rule (L1, L2) but not necessarily a list crossfade. Read how tab
+  switches transition today and keep them consistent with the other tabs.
 - Apply the spec to:
   - those route pairs: enter and pop exit on the list route, exit and pop
     enter on the source;
@@ -192,15 +193,15 @@ Depends on L0's findings. Shape of the rule, to be confirmed by L0:
 ### L4 - verification and docs
 
 - Run the full `kotlin` and `ui` gates.
-- Repeat the A065 measurement with the same recipe on the same screens plus a
-  folder. Pass criteria:
+- Repeat the A065 measurement with the same recipe on the same screens, a
+  folder and Favorites. Pass criteria:
   - every entry is the same crossfade;
   - no frame shows a foreign list;
   - no row shift after an entry;
   - a delete inside a list still animates.
 - Run Rafael's device QA blocks, one per message with a code word: folder,
-  Unfiled, Reminders, PDFs, rapid folder switching, delete in a list, PL/DE at
-  200 %.
+  Favorites, Unfiled, Reminders, PDFs, rapid folder switching, delete in a
+  list, PL/DE at 200 %.
 - Record the rule in `BeamDocs_UI_System.md` (motion: one page change, one
   crossfade, rows arrive at rest) and the outcome here.
 
