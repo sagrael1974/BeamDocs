@@ -22,7 +22,11 @@ registry rows committed `MISSING` before R5-M; the unused
 `stamp_dialog_confirm` string; `BeamPageOverlaySurface` without a caller
 outside its preview; a stale save answered with the generic save failure.
 Follow-up approved 2026-10-19: **Slice Z - pinch zoom in the editor**
-(section below), which supersedes R4d1's "zoom is off while editing".
+(section below), which supersedes R4d1's "zoom is off while editing";
+merged in #200, main `863b26c8`.
+Cleanup 2026-10-20 (see "Cleanup outcome"): the unused string, the unused
+surface and the stale-save message are done; the `MISSING` rows are closed
+without code. Still open: TalkBack on the editor and the LIMIT block.
 The original implementation/QA history remains below. Code facts dated
 2026-10-17 must be rechecked before each Android slice.
 
@@ -1079,6 +1083,27 @@ covered by Rafael's approval.
   `68825c64`, Rafael's manual pass: LUPA, SZCZYPCE, PRZESUW, KLAWISZ and ZAPIS
   passed. The ordinary viewer's double tap and pan were checked in PRZESUW. Not
   covered on the device: a failed save (host test only) and TalkBack.
+
+**Cleanup outcome - 2026-10-20**, branch `codex/fill-sign-cleanup`, approved
+by Rafael as one branch:
+
+- `e69c5acf`: `stamp_dialog_confirm` (no reader since R4d2) removed in all
+  eight languages; `BeamPageOverlaySurface` (only its own preview called it
+  since R4c2) deleted. `BeamColors.onPaper` keeps its other users.
+- `f53961b6`: `RevisionSaveOutcome.Stale` shows `fill_sign_error_stale`
+  ("the document changed while you were editing it; close and reopen the
+  editor") instead of `fill_sign_error_save`. The session keeps its base
+  revision, so a retry after Stale is stale again; the generic message
+  invited exactly that retry. Reloading the session on Stale was left out
+  (save semantics). Evidence: `SignDocumentViewModelTest` (Stale and
+  SaveFailed show different messages); the mapping reverted to the generic
+  key turns it red; full `kotlin` gate green. A device test was not added:
+  the ViewModel's use cases wrap repositories with dozens of methods and the
+  device has no Mockito, which is out of proportion for one snackbar line.
+- The ~520 registry rows committed `MISSING` before R5-M: closed without
+  code. They exist only on A065 (the app never shipped), the R5-M fix stops
+  new ones, `MISSING` never deletes a document, and a sweep would touch the
+  protected artifact registry for no user value.
 
 ### R0 outcome - 2026-10-18
 
