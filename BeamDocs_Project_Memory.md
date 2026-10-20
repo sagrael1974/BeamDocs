@@ -1,34 +1,9 @@
 # BeamDocs - Project Memory
 
-Last updated: 2026-08-30
-
-This file is the short operational memory for agents working in the BeamDocs
-repo. It should stay compact. Use:
-
-- `BeamDocs_Roadmap.md` for phase sequencing and broader roadmap context.
-- `BeamDocs_App_Flow.md` when navigation or workflow behavior is relevant.
-- `BeamDocs_UI_System.md` for UI scale, spacing, typography, component
-  discipline, motion, accessibility and layout QA expectations.
-- `BeamDocs_Security_Privacy_Architecture.md` for threat model, sensitive data
-  boundaries, storage/OCR/export/share/backup/encryption/App Lock constraints
-  and security release gates.
-- `BeamDocs_Development_Rules.md` for daily Kotlin/Compose/data/privacy
-  implementation rules and verification choices.
-- Git history for detailed historical implementation notes.
-
-Do not write every update everywhere:
-- Small fixes normally need only code changes and a commit; see the Git
-  Discipline section of `AGENTS.md` for when an agent commits on its own.
-- Meaningful product, behavior, UX or technical decisions belong in this file.
-- Reusable UI-system decisions belong in `BeamDocs_UI_System.md`.
-- Security/privacy architecture decisions belong in
-  `BeamDocs_Security_Privacy_Architecture.md`.
-- Reusable engineering discipline belongs in `BeamDocs_Development_Rules.md`.
-- Workflow/navigation changes belong in `BeamDocs_App_Flow.md`.
-- Sequencing, phase or epic priority changes belong in `BeamDocs_Roadmap.md`.
-- Active task status, QA notes and release checklists belong in the relevant
-  repository plan or `docs/qa/` unless Rafael explicitly asks to synchronize an
-  external board.
+Current cross-cutting product, behavior, UX and technical decisions. Read it
+by section; `docs/codex/TASK_ROUTING.md` names the sections per task type.
+Which owner document takes which kind of update: `docs/README.md` ->
+Authority And Maintenance. Detailed implementation history lives in git.
 
 ## Product Baseline
 
@@ -2844,27 +2819,10 @@ Engineering rules:
 
 ## Verification Commands
 
-After meaningful Android changes:
-
-```powershell
-$env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:ANDROID_HOME; .\gradlew.bat :app:compileDebugKotlin --console=plain
-```
-
-When logic changes or tests are affected:
-
-```powershell
-$env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:ANDROID_HOME; .\gradlew.bat :app:testDebugUnitTest --console=plain
-```
-
-Useful targeted checks:
-- Document Intelligence benchmark/tests:
-  `:app:testDebugUnitTest --tests "com.rafaelpaula.beamdocs.documents.domain.intelligence.*" --console=plain`
-- QA exporter tests:
-  `python scripts/test_export_ocr_qa_from_db.py`
-
-Gradle/Kotlin daemon can be flaky on this machine. If the daemon connection
-fails but Gradle falls back and ends with `BUILD SUCCESSFUL`, treat the run as
-passed. Use `--no-daemon` when stability matters.
+Verification lives in one place: `AGENTS.md` -> Verification for the always-on
+rule, `docs/codex/COMMANDS.md` for the commands and gate modes, and
+`BeamDocs_Development_Rules.md` -> Verification Map for the check per change
+type.
 
 ## Device QA
 

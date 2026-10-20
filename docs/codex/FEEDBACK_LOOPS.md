@@ -1,6 +1,6 @@
 # Feedback Loops
 
-Codex should tighten the loop between change, evidence and follow-up.
+Agents should tighten the loop between change, evidence and follow-up.
 
 ## Bug Reproduction Loop
 

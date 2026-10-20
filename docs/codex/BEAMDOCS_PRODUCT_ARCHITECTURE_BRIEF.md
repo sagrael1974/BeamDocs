@@ -2,6 +2,10 @@
 
 Last updated: 2026-06-22
 
+Historical snapshot, not maintained. Current product decisions live in
+`BeamDocs_Project_Memory.md`, the module map in `ARCHITECTURE.md`. Where this
+brief disagrees with them, they win.
+
 This document is a compact reviewer brief for BeamDocs. It describes the
 current Android app, the privacy/local-first assumptions, the Android-only MVP
 decision, the main architecture risks, and the most important files/modules to

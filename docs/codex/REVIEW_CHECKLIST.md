@@ -49,6 +49,8 @@ Use this for self-review and PR review.
 - Are touch targets large enough?
 - Is large font behavior reasonable?
 - Are loading/empty/error states present where needed?
+- Does the change follow `BeamDocs_UI_System.md`?
+- Did localization and accessibility get coverage proportional to the risk?
 
 ## Tests And Verification
 
@@ -60,10 +62,4 @@ Use this for self-review and PR review.
 
 ## Final Response
 
-- Context files used.
-- Files touched.
-- Verification run.
-- Skipped checks and reasons.
-- Risks/follow-ups.
-- Scope cleanliness.
-- Privacy/security note when relevant.
+Follow `AGENTS.md` -> Final Response.

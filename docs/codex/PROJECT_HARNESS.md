@@ -1,6 +1,6 @@
 # BeamDocs Project Harness
 
-This is the local operating harness for Codex. It makes the repository legible,
+This is the local operating harness for agents. It makes the repository legible,
 bootstrappable and verifiable without relying on memory or external tools.
 
 ## Environment
@@ -15,40 +15,16 @@ Required local tools:
 - Optional Android device/emulator for UI/device QA.
 - Python only for local OCR QA/model scripts.
 
-Set Android SDK variables before Gradle commands:
+SDK variables and every command: `docs/codex/COMMANDS.md`.
 
-```powershell
-$env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"
-$env:ANDROID_SDK_ROOT=$env:ANDROID_HOME
-```
+## Where The Loop Lives
 
-## Core Loop
-
-1. Read `AGENTS.md`.
-2. Read `BeamDocs_Project_Memory.md`.
-3. Route to the right deeper docs using `docs/codex/TASK_ROUTING.md`.
-4. Inspect `git status --short`.
-5. Implement narrowly.
-6. Run the narrowest useful check via `scripts/codex_check.ps1`.
-7. Inspect scoped diff and report skipped checks/risks.
-
-## One-Command Checks
-
-Use the reusable harness script:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode docs
-powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode kotlin
-powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode ui
-powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode privacy
-powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode release
-```
-
-The script is intentionally conservative. If it cannot run a check because a
-device or release signing setup is missing, report that explicitly instead of
-claiming the gate passed. `-Mode release` still succeeds without a keystore: it
-produces an unsigned bundle by design. See *Release signing* in
-`docs/codex/COMMANDS.md`.
+- Task loop and read order: `AGENTS.md` -> Read Order and Default Task Protocol.
+- Gate modes of `scripts/codex_check.ps1`: `docs/codex/COMMANDS.md` -> Harness
+  Script.
+- Dirty tree, staging and scratch artifacts: `docs/codex/GIT_WORKFLOW.md` and
+  `docs/README.md` -> Local Artifacts.
+- Feedback loops per change type: `docs/codex/FEEDBACK_LOOPS.md`.
 
 ## Continuous Integration
 
@@ -67,30 +43,3 @@ Two workflows, with different jobs:
 
 There is no branch protection on this repository (private repo, free plan), so a
 green `mergeStateStatus` says nothing about CI. Check the run before merging.
-
-## Dirty Tree Discipline
-
-This repository often has local scratch artifacts or parked changes. Before
-editing:
-
-- identify files already modified by someone else
-- avoid staging or reverting unrelated files
-- keep generated artifacts out of commits
-- use scoped diffs for final review
-
-Build outputs, QA screenshots, XML dumps, design archives and temporary exports
-are scratch unless Rafael explicitly asks to commit them.
-
-## Feedback Loops
-
-Codex should use local feedback instead of guessing:
-
-- compile for Kotlin/API problems
-- targeted tests for logic and boundaries
-- static privacy/architecture tests for invariants
-- Android lint for platform warnings
-- screenshot/device QA for layout-sensitive UI
-- redacted OCR QA exporter only when OCR/Smart quality requires it
-
-When a rule repeatedly needs to be remembered, encode it in docs, tests or a
-script.

@@ -29,6 +29,9 @@ Route documentation updates to the smallest durable source of truth:
 - Workflow/navigation change: `BeamDocs_App_Flow.md`.
 - Sequencing or milestone change: `BeamDocs_Roadmap.md`.
 - Harness/process/checklist change: `docs/codex/`.
+- Active task status and QA notes: the relevant plan or `docs/qa/`.
+- Small fixes: code and a commit only; `AGENTS.md` -> Git Discipline says when
+  an agent commits on its own.
 - Detailed implementation history: git history and committed docs, not
   `AGENTS.md`.
 

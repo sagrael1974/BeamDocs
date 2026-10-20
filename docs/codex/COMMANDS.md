@@ -34,6 +34,10 @@ $env:ANDROID_SDK_ROOT=$env:ANDROID_HOME
 
 ## Build Checks
 
+The Kotlin daemon can be flaky on this machine. If its connection fails but
+Gradle falls back to compiling without it and ends with `BUILD SUCCESSFUL`, the
+run is valid. Use `--no-daemon` when stability matters.
+
 Compile the main debug Kotlin surface:
 
 ```powershell
