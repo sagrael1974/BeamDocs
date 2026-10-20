@@ -68,7 +68,6 @@
     <string name="stamp_dialog_date_title">Datum hinzufügen</string>
     <string name="stamp_dialog_edit_title">Text bearbeiten</string>
     <string name="stamp_dialog_field">Text</string>
-    <string name="stamp_dialog_confirm">OK</string>
     <string name="stamp_edit">Bearbeiten</string>
     <string name="stamp_edit_description">Text bearbeiten</string>
     <string name="stamp_remove">Entfernen</string>
@@ -388,6 +387,7 @@
     <string name="signature_error_save">Unterschrift konnte nicht gespeichert werden.</string>
     <string name="fill_sign_changes_saved">Änderungen gespeichert.</string>
     <string name="fill_sign_error_save">Die Änderungen konnten nicht gespeichert werden.</string>
+    <string name="fill_sign_error_stale">Das Dokument hat sich während der Bearbeitung geändert. Schließe den Editor und öffne ihn erneut.</string>
     <string name="fill_sign_action_short">Ausfüllen</string>
     <string name="fill_sign_title">Ausfüllen und unterschreiben</string>
     <string name="fill_sign_save">Speichern</string>

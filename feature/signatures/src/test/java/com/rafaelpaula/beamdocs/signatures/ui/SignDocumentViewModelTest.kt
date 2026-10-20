@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionElement
@@ -324,6 +325,24 @@ class SignDocumentViewModelTest {
         vm.save()
         assertEquals(SignDocumentEvent.RevisionSaved(7L), vm.events.first())
         verify(saveDocumentRevisionUseCase, times(3)).invoke(any(), any(), any())
+    }
+
+    @Test
+    fun `a stale save says the document changed instead of the generic failure`() = runTest {
+        whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess())
+        whenever(stringResourceProvider.getString(R.string.fill_sign_error_stale)).thenReturn("stale")
+        whenever(stringResourceProvider.getString(R.string.fill_sign_error_save)).thenReturn("failed")
+        whenever(saveDocumentRevisionUseCase(any(), any(), any()))
+            .thenReturn(SaveDocumentRevisionResult.Failed(RevisionSaveOutcome.Stale))
+            .thenReturn(SaveDocumentRevisionResult.Failed(RevisionSaveOutcome.SaveFailed))
+        val vm = viewModel()
+        vm.load(7L, SessionKey)
+        vm.elements.addText("Jan Kowalski", TextStampKind.Text)
+
+        vm.save()
+        assertEquals(SignDocumentEvent.ShowError("stale"), vm.events.first())
+        vm.save()
+        assertEquals(SignDocumentEvent.ShowError("failed"), vm.events.first())
     }
 
     @Test

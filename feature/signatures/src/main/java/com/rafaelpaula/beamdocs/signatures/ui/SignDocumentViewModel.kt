@@ -295,8 +295,9 @@ class SignDocumentViewModel @Inject constructor(
             RevisionSaveOutcome.TooManyPages -> R.string.error_signing_too_many_pages
             RevisionSaveOutcome.UnreadablePdf -> R.string.error_pdf_unreadable
             RevisionSaveOutcome.InvalidPlacement -> R.string.signature_error_invalid_page
+            // The session's base revision is gone; saving again can only be stale too.
+            RevisionSaveOutcome.Stale -> R.string.fill_sign_error_stale
             is RevisionSaveOutcome.Saved,
-            RevisionSaveOutcome.Stale,
             RevisionSaveOutcome.DocumentMissing,
             RevisionSaveOutcome.SignatureMissing,
             RevisionSaveOutcome.SaveFailed -> R.string.fill_sign_error_save

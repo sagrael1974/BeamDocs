@@ -128,7 +128,6 @@
     <string name="stamp_dialog_date_title">Aggiungi data</string>
     <string name="stamp_dialog_edit_title">Modifica testo</string>
     <string name="stamp_dialog_field">Testo</string>
-    <string name="stamp_dialog_confirm">OK</string>
     <string name="stamp_edit">Modifica</string>
     <string name="stamp_edit_description">Modifica testo</string>
     <string name="stamp_remove">Rimuovi</string>
@@ -372,6 +371,7 @@
     <string name="signature_error_save">Impossibile salvare la firma.</string>
     <string name="fill_sign_changes_saved">Modifiche salvate.</string>
     <string name="fill_sign_error_save">Impossibile salvare le modifiche.</string>
+    <string name="fill_sign_error_stale">Il documento è cambiato durante la modifica. Chiudi l\'editor e riaprilo.</string>
     <string name="fill_sign_action_short">Compila</string>
     <string name="fill_sign_title">Compila e firma</string>
     <string name="fill_sign_save">Salva</string>

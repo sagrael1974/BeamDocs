@@ -128,7 +128,6 @@
     <string name="stamp_dialog_date_title">Add date</string>
     <string name="stamp_dialog_edit_title">Edit text</string>
     <string name="stamp_dialog_field">Text</string>
-    <string name="stamp_dialog_confirm">OK</string>
     <string name="stamp_edit">Edit</string>
     <string name="stamp_edit_description">Edit text</string>
     <string name="stamp_remove">Remove</string>
@@ -393,6 +392,7 @@
     <string name="signature_error_save">Could not save signature.</string>
     <string name="fill_sign_changes_saved">Changes saved.</string>
     <string name="fill_sign_error_save">Could not save the changes.</string>
+    <string name="fill_sign_error_stale">This document changed while you were editing it. Close the editor and open it again.</string>
     <string name="fill_sign_action_short">Fill</string>
     <string name="fill_sign_title">Fill and sign</string>
     <string name="fill_sign_save">Save</string>

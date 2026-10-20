@@ -128,7 +128,6 @@
     <string name="stamp_dialog_date_title">Adicionar data</string>
     <string name="stamp_dialog_edit_title">Editar texto</string>
     <string name="stamp_dialog_field">Texto</string>
-    <string name="stamp_dialog_confirm">OK</string>
     <string name="stamp_edit">Editar</string>
     <string name="stamp_edit_description">Editar texto</string>
     <string name="stamp_remove">Remover</string>
@@ -372,6 +371,7 @@
     <string name="signature_error_save">Não foi possível salvar a assinatura.</string>
     <string name="fill_sign_changes_saved">Alterações guardadas.</string>
     <string name="fill_sign_error_save">Não foi possível guardar as alterações.</string>
+    <string name="fill_sign_error_stale">O documento mudou durante a edição. Feche o editor e abra-o novamente.</string>
     <string name="fill_sign_action_short">Preencher</string>
     <string name="fill_sign_title">Preencher e assinar</string>
     <string name="fill_sign_save">Guardar</string>
