@@ -1,4 +1,15 @@
 {
+  "permissions": {
+    "allow": [
+      "PowerShell(Select-String *)",
+      "PowerShell(Get-Content *)",
+      "PowerShell(Get-ChildItem *)",
+      "Bash(git check-ignore *)",
+      "PowerShell(& \"$env:LOCALAPPDATA\\Android\\Sdk\\platform-tools\\adb.exe\" devices)",
+      "mcp__ccd_pr__get_status",
+      "mcp__Claude_Browser__find"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
