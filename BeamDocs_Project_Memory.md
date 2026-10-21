@@ -1027,25 +1027,11 @@ Current product decisions:
   confidence and fingerprint stay empty. PostScan and Detail show it for
   review only (App Flow owns the rule). The type stays `OTHER` with the same
   confidence. PostScan/Detail integration of the remaining rules: slice 7.
-  Slice 8b (2026-09-27) narrows the structural-segment refusal of a title
-  candidate, which refused every line of a block inside an address, payment
-  or table segment: now only the window of the candidate and the line right
-  before and after it (reading order, same page) counts, and a window line
-  inside such a segment must carry a structural signal
-  (`OcrStructuralSignals`, shared with `OcrStructuralSegmenter`: IBAN or
-  payment word with amount, street word or postal shape, dense numbers); the
-  signal names the reason. A distant account or address line no longer
-  refuses an independent header; a title directly above a payment block of
-  its own is now refused. Line-level refusals, person-name protection,
-  thresholds, the privacy table and footer-as-body are unchanged. The title
-  rule masks dates, month-year stamps and years (19xx/20xx) before reading the
-  signals (`OcrStructuralSignals.withoutDates`); the segmenter classifies the
-  unmasked text. Known limits: the segmenter groups at most three consecutive
-  blocks into an address; the adjacency rule does not tell an independent
-  header from data, so an issuer address directly above a title refuses it
-  when both sit in one refusing segment (as before 8b). A street-word neighbour
-  rule without a segment was tried and rejected: it refused the title of the
-  redacted `pl_housing_fees_001` letterhead.
+  Slice 8b (2026-09-27) added a structural-segment window to the title
+  refusal; slice 8c below replaces that window. Still current from 8b: the
+  title rule masks dates, month-year stamps and years (19xx/20xx) before
+  reading the structural signals (`OcrStructuralSignals.withoutDates`); the
+  segmenter classifies the unmasked text.
   **Supersedes the 8b segment window, slice 8c (2026-09-27, Rafael):** the
   local context decides (`TitleLocalContext`), never OCR blocks or segments
   (a footer segment still makes body text). Data in the candidate itself and a
@@ -2230,45 +2216,68 @@ Current Smart/OCR baseline:
   proposal cannot select an existing category alias; that lookup is opt-in for
   Detail enrichment only. Post-scan learning remains detached and non-fatal
   after the document commit.
-- OCR v1 Foundation is now being implemented in gated slices. Slice 01 adds the
-  passive `document_ocr_artifacts` Room table, DAO and database migration v12
-  as the future 1:1 canonical OCR artifact store. Existing runtime behavior is
-  unchanged for now: Review, Detail, list/search and Smart still consume the
-  current document snapshot until the canonical layout and atomic worker write
-  slices are implemented.
-- Slice 02 adds the passive canonical OCR layout contract in `core/ocr`:
-  pages, blocks, lines, optional geometry placeholders, stable reading-order
-  versions, JSON encode/decode, extracted text snapshot and SHA-256 layout/text
-  hashes. The builder normalizes current structured OCR/native extraction and
-  falls back to flat paragraph text when blocks are missing. It is covered by
-  round-trip, reading-order, fallback and hash stability tests.
-- Slice 03 wires the full-success OCR worker write path to the artifact store:
-  `OcrWorkProcessor` builds canonical layout JSON/hash data from
-  `OcrExtractionResult`, then `DocumentsRepository.updateOcrSuccessWithArtifact`
-  writes the `documents.extractedText`/Smart snapshot and
-  `document_ocr_artifacts` row through one Room transaction. Runtime UI/search
-  behavior is intentionally unchanged: `documents.extractedText` remains the
-  existing normalized snapshot, while the artifact keeps the layout-preserving
-  extracted text snapshot. Failed/no-text/partial OCR artifact statuses and
-  debug bundles remain future slices.
-- Slice 04 makes source triage explicit: `OcrSourceTriagePolicy` evaluates
-  native PDF text before OCR, accepts meaningful born-digital text, and falls
-  back to OCR when native text is unavailable, too short, missing on a page or
-  extraction fails. `OcrExtractionResult` now carries a source report, and
-  `OcrFlowObserver` receives sanitized `SOURCE_TRIAGE_DONE` metadata such as
-  selected source, fallback reason and native/OCR page counts. This is reporting
-  only; no UI, Smart weighting, scorer or debug bundle behavior changed.
-- **2026-09-13 accepted OCR implementation target, pending (Design Consistency
-  16a–16d):** remove the manual OCR rerun action, characterize native-text
-  defects, then preserve accepted native
-  pages and OCR only rejected/unavailable pages, then enable evidence-backed
-  encoding triage. Supersedes whole-document fallback as the target: budget
-  40 distinct bitmap-OCR pages in document order, not the first 40 PDF pages;
-  retain other native pages with original indices. The whole-document minimum
-  never rejects accepted pages or reruns OCR. Persist mixed-source and
-  incomplete-coverage metadata compatibly and expose failed/skipped coverage.
-  Preserve original PDFs, internal retry bounds, local processing and historical
-  OCR results; no manual rerun, automatic migration or new engine.
+- OCR v1 Foundation (Slices 01-10) is the OCR storage and evidence baseline;
+  the slice-by-slice history is in git.
+  - Storage (Slices 01, 03): `document_ocr_artifacts` (Room migration v12) is
+    the 1:1 canonical OCR artifact store. A full-success write goes from
+    `OcrWorkProcessor`, which builds the canonical layout JSON/hash data from
+    `OcrExtractionResult`, through
+    `DocumentsRepository.updateOcrSuccessWithArtifact`:
+    one Room transaction writes the `documents.extractedText`/Smart snapshot,
+    the artifact row and the derived cache row. `documents.extractedText`
+    stays the normalized snapshot; the artifact keeps the layout-preserving
+    extracted text snapshot. Result statuses without full success: Slice 16c
+    below. A local debug bundle remains a future slice.
+  - Canonical layout (Slice 02, `core/ocr`): pages, blocks, lines, optional
+    geometry placeholders, stable reading-order versions, JSON encode/decode,
+    the extracted text snapshot and SHA-256 layout/text hashes. The builder
+    normalizes structured OCR/native extraction and falls back to flat
+    paragraph text when blocks are missing; round-trip, reading-order,
+    fallback and hash stability tests cover it.
+  - Source triage (Slice 04): `OcrSourceTriagePolicy` evaluates native PDF
+    text before OCR, per page since Slice 16c below. `OcrExtractionResult`
+    carries a source report, and `OcrFlowObserver` receives only sanitized
+    `SOURCE_TRIAGE_DONE` metadata (selected source, fallback reason,
+    native/OCR page counts).
+  - Quality (Slice 05): `OcrQualityScorer` gives page-level score/band/reason
+    metrics and an artifact-safe JSON quality summary with no raw OCR text,
+    persisted as `qualitySummaryJson` on full-success artifacts. `OcrManager`
+    recognizes each page once as the baseline and runs high-contrast
+    preprocessing only when that page scores `LOW`, keeping the better result.
+  - Derived cache (Slices 06-07): `document_ocr_derived_caches`, tied to the
+    canonical `sourceLayoutHash` and written in the same transaction, holds
+    typed entity spans (type, offsets and scope only) and privacy-safe
+    `segmentsJson` structural segments (`HEADER`, `ADDRESS`, `PAYMENT`,
+    `TABLE_LIKE`, `BODY`, `FOOTER`; type, page/block ranges, offsets,
+    confidence and reason only), both `containsRawValues=false`, with
+    `segmenterVersion=1`; the Smart/intelligence cache version stays at `0`.
+  - Smart use (Slice 08): entities and segments enter
+    `DocumentUnderstandingEngine` as low-weight, typed-only evidence behind
+    defensive guards. They cannot create a selected document type the
+    classifier rules do not already expose; structural confidence adds only a
+    tiny boost to already strong invoice/receipt/housing-fee classifications
+    and still obeys the weak-type/`OTHER` caps, so weak OCR/classification
+    cannot become high confidence. The model feature contract stays length 60
+    and excludes structure evidence from V1 model inputs.
+  - Corpus gate (Slice 09): the JVM test `DocumentIntelligenceCorpusGateTest`
+    checks the approved PL/DE/EN manifest cases, including redacted real and
+    monitor OCR fixtures, for language/source coverage, word count, typed
+    entity hit coverage, artifact-style quality score, expected Smart
+    type/category/confidence bounds and Smart pipeline p95 latency
+    (`<=25 ms`). It reports only aggregate/sanitized metrics through test
+    failures and writes no raw OCR text or entity values.
+    **Supersedes the cold-pass timing, Z2 (2026-10-01, Rafael):** this gate and
+    `DocumentIntelligenceBenchmarkTest` run the manifest once unmeasured and
+    time the second pass; the 25 ms limit is unchanged. A cold pass timed
+    HotSpot class loading and JIT tiering, which ART on the device never runs,
+    and put clean main over the limit in 3 of 10 runs.
+  - Go/No-Go audit (Slice 10): migration/entity SQL, atomic
+    document+artifact+derived-cache writes, source triage metadata,
+    layout-hash cache linkage, privacy-safe derived payloads and redacted QA
+    export were rechecked; `OcrWorkProcessorTest` asserts artifact and
+    derived-cache versions and the absence of raw values in cached
+    entities/segments. One real-phone smoke pass remains the release-confidence
+    check before OCR v1 counts as fully device-validated.
 - **Slice 16c landed, 2026-09-13 (supersedes Slice 04's whole-document fallback
   and the first-40-pages OCR cap):** `OcrSourceTriagePolicy` decides each page
   on its own text and has no whole-document minimum; `OcrPagePlanner` gives
@@ -2317,57 +2326,6 @@ Current Smart/OCR baseline:
   markers are text-layer content that cannot be told from literal text without
   geometry or render mode, and column order cannot be rebuilt without bounds.
   Both stay visible as extracted. No producer, storage, search or Smart change.
-- Slice 05 adds deterministic OCR quality scoring. `OcrQualityScorer` produces
-  page-level score/band/reason metrics and an artifact-safe JSON quality
-  summary with no raw OCR text. `OcrManager` now recognizes each OCR page once
-  as the baseline and runs high-contrast preprocessing only when the baseline
-  page score is `LOW`, keeping the better page result. Full-success artifacts
-  persist `qualitySummaryJson`. The local debug bundle remains a separate
-  future slice.
-- Slice 06 adds a derived OCR entity cache tied to the canonical
-  `sourceLayoutHash`. Full-success OCR now writes safe typed entity spans into
-  `document_ocr_derived_caches` in the same transaction as the document/artifact
-  success update. The cache stores entity type, offsets and scope only
-  (`containsRawValues=false`); segmenter and Smart/intelligence cache versions
-  stay at `0` until later slices. UI, search, OCR viewer behavior and Smart
-  weighting are intentionally unchanged.
-- Slice 07 adds deterministic structural segmentation over canonical OCR layout.
-  Full-success OCR now persists privacy-safe `segmentsJson` in the existing
-  derived cache row with segment types such as `HEADER`, `ADDRESS`, `PAYMENT`,
-  `TABLE_LIKE`, `BODY` and `FOOTER`. Segment JSON stores type, page/block
-  ranges, offsets, confidence and reason only (`containsRawValues=false`), and
-  sets `segmenterVersion=1`. The segments are not consumed by Smart weighting,
-  UI, search or debug export yet; Slice 08 owns that integration boundary.
-- Slice 08 feeds OCR entities and structural segments into the existing
-  `DocumentUnderstandingEngine` boundary with defensive guards. Entity and
-  structure evidence remain low-weight, typed-only signals; they cannot create
-  a new selected document type when classifier rules do not already expose that
-  candidate. Structural confidence can add only a tiny boost for already strong
-  invoice/receipt/housing-fee classifications and still obeys the existing
-  weak-type/`OTHER` caps, so weak OCR/classification cannot become high
-  confidence. The model feature contract remains length 60 and excludes the new
-  structure evidence from V1 model inputs. UI, search and OCR viewer behavior
-  are unchanged.
-- Slice 09 adds the corpus regression gate for OCR v1 Foundation. The JVM test
-  `DocumentIntelligenceCorpusGateTest` checks approved PL/DE/EN manifest cases,
-  including redacted real and monitor OCR fixtures, for language/source
-  coverage, word count, typed entity hit coverage, artifact-style quality score,
-  expected Smart type/category/confidence bounds and Smart pipeline p95 latency
-  (`<=25 ms`). The gate reports only aggregate/sanitized metrics through test
-  failures and does not write raw OCR text or entity values.
-  **Supersedes the cold-pass timing, Z2 (2026-10-01, Rafael):** this gate and
-  `DocumentIntelligenceBenchmarkTest` run the manifest once unmeasured and
-  time the second pass; the 25 ms limit is unchanged. A cold pass timed
-  HotSpot class loading and JIT tiering, which ART on the device never runs,
-  and put clean main over the limit in 3 of 10 runs.
-- Slice 10 completed the local OCR v1 Go/No-Go audit. Migration/entity SQL,
-  atomic document+artifact+derived-cache writes, source triage metadata,
-  layout-hash cache linkage, privacy-safe derived payloads and redacted QA
-  export behavior were rechecked. `OcrWorkProcessorTest` now asserts artifact
-  and derived-cache versions plus absence of raw values in cached
-  entities/segments. Local verification is green; keep one real-phone smoke
-  pass as the remaining release-confidence check before treating OCR v1 as
-  fully device-validated.
 - `OcrRenderPolicy` centralizes OCR bitmap sizing with adaptive long-edge
   targets and max-pixel guards.
 - Imported PDFs on Android 15/API 35+ try native `PdfRenderer` text extraction
@@ -2389,9 +2347,8 @@ Current Smart/OCR baseline:
   training uses synthetic fixtures plus Kotlin/JVM feature export from the real
   Smart pipeline, generates `ml/document_type_v1/document_type_v1_contract.json`
   from `DocumentTypeModelConfig`, writes training metrics, and packages
-  `app/src/main/assets/models/document_type_v1.tflite`. Runtime binding remains
-  NoOp; do not add Android LiteRT/TFLite dependency or use the model for final
-  decisions before Slice C and the QA/Decision Gate.
+  `app/src/main/assets/models/document_type_v1.tflite`; Slice C below owns how
+  it is bound.
 - Smart Recognition V1 Shadow Slice C is implemented: Android runtime now binds
   `document_type_v1.tflite` through embedded LiteRT Interpreter API as a
   shadow-only `ModelUnderstandingSignal` in debug/benchmark builds only.
@@ -2492,17 +2449,10 @@ QA exporter:
 - It also redacts common person/address patterns from Rafael's scan QA.
 
 Smart Recognition V1 current baseline:
-- Final user-visible decisions remain rule-based. Release binds
-  `NoOpDocumentTypeModelClassifier`; LiteRT/model assets are debug/benchmark
-  only until a real redacted-fixture benchmark justifies release inclusion.
 - Classifier, correction-memory and benchmark work stays local, privacy-safe and
   must not persist or log raw OCR, entity values, document names, paths or URIs.
 
 ### Smart Recognition implementation baseline
-- Debug/benchmark-only implementation: DI uses the Android LiteRT Interpreter runtime binding for
-  `document_type_v1.tflite` as a shadow-only signal. Release DI binds
-  `NoOpDocumentTypeModelClassifier`; LiteRT remains available only for
-  debug/benchmark tests and fallbacks.
 - Runtime is lazy and failure-safe: initialization or inference failure returns
   `null` without blocking document analysis or app startup, and repeated failures
   are suppressed after the runtime is disabled. Logs stay technical and do not
@@ -2511,23 +2461,11 @@ Smart Recognition V1 current baseline:
 - Benchmark output now reports `model_runtime_available`, `model_signal_count`,
   `model_coverage_percent`, model agreement and model latency while preserving
   rule-selected final decisions.
-- Verification passed: targeted `documents.domain.intelligence.*` unit tests,
-  `:app:compileDebugKotlin --console=plain`, `:app:assembleDebug
-  --console=plain`, dependency inspection, APK asset inspection, `git diff
-  --check`, and an A065 / Android 16 instrumented native runtime smoke test.
 - Dependency inspection confirmed `com.google.ai.edge.litert:litert:1.4.2`
   plus transitive `litert-api:1.4.2`; legacy `org.tensorflow:tensorflow-lite`
   is absent. APK contains only `assets/models/document_type_v1.tflite` from
   model artifacts and no training fixtures, metrics or exported CSV. Debug APK
   grew from 65,040,119 bytes to 85,098,752 bytes (+20,058,633 bytes).
-- Rafael approved Slice C as implementation Done with follow-up QA. The
-  `1.4.2` LiteRT Interpreter API path is a conscious compatibility pin, not a
-  latest-version claim: newer `2.1.x` artifacts were rejected for this slice due
-  to Kotlin/API compatibility, and `2.0.3` CompiledModel failed native buffer
-  creation on device.
-- Final Smart Recognition behavior remains unchanged and rule-based. The parent
-  epic remains `In Progress / P1` until QA / Decision Gate decides whether the
-  model should ever influence final decisions.
 - QA / Decision Gate follow-up decision: LiteRT shadow runtime is now
   debug/benchmark-only. Release binds NoOp and excludes the LiteRT dependency
   and `document_type_v1.tflite`, because the model still has no user-visible
@@ -2575,9 +2513,8 @@ Correction Memory V2 current baseline:
   manually changed PostScanReview save and explicit suggestion apply. It does
   not learn from Save alone when the user did not touch the name.
 - Folder learning records explicit save/move/apply actions only. V2 folder
-  suggestions require a clear winner and fall back to V4.0 memory, category
-  preference, category aliases/defaults or no folder when confidence is weak,
-  tied or demoted.
+  suggestions require a clear winner; what answers without one is the
+  2026-09-26 entry below.
 - **Supersedes 2026-09-26 (OCR naming quality, slice 6, Rafael):** a tied or
   demoted V2 folder rule no longer falls back to V4.0 memory; that fallback
   masked the conflict with the legacy counter, which is never demoted. V4.0
