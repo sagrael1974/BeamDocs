@@ -395,10 +395,11 @@ Current product decisions:
     *only* enqueue, which left PostScan with no analysis at all.
   - Save and discard (Slice 6): `FINALIZED` sessions bridge into the full
     `postScanReview/{documentId}` review controller, so rename, folder,
-    signature flag, reminders, pending-row commit, scan quota counting and
-    save-and-sign use the established idempotent save path. `Save document`
+    signature flag, reminders, pending-row commit and scan quota counting use
+    the established idempotent save path (save-and-sign left PostScan on
+    2026-08-30). `Save document`
     stays the separate user action that commits the hidden pending row to the
-    library and counts scanned pages; successful save/sign completion removes
+    library and counts scanned pages; a successful save removes
     the staged PDF and session without deleting the committed document.
     Discard (2026-06-23 polish) navigates back to Home as soon as the user
     confirms; cancelling unique finalization work, cancelling OCR only if it
