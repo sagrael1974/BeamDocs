@@ -1593,11 +1593,9 @@ Adaptive/layout direction:
 
 Home:
 - Compact scanner hub, not a file-manager landing page.
-- Redesign target label is `Start`; `Home` remains acceptable only for existing
-  route/code references until the navigation slice renames visible copy.
-- Search is a mode/entry point. Current production may show a compact Home
-  search row; future redesign slices can move search into the header only with
-  an explicit UI slice.
+- The visible label is `Start`; `Home` remains only in route/code references.
+- Search is an entry point in the Start header that opens the shared
+  full-screen search overlay (2026-09-16, Start, document list and search).
 - Folder navigation lives in `Foldery`. Populated Start does not expose a
   folder/filter chip rail; full folder navigation and folder management belong
   to Foldery.
@@ -1664,25 +1662,24 @@ Home:
 
 Folders:
 - Current Foldery root direction is a dedicated local organizer: simple title
-  plus search, a conditional shortcut-chip row, utility row and full-width
+  plus search, a conditional shortcut row and full-width
   custom folder row cards with icon, name, calm document-count metadata and
   options only. The shortcut row shows only existing actionable states:
   `Bez folderu` opens unassigned documents and `Przypomnienia` opens the saved
   reminders list. The row has no heading and no `Ostatnie` shortcut; since
   Design Slice 11 (2026-09-06) each shortcut shows its count.
 - Folders root must not show a `Recent scans` carousel. Recent documents belong
-  on Home; Foldery is now a dedicated organizer with quick organization
-  shortcuts, supporting activity context and folder rows only.
+  on Home; Foldery is a dedicated organizer with its shortcut row and folder
+  rows only.
 - `Unfiled` is a system UI item, always first, included in document counts, and
   cannot be pinned, renamed or deleted.
 - Custom folders support `Pinned`; pinned folders sort above unpinned folders,
   and should render in a visible `Przypięte` section when any pinned folder
   exists. Each group then follows the active sort. The sorting contract is owned
   by `FolderHubUiMapper` so list and grid stay consistent.
-- The Foldery root exposes pinned custom folders as quick shortcut cards capped
-  at four items. Shortcuts use stable oldest-first ordering and do not expose
-  row management controls; full custom folder rows remain the management source
-  of truth and continue to show the pinned indicator.
+- Pinned custom folders are not root shortcuts: the shortcut row holds only
+  `Bez folderu` and `Przypomnienia` (`FolderHubShortcutKind`), and pinned
+  folders show in the `Przypięte` section with their pinned indicator.
 - Folders root may keep the persisted list/grid preference internally for
   compatibility, but the current production root renders one premium organizer
   list of full-width folder row cards and does not expose grid/list controls.
@@ -1695,9 +1692,10 @@ Ulubione:
 - Search, multi-select and card visuals should follow the same saved-document
   list behavior as Home and Foldery/search, with favorite-specific filtering
   only where the product role requires it.
-- Favorite visuals use a dedicated muted cool olive-gold semantic token around
-  hue 95-100, not orange and not primary mint, so favorite state is distinct
-  from CTA, FAB and selected navigation accents while staying premium/calm.
+- Favorite visuals use the warning-family role the 2026-09-15 PDF-list
+  contract set: a gold star fill inside a gold-brown outline, the same pair in
+  light and dark (`FavoriteStarFill`, `FavoriteStarOutline`), distinct from
+  the Sage action and selection accents.
 - Removing a document from Ulubione changes only the favorite flag. Moving a
   favorite document to another folder keeps it favorite.
 
@@ -1799,8 +1797,9 @@ PostScanReview:
 Document Detail:
 - Detail V2 is the default and only in-app PDF workspace after opening a saved
   document. The main surface is a local PDF workspace with a floating page
-  indicator, an explicit OCR action row under the preview and a compact
-  Share/Sign/Reminder action row. The document preview should occupy the
+  indicator, an OCR row under the preview and the Share / Sign / Remind /
+  More rail docked on the shared bottom-bar surface (2026-10-10,
+  `DetailRailShell`). The document preview should occupy the
   working area as the dominant object, stay centered in its frame, and avoid
   unused dark margins that do not add UX value.
 - The final preview-first Detail target is one screen with one bottom sheet:
@@ -1810,10 +1809,6 @@ Document Detail:
   three-dot menu. Static folder/type/OCR metadata does not belong on the main
   Detail surface for now; route it later to a calmer secondary information
   surface.
-- The 2026-06-27 mockup pack explores Detail as a low-chrome PDF workspace:
-  top bar title, centered page, compact `1 / N` page indicator and a floating
-  bottom rail. Its compact `do podpisu` badge and mark/remove signature
-  requirement ideas are superseded by the current explicit `Podpisz` action.
 - External PDF preview is explicit-only through overflow `Open externally`;
   document taps and primary preview paths must stay inside BeamDocs.
 - The OCR action opens the in-layout OCR text panel with copy/share actions
@@ -1830,8 +1825,10 @@ Document Detail:
 - The Detail action row uses equal action footprints. Share is the default
   emphasized action through color, stronger label weight and subtle filled
   background rather than oversized width.
-- Overflow owns Move to folder, Document information, Open externally, Print
-  and add/remove favorite. Detail metadata should be revisited through a
+- Overflow owns Rename, Move to folder, Document information, the document
+  type picker, forgetting a learned issuer, Show original, Open externally,
+  Print, add/remove favorite and Delete (`DetailOverflowSheetContent`). Detail
+  metadata should be revisited through a
   secondary information surface instead of the main preview workspace. The
   A4-copy operation remains a storage/document capability but is not exposed
   from Detail without a new approved surface decision.
@@ -1851,10 +1848,6 @@ Document Detail:
 Settings:
 - Grouped-card direction from v3.
 - Free users see a Pro upgrade card; Pro users do not.
-- The 2026-06-27 mockup pack adds a Settings light/free and dark/pro direction:
-  Settings stays a calm grouped menu, with active Settings bottom-nav state and
-  the right-side Scan button still treated as a global action rather than a
-  tab.
 - Main Settings is a compact grouped menu. Sections cover appearance,
   documents, privacy/security and about. Document-specific settings open
   separate screens instead of embedding all controls in the main menu.
@@ -1876,8 +1869,8 @@ Settings:
   `BeamDocs/Manual/<backupSessionId>/`, copies committed non-pending PDFs only,
   groups by BeamDocs folder with `_Unfiled` fallback, and writes a manifest
   without OCR text, entity values, thumbnails, signatures, billing data or
-  DataStore contents. The backup folder is not a sync mirror and no restore UI,
-  ZIP or encryption is shipped in this V1.
+  DataStore contents. The backup folder is not a sync mirror. (Restore: V1.1
+  below; encrypted `.bdbak`: Backup and restore.)
 - Data & Backup V1.1 adds optional auto-backup after a folder is selected.
   Auto-backup is off by default, can only be enabled with valid SAF folder
   access, and copies only newly created binary PDFs after committed scan/import
@@ -1935,11 +1928,10 @@ Paywall:
 
 Signatures:
 
-**2026-10-18 editable Fill and Sign target (R0 recorded; runtime pending):**
-Rafael authorized the first slice of the revised plan. This decision
-**supersedes** D2 below and the older signed-copy capacity, mandatory-signature,
-copy-on-each-save and session-only committed-element rules as the target.
-The older rules describe the existing implementation until R1-R4 land.
+**2026-10-18 editable Fill and Sign (implemented: R1-R5 merged in #199,
+plan closed 2026-10-19):** this decision **supersedes** the older
+signed-copy capacity, mandatory-signature (D2), copy-on-each-save and
+session-only committed-element rules.
 
 - One logical document keeps its ID, metadata and immutable source PDF, plus
   one current committed result and editable ordered elements. Save replaces
@@ -1966,15 +1958,13 @@ The older rules describe the existing implementation until R1-R4 land.
   backup compatibility. Execution/status: `docs/codex/FILL_AND_SIGN_LITE_PLAN.md`.
 
 Historical implementation baseline (superseded where stated above):
-- Available in Free and Pro; a signed copy counts toward Free capacity.
+- Available in Free and Pro.
 - If no saved signature, the first-time flow offers Draw, Scan and Photo.
   Design Slice 17 supersedes the scan/gallery-only rule and the ban on finger
   drawing, which the app had already outgrown.
 - Saved signature management is available from Settings -> Signature. The saved
   signature preview uses a light paper-like background so dark scanned ink
   remains visible in dark theme.
-- After saving signed copy, communicate that original stays unchanged and offer
-  Open/Share where appropriate.
 - The sign editor keeps scrollable content separate from bottom actions so
   buttons are not clipped at large font scale, and the document preview remains
   visible after choosing a saved signature.
@@ -1982,17 +1972,13 @@ Historical implementation baseline (superseded where stated above):
   2026-10-16; plan and slice status: `docs/codex/FILL_AND_SIGN_LITE_PLAN.md`).
   Once a signature is placed on Detail's signing surface, one **Add** action
   opens a menu of Text, Date and Check mark; each element moves, resizes and is
-  removed like the signature, and Save writes one new copy with all of them.
+  removed like the signature (save semantics: the 2026-10-18 entry above).
   **Supersedes** `signing-inplace-plan` Phase 3 (2026-08-04, "a single signature
   stamp is the intended ceiling") and the positioning line in
   `docs/codex/POST_SIGN_FLOW_REDESIGN_PLAN.md` ("a convenience (single
   signature stamp), not a fill-and-sign tool"). Positioning stays scanner +
   organizer: no AcroForm, no field detection, no fonts or colours menu.
   - D1: the feature enters the product.
-  - D2: no copy without a signature. `SaveSignedCopyUseCase` requires exactly
-    one `Signature` stamp and otherwise returns `SignatureMissing` before any
-    file or registry row exists. Registrar, the "signed" badge, naming and the
-    data model are unchanged.
   - D3: text is rendered on device to a transparent bitmap (Android `Canvas`,
     system typeface) and stamped through the existing overlay/raster strategies
     at the 240 DPI cap. No font embedding. Accepted cost: added text is not
