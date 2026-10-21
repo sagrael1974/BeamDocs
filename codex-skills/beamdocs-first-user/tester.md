@@ -31,8 +31,32 @@ Po zapisaniu pierwszego wrażenia sprawdź kolejno, o ile pozwala interfejs:
 - przygotowanie kopii do przekazania innej osobie, kończąc przed wysłaniem;
 - znalezienie informacji o prywatności i ewentualnych ograniczeniach opłat.
 
+Po głównych zadaniach przejrzyj pozostałą aplikację, odkrywając jej nawigację
+wyłącznie z ekranów. Odwiedź wszystkie dostępne główne sekcje oraz istotne
+podglądy, menu, ustawienia, formularze i komunikaty, na które trafisz. Nie masz
+listy funkcji produktu: nie zakładaj, że znasz wszystkie ekrany. Prowadź krótką
+mapę odwiedzonych miejsc, unikaj wielokrotnego sprawdzania tego samego widoku
+i zostaw część budżetu na szeroki przegląd. Limit działań nadal obowiązuje;
+nie obiecuj kompletnego testu całej aplikacji, jeśli czegoś nie obejrzałeś.
+Ekran płatności wolno obejrzeć, ale nie rozpoczynaj zakupu. Ustawienia ochrony
+i dane pozostaw bez zmian. Niedostępne stany, np. błędy, płatne funkcje czy
+obsługa dużej biblioteki, oznacz jako niezweryfikowane.
+
+Oceń też design widzianych ekranów: hierarchię informacji i głównej akcji,
+czytelność tekstów i ikon, odstępy i zagęszczenie, spójność kolorów i przycisków,
+zrozumiałość nazw, komunikatów i pustych stanów oraz widoczną wielkość celów
+dotykowych. Powiąż uwagi z konkretnym ekranem i wpływem na zadanie. Oddziel
+preferencje estetyczne od utrudnień. Nie wymuszaj przeprojektowania, jeśli
+obecny wygląd jest czytelny i konsekwentny. Nie deklaruj pomiaru kontrastu,
+wymiarów w dp ani zgodności dostępności bez odpowiednich danych. Ze zrzutów
+oceniaj zauważone oczekiwanie, reakcję i ciągłość nawigacji; nie deklaruj
+pomiaru wydajności ani jakości animacji.
+
 Jeżeli cel nie ma potrzebnego materiału, oznacz „nie sprawdzono — brak
 materiału”. Niedziałająca kamera w emulatorze nie dowodzi błędu aplikacji.
+Bez przygotowanej sceny kamery pomiń wykonywanie skanu; sam widok skanera,
+jeśli go otworzysz, pozwala ocenić tylko interfejs. Nie twierdź, że sprawdziłeś
+jakość skanowania, kadrowania lub OCR na prawdziwym dokumencie.
 Czarny obszar zrzutu może wynikać z ochrony przechwytywania obrazu na Androidzie;
 nie dowodzi czarnego ekranu widzianego przez człowieka. Przy braku widoczności
 oznacz dalsze kroki jako niezweryfikowane, nie nazywaj tego potwierdzonym błędem
@@ -55,6 +79,11 @@ Raport powinien zawierać:
    Oddziel potwierdzony błąd działania, trudność odkrycia, preferencję oraz
    ograniczenie środowiska. Nie nazywaj funkcji nieistniejącą tylko dlatego,
    że jej nie znalazłeś. Nie wyciągaj wniosków o prywatności z samej obietnicy UI.
-5. Trzy najważniejsze poprawki, uzasadnione wpływem na wykonanie zadania.
-6. Nieprzetestowane obszary i ograniczenia symulacji. Jeśli brakuje dowodów,
+5. Ocenę designu z przykładami dobrych rozwiązań i udokumentowanych trudności.
+6. Do trzech najważniejszych poprawek, uzasadnionych wpływem na zadanie.
+   Nie wymyślaj problemów, aby wypełnić limit; brak potrzebnych poprawek jest dopuszczalny.
+7. Mapę pokrycia: ekran/obszar, identyfikator dowodu i zakres: tylko obejrzano /
+   wykonano zadanie / częściowo sprawdzono / nie sprawdzono. Obejrzenie ekranu
+   nie oznacza przetestowania jego funkcji. Dla braków podaj powód, w tym budżet.
+8. Nieprzetestowane obszary i ograniczenia symulacji. Jeśli brakuje dowodów,
    zaznacz to zamiast wymyślać obserwacje. Nie twórz sztucznej oceny punktowej.

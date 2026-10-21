@@ -182,7 +182,7 @@ def start(args):
     manifest = args.manifest.resolve()
     if not manifest.is_file():
         raise RuntimeError("Prepare a fresh emulator first")
-    start_codex(manifest)
+    start_codex(manifest, args.persona)
 
 
 if __name__ == "__main__":
@@ -197,6 +197,8 @@ if __name__ == "__main__":
     setup.set_defaults(action=prepare)
     test = commands.add_parser("start", help="Start a hook-guarded tester using the existing Codex login")
     test.add_argument("--manifest", type=Path, required=True)
+    test.add_argument("--persona", choices=("experienced-organizer", "new-user"),
+                      default="experienced-organizer", help="User perspective; default: experienced organizer")
     test.set_defaults(action=start)
     probe_parser = commands.add_parser("probe", help="Verify live hook denials without viewing the application")
     probe_parser.add_argument("--manifest", type=Path, required=True)

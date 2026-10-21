@@ -5,6 +5,33 @@ the existing Codex login, without a separate API key. The operator knows the
 repository; the tester receives only Polish user goals. This is an AI usability
 simulation, not research with human participants.
 
+## User perspectives and coverage
+
+The default is `experienced-organizer`: a fictional user familiar with scanner
+apps, new to BeamDocs, seeking predictable organization and retrieval of scans.
+The fixed `profiles/experienced-organizer.md` overlay adds goals, not product
+knowledge, navigation hints or claims about named competitors. Select
+`--persona new-user` to retain the general first-use perspective. The launcher
+accepts only these two selectors and records the persona and exact prompt hash
+in `tester-started`; the continuation brief still takes precedence.
+
+Both perspectives first attempt practical tasks, then explore other discoverable
+sections, menus, settings and screens within the existing call budget. Reports
+include visual design feedback (hierarchy, legibility, spacing, consistency,
+labels and visible touch targets) and a coverage map distinguishing observation
+from completed or partial functional checks. Preferences are separate from
+evidenced usability barriers. Static screenshots cannot establish animation
+quality, frame timing, measured accessibility compliance or unseen app behavior.
+The broad review is not a guarantee of exhaustive app testing.
+
+Without a prepared camera scene, skip scan execution and mark scanning quality,
+cropping and real-document OCR unverified. Other screens remain in scope.
+The current single-PDF fixture cannot establish larger-library, duplicate or
+bulk-operation behavior; a later expanded test needs varied synthetic documents.
+Updating profiles alone does not require or authorize another tester run when
+Rafael explicitly asks to conserve usage. Probe and tester runs consume usage;
+local unit tests and instruction validation do not launch a model.
+
 ## Components and boundaries
 
 - `scripts/first_user/run.py`: operator setup for a new disposable emulator.
@@ -97,12 +124,14 @@ python scripts/first_user/run.py prepare
 # Use the absolute manifest path printed by prepare:
 python scripts/first_user/run.py probe --manifest <run-directory>/manifest.json
 python scripts/first_user/run.py start --manifest <run-directory>/manifest.json
+# Optional alternative perspective: append --persona new-user to start.
 ```
 
 The probe and tester consume normal Codex account usage. There are no direct
 API calls or API billing/key requirements. Do not forward the operator skill,
 repository documentation, source, previous findings or conversation history
-to the tester. It receives only `tester.md` and screen results.
+to the tester. It receives only `tester.md`, the selected fixed persona overlay,
+the fixed continuation brief when applicable, and screen results.
 
 The controller and hook use explicit Python UTF-8 mode: Windows pipe defaults
 can otherwise corrupt Polish text in reports and tool inputs.

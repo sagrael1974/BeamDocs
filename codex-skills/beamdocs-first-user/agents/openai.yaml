@@ -1,4 +1,4 @@
 interface:
   display_name: "BeamDocs First User"
-  short_description: "Prepare a blind first-use test on an emulator."
-  default_prompt: "Use $beamdocs-first-user to prepare an isolated new-user test of BeamDocs on a local emulator."
+  short_description: "Prepare a blind user, screen and design review."
+  default_prompt: "Use $beamdocs-first-user to prepare an isolated experienced-organizer review of BeamDocs flows, screens and design on a local emulator."

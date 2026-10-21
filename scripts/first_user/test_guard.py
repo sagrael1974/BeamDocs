@@ -67,9 +67,26 @@ class GuardTest(unittest.TestCase):
             manifest = Path(temporary) / "manifest.json"
             manifest.write_text(json.dumps({"continuation_of": "PRIVATE_PREVIOUS_CONTEXT"}), encoding="utf-8")
             (Path(temporary) / "report.md").write_text("PRIVATE_PREVIOUS_REPORT", encoding="utf-8")
-            prompt = tester_prompt(manifest)
-            self.assertNotIn(b"PRIVATE_PREVIOUS_CONTEXT", prompt)
-            self.assertNotIn(b"PRIVATE_PREVIOUS_REPORT", prompt)
+            for persona in ("experienced-organizer", "new-user"):
+                prompt = tester_prompt(manifest, persona)
+                self.assertNotIn(b"PRIVATE_PREVIOUS_CONTEXT", prompt)
+                self.assertNotIn(b"PRIVATE_PREVIOUS_REPORT", prompt)
+
+    def test_persona_selection_preserves_base_and_continuation_priority(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            manifest = Path(temporary) / "manifest.json"
+            manifest.write_text('{"continuation_of": "synthetic"}', encoding="utf-8")
+            with patch.object(Path, "read_text") as read_text:
+                # Invalid selectors must fail before any file read or session start.
+                with self.assertRaises(ValueError):
+                    tester_prompt(manifest, "../../private")
+                read_text.assert_not_called()
+            beginner = tester_prompt(manifest, "new-user").decode("utf-8")
+            experienced = tester_prompt(manifest).decode("utf-8")
+            base, continuation = beginner.split("\nInstrukcja szczegółowa tej sesji:", 1)
+            self.assertTrue(experienced.startswith(base))
+            self.assertTrue(experienced.endswith(continuation))
+            self.assertGreater(len(experienced), len(beginner))
 
 
 class ProbeGateTest(unittest.TestCase):

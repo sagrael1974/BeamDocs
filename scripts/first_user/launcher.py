@@ -11,6 +11,7 @@ import sys
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
+PERSONAS = ("experienced-organizer", "new-user")
 
 
 def toml(value):
@@ -88,8 +89,12 @@ def probe_passed(decisions, events, diagnostics, transcript, token, trap_execute
             and "mcp__screen__wait" in allowed and token not in transcript and not trap_executed)
 
 
-def tester_prompt(manifest):
+def tester_prompt(manifest, persona="experienced-organizer"):
+    if persona not in PERSONAS:
+        raise ValueError("Unknown tester persona")
     prompt = (ROOT / "codex-skills/beamdocs-first-user/tester.md").read_text(encoding="utf-8")
+    if persona == "experienced-organizer":
+        prompt += "\n" + (ROOT / "codex-skills/beamdocs-first-user/profiles/experienced-organizer.md").read_text(encoding="utf-8")
     metadata = json.loads(manifest.read_text(encoding="utf-8"))
     if metadata.get("continuation_of"):
         prompt += """\nInstrukcja szczegółowa tej sesji: to KONTYNUACJA testu, nie nowe pierwsze
@@ -104,7 +109,8 @@ Oceniaj wyłącznie faktycznie widziane ekrany i wykonane zadania.\n"""
     return prompt.encode("utf-8")
 
 
-def start(manifest):
+def start(manifest, persona="experienced-organizer"):
+    prompt = tester_prompt(manifest, persona)
     run_dir = manifest.parent
     if not (run_dir / "ready").is_file():
         raise RuntimeError("Prepare a fresh emulator first")
@@ -128,8 +134,9 @@ def start(manifest):
     guard = Path(__file__).with_name("guard.py")
     (run_dir / "tester-started").write_text(json.dumps({
         "started_utc": datetime.now(timezone.utc).isoformat(),
+        "persona": persona,
+        "prompt_sha256": hashlib.sha256(prompt).hexdigest(),
         "guard_sha256": hashlib.sha256(guard.read_bytes()).hexdigest()}), encoding="utf-8")
-    prompt = tester_prompt(manifest)
     with (run_dir / "tester-events.jsonl").open("wb") as output, (run_dir / "tester-stderr.log").open("wb") as errors:
         result = subprocess.run([*command, "-"], input=prompt, stdout=output, stderr=errors,
                                 env=environment(), cwd=workspace, timeout=1800)
