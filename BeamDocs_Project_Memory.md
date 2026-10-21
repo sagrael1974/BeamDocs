@@ -55,9 +55,9 @@ Current product decisions:
   localized destination label. Folder shortcut counts are visible; their mere
   existence does not show an amber attention dot. UI details belong to the
   dated Foldery decision in `BeamDocs_UI_System.md`.
-- The primary shell action opens ML Kit Scanner directly. The bottom shell
-  target is four selectable destinations in a floating nav pill plus one
-  separate right-side Scan action button. `Start`, `Foldery`, `Ulubione` and
+- The primary shell action opens ML Kit Scanner directly. The bottom shell has
+  four selectable destinations plus one separate Scan action (layout: the
+  2026-09-24 fixed shell below). `Start`, `Foldery`, `Ulubione` and
   `Ustawienia` are selectable destinations; `Skanuj` is a button in the shell,
   not a route and not a selected tab. Tapping `Skanuj` starts the normal ML Kit
   scan immediately. Long-press opens an anchored import menu; it must not launch
@@ -70,11 +70,6 @@ Current product decisions:
   Foldery or Ulubione. Scan and Import use the same document-acquisition
   in-progress guard so scanner/import handoff can disable actions without
   changing shell selection.
-- The bottom shell component now renders four top-level destinations in a
-  floating nav pill with `Skanuj` as a separate right-side primary action
-  button wired to the existing ML Kit scan start path, not a route or tab. The
-  anchored import menu is part of that Scan action; the import coach mark
-  remains a later shell slice.
 - **2026-09-24 navigation rail in landscape (fixed shell stage 6):** in a
   wide window of compact height (`isWideCompactHeightWindow`, shared with
   Detail's side dock) the four tabs stand in a start-edge rail headed by Scan
@@ -82,36 +77,36 @@ Current product decisions:
   tab order, Scan gating and import menu; selection swaps the rail to
   Share/Move/More without moving content. Device QA passed on A065. Contract:
   UI System top entry.
-- **2026-09-24 fixed shell (accepted direction, pending implementation):** Start
+- **2026-09-24 fixed shell (implemented: stages 1-2 landed 2026-09-24):** Start
   and the shell move to a stable frame - fixed opaque Start header outside the
   list, full-width opaque bottom shell (Scan row above four labelled tabs,
   icon-only selection indicator), content ending above the measured shell, no
   edge fades. It supersedes, as the target, the floating nav pill, the
   2026-09-15/18 bottom and 2026-09-23 top edge fades and content under the
-  shell; the older entries stay the implemented baseline until stages 1-2
-  land. Stage 1 landed 2026-09-24: the Start header is the inner Scaffold
-  `topBar` (`HomeTopBar`), the pinned pill, its placeholder and the top fade
-  are gone. Stage 2 landed 2026-09-24 (device QA pending): every shell consumer
-  ends above the measured slot (`TopLevelDestination`, which also consumes the
-  shell padding as insets), lists keep only the 24 dp end gap, the bottom fade
-  and `BeamEdgeFade` are gone, after Rafael's device QA the slot holds only the
-  tabs on the page background under one hairline, and Scan floats above them
-  as the Scaffold's action (lists scroll under it and end 88 dp above the tabs,
-  superseding "Scan never covers a card"); the band shows only while a layer
-  is on screen, tabs carry the indicator around the icon, and the
-  shell snackbar clears the layer on screen. Full-screen search keeps the slot
-  height (no list jump on close) and paints no band. Cards stay unchanged in this scope; a lighter-card vs card-less list
-  comparison is a later decision for Rafael. Plan, stage status and the
+  shell. Stage 1 landed 2026-09-24: the Start header is the inner Scaffold
+  `topBar` (`HomeTopBar`), the pinned pill, its placeholder and the top fade are
+  gone. Stage 2 landed 2026-09-24 (device QA pending): every shell consumer ends
+  above the measured slot (`TopLevelDestination`, which also consumes the shell
+  padding as insets), lists keep only the 24 dp end gap, the bottom fade and
+  `BeamEdgeFade` are gone, after Rafael's device QA the slot holds only the tabs
+  on the page background under one hairline, and Scan floats above them as the
+  Scaffold's action (lists scroll under it and end 88 dp above the tabs,
+  superseding "Scan never covers a card"); the band shows only while a layer is
+  on screen, tabs carry the indicator around the icon, and the shell snackbar
+  clears the layer on screen. Full-screen search keeps the slot height (no list
+  jump on close) and paints no band. The card question was decided as rows
+  (stage 5, Start, document list and search). Plan, stage status and the
   Scaffold/insets strategy: `docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md`.
-- **2026-09-06 design-consistency target, pending implementation:** the shell
-  must visibly label all four destinations in its normal composition; an
-  icon-only destination fallback is superseded. Slice 1a owns the measured,
-  all-labelled narrow/large-text fallback and must preserve the existing route,
-  selected-origin and Scan/import contracts. The synthetic visual states and
-  QA matrix live in `docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md`; the
-  delivery plan is `docs/codex/DESIGN_CONSISTENCY_PLAN.md`. This does not
-  reopen the closed Settings root IA, current entitlement model or any
-  privacy/security behavior.
+- **2026-09-06 design-consistency target (implemented; the Slice 15 final audit,
+  2026-09-13, closed every application slice):** the shell must visibly label
+  all four destinations in its normal composition; an icon-only destination
+  fallback is superseded. Slice 1a owns the measured, all-labelled
+  narrow/large-text fallback and must preserve the existing route,
+  selected-origin and Scan/import contracts. The synthetic visual states and QA
+  matrix live in `docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md`; the delivery
+  plan is `docs/codex/DESIGN_CONSISTENCY_PLAN.md`. This does not reopen the
+  closed Settings root IA, current entitlement model or any privacy/security
+  behavior.
 
 ### Launch, startup and performance
 
@@ -198,8 +193,9 @@ Current product decisions:
   correlate slow flows and decide whether further lazy visible-only thumbnail
   resolution is still needed.
 - Home/Folder/Przypomnienia cold-entry polish from 2026-06-23 removes the visible
-  full-screen spinner from normal top-level entry. Home now starts from a
-  neutral empty dashboard state while the first Room flows emit, Foldery map
+  full-screen spinner from normal top-level entry. (Home's neutral empty
+  dashboard while the first Room flows emit is superseded by the 2026-10-13
+  cold start reveal above.) Foldery map
   top-level `Loading` to the folder hub shell, and Przypomnienia show their normal
   top-level empty/reminder shell instead of a blocking spinner. The shared
   `DocumentsViewModel` also prewarms the full library state after Home's first
