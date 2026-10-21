@@ -1,0 +1,4 @@
+interface:
+  display_name: "BeamDocs First User"
+  short_description: "Prepare a blind first-use test on an emulator."
+  default_prompt: "Use $beamdocs-first-user to prepare an isolated new-user test of BeamDocs on a local emulator."

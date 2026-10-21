@@ -3,11 +3,12 @@ param(
     [ValidateSet('Codex', 'Claude')]
     [string]$Target = 'Codex',
 
-    [ValidateSet('beamdocs-screen-architect', 'beamdocs-ui-review', 'beamdocs-ui-variants')]
+    [ValidateSet('beamdocs-screen-architect', 'beamdocs-ui-review', 'beamdocs-ui-variants', 'beamdocs-first-user')]
     [string[]]$Skills = @(
         'beamdocs-screen-architect',
         'beamdocs-ui-review',
-        'beamdocs-ui-variants'
+        'beamdocs-ui-variants',
+        'beamdocs-first-user'
     ),
 
     [string]$Destination,

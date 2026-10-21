@@ -10,7 +10,7 @@ Validate the versioned skills without changing an installation:
 .\scripts\install_agent_skills.ps1 -Target Codex
 ```
 
-Install or update all three skills. Existing BeamDocs skill folders are backed
+Install or update all four skills. Existing BeamDocs skill folders are backed
 up under the destination; unrelated skills are left untouched.
 
 ```powershell
@@ -24,6 +24,11 @@ validation and reports the action without writing files.
 ```powershell
 .\scripts\install_agent_skills.ps1 -Target Codex -Destination <temp-path> -Apply -WhatIf
 ```
+
+First-use testing through a fresh, screenshot-only agent and disposable local
+emulator: see [First User Tester](FIRST_USER_TESTER.md). The operator setup is
+separate from the blind tester; invoking a skill inside a source-aware chat
+does not turn that chat into a new user.
 
 ## Android Environment
 
