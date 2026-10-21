@@ -584,44 +584,37 @@ Current product decisions:
 
 ### Document Detail, viewer and share
 
-- In-app PDF Viewer V1 Slice 1 is implemented as a `:core:storage` session
-  foundation only. `PdfViewerSessionManager` opens readable PDFs through
-  `SecureDocumentStore` with `ReadablePdfPurpose.PREVIEW_RENDER`, keeps
-  `PdfRenderer`/descriptor lifetime inside the readable scope, exposes only
-  typed page count/render results, serializes page renders per session and maps
-  missing/corrupt/empty PDFs to privacy-safe errors. Detail still uses the
-  existing external/open behavior until later viewer UI slices wire navigation.
-- In-app PDF Viewer V1 Slice 2 adds the `:core:storage` page repository/cache
-  layer. `PdfPageRepository` owns one active in-process viewer session,
-  reuses it for same-document re-entry, closes the prior session when another
-  document opens, queues render jobs by `VISIBLE > ADJACENT_PREFETCH >
-  DELAYED_PRELOAD`, keeps a session-local synchronized LRU cache of 5 pages and
-  prefetches only adjacent in-range pages. The layer still exposes typed
-  session/page errors only and does not change Detail navigation or user-facing
-  viewer behavior yet.
-- In-app PDF Viewer V1 Slice 3 adds `PdfViewerViewModel` in
-  `:feature:document`. Viewer state is slot-based (`Empty`, `Loading`,
-  `Ready(bitmap)`, `Error`) with page count, visible page, session-opening and
-  typed viewer error fields. Detail now starts a cancellable page-0 preload
-  after a 400 ms profiling-tuned delay while a committed document is visible,
-  and cancels/closes the viewer session when Detail leaves or the app stops
-  for background/App Lock. The tap/open behavior is still unchanged until the
-  later Compose viewer/navigation slice.
-- In-app PDF Viewer V1 Slice 4 wires the first local viewer UI. Navigation uses
-  only `documentId` (`pdfViewer/{id}`); the viewer ViewModel resolves the local
-  document internally and keeps raw PDF paths out of route args. Detail preview
-  taps now open the in-app viewer, while external `Open PDF` remains a
-  deliberate menu action. The viewer is a secure-window route, renders pages in
-  a `LazyColumn` with stable page keys, reports the visible page for prioritized
-  rendering/prefetch, shows thumbnail/placeholder before page 0 is ready and
-  keeps zoom/pan/90-degree rotation as local, view-only per-page UI state.
-- In-app PDF Viewer V1 Slice 5 completed the cleanup/QA pass without widening
-  FileProvider roots or replacing existing `ShareManager` share/print/open
-  paths. The viewer route now closes the active session/cache on `ON_STOP` as
-  well as route disposal/back and ViewModel clearing, covering background and
-  App Lock transitions. Debug-only render/cache metrics remain a follow-up
-  rather than production state.
-- Supersedes the preview-tap entry above: Detail is preview-first and nothing
+- In-app PDF viewer foundation (Viewer V1 Slices 1-5; the slice log is in
+  git):
+  - Session (`:core:storage`): `PdfViewerSessionManager` opens readable PDFs
+    through `SecureDocumentStore` with `ReadablePdfPurpose.PREVIEW_RENDER`,
+    keeps `PdfRenderer`/descriptor lifetime inside the readable scope, exposes
+    only typed page count/render results, serializes page renders per session
+    and maps missing/corrupt/empty PDFs to privacy-safe errors.
+  - Pages (`:core:storage`): `PdfPageRepository` owns one active in-process
+    viewer session, reuses it for same-document re-entry, closes the prior
+    session when another document opens, queues render jobs by `VISIBLE >
+    ADJACENT_PREFETCH > DELAYED_PRELOAD`, keeps a session-local synchronized
+    LRU cache of 5 pages and prefetches only adjacent in-range pages. It
+    exposes typed session/page errors only.
+  - State (`:feature:document`): `PdfViewerViewModel` is slot-based (`Empty`,
+    `Loading`, `Ready(bitmap)`, `Error`) with page count, visible page,
+    session-opening and typed viewer error fields. Detail starts a cancellable
+    page-0 preload after a 400 ms profiling-tuned delay while a committed
+    document is visible, and cancels/closes the viewer session when Detail
+    leaves or the app stops for background/App Lock.
+  - Route (Slices 4-5): `pdfViewer/{id}` carries only `documentId`; the viewer
+    ViewModel resolves the local document internally and keeps raw PDF paths
+    out of route args. It is a secure-window route that renders pages in a
+    `LazyColumn` with stable page keys, reports the visible page for
+    prioritized rendering/prefetch, shows thumbnail/placeholder before page 0
+    is ready, keeps zoom/pan/90-degree rotation as local, view-only per-page UI
+    state, and closes the active session/cache on `ON_STOP` as well as route
+    disposal/back and ViewModel clearing. External `Open PDF` remains a
+    deliberate menu action. The viewer did not widen FileProvider roots or
+    replace existing `ShareManager` share/print/open paths. Debug-only
+    render/cache metrics remain a follow-up rather than production state.
+- Supersedes the Slice 4 preview tap: Detail is preview-first and nothing
   navigates to `pdfViewer/{id}` any more. The route, `PdfViewerRoute` and its
   secure-window entry are kept as a reserved, UI-unreachable route by decision
   (`DOCUMENT_OPEN_PERFORMANCE_PLAN.md` §10.1, option A, 2026-07-31); removal is
@@ -651,56 +644,47 @@ Current product decisions:
   placeholder cannot use, so the first entry after a process start drew an
   empty page for two frames of the slide. Back onto Start held ~84 ms (traced):
   24 ms recomposing Detail and the returning shell, then 42 ms rebuilding
-  Start, 32 ms of it list layout. That stays open for optimisation in the
-  current architecture; keeping the source list composed under Detail is
-  chosen only on a measured comparison.
+  Start, 32 ms of it list layout (closed as accepted, entry above).
 - Supersedes the 2026-10-08 Detail crossfade (Rafael, 2026-10-09, after a
   second Luma recording at 60 fps): list and Detail move along one horizontal
   axis, 40 dp and 180 ms, and Back reverses it in 220 ms with a slow start
-  (Start can hold Back ~100 ms while it is rebuilt; keeping it composed under
-  Detail is the open follow-up); the tabs and Scan travel with
-  the list and return with it, touchable only once Detail has gone; Back onto
+  (Start can hold Back ~100 ms while it is rebuilt; closed as accepted above);
+  the tabs and Scan travel with the list and return with it, touchable only
+  once Detail has gone; Back onto
   a list commits on release instead of following the finger. Same recording:
   page zero no longer fades towards an empty sheet as it starts loading.
   Owners: `DocumentDetailTransition.kt`, `isListChromeShown`,
   `DocumentDetailListBackHandler`, `PdfViewerPageItem`; rule in
   `BeamDocs_UI_System.md`.
-- Supersedes the 2026-09-21 Detail slide for its motion (Rafael, 2026-10-08,
-  after recording Luma and comparing Compose renders): Detail crossfades over
-  the list from a 1.04 zoom, 220 ms, and Back reverses it; the shell keeps the
-  bottom slot measured under Detail so the list never relays out. Owners:
-  `DocumentDetailTransition.kt` and `deriveAppShellLayout`; rule in
-  `BeamDocs_UI_System.md`.
+- 2026-10-08 (Rafael): the shell keeps the bottom slot measured under Detail
+  so the list never relays out (`deriveAppShellLayout`; rule in
+  `BeamDocs_UI_System.md`). That entry's crossfade motion, which replaced
+  the 2026-09-21 slide, is itself superseded by the shared-axis entry above.
 - Supersedes the 2026-07-17 Detail crossfade and the shared-element thumbnail
-  model (Rafael, 2026-09-21): Detail opened from a list, search or Reminders
-  slides in from the right as one full-screen surface and slides back out to
-  the right on Back, over a list that holds still; 220 ms
-  `durationScreenTransition`, instant with animations off. The shared-element
-  plumbing (`DocumentSharedKey`, `LocalDocumentSharedTransition`,
-  `SharedTransitionLayout`, `activeSharedThumbnailKeyFor`, the source
-  back-stack entry and item key in `DocumentTransitionOrigin`, the PDF
-  workspace `sharedPageModifier`) is removed, not parked. The 160 ms settle
-  timer is gone: the transition ends when the popped Detail's content is
-  disposed. With OCR collapsed, system Back belongs to the navigation host, so
-  the predictive gesture drags the whole screen. Detail chrome no longer fades
-  on exit, and the Back tap no longer releases the PDF bitmap cache before the
-  animation (it would blank the sliding page); release happens on dispose.
-  The earlier "release at back tap" note below is superseded; watch for the
-  list-thumbnail flash it guarded against in device QA. Signed-copy
-  replacement and all other Detail transitions keep their motion. Rule:
-  `BeamDocs_App_Flow.md`, Document Viewer flow; `BeamDocs_UI_System.md`.
+  model (Rafael, 2026-09-21; its slide motion is superseded by the entries
+  above): the shared-element plumbing (`DocumentSharedKey`,
+  `LocalDocumentSharedTransition`, `SharedTransitionLayout`,
+  `activeSharedThumbnailKeyFor`, the source back-stack entry and item key in
+  `DocumentTransitionOrigin`, the PDF workspace `sharedPageModifier`) is
+  removed, not parked. The 160 ms settle timer is gone: the transition ends when
+  the popped Detail's content is disposed. With OCR collapsed, system Back
+  belongs to the navigation host, so the predictive gesture drags the whole
+  screen. Detail chrome no longer fades on exit, and the Back tap no longer
+  releases the PDF bitmap cache before the animation (it would blank the sliding
+  page); release happens on dispose. The 2026-07-17 release at the Back tap
+  guarded against the PDF bitmap cache and Coil's default memory cache peaking
+  together while the list redecodes its row thumbnails (a ~150-300 ms
+  blank-thumbnail flash on return), so watch for that flash in device QA.
+  Signed-copy replacement and all other Detail transitions keep their motion.
+  Rule: `BeamDocs_App_Flow.md`, Document Viewer flow; `BeamDocs_UI_System.md`.
 - Document Viewer Flow final contract from 2026-07-15 makes saved-document
   entry a coordinated local viewer flow: list cards pass only `documentId` to
   Detail, `PdfViewerUiState` owns page, zoom, pan and renderer state, and
   `DocumentViewerUiState` owns only OCR presentation plus the panel position.
   `DocumentTransitionOrigin` and `DocumentThumbnailHandoff` are in-memory
   route-lifetime handoffs only; process recreation falls back to normal PDF
-  loading. Shared transition is allowed only for the concrete thumbnail
-  instance identified by document ID, source back-stack entry ID and source item
-  key. Card title, dates, folder/page metadata, favorite/menu controls, app
-  chrome, Detail action rail and OCR content never participate in shared
-  element motion. Superseded on 2026-09-21: shared-element motion and its
-  key/scoping model are removed; see the slide entry above.
+  loading. Shared-element motion and its key/scoping model were removed on
+  2026-09-21 (entry above).
 - Detail OCR now uses one always-composed `DocumentViewer` overlay with
   `Collapsed`, `Half` and `Expanded` positions. Normal open/close uses
   `animateTo`; `snapTo(Collapsed)` is reserved for committed predictive Back
@@ -719,24 +703,16 @@ Current product decisions:
   indicator) is no longer gated by this state machine on entry - see below.
   The final QA gate for this flow is visual as well as automated: no scaled
   card text, no dual bottom shells/actions, no empty first PDF frame, stable PDF
-  page/zoom across OCR, OCR motion through intermediate positions, fallback
-  fade when the source thumbnail is missing, and PL/DE light/dark checks at
+  page/zoom across OCR, OCR motion through intermediate positions, and PL/DE
+  light/dark checks at
   100%, 150% and 200% font scale where practical.
 - Document viewer transition polish from 2026-07-17 removes the remaining
   causes of visible jank around opening/closing a document, found via
   frame-by-frame analysis of screen recordings rather than guesswork:
-  - The shared-element thumbnail grow/shrink (`documentSharedThumbnail`) is
-    now disabled on both entry and return (`DocumentTransitionCoordinator.
-    beginReturnTransition` always sets `reverseTransitionUsesSharedThumbnail
-    = false`). Both directions use a plain crossfade instead. The prior
-    per-direction split (no grow on entry, shrink on return) still produced a
-    ~2-frame double-exposure ghost and a one-frame thumbnail-icon flash on
-    return, because the shrink animation and the list's fade-in were not
-    synchronized.
   - Detail's own chrome (top bar, action rail, page indicator) is visible
-    from the first composed frame (`detailChromeVisible = chromeState !=
-    ExitingDetail` in `AppDestinations.kt`, not gated on `completeDetailEntry
-    ()`), and fades out only on the way out. It used to wait for a fixed
+    from the first composed frame (`detailChromeVisible` defaults to `true`
+    and is not gated on `completeDetailEntry()`; since 2026-09-21 it does not
+    fade on exit either). It used to wait for a fixed
     170 ms timer that was decoupled from render readiness, so on a render
     slower than 170 ms the chrome visibly appeared before the page did.
   - `PdfPageWarmupCoordinator` (new, `:feature:document`, `@Singleton`) opens
@@ -750,15 +726,6 @@ Current product decisions:
     create share helpers or compose `PdfWorkspaceContent` on this route-entry
     frame; the real viewer can attach after the document reaches `Success` and
     warmup/cache supplies the first PDF page.
-  - (Superseded 2026-09-21: release now happens on dispose, after the slide.)
-    `DocumentDetailScreen` releases the PDF page bitmap cache
-    (`pdfViewerViewModel.onBackgroundedOrLocked()`) at the moment the user
-    taps back, not when the composable is later disposed by the exit
-    animation. The PDF bitmap cache and Coil's default (unconfigured) memory
-    cache compete for the same memory budget; releasing late meant the two
-    caches peaked together right when the list needed to redecode its row
-    thumbnails, which showed up as a ~150-300 ms blank-thumbnail flash on
-    every return to Home.
 - Document first-page preview cache from 2026-07-18 is a UI-only speed layer in
   `:core:storage`. It stores opaque, versioned page-0 preview files under the
   app-private cache using document ID, source content revision, cache schema,
