@@ -224,11 +224,12 @@ Current product decisions:
   state. Validate the shell at PL/DE/EN and 100/150/200% font scale with an
   approved responsive fallback instead of clipping labels or shrinking touch
   targets.
-- **2026-09-25 PostScan intuitive review (accepted target, pending
-  implementation):** PostScan always shows the values Save commits - the name
-  draft and the selected folder or `Brak folderu`, never a proposed folder in
-  that row - and a separate Smart card below them with the suggested name and
-  folder and one `Sprawdź`. The preview gives the form its room: its height is
+- **2026-09-25 PostScan intuitive review (implemented, tag
+  `device-ok/2026-09-25-postscan-intuitive-review`):** PostScan always shows
+  the values Save commits - the name draft and the selected folder or
+  `Brak folderu`, never a proposed folder in that row - and a separate Smart
+  card below them with the suggested name and folder and one `Sprawdź`.
+  The preview gives the form its room: its height is
   `clamp(A - F, 252dp, max(252dp, 70% A))` from the measured form and measured
   Save/Discard slot, animated over 220 ms, whole page always visible. Smart
   rules, save, folder creation and discard confirmation are unchanged.
@@ -252,10 +253,8 @@ Current product decisions:
   Android DocumentsUI remembering its last folder; prefer the system picker
   and existing PDF structure validation.
 - PostScanReview is a check/decide/save screen. OCR runs in the background and
-  must not block preview, share, print, discard or save. For new
-  `PendingScanSession` scan/import flows, OCR is intentionally queued only
-  after `Save document` commits the hidden pending row, so first-review
-  rendering and immediate save are not competing with OCR work.
+  must not block preview, share, print, discard or save. When OCR is
+  enqueued: the `PendingScanSession` entry below (Finalization).
 - Normal scans default to a fast local PDF path after ML Kit output is copied
   into app storage. BeamDocs inspects the saved ML Kit PDF for diagnostics and,
   when it already satisfies the portrait A4 policy, records that in safe timing
@@ -277,9 +276,11 @@ Current product decisions:
   validation. Failure or skip keeps the original ML Kit PDF, and OCR continues
   to run on the final effective PDF after save.
 - New normal scan PDFs are inspected for portrait A4 before validation,
-  thumbnails, secure storage and OCR. A4 normalization runs only when the saved
-  ML Kit PDF does not already satisfy the v1 portrait A4 policy or inspection
-  is unavailable. A4 normalization is render-based and failure-safe: when it
+  thumbnails, secure storage and OCR. A4 normalization runs only in
+  `ScanProcessingMode.HIGH_QUALITY` (see the entry above; the default `FAST`
+  never normalizes), and there only when the saved ML Kit PDF does not
+  already satisfy the v1 portrait A4 policy or inspection is unavailable.
+  A4 normalization is render-based and failure-safe: when it
   fails with a typed storage reason, BeamDocs logs only the safe reason code and
   falls back to the prior effective scan PDF. Imported PDFs are not
   automatically normalized.
@@ -343,106 +344,89 @@ Current product decisions:
   An earlier version of this note named `CommitScannedDocumentUseCase`, which
   was never wired to anything and has been deleted; `ScanViewModel` calls
   `CreatePendingScanSessionUseCase`, which creates the session, not the row.
-- Long-term scan/import review refactor is planned around a durable
-  `PendingScanSession` model. The target contract is: `READY_FOR_REVIEW` means
-  the staged PDF is copied to app-private staging, validated and safe for
-  preview, but not technically finalized; `FINALIZED` means the secure PDF,
-  thumbnail status and hidden pending document row are complete. OCR enqueue
-  happens at finalization, right after the document row is attached to the
-  session, so the analysis is available while the user is still in PostScan.
-  The `Save document` path keeps a guarded second enqueue as a safety net: it
-  fires only when the document would otherwise have no OCR (`NONE`, `NO_TEXT`,
-  `FAILED`, or `DONE` with no text), never on work in flight or on a finished
-  analysis. Until 2026-07-30 the save path was the *only* enqueue, which left
-  PostScan with no analysis at all.
-  Until `FINALIZED`, the session is the review source of truth; the hidden
-  pending document row is only an adapter to the existing save/detail/OCR
-  pipeline. Finalization should be idempotent, run as unique WorkManager work by
-  `sessionId`, recover cleanly after crash/restart, and keep `Save document` as
-  the separate user action that commits the hidden pending row to the library
-  and counts scanned pages. Routes and saved state must carry only `sessionId`,
-  never raw PDF paths or URIs. Active-session cleanup must protect sessions with
-  a valid lease and eventually purge old inactive `READY_FOR_REVIEW`,
-  `FINALIZE_FAILED`, `FINALIZED` and `DISCARDED` sessions according to the
-  documented cleanup policy.
-- PendingScanSession refactor groundwork from 2026-06-21 is implemented through
-  Slices 0-9. Slice 0 preserves the current `ScanFlowShell`/debug timeline
-  and adds DAO/device regression coverage that hidden pending document rows stay
-  out of Home/list/search/folder counts before `Save document`. Slice 1 adds the
-  domain model, status/source types, repository contract, Room
-  `pending_scan_sessions` table in DB v18, repository implementation, DI binding
-  and schema assets. Slice 2 adds `CreatePendingScanSessionUseCase` for quota
-  and import validation, naming, app-private PDF staging, current
-  effective-PDF/A4 policy and PDF validation, then writes `READY_FOR_REVIEW`
-  sessions. It intentionally does not generate thumbnails, secure PDFs, hidden
-  Room document rows or OCR work. Slice 3 adds `postScanReview/session/{sessionId}`,
-  a minimal `PostScanReviewSessionViewModel` and review-shaped session loading
-  route. New scan/import results now navigate to the session route as soon as a
-  `READY_FOR_REVIEW` session exists, mark the session active with a short lease,
-  and keep the legacy `postScanReview/{id}` document route working for
-  compatibility. Slice 4 originally rendered the staged PDF first page through
-  the existing local PDF session manager using only the session's internal
-  `stagedPdfRef`, showed draft metadata, and kept document-dependent actions
-  disabled until technical finalization completed. After the full review
-  handoff was completed, the normal happy path uses this staged preview only as
-  hidden handoff data for the root `ScanFlowShell`, rendered at the same target
-  width as the final review preview. It must not expose a separate session
-  preview screen. `FINALIZE_FAILED` remains the user-facing recovery case where
-  the session route itself shows staged preview. Slice 5 adds unique WorkManager
-  finalization by `sessionId`: `READY_FOR_REVIEW` sessions move through `FINALIZING`,
-  generate thumbnail best-effort, secure the staged PDF, create the hidden
-  pending document row, attach `documentId`/thumbnail refs to the session, and
-  mark `FINALIZED`. OCR is queued best-effort only after the user saves the
-  pending review, which keeps first-review and immediate-save work responsive.
-  Existing `documentId` retries verify the row and return without creating
-  another document; secure-PDF failure marks `FINALIZE_FAILED`. The session review UI treats
-  `FINALIZE_FAILED` as the user-facing recovery session state with staged
-  preview, retry and discard. Normal `READY_FOR_REVIEW`, `FINALIZING` and
-  `FINALIZED` states are handoff states: they may feed or preserve the hidden
-  handoff bitmap, but must not expose the session route as a visible preview
-  screen before the final review screen is ready.
-  Slice 6 bridges `FINALIZED` sessions into the existing full
-  `postScanReview/{documentId}` review controller so rename, folder, signature
-  flag, reminders, pending-row commit, scan quota counting and save-and-sign use
-  the established idempotent save path. Session discard cancels unique
-  finalization work, cancels OCR only if it has already been queued for the
-  hidden row, deletes the pending document through the repository, removes
-  staged PDFs and deletes the session. The 2026-06-23 discard polish makes the
-  user-visible exit immediate: PostScan navigates back to Home as soon as the
-  user confirms discard, while pending/session cleanup continues in a
-  non-cancellable local cleanup path and failures are logged only as safe
-  cleanup failures. Successful save/sign completion removes
-  the staged PDF and session without deleting the committed document. Crash/restart recovery and retention
-  cleanup remain later slices. Slice 7 adds session-route restart recovery:
-  active WorkManager states keep the review in `FINALIZING`, missing work
-  without `documentId` gets one persisted automatic retry, a second missing
-  retry maps to `FINALIZE_FAILED`, and sessions with `documentId` verify the
-  hidden document row before handing off as `FINALIZED`. The `FINALIZE_FAILED`
-  session UI keeps the staged preview visible, keeps document actions disabled,
-  and exposes retry plus discard. Slice 8 adds repository-owned cleanup and
-  retention: active `activeLeaseUntil` protects sessions, `DISCARDED` sessions
-  are eligible immediately after lease expiry, `FINALIZED` sessions are removed
-  after 24h only when their document row still exists, inactive
-  `FINALIZE_FAILED` sessions after 7 days, and inactive `READY_FOR_REVIEW`
-  sessions after 14 days. Cleanup deletes staged PDFs and orphan pre-finalized
-  thumbnails, but never deletes committed library document rows or finalized
-  document thumbnails. Slice 9 closes the bridge: scan/import root navigation
-  now responds only to session-ready states and routes to
-  `postScanReview/session/{sessionId}`; the legacy `postScanReview/{id}` route
-  remains only as a compatibility/deep internal entry for existing hidden
-  pending document rows. The root transition state tracks `sessionId` only, so
-  the old document-id preparing path no longer competes with the session flow.
-  `ScanFlowShell` remains the external Activity launch/waiting and
-  session-route-loading guard that prevents Home flash during scanner/import
-  handoff.
+- Scan/import review runs on a durable `PendingScanSession` (groundwork
+  Slices 0-9 from 2026-06-21; the slice log is in git):
+  - States: `READY_FOR_REVIEW` means the staged PDF is copied to app-private
+    staging, validated and safe for preview, but not technically finalized;
+    `FINALIZED` means the secure PDF, thumbnail status and hidden pending
+    document row are complete. Until `FINALIZED`, the session is the review
+    source of truth; the hidden pending document row is only an adapter to the
+    existing save/detail/OCR pipeline, and it stays out of
+    Home/list/search/folder counts before `Save document` (Slice 0 DAO/device
+    regression coverage; `ScanFlowShell` and the debug timeline preserved).
+  - Storage (Slice 1): domain model, status/source types, repository contract,
+    Room `pending_scan_sessions` table in DB v18, repository implementation,
+    DI binding and schema assets.
+  - Creation (Slice 2): `CreatePendingScanSessionUseCase` does quota and
+    import validation, naming, app-private PDF staging, the current
+    effective-PDF/A4 policy and PDF validation, then writes a
+    `READY_FOR_REVIEW` session. It generates no thumbnails, secure PDFs,
+    hidden Room document rows or OCR work.
+  - Routing (Slices 3, 9): scan/import results navigate to
+    `postScanReview/session/{sessionId}` as soon as a `READY_FOR_REVIEW`
+    session exists and mark it active with a short lease; a minimal
+    `PostScanReviewSessionViewModel` loads the review-shaped session route.
+    Root navigation responds only to session-ready states and tracks
+    `sessionId` only. The legacy `postScanReview/{id}` route remains only as a
+    compatibility/deep internal entry for existing hidden pending document
+    rows. Routes and saved state carry only `sessionId`, never raw PDF paths or
+    URIs. `ScanFlowShell` remains the external Activity launch/waiting and
+    session-route-loading guard that prevents Home flash during scanner/import
+    handoff.
+  - Preview (Slice 4): on the happy path the staged first page, rendered
+    through the existing local PDF session manager from the session's internal
+    `stagedPdfRef` at the final review preview's target width, is only hidden
+    handoff data for the root `ScanFlowShell`. `READY_FOR_REVIEW`,
+    `FINALIZING` and `FINALIZED` are handoff states: they may feed or preserve
+    the hidden handoff bitmap, but must not expose the session route as a
+    visible preview screen before the final review screen is ready.
+  - Finalization (Slice 5): unique WorkManager work by `sessionId` moves a
+    `READY_FOR_REVIEW` session through `FINALIZING`, generates the thumbnail
+    best-effort, secures the staged PDF, creates the hidden pending document
+    row, attaches `documentId`/thumbnail refs and marks `FINALIZED`.
+    Finalization is idempotent: a retry with an existing `documentId` verifies
+    the row and creates no second document; secure-PDF failure marks
+    `FINALIZE_FAILED`. OCR is enqueued at finalization, right after the row is
+    attached, so the analysis is available while the user is still in
+    PostScan. The `Save document` path keeps a guarded second enqueue as a
+    safety net: it fires only when the document would otherwise have no OCR
+    (`NONE`, `NO_TEXT`, `FAILED`, or `DONE` with no text), never on work in
+    flight or on a finished analysis. Until 2026-07-30 the save path was the
+    *only* enqueue, which left PostScan with no analysis at all.
+  - Save and discard (Slice 6): `FINALIZED` sessions bridge into the full
+    `postScanReview/{documentId}` review controller, so rename, folder,
+    signature flag, reminders, pending-row commit, scan quota counting and
+    save-and-sign use the established idempotent save path. `Save document`
+    stays the separate user action that commits the hidden pending row to the
+    library and counts scanned pages; successful save/sign completion removes
+    the staged PDF and session without deleting the committed document.
+    Discard (2026-06-23 polish) navigates back to Home as soon as the user
+    confirms; cancelling unique finalization work, cancelling OCR only if it
+    was already queued for the hidden row, deleting the pending document
+    through the repository and removing staged PDFs and the session continue
+    in a non-cancellable local cleanup path that logs only safe cleanup
+    failures.
+  - Recovery (Slice 7): active WorkManager states keep the review in
+    `FINALIZING`; missing work without `documentId` gets one persisted
+    automatic retry, and a second missing retry maps to `FINALIZE_FAILED`;
+    sessions with `documentId` verify the hidden document row before handing
+    off as `FINALIZED`. `FINALIZE_FAILED` is the one user-facing recovery
+    state: the session route keeps the staged preview visible, keeps document
+    actions disabled and exposes retry plus discard.
+  - Retention (Slice 8): repository-owned cleanup; an active
+    `activeLeaseUntil` protects a session, `DISCARDED` sessions are eligible
+    immediately after lease expiry, `FINALIZED` sessions are removed after
+    24h only when their document row still exists, inactive
+    `FINALIZE_FAILED` sessions after 7 days and inactive `READY_FOR_REVIEW`
+    sessions after 14 days. Cleanup deletes staged PDFs and orphan
+    pre-finalized thumbnails, but never committed library document rows or
+    finalized document thumbnails.
 - A4 normalization/localization QA baseline from 2026-06-17: EN, PL, DE, ES,
   FR, IT, NL and PT include localized A4-copy strings and success/error snackbar
-  copy for the underlying storage/document capability. The current
-  preview-first Detail surface no longer exposes the action; automated A4
-  regression gates still cover storage policy, scan commit normalization and
-  A4-copy creation cleanup paths. Device smoke for real scan/import/open/share
-  preview remains deferred until a QA device is attached; `adb devices`
-  returned no connected device during this slice.
+  copy for the underlying storage/document capability (not exposed in Detail,
+  see above); automated A4 regression gates cover storage policy, scan commit
+  normalization and A4-copy creation cleanup paths. Device smoke for real
+  scan/import/open/share preview of the A4 path was deferred in that slice.
 - SAF PDF imports enforce the existing 50 MiB policy while copying the
   untrusted input stream into app storage, not only during subsequent PDF
   validation. A missing or false provider-reported size cannot create an
