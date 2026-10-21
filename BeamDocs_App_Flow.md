@@ -89,7 +89,7 @@ graph TD
     Home -->|"Skanuj long-press: Importuj PDF menu item"| Import
     Home -->|"Open document"| Detail
     Home -->|"Long-press document: multi-select"| BulkActions
-    Folders -->|"Reminders widget"| Reminders
+    Folders -->|"Przypomnienia shortcut"| Reminders
     Home -->|"Due-date summary bar"| Reminders
     Home -->|"Bottom nav: Foldery"| Folders
     Home -->|"Bottom nav: Ulubione"| Favorites
@@ -339,11 +339,9 @@ Foldery is the top-level organization surface:
 - smart document shortcuts should drill down through the shared
   `DocumentListFilter` contract (`all`, `recent`, `unassigned`) and reset
   shared list search/filter/selection state on entry
-- the Foldery `Ostatnie` shortcut badge must use the same top-10 newest policy
-  as the `recent` drill-down list
 - keep folder rename/delete options in the Folders tab
-- show the `Przypomnienia` widget with `Zobacz wszystkie` as the entry to the
-  full saved reminders list
+- show the `Przypomnienia` shortcut (only while reminders exist) as the entry
+  to the full saved reminders list
 - do not show a reminder clock badge on the Foldery bottom-nav item
 - use existing folder IDs and filters; no separate folder data model
 - back from a folder drill-down returns to the Folders root
@@ -394,7 +392,7 @@ the ViewModel.
 Flow:
 
 ```text
-check quota -> open ML Kit -> receive PDF -> stage validated PDF -> create PendingScanSession -> finalize hidden pending row -> PostScanReview -> Save document -> enqueue OCR
+check quota -> open ML Kit -> receive PDF -> stage validated PDF -> create PendingScanSession -> finalize hidden pending row + enqueue OCR -> PostScanReview -> Save document (re-enqueues OCR only when none ran)
 ```
 
 P0 performance note from 2026-06-18: after scanner/import returns, the commit
@@ -874,8 +872,8 @@ Saving a reminder while system notifications are disabled remains valid. The
 reminder UI must offer a clear recovery path to request or enable BeamDocs
 notifications; do not present this only as a missing Settings category.
 
-Saved reminders have two entries: the Foldery `Przypomnienia` widget with its
-`Zobacz wszystkie` action, and the Start due-date summary bar. The Foldery
+Saved reminders have two entries: the Foldery `Przypomnienia` shortcut and
+the Start due-date summary bar. The Foldery
 bottom-nav item does not show a saved-reminder clock badge; Przypomnienia remain
 a full screen, not a top-level bottom-nav destination in the redesign target.
 The full reminders list groups saved reminders into Overdue, Upcoming and Later,
@@ -1225,10 +1223,10 @@ sequenceDiagram
     Scanner->>ScanVM: return PDF Uri
     ScanVM->>Files: copy into app storage
     Files-->>ScanVM: local PDF path + thumbnail
-    ScanVM->>DB: create session and hidden pending document
+    ScanVM->>DB: create PendingScanSession
+    DB->>Worker: finalization writes the hidden pending row, enqueues OCR best-effort
     ScanVM->>UI: navigate to PostScanReview
-    UI->>DB: Save commits pending document
-    UI->>Worker: enqueue OCR work best-effort
+    UI->>DB: Save commits pending document (re-enqueues OCR only when none ran)
     Worker->>DB: set OCR processing
     Worker->>OCR: extract text locally
     Worker->>Smart: classify, suggest name/folder/category
