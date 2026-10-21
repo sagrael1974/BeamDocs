@@ -1324,8 +1324,8 @@ Current product decisions:
   documented exception and a matching allowlist/gate update.
 - The 2026-06-27 Home/Folders/Settings/Detail mockup pack
   (`design/beamdocs-home-v2-mockup.html`) is a historical brainstorming
-  artifact, not production UI or an approved direction. Its Home pill, card
-  treatment, central Scan FAB and `do podpisu` state are superseded; the
+  artifact, not production UI or an approved direction. Its card treatment,
+  central Scan FAB and `do podpisu` state are superseded; the
   current contracts are the dated entries in Shell and navigation and in
   Start, document list and search, and `BeamDocs_UI_System.md`.
 - App-wide visual polish from 2026-06-29 makes top-level headers more stable
