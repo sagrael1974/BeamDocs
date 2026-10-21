@@ -147,5 +147,11 @@ evidence, call limits and rejection of false-positive gate results. Actual
 boot/install, screenshot transport, live denials and report generation require
 runtime QA. Passing the hook probe is not a completed app UX assessment.
 
+Protected Android windows (`FLAG_SECURE`) can appear black to `screencap` while
+the actual device UI remains usable. Treat those screens as an observation
+limitation, not proof of an import/UI failure. An operator may diagnose window
+flags separately after the blind report; never feed that diagnosis back into
+the same first-impression run or disable app protections to obtain a pass.
+
 Sources: [official Codex hooks](https://learn.chatgpt.com/docs/hooks),
 [permission profiles](https://learn.chatgpt.com/docs/permissions).

@@ -33,6 +33,10 @@ Po zapisaniu pierwszego wrażenia sprawdź kolejno, o ile pozwala interfejs:
 
 Jeżeli cel nie ma potrzebnego materiału, oznacz „nie sprawdzono — brak
 materiału”. Niedziałająca kamera w emulatorze nie dowodzi błędu aplikacji.
+Czarny obszar zrzutu może wynikać z ochrony przechwytywania obrazu na Androidzie;
+nie dowodzi czarnego ekranu widzianego przez człowieka. Przy braku widoczności
+oznacz dalsze kroki jako niezweryfikowane, nie nazywaj tego potwierdzonym błędem
+interfejsu i nie zalecaj wyłączenia zabezpieczeń.
 Wybieraj zwykłe ścieżki, które sam odkryjesz. Dla jednego celu zakończ próby po
 trzech nieudanych podejściach lub 20 działaniach; zapisz, gdzie się poddałeś.
 Nie udawaj ludzkiego czasu wykonania, emocji ani cierpliwości. Nie wykonuj
