@@ -1197,6 +1197,28 @@ Current product decisions:
   suggestion when the user has not edited that field manually. Manual title
   edits and explicit folder choices remain user-owned; selecting no folder
   intentionally must suppress a proposed folder on Save.
+- Smart Naming V2 approved slices A-G are implemented. Detailed mode may use
+  only a shortened, validated document number; amounts remain excluded from
+  names. Slice G: OCR carries the `DocumentNameDecision` through the local
+  analysis result and persists only safe UI aggregates
+  (`namingFinalPrivacyBand` and `namingSuppressedFieldCount`) on the document
+  row. PostScanReview and Detail use those aggregates to show a calm
+  `Kept private` / localized privacy hint when sensitive naming fields were
+  suppressed. The UI still does not expose raw OCR snippets,
+  issuer/title/entity values, paths, URIs or technical suppression reason
+  codes.
+- Document name source tracking is an additive Room v21 contract.
+  `DocumentNameSource` distinguishes `GENERATED`, `USER` and `SMART_APPLIED`;
+  existing rows migrate to `USER`, new scan/import rows are marked
+  `GENERATED`, manual rename/save edits mark `USER`, and explicit Smart name
+  apply marks `SMART_APPLIED`. Its list-title policy (a Smart suggestion shown
+  for `GENERATED` rows) is superseded by the 2026-10-01 stored-name entry in
+  Start, document list and search.
+- Smart Naming + Smart Organization Quality Pass Slice 7c resolves the UI name
+  language in `:data:ocr` and passes it separately from OCR language detection.
+  New pre-save and full-OCR type labels follow the app UI language, while OCR
+  language and extracted document titles remain unchanged. It does not migrate
+  or rename existing `USER` or `SMART_APPLIED` document names.
 
 ### Signing
 
@@ -2866,37 +2888,7 @@ Treat it as a release-candidate activity; keep follow-up fixes narrow.
 
 ## Open Follow-Ups
 
-- 2026-09-13 large-import fix: envelope decryption reuses output buffers instead
-  of CipherInputStream's repeated message-sized allocations. After nine seconds
-  on an import session review without readiness, the shell exposes the existing
-  review and discard confirmation; it never automatically discards. Verification
-  and remaining user device QA: `docs/codex/LARGE_PDF_IMPORT_PLAN.md`.
-
 Near-term:
-- Smart Naming V2 approved slices A-G are now implemented. Detailed mode may
-  use only a shortened, validated document number; amounts remain excluded from
-  names. Smart Naming V2 Slice G:
-  OCR now carries the `DocumentNameDecision` through the local analysis result
-  and persists only safe UI aggregates (`namingFinalPrivacyBand` and
-  `namingSuppressedFieldCount`) on the document row. PostScanReview and Detail
-  use those aggregates to show a calm `Kept private` / localized privacy hint
-  when sensitive naming fields were suppressed. The UI still does not expose raw
-  OCR snippets, issuer/title/entity values, paths, URIs or technical
-  suppression reason codes.
-- Document name source tracking is implemented as an additive Room v21 contract
-  and Smart list-title policy. `DocumentNameSource` distinguishes `GENERATED`,
-  `USER` and `SMART_APPLIED`; existing rows migrate to `USER`, new scan/import
-  rows are marked `GENERATED`, manual rename/save edits mark `USER`, and
-  explicit Smart name apply marks `SMART_APPLIED`. Lists may show a Smart
-  suggested title only for `GENERATED` documents when OCR is `DONE`, Smart
-  confidence is detected, `namingFinalPrivacyBand` is `HIGH`, and the suggestion
-  is non-blank and different from the stored display name. This is presentation
-  only: BeamDocs does not rename the document or persist the list title to Room.
-- Smart Naming + Smart Organization Quality Pass Slice 7c resolves the UI name
-  language in `:data:ocr` and passes it separately from OCR language detection.
-  New pre-save and full-OCR type labels follow the app UI language, while OCR
-  language and extracted document titles remain unchanged. It does not migrate
-  or rename existing `USER` or `SMART_APPLIED` document names.
 - Backlog: design and ship a public Pro Smart Naming automation toggle before
   enabling any automatic rename behavior. The toggle must be clear enough to
   preserve user trust, reuse the shared privacy/quality guards, and include
@@ -2928,7 +2920,7 @@ Near-term:
   disagreements), release-size verification and confirmation that model output
   still does not affect final user-visible decisions.
 - Run a focused Pro PostScanReview smoke for Correction Memory V2 auto-prefill
-  with a seeded strong learned-title rule, including undo, manual edit and Save
+  with a seeded strong learned-title rule, including manual edit and Save
   learning behavior.
 
 Release blockers:
@@ -2956,9 +2948,6 @@ Important P1 follow-ups:
 - Split remaining oversized Compose screens.
 - Shared token reconciliation.
 - Instrumented smoke tests.
-- Device QA for the PostScan Smart strip's two-action layout at 150%/200% font
-  scale, where the actions stack below the text. German "Diesen Namen
-  verwenden" is the long case.
 - Decide whether PostScan name auto-apply should accept a document number in
   place of a date. It needs the analysis number persisted first (new column,
   migration), so it is a scoped decision, not a fix.
