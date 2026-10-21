@@ -680,15 +680,21 @@ OCR quality contract:
 
 PostScanReview is a check-decide-save screen:
 
-- inspect the scan or imported PDF
-- preview, share, print, add details, sign, or discard before intentional save
-- edit document name in the details sheet
-- choose or create folder in the details sheet
-- optionally add a local document due date when a real reminder is needed
-- accept or ignore one strong OCR due-date suggestion when available
-- open detected OCR text from a contextual chip on the preview
-- review a safe Smart name suggestion before applying or rejecting it
-- save intentionally
+- inspect the scan or imported PDF in the preview
+- edit the document name in the name field
+- choose or create a folder through the Folder row
+- review a safe Smart name/folder suggestion before applying or rejecting it
+- save intentionally, or discard
+
+- **Supersedes the share, print, add-details, sign, due-date, OCR-chip and
+  full-preview items (2026-08-30, Rafael; landed in #22 on 2026-09-01):**
+  PostScan is a one-decision screen: the preview, the values Save writes
+  (name and folder), the Smart card, then Save or Discard. Anything Detail
+  covers better - sharing, printing, signing, the OCR status and its text,
+  the full viewer, due dates and reminders - happens in Detail on the saved
+  document. The top bar carries only Back and the title; PostScan has no
+  overflow menu, quick-action row, OCR chip, full-screen preview or reminder
+  sheet. Code owner: `PostScanReviewFormColumn`.
 
 OCR runs in the background and must not block the user from saving or discarding.
 PostScan may start lightweight pre-save header recognition after the finalized
@@ -697,9 +703,9 @@ and keeps its result in memory as a best-effort name/folder suggestion. It is
 cancelled on Save, Discard, document change and route disposal; Save never waits
 for it, retries it or depends on its result.
 The 2026-06-19 review pass made this screen more preview-led: the document
-preview owns the vertical space, OCR text is a contextual preview action, quick
-actions stay compact under the preview, and Discard / Save document share one
-sticky decision row with Save as the dominant action.
+preview owns the vertical space, and Discard / Save document share one sticky
+decision row with Save as the dominant action (its OCR action and quick
+actions are superseded by the 2026-08-30 entry above).
 After the 2026-05-24 OCR review, PostScanReview should only communicate
 confident recognition when analysis confidence supports it. Medium-confidence
 results should read as possible suggestions; pending/processing states should
@@ -850,10 +856,11 @@ tax/payment markers and receipt layout evidence, it should classify as a receipt
 and may propose a safe receipt folder/name even if the store name is missing or
 blocked by noisy table tokens such as `RABAT`.
 
-Reminders in PostScanReview are local and user-confirmed. `Przypomnij` creates
-a pending reminder draft for the pending document; `Save document` commits it
-and schedules local WorkManager reminder work by stable `reminderId`, while
-`Discard` deletes the draft with the pending document. OCR may prefill a due
+Reminders are local and user-confirmed. Since 2026-08-30 they are set in
+Detail only; PostScanReview has no reminder sheet (the pending-draft flow
+that `Save document` committed and `Discard` deleted is superseded by the
+PostScanReview entry above). Reminder work is scheduled locally through
+WorkManager by stable `reminderId`. OCR may prefill a due
 date only when exactly one strong candidate wins, and the visible due-date row
 should stay hidden unless a manual date exists or the OCR candidate is strong
 enough to deserve user attention. Ambiguous dates fall back to manual entry.
@@ -897,8 +904,8 @@ stating that nothing is saved.
 #### Reminder scheduling semantics
 
 A reminder is a local due date, an optional local notification time and an
-offset option. Both reminder sheets - Detail and PostScanReview - expose the
-same three rows and follow the same rules:
+offset option. The reminder sheet in Detail exposes three rows and follows
+these rules (PostScanReview has had no reminder sheet since 2026-08-30):
 
 - A document owns exactly one reminder. Reopening a sheet edits the existing
   record; it never adds a second one.
