@@ -1501,11 +1501,12 @@ UI consistency rules:
   Home, Ulubione, Foldery/search lists and any other saved-document surface.
   Prefer one shared component contract over per-screen color/radius/border
   tweaks.
-- Light-mode cards and folder surfaces use white `#FFFFFF` on the shared
-  `#F5F7FA` canvas with their restrained border/shadow treatment. Dark-mode
-  default PDF cards, folder cards and PDF thumbnails rely on tonal contrast and
-  are frameless; selected and accessibility-focused states retain their
-  semantic borders.
+- Light-mode folder surfaces use white `#FFFFFF` on the shared `#F5F7FA`
+  canvas with their restrained border treatment; saved PDFs are rows on the
+  page background since 2026-09-24 (Start, document list and search).
+  Dark-mode folder cards and PDF thumbnails rely on tonal contrast and are
+  frameless; selected and accessibility-focused states retain their semantic
+  borders.
 - Test Polish and German labels, especially chips, settings rows, sheets,
   action bars and bottom bars.
 - Every design cleanup should map to an audit-matrix row or a clear local
@@ -1513,11 +1514,12 @@ UI consistency rules:
   files unless marked as `temporary-screen-specific` with a reason.
 - `minor polish` means alignment with existing BeamDocs tokens/components only,
   not a new visual direction.
-- Root tab headers use shared components, not local one-off app bars:
-  `BeamRootHeader` is reserved for Home/brand presentation with the stylized
-  `BeamDocs` wordmark, while `BeamTopLevelHeader` is used for top-level section
-  screens such as Folders, Reminders and Settings. Section headers should use
-  the same brand-style type treatment without repeating the `BeamDocs` name.
+- Root tab headers use shared components, not local one-off app bars: every
+  root draws `BeamTopLevelHeader`; Start puts the stylized `BeamDocsWordmark`
+  in it, while Foldery, Ulubione and Settings show their section title.
+  Przypomnienia is a subpage with `BeamSubpageTopBar` since 2026-09-21.
+  Section headers should use the same brand-style type treatment without
+  repeating the `BeamDocs` name.
   Subscreens and task flows with back navigation keep conventional TopAppBars.
 
 Adaptive/layout direction:
@@ -1525,13 +1527,13 @@ Adaptive/layout direction:
   classes and adaptive behavior.
 - `BeamUi.AdaptivePolicy` first slice is implemented and passed through
   `BeamAdaptiveContent`.
-- The policy currently drives shared quick actions, Detail action stacking,
-  PostScan quick actions, Paywall bottom/content padding and Signature bottom
-  actions.
-- Shared adaptive action groups are now a baseline: `BeamQuickActions` switches
+- The policy drives shared quick actions, Paywall bottom/content padding and
+  Signature bottom actions.
+- Shared adaptive action groups are a baseline: `BeamQuickActions` switches
   between multi-column action tiles and full-width list rows for narrow screens
-  or large font scale, and Detail/PostScan/Signature should use it instead of
-  local action-row logic.
+  or large font scale; new action groups use it instead of local action-row
+  logic. Today the signature source panel uses it; Detail has its docked rail
+  and PostScan has had no quick actions since 2026-08-30.
 - Settings rows with trailing actions now stack the action below row copy when
   needed so long German labels do not collide with CTA text.
 - Continue extending the policy to remaining shared components such as Home
@@ -1543,11 +1545,9 @@ Adaptive/layout direction:
   and otherwise switches to three full-width rows with the icon beside the
   text. Icon-only bulk actions are no longer an allowed fallback, so the bar
   may be taller than the navigation layer; `BottomShellSlot` keeps both layers
-  measured, which is what makes the extra height safe. The bar carries a
-  caption naming the mode and a tonal Sage container, and the error accent is
-  reserved for `Usuń`.
+  measured, which is what makes the extra height safe.
 - 2026-09-19, selection action bar (`docs/codex/SELECTION_ACTION_BAR_PLAN.md`)
-  supersedes the caption and the Sage container above: the bar is a calm
+  supersedes the 2026-09-06 mode caption and Sage container: the bar is a calm
   `surfaceFloating` panel with `Udostępnij · Przenieś · Więcej`, and `Usuń` moves
   into a `Więcej` sheet with the existing confirmation unchanged. The labelling
   and measured-layer rules above stay. Merging PDFs is a separate future task;
@@ -2777,11 +2777,10 @@ Current device-QA constraints:
   a release-wide claim.
 - Open since 2026-08-22: the reminder path has no device QA yet. Cover the
   notification permission prompt and the disabled-app/disabled-channel copy on a
-  fresh Android 13+ install, two `Dodaj termin` entries in PostScanReview
-  producing one record, a notification tap under App Lock and during a running
-  scan, a today-after-09:00 due date showing disabled options and firing nothing,
-  a time-zone change keeping the chosen local time, and both new picker rows at
-  Polish/German with 150%/200% font scale.
+  fresh Android 13+ install, a notification tap under App Lock and during a
+  running scan, a today-after-09:00 due date showing disabled options and firing
+  nothing, a time-zone change keeping the chosen local time, and both new picker
+  rows at Polish/German with 150%/200% font scale.
 
 Release QA uses `docs/qa/release-qa-matrix.md` for light/dark, PL/DE,
 360dp-class width, 100/150/200% font scale, core workflow and trust/App Lock.
