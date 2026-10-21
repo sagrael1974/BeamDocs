@@ -1,6 +1,6 @@
 # BeamDocs UI System
 
-## 2026-10-18 Fill and Sign keyboard editor target (R0; implementation pending)
+## 2026-10-18 Fill and Sign keyboard editor (implemented #199, device QA 2026-10-19; TalkBack open)
 
 **Supersedes** the text/date dialog and signature-gated Add tool as the target.
 The existing Detail dock remains the shared surface owner. The reference and
@@ -34,7 +34,7 @@ full interaction/test matrix are in
   Verify PL/DE 100/150/200%, 48 dp targets, zoom/crop/rotation and IME transitions
   in real-host Compose tests and device screenshots/video. Artwork is not QA.
 
-## 2026-10-10 Detail actions dock on the bottom-bar surface (device QA pending)
+## 2026-10-10 Detail actions dock on the bottom-bar surface (device QA 2026-10-10)
 
 Rafael asked whether the floating Detail rail clashes with the fixed full-width
 bottom navigation. It did: the rail still drew the 2026-09-17 nav-pill tokens
@@ -43,8 +43,8 @@ shell itself dropped on 2026-09-24, so Detail looked like navigation that no
 longer exists. He picked variant 3 of four real Compose renders on A065
 (current, floating toolbar, flat bar, flat bar with button actions).
 **Supersedes** the floating rail shell: its capsule, cast shadow in dark,
-hairline border all round and the "Do not change `bottomNavContainer` used by
-Detail" note below.
+hairline border all round and the 2026-09-30 note that kept
+`bottomNavContainer` for Detail.
 
 - One docked surface for both bottom bars: `beamBottomBarSurface()` in
   `:core:ui` (page background with a top hairline in light, graphite
@@ -68,7 +68,7 @@ Detail" note below.
 - PostScan's Save/Discard bar is not part of this change (Rafael, 2026-10-10:
   to be thought through separately).
 
-## 2026-10-09 Detail Smart suggestion is a card above the rail (device QA pending)
+## 2026-10-09 Detail Smart suggestion is a card above the rail (device QA 2026-10-09)
 
 The bare Smart row read as thin and left an empty band above the rail. Rafael
 first chose a tray attached to the rail, then rejected it on device: glued to
@@ -107,7 +107,7 @@ the status row, at the meta-line end at 16 dp, at 20 dp). **Supersedes** the
   `Rachunki · 1 Seite ★`. When the folder line wraps, the star moves with the
   page count to the second line; neither is shortened.
 - A card whose only status was the star loses that line; the status region now
-  holds only the deadline and the signed copy (`documentCardStatuses`).
+  holds only the deadline and the signed copy (`DocumentCardStatusRegion`).
 - Known cost: at 200 % the star's width wraps the folder line a little sooner.
 - TalkBack hears `Favoriten` after the page count. `FavoritesList` still drops
   the star.
@@ -167,7 +167,7 @@ Rafael chose variant A18 after real Compose renders on A065
   title, as in Luma (`dayHeadingOutranksTheCardTitle`). Wrapping at 200 %
   stays; spacing tokens are unchanged.
 
-## 2026-09-30 list readability, counts and dark bottom shell (accepted target)
+## 2026-09-30 list readability, counts and dark bottom shell (implemented, device QA 2026-09-30)
 
 **Supersedes** the shortcut count layout in the 2026-09-06 Foldery polish,
 Start's combined reminder label/count, the 2026-09-23 metadata/status sizes,
@@ -201,22 +201,23 @@ shell. The remaining QA and review work is tracked in
   primary when overdue; deadline copy and colour communicate that state.
 - Only Start's Recently added heading becomes Medium 20/26sp through
   `BeamSectionHeader`'s existing style parameter. Shared `BeamDocumentListType`
-  metadata becomes Normal 14/20sp, status Medium 13/18sp and date-group heading
-  Medium 14/20sp across every saved-document list. Titles stay Medium 16/22sp.
+  metadata becomes Normal 14/20sp across every saved-document list (status and
+  date-group heading sizes: the 2026-10-01 entries above). Titles stay Medium
+  16/22sp.
   Keep colours, spacing, information order, status wrapping, folder/page-count
   reflow, thumbnails, row separators, top text alignment and favorite star.
 - The dark `BottomShellSlot` gets a separate neutral graphite surface token,
-  ~~`#181A1D`~~ **`#0C0F13`, just above the page (supersedes, 2026-09-30 evening: Rafael found the
-  lighter graphite too heavy against the near-black page)**, without a top line, including its system navigation inset and
-  selection layer. **2026-09-30:** in dark mode the selection actions
+  `BottomShellSurfaceDark` `#0C0F13`, just above the page (supersedes the
+  morning's lighter `#181A1D`, 2026-09-30 evening: Rafael found it too heavy
+  against the near-black page), without a top line, including its system
+  navigation inset and selection layer. In dark mode the selection actions
   (`BulkActionBar`) drop their floating `surfaceFloating` island and shadow
   and sit flat on this graphite like the tabs; light mode keeps the island.
-  ~~Do not change `bottomNavContainer` used by Detail.~~ (superseded
-  2026-10-10: Detail docks on the shared bottom-bar surface.) Light
-  mode keeps its surface and line. Keep slot measurement/height, insets,
+  Light mode keeps its surface and line. Keep slot measurement/height, insets,
   visibility motion, snackbar placement, tab indicator and Scan. A hidden slot
   still measures, but paints no surface and intercepts no interactions. The
-  landscape rail and Detail are outside this surface change.
+  landscape rail is outside this surface change; Detail joined it on
+  2026-10-10 (entry at top).
 
 This contract changes presentation only: no OCR/naming, domain counts,
 reminder scheduling, notifications, routes, scan/import/save or persisted data.
@@ -255,6 +256,7 @@ Luma's top-right icons; open to revisit after use.
 - Supersedes the `textSub` tint noted in the capsule-free entry below; the icon
   set's stroke width is unchanged everywhere else.
 
+## 2026-09-25 Today and Yesterday headings in the primary text colour (Luma polish stage 4)
 
 Rafael accepted after a before/after Compose render on A065
 (`docs/codex/LUMA_VISUAL_POLISH_PLAN.md`, stage 4).
@@ -262,9 +264,10 @@ Rafael accepted after a before/after Compose render on A065
 - `DocumentListGroupHeader` colours a heading by the existing
   `DateAddedHeader.relativeDay`: Today and Yesterday use `textPrimary`; dates of
   the current year, older dates and "no document date" keep `textSub`.
-- Colour only: `documentListDayHeading` (13/18 sp Medium), spacing and the
-  non-sticky semantic heading are unchanged.
+- Spacing and the non-sticky semantic heading are unchanged. Size and the
+  weekday suffix: the 2026-10-01 day-heading entry above.
 
+## 2026-09-25 header actions without a capsule (Luma polish stage 3)
 
 Rafael accepted the visual direction of stages 1-3 together after a
 before/after Compose render on A065 (`docs/codex/LUMA_VISUAL_POLISH_PLAN.md`)
@@ -273,11 +276,13 @@ tonal capsule (`surfaceHigh` light / `surfaceMuted` dark) behind header actions.
 
 - Start (Import, Search), Folders (Search, filter) and Favorites (Search)
   draw their icon actions directly on the header background. `TopActionPill`
-  keeps its 4/2 dp padding, so button positions, 48 dp targets, `textSub`
-  tint (superseded the same day: 24 dp `textPrimary`, see top), disabled alpha and the filter's active dot are unchanged.
+  keeps its 4/2 dp padding, so button positions, 48 dp targets, disabled alpha
+  and the filter's active dot are unchanged. Icon size and tint: the entry
+  above (24 dp `textPrimary`; this entry had kept `textSub`).
 - Open: 200% font on the full shell, touch and TalkBack on a device; the
   Compose probe covers only the rendered header.
 
+## 2026-09-25 section header link (Luma polish stage 2)
 
 Rafael accepted after a before/after Compose render on A065
 (`docs/codex/LUMA_VISUAL_POLISH_PLAN.md`, stage 2).
@@ -346,7 +351,7 @@ the `PremiumContentCard` surface of the saved-document card contract below
   container, no shadow, no border at rest.
 - Rows of one group touch (`DocumentListGap.BetweenRows` = 0dp). Between two
   rows sits one `borderSoft` line at `borderHairline` (0.5dp), starting at the
-  text column (`documentRowTextStart`: 12dp row padding + thumbnail + 12dp) and
+  text column (`documentRowTextStart`: thumbnail + 12dp) and
   running to the row end - the same line and token as the Folders rows, so both
   tabs read as one list language. `borderSoft` rather than `divider`, because
   `divider` nearly disappears on the dark background.
@@ -362,19 +367,18 @@ the `PremiumContentCard` surface of the saved-document card contract below
   minimum is 96dp, and the menu stays centred on the thumbnail. Accepted cost:
   one row less per screen at times, and at 200% a folder/page line may break
   one width earlier. The selected fill starts at the thumbnail's edge.
-- Unchanged: title/meta/status roles, badges, menu, reminder badge, signed
-  copy chip, favorite star, heading gaps (8dp heading to row, 20dp before a
-  group), text size.
+- Unchanged here: title/meta/status roles, badges, menu, reminder badge,
+  signed-copy and favorite marks (restyled 2026-10-01, entries above), heading
+  gaps (8dp heading to row, 16dp before a group), text size.
 - `PremiumContentCard`, `documentCardShadowElevation` and
   `documentCardSelectedBorderWidth` are removed; they had no other consumer.
 
-## 2026-09-24 fixed shell target (accepted direction, pending implementation)
+## 2026-09-24 fixed shell (implemented 2026-09-24)
 
 Rafael's direction after comparing Start with Luma: a stable frame - fixed top
 bar, fixed full-width bottom navigation and scrolling content between them.
-Plan and stage status: `docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md`
-(stage 0 done; stage 1, the fixed Start header, and stage 2, the fixed bottom
-shell, landed 2026-09-24; device QA of stage 2 pending). The older entries
+Plan: `docs/codex/FIXED_SHELL_PREMIUM_POLISH_PLAN.md` (stages 0-6 done
+2026-09-24; open items in its section 17). The older entries
 below that describe content under the shell, its edge fade or the nav pill
 are superseded; they are no reason to restore a fade once it has been removed.
 
@@ -382,7 +386,8 @@ Implemented shape of the bottom shell (after Rafael's device QA 2026-09-24,
 which supersedes the full-width Scan row and the "Scan never covers a card"
 rule of the target above): the slot holds only the four tabs, on the page
 `background` with one `bottomNavBorder` hairline along its top - the same calm
-language as the Start header. Scan is the shell Scaffold's floating action,
+language as the Start header (dark mode: graphite without a line, 2026-09-30
+entry above). Scan is the shell Scaffold's floating action,
 16 dp from the end edge and 16 dp above the tabs; lists scroll under it and
 end with `topLevelBottomShellListPadding` (Scan height + 16 + 24 = 88 dp), so
 the last item scrolls fully clear of it. Destinations end above the tabs. The
@@ -410,7 +415,8 @@ Supersedes, as the target:
   list; only the reminder summary, section header, dates and cards scroll;
 - the floating navigation pill (2026-09-17 capsule/multi-row radius) and the
   selection highlight across the whole destination: one opaque full-width
-  shell surface, the right-aligned Scan row above four labelled tabs, no outer
+  shell surface with four labelled tabs (Scan floats above it, see the
+  implemented shape), no outer
   capsule outline or container shadow; the tonal selection indicator sits
   around the icon only, the label stays outside it and keeps the existing
   action/selection colour.
@@ -419,7 +425,8 @@ Unchanged: Scan stays a separate `Role.Button`, never a fifth tab; all four
 labels in every `LabelledBarLayout` fallback; the Scan-slot reserve where the
 action is hidden; the stable slot height when selection swaps in bulk actions;
 the 2026-09-23 card readability contract. Card lightness was decided later the
-same day: rows, variant B (top entry). No gradient, blur or hide-on-scroll animation.
+same day: rows, variant B (entry above). No gradient, blur or hide-on-scroll
+animation.
 
 ## 2026-09-23 unfiled is neutral metadata
 
@@ -431,16 +438,13 @@ problems, never for "not sorted yet".
 
 ## 2026-09-23 document-card readability update (accepted after device review)
 
-Supersedes earlier saved-document card dimensions and text roles:
-- Title: Roboto Flex SemiBold 16/22 sp (weight superseded 2026-09-25: Medium, see top); metadata: Regular 13/18 sp;
-  status labels, including signed copy: Medium 12/16 sp.
-- Thumbnail: 64 dp square; horizontal padding: 12 dp; vertical padding: 8 dp
-  (thumbnail superseded 2026-09-24: 80 dp flush with the margin, 96 dp outer
-  minimum, see top). The outer minimum stays 88 dp; content can grow beyond it. Keep the existing
-  12 dp thumbnail gap, 4 dp title/metadata gap and 8 dp status gap.
-- Unfiled attention keeps its three-day rule and amber fill, but loses its outline
-  (superseded the same day: unfiled is neutral metadata, see above).
-  Signed copy uses neutral surfaceMuted/textSub instead of success colours.
+Supersedes earlier saved-document card dimensions and text roles. Its sizes
+were superseded in turn: title weight (2026-09-25), thumbnail, padding and
+outer minimum (2026-09-24 rows), metadata and status sizes (2026-09-30,
+2026-10-01), unfiled attention (same day, entry above) and the signed-copy look
+(2026-10-01 bare marks). Still valid from this entry:
+- 8 dp vertical padding, the 12 dp gap between thumbnail and text, 4 dp between
+  title and metadata and 8 dp before the status region.
 - Menu targets, title line budgets, metadata wrapping, status order, card radius,
   list spacing and thumbnail cropping are unchanged. No workflow or data changes.
 - Rafael accepted the light/dark phone screenshots on 2026-09-23 and requested merge.
@@ -478,7 +482,8 @@ and `Folder`; use legacy names only when describing existing code/routes. The
 Foldery bottom-nav destination stays noun-based. The German Foldery root header
 also uses `Ordner`; Polish and English may keep `Organizuj` / `Organize`.
 
-**2026-09-06 design-consistency target (pending implementation):**
+**2026-09-06 design-consistency target (delivered; final audit in the plan's
+Slice 15):**
 [`docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md`](docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md)
 is the shared visual-state and QA reference for the slices in
 [`docs/codex/DESIGN_CONSISTENCY_PLAN.md`](docs/codex/DESIGN_CONSISTENCY_PLAN.md).
@@ -578,56 +583,14 @@ Rules:
   stack or regroup first.
 - Main phone content should usually feel compact at 20dp horizontal margins,
   unless an existing BeamDocs screen baseline says otherwise.
-- Bottom navigation uses its own shell surface token rather than the generic
-  floating surface token, so its contrast can be tuned without changing menus,
-  sheets or bulk action bars.
-- Top-level surfaces scroll under the floating bottom shell (target superseded
-  2026-09-24 by the fixed shell, see top). Supersedes
-  (2026-09-15, PDF list polish stage 3): the list container no longer ends above
-  an opaque shell band, and the estimated `topLevelScrollableBottomPadding` is
-  gone. `UnderBottomShellDestination` hands Start, the PDF lists, Foldery,
-  Ulubione and Ustawienia one Scaffold-measured shell height, navigation-bar
-  inset included, and consumes it as insets so a nested Scaffold never adds the
-  inset again. Scrollable content ends at
-  `BeamUi.topLevelContentBottomPadding(height)` (height + 24dp), so the last
-  card, its menu and final actions such as `Zobacz wszystkie` scroll fully clear
-  of Scan. Empty, loading and error states sit above the same height; snackbars
-  of these destinations, Ustawienia included, go to the shell's own host, which
-  the shell Scaffold places above the slot. Never add a second reserve on top of
-  the measurement.
+- The bottom bars (the tabs and the Detail dock) share one surface owner,
+  `beamBottomBarSurface()` (2026-10-10 entry), so its contrast can be tuned
+  without changing menus, sheets or the light-mode bulk action island.
+- The bottom-shell layout, its list end padding and the removal of the
+  2026-09-15/09-18 bottom edge fade and the 2026-09-23 Start top edge fade are
+  owned by the 2026-09-24 fixed shell entry at the top; the fade code is gone.
 - The shell slot keeps both of its layers measured, so selection mode never
   changes its height, but places only the live layer or one still fading out.
-  The space between Scan and the tabs therefore stays transparent to touch and
-  never blocks list scrolling; no full-width panel or blur is drawn.
-- Supersedes (2026-09-15, stage 2 of `PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md`)
-  "no gradient": `UnderBottomShellDestination` draws one edge fade over its
-  content in `MaterialTheme.colorScheme.background`, clear
-  `BeamUi.topLevelBottomShellFadeAbove` (24dp) above the top of the slot and
-  opaque only at the window edge. The corrected 2026-09-18 polish supersedes
-  both the short 12dp/8dp fade and the rejected fixed 64dp band: the gradient
-  spans the entire measured shell, including its navigation-bar inset, using
-  alpha stops 0/0.08/0.32/0.72/1 at evenly spaced positions. Content remains
-  partially visible beside Scan and fades behind the navigation, without an
-  opaque full-width block beginning above the navigation pill.
-  It only draws (no pointer input, focus or semantics), is absent
-  while no shell is measured, and `topLevelBottomShellFadeAbove` never exceeds
-  `topLevelBottomShellListPadding`, so a list scrolled to its end keeps its last
-  item unfaded. Reminders keep their padded host and get no fade. A screen-owned
-  snackbar host inside such a destination would sit under the fade; route the
-  message to the shell host instead.
-- **2026-09-23 (Start top edge; target superseded 2026-09-24 by the fixed
-  Start header, see top):** the populated Start list has no pinned
-  header surface, so it used to end in a hard cut under the status bar with
-  cards and their menus passing under the pinned Import/Search pill. It now
-  draws a top edge fade over the list in `MaterialTheme.colorScheme.background`,
-  mirroring the bottom-shell fade: clear `BeamUi.topLevelTopEdgeFadeBelow` (24dp)
-  below the pill's row (`BeamUi.topLevelHeaderMinHeight`) and opaque only at the
-  list's top edge. A solid band across the pill's row was tried the same day and
-  rejected, like the fixed bottom band. Both edge fades share one
-  curve, `BeamEdgeFade` in `:core:ui`. The fade's strength follows the header
-  item as it scrolls out (none at rest, full once it has left), so the wordmark
-  dissolves rather than being covered in one step. It only draws; the pill stays
-  pinned per the 2026-09-16 App Flow decision and is drawn above it.
 - Home top-level sections should keep a clear block rhythm. The quick access
   rail to the next content section uses `BeamUi.space20`; a section title to
   its direct content, such as the recent document list, stays tighter at
@@ -699,22 +662,22 @@ Rules:
   never at the start of the next one: the shared card renders the space before
   the separator as a no-break space (`documentCardTitleForDisplay`). This is
   display only; stored names, search and exports keep the plain space.
-- **2026-09-15 PDF-list refinement (card implemented; bottom area pending):** at standard scale a saved-document
-  card uses a 14/20sp semibold name, 12/16sp folder/page and signed-copy text,
-  12/16sp medium due-date text, and a 13/18sp medium date-group heading. Reserve
-  two title lines at 100%, three at 150% and four at 200%; do not shrink text to
-  preserve density. The thumbnail aligns to the top, the menu keeps a 48dp slot,
+- **Saved-document list roles (2026-09-15 PDF-list refinement; sizes as of
+  2026-10-01, see the dated entries at the top):** `BeamType.documentCardTitle`
+  (Medium 16/22sp), `documentCardMeta` (Normal 14/20sp: folder, page count),
+  `documentCardStatus` (Medium 14/20sp) and `documentListDayHeading` (Medium
+  18/24sp), defined once in `BeamDocumentListType`; they are card roles, and
+  `titleSmall` keeps its size. Reserve two title lines at 100%, three from 130%
+  and four at 200% (`documentCardTitleMaxLines`); do not shrink text to preserve
+  density. The thumbnail aligns to the top, the menu keeps a 48dp slot,
   folder/favorite do not compete with status wrapping, and deadline then signed
   copy occupy a separate status region only when present. Day headings are plain
-  semantic list headings, never sticky. The roles are `BeamType.documentCardTitle`,
-  `documentCardMeta`, `documentCardStatus` and `documentListDayHeading`, defined
-  once in `BeamDocumentListType`; they are card roles, and `titleSmall` keeps
-  its size. Every saved-document list reads one rhythm from
-  `documentListGapBefore`: 12dp between cards, 8dp from a heading to its first
-  card and 16dp before the next group. A day heading of the current year omits
-  the year (`d. MMM`); cards and older days keep `d. MMM yyyy`. Today and Yesterday
-  read in `textPrimary` (2026-09-25, see top). The underlying plan is
-  `docs/codex/PDF_LIST_VISUAL_POLISH_PLAN.md`.
+  semantic list headings, never sticky. Every saved-document list reads one
+  rhythm from `documentListGapBefore`: rows of a group touch (one separator
+  line), 8dp from a heading to its first row and 16dp before the next group. A
+  day heading of the current year omits the year (`d. MMM`); older days keep
+  `d. MMM yyyy`. Today and Yesterday read in `textPrimary` with their weekday.
+  The underlying plan is `docs/codex/PDF_LIST_VISUAL_POLISH_PLAN.md`.
 - Long localized labels, especially Polish and German, must remain usable at
   150% and 200% font scale.
 - Do not use hero-scale text inside compact panels, rows, sheets or toolbars.
@@ -731,7 +694,7 @@ structure without making every object look identical.
 | 8dp | Small detail | Mini chips, small handles, tight indicators. |
 | 12dp | Compact control | Text fields, tags, small option surfaces. |
 | 16dp | Rows and buttons | List rows, action rows, standard controls. |
-| 20dp | Content card | Important grouped surfaces and dialogs; saved-document cards use 16dp. |
+| 20dp | Content card | Important grouped surfaces and dialogs; the saved-document row's selected fill uses 16dp. |
 | 24-28dp | Modal surface | Bottom sheets and larger modal surfaces. |
 
 Rules:
@@ -740,28 +703,18 @@ Rules:
 - Saved-document thumbnails use a visible `10dp` radius. Light mode uses the
   dedicated subtle thumbnail border token; dark mode relies on its tonal
   contrast and keeps the default thumbnail frameless.
-- **Saved-document card contract (document-list plan slices 7–8, landed
-  2026-09-17; supersedes the 20dp/76dp/92dp card of 2026-09-16):** every
-  saved-document surface renders through `PremiumContentCard` with
-  `BeamUi.documentCardRadius` (16dp), a 72dp `documentCardThumbnailSize`, 8dp
-  vertical padding and an 88dp `documentCardOuterMinHeight`. The row minimum
-  inside the card, `documentRowMinHeight`, equals the thumbnail (72dp), so the
-  card only grows when its text column outgrows the thumbnail; no fixed height
-  may clip large text. Thumbnails retain their 10dp radius. Light cards use a
-  1dp shadow (`BeamElevation.subtle`); dark and selected cards have none.
-  These tokens do not change global shapes.
-- The Start list header (`Letzte Dokumente`) uses primary text, its view-all
-  action keeps the action color, and the bottom navigation pill sits on opaque
-  `palette.surface` in both themes (`SurfaceDark`, `#182130`, in dark mode).
-- **Bottom navigation pill (landed 2026-09-17; supersedes the unconditional
-  capsule; target superseded 2026-09-24 by the full-width shell, see top):** the destination pill is a capsule (`RoundedCornerShape(percent =
-  50)`) only while `beamLabelledBarLayoutFor` keeps every destination on one
-  row. From two rows on, half of the taller pill is a much wider arc than the
-  items' own `bottomNavNestedCornerRadius`, and because the pill clips its
-  content that arc cut across the corner destinations' rectangular selection
-  highlight. Multi-row pills use `BeamUi.bottomNavShellRadius` instead. A
-  container that clips a highlighted child must keep the child's rounded corner
-  inside its own arc.
+- **Saved-document rows (2026-09-24 rows entry at the top; supersedes the
+  `PremiumContentCard` card of 2026-09-17 and the 20dp/76dp/92dp card of
+  2026-09-16):** `BeamUi.documentCardRadius` (16dp) shapes only the selected
+  fill and the press ripple. The thumbnail is 80dp (`documentCardThumbnailSize`)
+  with 8dp vertical padding and a 96dp `documentCardOuterMinHeight`. The row
+  minimum, `documentRowMinHeight`, equals the thumbnail (80dp), so a row only
+  grows when its text column outgrows the thumbnail; no fixed height may clip
+  large text. Thumbnails retain their 10dp radius. These tokens do not change
+  global shapes.
+- A container that clips a highlighted child must keep the child's rounded
+  corner inside its own arc (learned from the 2026-09-17 multi-row navigation
+  pill, since replaced by the fixed shell).
 - Avoid heavy shadows. Prefer tonal/elevation surfaces and subtle outlines.
 - Do not nest cards inside cards. Use sections, rows, dividers or full-width
   surfaces instead.
@@ -787,26 +740,27 @@ Rules:
   review cue - and nothing else (2026-10-09, supersedes Steel for that mark).
   Muted Brass is for attention, due-date and recoverable warning states.
   Clay Red is for destructive and failed states only.
-- Authoritative dark theme tokens:
+- Dark theme tokens (values checked against `Color.kt` on 2026-10-21; the code
+  wins):
 
 | Token | Value | Usage |
 | --- | --- | --- |
 | `background` | `#090D12` | Screen canvas. |
 | `surfaceLowest` | `#070A0E` | Lowest depth layer. |
-| `surfaceLow` | `#0D1219` | Secondary sections and muted controls. |
-| `surface` | `#111722` | Cards, fields and search. |
-| `surfaceHigh` | `#192131` | Sheets and modals (bottom nav uses `surface` since slice 7). |
-| `surfaceHighest` | `#202A3B` | Strongly selected or elevated neutral surfaces. |
-| `surfaceBright` | `#263145` | Emphasized neutral surface. |
+| `surfaceLow` | `#101720` | Secondary sections and muted controls. |
+| `surface` | `#182130` | Cards, fields and search. |
+| `surfaceHigh` | `#27334A` | Sheets and modals; same value as `surfaceRaised`. |
+| `surfaceHighest` | `#33415C` | Strongly selected or elevated neutral surfaces. |
+| `surfaceBright` | `#33415C` | Emphasized neutral surface (Material role, mapped to `surfaceHighest`). |
 | `textPrimary` | `#F3F6FA` | Titles and primary text. |
 | `textSecondary` | `#B6C1D0` | Body copy, counts and metadata. |
 | `textTertiary` | `#8C99AA` | Low-priority metadata. |
 | `textDisabled` | `#647080` | Disabled content only. |
 | `iconPrimary` | `#D7DEE7` | Standard active icons. |
 | `iconSecondary` | `#8C99AA` | Passive icons. |
-| `outlineStrong` | `#596679` | Inputs, focusable controls and important borders. |
-| `outline` | `#3A4657` | Cards and chips. |
-| `outlineVariant` / `divider` | `#273140` | Separators and decorative lines. |
+| `outlineStrong` | `#66748A` | Inputs, focusable controls and important borders. |
+| `outline` | `#44526A` | Cards and chips; same value as `borderSoft`. |
+| `outlineVariant` / `divider` | `#35425A` | Separators and decorative lines. |
 | `primary` / `onPrimary` | `#8FC7B8` / `#052016` | Sage actions and Scan. |
 | `primaryPressed` | `#77B7A7` | Pressed fallback when overlay is insufficient. |
 | `primaryContainer` / `onPrimaryContainer` | `#183C33` / `#C7E5DC` | Selected/action containers. |
@@ -819,7 +773,8 @@ Rules:
 | `tertiary` / `tertiaryContainer` | `#A5B0BE` / `#273140` | Neutral fallback only. |
 | `scrim` | `#000000` | Modal scrim. |
 
-- Authoritative light theme tokens:
+- Light theme tokens (values checked against `Color.kt` on 2026-10-21; the code
+  wins):
 
 | Token | Value | Usage |
 | --- | --- | --- |
@@ -827,7 +782,7 @@ Rules:
 | `surfaceLowest` | `#FFFFFF` | Lowest light layer. |
 | `surfaceLow` | `#F0F3F7` | Subtle sections and muted controls. |
 | `surface` | `#FFFFFF` | Cards, fields and search. |
-| `surfaceHigh` | `#E8EDF3` | Sheets, nav and elevated surfaces. |
+| `surfaceHigh` | `#E8EDF3` | Sheets and elevated surfaces. |
 | `surfaceHighest` | `#DDE3EA` | Strongly selected or elevated neutral surfaces. |
 | `surfaceBright` | `#FFFFFF` | Emphasized light neutral surface. |
 | `textPrimary` | `#17202B` | Primary text. |
@@ -889,11 +844,10 @@ Rules:
   navigation states. **2026-09-30 supersedes the surface badge:** the star
   is a bare 20 dp mark, a `favoriteStarFill` (dark `Warning`) inside a
   `favoriteStarOutline` (light `Warning`), the same pair in both themes. The
-  surface disc read as a hole in the page in dark mode. ~~**Placement,
-  2026-09-30:** the star leads the card's status region, before the deadline
-  chip, with no chip behind it; it no longer covers the thumbnail.~~ **Superseded 2026-10-01:** the star ends the folder line (entry at top). Fill or
-  outline reaches 3:1 on white paper, the card surface and the thumbnail
-  placeholder (`DocumentListStatusContractTest`).
+  surface disc read as a hole in the page in dark mode. Placement: the star
+  ends the folder line (2026-10-01 entry at the top). Fill or outline reaches
+  3:1 on white paper, the card surface and the thumbnail placeholder
+  (`DocumentListStatusContractTest`).
 - Success, including `Podpisano`, uses the success/Sage family only for small
   status markers, chips and labels. Do not use Steel for signed/success and
   do not create large green success surfaces.
@@ -912,7 +866,7 @@ Rules:
   time-sensitive reminder state, not a destructive action or processing error.
   The rule covers every surface that names the overdue state: the Start due-date
   summary bar tints its bell and `Po terminie · <date>` line with
-  `overdueContent` like the card pill (2026-09-23; it used the amber `warning`,
+  `overdueContent` like the card's overdue mark (2026-09-23; it used the amber `warning`,
   so one state showed two colours on one screen). Non-overdue lines of that bar
   stay neutral.
 - Feature-local palettes, such as Settings' `settingsPalette()`, should remain
@@ -928,15 +882,13 @@ Rules:
   Borders are not a requirement to draw a thin line around every element; use
   spacing, grouping or surface contrast when that communicates structure more
   calmly.
-- Saved-document cards on Home, Ulubione, Foldery/search lists and equivalent
-  surfaces share a white surface with restrained light-mode lift rather than a
-  default resting border. Folder cards use the same surface-separation
-  contract. Selected and accessibility-focused states retain structural
-  borders.
+- Saved-document rows on Home, Ulubione, Foldery/search lists and equivalent
+  surfaces sit on the page background with no container, shadow or resting
+  border (2026-09-24 rows entry). Selected and accessibility-focused states
+  retain structural borders.
 - **Supersedes, 2026-09-10 (Design Consistency Slice 13):** Settings uses the
-  Foldery group contract, not white outlined cards. Grouped sections and the
-  Pro card sit on the tonal `surfaceLow` surface with no outline; dividers are
-  hairline `borderSoft`. Ordinary leading icons are plain `iconSecondary` icons
+  Foldery group contract, not white outlined cards (group surface and outline:
+  the 2026-09-14 entry below); dividers are hairline `borderSoft`. Ordinary leading icons are plain `iconSecondary` icons
   in a 36dp slot with no visible container. Only the Pro card keeps its
   semantic `secondary` icon pair; a row icon never borrows it, whatever the
   glyph.
@@ -950,7 +902,7 @@ Rules:
   surrounds the whole group - a Foldery row draws only its slice of it, and no
   single row or setting is outlined. The outline sits under selected and
   focused borders. `BeamRadius.lg`, spacing and the inner dividers are
-  unchanged, and Home document cards keep their 2dp lift. If the outline fades
+  unchanged. If the outline fades
   on straight edges on a device at normal scale, raise only
   `groupBorderWidth` to `borderThin` after ruling out a clipping defect; never
   compensate with a darker colour or a shadow.
@@ -971,8 +923,8 @@ Rules:
 - Dark surfaces must use `BeamColors` and `MaterialTheme.colorScheme` semantic
   roles from the Quiet Professional palette; do not swap surface roles
   locally in components to tune one screen in isolation.
-- In dark mode, default saved-document and folder cards are frameless: their
-  surface contrast is the separator. Selected and accessibility-focused states
+- In dark mode, folder groups are frameless: their surface contrast is the
+  separator. Selected and accessibility-focused states
   retain their semantic borders.
 - Light surfaces should stay close to white with neutral muted surfaces and
   green action states. Do not locally reintroduce blue/purple primary tints.
@@ -980,7 +932,7 @@ Rules:
   app canvas/background, base content surface, muted embedded controls,
   elevated/featured content, outline and selected state. Components should map
   to these roles deliberately instead of picking nearby dark tones by eye.
-- The dark app canvas uses the flat `#0B0D10` root background. Feature cards,
+- The dark app canvas uses the flat `background` (`#090D12`). Feature cards,
   rows and toolbars should still use `BeamColors`/Material surface tokens
   instead of local gradients.
 - In dark mode, `surfaceRaised` is only for featured or floating containers
