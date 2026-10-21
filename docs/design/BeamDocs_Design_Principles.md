@@ -1,5 +1,9 @@
 # BeamDocs Design Principles
 
+**Status (docs audit 2026-10-21):** draft reference. Its palette section
+predates Quiet Professional (2026-07-25); `BeamDocs_UI_System.md` wins on any
+conflict.
+
 Status: draft design contract for BeamDocs UI work.
 Primary sources: `BeamDocs_Project_Memory.md`, `BeamDocs_UI_System.md`,
 `BeamDocs_App_Flow.md`, `BeamDocs_Security_Privacy_Architecture.md`, and the

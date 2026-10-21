@@ -1,6 +1,12 @@
 # Viewer Overlay Chrome - Implementation Plan
 
-Status: `planned`
+**Status (docs audit 2026-10-21):** superseded - do not implement. Parts landed
+and were later removed (`BeamPageOverlaySurface` no longer exists); signing was
+redesigned on 2026-09-14 (single surface), 2026-10-16 (signing sheet) and
+2026-10-18 (Fill and Sign). Current contract: `BeamDocs_App_Flow.md` -> Sign
+Document.
+
+Original status: `planned` (see the audit status above).
 Date: 2026-08-05
 Scope: Detail viewer signing chrome + signature sizing policy
 Branch base: `codex/document-viewer-flow`

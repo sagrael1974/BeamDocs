@@ -1,5 +1,8 @@
 # BeamDocs Light Mode - Slice 8 QA and Release Notes
 
+**Status (docs audit 2026-10-21):** historical. The Soft Premium Paper light
+mode was superseded by Quiet Professional on 2026-07-25.
+
 Status: implementation QA handoff. This note closes the light-mode redesign
 slice without changing document data, navigation, scan/import, billing or
 privacy behavior.

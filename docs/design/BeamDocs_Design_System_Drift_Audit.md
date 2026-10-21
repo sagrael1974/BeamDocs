@@ -1,5 +1,7 @@
 # BeamDocs Design System Drift Audit
 
+**Status (docs audit 2026-10-21):** historical snapshot of 2026-07-25.
+
 Date: 2026-07-25
 Scope: audit-only, no production UI changes.
 

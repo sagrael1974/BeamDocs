@@ -1,5 +1,8 @@
 # BeamDocs Component Patterns
 
+**Status (docs audit 2026-10-21):** draft reference. `BeamDocs_UI_System.md` and
+the `core/ui` code win on any conflict.
+
 Status: draft component pattern guide. Use with `BeamDocs_Design_Principles.md`,
 `BeamDocs_Design_Tokens.json` and `BeamDocs_UI_System.md`.
 

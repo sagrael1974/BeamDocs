@@ -1,5 +1,8 @@
 # BeamDocs — design system review
 
+**Status (docs audit 2026-10-21):** historical dead-code inventory (2026-08).
+Re-check any "dead" claim in the code before acting on it.
+
 Full pass over the UI layer: what exists, what is used, what can be deleted.
 Read-only; no code changed. Method: every function whose name starts uppercase in
 a `src/main` source set, counted against every reference across `src/main`,

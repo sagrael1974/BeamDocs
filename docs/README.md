@@ -142,21 +142,42 @@ status here and in the plan header when the plan closes.
 
 ## Design
 
-- `docs/design/ARCHITECTURE_CLEANUP_PLAN.md` - sliced plan for dispatcher
-  ownership, the missing use-case layer, single implementation sites for
-  protected rules, module hygiene and the architecture gates.
-- `docs/design/BeamDocs_Color_Migration_Slice_0_Inventory.md` - inventory and
-  semantic migration map for the Obsidian + Mint + Indigo color migration.
-- `docs/design/BeamDocs_Design_Principles.md` - BeamDocs-specific product UI
-  principles mapped from general mobile guidance.
+Every file in `docs/design/` carries a status line under its title (docs audit
+2026-10-21). On any conflict the owner documents above win.
+
+Current reference:
+
+- `docs/design/DESIGN_CONSISTENCY_TARGET_BOARD.md` - approved visual target and QA
+  states; delivery in `docs/codex/DESIGN_CONSISTENCY_PLAN.md`.
+- `docs/design/BeamDocs_Icon_System.md` - `BeamIcons` geometry and ownership.
 - `docs/design/BeamDocs_Design_Tokens.json` - design-token contract mapped to
   `BeamUi`, `BeamColors`, `BeamRadius` and Material 3.
-- `docs/design/BeamDocs_Component_Patterns.md` - component and screen patterns
-  for document, OCR, privacy, folder, viewer and signing workflows.
-- `docs/design/BeamDocs_Foldery_Redesign_V1_Planned_ADR.md` - planned Slice 0
-  contract for the Foldery Redesign V1 implementation series.
-- `docs/design/BeamDocs_Redesign_Screen_Architect_Gate.md` - Slice 0.5
-  screen-architect gate for Home Redesign, Ulubione and Detail preview-first.
+- `docs/design/BeamDocs_Designer_Token_Palette.md` - token review pack for designers.
+- `docs/design/BeamDocs_Design_Principles.md`, `docs/design/BeamDocs_Component_Patterns.md` -
+  draft principles and patterns; `BeamDocs_UI_System.md` wins.
+- `docs/design/UX_AUDIT_FOLLOWUP_PLAN.md` - UX audit items, status checked 2026-10-09/15.
+- `docs/design/ARCHITECTURE_REVISION_FOLLOW_UPS.md` - named architecture backlog.
+- `docs/design/MONETIZATION_REDESIGN_PLAN.md` - proposed, not implemented; Rafael is
+  preparing a new Free/Pro plan.
+
+Historical (closed, implemented or superseded; kept for reasoning and history):
+
+- Architecture: `docs/design/ARCHITECTURE_CLEANUP_PLAN.md`,
+  `docs/design/ARCHITECTURE_REVISION_PLAN.md`, `docs/design/ARCHITECTURE_REVISION_CLOSURE.md`.
+- Design-system cleanup: `docs/design/DESIGN_SYSTEM_REVIEW.md`,
+  `docs/design/SECTION_NORM_AUDIT.md`, `docs/design/DESIGN_CLEANUP_IMPLEMENTATION_PLAN.md`,
+  `docs/design/UI_STRUCTURE_REFACTOR_PLAN.md`, `docs/design/VISUAL_NORM_ROLLOUT_PLAN.md`,
+  `docs/design/BeamDocs_Design_System_Drift_Audit.md`.
+- Palette and light mode: `docs/design/BeamDocs_Color_Migration_Slice_0_Inventory.md`,
+  `docs/design/BeamDocs_Light_Mode_Slice_0_Baseline.md`,
+  `docs/design/BeamDocs_Light_Mode_Slice_8_Release_Notes.md`.
+- Screens: `docs/design/BeamDocs_Redesign_Screen_Architect_Gate.md`,
+  `docs/design/FOLDERS_REDESIGN_PLAN.md`, `docs/design/SETTINGS_IA_PLAN.md`,
+  `docs/design/BACKUP_BEAMDOCS_PLAN.md`.
+- Superseded, do not implement: `docs/design/BeamDocs_Foldery_Redesign_V1_Planned_ADR.md`,
+  `docs/design/BeamDocs_Viewer_Overlay_Chrome_Plan.md`.
+- Mockup prompts (pre-redesign UI, not specifications): `docs/design/MOCKUP_PROMPT.md`,
+  `docs/design/MOCKUP_PROMPT_DETAIL.md`, `docs/design/MOCKUP_PROMPT_HOME.md`.
 
 ## QA
 

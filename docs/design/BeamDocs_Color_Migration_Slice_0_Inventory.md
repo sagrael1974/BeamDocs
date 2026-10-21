@@ -1,5 +1,9 @@
 # BeamDocs Color Migration - Slice 0 Inventory
 
+**Status (docs audit 2026-10-21):** historical. Inventory for the
+Obsidian/Mint/Indigo migration, which Quiet Professional superseded on
+2026-07-25. Current tokens: `BeamDocs_UI_System.md`.
+
 Date: 2026-07-21
 Scope: documentation-only inventory for the Obsidian + Mint + Indigo color migration.
 

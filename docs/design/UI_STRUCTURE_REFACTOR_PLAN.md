@@ -1,5 +1,8 @@
 # UI structure refactor — the rot the cleanup deliberately left behind
 
+**Status (docs audit 2026-10-21):** historical. Its 13 slices are done; the
+raw-`.dp` ratchet lives on as `RawDimensionRatchetTest`.
+
 Companion to `DESIGN_CLEANUP_IMPLEMENTATION_PLAN.md`, which handled deletion and
 the section norm and explicitly deferred three things. This is their plan.
 

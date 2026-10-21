@@ -1,5 +1,8 @@
 # Light Mode — Slice 0: Baseline i zabezpieczenie regresji
 
+**Status (docs audit 2026-10-21):** historical (2026-07-11). The Soft Premium
+Paper light mode was superseded by Quiet Professional on 2026-07-25.
+
 Data: 2026-07-11
 Właściciel: BeamDocs Android / design system
 

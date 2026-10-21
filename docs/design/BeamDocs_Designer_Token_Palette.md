@@ -1,5 +1,8 @@
 # BeamDocs Designer Token Palette
 
+**Status (docs audit 2026-10-21):** reference pack for designers. Implemented
+values live in `BeamDocs_UI_System.md` and `Color.kt` and win if this file lags.
+
 Status: designer review pack.
 Last updated: 2026-07-25.
 

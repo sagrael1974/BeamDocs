@@ -1,5 +1,8 @@
 # Mockup prompt — paste this into Claude (design)
 
+**Status (docs audit 2026-10-21):** historical prompt (2026-08). It describes
+the pre-redesign UI and is not a specification.
+
 Everything below the line is the prompt. Paste it as-is.
 
 ---

@@ -1,5 +1,9 @@
 # BeamDocs Architecture Revision Plan
 
+**Status (docs audit 2026-10-21):** historical. Closed - see
+`ARCHITECTURE_REVISION_CLOSURE.md`; named leftovers are in
+`ARCHITECTURE_REVISION_FOLLOW_UPS.md`. Current architecture: `ARCHITECTURE.md`.
+
 Successor to `ARCHITECTURE_CLEANUP_PLAN.md`, which closed with slice 19 (size
 gate with shrinking baselines). That plan removed the measurable dispatcher and
 boundary debt. This one removes the remaining structural debt: path-shaped

@@ -1,5 +1,8 @@
 # Mockup prompt — Document detail screen
 
+**Status (docs audit 2026-10-21):** historical prompt (2026-08). It describes
+the pre-redesign Detail and is not a specification.
+
 Paste everything below the line. Self-contained; do not paste the other prompts
 with it.
 

@@ -1,5 +1,8 @@
 # Architecture revision follow-ups
 
+**Status (docs audit 2026-10-21):** backlog named on 2026-09-03. Check each item
+against the code before starting it.
+
 These are named backlog items, deliberately outside the completed architecture
 revision plan.
 
