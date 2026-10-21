@@ -107,7 +107,8 @@ the status row, at the meta-line end at 16 dp, at 20 dp). **Supersedes** the
   `Rachunki · 1 Seite ★`. When the folder line wraps, the star moves with the
   page count to the second line; neither is shortened.
 - A card whose only status was the star loses that line; the status region now
-  holds only the deadline and the signed copy (`DocumentCardStatusRegion`).
+  holds only the deadline (`DocumentCardStatusRegion`); the signed-copy status
+  was retired on 2026-10-19 (Fill and Sign R4g2, #199).
 - Known cost: at 200 % the star's width wraps the folder line a little sooner.
 - TalkBack hears `Favoriten` after the page count. `FavoritesList` still drops
   the star.
@@ -134,7 +135,8 @@ chip below: the deadline, overdue and signed-copy pills (#152 variant B), the
 - A status is an icon and text in one colour straight on the card, like
   Luma's clock and amber time: no container, border, shadow or button role
   (`DocumentStatusMark`). Deadline: bell + `badgeDeadlineContent`; overdue:
-  bell + `overdueContent`; signed copy: `BeamIcons.Signature` + `textSub`.
+  bell + `overdueContent`; signed copy (retired 2026-10-19, R4g2):
+  `BeamIcons.Signature` + `textSub`.
   Icons are `documentChipIcon` (16 dp) with `space4` to the text.
 - Marks sit `space12` apart, without a ` · ` separator: the separator was left
   alone at a line end at 200 %. The star left the row the same day (see the
@@ -368,8 +370,8 @@ the `PremiumContentCard` surface of the saved-document card contract below
   one row less per screen at times, and at 200% a folder/page line may break
   one width earlier. The selected fill starts at the thumbnail's edge.
 - Unchanged here: title/meta/status roles, badges, menu, reminder badge,
-  signed-copy and favorite marks (restyled 2026-10-01, entries above), heading
-  gaps (8dp heading to row, 16dp before a group), text size.
+  favorite mark (restyled 2026-10-01, entry above), heading gaps (8dp heading
+  to row, 16dp before a group), text size.
 - `PremiumContentCard`, `documentCardShadowElevation` and
   `documentCardSelectedBorderWidth` are removed; they had no other consumer.
 
@@ -670,8 +672,9 @@ Rules:
   `titleSmall` keeps its size. Reserve two title lines at 100%, three from 130%
   and four at 200% (`documentCardTitleMaxLines`); do not shrink text to preserve
   density. The thumbnail aligns to the top, the menu keeps a 48dp slot,
-  folder/favorite do not compete with status wrapping, and deadline then signed
-  copy occupy a separate status region only when present. Day headings are plain
+  folder/favorite do not compete with status wrapping, and the deadline
+  occupies a separate status region only when present (the signed-copy status
+  was retired on 2026-10-19). Day headings are plain
   semantic list headings, never sticky. Every saved-document list reads one
   rhythm from `documentListGapBefore`: rows of a group touch (one separator
   line), 8dp from a heading to its first row and 16dp before the next group. A
@@ -971,7 +974,7 @@ accessibility, but visible copy should stay consistent:
 
 | Action | English | Polish | Notes |
 | --- | --- | --- | --- |
-| Sign a document | `Sign` | `Podpisz` | Use `Sign document` only for full screen titles or explanatory copy. Do not use `Sign now` for ordinary document actions. |
+| Sign a document | `Sign` | `Podpisz` | Use `Sign document` only for full screen titles or explanatory copy. Do not use `Sign now` for ordinary document actions. The Detail dock opens the Fill and sign editor with the short label `Fill` / `Wypełnij` (`fill_sign_action_short`, #199). |
 | Move a document into a folder | `Move to folder` | `Przenieś do folderu` | Use this for single-document menus and bulk move actions; avoid a bare `Move` when the destination is specifically a folder. |
 | Add or edit a reminder/due date | `Remind` | `Przypomnij` | Use this for document action rows/menus. Field placeholders may say `Add due date` / `Dodaj termin` when the user is editing the date value itself. |
 | Favorite state | `Add to favorites` / `Remove from favorites` | `Dodaj do ulubionych` / `Usuń z ulubionych` | Stateful toggle labels may differ because they describe the next action. |
@@ -979,28 +982,30 @@ accessibility, but visible copy should stay consistent:
 English visible copy uses sentence case: `View all`, not `View All`. Only proper
 names and the product name keep their capitals.
 
-Preferred BeamDocs component vocabulary:
+Preferred BeamDocs component vocabulary. The third column names what exists in
+code (checked 2026-10-21); a name marked "none yet" is the target name for a
+future extraction, not a component to import.
 
-| Component | Purpose |
-| --- | --- |
-| `BeamScanFab` | Global primary scan action, never a bottom-nav tab. |
-| `BeamDocumentCard` | Rich document summary with thumbnail, title, metadata and status. |
-| `BeamDocumentRow` | Compact document list item for dense library/search/folder views. |
-| `BeamFolderCard` / `BeamFolderRow` | Folder entry with count, status and system-folder handling. |
-| `BeamPrivacyBadge` | Short semantic trust signal such as on-device, local OCR or no cloud. |
-| `BeamStatusBanner` | Inline state message for info, success, warning or error. |
-| `BeamProgressCard` | OCR, export, backup or restore work status with retry when relevant. |
-| `BeamEmptyState` | Calm empty/result/error state with one clear next action. |
-| `BeamActionSheetItem` | Consistent bottom-sheet action row, including destructive and Pro states. |
-| `BeamMenuRow` / `BeamDropdownMenu` | Consistent lightweight kebab, overflow and short action-menu rows, including destructive actions after a separator. |
-| `BeamDestructiveConfirmDialog` | Shared confirmation surface for irreversible local actions; use it for document, folder, reminder, signature, scan-discard and comparable deletion/forget flows. |
-| `BeamDialog` | Non-destructive decision or short input - consent, a name, a password, a choice from a list. Renders through the same `BeamDialogFrame` as the destructive dialog: title, optional message, content, Cancel and a plain primary confirm. |
-| `BeamUnsavedChangesDialog` | Leaving would lose unsaved work: Discard (danger pill, start of the row), Keep editing (the dismiss, also Back and a tap outside) and Save (plain primary, end of the row), through the same `BeamDialogFrame`. Used by the fill-and-sign editor's exit. |
-| `BeamSnackbarHost` | The one snackbar appearance: Material's queue, duration, action and live region on `surfaceFloating` with a primary action, plus the swipe-to-dismiss Material does not provide. The caller keeps its own bottom reservation above sticky bars and docks. |
-| `SelectionTopAppBar` | Shared multi-select header for document surfaces; preserve the regular top-level header footprint so selection never shifts list content. |
-| `BeamQuickActions` | Adaptive quick action layout that stacks safely at narrow width or large font scale. |
-| Feature-local bottom rail | Short, repeated document-workspace actions when one-handed access matters; keep 48dp+ touch targets, use equal footprints unless a workflow explicitly needs a dominant sticky CTA, and allow labels to wrap before truncating. |
-| Shared document transform helper | Reusable PDF/image preview gestures for document workspaces and full previews: double-tap zoom, pinch zoom, bounded drag and reset-to-fit behavior. |
+| Component | Purpose | In code |
+| --- | --- | --- |
+| `BeamScanFab` | Global primary scan action, never a bottom-nav tab. | `ShellScanFloatingAction`, `ShellRailScanAction` (`app/.../navigation/BottomNavScanAction.kt`) |
+| `BeamDocumentCard` | Rich document summary with thumbnail, title, metadata and status. | `HomeDocumentCard` with `DocumentCardPresentation`, one row for every saved-document list |
+| `BeamDocumentRow` | Compact document list item for dense library/search/folder views. | none separate: `HomeDocumentCard` is the row (2026-09-24) |
+| `BeamFolderCard` / `BeamFolderRow` | Folder entry with count, status and system-folder handling. | `FolderHubRow` (Foldery), `FolderPickerRow` (pickers) |
+| `BeamPrivacyBadge` | Short semantic trust signal such as on-device, local OCR or no cloud. | none yet |
+| `BeamStatusBanner` | Inline state message for info, success, warning or error. | none yet |
+| `BeamProgressCard` | OCR, export, backup or restore work status with retry when relevant. | none yet (`OcrStatusPill`, `BackupStatusRow` are feature-local) |
+| `BeamEmptyState` | Calm empty/result/error state with one clear next action. | none shared: `HomeEmptyState`, `FavoritesEmptyState`, `EmptyStateIllustration`, `EmptyStateMotif` |
+| `BeamActionSheetItem` | Consistent bottom-sheet action row, including destructive and Pro states. | none yet |
+| `BeamMenuRow` / `BeamDropdownMenu` | Consistent lightweight kebab, overflow and short action-menu rows, including destructive actions after a separator. | same names, plus `BeamMenuDivider` |
+| `BeamDestructiveConfirmDialog` | Shared confirmation surface for irreversible local actions; use it for document, folder, reminder, signature, scan-discard and comparable deletion/forget flows. | same name |
+| `BeamDialog` | Non-destructive decision or short input - consent, a name, a password, a choice from a list. Renders through the same `BeamDialogFrame` as the destructive dialog: title, optional message, content, Cancel and a plain primary confirm. | same name |
+| `BeamUnsavedChangesDialog` | Leaving would lose unsaved work: Discard (danger pill, start of the row), Keep editing (the dismiss, also Back and a tap outside) and Save (plain primary, end of the row), through the same `BeamDialogFrame`. Used by the fill-and-sign editor's exit. | same name |
+| `BeamSnackbarHost` | The one snackbar appearance: Material's queue, duration, action and live region on `surfaceFloating` with a primary action, plus the swipe-to-dismiss Material does not provide. The caller keeps its own bottom reservation above sticky bars and docks. | same name |
+| `SelectionTopAppBar` | Shared multi-select header for document surfaces; preserve the regular top-level header footprint so selection never shifts list content. | none shared: `HomeTopBar`, `DocumentsTopBar`, `SearchOverlaySelectionHeader` |
+| `BeamQuickActions` | Adaptive quick action layout that stacks safely at narrow width or large font scale. | same name |
+| Feature-local bottom rail | Short, repeated document-workspace actions when one-handed access matters; keep 48dp+ touch targets, use equal footprints unless a workflow explicitly needs a dominant sticky CTA, and allow labels to wrap before truncating. | `DetailRailShell`, `DetailActionRail` |
+| Shared document transform helper | Reusable PDF/image preview gestures for document workspaces and full previews: double-tap zoom, pinch zoom, bounded drag and reset-to-fit behavior. | `ZoomableDocumentTransformBox` (`:ui:document-contract`) |
 
 Rules:
 
@@ -1038,13 +1043,15 @@ Start / Home:
 - Import stays secondary but discoverable.
 - Empty state should guide directly to first scan without becoming a marketing
   page.
-- Design Consistency Slice 10: empty document surfaces (Start, Ulubione, an
-  empty folder) share one static `EmptyStateMotif` - a decorative icon in a
-  tonal circle - above a short title/body and the existing action. No drawn
-  scene, glow, badge or ambient animation. On Start the motif is the first thing
-  to go in a short window or at large text; the Scan and Import buttons must
-  stay reachable, and the block scrolls rather than clipping text. A next-step
-  hint that names a menu entry reads that entry's own string resource.
+- Empty states: Design Consistency Slice 10 gave empty document surfaces one
+  static `EmptyStateMotif` (a decorative icon in a tonal circle); since
+  2026-09-25 Start, the Foldery root and Ulubione use the illustration family
+  instead (entry at the top), and the motif serves only an empty
+  individual-folder list. No glow, badge or ambient animation. On Start the
+  illustration is the first thing to go in a short window or at large text; the
+  Scan and Import buttons must stay reachable, and the block scrolls rather than
+  clipping text. A next-step hint that names a menu entry reads that entry's own
+  string resource.
 - The current production Home baseline from 2026-07-05 supersedes the carousel
   redesign experiment: Start uses a clean top surface, vertical recent-document
   list, flat/tonal app background and no global gradient or decorative card
@@ -1056,29 +1063,25 @@ Start / Home:
   `Ustawienia`. Przypomnienia stay available as a full screen opened from the
   Foldery widget, not as a bottom-nav item. Saved reminders do not add a clock
   badge to the Foldery bottom-nav item.
-- Scan is an embedded primary action inside the bottom shell, not a navigation
-  tab and not a `Scaffold.floatingActionButton`. The shell layout is a floating
-  pill with four destinations plus a separate right-side `Skanuj` action.
-  Only `Start`, `Foldery`, `Ulubione` and `Ustawienia` receive selected
-  destination/tab treatment.
-- **Supersedes the earlier icon-only shell fallback.** The bottom shell keeps a
-  floating navigation pill and a separate trailing Scan action, but every one
-  of the four destinations has a visible localized label in its normal layout.
+- Scan is a primary action, never a navigation tab. Since the 2026-09-24 fixed
+  shell it is the shell Scaffold's floating action above the four labelled tabs
+  (`ShellScanFloatingAction`); beside the page in a landscape phone it heads the
+  navigation rail. Only `Start`, `Foldery`, `Ulubione` and `Ustawienia` receive
+  selected destination/tab treatment.
+- **Supersedes the earlier icon-only shell fallback.** Every one of the four
+  destinations has a visible localized label in its normal layout.
   Slice 1a owns measured geometry and a responsive all-labelled fallback for
   narrow/large-text windows; it must not clip labels, shrink type or hide a
   destination. Keep the treatment calm and document-tool-like: no notch, heavy
   shadow, strong glow, pulse or oversized social-style raised center.
-- The right-side `Skanuj` action remains separate from destinations and
-  selected-tab treatment. It may become an extended labelled action in the
-  normal composition; responsive measurement, not an arbitrary fixed geometry,
-  decides its final form. Its touch target remains at least 48dp.
-  Since 2026-09-21 it uses extended-FAB geometry: `BeamRadius.lg` corners and
-  a light `BeamUi.fabElevation` shadow while enabled (flat when disabled), with
-  the 48dp `bottomNavScanActionHeight` kept so the shell does not grow.
+- `Skanuj` remains separate from destinations and selected-tab treatment; its
+  touch target remains at least 48dp. Since 2026-09-21 it uses extended-FAB
+  geometry: `BeamRadius.lg` corners and a light `BeamUi.fabElevation` shadow
+  while enabled (flat when disabled), at the 48dp `bottomNavScanActionHeight`.
 - `Skanuj` appears on every document tab (Start, Foldery, Ulubione and their
   nested lists) and not on Ustawienia or the first-start Home welcome; its slot
   stays reserved there (2026-09-21, see `BeamDocs_App_Flow.md`).
-- Tapping right-side `Skanuj` starts normal scan. Long-press opens an anchored
+- Tapping `Skanuj` starts normal scan. Long-press opens an anchored
   import menu with `Importuj PDF`; it must not launch import directly. The same
   menu is opened by the custom accessibility action. The menu is transient UI
   state and closes on Back, outside tap, route change, scan/import start, shell
@@ -1089,13 +1092,14 @@ Start / Home:
   przycisk` with a custom accessibility action named `Importuj PDF`. Do not
   expose selected/tab semantics on the scan action.
 - The selected bottom-nav destination uses Sage destination treatment. The
-  right-side Scan action owns the primary action treatment so selected tabs do
-  not compete with Scan.
+  Scan action owns the primary action treatment so selected tabs do not compete
+  with Scan.
 - Selection mode replaces the navigation layer in the same measured slot.
   Supersedes (2026-09-19, `docs/codex/SELECTION_ACTION_BAR_PLAN.md`) the
   2026-09-06 bar with a caption naming the mode, a tonal Sage container, a
   selection outline and a visible `Usuń`. The bar sits on
-  `BeamSurface.surfaceFloating` with no selection fill, no selection outline and
+  `BeamSurface.surfaceFloating` in light mode (flat on the shell graphite in
+  dark mode, 2026-09-30) with no selection fill, no selection outline and
   no caption; radius, spacing, icon, type and minimum-height tokens stay. It
   shows three equal labelled actions, `Udostępnij`, `Przenieś` and `Więcej`, in
   that order, none of them in the primary colour. `Przenieś` is a short visible
@@ -1131,30 +1135,33 @@ Start / Home:
 - Both shell layers stay composed and measured, so entering or leaving
   selection can never move list content. The inactive layer takes neither touch
   nor accessibility focus.
-- The selected document card blends halfway to the Sage selection container
-  rather than filling with it. The checkbox and the selected border carry the
-  state; a full Sage fill overwhelms the card content.
+- A selected saved-document row takes the soft `selectedContainerSoft` fill in
+  the `documentCardRadius` shape rather than the full Sage container, which
+  overwhelms the content; the check on the thumbnail's bottom-right corner
+  carries the state. There is no selected border
+  (`documentCardSelectedBorderWidth` was removed on 2026-09-24).
 - Start, Foldery, Ulubione and Ustawienia share the same bottom-shell geometry
   when the shell is visible. Nested/task screens such as Detail, PDF Viewer,
-  PostScanReview, signing, Settings subroutes, Paywall, App Lock and selection
-  mode hide the normal shell. During scanner/import handoff the shell may remain
-  visible, but Scan and Import are disabled.
-- Right-side Scan supports a layered discovery model for secondary add-document
+  PostScanReview, signing, Settings subroutes, Paywall and App Lock hide the
+  normal shell; selection mode swaps the tabs for its actions in the same slot
+  and hides Scan. During scanner/import handoff the shell may remain visible,
+  but Scan and Import are disabled.
+- Scan supports a layered discovery model for secondary add-document
   actions: empty Start exposes `Importuj PDF` as a secondary action, populated
-  Start exposes icon-only `Importuj PDF` beside Search in one borderless tonal
-  top-action pill (empty Start shows neither Import nor Search in its header,
-  2026-09-25: there is nothing to search yet), contextual overflow may include `Importuj PDF` where a
+  Start exposes icon-only `Importuj PDF` beside Search in its header (empty
+  Start shows neither Import nor Search in its header, 2026-09-25: there is
+  nothing to search yet), contextual overflow may include `Importuj PDF` where a
   non-Home screen already has natural list actions, long-press/custom
   accessibility action opens the anchored menu, and a one-time coach mark after
-  the first successful saved scan may teach the shortcut. Settings/help may
+  the first successful saved scan may teach the shortcut (not implemented). Settings/help may
   remain a fallback explanation, but Settings is not the primary import path.
 - Keep the approved bottom-nav labels unless a localization/accessibility pass
   proves a specific label cannot fit at PL/DE 150-200% font scale.
-- If the floating shell cannot fit labels at narrow widths or large font
+- If the shell cannot fit labels at narrow widths or large font
   scales, use an explicitly approved responsive fallback such as icon-priority
   labels or controlled wrapping. Do not clip labels, overlap text, reduce touch
   targets below the contract or arbitrarily shrink typography.
-- If a visible import affordance is needed outside the right-side Scan long-press
+- If a visible import affordance is needed outside the Scan long-press
   pattern, it must still read as adding/importing a PDF, not downloading or
   syncing, and it must be reconciled with the empty-state/overflow/coach-mark
   discoverability system.
@@ -1171,36 +1178,35 @@ Start / Home:
   button only empties the text and keeps the field open. System Back on a
   focused field releases focus first and on an unfocused open field closes it;
   while the soft keyboard is visible, the IME takes the first Back.
-- Populated Start groups top actions in one borderless tonal pill: left
-  `Importuj PDF` using `BeamIcons.Import`, right Search using `BeamIcons.Search`.
-  `BeamIcons.Import` is an arrow into a tray (2026-09-30, chosen from an A065
-  render); the page-with-arrow glyph read as Export.
-  Use equal 48dp touch targets, neutral icon color and no visible labels inside
-  the pill. The pill should feel like a utility cluster, not a CTA.
-- Recent document cards need enough surface contrast in both light and dark
-  mode through tonal layers. Avoid decorative frames/borders on default cards;
-  selected, focused, warning and destructive states may add structure when the
-  state needs it.
+- Populated Start's header actions: left `Importuj PDF` using
+  `BeamIcons.Import`, right Search using `BeamIcons.Search`, drawn on the header
+  background through `TopActionPill` (no capsule; 24dp `textPrimary` icons, both
+  2026-09-25). `BeamIcons.Import` is an arrow into a tray (2026-09-30, chosen
+  from an A065 render); the page-with-arrow glyph read as Export. Use equal 48dp
+  touch targets and no visible labels. The group should feel like a utility
+  cluster, not a CTA.
+- Saved-document rows sit on the page background (2026-09-24). Avoid decorative
+  frames/borders on default rows; selected, focused, warning and destructive
+  states may add structure when the state needs it.
 - Start recent cards use the same saved-document card visual contract as
   Ulubione and Foldery/search lists. Do not tune color, border, radius or
   elevation from individual call sites for the same semantic PDF card.
-- Populated Start recent lists should fill the available content height and use
-  internal bottom padding for bottom-shell clearance. Do not cap the list
-  container so high that it stops well above the bottom shell when more
-  documents are available.
-- A document requiring signature can show a small semantic badge on the PDF
-  thumbnail. Keep it compact and icon-led so it does not crowd title,
-  date/page/folder metadata.
+- Populated Start recent lists should fill the available content height and
+  end with `topLevelBottomShellListPadding`, so the last row clears Scan; the
+  destination itself ends above the tabs (2026-09-24 fixed shell). Do not cap
+  the list container so high that it stops well above the bottom shell when
+  more documents are available.
 
 Folders:
 
 **2026-09-06 accepted Foldery polish (supersedes the conflicting visual rules
-below and in `FOLDERS_REDESIGN_PLAN.md`; implementation in this slice):**
+below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
 - Root title uses the existing localized Foldery destination label. Remove the
   redundant library title; the utility area exposes `+ New folder` with the
   existing create action and keeps active-filter reset available.
 - The two conditional navigation shortcuts use borderless tonal tiles,
-  `BeamRadius.lg` (16dp), existing visible counts and neutral icons. No amber
+  `BeamRadius.lg` (16dp), existing visible counts (`BeamCountBadge` since
+  2026-09-30) and neutral icons. No amber
   dot for the mere existence of reminders. Keep their existing visibility,
   order, destinations and hiding during search; no new overdue calculation.
   **Supersedes (2026-09-21) "borderless tonal":** each tile takes the group
@@ -1232,8 +1238,8 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implementation in this slice):**
 - Folder filtering and sorting is owned by the search-adjacent sliders/tune
   button, which opens the `Sort and filter` / `Sortuj i filtruj` bottom sheet.
   Do not reintroduce a separate sort dropdown in the utility row. The control
-  stays a secondary outline icon target beside search, hides during search mode
-  and hides in the empty root state.
+  is a header icon beside Search (no outline or capsule since 2026-09-25),
+  hides during search mode and hides in the empty root state.
 - The utility row shows the section title and create-folder affordance. Do not
   reintroduce a visible `View: List` status badge, root grid/list switch or
   second sort/filter chip there.
@@ -1241,16 +1247,14 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implementation in this slice):**
   root. Use conditional shortcut chips under search instead. Show `Bez folderu`
   only when at least one document is unassigned, and open the unassigned
   document list on tap. Show `Przypomnienia` only when saved reminders exist,
-  and open the reminders list on tap. Do not show counts, a row heading,
+  and open the reminders list on tap. Do not show a row heading,
   date/deadline microcopy, or an `Ostatnie` chip; recent documents belong on
-  Start.
-- Shortcut chips are navigation shortcuts, not folder cards. Keep the visible
-  chip slim inside a 48dp touch target. `Bez folderu` stays neutral. The
-  `Przypomnienia` chip uses a neutral bell icon plus a small amber dot when
-  active; do not tint the whole chip amber for normal active reminders. Reserve
-  stronger amber treatment for a separately defined overdue or aged-attention
-  state. Localized shortcut labels may be shorter than the destination title
-  when that improves chip fit, for example German `Unsortiert` and `Fristen`.
+  Start. (The former "no counts" rule is superseded: the 2026-09-06 polish
+  shows counts, as a `BeamCountBadge` since 2026-09-30.)
+- Shortcuts are navigation shortcuts, not folder cards, inside 48dp touch
+  targets. Neither is amber and neither carries a dot (2026-09-06 polish
+  above). Localized shortcut labels may be shorter than the destination title
+  when that improves fit, for example German `Unsortiert` and `Fristen`.
 - Custom folder rows should stay minimal: muted folder icon container,
   user-provided name, calm document-count metadata, optional pinned indicator
   and stable trailing options area. Do not add synthetic subtitles for ordinary
@@ -1285,12 +1289,6 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implementation in this slice):**
 - Custom folder row cards are the production Foldery library layout. Keep them
   full-width, stable-height and scannable. Do not reintroduce the two-column
   custom-folder grid without a separate product decision and responsive QA.
-- Feature-local `FolderDocumentMark` geometry is reserved for smart rail and
-  activity context, not ordinary custom folder rows. Marks should use a pale
-  fill and subtle stroke/detail treatment, stay decorative for accessibility,
-  and never compete with labels or counts. Keep mark size and row/chip height
-  as named feature-local rhythm values so later polish does not introduce
-  arbitrary dimensions.
 - Folder search on the root searches custom folders. Hide quick shortcuts while
   searching, and keep search no-results visually distinct from the empty
   custom-folder state.
@@ -1303,7 +1301,7 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implementation in this slice):**
   Do not add swipe delete, full-swipe auto-open or multiple revealed actions.
   The in-row kebab must fade, disable or otherwise stop competing while reveal
   is open.
-- Keep the same global bottom shell on Folders, including the right-side Scan
+- Keep the same global bottom shell on Folders, including the floating Scan
   action when the shell is visible. The Foldery item is selected; Scan remains
   an action, not a tab. Folders should be judged screen-to-screen against Start
   and should feel calmer than Start by avoiding extra local scan affordances.
@@ -1323,54 +1321,36 @@ Ulubione:
   familiar.
 - Favorite state is a local document flag. The UI must not imply a separate
   file copy, cloud collection, folder change, OCR change or signature change.
-- Favorite/star controls need a 48dp tap target even when the visible star icon
-  is smaller. The visible star should stay aligned with other trailing action
-  icons, around 22-24dp, and must not visually dominate the kebab/options
-  action. Filled/unfilled states need color plus structure/content descriptions
-  so state is not color-only.
+- Favorite is toggled from the document menu and the Detail overflow
+  (`Dodaj do ulubionych` / `Usuń z ulubionych`); a row shows the state only as
+  the bare star mark at the end of its folder line (2026-10-01), which is not a
+  control. A future star control needs a 48dp tap target, and its states need
+  structure or content descriptions, not colour alone.
 - Home, Ulubione and Foldery/search saved-document cards share the same
   selection/menu split: long-press enters multi-select, while the three-dot menu
   opens single-document actions.
-- Saved PDF cards keep structural metadata in the row: folder, page count and
-  document state markers. The 2026-08-10 badge decision supersedes the earlier
-  thumbnail-corner model for reminders: the thumbnail now carries OCR
-  pending/processing or failed in the top-left corner only, and its bottom-right
-  corner is reserved exclusively for the multi-select check. OCR done is the
-  default state and does not render an icon.
-- Saved reminder, favorite and signed states render outside the thumbnail, not as
-  thumbnail corner badges. (The favorite part is superseded 2026-09-15 by the
-  card-columns entry below: the favorite is the thumbnail's bottom-left badge.)
-  Reason for the change: favorite, signed and the selection check all resolved to
-  the thumbnail bottom-right and overlapped, and a colored dot alone could not
-  carry the signed state. Each marker needs an icon plus a content description so
-  no state is color-only. The `hasSignature` dot on `BeamThumbnail` was removed
-  when the marker moved, closing the 2026-08-10 decision.
-- **2026-09-15 (card columns, `PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md` stage 1)
-  supersedes two parts of the 2026-08-10 badge decision and of the marker-pill
-  entry below:** the favorite returns to the thumbnail as its bottom-left badge
-  (~~`DocumentThumbnailCornerIcon` on the card surface~~, **superseded
-  2026-09-30:** the star left the thumbnail and leads the status region, see
-  the favorite entry above; description `Ulubione`). OCR keeps
-  the top-left, the selection check the bottom-right; signed copy and deadline
-  stay words in chips outside the thumbnail. The badge takes no width from the
-  name, and `documentCardStarPlacement` is gone. The card has two columns: the
-  thumbnail, and one text column holding the name (no reserved second line; 2 /
-  3 at 150 % / 4 at 200 % lines, then an ellipsis;
-  **supersedes 2026-09-17:** three lines already from 130 %, because a 320 dp
-  phone at 130 % cut most real names after two), the folder + page line
-  `space4` under it and the status chips `space8` under that. Nothing but the
-  thumbnail sits under the thumbnail. The 48 dp menu slot is centred on the
-  thumbnail (`documentCardMenuTopInset`), not on the card, so it stays on one
-  line down the list when a card grows with chips.
-- **2026-09-15 supersedes the icon-only marker pills:** ~~the favorite is a small
-  star beside the name~~ (superseded above: thumbnail badge). Deadline and signed
-  copy live in the status region, in that order, wrapping within the text column
-  (superseded above: no longer under the whole main row) and absent when neither
-  applies. The signed
-  copy is a Sage chip with the words `Podpisana kopia` and no signature icon; it
-  names an existing copy and never implies electronic-signature verification.
-  It keeps the Detail banner colors (`successCont` / `onSuccessCont`). Status
-  chips have no border, shadow or button role.
+- Saved PDF rows keep structural metadata in the row: folder, page count and
+  status marks. The thumbnail carries only OCR pending/processing or failed in
+  its top-left corner (OCR done renders nothing) and the multi-select check in
+  its bottom-right corner. The favorite is a star at the end of the folder line
+  and the deadline a bare mark in the status region (both 2026-10-01, entries
+  at the top). Each marker has an icon plus a content description, so no state
+  is colour-only. History: the 2026-08-10 badge decision moved reminder,
+  favorite and signed states off the thumbnail, where they overlapped the
+  selection check (the `hasSignature` dot on `BeamThumbnail` was removed); the
+  2026-09-15 card columns briefly made the favorite a thumbnail badge and the
+  statuses chips; 2026-09-30/10-01 replaced both; the signed-copy status was
+  retired on 2026-10-19.
+- **Two columns (2026-09-15 card columns, `PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md`
+  stage 1):** the thumbnail, and one text column holding the name (2 lines, 3
+  from 130 % - **supersedes 2026-09-17** the 150 % threshold, because a 320 dp
+  phone at 130 % cut most real names after two - and 4 at 200 %, then an
+  ellipsis), the folder + page line `space4` under it and the status region
+  `space8` under that. Nothing but the thumbnail sits under the thumbnail, and
+  `documentCardStarPlacement` is gone. The 48 dp menu slot is centred on the
+  thumbnail (`documentCardMenuTopInset`), not on the row, so it stays on one
+  line down the list when a row grows. Status marks have no border, shadow or
+  button role.
 - The document card has three named presentation variants: `Standard` (Home,
   Foldery, search), `FavoritesList` (Ulubione) and `RemindersList` (the due-date
   screen). `FavoritesList` omits the favorite marker: on Ulubione every document
@@ -1388,9 +1368,9 @@ Ulubione:
   putting a shared card on a new surface, check which of its actions that route
   can actually carry out.
 - The due-date screen renders document cards, not a bespoke row. Its group header
-  carries the status (`Overdue` / `Upcoming` / `Later`) and the card's pill
-  carries the compact date; neither is repeated in the row. The one exception is
-  the shared card's own overdue pill, which names the state in words on every
+  carries the status (`Overdue` / `Upcoming` / `Later`) and the card's deadline
+  mark carries the compact date; neither is repeated in the row. The one
+  exception is the shared card's own overdue mark, which names the state in words on every
   surface (see the saved-reminder marker below). The card shows the
   document's current name rather than the reminder title, which is only a
   snapshot of that name taken when the due date was saved.
@@ -1402,10 +1382,10 @@ Ulubione:
   the date added nor the document date. The date added is the list heading and
   both dates stay in the document information sheet.
 - The saved-reminder marker means a saved document deadline/reminder, not OCR
-  processing, recency or a generic time state. Use the same calendar language as
-  Detail (`Event`) with `badgeDeadlineContent`, which
-  since 2026-09-15 map to the muted amber warning family; do not use
-  Sage/primary, premium or decorative clock coloring for this marker.
+  processing, recency or a generic time state. It is a bell with
+  `badgeDeadlineContent` (2026-10-01 bare marks), which since 2026-09-15 maps to
+  the muted amber warning family; do not use Sage/primary, premium or
+  decorative clock coloring for this marker.
   The overdue variant keeps `overdueContent` and adds the
   state in words: `Po terminie · 31.08`, with the state and the full date in its
   content description. Neither half may be lost to an ellipsis - when the pair
@@ -1414,9 +1394,7 @@ Ulubione:
   shown as overdue. **Supersedes, 2026-09-30 (Rafael, from an A065 render):**
   today and tomorrow read as words (`Heute`, `Morgen`), like Start's reminder
   bar; later dates keep the compact date alone. Both read
-  `reminderDueWording`, and the chip's content description keeps the full date.
-  The signed-copy chip takes `surfaceRaised`: `surfaceMuted` all but vanished
-  on the light page.
+  `reminderDueWording`, and the mark's content description keeps the full date.
 
 PostScanReview:
 
@@ -1424,15 +1402,12 @@ PostScanReview:
 - Save document is the only sticky primary CTA.
 - Quick actions should be visible or discoverable without competing with Save.
 - OCR status must never block preview, share, print, discard or save.
-- A safe Smart name uses a compact banner with one textual `Sprawdź` action and
-  replaces the name/folder rows until reviewed. It is not an apply CTA.
-  *Superseded by the 2026-09-25 entry below; the code already stopped hiding
-  the rows before that entry (`postScanReviewSections`).*
 - The review sheet is the only place to confirm, edit or reject a Smart name or
   choose an optional folder. At 150% and 200% font scale its actions wrap or
   stack; no label may be clipped.
-- **Supersedes, 2026-09-25 (PostScan intuitive review, accepted target,
-  pending implementation):** plan `docs/codex/POSTSCAN_INTUITIVE_REVIEW_PLAN.md`,
+- **Supersedes, 2026-09-25 (PostScan intuitive review; implemented, device QA
+  2026-09-25)** the compact Smart-name banner that replaced the name/folder
+  rows: plan `docs/codex/POSTSCAN_INTUITIVE_REVIEW_PLAN.md`,
   slices 1-4. Current BeamDocs colours, type, components and tokens stay; the
   change is layout behaviour.
   - Order: preview, then the values Save commits (name, folder), then the
@@ -1491,10 +1466,12 @@ Document Detail:
   enough that its arc passes outside the square page corner
   (`PdfWorkspaceTrayHeightTest`); the document itself is never clipped. Colours,
   page proportions, centring, zoom, scroll and the page counter are unchanged.
-- **Supersedes, 2026-09-25:** the Detail top bar holds Back, the name and the
-  signed-copy marker only; the rail's `Więcej` is the single entry to the
+- **Supersedes, 2026-09-25:** the Detail top bar holds Back and the name only
+  (its signed-copy marker was retired on 2026-10-19, R4g2); the rail's
+  `Więcej` is the single entry to the
   overflow sheet. There is no top-bar `⋮` and no top-bar Share.
-- Smart suggestions are a low-chrome review entry. Every presentation variant,
+- Smart suggestions are one review entry (its look: the 2026-10-09 card at the
+  top). Every presentation variant,
   including folder-only, opens the same review sheet rather than applying a
   name or folder directly from the banner.
 - The final preview-first Detail target uses one screen and a persistent
@@ -1504,8 +1481,8 @@ Document Detail:
   line with ellipsis; when no recognized/stored name is available, fall back to
   `Scan yyyy-MM-dd`.
 - The implemented Detail target is preview first: app-bar title ellipsis,
-  floating page indicator, one explicit OCR action row under the preview and
-  three equal primary tiles for `Udostępnij`, `Podpisz` and `Przypomnij`.
+  floating page indicator, one explicit OCR action row under the preview and the
+  docked action bar (2026-10-10 entry at the top).
   Static folder/type/OCR metadata no longer belongs on the main Detail surface;
   find a secondary information surface before reintroducing it.
 - The current Detail direction uses a low-chrome workspace: app bar title,
@@ -1530,7 +1507,7 @@ Document Detail:
   the only owner of this decision; the opening placeholder, the snackbar and the
   OCR panel read it. Portrait and wider-than-tall windows keep the stacked layout.
 - List-to-Detail motion (2026-10-09, Rafael, supersedes the 2026-10-08
-  crossfade below after a 60 fps Luma recording): a shared horizontal axis.
+  crossfade after a 60 fps Luma recording): a shared horizontal axis.
   The list slips `DocumentDetailShift` (40 dp) to the left and fades out while
   Detail comes the same distance from the right and fades in; Back runs the
   axis the other way. Opening: 180 ms, `easingStandard`, both sides. Back:
@@ -1542,29 +1519,14 @@ Document Detail:
   previewed; it runs on release. Reduced motion makes everything instant.
   A page waiting for its render keeps one thumbnail placeholder from Empty to
   Loading, so the page never fades towards an empty sheet while Detail opens.
-- List-to-Detail motion (2026-10-08, Rafael, supersedes the 2026-09-21 slide
-  below after a Luma comparison and Compose renders): the whole Detail screen
-  fades in while it settles from a 1.04 zoom, and the list fades out in place;
-  both sides 220 ms (`durationScreenTransition`) with `easingDecelerate`. Back
-  reverses it with `easingAccelerate`. Nothing slides and the list never moves:
-  the shell keeps the bottom slot measured under Detail, its tabs and Scan
-  fading through the shell layer motion, so no row the tabs covered is
-  revealed. Reduced motion makes both sides instant. Detail chrome still moves
-  with the screen, and the bottom navigation still returns only once Detail
-  has left composition.
-- List-to-Detail motion (2026-09-21, supersedes the shared-element thumbnail
-  rule) is one horizontal slide of the whole Detail screen: in from the right
-  edge on open, out to the right on Back, 220 ms
-  (`BeamMotion.durationScreenTransition`) with `easingStandard`. The list
-  underneath does not fade, scale or move. No thumbnail growth, spring or
-  separate fade of Detail chrome; the top bar and actions travel with the
-  screen. Reduced motion (system animations off) makes it instant. The bottom
-  navigation never draws over a Detail that is still sliding out.
-- Main actions should read as an equal compact row for common Detail work:
-  `Udostępnij`, `Podpisz` and `Przypomnij`. Use three equal tiles with the icon
-  above the label, stable 48dp+ touch targets and large-font wrapping before
-  truncation. `Przypomnij` must not ship as a dead tile; its implementation and
-  Przypomnienia integration belong to the release slice that wires the reminder flow.
+- Superseded List-to-Detail motions, for history: 2026-09-21 one horizontal
+  slide of Detail over a still list (it had superseded a shared-element
+  thumbnail rule); 2026-10-08 a fade with Detail settling from a 1.04 zoom.
+  Both are replaced by the 2026-10-09 axis above.
+- Main actions read as one equal row in the dock: `Udostępnij`, `Wypełnij`
+  (the Fill and sign editor, #199), `Przypomnij` and `Więcej`, with stable
+  48dp+ touch targets, equal footprints and large-font reflow to two rows of two
+  before truncation (2026-10-10 entry at the top).
 - Reminder visual states are: no reminder = neutral bell and `Przypomnij`;
   scheduled = neutral rail action with a compact muted Brass bell/dot/badge and the
   date in accessibility/detail copy; overdue = compact attention marker using
@@ -1572,9 +1534,10 @@ Document Detail:
   `Przypomnij` unless the user is actually selecting a reminder-editing mode.
   Today is not overdue; yesterday is overdue, based on the local device date or
   an injected test date.
-- Detail bottom rail and page indicator should share the dark depth model:
-  workspace canvas, floating rail, action selected state and page indicator.
-  Emphasized rail actions use `selectedSurface`, not ad hoc primary alpha fills.
+- The Detail dock and page indicator share the dark depth model: workspace
+  canvas, the docked bottom-bar surface and page indicator. Dock actions have
+  equal footprints on `actionDefaultContainer` and no emphasised action
+  (2026-10-10).
 - The legacy `do podpisu` state is not surfaced as a badge, quick filter,
   Foldery widget item or Detail status. Users should use the explicit `Podpisz`
   action when they want to sign a PDF.
@@ -1623,10 +1586,12 @@ Document Detail:
   should move to a secondary information surface such as overflow-owned
   document information. Do not add a static metadata card/strip back to the
   main Detail screen without a new layout decision.
-- Overflow owns the remaining sheet actions: Move to folder, Document
-  information, Open externally, Print and add/remove favorite. Do not expose A4
-  copy from Detail unless a later product/surface decision reintroduces it
-  explicitly.
+- Overflow (`DetailOverflowSheet`) owns the remaining actions, some only when
+  they apply: Rename, Move to folder, document type, Document information, Show
+  original (after Fill and sign), Open externally, Print, add/remove favorite,
+  forgetting a learned issuer correction and Delete (checked 2026-10-21). Do
+  not expose A4 copy from Detail unless a later product/surface decision
+  reintroduces it explicitly.
 - Destructive actions stay separated and require explicit confirmation.
 
 Settings:
@@ -1658,8 +1623,8 @@ Settings:
 - Privacy/security and backup controls should use plain language and avoid
   implying BeamDocs cloud.
 - Keep the global bottom shell treatment consistent on Settings: Ustawienia is
-  selected, right-side Scan remains an action rather than a tab, and Settings should
-  not add extra local scan/import affordances.
+  selected, Scan is hidden there with its slot reserved (2026-09-21), and
+  Settings should not add extra local scan/import affordances.
 
 ---
 
