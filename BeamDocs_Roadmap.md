@@ -1,12 +1,35 @@
 # BeamDocs Roadmap
 
-Last updated: 2026-08-23
+Last updated: 2026-10-21
 
 This roadmap captures the current product direction after the Document
 Intelligence V3/V3.1 work. Keep `BeamDocs_Project_Memory.md` as the full
 project context; use this file as the practical sequencing guide.
 
+## Status - 2026-10-21
+
+Most sections below were written in May-June 2026 and are kept as history;
+each carries a dated status line where it no longer describes open work.
+
+- Plan status (open/closed, with dates and PRs) is owned by `docs/README.md`
+  -> Plans; do not duplicate it here.
+- Fill and Sign: the revision sequence below is closed (R0-R3 in #198, R4-R5
+  in #199, 2026-10-19), followed by editor pinch zoom (#200) and a cleanup
+  (#201). Open: TalkBack on the editor and the LIMIT check.
+- Release boundary: CI, shrinker and release signing landed in #29
+  (2026-09-03); the minified build passed a full device chain with a
+  throwaway key the same day. BeamDocs has never shipped.
+- Billing and Free/Pro limits: Rafael is writing a new Free/Pro plan. Until it
+  lands, the Free/Pro copy and P5 below are not current targets; do not act on
+  them.
+- The release order is still the Near-Term Recommended Sequence at the end of
+  this file.
+
 ## 2026-10-18 Fill and Sign revision sequence
+
+Status 2026-10-19: closed. R0-R3 merged in #198, R4-R5 in #199; R5 passed on
+device (`device-ok/2026-10-19-fill-sign-r5`). Open checks:
+`docs/codex/FILL_AND_SIGN_LITE_PLAN.md` status.
 
 R0 records the revised contract in the owner documents; no Android behavior is
 changed by R0. **Supersedes** the new-copy-only direction in candidate 5 below.
@@ -26,7 +49,7 @@ R1-R3 must pass before activating R4. Each Android slice needs the full Kotlin
 gate; UI also needs the UI gate and device QA. Exact scope/status and reference:
 `docs/codex/FILL_AND_SIGN_LITE_PLAN.md`. R0 is not proof of runtime completion.
 
-## Current Status - 2026-06-14
+## Status Snapshot - 2026-06-14 (historical)
 
 - Document Intelligence V4.0 is complete; major DI expansion is frozen, except
   for the approved 2026-08-19 Smart Naming + Smart Organization Quality Pass
@@ -778,7 +801,12 @@ Reason:
   - issuer-based correction memory
 - The app now needs product polish and broader workflow quality.
 
-## OCR Quality Pass - Active
+## OCR Quality Pass - 2026-05 (historical)
+
+Status 2026-10-21: history. Later OCR work ran through
+`docs/codex/OCR_TEXT_FORMATTING_PLAN.md` and
+`docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md` (closed 2026-10-05); the "Next"
+items 21-22 below were taken over by those plans.
 
 Source: Rafael review and multi-agent analysis on 2026-05-24. Track active
 execution in Notion under the new Polish OCR/Smart cards.
@@ -975,7 +1003,13 @@ Initial quality gates:
 - Suggested names do not contain manifest `must_not_contain` tokens.
 - Smart-only analyzer latency stays fast enough for background OCR work.
 
-## Full App Audit Backlog - Active Planning
+## Full App Audit Backlog - 2026-05-24
+
+Status 2026-10-21: not re-audited as a whole. Landed since: pending scan
+sessions (`PendingScanSession`), encrypted local storage, FileProvider
+narrowing and `.bdbak` backup (Privacy-First Trust Layer slices above), Room
+migration tests, and `docs/codex/LARGE_PDF_IMPORT_PLAN.md` (2026-09-13).
+Billing stays open behind the Free/Pro replan.
 
 Source: Rafael request and multi-agent audit on 2026-05-24. Track execution in
 Notion under the Polish audit cards.
@@ -1369,7 +1403,12 @@ Definition of done:
 
 ### P4 - PostScanReview: Check, Decide, Save
 
-Status: in progress. First slice implemented: preview is clickable, quick
+Status 2026-10-21: superseded by `docs/codex/POSTSCAN_SMART_REVIEW_PLAN.md`
+(closed 2026-07-31) and `docs/codex/POSTSCAN_INTUITIVE_REVIEW_PLAN.md`
+(slices 0-5 done); the current PostScan contract is in `BeamDocs_App_Flow.md`
+and `BeamDocs_UI_System.md`. The text below is history.
+
+Original status: in progress. First slice implemented: preview is clickable, quick
 actions are visible under preview, normal review no longer asks about
 signatures, and Discard uses explicit confirmation before deleting the pending
 scan.
@@ -1523,6 +1562,10 @@ Definition of done:
   rows or restore/footer actions.
 
 ### P3b - Signature First-Time & Post-Sign Success
+
+Status 2026-10-21: superseded. `docs/codex/SIGNATURE_FLOW_PLAN.md` (S0-S10),
+`docs/codex/POST_SIGN_FLOW_REDESIGN_PLAN.md` (2026-08-08) and Fill and Sign
+(#199, which retired signed copies) replaced this scope.
 
 Scope:
 - First-time signing: if no saved signature, show a short guided step (scan or
@@ -1690,6 +1733,10 @@ Definition of done:
 
 ## Phase 5 - Local Backup / Export
 
+Status 2026-10-21: implemented as the encrypted `.bdbak` backup and
+merge-as-new restore (Privacy-First Trust Layer slices 07-10). Remaining work is
+item 11 of the Near-Term Recommended Sequence.
+
 Goal: strengthen the local-first privacy promise.
 
 Candidate scope:
@@ -1745,7 +1792,7 @@ Priority candidates:
      share text from Detail/OCR viewer.
    - Later consider photo/image import to extract text, but do not add a
      competing Home primary action before the scan/import loop is stable.
-5. Fill and Sign Lite - **original scope implemented; revision sequenced above**
+5. Fill and Sign Lite - **implemented; revision closed 2026-10-19 (#199)**
    (approved 2026-10-16, revised target 2026-10-18, Free;
    `docs/codex/FILL_AND_SIGN_LITE_PLAN.md`, contract in Project Memory)
    - Extend the existing signature direction with simple text/date overlays for
@@ -1940,11 +1987,13 @@ Advanced OCR/Layout:
 - improve issuer/title/date extraction using layout
 - benchmark accuracy on a larger fixture set
 
-Privacy/Security:
+Privacy/Security (2026-10-21: App Lock, the encrypted signature store and the
+encrypted `.bdbak` backup are implemented; see the Trust Layer slices and
+`docs/codex/SIGNATURE_FLOW_PLAN.md`):
 - AndroidX Security investigation
-- biometric app lock
-- encrypted signature storage
-- encrypted backup design
+- biometric app lock (done: Trust Layer slice 12)
+- encrypted signature storage (done: signature flow plan)
+- encrypted backup design (done: `.bdbak`)
 
 Performance:
 - OCR retry/queue polish
@@ -1958,10 +2007,9 @@ UI architecture/design debt:
   shared BeamDocs primitives such as `BeamSheetActionRow`, `BeamPickerRow` or a
   shared folder-name dialog only if they reduce real duplication. Keep behavior,
   validation, destructive confirmations and navigation unchanged.
-- Consider extracting a shared document row/card metadata component for the
-  thumbnail + title + date/page metadata + status/folder chips layout. Today
-  `DocumentCard` and `HomeDocumentRow` are separate implementations, so visual
-  fixes for document chips and large-font behavior must be applied twice.
+- Done (2026-09-17 shared card, 2026-09-24 rows): every saved-document list
+  renders one `HomeDocumentCard`/`HomeDocumentRow` with a
+  `DocumentCardPresentation`; the separate `DocumentCard` is gone.
 - Detail metadata chips follow-up: make `Folder` and `Category` chips
   actionable on Document Detail. `Folder` should open the existing move/folder
   picker. `Category` should open a controlled document-type picker with stable
@@ -1977,6 +2025,9 @@ Commercial polish:
 - store screenshots and launch assets
 
 ## Near-Term Recommended Sequence
+
+Re-checked 2026-10-21: still the release order. Item 8 (billing) waits for
+Rafael's Free/Pro replan.
 
 ```text
 1. Keep major Document Intelligence expansion frozen.
