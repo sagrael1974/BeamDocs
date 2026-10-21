@@ -1835,16 +1835,20 @@ Ulubione:
 
 PostScanReview:
 - Product role: check scan/import, decide, save intentionally.
+- **Supersedes the share, print, add-details, sign, due-date, OCR-chip and
+  full-preview items (2026-08-30, Rafael; landed in #22 on 2026-09-01):**
+  PostScan is a one-decision screen: the preview, the values Save writes
+  (name and folder), the Smart card, then Save or Discard. Anything Detail
+  covers better - sharing, printing, signing, the OCR status and its text,
+  the full viewer, due dates and reminders - happens in Detail on the saved
+  document. The top bar carries only Back and the title; PostScan has no
+  overflow menu, quick-action row, OCR chip, full-screen preview or reminder
+  sheet. Code owner: `PostScanReviewFormColumn`.
 - Current direction is preview-first without forcing scroll on normal scans:
-  the PDF preview is the hero of the screen, with OCR text exposed as a small
-  contextual chip on the preview instead of a separate status block below it.
-- Preview is clickable and opens an in-app full-screen preview.
-- Long pending document names should remain readable: the review name field and
-  full-screen preview title wrap to two lines with calmer typography instead of
-  forcing a single clipped line.
-- Quick actions below preview: Share, Add, Sign. Add opens the editable review
-  details sheet; Sign saves the pending review and continues into signing.
-  Print and destructive/supporting actions live in overflow.
+  the PDF preview is the hero of the screen.
+- Long pending document names should remain readable: the review name field
+  wraps to two lines with calmer typography instead of forcing a single
+  clipped line.
 - Discard is protected/destructive and deletes the pending draft.
 - The sticky bottom decision row keeps Discard and Save document together, with
   Save document as the dominant primary action.
@@ -1852,10 +1856,10 @@ PostScanReview:
   saved; quota is counted on commit, not initial capture.
 - OCR failure/partial text copy should be honest and recoverable.
 - Smart/OCR name and folder suggestions may auto-fill the pending review state
-  when confidence and gating allow it. The user should see the applied name and
-  folder immediately, get a compact `Undo` affordance, and still be able to edit
-  name/folder in the details sheet before committing. No suggested metadata is
-  final until `Save document`.
+  when confidence and gating allow it. The user sees the applied name and
+  folder immediately and can still edit them before committing; the separate
+  auto-prefill `Undo` strip is gone, and the one Smart strip shows applied and
+  proposed values alike. No suggested metadata is final until `Save document`.
 - Folder suggestion is policy-driven, never label-driven. Automatic folder
   proposals are allowed only for formal high-confidence folderable categories
   (`invoice`, `receipt`, `contract`, `tax`, `note`, `medical`, `bank`). `OTHER`,
@@ -1905,17 +1909,14 @@ PostScanReview:
   memory. If full OCR is still pending, a high-confidence staged-header category
   may record the selected folder in category preference memory; issuer-specific
   correction memory still waits for full OCR.
-- PostScanReview now supports local document reminder drafts. The overflow menu
-  includes `Przypomnij`; the modal sheet saves a pending reminder draft that
-  commits only with `Save document` and is deleted with `Discard`. Strong OCR
-  due-date candidates may show one calm suggestion with source text plus
-  `Przypomnij` and `Ignore`, but BeamDocs never creates a reminder
-  automatically. The sheet uses a calendar picker, a notification-time picker
-  and a radio-style reminder option list; due dates are stored as LocalDate-style
-  ISO dates, the time as `HH:mm`, and scheduling maps closed reminder options to
-  WorkManager behavior in one place. Both reminder sheets - PostScanReview and
-  Detail - drive one shared `ReminderSheetState` in `:ui:document-contract`, so
-  the editing rules exist once.
+- Reminders: PostScanReview has no reminder sheet or due-date suggestion since
+  2026-08-30 (entry above); the rules below now describe Detail's reminder
+  sheet. BeamDocs never creates a reminder automatically. The sheet uses a
+  calendar picker, a notification-time picker and a radio-style reminder
+  option list; due dates are stored as LocalDate-style ISO dates, the time as
+  `HH:mm`, and scheduling maps closed reminder options to WorkManager behavior
+  in one place. The editing rules live once in `ReminderSheetState`
+  (`:ui:document-contract`).
   A new manual reminder intentionally has no selected due date: saving remains
   unavailable until the user picks a calendar day, while existing records and a
   single strong OCR candidate may prefill that value.
