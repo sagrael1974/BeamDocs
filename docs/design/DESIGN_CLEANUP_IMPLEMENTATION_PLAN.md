@@ -1,5 +1,9 @@
 # Design system cleanup & section norm — implementation plan
 
+**Status (docs audit 2026-10-21):** historical. Phase A landed; Phase B is
+superseded by `VISUAL_NORM_ROLLOUT_PLAN.md`, which also records the state of
+Phase C.
+
 Companion to `DESIGN_SYSTEM_REVIEW.md` (what is dead) and `SECTION_NORM_AUDIT.md`
 (what the norm is). This file is the execution plan.
 

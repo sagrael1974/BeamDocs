@@ -1,5 +1,8 @@
 # Mockup prompt — Home screen
 
+**Status (docs audit 2026-10-21):** historical prompt (2026-08). It describes
+the pre-redesign Home and is not a specification.
+
 Paste everything below the line. Self-contained; do not paste the Settings prompt
 with it.
 

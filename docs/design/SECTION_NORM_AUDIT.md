@@ -1,5 +1,9 @@
 # BeamDocs — section & row pattern audit
 
+**Status (docs audit 2026-10-21):** historical audit. The rollout is
+`VISUAL_NORM_ROLLOUT_PLAN.md`; the current section norm lives in
+`BeamDocs_UI_System.md`.
+
 Scope: every screen that renders a titled group of rows. The inventory below is
 the historical pre-rollout snapshot; the norm and current guidance are recorded
 after it. Reference for the norm decision and for the mockup prompt in

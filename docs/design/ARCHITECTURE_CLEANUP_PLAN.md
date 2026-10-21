@@ -1,5 +1,9 @@
 # Architecture cleanup — layering, dispatchers and single implementation sites
 
+**Status (docs audit 2026-10-21):** historical. Closed with slice 19; the
+successor was `ARCHITECTURE_REVISION_PLAN.md`. Current architecture:
+`ARCHITECTURE.md`.
+
 Companion to `UI_STRUCTURE_REFACTOR_PLAN.md`, which owns the oversized Compose
 screens. This plan owns everything below the composable: dispatcher ownership,
 the missing use-case layer, duplicated protected-area rules, module hygiene and

@@ -1,6 +1,10 @@
 # Foldery Redesign V1 - Planned Contract ADR
 
-Status: `planned`
+**Status (docs audit 2026-10-21):** superseded - do not implement. Foldery was
+built along later decisions; current contract: `BeamDocs_Project_Memory.md` ->
+Foldery and Current Screens, and `BeamDocs_UI_System.md`.
+
+Original status: `planned` (see the audit status above).
 Date: 2026-07-20
 Scope: Foldery root only
 

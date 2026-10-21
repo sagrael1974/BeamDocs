@@ -1,5 +1,10 @@
 # BeamDocs — Backup BeamDocs for ordinary users
 
+**Status (docs audit 2026-10-21):** historical. Implemented (sections marked
+"Status: implemented 2026-08-12"). Current contract:
+`BeamDocs_Project_Memory.md` -> Backup and restore and
+`BeamDocs_Security_Privacy_Architecture.md`.
+
 Revised 2026-08-12 after a code-assisted audit of the original draft. Changes
 against that draft are marked **[REVISED]**, dropped items **[DROPPED]**, and
 newly required work **[NEW]**.

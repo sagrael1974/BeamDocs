@@ -1,5 +1,9 @@
 # BeamDocs — Folders redesign + cross-screen consistency
 
+**Status (docs audit 2026-10-21):** historical (revised 2026-08-10). Current
+Foldery contract: `BeamDocs_Project_Memory.md` -> Foldery and Current Screens,
+and `BeamDocs_UI_System.md`.
+
 Revised 2026-08-10 after a code-assisted audit of the original draft. Changes
 against that draft are marked **[REVISED]**, dropped items **[DROPPED]**, and
 newly required work **[NEW]**.
