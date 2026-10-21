@@ -2539,172 +2539,90 @@ Engineering rules:
   as a dedicated architecture cleanup and must continue in small behavior-
   preserving slices. Do not mix module moves with UX, storage format, Room
   schema, billing, navigation or privacy-contract changes.
-- Modularization Slice 00 is the approved foundation: it added Gradle convention
-  plugins, neutral test utility modules and a baseline arch-test for current
-  monolith package-boundary debt without moving production code.
-- Modularization Slice 01 moved privacy value objects/logger into
-  `:core:privacy` and neutral common helpers into `:core:common`. Android-only
-  common implementations such as `StringResourceProviderImpl` stay in `:app`.
-  App code depends on these core modules; production modules must not depend on
-  `:test-utils:*`.
-- Modularization Slice 02 moved platform/security boundaries without behavior
-  changes: `:core:platform` owns the `StringResourceProvider` contract while the
-  Android `Context` implementation stays in `:app`; `:core:security` owns App
-  Lock state, secure-window route policy and sensitive cache-cleaner contracts.
-  App remains the Android/Hilt/Compose adapter for credential prompts,
-  ViewModels and `FLAG_SECURE` window effects.
-- Modularization Slice 03 moved storage boundaries without behavior changes:
-  `:core:storage` owns `SecureDocumentStore`, encrypted document storage,
-  document envelope crypto, PDF validation/rendering helpers, share/open/print
-  FileProvider helpers and storage tests. The module depends on core privacy,
-  common and security contracts, but does not import app document models; app
-  maps `DocumentItem` to the storage-facing `ShareableDocument` boundary.
-- Modularization Slice 04 moved shared Compose UI without behavior changes:
-  `:core:ui` owns the BeamDocs design system, app theme, UI tokens, motion
-  constants, `ThemeMode` and proven shared Beam components. Feature screens,
-  ViewModels, Settings DataStore and app navigation remain in `:app`; app code
-  imports shared UI from `:core:ui` instead of keeping app-local core UI files.
-- Modularization Slice 05 moved JVM-safe domain ownership without behavior
-  changes: `:domain:documents` owns document models, repository contracts,
-  classification and Smart/OCR intelligence logic; `:domain:folders` owns
-  folder models/contracts and category-folder aliases; `:domain:ocr` owns OCR
-  status/scheduler/artifact contracts plus pure canonical OCR value contracts;
-  `:domain:backup` owns the pure auto-backup scheduler contract/catch-up use
-  case; `:domain:signatures` owns signature domain models. Android/storage/
-  privacy-bound use cases such as export, storage migration and the
-  privacy-logging `DocumentAnalyzer` remain in `:app` until the later data/OCR
-  boundary slices.
-- Modularization Slice 06 moved the documents Room/data boundary without
-  behavior changes: `:data:documents` owns `AppDatabase`, document/folder/
-  reminder/correction/OCR artifact entities and DAOs, migrations, mappers, and
-  repository implementations for documents, folders, reminders and correction
-  memory. `:app` remains the composition root for `Room.databaseBuilder`, Hilt
-  bindings, WorkManager workers/schedulers and app-local export/OCR adapters.
-- Modularization Slice 07 moved additional data/platform adapters without
-  behavior changes: `:data:backup` owns backup/restore format, SAF backup
-  readers/writers, auto-backup worker/scheduler and Android-bound backup use
-  cases; `:data:ocr` owns the ML Kit OCR adapter plus OCR WorkManager
-  processor/scheduler/observer; `:data:settings` owns the DataStore-backed
-  settings repository; `:data:signatures` owns saved-signature image handling
-  and PDF signing implementations. `:app` still owns app shell, root
-  navigation, UI/ViewModels and Hilt binding aggregation.
-- Modularization Slice 08 introduced the lightweight
-  `:core:navigation-contract` module without behavior changes. It owns stable
-  route strings/builders used by the app shell and future feature modules.
-  Feature screens, ViewModels and `NavHost` orchestration remain in `:app`
-  until the feature extraction slices. Boundary tests now guard that
-  navigation contracts do not depend on app/data/feature implementation modules
-  and that future `:feature:*` modules do not depend directly on each other.
-- Modularization Slice 09 created `:feature:document`, `:feature:home` and
-  `:feature:folders`. The current Home/List/Folders/Detail/Reminders UI and
-  document-facing ViewModels moved into `:feature:document` as one coherent
-  boundary because they still share `DocumentsRoute` and `DocumentsViewModel`;
-  `:app` remains the navigation/composition root. `:feature:home` and
-  `:feature:folders` are present as slice-ready modules for a later entry-point
-  split that avoids forbidden `feature -> feature` dependencies. Shared
-  strings are available through `:core:ui`; small contracts such as
-  `PaywallSource`, billing gates, local trackers and document settings were
-  lifted to core modules so feature code does not depend on `:app` or data
-  implementations.
-- Modularization Slice 10 created `:feature:scan`, `:feature:postscan` and the
-  neutral `:ui:document-contract` presentation contract module without changing
-  scan/import/save behavior. `:feature:scan` owns the current scan ViewModel,
-  scanner API wrapper and scan cleanup policy; `:feature:postscan` owns the
-  PostScanReview Compose route/screen/components. Shared document-detail UI
-  models, PostScan/Detail palette helpers and small document presentation
-  helpers live in `:ui:document-contract` so PostScan and Detail do not depend
-  directly on each other. `:app` remains the navigation/composition root and
-  passes the existing `DocumentDetailViewModel` through the
-  `DocumentDetailController` contract for PostScan save/discard/share/open/print
-  behavior.
-- Modularization Slice 11 created `:feature:settings`, `:feature:backup`,
-  `:feature:signatures` and `:core:scanner` without changing Settings, backup,
-  App Lock settings, saved-signature or sign-document behavior. Settings UI and
-  its backup/signature settings ViewModel moved to `:feature:settings`; the
-  sign-document route/ViewModel moved to `:feature:signatures`; the shared ML
-  Kit scanner wrapper moved to `:core:scanner` so scan and signature flows do
-  not depend on each other as feature modules. `:feature:backup` is present as a
-  slice-ready module; backup UI behavior still lives behind the Settings route
-  until the backup contracts can be split further. `:app` remains the
-  navigation/composition root.
-- Modularization Slice 12 cleaned the app shell boundary without behavior
-  changes. Root `NavGraph` now lives in the app-level `navigation` package
-  instead of pretending to be `core.navigation`; `:core:navigation-contract`
-  remains the route-string contract module. The old monolith package-boundary
-  baseline is now empty, and `ModuleDependencyDirectionTest` is the permanent
-  Gradle dependency-direction gate for production project dependencies. The
-  former Settings-to-backup data exception was removed by Architecture
-  Hardening Stage 2 Slice 5; do not add new feature-to-data or
-  feature-to-feature dependencies.
-- Architecture Hardening Stage 2 Slice 1 restored the privacy static test gate
-  after modularization. `PrivacyLoggingStaticTest` now discovers production
-  Kotlin sources from current module `src/main/java` roots, keeps the direct
-  `Timber` exceptions limited to app bootstrap and the `PrivacyLogger`
-  boundary, and reports violations with module, relative file and named pattern.
-- Architecture Hardening Stage 2 Slice 2 closed the scan/import PDF URI
-  boundary without behavior changes. The app-level PDF picker callback wraps
-  the selected Android `Uri` in `OperationalUri` immediately, and
-  `ScanViewModel.importPdf` now accepts only `OperationalUri` so scan UI state
-  and ViewModel APIs do not expose raw SAF URIs.
-- Architecture Hardening Stage 2 Slice 3 introduced `:core:settings` as the
-  settings contract boundary without behavior changes. Settings UI, App Lock,
-  fake billing and backup scheduling now depend on `SettingsRepository`,
-  `BackupSettings` and `ThemeMode` from the core settings contract, while
-  `:data:settings` keeps the DataStore-backed `DataStoreSettingsRepository`
-  implementation. `:feature:settings -> :data:settings` is no longer an
-  accepted transitional dependency.
-- Architecture Hardening Stage 2 Slice 4 moved signature UI behind contracts
-  without behavior changes. `:domain:signatures` now owns JVM-safe PDF signing
-  contracts, preview/outcome models and signature placement models; the
-  Android/SAF-facing saved-signature import contract lives in `:core:platform`
-  as `SavedSignatureRepository` because it accepts `OperationalUri`.
-  `:data:signatures` implements those contracts and remains the only module
-  that owns saved-signature image processing and PDF signing implementation.
-  `:feature:settings -> :data:signatures` and
-  `:feature:signatures -> :data:signatures` are no longer accepted
-  transitional dependencies.
-- Architecture Hardening Stage 2 Slice 5 closed the backup UI boundary without
-  behavior changes. `:domain:backup` now owns UI-facing backup result, restore
-  preview, selected-ref, encrypted backup/restore result and wipeable password
-  models. The platform-facing backup repository contract lives in
-  `:core:platform` because it accepts `OperationalUri`; `:data:backup`
-  implements that contract and keeps SAF, reader/writer, `.bdbak` and restore
-  staging details internal. `:feature:settings -> :data:backup` is no longer an
-  accepted transitional dependency, and `ModuleDependencyDirectionTest` now has
-  no known production dependency-direction exceptions.
-- Architecture Hardening Stage 2 Slice 6 hardened the architecture gates
-  without behavior changes. `ModuleDependencyDirectionTest` now has no
-  transitional exception path, verifies production Gradle dependencies, blocks
-  `feature` production source imports of `*.data.*`, and keeps domain modules
-  JVM-pure by rejecting Android framework, Room, Compose, Dagger and Hilt
-  imports while allowing the existing `javax.inject.Inject` style.
-- Architecture Hardening Stage 2 Slice 7 cleaned the app-shell navigation
-  structure without behavior changes. `NavGraph` remains in `:app` as the
-  composition root for launchers, App Lock, snackbar handling, bottom shell/FAB
-  orchestration and scan/import result effects, while app-level destination
-  wiring now lives in `AppDestinations.kt` and shell UI components in
-  `AppShellComponents.kt`. `NavHost`, route wiring and protected flow behavior
-  stay in `:app`; route strings, back behavior, Pro gates and scan/import/save
-  flows were not changed.
-- Audit closure follow-up from 2026-06-22 completed the P0 scan boundary
-  cleanup without changing scan/import product semantics. `ScanViewModel` no
-  longer imports Android `Activity`, `Intent`, `ActivityResultLauncher` or
-  `IntentSenderRequest`, and it no longer owns `ScannerClient`. Starting a scan
-  now emits only `ScanUiEffect.LaunchScanner(pageLimit)`. The app shell owns the
-  Activity Result launcher, asks `:core:scanner` for the platform
-  `IntentSenderRequest`, maps the raw Activity Result through
-  `ScannerClient.parseResult(...)`, and calls
-  `ScanViewModel.onScannerResult(ScannerResult)`. `ScanBoundaryTest` is the
-  regression gate for this contract. Existing `SecureDocumentRead`
-  FileProvider behavior remains a conscious narrow exception rather than a
-  rebuild target. The Signature ViewModel platform hotspot cleanup is closed;
-  package allowlist cleanup remains an explicit P3 follow-up.
-- Architecture Hardening Stage 2 is closed as the current modular baseline.
-  UI-facing feature modules consume core/domain contracts instead of data
-  implementations, `:app` remains the composition root for navigation,
-  launchers and Hilt binding aggregation, and the final gate passed with full
-  unit tests, `:app:compileDebugKotlin`, `git diff --check` and a clean scoped
-  status apart from local untracked build/QA artifacts.
+- The modular baseline (Modularization Slices 00-12 and Architecture Hardening
+  Stage 2, closed; the slice log is in git). `ARCHITECTURE.md` owns the module
+  map and dependency direction; this entry keeps the ownership facts and gate
+  rules it does not repeat:
+  - Core: `:core:privacy` (privacy value objects, logger) and `:core:common`;
+    Android-only implementations such as `StringResourceProviderImpl` stay in
+    `:app`. `:core:platform` owns the `StringResourceProvider` contract and the
+    contracts that accept `OperationalUri` (`SavedSignatureRepository`, the
+    backup repository). `:core:security` owns App Lock state, secure-window
+    route policy and sensitive cache-cleaner contracts; `:app` stays the
+    adapter for credential prompts, ViewModels and `FLAG_SECURE` window
+    effects. `:core:storage` owns `SecureDocumentStore`, encrypted document
+    storage, document envelope crypto, PDF validation/rendering helpers and
+    share/open/print FileProvider helpers without importing app document
+    models (`:app` maps `DocumentItem` to `ShareableDocument`). `:core:ui`
+    owns the design system, theme, tokens, motion constants, `ThemeMode` and
+    proven shared Beam components. `:core:settings` owns `SettingsRepository`,
+    `BackupSettings` and `ThemeMode` contracts for Settings UI, App Lock, fake
+    billing and backup scheduling. `:core:navigation-contract` owns stable
+    route strings/builders; `:core:scanner` owns the shared ML Kit scanner
+    wrapper. Small contracts such as `PaywallSource`, billing gates, local
+    trackers and document settings live in core modules so features need
+    neither `:app` nor data implementations.
+  - Domain (JVM-pure): `:domain:documents` (document models, repository
+    contracts, classification and Smart/OCR intelligence), `:domain:folders`
+    (folder models/contracts, category-folder aliases), `:domain:ocr` (OCR
+    status/scheduler/artifact contracts, canonical OCR value contracts),
+    `:domain:backup` (auto-backup scheduler contract and catch-up, UI-facing
+    backup result, restore preview, selected-ref, encrypted backup/restore
+    result and wipeable password models), `:domain:signatures` (signature
+    models, PDF signing contracts, preview/outcome and placement models).
+    Android/storage/privacy-bound use cases such as export, storage migration
+    and the privacy-logging `DocumentAnalyzer` remain in `:app`.
+  - Data: `:data:documents` owns `AppDatabase`, entities, DAOs, migrations,
+    mappers and repository implementations for documents, folders, reminders
+    and correction memory; `:app` stays the composition root for
+    `Room.databaseBuilder`, Hilt bindings and WorkManager wiring.
+    `:data:backup` owns the backup/restore format, SAF readers/writers,
+    `.bdbak` and restore staging, the auto-backup worker/scheduler and
+    Android-bound backup use cases. `:data:ocr` owns the ML Kit OCR adapter
+    and the OCR WorkManager processor/scheduler/observer. `:data:settings`
+    owns `DataStoreSettingsRepository`. `:data:signatures` is the only owner
+    of saved-signature image processing and PDF signing implementations.
+  - Features: `:feature:document` holds Home/List/Folders/Detail/Reminders and
+    the document-facing ViewModels, which share `DocumentsRoute` and
+    `DocumentsViewModel`; `:feature:home`, `:feature:folders` and
+    `:feature:backup` are slice-ready modules for a later split. `:feature:scan`
+    owns the scan ViewModel and scan cleanup policy; `:feature:postscan` owns
+    PostScanReview, which reaches the existing `DocumentDetailViewModel` through
+    the `DocumentDetailController` contract; `:ui:document-contract` holds the
+    shared document presentation models so PostScan and Detail do not depend on
+    each other. `:feature:settings` owns Settings with its backup/signature
+    settings; `:feature:signatures` implements in-place signing (the standalone
+    `signDocument` route is gone since 2026-09-14, Signing). `:app` stays the
+    navigation/composition root: root `NavGraph` and `NavHost` in the app-level
+    `navigation` package (launchers, App Lock, snackbars, bottom shell
+    orchestration, scan/import result effects) with destination wiring in
+    `AppDestinations.kt`; route strings, back behavior, Pro gates and
+    scan/import/save flows did not change in the split.
+  - Gates: `ModuleDependencyDirectionTest` is the permanent production
+    dependency-direction gate with no transitional exception path: it verifies
+    production Gradle dependencies, blocks `feature` production imports of
+    `*.data.*` and keeps domain modules JVM-pure by rejecting Android
+    framework, Room, Compose, Dagger and Hilt imports while allowing the
+    existing `javax.inject.Inject` style. Do not add feature-to-data or
+    feature-to-feature dependencies; production modules must not depend on
+    `:test-utils:*`. `PrivacyLoggingStaticTest` discovers production Kotlin
+    sources from every module's `src/main/java` root, limits direct `Timber`
+    to app bootstrap and the `PrivacyLogger` boundary, and reports module,
+    relative file and named pattern.
+  - Boundaries closed in Stage 2: the app-level PDF picker callback wraps the
+    selected `Uri` in `OperationalUri` immediately and
+    `ScanViewModel.importPdf` accepts only `OperationalUri`. Scan (audit
+    closure 2026-06-22): `ScanViewModel` imports no Android `Activity`,
+    `Intent`, `ActivityResultLauncher` or `IntentSenderRequest` and owns no
+    `ScannerClient`; starting a scan emits only
+    `ScanUiEffect.LaunchScanner(pageLimit)`, the app shell owns the Activity
+    Result launcher, asks `:core:scanner` for the platform
+    `IntentSenderRequest`, maps the result through
+    `ScannerClient.parseResult(...)` and calls
+    `ScanViewModel.onScannerResult(ScannerResult)`; `ScanBoundaryTest` guards
+    it. `SecureDocumentRead` FileProvider behavior is a conscious narrow
+    exception rather than a rebuild target. Package allowlist cleanup remains
+    an explicit P3 follow-up.
 - Architecture Hardening Stage 3 is implemented as the current boundary
   baseline: release-safe billing uses `ProAccessManager`, regression gates cover
   production source sets, scan/import and signing orchestration are behind
@@ -2775,12 +2693,6 @@ Current device-QA constraints:
 - Validate touched UI at Polish/German and 150%/200% font scale when practical.
 - The reference A065 device remains useful, but a successful smoke on it is not
   a release-wide claim.
-- Open since 2026-08-22: the reminder path has no device QA yet. Cover the
-  notification permission prompt and the disabled-app/disabled-channel copy on a
-  fresh Android 13+ install, a notification tap under App Lock and during a
-  running scan, a today-after-09:00 due date showing disabled options and firing
-  nothing, a time-zone change keeping the chosen local time, and both new picker
-  rows at Polish/German with 150%/200% font scale.
 
 Release QA uses `docs/qa/release-qa-matrix.md` for light/dark, PL/DE,
 360dp-class width, 100/150/200% font scale, core workflow and trust/App Lock.
