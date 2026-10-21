@@ -1244,7 +1244,7 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
   reintroduce a visible `View: List` status badge, root grid/list switch or
   second sort/filter chip there.
 - Foldery no longer uses a large `Wymaga uwagi` / Action Center panel on the
-  root. Use conditional shortcut chips under search instead. Show `Bez folderu`
+  root. Use conditional shortcuts under search instead. Show `Bez folderu`
   only when at least one document is unassigned, and open the unassigned
   document list on tap. Show `Przypomnienia` only when saved reminders exist,
   and open the reminders list on tap. Do not show a row heading,
@@ -1539,11 +1539,12 @@ Document Detail:
   equal footprints on `actionDefaultContainer` and no emphasised action
   (2026-10-10).
 - The legacy `do podpisu` state is not surfaced as a badge, quick filter,
-  Foldery widget item or Detail status. Users should use the explicit `Podpisz`
-  action when they want to sign a PDF.
+  Foldery widget item or Detail status. Users sign through the explicit action:
+  `Wypełnij` in the Detail dock (Fill and sign editor) or `Podpisz` in the card
+  menu.
 - OCR should be compact, honest and resilient. OCR in Detail is a document
   layer opened from an explicit action row under the preview, not a passive
-  status chip and not a fourth large rail action. Use action copy such as
+  status chip and not a dock action. Use action copy such as
   `Pokaż tekst · 481 słów` (2026-09-25, supersedes `Pokaż rozpoznany tekst`; DE
   `Text anzeigen · 481 Wörter`, EN `Show text · 481 words`) with a
   chevron/expand affordance: `ocr_text_show` plus the `ocr_word_count` plural,
@@ -1697,7 +1698,7 @@ Motion should support orientation and feedback, never delay scanning.
 | Motion | Target duration | Purpose |
 | --- | ---: | --- |
 | Screen transition | ~220ms | Preserve orientation without slowing the workflow. |
-| Document thumbnail hero | ~260-320ms | Move only the tapped thumbnail into the Detail PDF page surface. |
+| List to Detail | 180ms open, 220ms Back | Shared horizontal axis, 40dp shift (`DocumentDetailShift`); see Document Detail, 2026-10-09. It replaced the thumbnail hero (superseded 2026-09-21). |
 | Detail OCR panel open/close | ~240-340ms | Move one persistent OCR panel between collapsed, half and expanded anchors. |
 | Scan action to scanner | ~280ms | Reinforce scan as the primary action. |
 | Capture flash | ~120ms | Confirm capture immediately. |
@@ -1766,7 +1767,7 @@ Common state expectations:
 | No documents | Calm empty state with Scan as the clear next action. |
 | Start loading | Start header without actions; blank for 150 ms (`HOME_SKELETON_DELAY_MS`), then static skeleton rows with the card geometry, starting where the first card starts. No spinner, shimmer, names, counts or folders. The result replaces the skeleton in one change; the header, navigation and top of the list do not move, and header actions arrive with the result. After a cold start this is seen only on the slow path, after the splash cap. |
 | No search results | Suggest a shorter phrase or reset filters. |
-| OCR processing | Progress card that says processing is local/on this device when appropriate. |
+| OCR processing | Status in the Detail OCR row and panel that says processing is local/on this device when appropriate (no shared progress card yet). |
 | Import unsupported | Clear error with supported formats and no raw URI/path. |
 | Storage low/full | Warning with storage management or retry path. |
 | Export/share failed | Recoverable message; original document remains unchanged. |
