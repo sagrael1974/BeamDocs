@@ -766,33 +766,18 @@ Current product decisions:
 
 ### Foldery
 
-- Folders visual alignment from 2026-06-28 makes the production Foldery root a
-  dedicated organization surface instead of a second recent-documents area.
-  `Recent scans` are removed from Foldery. The root now uses a compact
-  `Organizacja dokumentów` guidance card with create-folder action, a distinct
-  amber `Bez folderu` inbox card for unassigned documents, and custom folder
-  cards that show only the folder name and document count. The existing local
-  folder model, unfiled/filter drill-down behavior, folder options and global
-  bottom navigation are unchanged. This note is historical; the current shell
-  contract keeps a separate right-side `Skanuj` action above the navigation
-  pill in the top-level bottom shell.
-- Folders premium polish from 2026-06-29 keeps the same domain model, routes,
-  sorting, search and click behavior while tightening the visual system. The
-  Foldery root now uses the shared top-level header, an anchored local trust
-  hint above the global bottom nav safe area, a 2-column compact grid without
-  odd-item full-row stretching, one shared custom-folder icon visual contract,
-  lighter/inset list separators, list-row pressed/hover/focus states, a lighter
-  tonal search surface and a 8/12/16/24 vertical rhythm.
-- Folders Slice 2 from 2026-06-29 keeps the same domain model, routes, folder
-  limits, sorting, search and document filters while replacing the standalone
-  `Bez folderu` root section with a compact horizontal `Szybki dostep` utility
-  row. The row exposes only active visible filters such as `Ostatnie` and
-  `Nieprzypisane`; the legacy `Do podpisu` shortcut is no longer exposed.
-  Custom folders remain the primary
-  `Moje foldery` section with the existing grid/list toggle, sort, pinning and
-  options behavior. Folder search searches custom folders only; quick shortcuts
-  disappear while searching, and search no-results remain separate from the
-  empty custom-folder state.
+- Foldery is a dedicated organization surface, not a second recent-documents
+  area: recent documents belong on Start. Since 2026-06-29 it uses the shared
+  top-level header, list-row pressed/hover/focus states and a local
+  8/12/16/24 vertical rhythm with named mark dimensions; the legacy
+  `Do podpisu` shortcut is not exposed, and Foldery and Ustawienia add no
+  local scan/import affordances. Folder search filters custom folders only
+  (full-screen overlay since 2026-09-16, Start, document list and search) and
+  uses folder-specific placeholder copy. The 2026-06-28 amber inbox card, the
+  2026-06-29 two-column grid, floating trust hint, `Szybki dostep` row and
+  inline search mode, the 2026-07-08 Action Center and the 2026-07-20
+  `Wymaga uwagi` panel are superseded by the entries below and the 2026-07-23
+  shortcut direction; the June slice log is in git.
 - Folders Slice 3/4 from 2026-06-29 keeps the same domain model, routes, folder
   limits, filters, sorting, pinning and options behavior while tightening the
   card component system. Quick access cards and folder rows now share the same
@@ -802,31 +787,6 @@ Current product decisions:
   longer exposed in the production Foldery root. Quick shortcuts keep explicit
   document marks for recent and unfiled. The prior loose name-based
   custom-folder icon mapping was removed.
-- Folders Slice 5 from 2026-06-29 closes the Foldery premium-light/document-mark
-  pass as behavior-preserving polish. Folder search now uses folder-specific
-  placeholder copy, Foldery spacing keeps the local 8/12/16/24 rhythm with named
-  mark dimensions instead of one-off values, and Foldery strings for EN, PL, DE,
-  ES, FR, IT, NL and PT include the quick-access, custom-folder section and
-  local-trust labels. The durable UI contract now treats light-mode blue,
-  `Szybki dostep`, shared card state and `FolderDocumentMark` rules as the
-  current Foldery baseline.
-- Folders Slice 8 from 2026-06-29 adds a small derived activity panel to the
-  Foldery root. It is not a persisted activity log: rows are built only from
-  existing document, folder and actionable reminder data, are capped at three,
-  use human object/action/place/time copy, and the panel is hidden when those
-  sources cannot produce useful rows. Search mode continues to hide the rail and
-  activity context.
-- Folders Slice 9 from 2026-06-29 adds a focused search mode to the Foldery
-  root without changing navigation, data sources or search scope. Search focus
-  or a non-empty folder query compresses the top area, gives the search field an
-  active tonal/focus border, hides the smart rail and derived activity panel,
-  keeps the utility row visible, and changes its heading to `Results` or
-  `No results`. Search v1 still filters only custom folders.
-- Folders Slice 10 from 2026-06-29 originally calmed the shared bottom shell
-  treatment on non-Home top-level routes. That FAB-specific note is historical:
-  the current contract uses the same four-destination bottom shell with a
-  separate right-side `Skanuj` action on top-level routes, while Foldery and Ustawienia avoid extra
-  local scan/import affordances.
 - Folders Slice 11 from 2026-06-29 adds behavior-preserving custom-folder
   selection, swipe reveal and motion polish to the Foldery root. Selection mode
   is feature-local UI state for custom folders only, shows a tonal contextual
@@ -835,15 +795,15 @@ Current product decisions:
   custom folder; it does not add swipe delete, bulk folder mutations, database
   changes, navigation changes or new folder repository behavior.
 - Folders final polish from 2026-06-29 approves the Foldery root as a
-  single-list organization screen: search, lightweight smart rail, supporting
-  activity panel, utility row and full-width folder rows. Folder rows are the
-  primary visual anchor; smart rail, activity and utility controls must remain
-  lighter than the list. The root no longer exposes grid view or `View: List`
+  single-list organization screen of full-width folder rows; the root shortcuts
+  must remain lighter than the list. The smart rail and the derived activity
+  panel this entry named were removed from the code on 2026-07-26 (`f5bf01dd`,
+  Foldery archive index). The root no longer exposes grid view or `View: List`
   status controls. Local-trust copy appears only as an empty-state footer, not
-  as a floating populated-screen hint. Swipe remains one action only:
-  partially reveal `Options`, snap to a stable threshold, tap opens the folder
-  options sheet, reverse swipe closes. No swipe delete, auto-open menu or
-  multi-action reveal is approved.
+  as a floating populated-screen hint. Swipe remains one action only: partially
+  reveal `Options`, snap to a stable threshold, tap opens the folder options
+  sheet, reverse swipe closes. No swipe delete, auto-open menu or multi-action
+  reveal is approved.
 - Folders swipe polish closure from 2026-06-30 keeps the one-action reveal but
   makes the interaction stricter: folder row content stays pinned in place,
   only the right-side `Options` surface reveals, snap-open requires at least
@@ -851,18 +811,6 @@ Current product decisions:
   on row content closes the reveal, and tapping `Options` opens the existing
   folder options sheet. This is interaction polish only; folder routes, sort,
   filters, options sheet events and delete flow are unchanged.
-- Home + Foldery UI Fixes Slice 5 from 2026-07-08 updates Foldery Action Center
-  and loading polish without changing folder data, routes, reminders or saved
-  document behavior. Action Center is reminder-only (`Przypomnienia: X`) with a
-  centered mint `Przejrzyj` CTA when reminders exist and a calm `Gotowe` state
-  at zero. It must not reintroduce `Do podpisu` / to-sign shortcuts. Foldery
-  loading now uses skeletons proportional to the final Action Center, smart
-  rail and full-width folder rows, with no pager dots or unrelated geometry.
-- Foldery attention priority polish from 2026-07-20 makes `Wymaga uwagi` a
-  true first-look surface without changing routes, reminder data or document
-  filters. The panel uses amber/dark-amber tint, explicit warning/reminder
-  iconography and localized microstatus text such as due timing or oldest
-  unfiled age, so priority is structural and not color-only.
 - Foldery shortcut direction from 2026-07-23 supersedes the larger
   `Wymaga uwagi` / Action Center treatment for the root. Foldery should stay a
   calm organizer, with only lightweight chips under search when actionable
