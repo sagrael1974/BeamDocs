@@ -464,22 +464,22 @@ Current product decisions:
   test were removed in commit `1f321d77`; reintroducing a carousel requires a
   new explicit product/design decision and matching documentation update.
 - **Supersedes 2026-09-16 for the scoped document-list/naming follow-up:** new
-  Smart Naming proposals use `issuer · type/title` without automatically added
-  dates or periods; existing documents and user-entered names are never
-  renamed. Shared saved-document cards change together on every list surface.
+  Smart Naming proposals add no dates or periods automatically; existing
+  documents and user-entered names are never renamed. Shared saved-document
+  cards change together on every list surface.
   A newly saved signed copy inherits the original's persisted logical title,
   not a technical output filename, extension or signing suffix. Delivery and
   QA ownership: `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md`.
-  Implemented for proposals 2026-09-17 (slice 4): `DocumentNamingPolicy` joins
-  segments with ` · `, at most 50 code points after NFC. The title or type
-  label is never shortened; the issuer drops trailing whole words to fit and a
-  shortened issuer never ends on a PL/DE/EN conjunction, preposition, article
-  or bare symbol (slice 10, `DocumentNamingPolicy.isDanglingIssuerEnd`); a
-  title that alone does not fit falls back to the type label, and an empty
-  result is `Scan`. The pre-save header proposal reuses that domain decision
-  (`PreSaveHeaderNamePolicy`) when it names the same type and is privacy-HIGH,
-  otherwise only the type label. Stored names and `Scan <date>` display names
-  of scans/imports are unchanged.
+  Name length, 2026-09-17 (slices 4 and 10): `DocumentNamingPolicy` keeps a
+  name to at most 50 code points after NFC. The title or type label is never
+  shortened; the issuer drops trailing whole words to fit and a shortened
+  issuer never ends on a PL/DE/EN conjunction, preposition, article or bare
+  symbol (`DocumentNamingPolicy.isDanglingIssuerEnd`). The slice 4 name shape
+  (`issuer · type/title`, type-label fallback, an empty result as `Scan`) is
+  superseded by the 2026-09-26 naming order, and the pre-save header
+  (`PreSaveHeaderNamePolicy`) shows only that shared decision since pre-save
+  S3 (both in Smart Naming, OCR and Smart Organization). Stored names and
+  `Scan <date>` display names of scans/imports are unchanged.
   Issuer validation 2026-09-17 (slice 5): both issuer extractors
   (`IssuerExtractor`, `IssuerFieldExtractor`) call the single
   `IssuerValueGuard`, which rejects PL/DE/EN payment-term lines (for example
@@ -517,44 +517,36 @@ Current product decisions:
   Home `Zobacz wszystkie` appears only when more than 7 committed documents
   exist and opens the full `ALL` document list.
 - Recent PDF cards share one repeated `HomeDocumentCard` visual contract across
-  Home, Ulubione, Foldery/search lists and other saved-document list surfaces.
-  Separation comes from tonal surfaces, not decorative frames. Tap opens the
+  Home, Ulubione, Foldery/search lists and other saved-document list surfaces;
+  how rows are separated is the 2026-09-24 rows entry above. Tap opens the
   document, long-press enters multi-select, and the three-dot menu owns
   per-document actions such as sign, favorite, share, move and delete. Manual
   `oznacz do podpisu` task marking is not exposed in the saved-document UI.
 - **2026-09-15 PDF-list visual-polish contract, stages 1 (grouping, date
   context, dates off the card) and 2 (shared card, status region, warning-family
   deadline/favorite roles) implemented (PR #81); stage 3 (content under the
-  bottom shell) implemented, device QA passed 2026-09-15; stage 4 cleanup open:** lists
-  sorted by date added group their post-filter/post-limit output by the local
-  `createdAtMillis` day with stable day keys and `Dzisiaj`/`Wczoraj`/localized
-  full-date labels. Other sort orders have no added-day groups; the existing
-  `Bez daty dokumentu` group remains exclusive to document-date sorting. The
-  shared card no longer shows either date; both remain in document information.
-  Its hierarchy is thumbnail, title/favorite/menu, folder + page count, then
-  wrapping deadline → signed-copy statuses. **2026-09-15 card columns (stage 1 of
+  bottom shell) implemented, device QA passed 2026-09-15; stage 4 cleanup merged
+  (#83):** lists sorted by date added group their post-filter/post-limit output
+  by the local `createdAtMillis` day with stable day keys and
+  `Dzisiaj`/`Wczoraj`/localized full-date labels. Other sort orders have no
+  added-day groups; the existing `Bez daty dokumentu` group remains exclusive to
+  document-date sorting. The shared card no longer shows either date; both
+  remain in document information. Its hierarchy is thumbnail,
+  title/favorite/menu, folder + page count, then wrapping deadline → signed-copy
+  statuses. **2026-09-15 card columns (stage 1 of
   `docs/codex/PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md`) supersedes the reserved
   second title line, the status region under the whole row, the star beside the
   name and the top-aligned menu:** the card is thumbnail (OCR top-left, favorite
   bottom-left, selection check bottom-right) + one text column (title without a
   reserved line, folder + page count, then the status chips) + the menu centred
-  on the thumbnail. A card stays 88 dp (72 dp thumbnail, 2026-09-17 list-plan slice 8) until its text column outgrows the
-  thumbnail. The shell supplies one
-  Scaffold-measured bottom height, system inset included, through
-  `UnderBottomShellDestination` to Start, the PDF lists, Foldery, Ulubione and
-  Ustawienia; content ends at that height + 24dp and their snackbars, Ustawienia
-  included, use the shell host above the slot, so the list scrolls under the
-  controls rather than a full-width blocker. **2026-09-15 edge fade (stage 2 of
-  the same plan) supersedes the transparent gap:** content fades into the
-  background from 12dp above the top of the shell to 8dp inside it; the fade
-  only draws, so scrolling still works across the whole band, and the last item
-  of a list at its end stays unfaded. The slot places only its live (or still
-  fading) layer, so the hidden selection bar never blocks scrolling beside Scan.
-  Reminders keep their padded host and no fade. This
-  supersedes only the card date-metadata and no-day-grouping directions of
-  Design Consistency Slices 7/8; it does not change ordering, document-date
-  grouping, reminders, routes or persistence. Plan:
-  `docs/codex/PDF_LIST_VISUAL_POLISH_PLAN.md`.
+  on the thumbnail. Row and thumbnail sizes: the 2026-09-24 rows entry above.
+  Content under the bottom shell (stage 3) and the edge fade (stage 2 of the
+  card-columns plan) are superseded by the 2026-09-24 fixed shell (Shell and
+  navigation). The slot places only its live (or still fading) layer, so the
+  hidden selection bar never blocks scrolling beside Scan. This supersedes only
+  the card date-metadata and no-day-grouping directions of Design Consistency
+  Slices 7/8; it does not change ordering, document-date grouping, reminders,
+  routes or persistence. Plan: `docs/codex/PDF_LIST_VISUAL_POLISH_PLAN.md`.
 - **Supersedes "`USER`/`SMART_APPLIED` names are shown as stored" (2026-10-01,
   `codex/title-first-letter`, Luma third pass S1, variant A approved by Rafael
   2026-09-30):** every document title starts with a capital letter.
@@ -583,19 +575,6 @@ Current product decisions:
   equals `storedTitle`; search matches the stored title. Unchanged: Detail
   still offers an unaccepted suggestion, ignore/accept memory, casing rules,
   and nothing is renamed or migrated in Room.
-- Home visual alignment from 2026-06-28 moves the production Home screen closer
-  to the mockup direction without changing navigation or document behavior.
-  Recent document cards are taller, roomier, more contrasted and use larger PDF
-  thumbnails with one-line titles and highlighted folder chips. Home search now
-  uses the same subtle outlined surface language as document cards and the
-  filter affordance uses a tune/sliders icon. The top PDF import action uses a
-  Lucide-style `sticky-note-plus` document icon without a surrounding mini-card,
-  and the section action reads `Zobacz wszystkie` in Polish with a trailing
-  chevron. The bottom navigation shell now reuses the document-card surface
-  family while Scan keeps its distinct primary action treatment in the shell.
-  This note is historical. The current 2026-07-05 Home baseline supersedes the
-  carousel/outlined/gradient-era visual details with a vertical recent list,
-  shared document-card component contract and flat tonal app background.
 
 ### Document Detail, viewer and share
 
