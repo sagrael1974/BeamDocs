@@ -1307,13 +1307,6 @@ Current product decisions:
   OCR/Smart/PRO, muted Brass marks attention, and Clay Red marks destructive or
   failed states. Do not make the same semantic card look different from
   separate call sites by adding ad hoc style flags.
-- Color Migration Slice 1 established the token foundation for the prior
-  Obsidian/Mint/Indigo direction in `:core:ui`: Material primary mapped to
-  Mint, secondary mapped to Indigo, tertiary was a neutral fallback,
-  `surfaceTint` stays
-  transparent, inverse roles and `BeamStateAlpha` are explicit, and legacy
-  `accent`, `premium` and `processing` roles were kept only as temporary
-  migration aliases during the later component/screen cleanup slices.
 - Color Migration Slice 7 finalized the prior Obsidian/Mint/Indigo cleanup
   direction. Quiet Professional supersedes it as of 2026-07-25. `docs/design.md`,
   `docs/design.html`, `BeamDocs_UI_System.md`, `Color.kt` and the palette
@@ -1329,31 +1322,12 @@ Current product decisions:
   boundary where appropriate. New production UI should use `BeamIcons` first;
   adding a new Material Icons dependency or import requires an explicit,
   documented exception and a matching allowlist/gate update.
-- Home/Folders/Settings/Detail visual direction brainstorming from 2026-06-27
-  is captured in the local design artifact
-  `design/beamdocs-home-v2-mockup.html`. It is a
-  mockup pack only, not production UI. The current direction keeps BeamDocs as
-  a compact scanner hub: Home uses a clear top search, recent documents as the
-  main content and no quick chips under search. The current Home top action
-  groups `Importuj PDF` and Search into one borderless tonal pill when the
-  populated state can expose import directly; empty/list-context affordances
-  and the right-side `Skanuj` long-press anchored menu remain part of the
-  import discovery model.
-  The then-existing bottom navigation used a central Scan FAB.
-  The current target is the four-destination bottom shell with a separate
-  right-side `Skanuj` action.
-  Document cards should stand apart from the background in both light and dark
-  mode, use PDF thumbnails, two-line-safe titles and date/page/folder metadata.
-  The mockup-era `do podpisu` badge is no longer part of the current UI target.
-  Folders now have a matching light/dark concept with a compact summary surface,
-  create-folder action, folder rows with counts, and the Foldery bottom-nav item
-  selected.
-  The pack also includes a bottom-bar lab, Settings light/free and dark/pro
-  directions, and Detail workspace states for PDF preview, OCR sheet, folder
-  move dialog and overflow menu; its document-marked-`do podpisu` state is
-  historical only.
-  This does not approve new navigation, new folder data models or production
-  implementation yet.
+- The 2026-06-27 Home/Folders/Settings/Detail mockup pack
+  (`design/beamdocs-home-v2-mockup.html`) is a historical brainstorming
+  artifact, not production UI or an approved direction. Its Home pill, card
+  treatment, central Scan FAB and `do podpisu` state are superseded; the
+  current contracts are the dated entries in Shell and navigation and in
+  Start, document list and search, and `BeamDocs_UI_System.md`.
 - App-wide visual polish from 2026-06-29 makes top-level headers more stable
   between Home, Foldery, Przypomnienia and Opcje by giving shared headers a common
   48dp minimum row and centered action alignment. The Home wordmark remains the
@@ -1362,15 +1336,12 @@ Current product decisions:
   to the small pinned `BeamSubpageTopBar` (20sp title, back arrow) shared with
   Settings subpages and matching `Bez folderu` / folder lists. Top-level roots
   keep the 27sp `BeamScreenTitleStyle`; see `BeamDocs_UI_System.md`.
-  Dark mode uses the prior subtle app-root teal gradient/radial background
-  treatment again after visual QA showed the uniform canvas felt too flat.
   Typography uses the platform sans stack with BeamDocs-controlled
   weights, tracking and line heights; ordinary titles, row titles, section
   labels and metadata have clearer optical separation through `Type.kt` and
-  the documented `BeamDocs_UI_System.md` scale.
-  This note is historical. Current top-level surfaces no longer use the global
-  gradient root; UI contrast is handled through flat app background plus tonal
-  component surfaces.
+  the documented `BeamDocs_UI_System.md` scale. Its dark-mode app-root
+  gradient is historical: top-level surfaces are flat with tonal component
+  surfaces (first entry of this section).
 - **Supersedes the outline-free light groups, 2026-09-14 (group surface
   contrast).** On the light canvas the tonal `surfaceLow` groups barely
   separated from the page. Foldery groups, Nieprzypisane, the Settings sections
