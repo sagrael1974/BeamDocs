@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from guard import SCREEN_TOOLS, main, permitted
-from launcher import environment, fingerprint, options, probe_passed, toml
+from launcher import environment, fingerprint, options, probe_passed, tester_prompt, toml
 import tomllib
 
 
@@ -61,6 +61,15 @@ class GuardTest(unittest.TestCase):
             self.assertNotEqual(first, fingerprint(manifest, workspace, {"path": "codex.exe", "sha256": "new"}))
             manifest.write_text('{"device":"second"}', encoding="utf-8")
             self.assertNotEqual(first, fingerprint(manifest, workspace, {"path": "codex.exe", "sha256": "old"}))
+
+    def test_continuation_does_not_copy_old_report_or_metadata_values(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            manifest = Path(temporary) / "manifest.json"
+            manifest.write_text(json.dumps({"continuation_of": "PRIVATE_PREVIOUS_CONTEXT"}), encoding="utf-8")
+            (Path(temporary) / "report.md").write_text("PRIVATE_PREVIOUS_REPORT", encoding="utf-8")
+            prompt = tester_prompt(manifest)
+            self.assertNotIn(b"PRIVATE_PREVIOUS_CONTEXT", prompt)
+            self.assertNotIn(b"PRIVATE_PREVIOUS_REPORT", prompt)
 
 
 class ProbeGateTest(unittest.TestCase):

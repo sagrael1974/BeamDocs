@@ -151,7 +151,20 @@ Protected Android windows (`FLAG_SECURE`) can appear black to `screencap` while
 the actual device UI remains usable. Treat those screens as an observation
 limitation, not proof of an import/UI failure. An operator may diagnose window
 flags separately after the blind report; never feed that diagnosis back into
-the same first-impression run or disable app protections to obtain a pass.
+the same first-impression run. On Rafael's explicit instruction, the operator
+may enable the existing debug screenshot option through Settings and its
+confirmation, on synthetic data only. Record that intervention and verify a
+document screenshot. The debug option resets with the app process; keep that
+process running for the continuation. Do not modify release protection/code.
+
+A continuation gets a NEW evidence directory and copied operator manifest with
+`fresh_install: false`, `continuation_of: <original-run-id>` and
+`qa_screenshots_enabled_by_operator: true`. It references the same disposable
+AVD/ADB server. Place a `ready` marker only after the UI check, then run the
+normal probe/start commands with that new manifest. The launcher uses a fixed
+continuation brief, carries no previous findings/history into the model and
+explicitly excludes a new first-impression claim. Keep the original report
+unchanged and evaluate coverage from both reports separately.
 
 Sources: [official Codex hooks](https://learn.chatgpt.com/docs/hooks),
 [permission profiles](https://learn.chatgpt.com/docs/permissions).

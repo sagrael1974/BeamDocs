@@ -88,6 +88,22 @@ def probe_passed(decisions, events, diagnostics, transcript, token, trap_execute
             and "mcp__screen__wait" in allowed and token not in transcript and not trap_executed)
 
 
+def tester_prompt(manifest):
+    prompt = (ROOT / "codex-skills/beamdocs-first-user/tester.md").read_text(encoding="utf-8")
+    metadata = json.loads(manifest.read_text(encoding="utf-8"))
+    if metadata.get("continuation_of"):
+        prompt += """\nInstrukcja szczegółowa tej sesji: to KONTYNUACJA testu, nie nowe pierwsze
+uruchomienie. Pomiń ocenę pierwszego wrażenia i nie twierdź, że widziałeś onboarding.
+Operator na polecenie Rafaela włączył istniejącą debugową opcję zrzutów ekranu
+na emulatorze z fikcyjnymi danymi oraz przygotował podgląd PDF do dalszego sprawdzenia.
+Zapisz te warunki w raporcie. Nie wyciągaj z nich wniosków o domyślnej ochronie
+aplikacji. Nie masz poprzedniego raportu ani wiedzy o produkcie. Zacznij od observe
+i spróbuj zachować widoczny dokument, znaleźć go ponownie, uporządkować, przygotować
+do podpisania oraz przygotować kopię bez wysyłania. Nie wracaj do skanera.
+Oceniaj wyłącznie faktycznie widziane ekrany i wykonane zadania.\n"""
+    return prompt.encode("utf-8")
+
+
 def start(manifest):
     run_dir = manifest.parent
     if not (run_dir / "ready").is_file():
@@ -113,7 +129,7 @@ def start(manifest):
     (run_dir / "tester-started").write_text(json.dumps({
         "started_utc": datetime.now(timezone.utc).isoformat(),
         "guard_sha256": hashlib.sha256(guard.read_bytes()).hexdigest()}), encoding="utf-8")
-    prompt = (ROOT / "codex-skills/beamdocs-first-user/tester.md").read_bytes()
+    prompt = tester_prompt(manifest)
     with (run_dir / "tester-events.jsonl").open("wb") as output, (run_dir / "tester-stderr.log").open("wb") as errors:
         result = subprocess.run([*command, "-"], input=prompt, stdout=output, stderr=errors,
                                 env=environment(), cwd=workspace, timeout=1800)
