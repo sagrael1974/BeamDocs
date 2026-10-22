@@ -13,6 +13,8 @@ colors:
     on-secondary: "#FFFFFF"
     secondary-container: "#E4E8F2"
     on-secondary-container: "#26324A"
+    smart: "#5B4CB0"
+    smart-container: "#ECE9FB"
     tertiary: "#6F7C8D"
     on-tertiary: "#FFFFFF"
     tertiary-container: "#D2D9E1"
@@ -46,23 +48,18 @@ colors:
     error-container: "#F2DADA"
     on-error-container: "#410002"
     warning: "#8A5A1F"
-    on-warning: "#FFFFFF"
     warning-container: "#F3E4CF"
     on-warning-container: "#3A1C02"
     text-sub: "#536172"
     text-muted: "#647184"
     text-tertiary: "#647184"
     text-disabled: "#8C96A3"
-    placeholder-text: "#647184"
     icon-primary: "#344050"
     icon-secondary: "#6F7C8D"
-    primary-container-text: "#153B31"
     success: "#2F6F5E"
     on-success: "#FFFFFF"
     success-container: "#DDEBE6"
     on-success-container: "#153B31"
-    favorite: "#667846"
-    favorite-container: "#E9EEDC"
     inverse-surface: "#20262D"
     inverse-on-surface: "#F3F5F7"
     inverse-primary: "#8FC7B8"
@@ -73,6 +70,7 @@ colors:
     focused-border: "#2F6F5E"
     fab-container: "#2F6F5E"
     fab-content: "#FFFFFF"
+    bottom-shell-surface: "#F5F7FA"
     bottom-nav-container: "#FFFFFF"
     bottom-nav-border: "#D2D9E1"
     bottom-nav-content: "#536172"
@@ -81,22 +79,15 @@ colors:
     bottom-nav-scan-top: "#2F6F5E"
     bottom-nav-scan-bottom: "#2F6F5E"
     bottom-nav-scan-content: "#FFFFFF"
-    bottom-nav-scan-halo: "#FFFFFF"
-    badge-pending-container: "#F3E4CF"
     badge-pending-content: "#8A5A1F"
-    badge-pdf-container: "#E3EAF3"
-    badge-pdf-content: "#314A66"
-    badge-deadline-container: "#E9ECF4"
-    badge-deadline-content: "#3F4B66"
-    overdue-container: "#FFEDE5"
+    badge-deadline-content: "#8A5A1F"
     overdue-content: "#8C2B12"
-    overdue-border: "#F2B39B"
     badge-success-container: "#DDEBE6"
     badge-success-content: "#2F6F5E"
     badge-processing-container: "#E4E8F2"
     badge-processing-content: "#53627F"
-    badge-favorite-container: "#E9EEDC"
-    badge-favorite-content: "#667846"
+    favorite-star-fill: "#D2A66D"
+    favorite-star-outline: "#8A5A1F"
     badge-error-container: "#FCE8E6"
     badge-error-content: "#9E3E3E"
   dark:
@@ -109,32 +100,34 @@ colors:
     on-secondary: "#0B1238"
     secondary-container: "#2B344C"
     on-secondary-container: "#DCE2F5"
+    smart: "#B8ABF5"
+    smart-container: "#2F2A4F"
     tertiary: "#A5B0BE"
     on-tertiary: "#111722"
     tertiary-container: "#273140"
     on-tertiary-container: "#CED6DF"
     background: "#090D12"
     surface-lowest: "#070A0E"
-    surface-low: "#0D1219"
-    surface: "#111722"
-    surface-raised: "#192131"
-    surface-high: "#192131"
-    surface-highest: "#202A3B"
-    surface-bright: "#263145"
-    surface-alt: "#192131"
-    surface-muted: "#0D1219"
+    surface-low: "#101720"
+    surface: "#182130"
+    surface-raised: "#27334A"
+    surface-high: "#27334A"
+    surface-highest: "#33415C"
+    surface-bright: "#33415C"
+    surface-alt: "#27334A"
+    surface-muted: "#101720"
     on-surface: "#F3F6FA"
     on-surface-variant: "#B6C1D0"
-    divider: "#273140"
-    border-soft: "#3A4657"
+    divider: "#35425A"
+    border-soft: "#44526A"
     document-thumbnail-border: "#FFFFFF"
     document-pill-container: "#000000"
-    document-pill-border: "#3A4657"
+    document-pill-border: "#44526A"
     folder-chip-container: "#000000"
     folder-chip-content: "#8C99AA"
-    outline: "#3A4657"
-    outline-variant: "#273140"
-    outline-strong: "#596679"
+    outline: "#44526A"
+    outline-variant: "#35425A"
+    outline-strong: "#66748A"
     selected-container: "#183C33"
     on-selected-container: "#C7E5DC"
     error: "#E08A8A"
@@ -142,68 +135,52 @@ colors:
     error-container: "#462323"
     on-error-container: "#FFD9DE"
     warning: "#D2A66D"
-    on-warning: "#2B1702"
     warning-container: "#3B2B18"
     on-warning-container: "#FFDDB7"
     text-sub: "#B6C1D0"
     text-muted: "#8C99AA"
     text-tertiary: "#8C99AA"
     text-disabled: "#647080"
-    placeholder-text: "#8C99AA"
     icon-primary: "#D7DEE7"
     icon-secondary: "#8C99AA"
     success: "#8FC7B8"
     on-success: "#052016"
     success-container: "#183C33"
     on-success-container: "#C7E5DC"
-    favorite: "#B4C38A"
-    favorite-container: "#2B331F"
     inverse-surface: "#E9ECEF"
     inverse-on-surface: "#111827"
     inverse-primary: "#2F6F5E"
     scrim: "#000000"
     preview-overlay-base: "#0F1A23"
     selected-surface: "#183C33"
-    pressed-surface: "#1D2635"
+    pressed-surface: "#212C3E"
     focused-border: "#8FC7B8"
     fab-container: "#8FC7B8"
     fab-content: "#052016"
-    bottom-nav-container: "#192131"
-    bottom-nav-border: "#3A4657"
+    bottom-shell-surface: "#0C0F13"
+    bottom-nav-container: "#27334A"
+    bottom-nav-border: "#44526A"
     bottom-nav-content: "#B6C1D0"
     bottom-nav-selected-container: "#183C33"
     bottom-nav-selected-content: "#C7E5DC"
     bottom-nav-scan-top: "#8FC7B8"
     bottom-nav-scan-bottom: "#77B7A7"
     bottom-nav-scan-content: "#052016"
-    bottom-nav-scan-halo: "#090D12"
-    badge-pending-container: "#0D1219"
     badge-pending-content: "#B6C1D0"
-    badge-pdf-container: "#253243"
-    badge-pdf-content: "#B8CBE3"
-    badge-deadline-container: "#252A36"
-    badge-deadline-content: "#B9C3DA"
-    overdue-container: "#3A2118"
+    badge-deadline-content: "#D2A66D"
     overdue-content: "#FFB89C"
-    overdue-border: "#7A3F2B"
     badge-success-container: "#183C33"
     badge-success-content: "#8FC7B8"
     badge-processing-container: "#2B344C"
     badge-processing-content: "#A8B4D6"
-    badge-favorite-container: "#2B331F"
-    badge-favorite-content: "#B4C38A"
+    favorite-star-fill: "#D2A66D"
+    favorite-star-outline: "#8A5A1F"
     badge-error-container: "#4A1F1D"
     badge-error-content: "#FFB4AB"
   semantic:
-    success-green: "#8FC7B8"
     error-red: "#E08A8A"
     warning-amber: "#D2A66D"
     info-blue: "#A8B4D6"
-  migration-aliases:
-    teal-400: "#8FC7B8"
-    teal-600: "#2F6F5E"
-    teal-900: "#002020"
-    teal-container: "#DDEBE6"
 paletteProposals:
   quiet-professional:
     status: active
@@ -222,10 +199,10 @@ paletteProposals:
       error: "#9E3E3E"
       error-container: "#F2DADA"
       success: "#2F6F5E"
-      favorite: "#667846"
-      favorite-container: "#E9EEDC"
-      badge-pdf-container: "#E3EAF3"
-      badge-pdf-content: "#314A66"
+      smart: "#5B4CB0"
+      smart-container: "#ECE9FB"
+      favorite-star-fill: "#D2A66D"
+      favorite-star-outline: "#8A5A1F"
       badge-processing-container: "#E4E8F2"
       badge-processing-content: "#53627F"
     dark:
@@ -241,10 +218,10 @@ paletteProposals:
       error: "#E08A8A"
       error-container: "#462323"
       success: "#8FC7B8"
-      favorite: "#B4C38A"
-      favorite-container: "#2B331F"
-      badge-pdf-container: "#253243"
-      badge-pdf-content: "#B8CBE3"
+      smart: "#B8ABF5"
+      smart-container: "#2F2A4F"
+      favorite-star-fill: "#D2A66D"
+      favorite-star-outline: "#8A5A1F"
       badge-processing-container: "#2B344C"
       badge-processing-content: "#A8B4D6"
   paper-ink-sage:
@@ -500,22 +477,22 @@ Compatibility note: this file deliberately uses a BeamDocs Android extension of 
 
 Rafael's current direction is simpler, calmer and more professional than the saturated Obsidian + Mint + Indigo baseline. The existing palette works technically, but several accents read too loud when shown together: dark Mint, light Mint containers, bright Indigo, warm Amber, dark Error and some badge colors compete with the neutral document workspace. The design system should not feel like a dashboard full of feature colors; it should feel like a precise paper-and-ink tool with a few meaningful signals.
 
-The active direction is `quiet-professional`, an Ink + Paper + Sage + Steel reset. It keeps the existing semantic model intact, but reduces chroma across visible accents: Sage replaces bright Mint for primary actions, Steel replaces saturated Indigo for OCR/Smart/Pro, Warning becomes muted brass, Error becomes controlled clay red, and Favorite becomes a quiet olive marker. `paper-ink-sage` remains captured only as a stricter less-is-more alternative for future review. App code, `BeamDocs_UI_System.md`, `docs/design.md` and `docs/design.html` must stay synchronized when these token values change.
+The active direction is `quiet-professional`, an Ink + Paper + Sage + Steel reset. It keeps the existing semantic model intact, but reduces chroma across visible accents: Sage replaces bright Mint for primary actions, Steel replaces saturated Indigo for OCR and Pro, Iris marks a Smart suggestion only (2026-10-09), Warning becomes muted brass, Error becomes controlled clay red, and the favorite star uses the brass `favorite-star-fill`/`favorite-star-outline` pair in both themes because it sits on the white PDF page. `paper-ink-sage` remains captured only as a stricter less-is-more alternative for future review. App code, `BeamDocs_UI_System.md`, `docs/design.md` and `docs/design.html` must stay synchronized when these token values change.
 
 ## Colors
 
-The active BeamDocs color direction is Quiet Professional: Ink + Paper + Sage + Steel. Neutral paper and Obsidian surfaces dominate; Sage is reserved for scan, primary action and selected state; Steel is reserved for OCR, Smart Organization and Pro; muted Brass carries attention, due dates and recoverable warnings; controlled Clay Red carries destructive and failed states. Light mode uses white surfaces over a cool paper canvas; dark mode uses a deliberate Obsidian depth ladder rather than local black cards.
+The active BeamDocs color direction is Quiet Professional: Ink + Paper + Sage + Steel. Neutral paper and Obsidian surfaces dominate; Sage is reserved for scan, primary action and selected state; Steel is reserved for OCR and Pro; Iris is reserved for the Smart suggestion mark; muted Brass carries attention, due dates and recoverable warnings; controlled Clay Red carries destructive and failed states. Light mode uses white surfaces over a cool paper canvas; dark mode uses a deliberate Obsidian depth ladder rather than local black cards.
 
 Token layers should stay explicit and should be read in this order:
 
-- Core Palette: Obsidian and neutral surfaces, Sage, Steel, Brass, Clay Red and Favorite.
+- Core Palette: Obsidian and neutral surfaces, Sage, Steel, Iris, Brass, Clay Red and the favorite star.
 - Semantic Roles: background, surface, text, primary, secondary, warning, error and success.
 - Component Tokens: bottom nav, badges, document card, pills, overdue and scan button.
-- Internal / Migration: teal aliases, alpha base colors, preview overlay and scrim.
+- Internal: alpha base colors, preview overlay, scrim, inverse roles and fixed semantic accents.
 
 Primitive palette families explain the visual ingredients. Semantic roles explain what a color is allowed to mean in product UI. Component tokens keep repeated surfaces such as bottom nav, document metadata, pills, badges, overdue states and scan actions out of call-site recipes. Dynamic Color must not override these semantic roles.
 
-Some Kotlin tokens are aliases or alpha-derived values rather than independent hex decisions. `surfaceHigh`, `surfaceAlt`, `surfaceMuted`, `borderSoft`, success roles, bottom-nav roles and badge processing roles intentionally resolve to existing semantic colors. `document-thumbnail-border`, dark transparent document/folder containers and `preview-overlay-base` require opacity at the Compose call site; the YAML stores their base color and the prose/HTML names the alpha behavior.
+Some Kotlin tokens are aliases or alpha-derived values rather than independent hex decisions. `surfaceHigh`, `surfaceAlt`, `surfaceMuted`, `borderSoft`, success roles, bottom-nav roles, badge processing and deadline roles and the favorite-star pair intentionally resolve to existing semantic colors. `bottom-shell-surface` is the bar behind the bottom navigation (`beamBottomBarSurface()`): the light page background under a `bottom-nav-border` hairline, and its own `BottomShellSurfaceDark` without a line in dark. Some tokens carry alpha in their Kotlin declaration; the YAML stores their base color: `document-thumbnail-border` is black at 0.08 in light and white at 0.14 in dark, the dark `document-pill-container` and `folder-chip-container` are fully transparent, and `BeamPalette.previewOverlay` is `preview-overlay-base` at 0.65.
 
 ## Typography
 
@@ -543,9 +520,9 @@ Do not make every object equally rounded. Radius should communicate component cl
 
 ## Components
 
-Use the existing shared components and semantic `BeamIcons` registry first. Primary buttons use Sage; Smart/OCR/Pro indicators use Steel; metadata pills use neutral surfaces; warning and reminder states use muted Brass; destructive actions use Clay Red with clear separation. Document cards, Home rows, Folder rows, search, bottom shell, compact badges and action rails should be treated as component roles, not call-site color recipes.
+Use the existing shared components and semantic `BeamIcons` registry first. Primary buttons use Sage; the Smart suggestion mark uses Iris; OCR and Pro indicators use Steel; metadata pills use neutral surfaces; warning and reminder states use muted Brass; destructive actions use Clay Red with clear separation. Document cards, Home rows, Folder rows, search, bottom shell, compact badges and action rails should be treated as component roles, not call-site color recipes.
 
-Legacy `Teal400`, `Teal600`, `Teal900` and `TealContainer` are migration aliases only. Historical `accent`, `premium` and `processing` production color roles are also migration aliases when encountered in old tests, comments or transient variable names. New production UI should choose semantic BeamDocs roles instead of adding another appearance-based alias.
+Historical `accent`, `premium` and `processing` production color roles are migration aliases only when encountered in old tests, comments or transient variable names. New production UI should choose semantic BeamDocs roles instead of adding another appearance-based alias.
 
 ## Audit Checklist
 

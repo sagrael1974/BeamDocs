@@ -376,14 +376,14 @@
         </div>
         <div class="proposal-card recommended">
           <h3>Quiet Professional</h3>
-          <p>Active Ink + Paper + Sage + Steel direction. Sage carries scan and primary action, Steel carries OCR/Smart/Pro, Brass carries attention, and Clay carries destructive/failure states.</p>
+          <p>Active Ink + Paper + Sage + Steel direction. Sage carries scan and primary action, Steel carries OCR and Pro, Iris marks a Smart suggestion, Brass carries attention, and Clay carries destructive/failure states.</p>
           <div class="mini-swatches">
             <div class="mini-swatch" style="--swatch:#2F6F5E"></div>
             <div class="mini-swatch" style="--swatch:#DDEBE6"></div>
             <div class="mini-swatch" style="--swatch:#53627F"></div>
             <div class="mini-swatch" style="--swatch:#8A5A1F"></div>
             <div class="mini-swatch" style="--swatch:#9E3E3E"></div>
-            <div class="mini-swatch" style="--swatch:#667846"></div>
+            <div class="mini-swatch" style="--swatch:#5B4CB0"></div>
           </div>
           <div class="token-list">
             <div class="token-row"><strong>Primary light/dark</strong><span>#2F6F5E / #8FC7B8</span></div>
@@ -398,9 +398,9 @@
             <div class="token-row"><strong>Error light/dark</strong><span>#9E3E3E / #E08A8A</span></div>
             <div class="token-row"><strong>Error container</strong><span>#F2DADA / #462323</span></div>
             <div class="token-row"><strong>Success</strong><span>#2F6F5E / #8FC7B8</span></div>
-            <div class="token-row"><strong>Favorite</strong><span>#667846 / #B4C38A</span></div>
-            <div class="token-row"><strong>Favorite container</strong><span>#E9EEDC / #2B331F</span></div>
-            <div class="token-row"><strong>PDF badge</strong><span>#E3EAF3 / #253243</span></div>
+            <div class="token-row"><strong>Smart (Iris)</strong><span>#5B4CB0 / #B8ABF5</span></div>
+            <div class="token-row"><strong>Smart container</strong><span>#ECE9FB / #2F2A4F</span></div>
+            <div class="token-row"><strong>Favorite star fill / outline</strong><span>#D2A66D / #8A5A1F</span></div>
             <div class="token-row"><strong>Processing badge</strong><span>#E4E8F2 / #2B344C</span></div>
           </div>
         </div>
@@ -496,7 +496,7 @@
           <ul>
             <li>Use BeamColors, BeamUi, BeamRadius, BeamType, BeamStateAlpha and BeamIcons first.</li>
             <li>Keep Sage for scan, primary action and selected state.</li>
-            <li>Keep Steel for OCR, Smart Organization and Pro.</li>
+            <li>Keep Steel for OCR and Pro, and Iris for the Smart suggestion mark only.</li>
             <li>Update docs/design.md and docs/design.html together.</li>
             <li>Turn audit findings into screen-scoped cleanup slices.</li>
           </ul>
@@ -519,89 +519,78 @@
     const colors = {
       light: {
         "primary": "#2F6F5E", "primary-pressed": "#275C4F", "on-primary": "#FFFFFF",
-        "primary-container": "#DDEBE6", "on-primary-container": "#153B31",
-        "secondary": "#53627F", "on-secondary": "#FFFFFF", "secondary-container": "#E4E8F2",
-        "on-secondary-container": "#26324A", "tertiary": "#6F7C8D", "on-tertiary": "#FFFFFF",
-        "tertiary-container": "#D2D9E1", "on-tertiary-container": "#344050",
-        "background": "#F5F7FA", "surface-lowest": "#FFFFFF", "surface-low": "#F0F3F7",
-        "surface": "#FFFFFF", "surface-raised": "#E8EDF3", "surface-high": "#E8EDF3",
-        "surface-highest": "#DDE3EA", "surface-bright": "#FFFFFF", "surface-alt": "#FFFFFF",
-        "surface-muted": "#F0F3F7", "on-surface": "#17202B", "on-surface-variant": "#536172",
-        "divider": "#D2D9E1", "border-soft": "#D2D9E1", "document-thumbnail-border": "#000000",
-        "document-pill-container": "#F0F3F7", "document-pill-border": "#D2D9E1",
-        "folder-chip-container": "#F0F3F7", "folder-chip-content": "#536172",
-        "outline": "#AEB9C6", "outline-variant": "#D2D9E1", "outline-strong": "#7F8B9A",
-        "selected-container": "#DDEBE6", "on-selected-container": "#153B31",
-        "error": "#9E3E3E", "on-error": "#FFFFFF", "error-container": "#F2DADA",
-        "on-error-container": "#410002", "warning": "#8A5A1F", "on-warning": "#FFFFFF",
-        "warning-container": "#F3E4CF", "on-warning-container": "#3A1C02",
-        "text-sub": "#536172", "text-muted": "#647184", "text-tertiary": "#647184",
-        "text-disabled": "#8C96A3", "placeholder-text": "#647184", "icon-primary": "#344050",
-        "icon-secondary": "#6F7C8D", "primary-container-text": "#153B31", "success": "#2F6F5E",
+        "primary-container": "#DDEBE6", "on-primary-container": "#153B31", "secondary": "#53627F",
+        "on-secondary": "#FFFFFF", "secondary-container": "#E4E8F2",
+        "on-secondary-container": "#26324A", "smart": "#5B4CB0", "smart-container": "#ECE9FB",
+        "tertiary": "#6F7C8D", "on-tertiary": "#FFFFFF", "tertiary-container": "#D2D9E1",
+        "on-tertiary-container": "#344050", "background": "#F5F7FA", "surface-lowest": "#FFFFFF",
+        "surface-low": "#F0F3F7", "surface": "#FFFFFF", "surface-raised": "#E8EDF3",
+        "surface-high": "#E8EDF3", "surface-highest": "#DDE3EA", "surface-bright": "#FFFFFF",
+        "surface-alt": "#FFFFFF", "surface-muted": "#F0F3F7", "on-surface": "#17202B",
+        "on-surface-variant": "#536172", "divider": "#D2D9E1", "border-soft": "#D2D9E1",
+        "document-thumbnail-border": "#000000", "document-pill-container": "#F0F3F7",
+        "document-pill-border": "#D2D9E1", "folder-chip-container": "#F0F3F7",
+        "folder-chip-content": "#536172", "outline": "#AEB9C6", "outline-variant": "#D2D9E1",
+        "outline-strong": "#7F8B9A", "selected-container": "#DDEBE6",
+        "on-selected-container": "#153B31", "error": "#9E3E3E", "on-error": "#FFFFFF",
+        "error-container": "#F2DADA", "on-error-container": "#410002", "warning": "#8A5A1F",
+        "warning-container": "#F3E4CF", "on-warning-container": "#3A1C02", "text-sub": "#536172",
+        "text-muted": "#647184", "text-tertiary": "#647184", "text-disabled": "#8C96A3",
+        "icon-primary": "#344050", "icon-secondary": "#6F7C8D", "success": "#2F6F5E",
         "on-success": "#FFFFFF", "success-container": "#DDEBE6", "on-success-container": "#153B31",
-        "favorite": "#667846", "favorite-container": "#E9EEDC", "inverse-surface": "#20262D",
-        "inverse-on-surface": "#F3F5F7", "inverse-primary": "#8FC7B8", "scrim": "#000000",
-        "preview-overlay-base": "#0F1A23", "selected-surface": "#DDEBE6", "pressed-surface": "#E8F0EC",
-        "focused-border": "#2F6F5E", "fab-container": "#2F6F5E", "fab-content": "#FFFFFF",
+        "inverse-surface": "#20262D", "inverse-on-surface": "#F3F5F7",
+        "inverse-primary": "#8FC7B8", "scrim": "#000000", "preview-overlay-base": "#0F1A23",
+        "selected-surface": "#DDEBE6", "pressed-surface": "#E8F0EC", "focused-border": "#2F6F5E",
+        "fab-container": "#2F6F5E", "fab-content": "#FFFFFF", "bottom-shell-surface": "#F5F7FA",
         "bottom-nav-container": "#FFFFFF", "bottom-nav-border": "#D2D9E1",
         "bottom-nav-content": "#536172", "bottom-nav-selected-container": "#DDEBE6",
         "bottom-nav-selected-content": "#2F6F5E", "bottom-nav-scan-top": "#2F6F5E",
         "bottom-nav-scan-bottom": "#2F6F5E", "bottom-nav-scan-content": "#FFFFFF",
-        "bottom-nav-scan-halo": "#FFFFFF", "badge-pending-container": "#F3E4CF",
-        "badge-pending-content": "#8A5A1F", "badge-pdf-container": "#E3EAF3",
-        "badge-pdf-content": "#314A66", "badge-deadline-container": "#E9ECF4",
-        "badge-deadline-content": "#3F4B66", "overdue-container": "#FFEDE5",
-        "overdue-content": "#8C2B12", "overdue-border": "#F2B39B",
-        "badge-success-container": "#DDEBE6", "badge-success-content": "#2F6F5E",
-        "badge-processing-container": "#E4E8F2", "badge-processing-content": "#53627F",
-        "badge-favorite-container": "#E9EEDC", "badge-favorite-content": "#667846",
-        "badge-error-container": "#FCE8E6", "badge-error-content": "#9E3E3E"
+        "badge-pending-content": "#8A5A1F", "badge-deadline-content": "#8A5A1F",
+        "overdue-content": "#8C2B12", "badge-success-container": "#DDEBE6",
+        "badge-success-content": "#2F6F5E", "badge-processing-container": "#E4E8F2",
+        "badge-processing-content": "#53627F", "favorite-star-fill": "#D2A66D",
+        "favorite-star-outline": "#8A5A1F", "badge-error-container": "#FCE8E6",
+        "badge-error-content": "#9E3E3E"
       },
       dark: {
         "primary": "#8FC7B8", "primary-pressed": "#77B7A7", "on-primary": "#052016",
-        "primary-container": "#183C33", "on-primary-container": "#C7E5DC",
-        "secondary": "#A8B4D6", "on-secondary": "#0B1238", "secondary-container": "#2B344C",
-        "on-secondary-container": "#DCE2F5", "tertiary": "#A5B0BE", "on-tertiary": "#111722",
-        "tertiary-container": "#273140", "on-tertiary-container": "#CED6DF",
-        "background": "#090D12", "surface-lowest": "#070A0E", "surface-low": "#0D1219",
-        "surface": "#111722", "surface-raised": "#192131", "surface-high": "#192131",
-        "surface-highest": "#202A3B", "surface-bright": "#263145", "surface-alt": "#192131",
-        "surface-muted": "#0D1219", "on-surface": "#F3F6FA", "on-surface-variant": "#B6C1D0",
-        "divider": "#273140", "border-soft": "#3A4657", "document-thumbnail-border": "#FFFFFF",
-        "document-pill-container": "#000000", "document-pill-border": "#3A4657",
-        "folder-chip-container": "#000000", "folder-chip-content": "#8C99AA",
-        "outline": "#3A4657", "outline-variant": "#273140", "outline-strong": "#596679",
-        "selected-container": "#183C33", "on-selected-container": "#C7E5DC",
-        "error": "#E08A8A", "on-error": "#320008", "error-container": "#462323",
-        "on-error-container": "#FFD9DE", "warning": "#D2A66D", "on-warning": "#2B1702",
-        "warning-container": "#3B2B18", "on-warning-container": "#FFDDB7",
-        "text-sub": "#B6C1D0", "text-muted": "#8C99AA", "text-tertiary": "#8C99AA",
-        "text-disabled": "#647080", "placeholder-text": "#8C99AA", "icon-primary": "#D7DEE7",
-        "icon-secondary": "#8C99AA", "success": "#8FC7B8", "on-success": "#052016",
-        "success-container": "#183C33", "on-success-container": "#C7E5DC",
-        "favorite": "#B4C38A", "favorite-container": "#2B331F", "inverse-surface": "#E9ECEF",
-        "inverse-on-surface": "#111827", "inverse-primary": "#2F6F5E", "scrim": "#000000",
-        "preview-overlay-base": "#0F1A23", "selected-surface": "#183C33", "pressed-surface": "#1D2635",
-        "focused-border": "#8FC7B8", "fab-container": "#8FC7B8", "fab-content": "#052016",
-        "bottom-nav-container": "#192131", "bottom-nav-border": "#3A4657",
+        "primary-container": "#183C33", "on-primary-container": "#C7E5DC", "secondary": "#A8B4D6",
+        "on-secondary": "#0B1238", "secondary-container": "#2B344C",
+        "on-secondary-container": "#DCE2F5", "smart": "#B8ABF5", "smart-container": "#2F2A4F",
+        "tertiary": "#A5B0BE", "on-tertiary": "#111722", "tertiary-container": "#273140",
+        "on-tertiary-container": "#CED6DF", "background": "#090D12", "surface-lowest": "#070A0E",
+        "surface-low": "#101720", "surface": "#182130", "surface-raised": "#27334A",
+        "surface-high": "#27334A", "surface-highest": "#33415C", "surface-bright": "#33415C",
+        "surface-alt": "#27334A", "surface-muted": "#101720", "on-surface": "#F3F6FA",
+        "on-surface-variant": "#B6C1D0", "divider": "#35425A", "border-soft": "#44526A",
+        "document-thumbnail-border": "#FFFFFF", "document-pill-container": "#000000",
+        "document-pill-border": "#44526A", "folder-chip-container": "#000000",
+        "folder-chip-content": "#8C99AA", "outline": "#44526A", "outline-variant": "#35425A",
+        "outline-strong": "#66748A", "selected-container": "#183C33",
+        "on-selected-container": "#C7E5DC", "error": "#E08A8A", "on-error": "#320008",
+        "error-container": "#462323", "on-error-container": "#FFD9DE", "warning": "#D2A66D",
+        "warning-container": "#3B2B18", "on-warning-container": "#FFDDB7", "text-sub": "#B6C1D0",
+        "text-muted": "#8C99AA", "text-tertiary": "#8C99AA", "text-disabled": "#647080",
+        "icon-primary": "#D7DEE7", "icon-secondary": "#8C99AA", "success": "#8FC7B8",
+        "on-success": "#052016", "success-container": "#183C33", "on-success-container": "#C7E5DC",
+        "inverse-surface": "#E9ECEF", "inverse-on-surface": "#111827",
+        "inverse-primary": "#2F6F5E", "scrim": "#000000", "preview-overlay-base": "#0F1A23",
+        "selected-surface": "#183C33", "pressed-surface": "#212C3E", "focused-border": "#8FC7B8",
+        "fab-container": "#8FC7B8", "fab-content": "#052016", "bottom-shell-surface": "#0C0F13",
+        "bottom-nav-container": "#27334A", "bottom-nav-border": "#44526A",
         "bottom-nav-content": "#B6C1D0", "bottom-nav-selected-container": "#183C33",
         "bottom-nav-selected-content": "#C7E5DC", "bottom-nav-scan-top": "#8FC7B8",
         "bottom-nav-scan-bottom": "#77B7A7", "bottom-nav-scan-content": "#052016",
-        "bottom-nav-scan-halo": "#090D12", "badge-pending-container": "#0D1219",
-        "badge-pending-content": "#B6C1D0", "badge-pdf-container": "#253243",
-        "badge-pdf-content": "#B8CBE3", "badge-deadline-container": "#252A36",
-        "badge-deadline-content": "#B9C3DA", "overdue-container": "#3A2118",
-        "overdue-content": "#FFB89C", "overdue-border": "#7A3F2B",
-        "badge-success-container": "#183C33", "badge-success-content": "#8FC7B8",
-        "badge-processing-container": "#2B344C", "badge-processing-content": "#A8B4D6",
-        "badge-favorite-container": "#2B331F", "badge-favorite-content": "#B4C38A",
-        "badge-error-container": "#4A1F1D", "badge-error-content": "#FFB4AB"
+        "badge-pending-content": "#B6C1D0", "badge-deadline-content": "#D2A66D",
+        "overdue-content": "#FFB89C", "badge-success-container": "#183C33",
+        "badge-success-content": "#8FC7B8", "badge-processing-container": "#2B344C",
+        "badge-processing-content": "#A8B4D6", "favorite-star-fill": "#D2A66D",
+        "favorite-star-outline": "#8A5A1F", "badge-error-container": "#4A1F1D",
+        "badge-error-content": "#FFB4AB"
       },
       semantic: {
-        "success-green": "#8FC7B8", "error-red": "#E08A8A", "warning-amber": "#D2A66D", "info-blue": "#A8B4D6"
-      },
-      "migration-aliases": {
-        "teal-400": "#8FC7B8", "teal-600": "#2F6F5E", "teal-900": "#002020", "teal-container": "#DDEBE6"
+        "error-red": "#E08A8A", "warning-amber": "#D2A66D", "info-blue": "#A8B4D6"
       }
     };
 
@@ -661,14 +650,15 @@
     const colorGroups = [
       {
         title: "Core Palette",
-        note: "Obsidian and neutral surfaces carry the app shell; Sage, Steel, Brass, Clay Red and Favorite supply the few meaningful accents.",
+        note: "Obsidian and neutral surfaces carry the app shell; Sage, Steel, Iris, Brass, Clay Red and the favorite star supply the few meaningful accents.",
         sources: [
           ["Obsidian / neutral surfaces", "theme", ["background", "surface-lowest", "surface-low", "surface", "surface-raised", "surface-high", "surface-highest", "surface-bright", "surface-alt", "surface-muted", "outline", "outline-variant", "outline-strong", "divider", "border-soft"]],
           ["Sage", "theme", ["primary", "primary-pressed", "primary-container", "on-primary", "on-primary-container", "selected-container", "on-selected-container", "selected-surface", "pressed-surface", "focused-border"]],
           ["Steel", "theme", ["secondary", "secondary-container", "on-secondary", "on-secondary-container", "badge-processing-container", "badge-processing-content"]],
-          ["Brass", "theme", ["warning", "warning-container", "on-warning", "on-warning-container", "badge-pending-container", "badge-pending-content"]],
+          ["Iris", "theme", ["smart", "smart-container"]],
+          ["Brass", "theme", ["warning", "warning-container", "on-warning-container", "badge-deadline-content"]],
           ["Clay Red", "theme", ["error", "error-container", "on-error", "on-error-container", "badge-error-container", "badge-error-content"]],
-          ["Favorite", "theme", ["favorite", "favorite-container", "badge-favorite-container", "badge-favorite-content"]]
+          ["Favorite star", "theme", ["favorite-star-fill", "favorite-star-outline"]]
         ]
       },
       {
@@ -677,10 +667,10 @@
         sources: [
           ["background", "theme", ["background"]],
           ["surface", "theme", ["surface", "surface-low", "surface-high", "surface-highest", "surface-muted"]],
-          ["text", "theme", ["on-surface", "on-surface-variant", "text-sub", "text-muted", "text-tertiary", "text-disabled", "placeholder-text", "icon-primary", "icon-secondary"]],
-          ["primary", "theme", ["primary", "on-primary", "primary-container", "on-primary-container", "primary-container-text"]],
+          ["text", "theme", ["on-surface", "on-surface-variant", "text-sub", "text-muted", "text-tertiary", "text-disabled", "icon-primary", "icon-secondary"]],
+          ["primary", "theme", ["primary", "on-primary", "primary-container", "on-primary-container"]],
           ["secondary", "theme", ["secondary", "on-secondary", "secondary-container", "on-secondary-container", "tertiary", "on-tertiary", "tertiary-container", "on-tertiary-container"]],
-          ["warning", "theme", ["warning", "on-warning", "warning-container", "on-warning-container"]],
+          ["warning", "theme", ["warning", "warning-container", "on-warning-container"]],
           ["error", "theme", ["error", "on-error", "error-container", "on-error-container"]],
           ["success", "theme", ["success", "on-success", "success-container", "on-success-container"]]
         ]
@@ -689,23 +679,22 @@
         title: "Component Tokens",
         note: "Component roles keep repeated UI surfaces out of local color recipes.",
         sources: [
-          ["bottom nav", "theme", ["bottom-nav-container", "bottom-nav-border", "bottom-nav-content", "bottom-nav-selected-container", "bottom-nav-selected-content", "bottom-nav-scan-top", "bottom-nav-scan-bottom", "bottom-nav-scan-content", "bottom-nav-scan-halo"]],
-          ["badges", "theme", ["badge-pending-container", "badge-pending-content", "badge-pdf-container", "badge-pdf-content", "badge-deadline-container", "badge-deadline-content", "badge-success-container", "badge-success-content", "badge-processing-container", "badge-processing-content", "badge-favorite-container", "badge-favorite-content", "badge-error-container", "badge-error-content"]],
+          ["bottom nav", "theme", ["bottom-shell-surface", "bottom-nav-container", "bottom-nav-border", "bottom-nav-content", "bottom-nav-selected-container", "bottom-nav-selected-content", "bottom-nav-scan-top", "bottom-nav-scan-bottom", "bottom-nav-scan-content"]],
+          ["badges", "theme", ["badge-pending-content", "badge-deadline-content", "badge-success-container", "badge-success-content", "badge-processing-container", "badge-processing-content", "badge-error-container", "badge-error-content"]],
           ["document card", "theme", ["document-thumbnail-border", "document-pill-container", "document-pill-border", "folder-chip-container", "folder-chip-content"]],
           ["pills", "theme", ["document-pill-container", "document-pill-border", "folder-chip-container", "folder-chip-content"]],
-          ["overdue", "theme", ["overdue-container", "overdue-content", "overdue-border"]],
-          ["scan button", "theme", ["fab-container", "fab-content", "bottom-nav-scan-top", "bottom-nav-scan-bottom", "bottom-nav-scan-content", "bottom-nav-scan-halo"]]
+          ["overdue", "theme", ["overdue-content"]],
+          ["scan button", "theme", ["fab-container", "fab-content", "bottom-nav-scan-top", "bottom-nav-scan-bottom", "bottom-nav-scan-content"]]
         ]
       },
       {
-        title: "Internal / Migration",
-        note: "These stay visible for migration, alpha recipes and internal rendering contracts; do not treat them as new product accents.",
+        title: "Internal",
+        note: "These stay visible for alpha recipes and internal rendering contracts; do not treat them as new product accents.",
         sources: [
-          ["teal aliases", "migration-aliases", ["teal-400", "teal-600", "teal-900", "teal-container"]],
           ["alpha base colors", "theme", ["document-thumbnail-border", "document-pill-container", "folder-chip-container"]],
           ["preview overlay", "theme", ["preview-overlay-base"]],
           ["scrim", "theme", ["scrim"]],
-          ["semantic fixed accents", "semantic", ["success-green", "error-red", "warning-amber", "info-blue"]],
+          ["semantic fixed accents", "semantic", ["error-red", "warning-amber", "info-blue"]],
           ["inverse roles", "theme", ["inverse-surface", "inverse-on-surface", "inverse-primary"]]
         ]
       }
