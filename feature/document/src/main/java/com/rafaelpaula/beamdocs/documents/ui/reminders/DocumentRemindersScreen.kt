@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rafaelpaula.beamdocs.core.ui.BuildConfig
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
@@ -40,6 +41,8 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsEvent
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsUiState
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
+import com.rafaelpaula.beamdocs.documents.ui.list.ListMotionTimelineEffect
+import com.rafaelpaula.beamdocs.documents.ui.list.remindersListMotionFrame
 import com.rafaelpaula.beamdocs.documents.ui.list.ThumbnailCallbacks
 import kotlinx.coroutines.flow.collectLatest
 
@@ -55,6 +58,12 @@ fun DocumentRemindersRoute(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    if (BuildConfig.DEBUG) {
+        ListMotionTimelineEffect(
+            frame = remindersListMotionFrame(uiState),
+            onEvent = viewModel::onListMotionEvent
+        )
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collectLatest { event ->
