@@ -976,7 +976,8 @@ accessibility, but visible copy should stay consistent:
 | --- | --- | --- | --- |
 | Sign a document | `Sign` | `Podpisz` | Use `Sign document` only for full screen titles or explanatory copy. Do not use `Sign now` for ordinary document actions. The Detail dock opens the Fill and sign editor with the short label `Fill` / `Wypełnij` (`fill_sign_action_short`, #199). |
 | Move a document into a folder | `Move to folder` | `Przenieś do folderu` | Use this for single-document menus and bulk move actions; avoid a bare `Move` when the destination is specifically a folder. |
-| Add or edit a reminder/due date | `Remind` | `Przypomnij` | Use this for document action rows/menus. Field placeholders may say `Add due date` / `Dodaj termin` when the user is editing the date value itself. |
+| Remind from the Detail dock | `Remind` | `Przypomnij` | Short label of the four-slot dock (`post_scan_action_add_reminder`) with or without a reminder; the scheduled date goes into the content description. |
+| Add, edit or delete a reminder from a menu | `Add reminder` / `Edit reminder` / `Delete reminder` | `Dodaj przypomnienie` / `Edytuj przypomnienie` / `Usuń przypomnienie` | Stateful menu rows (`reminder_sheet_title`, `reminder_edit_title`, `reminder_delete`) describe the next action, like the favorite labels, and match the reminder sheet title. Rule changed 2026-10-22 to follow the document card menu; it supersedes `Przypomnij` for menus. Field placeholders may say `Add due date` / `Dodaj termin` when the user is editing the date value itself. |
 | Favorite state | `Add to favorites` / `Remove from favorites` | `Dodaj do ulubionych` / `Usuń z ulubionych` | Stateful toggle labels may differ because they describe the next action. |
 
 English visible copy uses sentence case: `View all`, not `View All`. Only proper

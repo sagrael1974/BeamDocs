@@ -1236,14 +1236,16 @@ Current product decisions:
   `BeamDocs_App_Flow.md` owns the flow semantics; the privacy boundary lives in
   `BeamDocs_Security_Privacy_Architecture.md`.
 - The document card overflow menu is due-date aware as of 2026-08-30. With no
-  saved due date it offers `Termin hinzufugen`/add; with one it offers edit and
-  a separate remove entry. Removing from a card is a request: the route confirms
-  with the shared destructive dialog before the ViewModel deletes, the same
-  two-step shape document and folder deletes use. The card menu uses the
-  `Termin` vocabulary of the due-date screens (`reminder_sheet_title`,
-  `reminder_edit_title`, `reminder_delete`); the Detail action rail keeps the
-  short `Erinnern` label plus its attention marker, because a four-slot rail
-  cannot carry the longer noun phrase.
+  saved due date it offers `Dodaj przypomnienie` / `Erinnerung hinzufügen`; with
+  one it offers edit and a separate remove entry. Removing from a card is a
+  request: the route confirms with the shared destructive dialog before the
+  ViewModel deletes, the same two-step shape document and folder deletes use.
+  The card menu uses the stateful strings of the reminder sheet
+  (`reminder_sheet_title`, `reminder_edit_title`, `reminder_delete`); the Detail
+  action rail keeps the short `Przypomnij` / `Erinnern` label
+  (`post_scan_action_add_reminder`) plus its attention marker, because a
+  four-slot rail cannot carry the longer noun phrase. The canonical label table
+  in `BeamDocs_UI_System.md` follows this split as of 2026-10-22.
 - Przypomnienia stopped being a dead end on 2026-08-30. It was reachable only
   from the Foldery shortcut, classified as a fullscreen task (no bottom nav) and
   drawn with a top-level header that carried no back arrow, so the system gesture
