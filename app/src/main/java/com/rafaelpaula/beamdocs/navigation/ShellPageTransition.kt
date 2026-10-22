@@ -10,8 +10,9 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamPageTransition
 /**
  * The routes that change page with [BeamPageTransition]: the four tabs and the two document lists
  * opened from them (`docs/codex/LIST_ENTRY_MOTION_PLAN.md`, L3). Any pair among them, either way,
- * is a tab switch or a drill-down and back. Every other pair keeps the navigation host's default,
- * and Detail keeps its own pair ([documentDetailSourceExit]).
+ * is a tab switch or a drill-down and back; so is Settings to one of [SettingsSubpageRoutes] and
+ * back. Every other pair keeps the navigation host's default, and Detail keeps its own pair
+ * ([documentDetailSourceExit]).
  */
 internal val ShellPageRoutes: Set<String> = setOf(
     Routes.DOCUMENTS,
@@ -22,8 +23,20 @@ internal val ShellPageRoutes: Set<String> = setOf(
     Routes.DOCUMENT_REMINDERS
 )
 
+/**
+ * Settings' own sub-screens. Only the drill-down from the Settings tab and back is a page change;
+ * the paywall, reached from many places, keeps the navigation host's default.
+ */
+internal val SettingsSubpageRoutes: Set<String> = setOf(
+    Routes.SETTINGS_PRIVACY,
+    Routes.SETTINGS_BACKUP,
+    Routes.SETTINGS_SIGNATURE
+)
+
 internal fun isShellPageTransition(fromRoute: String?, toRoute: String?): Boolean =
-    fromRoute in ShellPageRoutes && toRoute in ShellPageRoutes
+    (fromRoute in ShellPageRoutes && toRoute in ShellPageRoutes) ||
+        (fromRoute == Routes.SETTINGS && toRoute in SettingsSubpageRoutes) ||
+        (fromRoute in SettingsSubpageRoutes && toRoute == Routes.SETTINGS)
 
 /** `null` keeps the navigation host's default for a pair outside [ShellPageRoutes]. */
 internal fun shellPageEnterFor(fromRoute: String?, toRoute: String?, reducedMotion: Boolean): EnterTransition? =

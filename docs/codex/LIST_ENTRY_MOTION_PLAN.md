@@ -8,9 +8,10 @@ once, at rest"). **L3 done** (approved the same day, tab-switch scope
 delegated to the agent; see "L3 - one crossfade for every page change").
 **L3b done** with no code change: the debug build's heavy first frame
 swallows the crossfade, while a release-like build shows it; see "L3b". **L4
-in progress** (approved 2026-10-22): gate, rule and measurement are done, and
-the device QA blocks are open.
-Branch `codex/list-entry-motion`, rebased on main `18700d5a`.
+done** (approved 2026-10-22): gates, measurement, device QA and the spinner
+fix. **The plan is complete**: L0-L4 merged to main in PR #230 (`6b08b0ce`,
+2026-10-22). The Settings sub-screen follow-up is PR #231 ("Follow-up -
+Settings sub-screens").
 
 v3 closes a second review of v2 on the same day. The reviewer judged v2 "a
 sound basis" and asked for the contract to be made precise before L1. Two of
@@ -662,7 +663,37 @@ Progress 2026-10-22 (approved by Rafael the same day):
   and `DocumentRemindersScreen`, `DocumentsViewModel.onListMotionEvent` and
   `DocumentsListTelemetry.listMotion`. The older `documents_route_event` and
   `documents_ui_state_timing` events stay.
-- Still open: the PR offer.
+- PR #230 opened 2026-10-22.
+
+### Follow-up - Settings sub-screens
+
+Approved by Rafael 2026-10-22, on `codex/settings-subpage-motion`, stacked on
+#230. L3 left Settings to Privacy, Backup and Signature, and back, on the
+library's 700 ms default fade. Those pairs now use `BeamPageTransition` too
+(`SettingsSubpageRoutes` in `ShellPageTransition.kt`).
+
+Nothing else changes:
+
+- Routes and Back.
+- The paywall: billing, reached from many places.
+- `FREE_PRO_INFO`: nothing navigates there.
+- The bottom shell: the sub-screens are `TaskFullscreen`, so it leaves at
+  once as before.
+- `FLAG_SECURE` on Backup and Signature.
+
+Device check (A065, release-like, 2026-10-22):
+
+- Settings to each sub-screen and back fades.
+- Backup and Signature are black in the recording (`FLAG_SECURE`), so Rafael
+  checked those two by eye.
+- Rafael saw a flash on Settings -> "Polityka prywatności", which opens an
+  external browser (`ACTION_VIEW`), not a sub-screen. A/B with the same three
+  openings on the build without this follow-up (`39afe06c`) gives the same
+  pattern. The first opening shows no bright frame. Every later opening has
+  one bright frame before the browser page. Each return dims briefly and then
+  fades in.
+- So the flash comes from the switch to and from an external activity. It is
+  outside this follow-up and was not changed.
 
 ## Risks
 
