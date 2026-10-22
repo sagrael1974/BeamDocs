@@ -8,9 +8,10 @@ once, at rest"). **L3 done** (approved the same day, tab-switch scope
 delegated to the agent; see "L3 - one crossfade for every page change").
 **L3b done** with no code change: the debug build's heavy first frame
 swallows the crossfade, while a release-like build shows it; see "L3b". **L4
-in progress** (approved 2026-10-22): gate, rule and measurement are done, and
-the device QA blocks are open.
-Branch `codex/list-entry-motion`, rebased on main `18700d5a`.
+done** (approved 2026-10-22): gates, measurement, device QA and the spinner
+fix. **The plan is complete**: L0-L4 merged to main in PR #230 (`6b08b0ce`,
+2026-10-22). The Settings sub-screen follow-up is PR #231 ("Follow-up -
+Settings sub-screens").
 
 v3 closes a second review of v2 on the same day. The reviewer judged v2 "a
 sound basis" and asked for the contract to be made precise before L1. Two of
