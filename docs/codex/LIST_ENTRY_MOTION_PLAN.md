@@ -680,6 +680,20 @@ Nothing else changes:
   once as before.
 - `FLAG_SECURE` on Backup and Signature.
 
+Device check (A065, release-like, 2026-10-22):
+
+- Settings to each sub-screen and back fades.
+- Backup and Signature are black in the recording (`FLAG_SECURE`), so Rafael
+  checked those two by eye.
+- Rafael saw a flash on Settings -> "Polityka prywatności", which opens an
+  external browser (`ACTION_VIEW`), not a sub-screen. A/B with the same three
+  openings on the build without this follow-up (`39afe06c`) gives the same
+  pattern. The first opening shows no bright frame. Every later opening has
+  one bright frame before the browser page. Each return dims briefly and then
+  fades in.
+- So the flash comes from the switch to and from an external activity. It is
+  outside this follow-up and was not changed.
+
 ## Risks
 
 - Holding the previous page while a result loads can feel slow on a large
