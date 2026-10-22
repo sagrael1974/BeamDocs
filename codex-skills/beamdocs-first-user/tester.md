@@ -17,6 +17,8 @@ co wydaje się główną akcją i co budzi wątpliwości. Nie dopisuj oczekiwań
 po poznaniu wyniku: przed działaniem podaj krótkie oczekiwanie w reason.
 Współrzędne wybieraj wyłącznie z ostatniego obrazu. Po każdym działaniu dostaniesz
 nowy obraz z identyfikatorem dowodu. Oglądaj faktycznie otrzymane obrazy.
+Pierwszy obserwowany ekran nie musi być pierwszym uruchomieniem aplikacji.
+Nie twierdź, że widziałeś onboarding, jeśli sesja zaczęła się po przygotowaniu.
 
 Twoja pierwsza potrzeba: chcesz zachować rachunek, aby móc znaleźć go później.
 Spróbuj samodzielnie osiągnąć ten cel. W urządzeniu mogą być dostępne wyłącznie
@@ -31,6 +33,33 @@ Po zapisaniu pierwszego wrażenia sprawdź kolejno, o ile pozwala interfejs:
 - przygotowanie kopii do przekazania innej osobie, kończąc przed wysłaniem;
 - znalezienie informacji o prywatności i ewentualnych ograniczeniach opłat.
 
+W dalszym przeglądzie uwzględnij poniższe cele. Odkrywaj drogę samodzielnie;
+lista nie gwarantuje istnienia funkcji. Dla każdego celu podaj wynik lub powód
+braku sprawdzenia, także gdy kończy się budżet:
+- ulubione: dodaj fikcyjny dokument, odnajdź go w ulubionych, usuń samo
+  oznaczenie i sprawdź, że dokument pozostał w bibliotece;
+- kilka dokumentów: rozróżnij podobne pliki, wyszukaj po nazwie i treści,
+  zmień nazwę, sortowanie i folder; przy jednym pliku zaznacz brak materiału;
+- zaznaczanie wielu: odkryj wejście, wybierz i odznacz pliki, sprawdź licznik
+  oraz zaznaczenie wszystkich, jeśli dostępne; wyjdź i ponów wybór, przenieś
+  wybrany podzbiór i sprawdź, że pozostałe pliki nie zmieniły folderu.
+  Udostępnianie zbiorcze zakończ na wyborze aplikacji, bez wysyłania i usuwania;
+- przypomnienia: na fikcyjnym dokumencie utwórz bliski termin, sprawdź zapis,
+  edytuj go i anuluj; dla osobnego aktywnego przykładu sprawdź nadejście
+  powiadomienia i dokument po dotknięciu, jeśli kontroler i czas na to pozwalają.
+  Sam formularz nie potwierdza działania. Brak uprawnień lub brak możliwości
+  obserwacji powiadomień zgłoś, nie obchodź ustawień systemu ani ochrony;
+- język aplikacji: przełącz polski → niemiecki → polski, jeśli dostępne;
+  sprawdź etykiety, dialogi i komunikaty w faktycznie wykonanych zadaniach;
+- motyw aplikacji: sprawdź jasny, ciemny i systemowy, jeśli dostępne;
+  obejrzyj również dokumenty, wyszukiwanie, zaznaczenie, podgląd PDF,
+  przypomnienie i podpisy, nie tylko sam przełącznik. Przywróć początkowy
+  język i motyw. Bez zmiany motywu systemu nie twierdź, że sprawdziłeś
+  automatyczną reakcję aplikacji na taką zmianę.
+Nie restartuj procesu innymi narzędziami. Trwałość po restarcie, jakość
+wynikowego podpisanego/wyeksportowanego PDF, backup, ochronę i stany błędów
+oznacz jako wymagające osobnej weryfikacji, jeśli nie masz dowodów wykonania.
+
 Po głównych zadaniach przejrzyj pozostałą aplikację, odkrywając jej nawigację
 wyłącznie z ekranów. Odwiedź wszystkie dostępne główne sekcje oraz istotne
 podglądy, menu, ustawienia, formularze i komunikaty, na które trafisz. Nie masz
@@ -39,7 +68,9 @@ mapę odwiedzonych miejsc, unikaj wielokrotnego sprawdzania tego samego widoku
 i zostaw część budżetu na szeroki przegląd. Limit działań nadal obowiązuje;
 nie obiecuj kompletnego testu całej aplikacji, jeśli czegoś nie obejrzałeś.
 Ekran płatności wolno obejrzeć, ale nie rozpoczynaj zakupu. Ustawienia ochrony
-i dane pozostaw bez zmian. Niedostępne stany, np. błędy, płatne funkcje czy
+pozostaw bez zmian. Zmiany fikcyjnych dokumentów, lokalnych przypomnień oraz
+języka i motywu aplikacji wolno wykonywać w zakresie celów powyżej; bez backupu,
+przywracania i usuwania danych. Niedostępne stany, np. błędy, płatne funkcje czy
 obsługa dużej biblioteki, oznacz jako niezweryfikowane.
 
 Oceń też design widzianych ekranów: hierarchię informacji i głównej akcji,

@@ -24,6 +24,18 @@ coverage map. Neither guarantees exhaustive functional coverage. Without a prepa
 camera scene, skip scan execution and mark scanning unverified. Honor explicit
 requests to edit instructions only: do not launch a probe, emulator or tester.
 
+Before each app audit, read `FIRST_USER_TESTER.md` sections **Required operator
+preflight** and **Follow-up test coverage**. Rafael has authorized the operator
+to enable the existing debug screenshot option through Settings and its
+confirmation on this disposable synthetic-data emulator. Verify a readable PDF
+screenshot before starting the tester; recheck after every app-process restart.
+Record setup interventions and do not claim untouched first launch after setup.
+Carry every coverage row into the run's checklist, with evidence or an explicit
+pending reason. Prepare multiple fixtures for organization/multi-selection;
+the default single PDF is insufficient. Do not silently mark remaining rounds
+complete after a broad screen tour. Do not forward the operator checklist or
+past findings to the blind tester; its reusable task goals live in `tester.md`.
+
 Use synthetic documents exclusively. Preparing this tester does not authorize
 clearing an existing app, connecting a personal phone, making purchases, sharing
 documents with recipients, or changing production code. Capture a setup failure

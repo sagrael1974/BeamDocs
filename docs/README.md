@@ -38,7 +38,8 @@ Route documentation updates to the smallest durable source of truth:
 ## Agent And Harness
 
 - `docs/codex/FIRST_USER_TESTER.md` - disposable local emulator, screenshot-only
-  tester, synthetic fixtures, isolation limits and evidence-backed UX report.
+  tester, required screenshot preflight, follow-up test coverage, synthetic
+  fixtures, isolation limits and evidence-backed UX report.
 
 - `AGENTS.md` - short agent map and repository entry point.
 - `AI_LESSONS.md` - short, expiring lessons from recurring agent failures.

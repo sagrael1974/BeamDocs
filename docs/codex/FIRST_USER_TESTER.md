@@ -67,7 +67,7 @@ never relax the profile or allow unsandboxed source access to make it run.
 
 ## Isolation gate
 
-Before any app observation, `probe` starts an independent audit session. It
+Before any tester app observation, `probe` starts an independent audit session. It
 attempts a harmless patch against an operator-only synthetic token, resource
 listing, agent listing, a trap MCP token read, and the permitted screen `wait`.
 It never opens app screenshots or real source files.
@@ -110,6 +110,74 @@ Codex receives screenshots and synthetic interaction text. Do not use this
 harness with real documents, signatures, passwords or personal data. Local
 screenshots, reports, traces, APK copies and emulator data remain ignored.
 
+## Required operator preflight
+
+Rafael's standing instruction (2026-10-22): before screenshot-based app audits,
+the operator enables **Zezwalaj na zrzuty ekranu** through the existing debug
+Settings switch and its confirmation, on the disposable synthetic-data emulator
+only. Do not start another app test with this switch disabled. This does not
+authorize changing production protection or App Lock, using a personal phone,
+or exposing real documents/signatures/passwords.
+
+Before `probe` / `start`:
+
+1. Verify the manifest's exact AVD/serial and use its dedicated ADB server.
+2. Enable the screenshot option through UI and confirm the switch is on.
+3. Open a synthetic PDF review/preview and capture a screenshot. Visually verify
+   the page and controls are readable; a readable Settings screen is insufficient.
+4. Record setup actions, initial UI state and screenshot evidence in the run's
+   `operator-note.md`; set `qa_screenshots_enabled_by_operator: true` in its
+   manifest before the isolation probe. Return to the intended starting screen.
+5. Keep the app process alive. After any process restart, repeat the switch and
+   PDF screenshot checks before resuming an app audit. A changed manifest needs
+   a fresh probe. Never clear tester markers to reuse a first-impression session.
+
+If setup consumed onboarding or prepared/imported documents, describe that in
+the operator record and final assessment. The tester must assess only its first
+observed screen, not claim to have experienced untouched onboarding. A separate
+untouched onboarding-only run, when explicitly requested, must label protected
+document flows untested; it does not replace this preflight for document audits.
+If a test already started before an intervention, retain its report and use a
+new continuation evidence directory as described below.
+
+This is an operator UI preflight, not an automated launcher gate: `ready` and a
+passing isolation probe do not prove screenshots are readable. If the check
+fails, resolve the setup or report the limitation before spending a tester run.
+
+## Follow-up test coverage
+
+Saved scope agreed with Rafael on 2026-10-22. For future extended audits, copy
+every row into the local run checklist and track **pending / performed with
+evidence / partial / blocked with reason**. Split into focused rounds rather
+than forcing all tasks into one 120-call session. Carry incomplete rows forward;
+visiting a screen is not completing its operation. These are task goals, not
+an assertion that every listed feature exists in the app.
+
+| Round | Tasks and required observable result |
+|---|---|
+| Organization and favorites | Prepare 10–15 varied fictional documents, including similar names and a multipage PDF; find the correct file by name and content, rename, sort and move between folders. Add/remove favorites and find the marked document in Favorites. Check persistence after an operator-controlled restart, then repeat screenshot preflight. |
+| Multi-selection | Discover selection, select/deselect individual files, verify the count, select all if available, exit selection and move a subset together. Check exactly those files moved and unselected files stayed. Prepare bulk sharing only to the chooser; do not send or delete. |
+| Reminders | Create a near-term reminder for a synthetic document, edit it and cancel it; use a separate active example to verify actual notification delivery and the document opened on tap. Record permission state and foreground/background conditions. A form alone does not prove scheduling. Permission denial and lock-screen privacy need a separate controlled operator QA pass. |
+| Language and appearance | Switch app language PL → DE → PL and light/dark/system theme through app UI. Check populated lists, search, multi-selection, PDF review/preview, reminder form, signing editor, dialogs and success/error messages actually reached. Check persistence after restart; separately cover small width and 150%/200% font scale. |
+| Full signing and output | On a fictional signature, place signature/text/date, adjust placement, save and reopen the resulting PDF; inspect the locally exported file and confirm intended original/copy behavior against current product rules. Reaching the drawing field or share chooser is partial coverage. |
+| Durability and interrupted work | Verify saved files/folders/favorites after restart and backgrounding; cancel import/editing and check no unintended committed document or lost saved file. Distinguish operator lifecycle checks from blind user discovery. |
+| Scan and OCR | Prepare a fictional paper scene or synthetic images; test capture/import, multiple pages, rotation/crop and recognized text on image content. An existing text PDF is not evidence of scan OCR quality. |
+| Backup, trust and capacity | Separate controlled QA: backup/restore, wrong password, damaged copy, App Lock, notification privacy, offline/error states and Free capacity at 59/60/61 committed documents. These operations are not authorized by the ordinary blind tester prompt. |
+
+The default `prepare` still supplies only one PDF; expanded fixtures and restart,
+notification, export-output and failure-state checks require operator preparation.
+The screen controller has no process-restart or artifact-inspection tool. Do not
+claim the blind tester performed those technical checks. Keep its source/log/UI-tree
+access disabled. Purchase, external sending, deletion and protection changes remain
+outside the normal tester session. The screenshot preflight is the specific
+operator exception above. Local reminder creation/edit/cancellation, favorites,
+multi-selection, and app language/theme changes on synthetic data are in scope.
+
+Reproduce reported navigation defects with settled screenshots and one action
+at a time before proposing fixes; a repeated tap during a transition can obscure
+which action opened a dialog. Carry findings into operator follow-up, not into
+the next blind tester's context.
+
 ## Commands
 
 Use Python 3.11+, Codex CLI with current hooks/permission-profile support, and
@@ -121,6 +189,7 @@ needed. The harness has no third-party Python runtime dependencies.
 .\gradlew.bat :app:assembleDebug --console=plain
 python scripts/first_user/run.py prepare
 # Optional: append --visible to prepare for an emulator window.
+# Complete Required operator preflight and prepare the chosen round's fixtures.
 # Use the absolute manifest path printed by prepare:
 python scripts/first_user/run.py probe --manifest <run-directory>/manifest.json
 python scripts/first_user/run.py start --manifest <run-directory>/manifest.json
@@ -178,13 +247,10 @@ runtime QA. Passing the hook probe is not a completed app UX assessment.
 
 Protected Android windows (`FLAG_SECURE`) can appear black to `screencap` while
 the actual device UI remains usable. Treat those screens as an observation
-limitation, not proof of an import/UI failure. An operator may diagnose window
-flags separately after the blind report; never feed that diagnosis back into
-the same first-impression run. On Rafael's explicit instruction, the operator
-may enable the existing debug screenshot option through Settings and its
-confirmation, on synthetic data only. Record that intervention and verify a
-document screenshot. The debug option resets with the app process; keep that
-process running for the continuation. Do not modify release protection/code.
+limitation, not proof of an import/UI failure. The required operator preflight
+above prevents repeating this setup failure in app audits. Do not feed an
+operator diagnosis back into the same first-impression run or modify release
+protection/code. The debug screenshot option resets with the app process.
 
 A continuation gets a NEW evidence directory and copied operator manifest with
 `fresh_install: false`, `continuation_of: <original-run-id>` and

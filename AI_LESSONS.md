@@ -16,6 +16,11 @@ the lesson once the owner document and an automated gate make it redundant.
 
 ## Active Lessons
 
+- Before a screenshot-only BeamDocs app audit, enable and confirm the existing
+  debug screenshot option on the disposable synthetic-data emulator and verify
+  a readable PDF screenshot. Repeat after any app-process restart. Do not spend
+  a tester run rediscovering protected black screens. Owner/preflight:
+  `docs/codex/FIRST_USER_TESTER.md` -> Required operator preflight.
 - Do not reintroduce a rejected user action as a QA prerequisite. Check the
   current product decision in Project Memory; OCR triage QA uses a fresh test
   import, not a user-facing manual OCR rerun.
