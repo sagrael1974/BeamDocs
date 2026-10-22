@@ -1,8 +1,8 @@
 # List Entry Motion Plan
 
-Status 2026-10-20: **v3 proposed.** L0 may start once Rafael approves it. L1-L3
-start only after L0's facts are recorded here. Branch `codex/list-entry-motion`
-(from main `ccbb6c3e`). Nothing is implemented.
+Status 2026-10-22: **L0 done** (approved by Rafael 2026-10-22; timeline in
+`5888d75f`, results in "L0 results" below). L1 is next and needs its own go.
+Branch `codex/list-entry-motion`, rebased on main `18700d5a`.
 
 v3 closes a second review of v2 on the same day. The reviewer judged v2 "a
 sound basis" and asked for the contract to be made precise before L1. Two of
@@ -80,6 +80,72 @@ not happen. `OrganizationHint` and the OCR hint are after the documents anyway,
 and the header above the `LazyColumn` would cause a jump, not a slide. Nothing
 in the plan addresses it.
 
+## L0 results (A065, 2026-10-22, Rafael's library)
+
+How it was measured:
+
+- Debug build of `5888d75f`. `ListMotionTimeline` logs one
+  `documents_list_motion` event per change of what a documents route presents:
+  surface, mode, stream, an opaque folder key, counts and booleans, through
+  `PrivacyLogger` (`ListMotionTimelineTest` pins the fields).
+- The captured logcat was filtered to `documents_list_motion`,
+  `documents_route_event` and `documents_ui_state_timing`; the raw capture was
+  deleted at once.
+- `screenrecord` of Rafael's steps: Reminders, PDFs, Folders tab, Unfiled, two
+  folders, Favorites tab, Start. Each frame's row profile (band y 300-2150) was
+  compared with the previous frame and with the settled frame of its entry, so
+  a slow creep of 1-2 px per frame is visible too. No frame was viewed. The
+  recording was deleted.
+- The library held 4 documents at the start and 7 at the end (see the note at
+  the end of this section), in two folders.
+
+`rowsMatch` below is the timeline's check that every presented row belongs to
+the requested folder, Unfiled or Favorites.
+
+| Screen | Timeline | Recording |
+|---|---|---|
+| Reminders | One event: the result is ready in the first frame. | Entered before the recording started; not measured. |
+| PDFs (all documents) | One event, rows match from the first frame. | Crossfade, ~300 ms, no shift. |
+| Unfiled (from Folders) | The route's first frame shows the **unfiltered** list (7 rows, filter still `all`: `enterDocumentList` runs in a `LaunchedEffect` after the first frame). +131 ms: filter `unfiled`, still the 7 rows, `rowsMatch=false`. +145 ms: the 5 matching rows. | All of it inside the crossfade (~430 ms, monotonic). **No creep**, measured against the settled frame. |
+| Folder f1 (from the hub) | Request and matching result in the **same** frame. | One-frame swap, nothing after. |
+| Folder f2 (from the hub) | The request frame shows the hub's 7 rows, `rowsMatch=false`. The stream had computed the folder result 32 ms **before** that frame; the matching frame came 119 ms later. | One-frame swap to the wrong list, then the foreign rows **fade out** over ~400 ms (`animateItem()`), no shift. |
+| Back to the hub | The hub's first frame computes from the folder's 1 row; the full 7 arrive 71 ms later. | One-frame swap plus a second small change ~35 ms later (the hub reads `documents` for its counts). |
+| Folders tab after Unfiled | The Folders route's first frame shows a **document list** surface (filter `unfiled` left in the shared ViewModel) for 95 ms, then the hub with Unfiled's rows, then the hub's own rows (+176 ms). | Inside the pop crossfade. |
+| Favorites tab | First frame: all 7 rows, `rowsMatch=false` (route mode is Favorites, the ViewModel's `topLevelMode` is set in a `LaunchedEffect` after the first frame). +114 ms: the 1 favorite. | NavHost crossfade, then **after** it the remaining row moves **up 32 px** over ~170 ms: `animateItem()` placement from its slot in the foreign list. This is "from the bottom". |
+
+What this settles:
+
+- **Every row movement on entry comes from a foreign result.** Unfiled,
+  Favorites, folder f2 and the Folders tab all present another view's rows
+  first. The Favorites slide and the folder fade are `animateItem()` moving
+  from the foreign list to the matching one. L1 removes the cause.
+- **No later emission on a matching page.** Once a list matched, no further
+  event changed its rows, header items or structure on any of these screens.
+  The only same-key change seen was a thumbnail on Start (`rowContentChanged`).
+  So **L2 has no cause that justifies a wait**: reveal on the first matching
+  result, with no bound.
+- The 2026-10-20 Unfiled 25 px creep did not reproduce, and the folder's
+  ~400 px slide showed as a fade this time. Both fit the same cause: the
+  movement depends on where the matching rows sat in the foreign list, which
+  depends on the library.
+- **Request to matching page** (risk "holding the previous page can feel
+  slow"): 0, 71, 114, 119, 145 and 176 ms. For f2 the result was ready before
+  the request frame; the delay was the main thread composing the request
+  frame. Holding the previous page until the match therefore costs about one
+  heavy frame, not a database read.
+- Two cases the contract already covers now have evidence: a route's **first
+  composition** receives a foreign result from the shared ViewModel (Unfiled,
+  Favorites, Folders tab) - the "no previous page" rule; and the hub reads
+  `documents`, so the hub is a page with its own result identity too.
+- **Not observed:** an emission during a transition that changed a matching
+  page, an `Empty` page, an `Error`, and a header or reminder join arriving
+  late. L1 still tests them from the contract.
+- **Error choice for L1:** L0 adds nothing for it; decide in L1 as planned.
+
+Note: the library grew from 4 to 7 documents between 12:10:50 and 12:11:03,
+in three steps, each followed by a fresh Start route. Which action added them
+was not established from the log; it does not change the findings above.
+
 ## Contract
 
 Three things that are kept separate:
@@ -151,6 +217,11 @@ Rules that follow:
 
 ### L0 - make the remaining motion observable (investigation, no behavior change)
 
+Done 2026-10-22 (`5888d75f`); results in "L0 results". The timeline fits the
+privacy logger, so it stays until L1 decides whether its page key becomes the
+production one or the timeline is removed. Deviation from the list below: no
+`DocumentRef` is logged at all - the timeline needs only counts.
+
 - Run a debug-only timeline that is privacy-compliant **from the first
   measurement**. Removing the logging later does not fix a non-compliant run.
   - Log through `PrivacyLogger` only, never `Timber` or `Log` directly.
@@ -221,7 +292,9 @@ Rules that follow:
 
 ### L2 - a list arrives once, at rest
 
-Depends on L0's findings. Shape of the rule, to be confirmed by L0:
+L0 found no cause for a wait (no late emission on a matching page), so the
+first matching result is the reveal and there is no wait bound. Shape of the
+rule:
 
 - A page is revealed when its **entry layout is ready**: the header decision and
   the first screen of rows come from the same result.
