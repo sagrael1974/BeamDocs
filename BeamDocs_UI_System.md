@@ -1722,8 +1722,9 @@ Rules:
   stop on any frame, and with animations off only the logo shows.
 - OCR/loading motion should be subtle and not imply cloud processing.
 - One page change, one crossfade: a tab switch (Documents, Folders,
-  Favorites, Settings) and a list drill-down (Reminders, Unfiled, PDFs, a
-  folder) fade the whole page, top bar and content, with
+  Favorites, Settings), a list drill-down (Reminders, Unfiled, PDFs, a
+  folder) and a Settings sub-screen (Privacy, Backup, Signature) fade the
+  whole page, top bar and content, with
   `BeamPageTransition`; reduced motion switches instantly. A page change
   without a route change (folder hub to a folder, a re-sort) uses the same
   spec in the screen (`DocumentsPageCrossfade`); rows never slide to a new

@@ -47,8 +47,8 @@ internal fun NavGraphBuilder.settingsDestinations(graph: AppNavGraphContext) {
     val onAppLockConfirmed = graph.callbacks.onAppLockConfirmed
     val onTrustedExternalActivityStarted = graph.callbacks.onTrustedExternalActivityStarted
 
-    // A tab: switching to or from the other tabs uses the shared page crossfade, its own
-    // sub-screens keep the navigation host's default.
+    // A tab: switching to or from the other tabs, and into its own sub-screens and back, uses the
+    // shared page crossfade ([SettingsSubpageRoutes]); the paywall keeps the navigation host's default.
     composable(
         route = Routes.SETTINGS,
         enterTransition = { shellPageEnter(graph.reducedMotion()) },
@@ -84,13 +84,25 @@ internal fun NavGraphBuilder.settingsDestinations(graph: AppNavGraphContext) {
         }
     }
 
-    composable(Routes.SETTINGS_BACKUP) {
+    composable(
+        route = Routes.SETTINGS_BACKUP,
+        enterTransition = { shellPageEnter(graph.reducedMotion()) },
+        exitTransition = { shellPageExit(graph.reducedMotion()) },
+        popEnterTransition = { shellPageEnter(graph.reducedMotion()) },
+        popExitTransition = { shellPageExit(graph.reducedMotion()) }
+    ) {
         BackupSettingsRoute(
             onNavigateBack = { navController.popBackStack() }
         )
     }
 
-    composable(Routes.SETTINGS_SIGNATURE) {
+    composable(
+        route = Routes.SETTINGS_SIGNATURE,
+        enterTransition = { shellPageEnter(graph.reducedMotion()) },
+        exitTransition = { shellPageExit(graph.reducedMotion()) },
+        popEnterTransition = { shellPageEnter(graph.reducedMotion()) },
+        popExitTransition = { shellPageExit(graph.reducedMotion()) }
+    ) {
         SignatureSettingsRoute(
             onNavigateBack = { navController.popBackStack() },
             drawingSurface = { onDismiss, onConfirm ->
@@ -103,7 +115,13 @@ internal fun NavGraphBuilder.settingsDestinations(graph: AppNavGraphContext) {
         )
     }
 
-    composable(Routes.SETTINGS_PRIVACY) {
+    composable(
+        route = Routes.SETTINGS_PRIVACY,
+        enterTransition = { shellPageEnter(graph.reducedMotion()) },
+        exitTransition = { shellPageExit(graph.reducedMotion()) },
+        popEnterTransition = { shellPageEnter(graph.reducedMotion()) },
+        popExitTransition = { shellPageExit(graph.reducedMotion()) }
+    ) {
         SettingsPrivacyRoute(
             onNavigateBack = { navController.popBackStack() }
         )

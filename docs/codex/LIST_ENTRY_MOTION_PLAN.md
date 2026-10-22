@@ -662,7 +662,23 @@ Progress 2026-10-22 (approved by Rafael the same day):
   and `DocumentRemindersScreen`, `DocumentsViewModel.onListMotionEvent` and
   `DocumentsListTelemetry.listMotion`. The older `documents_route_event` and
   `documents_ui_state_timing` events stay.
-- Still open: the PR offer.
+- PR #230 opened 2026-10-22.
+
+### Follow-up - Settings sub-screens
+
+Approved by Rafael 2026-10-22, on `codex/settings-subpage-motion`, stacked on
+#230. L3 left Settings to Privacy, Backup and Signature, and back, on the
+library's 700 ms default fade. Those pairs now use `BeamPageTransition` too
+(`SettingsSubpageRoutes` in `ShellPageTransition.kt`).
+
+Nothing else changes:
+
+- Routes and Back.
+- The paywall: billing, reached from many places.
+- `FREE_PRO_INFO`: nothing navigates there.
+- The bottom shell: the sub-screens are `TaskFullscreen`, so it leaves at
+  once as before.
+- `FLAG_SECURE` on Backup and Signature.
 
 ## Risks
 
