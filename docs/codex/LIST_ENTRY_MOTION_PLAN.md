@@ -647,7 +647,22 @@ Progress 2026-10-22 (approved by Rafael the same day):
     rule.
   - `DocumentsListLoadingInstrumentedTest` covers it (2 tests; both fail with
     the spinner shown at once).
-- Still open: the remaining device QA blocks, then the PR offer.
+- **Device QA on the release-like build:** every block passed.
+  - Folder, Favorites (after the fix), Unfiled, Reminders, PDFs, rapid folder
+    switching, delete in a list, a re-sort, and the tab switches including
+    Settings.
+  - Large text, Polish and German: the phone's font slider ends at 130 %, so
+    200 % cannot be set there. Instead the worst real case on A065 was checked
+    in Polish and German (app locale `de`, confirmed by adb): font 1.3 with
+    display density 540 against a physical 420, about 320 dp wide. 200 % stays
+    covered by the instrumented tests at font scale 2.0.
+  - TalkBack blocks were left out (no live TalkBack on A065).
+- **L0 timeline removed**, as the L1 deviation planned once the measurement
+  was done: `ListMotionTimeline`, its test, its effect in `DocumentsRoute`
+  and `DocumentRemindersScreen`, `DocumentsViewModel.onListMotionEvent` and
+  `DocumentsListTelemetry.listMotion`. The older `documents_route_event` and
+  `documents_ui_state_timing` events stay.
+- Still open: the PR offer.
 
 ## Risks
 

@@ -34,11 +34,6 @@ class DocumentsListTelemetry @Inject constructor(
         )
     }
 
-    /** L0 list motion timeline; see [ListMotionTimeline]. */
-    internal fun listMotion(event: ListMotionEvent) {
-        privacyLogger.debug(SafeErrorCode.of("documents_list_motion"), event.toPrivacyMetadata())
-    }
-
     private fun logRouteEvent(
         event: String,
         mode: DocumentsTopLevelMode,

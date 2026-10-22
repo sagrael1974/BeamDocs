@@ -208,10 +208,6 @@ class DocumentsViewModel @Inject constructor(
         telemetry.listFirstDraw(mode, filterKey)
     }
 
-    internal fun onListMotionEvent(event: ListMotionEvent) {
-        telemetry.listMotion(event)
-    }
-
     fun onThumbnailLoadFailed(documentId: Long, thumbnailRef: String) {
         thumbnailResolver.onThumbnailLoadFailed(documentId, thumbnailRef)
     }

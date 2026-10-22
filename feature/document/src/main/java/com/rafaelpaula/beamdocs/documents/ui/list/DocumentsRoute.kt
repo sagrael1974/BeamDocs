@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 
 import androidx.compose.runtime.Composable
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.rafaelpaula.beamdocs.core.ui.BuildConfig
 import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager
 
 enum class DocumentsTopLevelMode {
@@ -80,24 +79,6 @@ fun DocumentsRoute(
         viewState = viewState,
         entryResetPending = viewModel.entryResetGuard.isResetPending(entry.surfaceKey)
     )
-    if (BuildConfig.DEBUG) {
-        ListMotionTimelineEffect(
-            frame = documentsListMotionFrame(
-                binding = binding.presenting(page),
-                uiState = page.uiState,
-                selectedIds = viewState.selectedIds,
-                homeStream = shouldUseHomeRecentState(
-                    topLevelMode = entry.topLevelMode,
-                    documentListFilter = entry.documentListFilter,
-                    searchQuery = viewState.filters.searchQuery,
-                    currentFilter = viewState.filters.currentFilter,
-                    categoryFilter = viewState.filters.categoryFilter,
-                    quickFilter = viewState.filters.quickFilter
-                )
-            ),
-            onEvent = viewModel::onListMotionEvent
-        )
-    }
 
     DocumentsScreen(
         binding = binding,
