@@ -110,7 +110,7 @@ class DocumentsStartupRevealInstrumentedTest {
     @Test
     fun anEmptyStartShowsItsWelcomeInPlaceUnderTheSplash() {
         setScene(pendingReveal)
-        uiState = DocumentsUiState.Empty
+        uiState = DocumentsUiState.Empty()
         advanceFrames(2)
         val firstTop = welcomeTitleTop()
 
@@ -135,7 +135,7 @@ class DocumentsStartupRevealInstrumentedTest {
         advanceFrames(FramesToSettle)
         assertEquals("folder hub loading", emptyList<DocumentsReadiness>(), reports)
 
-        uiState = DocumentsUiState.Empty
+        uiState = DocumentsUiState.Empty()
         advanceFrames(3)
 
         assertEquals(Reported, reports)

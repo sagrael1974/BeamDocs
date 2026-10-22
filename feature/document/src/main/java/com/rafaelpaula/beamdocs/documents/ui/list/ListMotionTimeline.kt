@@ -50,7 +50,7 @@ internal class ListMotionFrame(
 
 /**
  * The page the user asked for. Only a change of this key is a new request. A folder is keyed by its
- * id alone (see [listMotionFolderOf]), so a rename is not a new request.
+ * id alone (see [folderIdentityOf]), so a rename is not a new request.
  */
 internal data class ListMotionPageKey(
     val surface: ListMotionSurface,
@@ -155,10 +155,6 @@ private fun DocumentUiModel.belongsTo(key: ListMotionPageKey): Boolean = when (k
     }
 }
 
-/** The folder part of a page key: its id without its name. */
-internal fun listMotionFolderOf(filter: FolderFilter): FolderFilter =
-    if (filter is FolderFilter.Folder) filter.copy(name = "") else filter
-
 internal fun ListMotionEvent.toPrivacyMetadata(): PrivacyMetadata = PrivacyMetadata.of(
     "seq" to PrivacySafeString.count(sequence),
     "surface" to PrivacySafeString.safe(surface.name.lowercase()),
@@ -191,16 +187,7 @@ internal fun documentsListMotionFrame(
     homeStream: Boolean
 ): ListMotionFrame {
     val filters = binding.filters
-    val modes = documentsScreenModesOf(
-        topLevelMode = binding.topLevelMode,
-        uiState = uiState,
-        forceDocumentList = binding.forceDocumentList,
-        searchQuery = filters.searchQuery,
-        selectedIds = selectedIds,
-        currentFilter = filters.currentFilter,
-        categoryFilter = filters.categoryFilter,
-        quickFilter = filters.quickFilter
-    )
+    val modes = binding.modesOf(uiState, selectedIds)
     val success = uiState as? DocumentsUiState.Success
     return ListMotionFrame(
         pageKey = ListMotionPageKey(
@@ -211,7 +198,7 @@ internal fun documentsListMotionFrame(
                 else -> ListMotionSurface.List
             },
             mode = binding.topLevelMode,
-            folderFilter = listMotionFolderOf(filters.currentFilter),
+            folderFilter = folderIdentityOf(filters.currentFilter),
             quickFilter = filters.quickFilter,
             categoryFilter = filters.categoryFilter,
             searchQuery = filters.searchQuery,
@@ -242,7 +229,7 @@ internal fun remindersListMotionFrame(uiState: DocumentsUiState): ListMotionFram
         homeStream = false,
         content = when (uiState) {
             DocumentsUiState.Loading -> DocumentsContentState.Loading
-            DocumentsUiState.Empty -> DocumentsContentState.Empty
+            is DocumentsUiState.Empty -> DocumentsContentState.Empty
             is DocumentsUiState.Success -> DocumentsContentState.Success
             is DocumentsUiState.Error -> DocumentsContentState.Error
         },

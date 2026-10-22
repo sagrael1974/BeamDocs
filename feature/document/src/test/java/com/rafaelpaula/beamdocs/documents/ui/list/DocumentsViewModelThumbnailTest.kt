@@ -860,7 +860,7 @@ class DocumentsViewModelThumbnailTest {
         folders.tryEmit(emptyList())
         runCurrent()
 
-        assertEquals(DocumentsUiState.Empty, viewModel.homeUiState.value)
+        assertEquals(DocumentsUiState.Empty(DocumentsResultIdentity.HomePreview), viewModel.homeUiState.value)
     }
 
     @Test
@@ -874,6 +874,50 @@ class DocumentsViewModelThumbnailTest {
         val state = viewModel.homeUiState.filterIsInstance<DocumentsUiState.Error>().first()
 
         assertEquals(com.rafaelpaula.beamdocs.core.ui.R.string.error_load_failed, state.messageRes)
+    }
+
+    @Test
+    fun `retry after a failed read reads again`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(document(id = 1L, thumbnailRef = null)),
+            recentDocumentsFailure = IllegalStateException("read failed")
+        )
+        val viewModel = createViewModel(repository)
+        backgroundScope.launch { viewModel.homeUiState.collect {} }
+        viewModel.homeUiState.filterIsInstance<DocumentsUiState.Error>().first()
+
+        repository.recentDocumentsFailure = null
+        viewModel.onAction(DocumentsAction.RetryClick)
+        val state = viewModel.homeUiState.filterIsInstance<DocumentsUiState.Success>().first()
+
+        assertEquals(listOf(1L), state.documents.map { it.id })
+        assertEquals(DocumentsResultIdentity.HomePreview, state.identity)
+    }
+
+    @Test
+    fun `a library result carries the view it was computed for`() = runTest(dispatcher) {
+        val repository = FakeDocumentsRepository(
+            initialDocuments = listOf(
+                document(id = 1L, thumbnailRef = null, folderId = 7L),
+                document(id = 2L, thumbnailRef = null)
+            )
+        )
+        val viewModel = createViewModel(repository)
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        viewModel.enterTopLevel(DocumentsTopLevelMode.Folders)
+        viewModel.onAction(DocumentsAction.SetFilter(FolderFilter.Folder(7L, "Folder")))
+        val expected = DocumentsResultIdentity.Library(
+            topLevelMode = DocumentsTopLevelMode.Folders,
+            folder = FolderFilter.Folder(7L, ""),
+            quickFilter = null,
+            categoryFilter = null,
+            searchQuery = "",
+            sortOrder = SortOrder.DATE_DESC
+        )
+
+        val state = viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first { it.identity == expected }
+
+        assertEquals(listOf(1L), state.documents.map { it.id })
     }
 
     @Test
@@ -991,7 +1035,7 @@ class DocumentsViewModelThumbnailTest {
 private class FakeDocumentsRepository(
     initialDocuments: List<DocumentItem>,
     private val cleanupPendingDocumentsResult: CompletableDeferred<List<Long>>? = null,
-    private val recentDocumentsFailure: Throwable? = null
+    var recentDocumentsFailure: Throwable? = null
 ) : DocumentsRepository {
     val documents = MutableStateFlow(initialDocuments)
     private val pendingResolves = mutableMapOf<String, CompletableDeferred<String?>>()

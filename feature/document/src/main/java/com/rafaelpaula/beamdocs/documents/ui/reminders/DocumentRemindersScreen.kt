@@ -145,7 +145,7 @@ private fun DocumentRemindersScreen(
                     color = MaterialTheme.colorScheme.error
                 )
             }
-            DocumentsUiState.Empty -> EmptyReminderListContent(
+            is DocumentsUiState.Empty -> EmptyReminderListContent(
                 padding = padding,
                 loading = false,
                 navigation = navigation

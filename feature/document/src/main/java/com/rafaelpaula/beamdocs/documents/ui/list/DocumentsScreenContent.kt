@@ -165,7 +165,7 @@ private fun DocumentsEmptyContent(
     when {
         binding.topLevelMode == DocumentsTopLevelMode.Folders -> FoldersRootContent(
             bottomContentPadding = layout.bottomContentPadding,
-            data = binding.foldersRootData(if (isLoading) DocumentsUiState.Loading else DocumentsUiState.Empty),
+            data = binding.foldersRootData(if (isLoading) DocumentsUiState.Loading else DocumentsUiState.Empty()),
             search = binding.folderSearch,
             onSearchClose = binding.folderSearchBinding(state).onClose,
             screenState = state,

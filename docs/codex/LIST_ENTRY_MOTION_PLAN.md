@@ -1,7 +1,9 @@
 # List Entry Motion Plan
 
 Status 2026-10-22: **L0 done** (approved by Rafael 2026-10-22; timeline in
-`5888d75f`, results in "L0 results" below). L1 is next and needs its own go.
+`5888d75f`, results in "L0 results" below). **L1 done** (approved the same
+day; see "L1 - present only a consistent page" for what landed and its
+deviations). L2 is next and needs its own go.
 Branch `codex/list-entry-motion`, rebased on main `18700d5a`.
 
 v3 closes a second review of v2 on the same day. The reviewer judged v2 "a
@@ -143,8 +145,8 @@ What this settles:
 - **Error choice for L1:** L0 adds nothing for it; decide in L1 as planned.
 
 Note: the library grew from 4 to 7 documents between 12:10:50 and 12:11:03,
-in three steps, each followed by a fresh Start route. Which action added them
-was not established from the log; it does not change the findings above.
+in three steps, each followed by a fresh Start route. Rafael confirmed he added
+them himself during the recording; it does not change the findings above.
 
 ## Contract
 
@@ -211,15 +213,18 @@ Rules that follow:
   - L1 either makes the error request-scoped, keeping the stream alive and
     stamping the request that failed, or treats it as **screen-wide**: it
     replaces any page whatever was requested, and Retry restarts the stream.
-  - L1 picks one in code and records it here.
+  - **Chosen in L1: screen-wide.** A read failure is a database failure, not
+    one filter's; it replaces any page and clears the held page. Retry
+    (`DocumentsAction.RetryClick`) restarts both list streams from `Loading`.
+    Before L1 Retry reached the ViewModel and did nothing.
 
 ## Slices
 
 ### L0 - make the remaining motion observable (investigation, no behavior change)
 
 Done 2026-10-22 (`5888d75f`); results in "L0 results". The timeline fits the
-privacy logger, so it stays until L1 decides whether its page key becomes the
-production one or the timeline is removed. Deviation from the list below: no
+privacy logger, so it stays: L1 made `DocumentsResultIdentity` the production
+identity and kept the timeline, fed the presented page, for L4's measurement. Deviation from the list below: no
 `DocumentRef` is logged at all - the timeline needs only counts.
 
 - Run a debug-only timeline that is privacy-compliant **from the first
@@ -244,6 +249,48 @@ production one or the timeline is removed. Deviation from the list below: no
   privacy logger.
 
 ### L1 - present only a consistent page
+
+Done 2026-10-22. What landed:
+
+- `DocumentsResultIdentity` (`HomePreview`, or `Library` with mode, folder id,
+  quick filter, category, debounced query, sort) is stamped on `Success` and
+  `Empty` by both stream builders. `Empty` became a data class for it.
+- `DocumentsPresentedPage` (`DocumentsPresentedPage.kt`) is a result plus the
+  filters it was matched under. The route holds one per composition
+  (`DocumentsPageHold`); `presentedPageOf` decides it and is the only
+  implementation of the rule. `DocumentsScreen` draws content, top bar,
+  search results and effects from `binding.presenting(page)`; Back handlers
+  and dialogs read the live, requested binding.
+- The requested view of a route whose entry effect has not run yet is the
+  entry's own view (`DocumentsRouteEntry.entryView`, shared with
+  `DocumentsViewModel.enterTopLevel`/`enterDocumentList`), read through
+  `RouteEntryResetGuard.isResetPending`. That is how a route's first
+  composition sees a foreign result as foreign.
+- Error: screen-wide, Retry restarts the streams (see Contract).
+- `DocumentsPresentedPageTest` covers the cases below; mutations "present the
+  latest result regardless of identity" (9 tests red) and "render the held
+  page from the live filters" (3 red, including A → B → C) were run, plus
+  "Retry ignored" (the stream retry test red).
+- The L0 timeline stays debug-only and now reads the presented page, so L4
+  measures what is on screen. L4 removes it after the measurement.
+
+Deviations from the list below:
+
+- **The search query is not compared** when a result is matched. The field is
+  live and the debounced result follows 300 ms later, so a result of the same
+  view under an earlier query is that view being refined. Comparing it would
+  hold the page from before typing until the user pauses. The query stays in
+  the identity, and L3 must not treat a query change as a page change.
+- **A held Start preview is not kept for a library request.** Typing on Start
+  switches to the library stream; holding the preview there would show it as
+  search results, so the neutral state shows instead (the overlay stays
+  quiet, as for loading).
+- **No page key yet.** Its only consumer is L3's transition. The case "same
+  result under a different surface kind" moves to L3; within one route a hub
+  and a folder list are different requested views and are covered here.
+- Compose-level and device checks of these cases are L4's (`ui` gate, A065).
+
+Original list:
 
 - Attach the result identity to every request-scoped result: `Success`,
   `Empty` and, per the contract, `Error` or a screen-wide error.

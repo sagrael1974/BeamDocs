@@ -17,7 +17,7 @@ class ListMotionTimelineTest {
         val event = timeline.observe(
             frame(
                 key = pageKey(
-                    folder = listMotionFolderOf(FolderFilter.Folder(PRIVATE_FOLDER_ID, "PrivateFolder")),
+                    folder = folderIdentityOf(FolderFilter.Folder(PRIVATE_FOLDER_ID, "PrivateFolder")),
                     category = "PrivateCategory",
                     query = "privatequery"
                 ),
@@ -126,11 +126,11 @@ class ListMotionTimelineTest {
     @Test
     fun `renaming the open folder is not a new request`() {
         val timeline = ListMotionTimeline()
-        timeline.observe(frame(key = pageKey(folder = listMotionFolderOf(FolderFilter.Folder(5L, "Old")))))
+        timeline.observe(frame(key = pageKey(folder = folderIdentityOf(FolderFilter.Folder(5L, "Old")))))
 
         val renamed = timeline.observe(
             frame(
-                key = pageKey(folder = listMotionFolderOf(FolderFilter.Folder(5L, "New"))),
+                key = pageKey(folder = folderIdentityOf(FolderFilter.Folder(5L, "New"))),
                 documents = listOf(document(id = 1L, folderId = 5L))
             )
         )!!

@@ -149,7 +149,7 @@ class HomeStartLoadingInstrumentedTest(private val fontScale: Float) {
             assertNoHeaderActions("loading")
         }
 
-        uiState = DocumentsUiState.Empty
+        uiState = DocumentsUiState.Empty()
         repeat(FramesToSettle) {
             composeRule.mainClock.advanceTimeByFrame()
             assertNoHeaderActions("empty")

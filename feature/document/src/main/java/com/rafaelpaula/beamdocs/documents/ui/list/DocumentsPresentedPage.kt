@@ -1,0 +1,144 @@
+package com.rafaelpaula.beamdocs.documents.ui.list
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+
+/**
+ * What a documents route shows: one result and the view it was matched under, the "presented page"
+ * of `docs/codex/LIST_ENTRY_MOTION_PLAN.md`. The screen draws its pages and its top bar from it,
+ * never from the live filters. Back, the dialogs and the search fields act on the requested view.
+ *
+ * [toString] is redacted: the filters carry the search query and the category.
+ */
+@Immutable
+internal data class DocumentsPresentedPage(
+    val uiState: DocumentsUiState,
+    val filters: DocumentsFilterBinding
+) {
+    override fun toString(): String = "[documents-presented-page]"
+}
+
+/**
+ * The view [entry] asks for. Until its entry effect has reset the shared state, that is the entry's
+ * own view: the live filters still belong to the surface that owned the state before.
+ */
+internal fun requestedFiltersOf(
+    entry: DocumentsRouteEntry,
+    live: DocumentsFilterBinding,
+    entryResetPending: Boolean
+): DocumentsFilterBinding {
+    if (!entryResetPending) return live
+    val view = entry.entryView
+    return live.copy(
+        searchQuery = "",
+        currentFilter = view.currentFilter,
+        categoryFilter = view.categoryFilter,
+        quickFilter = view.quickFilter
+    )
+}
+
+/** The result identity that answers [filters] on [entry]; the stream choice is the route's own. */
+internal fun requestedIdentityOf(
+    entry: DocumentsRouteEntry,
+    filters: DocumentsFilterBinding
+): DocumentsResultIdentity =
+    if (
+        shouldUseHomeRecentState(
+            topLevelMode = entry.topLevelMode,
+            documentListFilter = entry.documentListFilter,
+            searchQuery = filters.searchQuery,
+            currentFilter = filters.currentFilter,
+            categoryFilter = filters.categoryFilter,
+            quickFilter = filters.quickFilter
+        )
+    ) {
+        DocumentsResultIdentity.HomePreview
+    } else {
+        DocumentsResultIdentity.Library(
+            topLevelMode = entry.entryView.topLevelMode,
+            folder = folderIdentityOf(filters.currentFilter),
+            quickFilter = filters.quickFilter,
+            categoryFilter = filters.categoryFilter,
+            searchQuery = filters.searchQuery,
+            sortOrder = filters.sortOrder
+        )
+    }
+
+/**
+ * Which page to show for [result] while [requested] is asked for.
+ *
+ * - The error is screen-wide: it replaces any page, and Retry reads again.
+ * - A result that answers the request is presented under the requested filters.
+ * - Otherwise the [held] page stays, drawn from its own filters; only the live search query is
+ *   carried over, because the field shows it. A held Start preview is not kept for a library
+ *   request: under a search it would read as results.
+ * - With nothing to hold, the route's neutral opening state: loading under the requested filters.
+ */
+internal fun presentedPageOf(
+    requested: DocumentsResultIdentity,
+    requestedFilters: DocumentsFilterBinding,
+    result: DocumentsUiState,
+    held: DocumentsPresentedPage?
+): DocumentsPresentedPage {
+    val heldIdentity = held?.uiState?.resultIdentity
+    return when {
+        result is DocumentsUiState.Error -> DocumentsPresentedPage(result, requestedFilters)
+        result.resultIdentity?.answers(requested) == true -> DocumentsPresentedPage(result, requestedFilters)
+        held != null && heldIdentity != null &&
+            (heldIdentity is DocumentsResultIdentity.Library) == (requested is DocumentsResultIdentity.Library) ->
+            held.copy(filters = held.filters.copy(searchQuery = requestedFilters.searchQuery))
+        else -> DocumentsPresentedPage(DocumentsUiState.Loading, requestedFilters)
+    }
+}
+
+/** The page a route keeps for later frames: the last result page it presented, none after an error. */
+internal fun heldPageAfter(
+    presented: DocumentsPresentedPage,
+    held: DocumentsPresentedPage?
+): DocumentsPresentedPage? =
+    when (presented.uiState) {
+        is DocumentsUiState.Success,
+        is DocumentsUiState.Empty -> presented
+        is DocumentsUiState.Error -> null
+        DocumentsUiState.Loading -> held
+    }
+
+/** One per composed route: two routes in a navigation cross-fade never share a held page. */
+internal class DocumentsPageHold {
+    var held: DocumentsPresentedPage? = null
+        private set
+
+    fun present(
+        requested: DocumentsResultIdentity,
+        requestedFilters: DocumentsFilterBinding,
+        result: DocumentsUiState
+    ): DocumentsPresentedPage = presentedPageOf(requested, requestedFilters, result, held)
+
+    fun onPresented(page: DocumentsPresentedPage) {
+        held = heldPageAfter(page, held)
+    }
+}
+
+/** The route's presented page; the hold advances only once the composition presenting it applies. */
+@Composable
+internal fun rememberDocumentsPresentedPage(
+    entry: DocumentsRouteEntry,
+    viewState: DocumentsRouteViewState,
+    entryResetPending: Boolean
+): DocumentsPresentedPage {
+    val hold = remember { DocumentsPageHold() }
+    val requestedFilters = requestedFiltersOf(entry, viewState.filters, entryResetPending)
+    val page = hold.present(
+        requested = requestedIdentityOf(entry, requestedFilters),
+        requestedFilters = requestedFilters,
+        result = viewState.uiState
+    )
+    SideEffect { hold.onPresented(page) }
+    return page
+}
+
+/** [this] as [page] draws it: the page's filters and sort, everything else live. */
+internal fun DocumentsScreenBinding.presenting(page: DocumentsPresentedPage): DocumentsScreenBinding =
+    copy(filters = page.filters, sortOrder = page.filters.sortOrder)

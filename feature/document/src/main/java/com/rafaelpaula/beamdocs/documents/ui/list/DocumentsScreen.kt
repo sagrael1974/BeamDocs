@@ -36,13 +36,17 @@ import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
 // Screen – pure stateless Composable
 // ─────────────────────────────────────────────
 /**
- * The documents surface. The route owns [binding]; the screen owns its local UI state and is the
- * only place that turns a single-document move request into a dialog.
+ * The documents surface. The route owns [binding], the requested view, and [page], what is shown;
+ * the screen owns its local UI state and is the only place that turns a single-document move
+ * request into a dialog.
+ *
+ * Top bar, content and search results render [page] ([presenting]). Back and the dialogs act on
+ * the requested view, so they never wait for a result.
  */
 @Composable
 internal fun DocumentsScreen(
     binding: DocumentsScreenBinding,
-    uiState: DocumentsUiState,
+    page: DocumentsPresentedPage,
     selectedIds: Set<Long>,
     overlays: DocumentsOverlayState,
     bulkMoveRequestVersion: Int = 0,
@@ -50,32 +54,28 @@ internal fun DocumentsScreen(
     onSearchOverlayChanged: (Boolean) -> Unit = {}
 ) {
     val state = rememberDocumentsScreenState()
-    val modes = documentsScreenModesOf(
-        topLevelMode = binding.topLevelMode,
-        uiState = uiState,
-        forceDocumentList = binding.forceDocumentList,
-        searchQuery = binding.filters.searchQuery,
-        selectedIds = selectedIds,
-        currentFilter = binding.filters.currentFilter,
-        categoryFilter = binding.filters.categoryFilter,
-        quickFilter = binding.filters.quickFilter
-    )
     val screenBinding = binding.interceptingSingleMove(state)
+    val presentedBinding = screenBinding.presenting(page)
+    val modes = presentedBinding.modesOf(page.uiState, selectedIds)
 
     DocumentsScreenEffects(
-        binding = screenBinding,
+        binding = presentedBinding,
         modes = modes,
         state = state,
         bulkMoveRequestVersion = bulkMoveRequestVersion,
         onHomeEmptyChanged = onHomeEmptyChanged
     )
-    DocumentsScreenBackHandlers(binding = screenBinding, modes = modes, state = state)
+    DocumentsScreenBackHandlers(
+        binding = screenBinding,
+        modes = screenBinding.modesOf(page.uiState, selectedIds),
+        state = state
+    )
 
     DocumentsScreenScaffold(
-        binding = screenBinding,
+        binding = presentedBinding,
         modes = modes,
         state = state,
-        uiState = uiState,
+        uiState = page.uiState,
         selectedIds = selectedIds,
         overlays = overlays,
         onSearchOverlayChanged = onSearchOverlayChanged
@@ -83,6 +83,21 @@ internal fun DocumentsScreen(
 
     DocumentsScreenDialogs(binding = screenBinding, state = state)
 }
+
+internal fun DocumentsScreenBinding.modesOf(
+    uiState: DocumentsUiState,
+    selectedIds: Set<Long>
+): DocumentsScreenModes =
+    documentsScreenModesOf(
+        topLevelMode = topLevelMode,
+        uiState = uiState,
+        forceDocumentList = forceDocumentList,
+        searchQuery = filters.searchQuery,
+        selectedIds = selectedIds,
+        currentFilter = filters.currentFilter,
+        categoryFilter = filters.categoryFilter,
+        quickFilter = filters.quickFilter
+    )
 
 /**
  * A single-document move is requested by a card and answered by the screen's move dialog, so the

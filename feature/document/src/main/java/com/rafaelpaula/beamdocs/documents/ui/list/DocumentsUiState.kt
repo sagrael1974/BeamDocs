@@ -6,7 +6,8 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderSummary
 
 sealed class DocumentsUiState {
     data object Loading : DocumentsUiState()
-    data object Empty : DocumentsUiState()
+    /** The library holds nothing at all. [identity] as on [Success]. */
+    data class Empty(val identity: DocumentsResultIdentity? = null) : DocumentsUiState()
     data class Success(
         val documents: List<DocumentUiModel>,
         val listItems: List<DocumentListItem> = documents.map(DocumentListItem::Document),
@@ -23,7 +24,9 @@ sealed class DocumentsUiState {
          * fills it; the home stream maps a preview slice, where it would be
          * incomplete and unread.
          */
-        val reminderDocumentsById: Map<Long, DocumentUiModel> = emptyMap()
+        val reminderDocumentsById: Map<Long, DocumentUiModel> = emptyMap(),
+        /** The query inputs this result was computed from; `null` only outside the streams. */
+        val identity: DocumentsResultIdentity? = null
     ) : DocumentsUiState()
     data class Error(@StringRes val messageRes: Int) : DocumentsUiState()
 }

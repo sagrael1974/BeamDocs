@@ -75,11 +75,16 @@ fun DocumentsRoute(
         ),
         onNavigateBackFromDocumentList = navigation.onNavigateBackFromDocumentList
     )
+    val page = rememberDocumentsPresentedPage(
+        entry = entry,
+        viewState = viewState,
+        entryResetPending = viewModel.entryResetGuard.isResetPending(entry.surfaceKey)
+    )
     if (BuildConfig.DEBUG) {
         ListMotionTimelineEffect(
             frame = documentsListMotionFrame(
-                binding = binding,
-                uiState = viewState.uiState,
+                binding = binding.presenting(page),
+                uiState = page.uiState,
                 selectedIds = viewState.selectedIds,
                 homeStream = shouldUseHomeRecentState(
                     topLevelMode = entry.topLevelMode,
@@ -96,7 +101,7 @@ fun DocumentsRoute(
 
     DocumentsScreen(
         binding = binding,
-        uiState = viewState.uiState,
+        page = page,
         selectedIds = viewState.selectedIds,
         overlays = DocumentsOverlayState(
             isScanning = chrome.isScanning,

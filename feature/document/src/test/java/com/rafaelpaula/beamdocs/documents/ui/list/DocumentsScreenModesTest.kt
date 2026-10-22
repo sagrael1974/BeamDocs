@@ -39,16 +39,16 @@ class DocumentsScreenModesTest {
     fun `empty home shows the welcome state only outside selection and forced list`() {
         val welcome = modesOf(
             topLevelMode = DocumentsTopLevelMode.Home,
-            uiState = DocumentsUiState.Empty
+            uiState = DocumentsUiState.Empty()
         )
         val selecting = modesOf(
             topLevelMode = DocumentsTopLevelMode.Home,
-            uiState = DocumentsUiState.Empty,
+            uiState = DocumentsUiState.Empty(),
             selectedIds = setOf(1L)
         )
         val forcedList = modesOf(
             topLevelMode = DocumentsTopLevelMode.Home,
-            uiState = DocumentsUiState.Empty,
+            uiState = DocumentsUiState.Empty(),
             forceDocumentList = true
         )
 
