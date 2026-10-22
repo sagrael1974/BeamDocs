@@ -164,6 +164,31 @@ internal data class DocumentsPageKey(
     override fun toString(): String = "[documents-page-key]"
 }
 
+/**
+ * One frame of a content page: everything it draws, so an outgoing page keeps drawing its own last
+ * frame while it fades ([DocumentsPageCrossfade]). [key] changes with the page or with the kind of
+ * content on it; a new frame under the same key is an in-page change.
+ *
+ * [toString] is redacted: the binding carries the search query and the category.
+ */
+internal data class DocumentsContentFrame(
+    val binding: DocumentsScreenBinding,
+    val modes: DocumentsScreenModes,
+    val uiState: DocumentsUiState,
+    val selectedIds: Set<Long>,
+    val layout: DocumentsListLayout
+) {
+    val key: DocumentsContentKey
+        get() = DocumentsContentKey(binding.pageKey, modes.contentState)
+
+    override fun toString(): String = "[documents-content-frame]"
+}
+
+internal data class DocumentsContentKey(
+    val page: DocumentsPageKey,
+    val content: DocumentsContentState
+)
+
 /** The key of the page this binding draws; read it from the binding [presenting] that page. */
 internal val DocumentsScreenBinding.pageKey: DocumentsPageKey
     get() = DocumentsPageKey(

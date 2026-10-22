@@ -160,15 +160,31 @@ private fun DocumentsScreenScaffold(
             // The covered tab stays composed under the overlay but leaves the accessibility tree.
             modifier = if (searchOverlayVisible) Modifier.clearAndSetSemantics {} else Modifier,
             topBar = {
-                DocumentsScreenTopBar(
-                    binding = binding,
-                    modes = modes,
-                    state = state,
-                    selectionCount = selectedIds.size,
-                    scrolled = topLevelHeaderScrolled,
-                    horizontalPadding = overlayLayout.horizontalContentPadding,
-                    homeDocumentCount = (uiState as? DocumentsUiState.Success)?.homeViewCounts?.all ?: 0
-                )
+                // The top bar is part of the page: it changes with the content's crossfade. Its
+                // search field is typed into, so a new frame of it is never held.
+                DocumentsPageCrossfade(
+                    frame = DocumentsTopBarFrame(
+                        binding = binding,
+                        modes = modes,
+                        selectionCount = selectedIds.size,
+                        scrolled = topLevelHeaderScrolled,
+                        homeDocumentCount = (uiState as? DocumentsUiState.Success)?.homeViewCounts?.all ?: 0
+                    ),
+                    keyOf = DocumentsTopBarFrame::pageKey,
+                    label = "documents_top_bar",
+                    holdIncoming = false,
+                    instant = { it.binding.startupReveal.pendingNow }
+                ) { frame ->
+                    DocumentsScreenTopBar(
+                        binding = frame.binding,
+                        modes = frame.modes,
+                        state = state,
+                        selectionCount = frame.selectionCount,
+                        scrolled = frame.scrolled,
+                        horizontalPadding = overlayLayout.horizontalContentPadding,
+                        homeDocumentCount = frame.homeDocumentCount
+                    )
+                }
             },
             containerColor = MaterialTheme.colorScheme.background,
         ) { padding ->
@@ -220,6 +236,20 @@ private fun DocumentsScreenScaffold(
             }
         )
     }
+}
+
+/** What the top bar draws; an outgoing top bar keeps its own while it fades. [toString] is redacted. */
+private data class DocumentsTopBarFrame(
+    val binding: DocumentsScreenBinding,
+    val modes: DocumentsScreenModes,
+    val selectionCount: Int,
+    val scrolled: Boolean,
+    val homeDocumentCount: Int
+) {
+    val pageKey: DocumentsPageKey
+        get() = binding.pageKey
+
+    override fun toString(): String = "[documents-top-bar-frame]"
 }
 
 @Composable

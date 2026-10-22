@@ -47,7 +47,15 @@ internal fun NavGraphBuilder.settingsDestinations(graph: AppNavGraphContext) {
     val onAppLockConfirmed = graph.callbacks.onAppLockConfirmed
     val onTrustedExternalActivityStarted = graph.callbacks.onTrustedExternalActivityStarted
 
-    composable(Routes.SETTINGS) {
+    // A tab: switching to or from the other tabs uses the shared page crossfade, its own
+    // sub-screens keep the navigation host's default.
+    composable(
+        route = Routes.SETTINGS,
+        enterTransition = { shellPageEnter(graph.reducedMotion()) },
+        exitTransition = { shellPageExit(graph.reducedMotion()) },
+        popEnterTransition = { shellPageEnter(graph.reducedMotion()) },
+        popExitTransition = { shellPageExit(graph.reducedMotion()) }
+    ) {
         val chrome = graph.chrome
         TopLevelDestination(chrome.shellPadding) {
             SettingsRoute(

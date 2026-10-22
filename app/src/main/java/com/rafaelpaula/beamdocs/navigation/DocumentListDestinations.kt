@@ -20,6 +20,8 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
 /**
  * Home, filtered list, folders, favorites and reminders. They share the
  * documents list surface and fade out in place while Detail fades in over them.
+ * Between each other and the Settings tab they change page with the shared crossfade
+ * ([ShellPageRoutes]).
  */
 internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext) {
     val navController = graph.navController
@@ -29,8 +31,10 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
 
     composable(
         route = Routes.DOCUMENTS,
-        exitTransition = { documentDetailSourceExit(graph.detailMotion()) },
-        popEnterTransition = { documentDetailSourcePopEnter(graph.detailMotion()) }
+        enterTransition = { shellPageEnter(graph.reducedMotion()) },
+        exitTransition = { listPageExit(graph.detailMotion()) },
+        popEnterTransition = { listPagePopEnter(graph.detailMotion()) },
+        popExitTransition = { shellPageExit(graph.reducedMotion()) }
     ) { backStackEntry ->
         val chrome = graph.chrome
         val documentsViewModel: DocumentsViewModel = hiltViewModel()
@@ -115,8 +119,10 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                 defaultValue = null
             }
         ),
-        exitTransition = { documentDetailSourceExit(graph.detailMotion()) },
-        popEnterTransition = { documentDetailSourcePopEnter(graph.detailMotion()) }
+        enterTransition = { shellPageEnter(graph.reducedMotion()) },
+        exitTransition = { listPageExit(graph.detailMotion()) },
+        popEnterTransition = { listPagePopEnter(graph.detailMotion()) },
+        popExitTransition = { shellPageExit(graph.reducedMotion()) }
     ) { backStackEntry ->
         val chrome = graph.chrome
         val filter = DocumentListFilter.fromRouteKey(backStackEntry.arguments?.getString("filter"))
@@ -199,8 +205,10 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
 
     composable(
         route = Routes.FOLDERS,
-        exitTransition = { documentDetailSourceExit(graph.detailMotion()) },
-        popEnterTransition = { documentDetailSourcePopEnter(graph.detailMotion()) }
+        enterTransition = { shellPageEnter(graph.reducedMotion()) },
+        exitTransition = { listPageExit(graph.detailMotion()) },
+        popEnterTransition = { listPagePopEnter(graph.detailMotion()) },
+        popExitTransition = { shellPageExit(graph.reducedMotion()) }
     ) { backStackEntry ->
         val chrome = graph.chrome
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
@@ -278,8 +286,10 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
 
     composable(
         route = Routes.FAVORITES,
-        exitTransition = { documentDetailSourceExit(graph.detailMotion()) },
-        popEnterTransition = { documentDetailSourcePopEnter(graph.detailMotion()) }
+        enterTransition = { shellPageEnter(graph.reducedMotion()) },
+        exitTransition = { listPageExit(graph.detailMotion()) },
+        popEnterTransition = { listPagePopEnter(graph.detailMotion()) },
+        popExitTransition = { shellPageExit(graph.reducedMotion()) }
     ) { backStackEntry ->
         val chrome = graph.chrome
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
@@ -354,8 +364,10 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                 defaultValue = null
             }
         ),
-        exitTransition = { documentDetailSourceExit(graph.detailMotion()) },
-        popEnterTransition = { documentDetailSourcePopEnter(graph.detailMotion()) }
+        enterTransition = { shellPageEnter(graph.reducedMotion()) },
+        exitTransition = { listPageExit(graph.detailMotion()) },
+        popEnterTransition = { listPagePopEnter(graph.detailMotion()) },
+        popExitTransition = { shellPageExit(graph.reducedMotion()) }
     ) { backStackEntry ->
         val chrome = graph.chrome
         val remindersOrigin =

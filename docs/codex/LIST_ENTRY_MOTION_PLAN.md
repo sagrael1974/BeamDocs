@@ -4,7 +4,9 @@ Status 2026-10-22: **L0 done** (approved by Rafael 2026-10-22; timeline in
 `5888d75f`, results in "L0 results" below). **L1 done** (approved the same
 day; see "L1 - present only a consistent page" for what landed and its
 deviations). **L2 done** (approved the same day; see "L2 - a list arrives
-once, at rest"). L3 is next and needs its own go.
+once, at rest"). **L3 done** (approved the same day, tab-switch scope
+delegated to the agent; see "L3 - one crossfade for every page change"). L4 is
+next and needs its own go.
 Branch `codex/list-entry-motion`, rebased on main `18700d5a`.
 
 v3 closes a second review of v2 on the same day. The reviewer judged v2 "a
@@ -427,6 +429,78 @@ rule:
 
 ### L3 - one crossfade for every page change
 
+Configured transitions before L3 (read 2026-10-22):
+
+- `AppNavGraphHost.kt` passes no transitions to `NavHost`, so every pair
+  without its own falls back to navigation-compose 2.8.5's default:
+  `fadeIn(tween(700))` / `fadeOut(tween(700))` with the default
+  `FastOutSlowInEasing` (read from the library bytecode). It reads as ~0.3 s
+  because of the curve; the configured duration is 700 ms.
+- DOCUMENTS, DOCUMENT_LIST, FOLDERS, FAVORITES and DOCUMENT_REMINDERS set only
+  `exitTransition` / `popEnterTransition`, and those return `null` (the
+  default) for every pair except the Detail pair. SETTINGS sets none.
+- So every drill-down (Start, Folders or Favorites to DOCUMENT_LIST or
+  DOCUMENT_REMINDERS, and back) **and** every tab switch
+  (`navigateToShellDestination`, `AppShellChrome.kt`) runs the same 700 ms
+  default fade on both sides.
+- In-screen, `DocumentsContentPages` animates only a change of
+  `modes.contentState` (fadeIn 220 ms `easingStandard`, fadeOut 120 ms
+  `durationFadeOut`). Its content reads the live binding, so an outgoing page
+  draws the new data, and hub ↔ folder (both `Success`) does not animate at
+  all.
+
+Decision (2026-10-22, Rafael delegated the choice): the tab-switch rule is
+the same crossfade. `BeamDocs_UI_System.md` sets "Screen transition ~220ms"
+and the 700 ms is a library default nobody chose, so leaving tabs on it would
+give two crossfades for one kind of change. In scope: every pair among the
+four tabs (DOCUMENTS, FOLDERS, FAVORITES, SETTINGS) and the two list routes
+(DOCUMENT_LIST, DOCUMENT_REMINDERS). The shared spec is the one the in-screen
+crossfade already uses: in `fadeIn(220, easingStandard)`, out
+`fadeOut(durationFadeOut, easingStandard)`. Out of scope and unchanged:
+Settings' own sub-pages, Detail's pair, scan/post-scan routes and every other
+route on the default.
+
+Done 2026-10-22. What landed:
+
+- `BeamPageTransition` (`core:ui`, theme) is the one spec: `enter` /
+  `exit`, each `None` under reduced motion.
+- Routes: `ShellPageTransition.kt` (`:app`) holds `ShellPageRoutes` and the
+  pair rule. The five list routes set all four transitions; their exit and
+  pop enter go to Detail's pair first (`listPageExitFor`,
+  `listPagePopEnterFor`), then to the crossfade. SETTINGS sets all four.
+  Pairs with any other route return `null`, the host default, as before.
+- In-screen: `DocumentsPageCrossfade` (`:feature:document`) replaces the
+  content `AnimatedContent`. Its frame (`DocumentsContentFrame`) carries
+  binding, modes, result, selection and the page's own list layout, keyed by
+  `DocumentsContentKey(pageKey, contentState)`. The outgoing page therefore
+  draws its own last frame. A frame of the incoming key that arrives while a
+  key change runs is held (`pageFrameToShow`, the one rule site) and applied
+  when `Transition.currentState` reaches the target. Size snaps
+  (`SizeTransform(clip = false) { snap() }`), so nothing below a page slides.
+- The top bar is part of the page: the same crossfade keyed by `pageKey`
+  alone, **without** the hold, because its search field is typed into and a
+  held value would lag the field.
+- The startup reveal path stays instant (`instant` = `pendingNow`).
+- Tests: `ShellPageTransitionTest` (5, every pair both ways, reduced motion,
+  Detail first, other routes default), `DocumentsPageCrossfadeTest` (5,
+  hold rule), `DocumentsListPageMotionInstrumentedTest` +3 on A065 (folder
+  change from the outgoing frame, hub ↔ folder both ways, held frame waits
+  for the end). The L2 re-sort test now accepts the outgoing copy of a card
+  during the fade. Mutations: hold off → held-frame test red; key without
+  the page → both folder tests red.
+
+Deviations:
+
+- Tabs are in scope (decision above), so the crossfade covers more than the
+  list pairs the original list named.
+- The top bar crossfades with the page but never holds (see above).
+- Reduced motion has no device test: it would need the system animator
+  scale changed on Rafael's phone. The `None` branch is covered for routes
+  by `ShellPageTransitionTest`; in-screen it is the same `reducedMotion ||
+  instant` branch the startup reveal tests run.
+
+Original list:
+
 - One explicit shared spec for the transitions in scope:
   `BeamMotion.durationScreenTransition` (220 ms; `BeamDocs_UI_System.md`
   lists "Screen transition ~220ms") with `BeamMotion.easingStandard`, unless the check below
@@ -467,7 +541,8 @@ rule:
   - **Stable entry:**
     - every drill-down entry and exit (Reminders, Unfiled, PDFs, a folder) uses
       the shared crossfade;
-    - Favorites uses the tab-switch transition recorded in L3;
+    - Favorites and every other tab switch use the same crossfade (L3
+      decision);
     - no frame of a target page shows a foreign list;
     - between the reveal and the end of the transition, no row moves, even if
       an emission arrives meanwhile (it is held, per the contract).
@@ -480,7 +555,7 @@ rule:
     within the bound set from L0 for its cause.
 - Run Rafael's device QA blocks, one per message with a code word: folder,
   Favorites, Unfiled, Reminders, PDFs, rapid folder switching, delete in a
-  list, PL/DE at 200 %.
+  list, a re-sort, tab switches including Settings, PL/DE at 200 %.
 - Record the rule in `BeamDocs_UI_System.md` (motion: one page change, one
   crossfade, rows arrive at rest) and the outcome here.
 
