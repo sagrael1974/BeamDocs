@@ -27,10 +27,23 @@ import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 
+/**
+ * How long a document list stays blank before its spinner shows - Start's skeleton delay, so a list
+ * entered from Start opens the same way.
+ */
+internal const val LIST_LOADING_INDICATOR_DELAY_MS = 150L
+
+/**
+ * A document list before its first matching read: blank, then a spinner once the read takes
+ * [LIST_LOADING_INDICATOR_DELAY_MS]. A fast read replaces the blank page directly, so entering a
+ * list never flashes a spinner. [leaving] is true while the result already replaces this page.
+ */
 @Composable
-internal fun LoadingContent(modifier: Modifier = Modifier) {
+internal fun LoadingContent(leaving: Boolean, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = BeamColors.current.primary)
+        if (rememberDelayedLoadingPlaceholder(LIST_LOADING_INDICATOR_DELAY_MS, leaving)) {
+            CircularProgressIndicator(color = BeamColors.current.primary)
+        }
     }
 }
 

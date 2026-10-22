@@ -1,13 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -19,7 +13,6 @@ import com.rafaelpaula.beamdocs.core.ui.debug.StartupAnimation
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeAnimation
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeSurface
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupSurface
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.components.ErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.list.components.LoadingContent
@@ -32,9 +25,10 @@ import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootData
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeLoadingContent
 
 /**
- * Cross-fades between the loading, empty, loaded and error surfaces of the documents screen. Under
- * the start-up splash the cards report their thumbnails, so the result counts as settled once every
- * card on the first screen shows its final one. The cards always carry the tracker, which ignores
+ * Cross-fades between the pages of the documents screen ([DocumentsPageCrossfade]): a new page
+ * key, or its loading, empty, loaded and error surfaces. Under the start-up splash the cards report
+ * their thumbnails, so the result counts as settled once every card on the first screen shows its
+ * final one. The cards always carry the tracker, which ignores
  * them after the reveal: attaching it only while pending would recompose every card as the splash
  * lifts.
  */
@@ -75,78 +69,80 @@ private fun DocumentsContentPages(
     layout: DocumentsListLayout,
     firstScreenThumbnailsSettled: State<Boolean>
 ) {
-    AnimatedContent(
-        targetState = modes.contentState,
+    // A new page or a new kind of content fades; the outgoing page draws its own last frame.
+    DocumentsPageCrossfade(
+        frame = DocumentsContentFrame(binding, modes, uiState, selectedIds, layout),
+        keyOf = DocumentsContentFrame::key,
         label = "ui_state_content",
-        transitionSpec = {
-            if (binding.startupReveal.pendingNow) {
-                // Under the start-up splash the result replaces loading at once: revealed at rest.
-                EnterTransition.None togetherWith ExitTransition.None
-            } else {
-                fadeIn(
-                    animationSpec = tween(
-                        durationMillis = BeamMotion.durationScreenTransition,
-                        easing = BeamMotion.easingStandard
-                    )
-                ) togetherWith fadeOut(
-                    animationSpec = tween(durationMillis = BeamMotion.durationFadeOut)
-                )
-            }
+        holdIncoming = true,
+        // Under the start-up splash the result replaces loading at once: revealed at rest.
+        instant = { it.binding.startupReveal.pendingNow }
+    ) { frame ->
+        DocumentsContentPage(frame, state, firstScreenThumbnailsSettled)
+    }
+}
+
+@Composable
+private fun AnimatedContentScope.DocumentsContentPage(
+    frame: DocumentsContentFrame,
+    state: DocumentsScreenState,
+    firstScreenThumbnailsSettled: State<Boolean>
+) {
+    val (binding, modes, uiState, selectedIds, layout) = frame
+    val contentState = modes.contentState
+    StartupProbeAnimation(StartupAnimation.CONTENT_FADE) { transition.isRunning }
+    if (binding.topLevelMode == DocumentsTopLevelMode.Home) {
+        when (contentState) {
+            DocumentsContentState.Loading,
+            DocumentsContentState.HomeLoading -> StartupProbeSurface(StartupSurface.HOME_LOADING)
+            DocumentsContentState.Error -> StartupProbeSurface(StartupSurface.HOME_ERROR)
+            else -> Unit
         }
-    ) { targetState ->
-        StartupProbeAnimation(StartupAnimation.CONTENT_FADE) { transition.isRunning }
-        if (binding.topLevelMode == DocumentsTopLevelMode.Home) {
-            when (targetState) {
-                DocumentsContentState.Loading,
-                DocumentsContentState.HomeLoading -> StartupProbeSurface(StartupSurface.HOME_LOADING)
-                DocumentsContentState.Error -> StartupProbeSurface(StartupSurface.HOME_ERROR)
-                else -> Unit
-            }
-        }
-        when (targetState) {
-            DocumentsContentState.Loading -> LoadingContent(
-                modifier = Modifier.padding(bottom = layout.bottomContentPadding)
-            )
-            DocumentsContentState.HomeLoading -> HomeLoadingContent(
-                leaving = transition.targetState == EnterExitState.PostExit
-            )
-            DocumentsContentState.Empty -> DocumentsEmptyContent(
+    }
+    when (contentState) {
+        DocumentsContentState.Loading -> LoadingContent(
+            leaving = transition.targetState == EnterExitState.PostExit,
+            modifier = Modifier.padding(bottom = layout.bottomContentPadding)
+        )
+        DocumentsContentState.HomeLoading -> HomeLoadingContent(
+            leaving = transition.targetState == EnterExitState.PostExit
+        )
+        DocumentsContentState.Empty -> DocumentsEmptyContent(
+            binding = binding,
+            modes = modes,
+            state = state,
+            isLoading = uiState is DocumentsUiState.Loading,
+            selectedIds = selectedIds,
+            layout = layout
+        )
+        DocumentsContentState.Success -> {
+            val success = uiState as? DocumentsUiState.Success ?: return
+            DocumentsSuccessContent(
                 binding = binding,
                 modes = modes,
                 state = state,
-                isLoading = uiState is DocumentsUiState.Loading,
+                success = success,
                 selectedIds = selectedIds,
                 layout = layout
             )
-            DocumentsContentState.Success -> {
-                val success = uiState as? DocumentsUiState.Success ?: return@AnimatedContent
-                DocumentsSuccessContent(
-                    binding = binding,
-                    modes = modes,
-                    state = state,
-                    success = success,
-                    selectedIds = selectedIds,
-                    layout = layout
-                )
-            }
-            DocumentsContentState.Error -> {
-                val error = uiState as? DocumentsUiState.Error ?: return@AnimatedContent
-                ErrorContent(
-                    message = stringResource(error.messageRes),
-                    onRetryClick = { binding.callbacks.onAction(DocumentsAction.RetryClick) },
-                    modifier = Modifier.padding(bottom = layout.bottomContentPadding)
-                )
-            }
         }
-        // Only the page that stays, and only once the database has answered: a folder hub still
-        // loading sits on the Empty page.
-        if (
-            targetState.isResult &&
-            transition.targetState == EnterExitState.Visible &&
-            uiState !is DocumentsUiState.Loading
-        ) {
-            StartupReadinessReport(binding.startupReveal, firstScreenThumbnailsSettled)
+        DocumentsContentState.Error -> {
+            val error = uiState as? DocumentsUiState.Error ?: return
+            ErrorContent(
+                message = stringResource(error.messageRes),
+                onRetryClick = { binding.callbacks.onAction(DocumentsAction.RetryClick) },
+                modifier = Modifier.padding(bottom = layout.bottomContentPadding)
+            )
         }
+    }
+    // Only the page that stays, and only once the database has answered: a folder hub still
+    // loading sits on the Empty page.
+    if (
+        contentState.isResult &&
+        transition.targetState == EnterExitState.Visible &&
+        uiState !is DocumentsUiState.Loading
+    ) {
+        StartupReadinessReport(binding.startupReveal, firstScreenThumbnailsSettled)
     }
 }
 
@@ -165,7 +161,7 @@ private fun DocumentsEmptyContent(
     when {
         binding.topLevelMode == DocumentsTopLevelMode.Folders -> FoldersRootContent(
             bottomContentPadding = layout.bottomContentPadding,
-            data = binding.foldersRootData(if (isLoading) DocumentsUiState.Loading else DocumentsUiState.Empty),
+            data = binding.foldersRootData(if (isLoading) DocumentsUiState.Loading else DocumentsUiState.Empty()),
             search = binding.folderSearch,
             onSearchClose = binding.folderSearchBinding(state).onClose,
             screenState = state,

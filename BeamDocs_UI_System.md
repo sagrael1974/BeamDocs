@@ -1698,7 +1698,7 @@ Motion should support orientation and feedback, never delay scanning.
 
 | Motion | Target duration | Purpose |
 | --- | ---: | --- |
-| Screen transition | ~220ms | Preserve orientation without slowing the workflow. |
+| Screen transition | ~220ms | Preserve orientation without slowing the workflow. Tabs and list pages: one crossfade, 220ms in, 120ms out (`BeamPageTransition`); see the page-change rule below. |
 | List to Detail | 180ms open, 220ms Back | Shared horizontal axis, 40dp shift (`DocumentDetailShift`); see Document Detail, 2026-10-09. It replaced the thumbnail hero (superseded 2026-09-21). |
 | Detail OCR panel open/close | ~240-340ms | Move one persistent OCR panel between collapsed, half and expanded anchors. |
 | Scan action to scanner | ~280ms | Reinforce scan as the primary action. |
@@ -1721,6 +1721,20 @@ Rules:
   animation. Both ends of that animation are the plain launcher logo, so it can
   stop on any frame, and with animations off only the logo shows.
 - OCR/loading motion should be subtle and not imply cloud processing.
+- One page change, one crossfade: a tab switch (Documents, Folders,
+  Favorites, Settings) and a list drill-down (Reminders, Unfiled, PDFs, a
+  folder) fade the whole page, top bar and content, with
+  `BeamPageTransition`; reduced motion switches instantly. A page change
+  without a route change (folder hub to a folder, a re-sort) uses the same
+  spec in the screen (`DocumentsPageCrossfade`); rows never slide to a new
+  order. One change never gets both a route fade
+  and an in-screen fade, and nothing slides. List to Detail keeps its own
+  horizontal pair.
+- Rows arrive at rest: a list page is shown only when its result answers its
+  own view, and no row moves while the page transition runs; an emission that
+  arrives meanwhile waits until it ends. A later data change (delete,
+  thumbnail, reminder) may animate inside the list and never starts a page
+  transition (`docs/codex/LIST_ENTRY_MOTION_PLAN.md`).
 
 ---
 
@@ -1767,6 +1781,7 @@ Common state expectations:
 | --- | --- |
 | No documents | Calm empty state with Scan as the clear next action. |
 | Start loading | Start header without actions; blank for 150 ms (`HOME_SKELETON_DELAY_MS`), then static skeleton rows with the card geometry, starting where the first card starts. No spinner, shimmer, names, counts or folders. The result replaces the skeleton in one change; the header, navigation and top of the list do not move, and header actions arrive with the result. After a cold start this is seen only on the slow path, after the splash cap. |
+| Document list loading | A document list or Favorites opened before its first matching read (seen on Favorites and Unfiled): blank for 150 ms (`LIST_LOADING_INDICATOR_DELAY_MS`), then a centred spinner. A faster read replaces the blank page directly, so entering a list never flashes a spinner (L4 QA, 2026-10-22). |
 | No search results | Suggest a shorter phrase or reset filters. |
 | OCR processing | Status in the Detail OCR row and panel that says processing is local/on this device when appropriate (no shared progress card yet). |
 | Import unsupported | Clear error with supported formats and no raw URI/path. |

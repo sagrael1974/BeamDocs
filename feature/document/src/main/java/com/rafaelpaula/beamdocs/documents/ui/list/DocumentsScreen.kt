@@ -3,7 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -11,6 +11,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -36,13 +37,17 @@ import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
 // Screen – pure stateless Composable
 // ─────────────────────────────────────────────
 /**
- * The documents surface. The route owns [binding]; the screen owns its local UI state and is the
- * only place that turns a single-document move request into a dialog.
+ * The documents surface. The route owns [binding], the requested view, and [page], what is shown;
+ * the screen owns its local UI state and is the only place that turns a single-document move
+ * request into a dialog.
+ *
+ * Top bar, content and search results render [page] ([presenting]). Back and the dialogs act on
+ * the requested view, so they never wait for a result.
  */
 @Composable
 internal fun DocumentsScreen(
     binding: DocumentsScreenBinding,
-    uiState: DocumentsUiState,
+    page: DocumentsPresentedPage,
     selectedIds: Set<Long>,
     overlays: DocumentsOverlayState,
     bulkMoveRequestVersion: Int = 0,
@@ -50,32 +55,28 @@ internal fun DocumentsScreen(
     onSearchOverlayChanged: (Boolean) -> Unit = {}
 ) {
     val state = rememberDocumentsScreenState()
-    val modes = documentsScreenModesOf(
-        topLevelMode = binding.topLevelMode,
-        uiState = uiState,
-        forceDocumentList = binding.forceDocumentList,
-        searchQuery = binding.filters.searchQuery,
-        selectedIds = selectedIds,
-        currentFilter = binding.filters.currentFilter,
-        categoryFilter = binding.filters.categoryFilter,
-        quickFilter = binding.filters.quickFilter
-    )
     val screenBinding = binding.interceptingSingleMove(state)
+    val presentedBinding = screenBinding.presenting(page)
+    val modes = presentedBinding.modesOf(page.uiState, selectedIds)
 
     DocumentsScreenEffects(
-        binding = screenBinding,
+        binding = presentedBinding,
         modes = modes,
         state = state,
         bulkMoveRequestVersion = bulkMoveRequestVersion,
         onHomeEmptyChanged = onHomeEmptyChanged
     )
-    DocumentsScreenBackHandlers(binding = screenBinding, modes = modes, state = state)
+    DocumentsScreenBackHandlers(
+        binding = screenBinding,
+        modes = screenBinding.modesOf(page.uiState, selectedIds),
+        state = state
+    )
 
     DocumentsScreenScaffold(
-        binding = screenBinding,
+        binding = presentedBinding,
         modes = modes,
         state = state,
-        uiState = uiState,
+        uiState = page.uiState,
         selectedIds = selectedIds,
         overlays = overlays,
         onSearchOverlayChanged = onSearchOverlayChanged
@@ -83,6 +84,21 @@ internal fun DocumentsScreen(
 
     DocumentsScreenDialogs(binding = screenBinding, state = state)
 }
+
+internal fun DocumentsScreenBinding.modesOf(
+    uiState: DocumentsUiState,
+    selectedIds: Set<Long>
+): DocumentsScreenModes =
+    documentsScreenModesOf(
+        topLevelMode = topLevelMode,
+        uiState = uiState,
+        forceDocumentList = forceDocumentList,
+        searchQuery = filters.searchQuery,
+        selectedIds = selectedIds,
+        currentFilter = filters.currentFilter,
+        categoryFilter = filters.categoryFilter,
+        quickFilter = filters.quickFilter
+    )
 
 /**
  * A single-document move is requested by a card and answered by the screen's move dialog, so the
@@ -119,9 +135,12 @@ private fun DocumentsScreenScaffold(
     overlays: DocumentsOverlayState,
     onSearchOverlayChanged: (Boolean) -> Unit
 ) {
-    val listState = rememberLazyListState()
+    // One scroll state per presented page. The list's item animator lives in its state, so a page
+    // reusing the previous page's state would slide its rows in from where that page had them.
+    // Back from Detail returns to the same page and restores its position.
+    val listState = rememberSaveable(binding.pageKey, saver = LazyListState.Saver) { LazyListState() }
     var searchOverlayVisible by remember { mutableStateOf(false) }
-    val topLevelHeaderScrolled by remember {
+    val topLevelHeaderScrolled by remember(listState) {
         derivedStateOf {
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
         }
@@ -141,15 +160,31 @@ private fun DocumentsScreenScaffold(
             // The covered tab stays composed under the overlay but leaves the accessibility tree.
             modifier = if (searchOverlayVisible) Modifier.clearAndSetSemantics {} else Modifier,
             topBar = {
-                DocumentsScreenTopBar(
-                    binding = binding,
-                    modes = modes,
-                    state = state,
-                    selectionCount = selectedIds.size,
-                    scrolled = topLevelHeaderScrolled,
-                    horizontalPadding = overlayLayout.horizontalContentPadding,
-                    homeDocumentCount = (uiState as? DocumentsUiState.Success)?.homeViewCounts?.all ?: 0
-                )
+                // The top bar is part of the page: it changes with the content's crossfade. Its
+                // search field is typed into, so a new frame of it is never held.
+                DocumentsPageCrossfade(
+                    frame = DocumentsTopBarFrame(
+                        binding = binding,
+                        modes = modes,
+                        selectionCount = selectedIds.size,
+                        scrolled = topLevelHeaderScrolled,
+                        homeDocumentCount = (uiState as? DocumentsUiState.Success)?.homeViewCounts?.all ?: 0
+                    ),
+                    keyOf = DocumentsTopBarFrame::pageKey,
+                    label = "documents_top_bar",
+                    holdIncoming = false,
+                    instant = { it.binding.startupReveal.pendingNow }
+                ) { frame ->
+                    DocumentsScreenTopBar(
+                        binding = frame.binding,
+                        modes = frame.modes,
+                        state = state,
+                        selectionCount = frame.selectionCount,
+                        scrolled = frame.scrolled,
+                        horizontalPadding = overlayLayout.horizontalContentPadding,
+                        homeDocumentCount = frame.homeDocumentCount
+                    )
+                }
             },
             containerColor = MaterialTheme.colorScheme.background,
         ) { padding ->
@@ -201,6 +236,20 @@ private fun DocumentsScreenScaffold(
             }
         )
     }
+}
+
+/** What the top bar draws; an outgoing top bar keeps its own while it fades. [toString] is redacted. */
+private data class DocumentsTopBarFrame(
+    val binding: DocumentsScreenBinding,
+    val modes: DocumentsScreenModes,
+    val selectionCount: Int,
+    val scrolled: Boolean,
+    val homeDocumentCount: Int
+) {
+    val pageKey: DocumentsPageKey
+        get() = binding.pageKey
+
+    override fun toString(): String = "[documents-top-bar-frame]"
 }
 
 @Composable

@@ -56,26 +56,33 @@ fun DocumentsRoute(
         announcerInput = DocumentsRouteAnnouncerInput(platform = platform, share = share)
     )
 
-    DocumentsScreen(
-        binding = documentsScreenBindingOf(
-            entry = entry,
-            chrome = chrome,
-            viewState = viewState,
-            folderSearch = folderSearch,
-            callbacks = DocumentsListCallbacks(
-                onAction = onAction,
-                onDocumentPressStart = { document ->
-                    navigation.onPrepareDocumentDetail(document.id)
-                },
-                thumbnails = ThumbnailCallbacks(
-                    onRequest = viewModel::requestThumbnail,
-                    onLoadFailed = viewModel::onThumbnailLoadFailed
-                ),
-                onDocumentMenuExpandedChange = chrome.onDocumentMenuExpandedChange
+    val binding = documentsScreenBindingOf(
+        entry = entry,
+        chrome = chrome,
+        viewState = viewState,
+        folderSearch = folderSearch,
+        callbacks = DocumentsListCallbacks(
+            onAction = onAction,
+            onDocumentPressStart = { document ->
+                navigation.onPrepareDocumentDetail(document.id)
+            },
+            thumbnails = ThumbnailCallbacks(
+                onRequest = viewModel::requestThumbnail,
+                onLoadFailed = viewModel::onThumbnailLoadFailed
             ),
-            onNavigateBackFromDocumentList = navigation.onNavigateBackFromDocumentList
+            onDocumentMenuExpandedChange = chrome.onDocumentMenuExpandedChange
         ),
-        uiState = viewState.uiState,
+        onNavigateBackFromDocumentList = navigation.onNavigateBackFromDocumentList
+    )
+    val page = rememberDocumentsPresentedPage(
+        entry = entry,
+        viewState = viewState,
+        entryResetPending = viewModel.entryResetGuard.isResetPending(entry.surfaceKey)
+    )
+
+    DocumentsScreen(
+        binding = binding,
+        page = page,
         selectedIds = viewState.selectedIds,
         overlays = DocumentsOverlayState(
             isScanning = chrome.isScanning,

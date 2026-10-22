@@ -96,28 +96,19 @@ class DocumentsViewModel @Inject constructor(
     }
 
     fun enterTopLevel(mode: DocumentsTopLevelMode) {
-        _topLevelMode.value = mode
-        _searchQuery.value = ""
-        _currentFilter.value = FolderFilter.All
-        _categoryFilter.value = null
-        _quickFilter.value = null
-        clearSelection()
+        enter(topLevelEntryView(mode))
     }
 
     fun enterDocumentList(filter: DocumentListFilter) {
-        _topLevelMode.value = DocumentsTopLevelMode.Home
+        enter(documentListEntryView(filter))
+    }
+
+    private fun enter(view: DocumentsEntryView) {
+        _topLevelMode.value = view.topLevelMode
         _searchQuery.value = ""
-        _currentFilter.value = when (filter) {
-            DocumentListFilter.ALL,
-            DocumentListFilter.RECENT -> FolderFilter.All
-            DocumentListFilter.UNASSIGNED -> FolderFilter.Unfiled
-        }
-        _categoryFilter.value = null
-        _quickFilter.value = when (filter) {
-            DocumentListFilter.ALL,
-            DocumentListFilter.UNASSIGNED -> null
-            DocumentListFilter.RECENT -> QuickFilter.Recent
-        }
+        _currentFilter.value = view.currentFilter
+        _categoryFilter.value = view.categoryFilter
+        _quickFilter.value = view.quickFilter
         clearSelection()
     }
 
@@ -157,6 +148,9 @@ class DocumentsViewModel @Inject constructor(
         dateContextRefreshes.tryEmit(Unit)
     }
 
+    /** Each Retry after a failed read restarts both list streams. */
+    private val loadAttempts = MutableStateFlow(0)
+
     val uiState: StateFlow<DocumentsUiState> = listStreams.library(
         scope = viewModelScope,
         inputs = DocumentsListStreamInputs(
@@ -168,17 +162,21 @@ class DocumentsViewModel @Inject constructor(
             quickFilter = quickFilter,
             folders = readFolders,
             thumbnails = resolvedThumbnails,
-            dateContext = dateContext
+            dateContext = dateContext,
+            loadAttempts = loadAttempts
         ),
         onEmission = ::updateCurrentThumbnailRefs
     )
 
     val homeUiState: StateFlow<DocumentsUiState> = listStreams.home(
         scope = viewModelScope,
-        folders = readFolders,
-        thumbnails = resolvedThumbnails,
-        dateContext = dateContext,
-        resolvePreviewThumbnails = thumbnailResolver::resolvePreview,
+        inputs = HomeStreamInputs(
+            folders = readFolders,
+            thumbnails = resolvedThumbnails,
+            dateContext = dateContext,
+            resolvePreviewThumbnails = thumbnailResolver::resolvePreview,
+            loadAttempts = loadAttempts
+        ),
         onEmission = ::updateCurrentThumbnailRefs
     )
 
@@ -292,6 +290,7 @@ class DocumentsViewModel @Inject constructor(
 
             is DocumentsAction.SignNow ->
                 launchAction { documentActions.sign(emitter, action.id, action.thumbnailUri) }
+            is DocumentsAction.RetryClick -> loadAttempts.value += 1
 
             else -> Unit // Handled by Route
         }

@@ -139,7 +139,7 @@ private fun DocumentsRouteEntryEffect(
 
     LaunchedEffect(topLevelMode, documentListFilter) {
         // Back from Detail or a rotation recomposes the same surface; its query, filters and selection stay.
-        val surface = RouteEntryResetGuard.SurfaceKey(topLevelMode, documentListFilter)
+        val surface = entry.surfaceKey
         if (!viewModel.entryResetGuard.shouldResetOnEntry(surface)) return@LaunchedEffect
         if (documentListFilter != null) {
             viewModel.enterDocumentList(documentListFilter)

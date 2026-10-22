@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.ui.reminders.buildReminderUiModels
 import com.rafaelpaula.beamdocs.documents.ui.reminders.reminderSummary
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,10 +26,12 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
@@ -52,12 +55,28 @@ class DocumentsListStreams @Inject constructor(
     fun dateContexts(refreshRequests: Flow<Unit>): Flow<DocumentListDateContext> =
         dateContextSource.contexts(refreshRequests)
 
-    @OptIn(FlowPreview::class)
+    /**
+     * A read failure ends the read and stays on screen as the screen-wide [DocumentsUiState.Error];
+     * each new [DocumentsListStreamInputs.loadAttempts] value (Retry) reads again from loading.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun library(
         scope: CoroutineScope,
         inputs: DocumentsListStreamInputs,
         onEmission: (documents: List<DocumentItem>, isCompleteLibrary: Boolean) -> Unit
-    ): StateFlow<DocumentsUiState> {
+    ): StateFlow<DocumentsUiState> =
+        inputs.loadAttempts.flatMapLatest { attempt -> libraryStates(inputs, onEmission).afterRetry(attempt) }
+            .stateIn(
+                scope = scope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = DocumentsUiState.Loading
+            )
+
+    @OptIn(FlowPreview::class)
+    private fun libraryStates(
+        inputs: DocumentsListStreamInputs,
+        onEmission: (documents: List<DocumentItem>, isCompleteLibrary: Boolean) -> Unit
+    ): Flow<DocumentsUiState> {
         val filterInputs = combine(
             inputs.topLevelMode,
             inputs.folderFilter,
@@ -109,6 +128,14 @@ class DocumentsListStreams @Inject constructor(
             val thumbnailMap = source.thumbnails
             val startedAt = System.currentTimeMillis()
             val filter = filters.folderFilter
+            val identity = DocumentsResultIdentity.Library(
+                topLevelMode = filters.topLevelMode,
+                folder = folderIdentityOf(filter),
+                quickFilter = activeQuickFilter,
+                categoryFilter = catFilter,
+                searchQuery = query,
+                sortOrder = order
+            )
             val sortedDocs = docs.sortedFor(order)
 
             val mapped = sortedDocs.toListUiModels(folderNamesById, thumbnailMap)
@@ -168,7 +195,7 @@ class DocumentsListStreams @Inject constructor(
                 folderList.isEmpty() &&
                 activeQuickFilter == null
             ) {
-                DocumentsUiState.Empty
+                DocumentsUiState.Empty(identity)
             } else {
                 DocumentsUiState.Success(
                     documents = finalDocs,
@@ -180,7 +207,8 @@ class DocumentsListStreams @Inject constructor(
                     homeViewCounts = homeViewCounts,
                     reminderSummary = reminderSummary(allReminderUiModels),
                     allReminders = allReminderUiModels,
-                    reminderDocumentsById = mapped.associateBy { it.id }
+                    reminderDocumentsById = mapped.associateBy { it.id },
+                    identity = identity
                 )
             }
             logUiStateTiming(
@@ -192,7 +220,7 @@ class DocumentsListStreams @Inject constructor(
                 queryActive = query.isNotBlank(),
                 quickFilterActive = activeQuickFilter != null,
                 state = when (state) {
-                    DocumentsUiState.Empty -> "empty"
+                    is DocumentsUiState.Empty -> "empty"
                     is DocumentsUiState.Success -> "success"
                     is DocumentsUiState.Error -> "error"
                     DocumentsUiState.Loading -> "loading"
@@ -214,33 +242,40 @@ class DocumentsListStreams @Inject constructor(
                 privacyLogger.error(SafeErrorCode.of("documents_observe_failed"))
                 errorTracker.logNonFatal(e, "documents_load_failed")
                 emit(DocumentsUiState.Error(R.string.error_load_failed))
-            }.stateIn(
-                scope = scope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = DocumentsUiState.Loading
-            )
+            }
     }
 
     /**
      * Start stays [DocumentsUiState.Loading] until every source has delivered a real read, so an
-     * unread folder list or an initial placeholder never renders as an empty library. [folders]
-     * must therefore emit only folders that were actually read.
+     * unread folder list or an initial placeholder never renders as an empty library.
+     * [HomeStreamInputs.folders] must therefore emit only folders that were actually read.
      *
-     * [resolvePreviewThumbnails] runs before each mapping and may hold it briefly so the preview is
-     * emitted with its thumbnails; it returns a newer map than [thumbnails] has delivered, or `null`.
+     * [HomeStreamInputs.resolvePreviewThumbnails] runs before each mapping and may hold it briefly
+     * so the preview is emitted with its thumbnails; it returns a newer map than
+     * [HomeStreamInputs.thumbnails] has delivered, or `null`. A failure and Retry behave as in
+     * [library].
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun home(
         scope: CoroutineScope,
-        folders: Flow<List<FolderItem>>,
-        thumbnails: Flow<Map<Long, ResolvedThumbnail>>,
-        dateContext: Flow<DocumentListDateContext>,
-        resolvePreviewThumbnails: suspend (List<DocumentItem>) -> Map<Long, ResolvedThumbnail>?,
+        inputs: HomeStreamInputs,
         onEmission: (documents: List<DocumentItem>, isCompleteLibrary: Boolean) -> Unit
-    ): StateFlow<DocumentsUiState> {
+    ): StateFlow<DocumentsUiState> =
+        inputs.loadAttempts.flatMapLatest { attempt -> homeStates(inputs, onEmission).afterRetry(attempt) }
+            .stateIn(
+                scope = scope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = DocumentsUiState.Loading
+            )
+
+    private fun homeStates(
+        inputs: HomeStreamInputs,
+        onEmission: (documents: List<DocumentItem>, isCompleteLibrary: Boolean) -> Unit
+    ): Flow<DocumentsUiState> {
         val homeRecentDocuments = combine(
             repository.getRecentDocuments(HOME_RECENT_PREVIEW_LIMIT),
             repository.getRecentDocuments(RECENT_LIMIT),
-            dateContext
+            inputs.dateContext
         ) { previewDocs, recentDocs, context ->
             HomeRecentDocuments(previewDocs = previewDocs, recentDocs = recentDocs, dateContext = context)
         }
@@ -249,15 +284,15 @@ class DocumentsListStreams @Inject constructor(
             homeRecentDocuments,
             repository.getDocumentCount(),
             remindersRepository.observeCommittedReminders(),
-            thumbnails,
-            folders
+            inputs.thumbnails,
+            inputs.folders
         ) { homeRecent: HomeRecentDocuments,
             documentCount: Int,
             reminders: List<DocumentReminder>,
             thumbnailMap: Map<Long, ResolvedThumbnail>,
             folderList: List<FolderItem> ->
             val docs = homeRecent.previewDocs
-            val previewThumbnails = resolvePreviewThumbnails(docs) ?: thumbnailMap
+            val previewThumbnails = inputs.resolvePreviewThumbnails(docs) ?: thumbnailMap
             val startedAt = System.currentTimeMillis()
             val folderNamesById = folderList.associate { folder -> folder.id to folder.name }
             val mapped = docs.toListUiModels(folderNamesById, previewThumbnails)
@@ -268,7 +303,7 @@ class DocumentsListStreams @Inject constructor(
             )
             val nowMillis = System.currentTimeMillis()
             val state = if (documentCount == 0 && folderList.isEmpty() && allReminderUiModels.isEmpty()) {
-                DocumentsUiState.Empty
+                DocumentsUiState.Empty(DocumentsResultIdentity.HomePreview)
             } else {
                 DocumentsUiState.Success(
                     documents = mapped,
@@ -287,7 +322,8 @@ class DocumentsListStreams @Inject constructor(
                         invoices = applyQuickFilter(mapped, QuickFilter.Invoices, nowMillis).size
                     ),
                     reminderSummary = reminderSummary(allReminderUiModels),
-                    allReminders = allReminderUiModels
+                    allReminders = allReminderUiModels,
+                    identity = DocumentsResultIdentity.HomePreview
                 )
             }
             logUiStateTiming(
@@ -299,7 +335,7 @@ class DocumentsListStreams @Inject constructor(
                 queryActive = false,
                 quickFilterActive = false,
                 state = when (state) {
-                    DocumentsUiState.Empty -> "home_empty"
+                    is DocumentsUiState.Empty -> "home_empty"
                     is DocumentsUiState.Success -> "home_success"
                     is DocumentsUiState.Error -> "home_error"
                     DocumentsUiState.Loading -> "home_loading"
@@ -321,12 +357,12 @@ class DocumentsListStreams @Inject constructor(
                 privacyLogger.error(SafeErrorCode.of("documents_home_observe_failed"))
                 errorTracker.logNonFatal(e, "documents_home_load_failed")
                 emit(DocumentsUiState.Error(R.string.error_load_failed))
-            }.stateIn(
-                scope = scope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = DocumentsUiState.Loading
-            )
+            }
     }
+
+    /** A Retry starts from loading, so the error does not stay up while the library is read again. */
+    private fun Flow<DocumentsUiState>.afterRetry(attempt: Int): Flow<DocumentsUiState> =
+        if (attempt == 0) this else onStart { emit(DocumentsUiState.Loading) }
 
     private fun logUiStateTiming(
         startedAt: Long,
@@ -353,45 +389,3 @@ class DocumentsListStreams @Inject constructor(
         )
     }
 }
-
-/**
- * The list state the ViewModel owns and [DocumentsListStreams.library] reads.
- * Passed as one object so the stream entry point stays inside the parameter budget.
- */
-class DocumentsListStreamInputs(
-    val searchQuery: Flow<String>,
-    val sortOrder: Flow<SortOrder>,
-    val topLevelMode: Flow<DocumentsTopLevelMode>,
-    val folderFilter: Flow<FolderFilter>,
-    val categoryFilter: Flow<String?>,
-    val quickFilter: Flow<QuickFilter?>,
-    val folders: Flow<List<FolderItem>>,
-    val thumbnails: Flow<Map<Long, ResolvedThumbnail>>,
-    val dateContext: Flow<DocumentListDateContext>
-)
-
-private data class FilterInputs(
-    val topLevelMode: DocumentsTopLevelMode,
-    val folderFilter: FolderFilter,
-    val categoryFilter: String?,
-    val folders: List<FolderItem>,
-    val quickFilter: QuickFilter?
-)
-
-private data class DocumentsSourceData(
-    val documents: List<DocumentItem>,
-    val reminders: List<DocumentReminder>,
-    val thumbnails: Map<Long, ResolvedThumbnail>
-)
-
-private data class DocumentsUiStateEmission(
-    val state: DocumentsUiState,
-    val documents: List<DocumentItem>,
-    val isCompleteLibrary: Boolean
-)
-
-private data class HomeRecentDocuments(
-    val previewDocs: List<DocumentItem>,
-    val recentDocs: List<DocumentItem>,
-    val dateContext: DocumentListDateContext
-)
