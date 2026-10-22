@@ -5,8 +5,11 @@ Status 2026-10-22: **L0 done** (approved by Rafael 2026-10-22; timeline in
 day; see "L1 - present only a consistent page" for what landed and its
 deviations). **L2 done** (approved the same day; see "L2 - a list arrives
 once, at rest"). **L3 done** (approved the same day, tab-switch scope
-delegated to the agent; see "L3 - one crossfade for every page change"). L4 is
-next and needs its own go.
+delegated to the agent; see "L3 - one crossfade for every page change").
+**L3b done** with no code change: the debug build's heavy first frame
+swallows the crossfade, while a release-like build shows it; see "L3b". **L4
+in progress** (approved 2026-10-22): gate, rule and measurement are done, and
+the device QA blocks are open.
 Branch `codex/list-entry-motion`, rebased on main `18700d5a`.
 
 v3 closes a second review of v2 on the same day. The reviewer judged v2 "a
@@ -533,6 +536,54 @@ Original list:
   - Reduced motion is instant.
   - Detail's pair is unchanged.
 
+### L3b - first-frame cost (investigation, no code change)
+
+Done 2026-10-22, approved by Rafael the same day. Nothing landed in code.
+
+Why it was opened:
+
+- L4's first recording (debug build of `b784bd65`) showed every documents
+  route change as a one-frame swap. Rafael saw no fade either. Only Favorites
+  to Settings faded visibly.
+- A temporary log (removed, never committed) showed the transitions are
+  correct. NavHost received `BeamPageTransition` on both sides of every pair,
+  and reduced motion was off. The transition ran, but the incoming route's
+  first frame took 135-215 ms. The frame clock starts on that frame, so most
+  of the 220 ms tween had elapsed before the next drawn frame. This is also
+  why L0 saw the 700 ms library default as about 0.3 s.
+
+Where the debug frame went (temporary timing marks, A065, Rafael's library):
+
+- Route composition was about 12 ms. Measure was 105-155 ms: the screen
+  nests `BoxWithConstraints` -> `Scaffold` -> `BoxWithConstraints` ->
+  `LazyColumn`, so nearly all of it composes inside measure. Place took
+  15-20 ms and draw about 13 ms.
+- Each document card took about 17 ms:
+  - about 4.4 ms composition;
+  - about 4 ms between composition and measure (node and modifier setup,
+    inferred from the gap);
+  - about 4 ms for the folder line's `BoxWithConstraints` and text measure;
+  - about 2 ms for the thumbnail and about 1 ms for the rest of the headline.
+- No single part dominated.
+
+The same marks on a release-like build: `benchmarkRelease`, which has the
+same package and debug key, so `adb install -r` kept the library. Then the
+profile-installer broadcast and `cmd package compile -f -m speed-profile`.
+
+| First frame | Debug | Release-like |
+|---|---|---|
+| PDFs route | 165-215 ms | 42-45 ms |
+| Start | about 120 ms | 39 ms |
+| One card | about 17 ms | about 3.4 ms |
+| Folder-line `BoxWithConstraints` | about 4 ms | about 0.7 ms |
+| Frames over 40 ms in the run | many | one (50 ms) |
+
+Decision (Rafael, 2026-10-22): the eaten crossfade is a debug-build effect.
+Slimming the cards would save about 5 ms per route in release, which does not
+matter for the transition, so L3b changes no code. Motion is judged on a
+release-like build from here on. On the everyday debug build the crossfade
+stays mostly invisible.
+
 ### L4 - verification and docs
 
 - Run the full `kotlin` and `ui` gates.
@@ -558,6 +609,29 @@ Original list:
   list, a re-sort, tab switches including Settings, PL/DE at 200 %.
 - Record the rule in `BeamDocs_UI_System.md` (motion: one page change, one
   crossfade, rows arrive at rest) and the outcome here.
+
+Progress 2026-10-22 (approved by Rafael the same day):
+
+- `ui` gate passed. The `kotlin` gate had passed on `b784bd65`, and no code
+  has changed since.
+- The UI_System rule is recorded (Motion, "One page change, one crossfade" and
+  "Rows arrive at rest").
+- **Measurement, release-like build of `b784bd65`** (see L3b for the build).
+  Same recipe and steps as L0, plus Settings:
+  - Reminders, PDFs, Unfiled, two folders, rapid folder switching, and the
+    Favorites, Settings and Start tabs.
+  - Every page change, drill-downs, tabs and the in-screen hub to folder
+    alike, is a monotonic fade over 4-11 frames.
+  - The first step is the largest: the first frame takes about 40 ms of the
+    tween. The visible fade then runs about 150-200 ms, including the
+    easing's tail.
+  - No vertical or horizontal shift was measured against the settled frame
+    in any entry, so no row moves during or after the transition.
+  - The release build logs no timeline, so the "no foreign list" criterion
+    rests on the debug run of the same commit. There every presented page had
+    `rowsMatch=true` from its first event.
+- The wait bound does not apply: L2 introduced no wait.
+- Still open: Rafael's device QA blocks, then the PR offer.
 
 ## Risks
 
