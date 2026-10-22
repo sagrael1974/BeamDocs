@@ -12,6 +12,30 @@ internal enum class DocumentsContentState {
     Error
 }
 
+/** Which documents surface a view is drawn on, whatever its result or selection. */
+internal enum class DocumentsSurface {
+    Start,
+    FoldersHub,
+    DocumentList,
+    Favorites
+}
+
+/**
+ * The surface of a view. A nested list ([forceDocumentList]) never shows the Start dashboard; the
+ * Folders tab shows its hub until a folder or filter is chosen.
+ */
+internal fun documentsSurfaceOf(
+    topLevelMode: DocumentsTopLevelMode,
+    forceDocumentList: Boolean,
+    isAtTopLevelRoot: Boolean
+): DocumentsSurface =
+    when {
+        topLevelMode == DocumentsTopLevelMode.Home && isAtTopLevelRoot && !forceDocumentList -> DocumentsSurface.Start
+        topLevelMode == DocumentsTopLevelMode.Folders && isAtTopLevelRoot -> DocumentsSurface.FoldersHub
+        topLevelMode == DocumentsTopLevelMode.Favorites -> DocumentsSurface.Favorites
+        else -> DocumentsSurface.DocumentList
+    }
+
 /**
  * Which of the mutually exclusive documents surfaces is on screen.
  *
@@ -20,6 +44,7 @@ internal enum class DocumentsContentState {
  * Android.
  */
 internal data class DocumentsScreenModes(
+    val surface: DocumentsSurface,
     val contentState: DocumentsContentState,
     val isSelectionMode: Boolean,
     val isAtTopLevelRoot: Boolean,
@@ -52,7 +77,9 @@ internal fun documentsScreenModesOf(
         !forceDocumentList &&
         !isSelectionMode
     val isHomeInlineSearchActive = isHomeRoot && searchQuery.isNotBlank()
+    val surface = documentsSurfaceOf(topLevelMode, forceDocumentList, isAtTopLevelRoot)
     return DocumentsScreenModes(
+        surface = surface,
         contentState = when (uiState) {
             is DocumentsUiState.Loading -> when {
                 topLevelMode == DocumentsTopLevelMode.Folders -> DocumentsContentState.Empty
@@ -70,10 +97,7 @@ internal fun documentsScreenModesOf(
             quickFilter != null,
         isHomeRoot = isHomeRoot,
         isHomeInlineSearchActive = isHomeInlineSearchActive,
-        showHomeDashboard = topLevelMode == DocumentsTopLevelMode.Home &&
-            uiState is DocumentsUiState.Success &&
-            isAtTopLevelRoot &&
-            !forceDocumentList,
+        showHomeDashboard = surface == DocumentsSurface.Start && uiState is DocumentsUiState.Success,
         showHomeEmptyWelcome = topLevelMode == DocumentsTopLevelMode.Home &&
             uiState is DocumentsUiState.Empty &&
             !isHomeInlineSearchActive &&
@@ -82,9 +106,8 @@ internal fun documentsScreenModesOf(
         isFoldersRoot = topLevelMode == DocumentsTopLevelMode.Folders &&
             !isSelectionMode &&
             isAtTopLevelRoot,
-        showFoldersRoot = topLevelMode == DocumentsTopLevelMode.Folders &&
+        showFoldersRoot = surface == DocumentsSurface.FoldersHub &&
             !isSelectionMode &&
-            isAtTopLevelRoot &&
             (
                 uiState is DocumentsUiState.Success ||
                     uiState is DocumentsUiState.Empty ||

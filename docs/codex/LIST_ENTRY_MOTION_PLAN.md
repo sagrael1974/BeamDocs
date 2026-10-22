@@ -3,7 +3,8 @@
 Status 2026-10-22: **L0 done** (approved by Rafael 2026-10-22; timeline in
 `5888d75f`, results in "L0 results" below). **L1 done** (approved the same
 day; see "L1 - present only a consistent page" for what landed and its
-deviations). L2 is next and needs its own go.
+deviations). **L2 done** (approved the same day; see "L2 - a list arrives
+once, at rest"). L3 is next and needs its own go.
 Branch `codex/list-entry-motion`, rebased on main `18700d5a`.
 
 v3 closes a second review of v2 on the same day. The reviewer judged v2 "a
@@ -339,6 +340,55 @@ Original list:
 
 ### L2 - a list arrives once, at rest
 
+Done 2026-10-22. What landed:
+
+- **Why a list key alone cannot work, confirmed in Compose's source**
+  (foundation 1.7.6, `LazyListState.kt:266`): the item animator that
+  `animateItem()` uses lives in `LazyListState`, not in the `LazyColumn`. A new
+  `LazyColumn` on the hoisted state still diffs against the previous page's
+  item positions.
+- **Page key** `DocumentsPageKey` (`DocumentsPresentedPage.kt`): surface,
+  top-level mode, folder id, quick filter, category and sort; read from the
+  binding that presents the page (`DocumentsScreenBinding.pageKey`). The search
+  query is left out, as in L1's match, and so is selection.
+- **Surface** `DocumentsSurface` (Start, FoldersHub, DocumentList, Favorites)
+  is decided once in `documentsSurfaceOf` (`DocumentsScreenModes.kt`).
+  `showHomeDashboard` and `showFoldersRoot` now read it, and the L0 timeline
+  maps it instead of keeping its own rule. Reminders is a screen of its own
+  with a single page, so it needs no surface here.
+- **One scroll state per page**: `DocumentsScreenScaffold` keeps
+  `rememberSaveable(binding.pageKey, LazyListState.Saver)`. A new page gets a
+  fresh state, so its first layout has no previous positions and nothing
+  slides. The same page keeps its state, so a delete still animates and Back
+  from Detail restores index and offset. The state is still hoisted above the
+  content, so the top bar's scrolled flag reads it.
+- Reveal: L0 found no late emission on a matching page and L1 presents only a
+  matching result, so the first matching result is the reveal. There is no
+  wait.
+- Tests: `DocumentsPageKeyTest` (JVM, 5); `DocumentsListPageMotionInstrumentedTest`
+  (A065, 3/3): a re-sort arrives with every whole row at the same top in the
+  first frame and after 2 s, a delete on the same page slides the row below,
+  and a state restore keeps the whole rows at the same tops.
+- Mutations (run on A065, source restored byte for byte):
+  - one list state for every page: the re-sort test turns red;
+  - page state not saved (`remember` instead of `rememberSaveable`): the
+    restore test turns red.
+
+Deviations from the list below:
+
+- **Emission during the transition moves to L3.** The hold waits for a
+  transition, and only L3 defines the transitions in scope; the hub ↔ folder
+  change has none yet. L0 measured no late emission that would need it.
+- **A re-sort is a page change** (Rafael, 2026-10-22). Rows no longer slide to
+  their new order; in L3 the re-sort arrives through the crossfade.
+- **A new page starts at its top.** Before, a folder entered after scrolling
+  another took over that scroll position through the shared state. The Folders
+  hub already reset its own scroll when it left composition.
+- The mutation named below ("reveal before the entry layout is ready") has no
+  target, because there is no wait; the two mutations above replace it.
+
+Original list:
+
 L0 found no cause for a wait (no late emission on a matching page), so the
 first matching result is the reveal and there is no wait bound. Shape of the
 rule:
@@ -397,6 +447,10 @@ rule:
   unchanged.
 - Reduced motion (`rememberBeamReducedMotionEnabled`) makes all of them
   instant.
+- From L2: a change of `DocumentsPageKey` inside one route (hub ↔ folder,
+  re-sort) is what starts the in-screen transition. Hold a snapshot of the
+  incoming page that arrives during it and apply it when the transition ends
+  (Contract, "Emission during a transition"), with the test L2 listed for it.
 - The startup reveal path (`binding.startupReveal.pendingNow` → `None`) is
   untouched.
 - Tests:

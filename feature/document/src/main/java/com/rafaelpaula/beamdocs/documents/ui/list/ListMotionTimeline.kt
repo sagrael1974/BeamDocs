@@ -191,11 +191,11 @@ internal fun documentsListMotionFrame(
     val success = uiState as? DocumentsUiState.Success
     return ListMotionFrame(
         pageKey = ListMotionPageKey(
-            surface = when {
-                binding.topLevelMode == DocumentsTopLevelMode.Favorites -> ListMotionSurface.Favorites
-                modes.isFoldersRoot -> ListMotionSurface.Hub
-                modes.isHomeRoot -> ListMotionSurface.Start
-                else -> ListMotionSurface.List
+            surface = when (modes.surface) {
+                DocumentsSurface.Start -> ListMotionSurface.Start
+                DocumentsSurface.FoldersHub -> ListMotionSurface.Hub
+                DocumentsSurface.DocumentList -> ListMotionSurface.List
+                DocumentsSurface.Favorites -> ListMotionSurface.Favorites
             },
             mode = binding.topLevelMode,
             folderFilter = folderIdentityOf(filters.currentFilter),

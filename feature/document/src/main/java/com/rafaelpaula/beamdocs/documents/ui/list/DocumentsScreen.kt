@@ -3,7 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -11,6 +11,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -134,9 +135,12 @@ private fun DocumentsScreenScaffold(
     overlays: DocumentsOverlayState,
     onSearchOverlayChanged: (Boolean) -> Unit
 ) {
-    val listState = rememberLazyListState()
+    // One scroll state per presented page. The list's item animator lives in its state, so a page
+    // reusing the previous page's state would slide its rows in from where that page had them.
+    // Back from Detail returns to the same page and restores its position.
+    val listState = rememberSaveable(binding.pageKey, saver = LazyListState.Saver) { LazyListState() }
     var searchOverlayVisible by remember { mutableStateOf(false) }
-    val topLevelHeaderScrolled by remember {
+    val topLevelHeaderScrolled by remember(listState) {
         derivedStateOf {
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
         }

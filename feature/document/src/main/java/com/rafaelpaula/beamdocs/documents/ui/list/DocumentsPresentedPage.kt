@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 
 /**
  * What a documents route shows: one result and the view it was matched under, the "presented page"
@@ -142,3 +143,34 @@ internal fun rememberDocumentsPresentedPage(
 /** [this] as [page] draws it: the page's filters and sort, everything else live. */
 internal fun DocumentsScreenBinding.presenting(page: DocumentsPresentedPage): DocumentsScreenBinding =
     copy(filters = page.filters, sortOrder = page.filters.sortOrder)
+
+/**
+ * The presented page's view, the "page key" of `docs/codex/LIST_ENTRY_MOTION_PLAN.md`: its surface
+ * and every query input except the search query. A new result under the same key is an in-list
+ * change and may move its rows; a new key is a new page, which never moves rows of the page before.
+ * Typing refines a page ([answers]) and selection acts on it, so neither is part of the key.
+ *
+ * [toString] is redacted: the category is user text.
+ */
+@Immutable
+internal data class DocumentsPageKey(
+    val surface: DocumentsSurface,
+    val topLevelMode: DocumentsTopLevelMode,
+    val folder: FolderFilter,
+    val quickFilter: QuickFilter?,
+    val categoryFilter: String?,
+    val sortOrder: SortOrder
+) {
+    override fun toString(): String = "[documents-page-key]"
+}
+
+/** The key of the page this binding draws; read it from the binding [presenting] that page. */
+internal val DocumentsScreenBinding.pageKey: DocumentsPageKey
+    get() = DocumentsPageKey(
+        surface = documentsSurfaceOf(topLevelMode, forceDocumentList, isAtTopLevelRoot = !filters.hasActiveViewFilter),
+        topLevelMode = topLevelMode,
+        folder = folderIdentityOf(filters.currentFilter),
+        quickFilter = filters.quickFilter,
+        categoryFilter = filters.categoryFilter,
+        sortOrder = filters.sortOrder
+    )
