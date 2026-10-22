@@ -1781,6 +1781,7 @@ Common state expectations:
 | --- | --- |
 | No documents | Calm empty state with Scan as the clear next action. |
 | Start loading | Start header without actions; blank for 150 ms (`HOME_SKELETON_DELAY_MS`), then static skeleton rows with the card geometry, starting where the first card starts. No spinner, shimmer, names, counts or folders. The result replaces the skeleton in one change; the header, navigation and top of the list do not move, and header actions arrive with the result. After a cold start this is seen only on the slow path, after the splash cap. |
+| Document list loading | A document list or Favorites opened before its first matching read (seen on Favorites and Unfiled): blank for 150 ms (`LIST_LOADING_INDICATOR_DELAY_MS`), then a centred spinner. A faster read replaces the blank page directly, so entering a list never flashes a spinner (L4 QA, 2026-10-22). |
 | No search results | Suggest a shorter phrase or reset filters. |
 | OCR processing | Status in the Detail OCR row and panel that says processing is local/on this device when appropriate (no shared progress card yet). |
 | Import unsupported | Clear error with supported formats and no raw URI/path. |

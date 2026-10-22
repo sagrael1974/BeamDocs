@@ -14,12 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -34,9 +29,9 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.components.ListSkeletonBlock
+import com.rafaelpaula.beamdocs.documents.ui.list.components.rememberDelayedLoadingPlaceholder
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardMetrics
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.documentRowTextStart
-import kotlinx.coroutines.delay
 
 /**
  * How long Start stays blank before its skeleton shows. A result that arrives sooner replaces the
@@ -46,23 +41,12 @@ internal const val HOME_SKELETON_DELAY_MS = 150L
 
 /**
  * Start before its first read: blank, then - once the read takes [HOME_SKELETON_DELAY_MS] - a
- * static skeleton of the result list. No spinner, text, counts or folder names.
- *
- * [leaving] is true while the result already replaces this page. The decision is taken in
- * composition, in the frame that also composes the result, so a result that lands as the delay runs
- * out is never preceded by a skeleton; a skeleton already shown stays while the page fades out.
+ * static skeleton of the result list. No spinner, text, counts or folder names. [leaving] is true
+ * while the result already replaces this page ([rememberDelayedLoadingPlaceholder]).
  */
 @Composable
 internal fun HomeLoadingContent(leaving: Boolean) {
-    var delayElapsed by remember { mutableStateOf(false) }
-    var skeletonShown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(HOME_SKELETON_DELAY_MS)
-        delayElapsed = true
-    }
-    val showSkeleton = skeletonShown || (delayElapsed && !leaving)
-    if (!showSkeleton) return
-    if (!skeletonShown) SideEffect { skeletonShown = true }
+    if (!rememberDelayedLoadingPlaceholder(HOME_SKELETON_DELAY_MS, leaving)) return
     StartupProbeSurface(StartupSurface.HOME_SKELETON)
     BeamAdaptiveContent { adaptive ->
         HomeLoadingSkeleton(horizontalPadding = adaptive.screenPaddingHorizontal)

@@ -631,7 +631,23 @@ Progress 2026-10-22 (approved by Rafael the same day):
     rests on the debug run of the same commit. There every presented page had
     `rowsMatch=true` from its first event.
 - The wait bound does not apply: L2 introduced no wait.
-- Still open: Rafael's device QA blocks, then the PR offer.
+- **QA FOLDER:** passed.
+- **QA Favorites found a defect:** a spinner flashed in the middle of the page
+  for an instant. The "No previous page" rule showed `LoadingContent`, a
+  spinner shown at once. The matching result followed about 40 ms later
+  (release-like build), so the spinner only appeared to disappear. That
+  contradicts this plan ("never a spinner") and Start's loading rule.
+  - In the debug timeline, Unfiled entered from Folders opens through the same
+    `loading` state, so it flashed the same way. Reminders and PDFs had their
+    result in the first frame.
+  - Fix: `LoadingContent` stays blank for `LIST_LOADING_INDICATOR_DELAY_MS`
+    (150 ms, Start's skeleton delay) and then shows the spinner. The delay
+    logic moved out of `HomeLoadingContent` into
+    `rememberDelayedLoadingPlaceholder`, so Start and the lists share one
+    rule.
+  - `DocumentsListLoadingInstrumentedTest` covers it (2 tests; both fail with
+    the spinner shown at once).
+- Still open: the remaining device QA blocks, then the PR offer.
 
 ## Risks
 

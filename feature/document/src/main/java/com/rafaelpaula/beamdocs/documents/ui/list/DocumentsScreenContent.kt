@@ -101,6 +101,7 @@ private fun AnimatedContentScope.DocumentsContentPage(
     }
     when (contentState) {
         DocumentsContentState.Loading -> LoadingContent(
+            leaving = transition.targetState == EnterExitState.PostExit,
             modifier = Modifier.padding(bottom = layout.bottomContentPadding)
         )
         DocumentsContentState.HomeLoading -> HomeLoadingContent(
