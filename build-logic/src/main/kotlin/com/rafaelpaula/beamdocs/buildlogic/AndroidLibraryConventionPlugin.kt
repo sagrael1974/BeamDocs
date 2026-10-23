@@ -15,11 +15,11 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
                 compileSdk = 35
 
                 defaultConfig {
-                    minSdk = 26
+                    minSdk = 29
                     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
                 }
 
-                // A library test APK otherwise targets minSdk (26). On a current device that
+                // A library test APK otherwise targets minSdk (29). On a current device that
                 // opens DeprecatedTargetSdkVersionDialog over every test activity, which keeps
                 // window focus: the soft keyboard never shows and Espresso cannot inject Back.
                 // Match the app's targetSdk so instrumentation runs the way the app does.

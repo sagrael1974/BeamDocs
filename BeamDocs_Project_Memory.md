@@ -39,6 +39,14 @@ Current product decisions:
   current. Existing production code may lag the documented target until the
   relevant slice lands.
 - Do not tie behavior to localized UI strings. Use stable keys/IDs.
+- Minimum Android version is Android 10 (`minSdk = 29`), decided by Rafael on
+  2026-10-23 before the first release; it supersedes `minSdk = 26`. The
+  reason is simpler maintenance and a smaller test matrix: one shared
+  implementation is preferred, and support for an older system stays only when
+  it gives users clear value at a reasonable cost. The minimum is reviewed
+  before each larger release; `targetSdk` is updated independently. Lowering it
+  later only adds users, so it starts high. Code rule: `BeamDocs_Development_Rules.md`
+  -> Dependency Rules.
 
 ### Shell and navigation
 

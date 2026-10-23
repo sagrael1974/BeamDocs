@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.core.ui.components
 
 import android.app.Activity
-import android.os.Build
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -71,7 +70,7 @@ fun DrawScope.drawBeamBottomBarSurface(
  */
 @Composable
 fun BeamNavigationBarContrastOff(enabled: Boolean) {
-    if (!enabled || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+    if (!enabled) return
     val view = LocalView.current
     DisposableEffect(view) {
         val window = (view.context as Activity).window

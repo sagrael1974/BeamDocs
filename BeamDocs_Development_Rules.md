@@ -380,6 +380,13 @@ code.
 ## Dependency Rules
 
 - Add dependencies only when they solve a real production problem.
+- `minSdk` is 29 in `app`, `benchmark` and the library convention plugin
+  (decision: Project Memory -> Cross-cutting rules). Do not add `SDK_INT`
+  branches or `@RequiresApi` for API 29 or lower; delete such a branch when
+  you touch it. Keep hardware fallbacks that no API level guarantees, such as
+  generating the document key without StrongBox. Not enforced automatically:
+  the gates run `:app:lintDebug`, but Lint's `ObsoleteSdkInt` is only a
+  warning there and library modules are not linted from `:app`.
 - Check privacy behavior, network behavior, maintenance status, license and APK
   size impact before adding external SDKs.
 - Release builds must not package debug-only model/runtime assets unless a

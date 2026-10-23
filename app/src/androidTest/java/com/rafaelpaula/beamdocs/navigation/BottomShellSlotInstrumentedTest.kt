@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -176,9 +175,7 @@ class BottomShellSlotInstrumentedTest {
 
     @Test
     fun darkShellAndNavigationInsetUseGraphiteWithoutTopLineThroughSelectionSwap() {
-        val originalContrastEnforcement = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            composeRule.activity.window.isNavigationBarContrastEnforced
-        } else null
+        val originalContrastEnforcement = composeRule.activity.window.isNavigationBarContrastEnforced
         scene.themeMode = ThemeMode.DARK
         composeRule.setContent { ShellOverList(scene) }
         val shellBefore = shellBounds()
@@ -200,9 +197,7 @@ class BottomShellSlotInstrumentedTest {
 
         composeRule.waitForIdle()
         assertGraphite()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            assertEquals(false, composeRule.activity.window.isNavigationBarContrastEnforced)
-        }
+        assertEquals(false, composeRule.activity.window.isNavigationBarContrastEnforced)
         composeRule.runOnIdle { scene.selection.value = selectionChrome(mutableIntStateOf(0)) }
         composeRule.waitForIdle()
         assertEquals(shellBefore, shellBounds())
@@ -211,9 +206,7 @@ class BottomShellSlotInstrumentedTest {
 
         composeRule.runOnIdle { scene.normalShellVisible.value = false; scene.selection.value = null }
         composeRule.waitForIdle()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            assertEquals(originalContrastEnforcement, composeRule.activity.window.isNavigationBarContrastEnforced)
-        }
+        assertEquals(originalContrastEnforcement, composeRule.activity.window.isNavigationBarContrastEnforced)
         val pixels = composeRule.onRoot().captureToImage().toPixelMap()
         with(composeRule.density) {
             val x = (shellBefore.left + 4.dp).roundToPx()
