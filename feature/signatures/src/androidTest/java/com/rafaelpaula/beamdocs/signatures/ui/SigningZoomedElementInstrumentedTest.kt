@@ -32,6 +32,8 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageTransformState
 import com.rafaelpaula.beamdocs.documents.ui.contract.ZoomableDocumentTransformBox
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
+import com.rafaelpaula.beamdocs.signatures.policy.SignatureGrabPolicy
+import com.rafaelpaula.beamdocs.signatures.policy.SignaturePageFrame
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -116,6 +118,33 @@ class SigningZoomedElementInstrumentedTest {
     }
 
     @Test
+    fun theKnobAndTheFrameLeaveTheElementUncoveredAtOneAndThreeTimes() {
+        setPage(withCheckMarkAt(0.5f, 0.5f))
+        assertElementUncovered("1x")
+
+        zoom(3f)
+        assertElementUncovered("3x")
+    }
+
+    @Test
+    fun inTheBottomEndPageCornerTheKnobResizesWhereItIsDrawn() {
+        // The reducer keeps the element inside the page's safe margin, so the knob
+        // has only just room beyond its corner.
+        setPage(withCheckMarkAt(1f, 1f))
+        val before = checkMark().placement
+        val knob = knobOnScreen()
+        val pixels = page().captureToImage().toPixelMap()
+        val local = knob - pageBounds().topLeft
+        assertTrue("knob drawn on the page", pixels[local.x.toInt(), local.y.toInt()].isNear(primary, KnobTolerance))
+
+        dragOnScreen(local, Offset(-20 * dp, -20 * dp))
+
+        composeRule.runOnIdle {
+            assertNotEquals("resized from the drawn knob", before.widthPercent, checkMark().placement.widthPercent)
+        }
+    }
+
+    @Test
     fun atThreeTimesAMoveStartsAfterTheSlopOnScreen() {
         setPage(withCheckMarkAt(0.5f, 0.5f))
         zoom(3f)
@@ -136,8 +165,7 @@ class SigningZoomedElementInstrumentedTest {
         setPage(withCheckMarkAt(0.5f, 0.5f))
         zoom(3f)
         val before = checkMark().placement
-        val image = checkMarkImageOnScreen()
-        val onHandle = Offset(image.right + 4 * dp, image.bottom + 4 * dp) - pageBounds().topLeft
+        val onHandle = knobOnScreen() - pageBounds().topLeft
         val slop = composeRule.activity.let { android.view.ViewConfiguration.get(it).scaledTouchSlop.toFloat() }
 
         dragOnScreen(onHandle, Offset(slop * 1.5f, slop * 1.5f))
@@ -155,33 +183,46 @@ class SigningZoomedElementInstrumentedTest {
         assertTrue("$label height ${bounds.height / dp} dp", bounds.height in minPx..maxPx)
     }
 
+    /** No pixel of the check mark's image, inset by a pixel of rounding, is the frame's colour. */
+    private fun assertElementUncovered(label: String) {
+        val image = checkMarkImageOnScreen()
+        val page = pageBounds()
+        val pixels = page().captureToImage().toPixelMap()
+        val covered = ((image.left - page.left).toInt() + 1 until (image.right - page.left).toInt() - 1).sumOf { x ->
+            ((image.top - page.top).toInt() + 1 until (image.bottom - page.top).toInt() - 1).count { y ->
+                pixels[x, y].isNear(primary, KnobTolerance)
+            }
+        }
+        assertEquals("$label pixels of the frame on the element", 0, covered)
+    }
+
     /** Rows of the frame's top edge, down the middle of the check mark's image. */
     private fun strokeThicknessPx(): Int {
         val image = checkMarkImageOnScreen()
         val page = pageBounds()
         val pixels = page().captureToImage().toPixelMap()
         val x = (image.center.x - page.left).toInt()
-        val top = (image.top - page.top).toInt()
-        return (top - (4 * dp).toInt()..top + (6 * dp).toInt()).count { y ->
+        val frameTop = (image.top - page.top - SignatureFrameStyle.padding.value * dp).toInt()
+        return (frameTop - (3 * dp).toInt()..frameTop + (3 * dp).toInt()).count { y ->
             y in 0 until pixels.height && pixels[x, y].isNear(primary, StrokeTolerance)
         }
     }
 
     /**
-     * The knob's width: its widest row below the frame's bottom edge, which would run into
-     * it. A pixel of rounding in where the corner lands moves that row only a little.
+     * The knob's width: its widest row from its centre down, below the frame's bottom
+     * edge, which would run into it. A pixel of rounding in where the centre lands moves
+     * that row only a little.
      */
     private fun knobChordPx(): Int {
-        val image = checkMarkImageOnScreen()
+        val knob = knobOnScreen()
         val page = pageBounds()
         val pixels = page().captureToImage().toPixelMap()
-        val cx = (image.right - page.left).toInt()
-        val cy = (image.bottom - page.top).toInt()
+        val cx = (knob.x - page.left).toInt()
+        val cy = (knob.y - page.top).toInt()
         val reach = (KnobWindowDp * dp).toInt()
         fun isKnob(x: Int, y: Int) =
             x in 0 until pixels.width && y in 0 until pixels.height && pixels[x, y].isNear(primary, KnobTolerance)
-        val edgeBand = (KnobEdgeBandDp * dp).toInt()
-        return (cy + edgeBand..cy + reach).maxOf { y ->
+        return (cy..cy + reach).maxOf { y ->
             val seed = (cx - 3..cx + 3).firstOrNull { isKnob(it, y) } ?: return@maxOf 0
             var left = seed
             while (isKnob(left - 1, y) && left > cx - reach) left--
@@ -203,11 +244,26 @@ class SigningZoomedElementInstrumentedTest {
         val top = page.height * p.yPercent
         val width = page.width * p.widthPercent
         val height = width / element.aspectRatio
-        fun map(local: Offset): Offset {
-            val center = Offset(page.width / 2f, page.height / 2f)
-            return page.topLeft + center + (local - center) * transform.scale + transform.offset
-        }
-        return Rect(map(Offset(left, top)), map(Offset(left + width, top + height)))
+        return Rect(toScreen(Offset(left, top)), toScreen(Offset(left + width, top + height)))
+    }
+
+    /** The knob's centre where the frame's own geometry puts it, in root pixels. */
+    private fun knobOnScreen(): Offset {
+        val page = pageBounds()
+        val element = checkMark()
+        val zones = SignatureGrabPolicy.zones(
+            placement = element.placement,
+            frame = SignaturePageFrame(page.width, page.height, element.aspectRatio, element.sizeBounds),
+            metrics = SignatureFrameStyle.metrics(dp, transform.scale)
+        )
+        return toScreen(Offset(zones.knob.centerX, zones.knob.centerY))
+    }
+
+    /** A point of the unzoomed page through the page's zoom, in root pixels. */
+    private fun toScreen(local: Offset): Offset {
+        val page = pageBounds()
+        val center = Offset(page.width / 2f, page.height / 2f)
+        return page.topLeft + center + (local - center) * transform.scale + transform.offset
     }
 
     private fun checkMarkBounds(): Rect = composeRule.onNode(
@@ -334,6 +390,5 @@ class SigningZoomedElementInstrumentedTest {
         const val StrokeTolerance = 0.35f
         const val KnobTolerance = 0.2f
         const val KnobWindowDp = 12f
-        const val KnobEdgeBandDp = 3f
     }
 }

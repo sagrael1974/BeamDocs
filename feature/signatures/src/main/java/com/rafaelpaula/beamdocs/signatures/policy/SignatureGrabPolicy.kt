@@ -21,41 +21,86 @@ data class SignatureTouchRect(
     fun contains(x: Float, y: Float): Boolean = x in left..right && y in top..bottom
 }
 
-/**
- * Where a placed signature answers a touch, in page pixels: [signature] is the drawn
- * image, [handle] the part that resizes, and [touchBounds] everything that answers at
- * all, which the frame lays out as its hit rectangle.
- */
-data class SignatureGrabZones(
-    val signature: SignatureTouchRect,
-    val handle: SignatureTouchRect,
-    val touchBounds: SignatureTouchRect
+/** The resize knob's disc, in page pixels. */
+data class SignatureKnob(
+    val centerX: Float,
+    val centerY: Float,
+    val radius: Float
 ) {
-    /** Only the handle resizes; every other point of [touchBounds] moves. */
-    fun grabAt(x: Float, y: Float): SignatureGrab =
-        if (handle.contains(x, y)) SignatureGrab.Resize else SignatureGrab.Move
+    fun contains(x: Float, y: Float): Boolean {
+        val dx = x - centerX
+        val dy = y - centerY
+        return dx * dx + dy * dy <= radius * radius
+    }
 }
 
 /**
- * Decides move or resize for a drag on a placed signature. A default signature is only
- * about 29 dp tall, so any resize area laid over the image leaves nothing to move it
- * by. Move therefore owns the whole image, grown to at least [minTouchPx] on each
- * axis, and resize owns one [minTouchPx] square that overlaps the image only by the
- * corner under the handle knob and extends outward from it.
+ * The sizes of a selected element's frame, in page pixels. Each one is a fixed
+ * distance on the screen divided by the page's zoom, so it looks and answers the
+ * same at any zoom: the minimum touch target, the gap between the element and its
+ * drawn frame, and the knob's outer radius.
+ */
+data class SignatureFrameMetrics(
+    val minTouchPx: Float,
+    val framePaddingPx: Float,
+    val knobRadiusPx: Float
+)
+
+/**
+ * Where a placed element is drawn and where it answers a touch, in page pixels:
+ * [signature] is the drawn image, [selection] the frame drawn around it, [knob] the
+ * drawn resize knob, [handle] the knob's touch area, and [touchBounds] everything
+ * that answers at all, which the frame lays out as its hit rectangle.
+ */
+data class SignatureGrabZones(
+    val signature: SignatureTouchRect,
+    val selection: SignatureTouchRect,
+    val knob: SignatureKnob,
+    val handle: SignatureTouchRect,
+    val touchBounds: SignatureTouchRect
+) {
+    /**
+     * The drawn knob always resizes, the image itself always moves, and the rest of
+     * the knob's touch area resizes; every other point of [touchBounds] moves.
+     */
+    fun grabAt(x: Float, y: Float): SignatureGrab = when {
+        knob.contains(x, y) -> SignatureGrab.Resize
+        signature.contains(x, y) -> SignatureGrab.Move
+        handle.contains(x, y) -> SignatureGrab.Resize
+        else -> SignatureGrab.Move
+    }
+}
+
+/**
+ * The one geometry of a placed element's frame: what is drawn and what answers a
+ * touch both come from [zones], so the knob resizes exactly where it is seen.
  *
- * Both areas are cut to the page, because the page cell clips touches as well as
- * pixels. At the bottom-end page edge the outward part of the handle disappears and
- * only the corner under the knob still resizes. That is deliberate: a signature at
- * the edge must stay movable, and it can still be resized with the − / + controls or
- * a pinch.
+ * The frame is drawn [SignatureFrameMetrics.framePaddingPx] outside the image, and
+ * the knob sits beyond its bottom-end corner, clear of the image: a short text such
+ * as "Te" is smaller than the knob, which used to hide it. The image therefore moves
+ * from every point, and the knob owns a [SignatureFrameMetrics.minTouchPx] square
+ * around itself, outside the image. A small image's move area is grown to at least
+ * the touch target on each axis.
+ *
+ * Everything is kept on the page, because the page cell clips touches as well as
+ * pixels. An element at the bottom-end page edge has no room for the knob beyond its
+ * corner, so the knob moves inward until it is whole again and covers that corner of
+ * the image. That is deliberate: a knob that is drawn must also resize, and the rest
+ * of the image still moves it.
  */
 object SignatureGrabPolicy {
+
+    /**
+     * How many knob radii the knob's centre sits beyond the image's corner, on each
+     * axis. Anything above 1/√2 keeps the disc off the image; the frame's own corner
+     * still falls inside the disc, so the knob reads as part of the frame.
+     */
+    private const val KNOB_OFFSET_RADII = 0.75f
 
     fun zones(
         placement: SignaturePlacement,
         frame: SignaturePageFrame,
-        minTouchPx: Float,
-        handleInsetPx: Float
+        metrics: SignatureFrameMetrics
     ): SignatureGrabZones {
         val left = frame.widthPx * placement.xPercent
         val top = frame.heightPx * placement.yPercent
@@ -63,37 +108,46 @@ object SignatureGrabPolicy {
         val height = width / frame.signatureAspectRatio
         val signature = SignatureTouchRect(left, top, left + width, top + height)
 
+        val minTouchPx = metrics.minTouchPx
         val growX = ((minTouchPx - width) / 2f).coerceAtLeast(0f)
         val growY = ((minTouchPx - height) / 2f).coerceAtLeast(0f)
-        val move = SignatureTouchRect(
-            left = signature.left - growX,
-            top = signature.top - growY,
-            right = signature.right + growX,
-            bottom = signature.bottom + growY
+        val move = signature.inflated(growX, growY)
+        val selection = signature.inflated(metrics.framePaddingPx, metrics.framePaddingPx)
+
+        val radius = metrics.knobRadiusPx
+        val offset = radius * KNOB_OFFSET_RADII
+        val knob = SignatureKnob(
+            centerX = minOf(signature.right + offset, frame.widthPx - radius).coerceAtLeast(0f),
+            centerY = minOf(signature.bottom + offset, frame.heightPx - radius).coerceAtLeast(0f),
+            radius = radius
         )
-        // A very flat signature is shorter than the inset itself; capping the inset at
-        // half of each side keeps most of the image movable.
-        val inset = minOf(handleInsetPx, width / 2f, height / 2f)
-        val handleLeft = signature.right - inset
-        val handleTop = signature.bottom - inset
         val handle = SignatureTouchRect(
-            left = handleLeft,
-            top = handleTop,
-            right = handleLeft + minTouchPx,
-            bottom = handleTop + minTouchPx
+            left = knob.centerX - minTouchPx / 2f,
+            top = knob.centerY - minTouchPx / 2f,
+            right = knob.centerX + minTouchPx / 2f,
+            bottom = knob.centerY + minTouchPx / 2f
         )
         val touchBounds = SignatureTouchRect(
-            left = minOf(move.left, handle.left),
-            top = minOf(move.top, handle.top),
-            right = maxOf(move.right, handle.right),
-            bottom = maxOf(move.bottom, handle.bottom)
+            left = minOf(move.left, selection.left, handle.left),
+            top = minOf(move.top, selection.top, handle.top),
+            right = maxOf(move.right, selection.right, handle.right),
+            bottom = maxOf(move.bottom, selection.bottom, handle.bottom)
         )
         return SignatureGrabZones(
             signature = signature,
+            selection = selection.clampedTo(frame),
+            knob = knob,
             handle = handle.clampedTo(frame),
             touchBounds = touchBounds.clampedTo(frame)
         )
     }
+
+    private fun SignatureTouchRect.inflated(dx: Float, dy: Float) = SignatureTouchRect(
+        left = left - dx,
+        top = top - dy,
+        right = right + dx,
+        bottom = bottom + dy
+    )
 
     private fun SignatureTouchRect.clampedTo(frame: SignaturePageFrame) = SignatureTouchRect(
         left = left.coerceIn(0f, frame.widthPx),

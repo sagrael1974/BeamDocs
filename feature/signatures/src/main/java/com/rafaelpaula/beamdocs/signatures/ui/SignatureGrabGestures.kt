@@ -18,6 +18,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.positionChanged
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
+import com.rafaelpaula.beamdocs.signatures.policy.SignatureFrameMetrics
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureGrab
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureGrabPolicy
 import com.rafaelpaula.beamdocs.signatures.policy.SignaturePageFrame
@@ -86,11 +87,10 @@ internal fun Modifier.signatureGrabGestures(
     scale: () -> Float,
     placement: () -> SignaturePlacement,
     canResize: () -> Boolean,
-    minTouchPx: Float,
-    handleInsetPx: Float,
+    metrics: SignatureFrameMetrics,
     onGrab: () -> Unit,
     onPlacementChange: (SignaturePlacement) -> Unit
-): Modifier = pointerInput(frame, ownership, minTouchPx, handleInsetPx) {
+): Modifier = pointerInput(frame, ownership, metrics) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         // A later finger of a gesture the page or another element already owns.
@@ -101,8 +101,7 @@ internal fun Modifier.signatureGrabGestures(
         val zones = SignatureGrabPolicy.zones(
             placement = placement(),
             frame = frame,
-            minTouchPx = minTouchPx,
-            handleInsetPx = handleInsetPx
+            metrics = metrics
         )
         val grab = zones.grabAt(
             x = zones.touchBounds.left.toInt() + down.position.x,

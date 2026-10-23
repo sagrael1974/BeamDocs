@@ -932,7 +932,7 @@ W App Flow znajdują się historyczne opisy tworzenia signed copy i nieaktualne 
 | R0S | TODO | — (gałąź niescalana) | Spike wykonalności pakietu B — nowy w 2.1 |
 | R0V | ZROBIONY | — (gałąź probe usunięta) | 22.10.2026: rendery K0–K3 + K2V na A065; wybór Rafaela: K2V |
 | R6P | TODO | — | Sprawdzenie techniczne IME — nowy w 2.3, pakiet A |
-| R1 | TODO | — | — |
+| R1 | ZROBIONY (kod), QA urządzenia otwarte | commit R1 na `codex/fill-sign-ux-polish` | 23.10.2026: ramka 4 dp od treści, uchwyt 18 dp poza rogiem (treść cała przesuwa), dotyk 48 dp wokół uchwytu; rysowanie i hit testing z `SignatureGrabPolicy.zones`; przy krawędzi uchwyt wchodzi do środka i działa tam, gdzie jest widoczny. `SignatureGrabPolicyTest` 11/11, `SigningZoomedElementInstrumentedTest` 8/8 na A065 (test „niezasłonięty element” pada przy starym położeniu uchwytu). Odbiór O1 na urządzeniu i PL/DE 200% jeszcze nie zrobione |
 | R2 | TODO | — | — |
 | R3 | TODO | — | — |
 | R4 | TODO | — | — |

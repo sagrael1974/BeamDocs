@@ -1221,6 +1221,17 @@ Current product decisions:
   move-over-resize choice for small objects and WCAG 2.5.7). **Supersedes** the
   four invisible 48 dp corner resize zones (Signature Flow S7-B, S8-A): at the
   default ~86 × 29 dp size they covered the whole image and no drag moved it.
+- Frame and knob off the element as of 2026-10-23 (Fill and Sign UX polish R1,
+  `docs/codex/FILL_SIGN_UX_POLISH_PLAN.md`). **Supersedes** the knob over the
+  image's corner and the 48 dp square that overlapped it: on A065 that knob
+  (about 40 px) hid a short text such as "Te", a date's year and a whole ✓.
+  The selection frame is drawn 4 dp outside the image. The 18 dp knob sits
+  beyond its bottom-end corner, clear of the image, and owns a 48 dp touch
+  square around itself outside the image, so every point of the image moves it.
+  Frame, knob, stroke and touch target keep their size on screen at any zoom.
+  `SignatureGrabPolicy.zones` is the one geometry for both drawing and hit
+  testing. Where the bottom-end page edge leaves no room, the knob moves inward
+  until it is whole, covers that corner, and resizes where it is drawn.
 
 ### Reminders and due dates
 
