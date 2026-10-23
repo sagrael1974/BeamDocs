@@ -62,6 +62,11 @@ owner document (see Authority And Maintenance). Plan files stay in
 to them. Add a new plan at the top of this list with its status, and update the
 status here and in the plan header when the plan closes.
 
+- `docs/codex/FILL_SIGN_UX_POLISH_PLAN.md` - Fill and sign editor polish:
+  K2V tool pill, offset frame, multiplicative resize, compact selection bar,
+  on-screen size kept while typing (package A), plus the package B spike.
+  Open: R0 (docs) done 2026-10-23; the device baseline and R1-R6 remain; the
+  package A UX points in section 4b marked P await Rafael.
 - `docs/codex/FILL_AND_SIGN_LITE_PLAN.md` - text, date and check-mark elements
   on the in-place signing surface, saved in the one signed copy. Closed
   2026-10-19 (#199); the checks left open are listed in its status.

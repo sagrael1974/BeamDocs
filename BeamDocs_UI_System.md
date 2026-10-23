@@ -1,5 +1,26 @@
 # BeamDocs UI System
 
+## 2026-10-22 Fill and Sign editor look K2V (approved direction, not implemented)
+
+Rafael picked K2V from Compose renders on A065 (R0V of
+[`FILL_SIGN_UX_POLISH_PLAN.md`](docs/codex/FILL_SIGN_UX_POLISH_PLAN.md),
+section 4a). Until R3/R4 land, the 2026-10-18 entry below is the production
+rule; when they do, this entry records what it supersedes.
+
+- Editor only: a floating tool pill above the bottom edge, `primaryContainer`
+  background, `onPrimaryContainer` content, active tool `primary` with an
+  `onPrimary` icon, elevation `raised`, no outline. The same four labelled
+  tools in today's order. It stays visible during pan and zoom and is never
+  hidden for TalkBack.
+- Ordinary Detail keeps the 2026-10-10 actions dock; the pill does not reach
+  outside the editor.
+- The Polish check-mark tool label becomes `Zaznacz` (value change only, key
+  `stamp_menu_check` unchanged).
+- Proposed, not approved (section 4b, points marked P): the selection bar
+  `Edytuj`/`Zmień` · `Rozmiar` · ⋯ · `Gotowe`, the size state `Wstecz` · − ·
+  + · `Gotowe`, and a 2x2 layout in portrait or the side column in landscape
+  at large font instead of the horizontally scrolling selection row.
+
 ## 2026-10-18 Fill and Sign keyboard editor (implemented #199, device QA 2026-10-19; TalkBack open)
 
 **Supersedes** the text/date dialog and signature-gated Add tool as the target.
