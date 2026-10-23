@@ -62,6 +62,10 @@ owner document (see Authority And Maintenance). Plan files stay in
 to them. Add a new plan at the top of this list with its status, and update the
 status here and in the plan header when the plan closes.
 
+- `docs/codex/PAGE_TOOLS_PLAN.md` - persistent page rotation of a saved
+  document through `/Rotate` in the document revision, then an optional
+  CropBox crop. Plan only (2026-10-23); P1-P7 await Rafael, nothing
+  implemented.
 - `docs/codex/FILL_AND_SIGN_LITE_PLAN.md` - text, date and check-mark elements
   on the in-place signing surface, saved in the one signed copy. Closed
   2026-10-19 (#199); the checks left open are listed in its status.
