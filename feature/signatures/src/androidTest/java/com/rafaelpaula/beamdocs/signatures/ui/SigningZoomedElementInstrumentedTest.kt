@@ -144,6 +144,42 @@ class SigningZoomedElementInstrumentedTest {
         }
     }
 
+    /**
+     * Each step of a resize recomposes the overlay. A fresh view configuration there
+     * used to restart the frame's pointer input and cut the drag off after a few steps,
+     * and the frame's own coordinates, shifting as it grew, left the knob behind the
+     * finger. The check mark has about 60 dp of room before its height cap.
+     */
+    @Test
+    fun oneDragOfTheKnobFollowsTheFingerAllTheWay() {
+        setPage(withCheckMarkAt(0.3f, 0.3f))
+        val before = checkMarkImageOnScreen()
+        val start = knobOnScreen() - pageBounds().topLeft
+
+        dragOnScreen(start, Offset(DragDp * dp, 0f), steps = 20)
+
+        // The touch slop is not part of the resize.
+        val grown = (checkMarkImageOnScreen().width - before.width) / dp
+        val expected = DragDp - slopDp()
+        assertTrue("grew $grown dp, expected $expected", abs(grown - expected) <= 3f)
+    }
+
+    @Test
+    fun oneDragOfAnElementFollowsTheFingerAllTheWay() {
+        setPage(withCheckMarkAt(0.3f, 0.3f))
+        val before = checkMarkImageOnScreen()
+        val start = before.center - pageBounds().topLeft
+
+        dragOnScreen(start, Offset(DragDp * dp, 0f), steps = 20)
+
+        val moved = (checkMarkImageOnScreen().left - before.left) / dp
+        val expected = DragDp - slopDp()
+        assertTrue("moved $moved dp, expected $expected", abs(moved - expected) <= 3f)
+    }
+
+    private fun slopDp(): Float =
+        android.view.ViewConfiguration.get(composeRule.activity).scaledTouchSlop / dp
+
     @Test
     fun atThreeTimesAMoveStartsAfterTheSlopOnScreen() {
         setPage(withCheckMarkAt(0.5f, 0.5f))
@@ -292,10 +328,10 @@ class SigningZoomedElementInstrumentedTest {
         composeRule.waitForIdle()
     }
 
-    private fun dragOnScreen(start: Offset, by: Offset) {
+    private fun dragOnScreen(start: Offset, by: Offset, steps: Int = DragSteps) {
         page().performTouchInput {
             down(0, start)
-            repeat(DragSteps) { step -> moveTo(0, start + by * ((step + 1).toFloat() / DragSteps)) }
+            repeat(steps) { step -> moveTo(0, start + by * ((step + 1).toFloat() / steps)) }
             up(0)
         }
         composeRule.waitForIdle()
@@ -390,5 +426,6 @@ class SigningZoomedElementInstrumentedTest {
         const val StrokeTolerance = 0.35f
         const val KnobTolerance = 0.2f
         const val KnobWindowDp = 12f
+        const val DragDp = 40f
     }
 }

@@ -1225,13 +1225,21 @@ Current product decisions:
   `docs/codex/FILL_SIGN_UX_POLISH_PLAN.md`). **Supersedes** the knob over the
   image's corner and the 48 dp square that overlapped it: on A065 that knob
   (about 40 px) hid a short text such as "Te", a date's year and a whole ✓.
-  The selection frame is drawn 4 dp outside the image. The 18 dp knob sits
+  The selection frame is drawn 4 dp outside the image. The 12 dp knob sits
   beyond its bottom-end corner, clear of the image, and owns a 48 dp touch
   square around itself outside the image, so every point of the image moves it.
   Frame, knob, stroke and touch target keep their size on screen at any zoom.
   `SignatureGrabPolicy.zones` is the one geometry for both drawing and hit
   testing. Where the bottom-end page edge leaves no room, the knob moves inward
-  until it is whole, covers that corner, and resizes where it is drawn.
+  until it is whole, covers that corner, and resizes where it is drawn. An
+  element that is not selected answers only across its image grown to the touch
+  target, not its frame or knob area, so a tap beside it places the next element.
+  A drag on the knob or the element follows the finger for the whole drag: both
+  are driven by the page overlay in page coordinates, from where the element was
+  at touch-down plus the movement so far. Before, a resize stopped after its
+  first steps (the overlay's zoomed view configuration was a new object on every
+  recomposition and restarted the frame's pointer input), and steps that arrived
+  between two recompositions were lost.
 
 ### Reminders and due dates
 

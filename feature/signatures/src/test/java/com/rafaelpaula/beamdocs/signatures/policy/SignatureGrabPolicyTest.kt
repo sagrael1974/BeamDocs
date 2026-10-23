@@ -122,6 +122,20 @@ class SignatureGrabPolicyTest {
     }
 
     @Test
+    fun `an element that is not selected answers only across its move area`() {
+        val zones = zones()
+        val s = zones.signature
+        val knob = zones.knob
+
+        assertEquals(zones.touchBounds, zones.hitBounds(selected = true))
+        val idle = zones.hitBounds(selected = false)
+        assertEquals(zones.moveBounds, idle)
+        assertTrue(idle.contains((s.left + s.right) / 2f, (s.top + s.bottom) / 2f))
+        assertFalse("no knob without a selection", idle.contains(knob.centerX, knob.centerY))
+        assertFalse(idle.contains(s.right + Padding / 2f, (s.top + s.bottom) / 2f))
+    }
+
+    @Test
     fun `a signature shorter than the touch target gets a taller move area at its drawn size`() {
         val zones = zones()
         val s = zones.signature

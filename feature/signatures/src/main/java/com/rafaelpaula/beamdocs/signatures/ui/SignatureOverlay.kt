@@ -82,10 +82,14 @@ internal fun SignatureOverlay(
 
         // Compose grows a pointer target smaller than the platform minimum to that minimum,
         // in the target's own, unzoomed pixels: at 3x a frame would answer across three
-        // times 48 dp on screen. The frames size their targets themselves.
-        CompositionLocalProvider(
-            LocalViewConfiguration provides ZoomedViewConfiguration(LocalViewConfiguration.current, scale)
-        ) {
+        // times 48 dp on screen. The frames size their targets themselves. Remembered: a
+        // new configuration restarts every frame's pointer input, which used to cut a
+        // resize off after its first steps, because each step recomposes the overlay.
+        val platformConfiguration = LocalViewConfiguration.current
+        val zoomedConfiguration = remember(platformConfiguration, scale) {
+            ZoomedViewConfiguration(platformConfiguration, scale)
+        }
+        CompositionLocalProvider(LocalViewConfiguration provides zoomedConfiguration) {
             elements.forEach { element ->
                 key(element.id) {
                     SigningElementFrame(

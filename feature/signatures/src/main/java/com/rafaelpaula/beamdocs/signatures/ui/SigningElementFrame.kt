@@ -76,22 +76,22 @@ internal fun SigningElementFrame(
     // so they must read the latest one rather than the one captured at setup.
     val currentPlacement by rememberUpdatedState(element.placement)
     val currentSelected by rememberUpdatedState(selected)
-    val currentScale by rememberUpdatedState(scale)
     val metrics = SignatureFrameStyle.metrics(density.density, scale)
     val zones = SignatureGrabPolicy.zones(
         placement = element.placement,
         frame = frame,
         metrics = metrics
     )
-    val bounds = zones.touchBounds
+    val bounds = zones.hitBounds(selected)
     val boundsX = bounds.left.toInt()
     val boundsY = bounds.top.toInt()
     val imageX = zones.signature.left.toInt()
     val imageY = zones.signature.top.toInt()
 
     // The hit rectangle is the grab area, not the image: a small element answers a
-    // touch across at least the minimum touch target and the handle's outward reach,
-    // while the clamp and the saved placement still use the image rectangle.
+    // touch across at least the minimum touch target, and a selected one also across
+    // its frame and the knob's touch area, while the clamp and the saved placement
+    // still use the image rectangle.
     Box(
         modifier = modifier
             .offset { IntOffset(boundsX, boundsY) }
@@ -106,7 +106,6 @@ internal fun SigningElementFrame(
             .signatureGrabGestures(
                 frame = frame,
                 ownership = page.ownership,
-                scale = { currentScale },
                 placement = { currentPlacement },
                 canResize = { currentSelected },
                 metrics = metrics,
@@ -236,7 +235,7 @@ private fun SignatureSelectionFrame(
 internal object SignatureFrameStyle {
     val stroke = 1.5.dp
     val padding = BeamUi.space4
-    val knobRadius = 9.dp
+    val knobRadius = 6.dp
 
     fun metrics(density: Float, scale: Float) = SignatureFrameMetrics(
         minTouchPx = BeamUi.minTouchTarget.value * density / scale,

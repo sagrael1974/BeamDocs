@@ -49,16 +49,24 @@ data class SignatureFrameMetrics(
 /**
  * Where a placed element is drawn and where it answers a touch, in page pixels:
  * [signature] is the drawn image, [selection] the frame drawn around it, [knob] the
- * drawn resize knob, [handle] the knob's touch area, and [touchBounds] everything
- * that answers at all, which the frame lays out as its hit rectangle.
+ * drawn resize knob, [handle] the knob's touch area, [moveBounds] the image grown to the
+ * touch target, and [touchBounds] everything a selected element answers with.
  */
 data class SignatureGrabZones(
     val signature: SignatureTouchRect,
     val selection: SignatureTouchRect,
     val knob: SignatureKnob,
     val handle: SignatureTouchRect,
+    val moveBounds: SignatureTouchRect,
     val touchBounds: SignatureTouchRect
 ) {
+    /**
+     * The frame's hit rectangle. An element that is not selected shows neither frame nor
+     * knob, so it answers only across [moveBounds] and leaves the page around it free
+     * for a tap that places the next element.
+     */
+    fun hitBounds(selected: Boolean): SignatureTouchRect = if (selected) touchBounds else moveBounds
+
     /**
      * The drawn knob always resizes, the image itself always moves, and the rest of
      * the knob's touch area resizes; every other point of [touchBounds] moves.
@@ -95,7 +103,7 @@ object SignatureGrabPolicy {
      * axis. Anything above 1/√2 keeps the disc off the image; the frame's own corner
      * still falls inside the disc, so the knob reads as part of the frame.
      */
-    private const val KNOB_OFFSET_RADII = 0.75f
+    private const val KNOB_OFFSET_RADII = 0.8f
 
     fun zones(
         placement: SignaturePlacement,
@@ -138,6 +146,7 @@ object SignatureGrabPolicy {
             selection = selection.clampedTo(frame),
             knob = knob,
             handle = handle.clampedTo(frame),
+            moveBounds = move.clampedTo(frame),
             touchBounds = touchBounds.clampedTo(frame)
         )
     }
