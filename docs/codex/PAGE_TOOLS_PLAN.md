@@ -1,0 +1,218 @@
+# BeamDocs — plan narzędzi stron: trwały obrót, potem przycięcie
+
+**Wersja:** 1.0 · **Data:** 23.10.2026 · **Autor planu:** Claude dla Rafaela\
+**Status:** PLAN, nic nie wdrożone. Kod aplikacji nie został zmieniony. Kierunek (obrót przez `/Rotate`, przycięcie przez CropBox, model „niezmienny oryginał + aktualny wynik”) zgłosił Rafael 23.10.2026; punkty P1–P7 czekają na jego decyzję, a żaden etap kodu nie rusza bez zgody na tabelę zakresu (sekcja 7). Rekomendacje agenta są propozycjami, nie decyzjami.\
+**Baza analizy:** `main` `16683576` (#232). Fakty z sekcji 2 sprawdzone w kodzie 23.10.2026; przed każdym etapem sprawdzić je ponownie.\
+**Miejsce w repo:** `docs/codex/PAGE_TOOLS_PLAN.md`, wpis w `docs/README.md` → Implementation Plans. Pozycja w Roadmapie: `BeamDocs_Roadmap.md` → Page tools.\
+**Praca równoległa:** `docs/codex/FILL_SIGN_UX_POLISH_PLAN.md` (gałąź `codex/fill-sign-ux-polish`) — ten plan jej nie zmienia; kolizje plików w sekcji 8.
+
+## 1. Problem i cel
+
+Rafael zauważył na urządzeniu, że strony leżącej bokiem w zapisanym dokumencie nie da się trwale obrócić. Obrót i kadrowanie istnieją tylko w skanerze ML Kit, w trakcie skanowania. PDF zaimportowany albo dokument już zapisany nie ma żadnej drogi naprawy.
+
+**Cel etapu 1:** użytkownik obraca wybraną stronę zapisanego dokumentu o 90° i zapisuje zmianę. Detail, miniatura, udostępnianie, druk, eksport, kopia A4 i kopia zapasowa pokazują stronę obróconą. Oryginał zostaje bajt w bajt. Treść strony nie jest rasteryzowana.
+
+**Cel etapu 2 (warunkowy, P6):** przycięcie strony przez CropBox, bezstratne i odwracalne, bez przycinania rastra.
+
+**Poza zakresem:** zmiana kolejności, usuwanie, dzielenie i wyodrębnianie stron (pozostałe pozycje Page tools w Roadmapie); obrót o dowolny kąt; prostowanie perspektywy; wycinanie treści z pliku (redakcja); ponowny OCR; reguły Free/Pro; usunięcie trasy `pdfViewer/{id}`.
+
+## 2. Stan obecny — sprawdzony w kodzie
+
+| Fakt | Dowód |
+|---|---|
+| Obrót i kadrowanie są tylko w skanerze ML Kit, w trybie pełnym | `core/scanner/.../ScannerOptionsFactory.kt:7` — `SCANNER_MODE_FULL`, wynik `RESULT_FORMAT_PDF`. W `feature/postscan` i `feature/scan` nie ma kodu obrotu strony (jedyne trafienie „rotat” w PostScan to komentarz o obrocie ekranu, `PostScanSmartLayout.kt:43`) |
+| Import PDF i zapisany dokument nie mają drogi naprawy | Detail nie wysyła żadnego żądania obrotu; `rotationRequests` tworzy tylko `PdfViewerScreen.kt:109` |
+| Obrót w przeglądarce jest tylko widokiem | `ZoomableDocumentTransformBox.rotateClockwise()` (`ui/document-contract/.../ZoomableDocumentTransformBox.kt:99`) zmienia lokalne `rotationDegrees`; przycisk w `PdfViewerScreen.kt:173-181` z etykietą `pdf_viewer_rotate_view` („Obróć widok” / „Ansicht drehen”) |
+| `pdfViewer/{id}` jest nieosiągalne z UI z decyzji | `Routes.kt:18/31` istnieją, ale nic nie wywołuje `Routes.pdfViewer(...)`; Project Memory → Document Detail: „reserved, UI-unreachable route by decision” (`DOCUMENT_OPEN_PERFORMANCE_PLAN.md` §10.1) |
+| PDFBox jest w projekcie, tylko w `:data:signatures` | `gradle/libs.versions.toml:28` — `pdfboxAndroid = "2.0.27.0"`; jedyny `build.gradle.kts` z PDFBox: `data/signatures` |
+| Fill and Sign trzyma niezmienne źródło + aktualny wynik tego samego dokumentu | `DocumentRevisionSigningRepository` renderuje zawsze ze źródła (`DocumentPdfPurpose.EDITOR`), publikuje przez `DocumentRevisionCommitter` (ten sam wiersz, `revision + 1`, odrzuca nieaktualny zapis, wycofuje stary wynik przez `ArtifactRetirement`, nigdy źródła) |
+| Wybór źródło/aktualny ma jednego właściciela | `DocumentPdfSelector.usesSource()`: źródło dla `OCR`, `SMART`, `EDITOR`, `ORIGINAL_PREVIEW`, `ORIGINAL_SHARE`; aktualny dla `VIEW`, `SHARE`, `OPEN_EXTERNAL`, `PRINT`, `EXPORT`, `THUMBNAIL`, `A4_COPY`, `PLAIN_BACKUP` |
+| Wiersz z aktualnym PDF musi mieć payload | `DocumentPdfSelector.validRevision()`: `currentPdfRef != null` wymaga `editingPayloadRef != null` |
+| Payload elementów to kodek v2 związany ze źródłem | `EditableDocumentElementsCodec` (`VERSION = 2`) zapisuje `pageIndex`, `xPercent`, `yPercent`, `widthPercent`; dekodowanie wymaga zgodnego źródła, rewizji i liczby stron. Ten sam kodek czytają `BdbakRevisionEntries.kt:48` i `BdbakRestorePreparation.kt:175` |
+| Pozycje elementów są w przestrzeni *widocznej* strony | `SignatureOverlayGeometry` liczy prostokąt po zastosowaniu `/Rotate` i CropBox, a macierz składa offset CropBox i obrót; stempel zawsze czyta się prosto |
+| Istnieją testy podpisu na obróconej stronie | `SignedCopySaveCharacterizationTest.page_rotated_90_is_signed_by_overlay_upright`, `landscape_page_is_signed_by_overlay_in_place`, `OverlayTextLayerTest.overlay_signs_a_rotated_page_and_keeps_the_text_layer` (`data/signatures/src/androidTest`) |
+| Zaszyfrowany (hasłem PDF) plik idzie ścieżką rastra | `SourcePdfStamper.kt:60-68` i `encrypted_document_falls_back_to_raster`: raster rysuje każdą stronę od nowa z `rotation = 0` i gubi warstwę tekstu |
+| Zapis bez elementów oznacza „wróć do oryginału” | `saveRevision`: `if (elements.isEmpty()) return reset(...)`; `SignedCopyValidation`: brak stempli → `InvalidPlacement` |
+| Limity przetwarzania | `PdfProcessingPolicy`: `MAX_SIGNING_PAGES = 30`, `MAX_PDF_PAGES = 150`, `MAX_PDF_FILE_BYTES = 50 MB` |
+| Edytor wyświetla źródło | `PdfViewerViewModel.kt:272` — `PdfViewerVersion.EDITING_BASE` → `DocumentPdfPurpose.EDITOR` |
+| Klucze pamięci podręcznych zmieniają się z plikiem | `PdfFirstPagePreviewCache` — odcisk z długości i `lastModified` pliku; `PdfPageRepository.openDocument` używa ponownie sesji tylko dla tej samej ścieżki. Nowa rewizja to nowy plik aktualny, więc nowy klucz |
+| Geometria OCR jest w pikselach bitmapy strony źródła | `CanonicalOcrLayout` / `CanonicalOcrPage` (`domain/ocr`), `COORD_UNIT_BITMAP_PIXELS`; OCR renderuje źródło przez `PdfRenderer`, który stosuje `/Rotate`. Żaden ekran nie rysuje prostokątów OCR na stronie (użycie bbox tylko w kolejności czytania i segmentacji) |
+
+## 3. Kierunek
+
+### Obrót (etap 1)
+
+- **Bezstratnie przez `/Rotate` strony PDF.** PDFBox zmienia tylko wartość obrotu w słowniku strony. Strumienie treści, warstwa tekstu, wektory i MediaBox zostają bez zmian. Bez rastra, także jako fallback: jeśli plik nie da się zapisać bezstratnie (np. zaszyfrowany hasłem PDF), obrót jest niedostępny i ekran mówi dlaczego (T2).
+- **Kroki po 90° na stronę.** Obrót sumuje się modulo 360; cztery obroty dają stan wyjściowy.
+- **Wejście z Detail**, na stronie w widoku (P4).
+- **Słownictwo: „Obróć stronę”, nigdy „Zmień orientację”.** Prawdziwa strona pozioma (np. 842 × 595 pt) jest poprawna, tylko leży bokiem na ekranie telefonu; obrót ją przekręca, nie „naprawia orientacji”. Dostępność ogłasza wynik kątem, np. „Strona 2 obrócona o 90°”.
+
+### Przycięcie (etap 2, warunkowo)
+
+- **CropBox**, bezstratnie i odwracalnie: plik zachowuje całą stronę, zmienia się tylko widoczny obszar. Bez przycinania rastra.
+- **Uczciwość i prywatność:** CropBox *ukrywa* krawędź, nie usuwa treści. Ukryty tekst zostaje w pliku, w udostępnionym PDF (inne przeglądarki mogą go pokazać albo skopiować) i w OCR źródła. UI nie może sugerować, że przycięcie usuwa dane; to nie jest redakcja.
+- Czy etap 2 jest potrzebny, zwłaszcza dla importowanych PDF wektorowych — P6.
+
+### Model przechowywania (rekomendacja P1-A)
+
+Obrót i przycięcie stają się częścią **rewizji** tego samego dokumentu, tak jak elementy Fill and Sign:
+
+```text
+źródło (niezmienne, bajt w bajt)
+  + układ stron rewizji (obrót na stronę; w etapie 2 CropBox)
+  + elementy Fill and Sign (pozycje w przestrzeni strony po układzie)
+  = aktualny PDF (widok, udostępnianie, druk, eksport, miniatura, A4, zwykła kopia)
+```
+
+- Układ stron trafia do zaszyfrowanego payloadu rewizji (kodek v3: układ + elementy). Bez nowej kolumny Room, bez nowego wpisu w archiwum `.bdbak` v3 — wymaga to jednak potwierdzenia w R0 (T1).
+- Każdy zapis renderuje od nowa ze źródła: najpierw układ, potem stemple. Nigdy nie stempluje na spłaszczonym wyniku.
+- Zapis idzie istniejącą drogą `DocumentRevisionCommitter`: dziennik, kontrola nieaktualnej rewizji, wycofanie poprzedniego wyniku dopiero po commicie.
+- Jeden właściciel zapisu rewizji: `DocumentRevisionRepository.saveRevision` dostaje układ stron obok elementów. Druga, równoległa ścieżka zapisu dla obrotu byłaby kopią logiki chronionego obszaru (`AGENTS.md` → Protected Areas).
+
+## 4. Decyzje Rafaela (P)
+
+Każdy punkt ma rekomendację agenta. Do decyzji przed etapem wymienionym w kolumnie „Przed”.
+
+| ID | Pytanie | Opcje | Rekomendacja | Przed |
+|---|---|---|---|---|
+| **P1** | Gdzie zapisać obrót? | **A** — część rewizji (niezmienne źródło + układ stron + elementy → aktualny wynik, jak Fill and Sign). **B** — nadpisać `/Rotate` w samym źródle. **C** — nowa kopia dokumentu | **A.** Oryginał zostaje bajt w bajt, więc „Udostępnij oryginał” i PDF z podpisem cyfrowym (np. z banku) nie tracą ważności podpisu; cała obsługa awarii (dziennik, nieaktualny zapis, wycofanie, kopia zapasowa v3) już istnieje. B wydaje się prostsze, ale wymaga nowej, niszczącej ścieżki podmiany źródła, przepięcia payloadu elementów na nowe źródło i łamie kontrakt „immutable source PDF” z Project Memory → Signatures. C dubluje dokument w bibliotece i limicie Free | R0 |
+| **P1 skutki** | Co pokazuje „Pokaż oryginał”? | — | W A: oryginał tak, jak został zeskanowany/zaimportowany, czyli **nieobrócony**. „Pokaż oryginał” pojawia się także przy dokumencie, który ma tylko obrót. Zmienia to zdanie kontraktu Fill and Sign „Removing all elements and saving makes the original current again”: po zmianie wynik wraca do oryginału tylko wtedy, gdy nie ma ani elementów, ani obrotów | R0 |
+| **P2** | Cofanie i powrót | **a** — sesja z „Zapisz” / „Anuluj” jak w Fill: obroty są szkicem w pamięci, jeden zapis = jedna rewizja; bez historii cofania; powrót przez dalsze obracanie, a „Pokaż oryginał” zawsze jest dostępny. **b** — każdy tap od razu zapisuje + „Cofnij” w snackbarze. **c** — pełna historia rewizji | **a.** Jeden render i jeden commit na sesję; zachowanie znane z Fill (pytanie przy wyjściu tylko przy zmianach). b renderuje i commituje cały PDF przy każdym tapnięciu (sekundy na dużym dokumencie). c to nowy model danych. Osobne „Przywróć oryginalne obroty” — nie w etapie 1; dodać, jeśli QA pokaże potrzebę | R1 |
+| **P3** | Strona z elementami Fill and Sign | **a** — obrót strony z elementami jest zablokowany z wyjaśnieniem („Ta strona ma wypełnienia. Usuń je w »Wypełnij«, aby obrócić stronę”); inne strony tego dokumentu można obracać. **b** — przeliczyć pozycje elementów razem ze stroną. **c** — usunąć elementy strony po potwierdzeniu | **a.** Stempel zawsze czyta się prosto względem widocznej strony (`SignatureOverlayGeometry`), więc po obrocie nie da się go „zabrać” razem z treścią bez zmiany jego położenia wobec tekstu. b daje przesunięty podpis, c to nowa niszcząca akcja. Główna ścieżka „obróć, potem podpisz” działa w a bez ograniczeń | R2 |
+| **P4** | Wejście i nazwa | **a** — „Więcej” → „Obróć stronę”, tryb w tym samym Detail na stronie w widoku: „Obróć” (90° w prawo), przewijanie do innych stron, „Zapisz” / „Anuluj”. **b** — „Więcej” → „Edytuj strony” z siatką miniatur wszystkich stron (przyszłe miejsce na kolejność/usuwanie/przycięcie) | **a** w etapie 1: najmniej nowego UI, ta sama powierzchnia co Fill, bez nowej trasy nawigacji. Nazwę wejścia dla etapu 2 (np. „Edytuj strony” z narzędziami Obróć/Przytnij) ustalić dopiero przy P6. Czy dodać też „w lewo” — po QA (trzy tapnięcia w prawo = jedno w lewo) | R4 |
+| **P5** | OCR po obrocie | **a** — bez zmian: OCR i Smart zostają przy źródle (dzisiejszy kontrakt), bez ponownego OCR. **b** — ponowny OCR obróconych stron | **a** w etapie 1. Geometria OCR dalej pasuje do źródła, więc nic nie trzeba przeliczać. Jeśli R0 pokaże, że strona bokiem daje wyraźnie gorszy OCR, b wymaga osobnej zgody (zachowanie OCR w tle i reguły Smart to obszary chronione, a ręczny ponowny OCR został odrzucony 2026-09-13) | R0 (pomiar), decyzja po R0 |
+| **P6** | Czy etap 2 (przycięcie) jest potrzebny? | **a** — odłożyć do pierwszego realnego przypadku po wdrożeniu obrotu. **b** — od razu po etapie 1, dla wszystkich PDF. **c** — tylko dla skanów, nie dla PDF wektorowych | **a.** Skany już mają kadrowanie w ML Kit. PDF wektorowe (wyciągi, faktury) rzadko potrzebują przycięcia, a CropBox niczego z nich nie usuwa (ryzyko fałszywego poczucia redakcji). Jeśli b/c: jeden mechanizm CropBox dla każdego PDF; c tylko ukrywa wejście, nie upraszcza kodu | po R5 |
+| **P7** | Free / Pro | — | **Bez propozycji.** Rafael pisze nowy plan Free/Pro. Fakt do tego planu: obrót, tak jak Fill, nie tworzy wiersza, więc nie zmienia licznika dokumentów | przed R4 |
+
+### Decyzje techniczne agenta (T) — do potwierdzenia pomiarem w R0, raportowane
+
+| ID | Temat | Kierunek | Kryterium / koszt |
+|---|---|---|---|
+| T1 | Co widzi edytor Fill na obróconym dokumencie | **Pochodna baza edycji**: źródło + układ stron, zbudowana tą samą funkcją PDFBox co zapis, istnieje tylko na czas sesji edycji w bezpiecznym zakresie odczytu i znika przy wyjściu i App Lock. Alternatywa: trwała baza jako nowy artefakt (kolumna Room + migracja + wpis `.bdbak`) | Pochodna baza wygrywa, jeśli na A065 budowa dla 30 stron zajmuje ≤ 500 ms. Obrót w samym widoku (macierz w `PdfRenderer`) odrzucony: dwie implementacje „zastosuj obrót” musiałyby się zgadzać co do piksela z zapisem, a `PdfViewerPageContent.kt` ma 362/400 linii |
+| T2 | Pliki zaszyfrowane hasłem PDF | Obrót niedostępny, z powodem w miejscu akcji; bez rastra | Rzadkie przy imporcie; raster przeczyłby „bezstratnie” |
+| T3 | Limity | Dokument bez elementów: `MAX_PDF_PAGES` (150) i 50 MB, jeśli R0 zmierzy PDFBox load + save + render miniatury na A065 bez OOM; inaczej `MAX_SIGNING_PAGES` (30). Dokument z elementami ma dziś limit podpisu (30) | Pomiar 1/30/150 stron w R0 |
+| T4 | Moduł | Funkcja układu stron obok `SourcePdfStamper` w `:data:signatures` (tam jest PDFBox), model układu w `:domain:documents`, kodek payloadu v3 dalej w `:domain:signatures`. Bez zmiany nazw modułów | Nazwa „signatures” dla narzędzi stron to zaakceptowany dług nazewniczy; nowa zależność PDFBox w innym module byłaby zmianą zależności |
+
+## 5. Interakcje i ryzyka
+
+| Obszar | Wpływ | Postępowanie |
+|---|---|---|
+| Geometria OCR (`CanonicalOcrLayout*`) | Prostokąty są w pikselach bitmapy strony **źródła**. W P1-A źródło się nie zmienia | Ani przeliczania prostokątów, ani ponownego OCR (P5-a). Panel OCR czyta kolejność z geometrii źródła, czyli tak samo jak dziś. Ryzyko: tekst ze strony bokiem może być już dziś słaby — pomiar w R0 |
+| Smart Organization | Nazwa i folder pochodzą z OCR źródła; nagłówek przed zapisem (`PreSaveHeaderPageFrame`) działa tylko w PostScan | Bez zmian. Obrót nie uruchamia Smart ani uczenia folderów |
+| Elementy Fill and Sign | Pozycje w procentach widocznej strony; obrót zmienia widoczną szerokość i wysokość | P3-a: blokada strony z elementami; walidacja także w warstwie danych (zapis z obrotem strony, która ma element, kończy się `InvalidPlacement`), nie tylko w UI |
+| Reset Fill | Dziś „brak elementów” = powrót do źródła | Zmienić na „brak elementów **i** brak obrotów”; test, że usunięcie wszystkich elementów na obróconym dokumencie zachowuje obrót |
+| Miniatury, Coil, podgląd 1. strony | Nowa rewizja = nowy plik aktualny + nowa miniatura (commit zawsze ją wymienia) | Te same klucze co w Fill (ścieżka, długość, `lastModified`). Test/QA: lista i Detail pokazują obrót bez ponownego uruchomienia aplikacji; obserwować znany błysk miniatury po powrocie |
+| Udostępnianie, druk, eksport, A4, „Otwórz zewnętrznie” | Wszystkie biorą aktualny PDF | Bez zmian w ścieżkach. „Udostępnij oryginał” wysyła nieobrócony plik — tak ma być w P1-A |
+| Kopia zapasowa `.bdbak` v3 | Dokument z samym obrotem ma aktualny PDF, źródło i payload (bez podpisu) | Kodek v3 czytany przez `BdbakRevisionEntries` i `BdbakRestorePreparation`. Testy: obrót przeżywa backup → restore; payload v2 dalej się odtwarza; zły układ (np. 45°, zła liczba stron) odrzuca restore przed publikacją. Zwykła kopia folderowa eksportuje aktualny (obrócony) PDF |
+| Podpis cyfrowy w importowanym PDF | Każdy zapis PDFBox przepisuje plik, więc aktualny wynik traci ważność podpisu cyfrowego | P1-A zachowuje oryginał bajt w bajt. Komunikat w UI tylko jeśli QA pokaże taki przypadek (Fill ma dziś to samo zachowanie) |
+| Bezpieczeństwo danych | Zapis nie może zgubić poprzedniej wersji | Istniejący commit rewizji: staging → dziennik → jedna transakcja Room → wycofanie starego wyniku po commicie. Testy: błąd renderu, błąd commitu, przerwanie procesu, nieaktualna rewizja — po każdym poprzednia wersja działa, nie ma sierot |
+| Prywatność | Pochodna baza edycji (T1) to tekst jawny dokumentu | Tylko w bezpiecznym zakresie odczytu, czyszczona przy wyjściu i App Lock, nigdy w trasie, logu, `SavedStateHandle` ani FileProvider. Logi tylko liczniki i kody (`PrivacyLogger`) |
+| Duże PDF | PDFBox ładuje cały dokument | T3 + pomiar; przy przekroczeniu limitu akcja pokazuje powód, nie znika |
+| Prawdziwa strona pozioma | Użytkownik może pomylić „leży bokiem” z „źle obrócona” | Słownictwo „Obróć stronę”; obrót zawsze można cofnąć kolejnymi obrotami |
+| Równoległy plan Fill UX | Te same pliki edytora i Detail | Sekcja 8 |
+
+## 6. Etapy
+
+Każdy etap: osobny commit (albo kilka) na `codex/page-tools-*`, osobny PR dla etapów z kodem, pełna bramka przed PR. QA na A065: PL i DE, 150 % i 200 % czcionki, pion i poziom. TalkBack na A065 nie jest sprawdzany na żywo; zamiast niego testy semantyki.
+
+### R0 — baza, pomiar, kontrakt docelowy (dokumentacja + testy charakteryzujące)
+
+- **Cel:** zmierzyć, zanim cokolwiek się zmieni; zapisać zatwierdzone decyzje jako *cel, niewdrożony* w dokumentach właścicielskich.
+- **Fixture'y (syntetyczne, bez prywatnych nazw):** strona A4 z treścią obróconą o 90° (skan bokiem), prawdziwa strona pozioma 842 × 595, strona z `/Rotate 90`, PDF wektorowy z warstwą tekstu, PDF z hasłem właściciela, 30 i 150 stron.
+- **Pomiar na A065:** czas i pamięć PDFBox load + `setRotation` + save dla 1/30/150 stron; budowa pochodnej bazy (T1); OCR strony bokiem kontra po obrocie (P5).
+- **Charakteryzacja:** obecny podpis na obróconej stronie (istniejące testy), `validRevision`, reset przy pustych elementach.
+- **Dokumenty (po zgodzie na P1–P4):** Project Memory → Document Detail i Signatures, App Flow → Document Detail i Sign Document, Security Architecture → Editable Document Revision Boundary — wpisy „target (R0; implementation pending)” z `supersedes` dla zdania o resecie Fill.
+- **Bramki:** `codex_check.ps1 -Mode docs`, `git diff --check`; testy charakteryzujące: `:data:signatures:connectedDebugAndroidTest` na A065.
+- **Gotowe:** wyniki pomiaru w tym pliku; T1/T3 rozstrzygnięte liczbami.
+
+### R1 — model układu stron i kodek payloadu v3 (domena, JVM)
+
+- **Pliki:** nowy model układu (obrót na stronę, 0/90/180/270) w `:domain:documents`; `EditableDocumentElementsCodec` → v3 (układ + elementy), czytający v2 jako „bez obrotów”; modele rewizji w `:domain:signatures` (`EditableRevision`, `RevisionLoadOutcome`); `DocumentRevisionRepository` — kontrakt zapisu z układem.
+- **Reguły:** obrót tylko wielokrotność 90; liczba stron w układzie = liczba stron dokumentu; układ pusty + brak elementów = reset; strona z elementem nie może mieć innego obrotu niż w zatwierdzonej rewizji (P3-a).
+- **Testy:** round-trip v3, odczyt v2, odrzucenie złych wartości, reguła resetu, reguła P3.
+- **Bramki:** `:domain:signatures:testDebugUnitTest`, `:domain:documents:testDebugUnitTest`, `:app:compileDebugKotlin`, pełna bramka `-Mode kotlin` przed PR.
+- **Chronione:** model danych (payload, bez migracji Room). Obrót nie jest jeszcze nigdzie zapisywany.
+
+### R2 — zapis obrotu w rewizji (dane, PDFBox)
+
+- **Pliki:** `:data:signatures` — funkcja układu stron (PDFBox, bezstratna, odmawia przy szyfrowaniu, bez rastra), `PdfRevisionRenderer` (układ → stemple; ścieżka bez stempli), `DocumentRevisionSigningRepository.saveRevision` (jeden właściciel), `SignedCopyValidation` (brak stempli dozwolony, gdy jest układ); bez zmian w `DocumentRevisionCommitter` poza tym, czego wymaga payload.
+- **Testy androidTest (A065):** obrót zmienia tylko `/Rotate` (strumienie treści, MediaBox i warstwa tekstu bez zmian); 4 × 90° = stan wyjściowy; obrót + podpis na tej samej rewizji czyta się prosto; prawdziwa strona pozioma; strona już z `/Rotate 90`; plik zaszyfrowany → odmowa, nie raster; źródło bajt w bajt po zapisie.
+- **Testy JVM:** nieaktualna rewizja, błąd renderu, błąd publikacji, anulowanie — poprzednia rewizja i pliki bez zmian, staging posprzątany; reset tylko bez elementów i bez obrotów.
+- **Bramki:** `:data:signatures:testDebugUnitTest`, `:data:documents:testDebugUnitTest`, `:data:signatures:connectedDebugAndroidTest`, `-Mode kotlin`.
+- **Chronione:** zapis (save semantics), niszcząca ścieżka wycofania (bez nowej — używa istniejącej).
+
+### R3 — baza edycji i odczyt na obróconym dokumencie
+
+- **Pliki:** wariant T1 wybrany w R0 — dostawca pochodnej bazy za `DocumentPdfAccess`/selektorem (`EDITOR` na obróconym dokumencie widzi źródło + układ), `PdfViewerViewModel` (`EDITING_BASE`); czyszczenie przy wyjściu i App Lock.
+- **Testy:** macierz celów `DocumentPdfSelector` (OCR/SMART/ORIGINAL_* dalej źródło), `DocumentPdfSelectionBoundaryTest`; podpis postawiony na obróconej stronie w edytorze ląduje w tym samym miejscu w aktualnym PDF (porównanie renderów); baza znika po wyjściu i po App Lock.
+- **Bramki:** `:data:documents:testDebugUnitTest`, `:feature:document:testDebugUnitTest`, `:feature:document:connectedDebugAndroidTest` (wybrane), `-Mode kotlin`.
+- **Chronione:** prywatność/bezpieczny odczyt; App Lock bez zmian zachowania.
+
+### R4 — kopia zapasowa
+
+- **Pliki:** `:data:backup` — `BdbakRevisionEntries`, `BdbakRestorePreparation` przez kodek v3; bez zmiany formatu archiwum.
+- **Testy:** obrót przeżywa backup → restore (merge-as-new); payload v2 odtwarza się jak dziś; zły układ → restore odrzucony przed publikacją, biblioteka bez zmian; zwykła kopia folderowa = aktualny PDF.
+- **Bramki:** `:data:backup:testDebugUnitTest`, `-Mode kotlin`.
+- **Chronione:** backup/restore.
+
+### R5 — UI w Detail
+
+- **Pliki:** `DetailOverflowSheetContent.kt` (wejście P4), tryb obracania na powierzchni Detail (nowy plik, nie dopisywać do plików bliskich limitu), `DocumentDetailViewModel.kt` (326/400 — stan trybu w osobnym holderze), komunikat po zapisie (`fill_sign_changes_saved` albo nowy klucz), nowe klucze `core/ui/src/main/res/values*/strings.xml` we wszystkich 8 językach (en, pl, de, es, fr, it, nl, pt).
+- **Zachowanie:** strona w widoku; „Obróć” obraca podgląd od razu (szkic); przewijanie do innych stron; „Zapisz” wyłączone bez zmian; wyjście ze zmianami pyta Zapisz / Odrzuć / Kontynuuj jak w Fill; strona z elementami — wyjaśnienie zamiast akcji (P3); dokument ponad limitem lub zaszyfrowany — powód zamiast akcji; w poziomie przyciski w bocznej kolumnie (reguła Detail z 2026-09-14).
+- **Testy:** stan trybu (JVM), semantyka i ogłoszenie obrotu (instrumented), pytanie przy wyjściu, blokada P3.
+- **QA A065:** skan bokiem → obrót → zapis → lista/Detail/udostępnienie/druk; prawdziwa strona pozioma; obrót, potem podpis; podpis, potem próba obrotu tej strony; „Pokaż oryginał”; App Lock w trakcie trybu; PL/DE 150 %/200 %, pion/poziom.
+- **Bramki:** `:app:testDebugUnitTest --tests "*localization*"`, testy `:feature:document`, `-Mode kotlin`, bramka UI przed PR.
+- **Chronione:** główny przepływ, akcje Detail, klucze lokalizacji (tylko nowe klucze; `pdf_viewer_rotate_view` zostaje).
+
+### R6 — zamknięcie etapu 1
+
+- Wpisy „target” w dokumentach właścicielskich zmienić na „implemented”; status w tym planie i w `docs/README.md`; pozycja Roadmapy. Otwarte pozostałości QA zapisane w statusie.
+
+### Etap 2 — przycięcie (tylko po P6 = b/c)
+
+- **C0:** spike CropBox: renderer Androida, miniatura, A4, podpis (`SignatureOverlayGeometry` już uwzględnia offset CropBox); pomiar; tekst ukryty przez CropBox w udostępnionym pliku (potwierdzenie ryzyka prywatności).
+- **C1:** układ stron rozszerzony o CropBox w kodeku (v3 albo v4, zależnie od tego, czy C0 pokaże potrzebę zmiany formatu); te same reguły P3 i resetu.
+- **C2:** UI kadrowania w trybie stron, z wyraźnym tekstem, że przycięcie ukrywa krawędzie i nie usuwa treści.
+- **C3:** zamknięcie jak R6.
+
+## 7. Obszary chronione — tabela zakresu do zatwierdzenia
+
+| Obszar (`AGENTS.md`) | Co się zmienia | Etap | Co zostaje nietknięte |
+|---|---|---|---|
+| Semantyka zapisu (scan/import/save) | Nowy rodzaj rewizji: układ stron. Reset Fill zależy od elementów **i** obrotów | R1–R2 | Skan, import, PostScan, zapis nowego dokumentu, nazwy plików |
+| Model danych | Payload rewizji v3 (zaszyfrowany); bez migracji Room przy T1 = pochodna baza | R1, R4 | Schemat Room, kolumny artefaktów, format archiwum `.bdbak` |
+| Przepływ niszczący | Brak nowej akcji usuwającej; wycofanie poprzedniego wyniku przez istniejący `ArtifactRetirement` | R2 | Usuwanie dokumentów, kosz, usuwanie zbiorcze |
+| Główne przepływy | Nowa akcja w „Więcej” w Detail i tryb na tej samej powierzchni | R5 | Trasy nawigacji (bez nowej trasy), rail Udostępnij/Wypełnij/Przypomnij, `pdfViewer/{id}` |
+| Podpisy / Fill and Sign | Zdanie kontraktu o resecie; blokada obrotu strony z elementami | R1–R3 | Umieszczanie elementów, źródła podpisu, limity, rendering bitmapowy (D3) |
+| Prywatność / bezpieczeństwo | Pochodna baza edycji w bezpiecznym zakresie odczytu | R3 | FileProvider, App Lock, secure window, logi |
+| Backup / restore | Kodek v3 w odczycie i zapisie wpisów rewizji | R4 | Format archiwum, kryptografia, merge-as-new |
+| Lokalizacja | Tylko nowe klucze | R5 | Istniejące klucze, w tym `pdf_viewer_rotate_view` |
+| OCR w tle, Smart Organization | Nic (P5-a) | — | OCR zostaje przy źródle, brak ponownego OCR |
+| Billing / Free-Pro | Nic (P7) | — | Licznik dokumentów, bramki Pro |
+
+## 8. Kolejność i kolizje z planem Fill UX
+
+- Etapy R0, R1, R2 i R4 nie dotykają plików z `FILL_SIGN_UX_POLISH_PLAN.md` (gesty, ramka, pasek, `PdfViewerPageContent.kt`, `SignDocumentSession.kt`, `DetailEditor*`).
+- R3 dotyka `PdfViewerViewModel` i drogi wejścia edytora; R5 dotyka Detail i `strings.xml`. Oba ruszyć dopiero po scaleniu pakietu A planu Fill UX albo uzgodnić rozłączne pliki przed startem.
+- `docs/README.md` → Implementation Plans: obie gałęzie dopisują wpis na górze listy; konflikt jest tekstowy i trywialny.
+
+## 9. Weryfikacja — podsumowanie
+
+| Etap | Komendy |
+|---|---|
+| R0 | `codex_check.ps1 -Mode docs`, `git diff --check`, `:data:signatures:connectedDebugAndroidTest` (charakteryzacja) |
+| R1 | `:domain:signatures:testDebugUnitTest`, `:domain:documents:testDebugUnitTest`, `-Mode kotlin` |
+| R2 | `:data:signatures:testDebugUnitTest`, `:data:documents:testDebugUnitTest`, `:data:signatures:connectedDebugAndroidTest`, `-Mode kotlin` |
+| R3 | `:data:documents:testDebugUnitTest`, `:feature:document:testDebugUnitTest`, wybrane `connectedDebugAndroidTest`, `-Mode kotlin` |
+| R4 | `:data:backup:testDebugUnitTest`, `-Mode kotlin` |
+| R5 | testy `:feature:document`, `:app:testDebugUnitTest --tests "*localization*"`, `-Mode kotlin`, bramka UI, QA A065 |
+
+Komendy i tryby bramek: `docs/codex/COMMANDS.md`.
+
+## 10. Status
+
+| Etap | Stan |
+|---|---|
+| Plan 1.0 | Napisany 23.10.2026 na `codex/page-tools-plan`; czeka na P1–P7 |
+| R0–R6 | TODO |
+| Etap 2 (C0–C3) | Zależny od P6 |
