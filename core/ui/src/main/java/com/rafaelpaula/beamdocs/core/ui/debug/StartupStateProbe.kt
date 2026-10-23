@@ -1,12 +1,10 @@
 package com.rafaelpaula.beamdocs.core.ui.debug
 
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.os.Trace
 import android.util.Log
-import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,7 +38,7 @@ object StartupStateProbe {
     /** The first statement of `Activity.onCreate`. A window already open keeps running. */
     fun begin(savedState: Boolean) {
         if (recorder != null) return
-        val tracing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && Trace.isEnabled()
+        val tracing = Trace.isEnabled()
         if (!BuildConfig.DEBUG && !tracing) return
         val opened = StartupStateRecorder(startedAtMillis = SystemClock.uptimeMillis())
         recorder = opened
@@ -92,7 +90,6 @@ object StartupStateProbe {
  * screen, and each stretch of the empty welcome. A section the start never reaches stays open, so
  * a reader can tell it apart from a measured one. `ColdStartBenchmark` reads these names.
  */
-@RequiresApi(Build.VERSION_CODES.Q)
 private class StartupProbeTrace {
     private var contentOpen = true
     private var settledOpen = true
