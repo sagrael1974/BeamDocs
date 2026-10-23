@@ -449,7 +449,26 @@ Każdy etap kończy się osobnym, działającym commitem. Stan początkowy wszys
 - **Baza:** od `6b08b0ce` doszły tylko #231 (animacja podstron Settings) i #232 (`minSdk = 29`); żaden plik podpisu, Detail, viewera, zoomu ani stempla tekstu się nie zmienił. Pliki z sekcji 2 istnieją z tymi samymi liczbami linii (`PdfViewerPageContent.kt` 362, `ZoomableDocumentTransformBox.kt` 316, `SignatureGrabGestures.kt` 249). Wywołania `onResize` są tam, gdzie wskazuje sekcja 2: `SigningElementFrame.kt:179/182`, `SigningSelectionRow.kt:51/54`, `SignDocumentSession.kt:171`. `SigningContextNote` to prywatna funkcja w `SigningContextRow.kt`.
 - **Testy:** każdy test, który plan nazywa istniejącym, jest w repo. Brakuje tylko testów oznaczonych „propozycja”: `SigningPlacementHintInstrumentedTest`, `SigningInlineTextEditorInstrumentedTest`, `SigningMagnifierPlacementPolicyTest`, `SigningMagnifierInstrumentedTest`, `TextStampSizePolicyTest`, `SigningEditHistoryTest`. `TextStampRendererTest` i `TextStampSaveTest` leżą w `data/signatures/src/androidTest`, więc `-Mode kotlin` ich nie uruchamia.
 - **Dokumenty właścicielskie:** wpis w `BeamDocs_App_Flow.md` → Sign Document (S1 zatwierdzone, niewdrożone; S2–S4 planowane; punkty P pakietu A proponowane) i w `BeamDocs_UI_System.md` (K2V zatwierdzony kierunek, niewdrożony; punkty P proponowane). Obecne reguły zostają w mocy do wdrożenia etapów. Indeks: `docs/README.md`.
-- **Otwarte, wymaga urządzenia:** baseline czterech stanów i stanu z klawiaturą na syntetycznym dokumencie z wymiarami viewportu, skalą, wersją aplikacji, językiem i font scale; fixtures (A4 pion i poziom, nie-A4, obrót/crop, „Te”, długi tekst, data, ✓, szeroki i pionowy podpis). Do zebrania przed R1; bez urządzenia nie deklarujemy baseline.
+- **Baseline z urządzenia:** zebrany 23.10.2026, wynik poniżej.
+
+**Baseline z urządzenia (R0, 23.10.2026, Rafael na A065):**
+
+Środowisko: A065, Android API 36, 1080×2412 px, gęstość 420 (viewport 411×919 dp w pionie), font 1,0, język PL, ciemny motyw; build debug z `3ae00d17` (zainstalowany przez `adb install -r`, dane zachowane). Dokument: syntetyczny 4-stronicowy formularz (A4 pion, A4 poziom, Letter, A4 z `/Rotate 90` i `CropBox`), wygenerowany skryptem, bez prywatnych treści. Zrzuty `b00`–`b27` leżą lokalnie w ignorowanym `qa-fill-baseline/` worktree; nie są commitowane. Pomiary w pikselach fizycznych ze zrzutów; zoom liczony z odstępu linii formularza. TalkBack nie sprawdzany (A065). Eksport do niezależnego viewera (O12) pominięty — wymaga udostępnienia pliku na zewnątrz; do zrobienia przy odbiorze.
+
+| Obszar | Stan dziś | Etap / scenariusz |
+|---|---|---|
+| Geometria strony | Podgląd: strona 952 px szer., góra y=430. Wejście w edycję: **+11 px w dół** (y=441). Uzbrojony Tekst i zaznaczony tekst: bez ruchu. Wiersz „Zapisz ten podpis na przyszłość” bez zaznaczenia: **−11 px** (y=429). Zaznaczony podpis (wiersz akcji + wiersz zapisu): **−84 px** (y=356) | G1, O8, R3 |
+| Mały element | Ramka „Te” ok. 25 px, kółko uchwytu ok. 40 px zasłania ją całą; tak samo data (zasłonięty rok), ✓ (zasłonięty cały znak) i koniec długiego tekstu | R1 |
+| Krok rozmiaru | +2% szer. strony (≈19 px) na tapnięcie: „Te” po 5× „+” ≈4,5× (25→115 px), długi tekst ×1,35 (275→370 px). Na minimum „−” zostaje aktywne (`enabled=true`, ten sam kolor) | R2, B4, O5 |
+| Cele −/+ | 126×126 px = 48 dp | E1 |
+| Klawiatura | Strona kurczy się do 59% (952→564 px) przy 1×, ok. 1,6× i 4× — element na ekranie traci ok. 40% (np. 436→261 px przy 1,6×). Przy 4× widok przeskakuje w bok: początek edytowanego tekstu poza kadrem. IME Back: panel zostaje, strona wraca do 952 px. Pole przy dolnej krawędzi przy 1× widoczne nad panelem | S1, R6P, R6, G3–G6, O6–O7 |
+| Draft | Znacznik miejsca zasłania krótki draft („Te”, „Dol”). Draft bez „Gotowe” nie wraca po zamknięciu aplikacji; zatwierdzone elementy wracają | R1; obserwacja |
+| Podpis | Po narysowaniu wstawia się sam (środek strony pod linią „Podpis:”), zaznaczony; tap w tło odznacza. „Zmień” jednym tapnięciem wymienia podpis w tym samym miejscu | B2, B9, O3 |
+| Zapis | Zapis i ponowne wejście: te same elementy, PDF bez ramek, „Zapisz” nieaktywne | B7, O12 (część) |
+| Strony nie-A4 | A4 poziom 952×672 (0,706), Letter 952×1232 (1,294), obrót + crop 952×651 (0,684) — proporcje zgodne, CropBox działa | fixtures |
+| DE, duży font | Odczyt: `font_scale` 1,3 + gęstość nadpisana 540 (ok. 1,65× tekstu UI, nie 200%). Tytuł „Ausfüllen und…”, wiersz zaznaczenia ucięty („Entfe…”, przewija się w bok), czwarty kafel ucięty („Untersch…”) | D2–D6, O9 |
+| Poziom | Kolumna boczna jest; „Entferne…” i „Unterschri…” nadal ucięte | D4, D6, O10 |
+| PostScan | Podwójne tapnięcie przybliża stronę | G9, O14 |
 
 ### R0S — spike wykonalności pakietu B (2.1)
 
@@ -909,7 +928,7 @@ W App Flow znajdują się historyczne opisy tworzenia signed copy i nieaktualne 
 
 | Etap | Status | Commit | Weryfikacja / odstępstwa |
 |---|---|---|---|
-| R0 | ZROBIONY (dokumentacja) | commit R0 na `codex/fill-sign-ux-polish` | 23.10.2026: plan w repo, wpisy App Flow/UI System, sprawdzenie bazy i testów; baseline z urządzenia otwarty (wynik R0 w sekcji 6) |
+| R0 | ZROBIONY (dokumentacja) | commit R0 na `codex/fill-sign-ux-polish` | 23.10.2026: plan w repo, wpisy App Flow/UI System, sprawdzenie bazy i testów; baseline z urządzenia zebrany na A065 (wynik R0 w sekcji 6); O12 eksport i TalkBack otwarte |
 | R0S | TODO | — (gałąź niescalana) | Spike wykonalności pakietu B — nowy w 2.1 |
 | R0V | ZROBIONY | — (gałąź probe usunięta) | 22.10.2026: rendery K0–K3 + K2V na A065; wybór Rafaela: K2V |
 | R6P | TODO | — | Sprawdzenie techniczne IME — nowy w 2.3, pakiet A |
