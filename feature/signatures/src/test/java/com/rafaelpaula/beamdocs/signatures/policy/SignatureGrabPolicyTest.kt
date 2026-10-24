@@ -1,15 +1,17 @@
 package com.rafaelpaula.beamdocs.signatures.policy
 
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
+import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Move or resize, decided where the finger comes down. The frame is a phone page
- * cell at density 1, so pixels read as dp: a 370 x 523 page with a 3:1 signature at
- * its default size, about 86 x 29 dp. That is the size at which the old four hidden
- * corner boxes covered the whole image and no drag could move it.
+ * Where an element is drawn and where it answers, from the one geometry. The frame is
+ * a phone page cell at density 1, so pixels read as dp: a 370 x 523 page with a 3:1
+ * signature at its default size, about 86 x 29 dp, and a short "Te" text about
+ * 25 x 10 dp, which the old knob over the image's corner hid.
  */
 class SignatureGrabPolicyTest {
 
@@ -19,11 +21,18 @@ class SignatureGrabPolicyTest {
         signatureAspectRatio = 3f
     )
 
+    private val metrics = SignatureFrameMetrics(
+        minTouchPx = MinTouch,
+        framePaddingPx = Padding,
+        knobRadiusPx = KnobRadius
+    )
+
     private fun zones(
         x: Float = 0.3f,
         y: Float = 0.7f,
         widthPx: Float = 86f,
-        pageFrame: SignaturePageFrame = frame
+        pageFrame: SignaturePageFrame = frame,
+        frameMetrics: SignatureFrameMetrics = metrics
     ) = SignatureGrabPolicy.zones(
         placement = SignaturePlacement(
             pageIndex = 0,
@@ -32,27 +41,98 @@ class SignatureGrabPolicyTest {
             widthPercent = widthPx / pageFrame.widthPx
         ),
         frame = pageFrame,
-        minTouchPx = MinTouch,
-        handleInsetPx = HandleInset
+        metrics = frameMetrics
     )
 
     @Test
-    fun `the centre and every edge of a small flat signature move it`() {
+    fun `every point of a small flat signature moves it, its corners too`() {
         val zones = zones()
         val s = zones.signature
+        val midX = (s.left + s.right) / 2f
         val midY = (s.top + s.bottom) / 2f
 
         listOf(
-            (s.left + s.right) / 2f to midY,
+            midX to midY,
             s.left to midY,
-            s.right to s.top,
             s.right to midY,
-            (s.left + s.right) / 2f to s.top,
+            midX to s.top,
+            midX to s.bottom,
+            s.left to s.top,
+            s.right to s.top,
             s.left to s.bottom,
-            s.right - HandleInset - 1f to s.bottom
+            s.right to s.bottom
         ).forEach { (px, py) ->
             assertEquals("($px, $py)", SignatureGrab.Move, zones.grabAt(px, py))
         }
+    }
+
+    @Test
+    fun `the knob sits beyond the corner and does not cover the image`() {
+        val zones = zones()
+        val s = zones.signature
+        val knob = zones.knob
+
+        assertTrue("knob right of the image", knob.centerX > s.right)
+        assertTrue("knob below the image", knob.centerY > s.bottom)
+        val toCorner = hypot(knob.centerX - s.right, knob.centerY - s.bottom)
+        assertTrue("disc clear of the corner: $toCorner", toCorner > knob.radius)
+        // The frame's own corner falls inside the disc, so the knob joins the frame.
+        val toFrameCorner = hypot(
+            knob.centerX - zones.selection.right,
+            knob.centerY - zones.selection.bottom
+        )
+        assertTrue("frame corner in the disc: $toFrameCorner", toFrameCorner < knob.radius)
+    }
+
+    @Test
+    fun `a short text is smaller than the knob and still not covered`() {
+        val zones = zones(pageFrame = frame.copy(signatureAspectRatio = 2.5f), widthPx = 25f)
+        val s = zones.signature
+
+        assertTrue("taller than the text: ${s.height}", 2 * KnobRadius > s.height)
+        assertFalse(zones.knob.contains(s.right, s.bottom))
+        assertEquals(SignatureGrab.Move, zones.grabAt(s.right - 1f, s.bottom - 1f))
+    }
+
+    @Test
+    fun `the frame is drawn the padding outside the image`() {
+        val zones = zones()
+        val s = zones.signature
+
+        assertEquals(s.left - Padding, zones.selection.left, 0.01f)
+        assertEquals(s.top - Padding, zones.selection.top, 0.01f)
+        assertEquals(s.right + Padding, zones.selection.right, 0.01f)
+        assertEquals(s.bottom + Padding, zones.selection.bottom, 0.01f)
+    }
+
+    @Test
+    fun `the knob and the touch target around it resize`() {
+        val zones = zones()
+        val knob = zones.knob
+
+        assertEquals(SignatureGrab.Resize, zones.grabAt(knob.centerX, knob.centerY))
+        assertEquals(
+            SignatureGrab.Resize,
+            zones.grabAt(knob.centerX + MinTouch / 2f - 1f, knob.centerY + MinTouch / 2f - 1f)
+        )
+        assertEquals(MinTouch, zones.handle.width, 0.01f)
+        assertEquals(MinTouch, zones.handle.height, 0.01f)
+        assertEquals(knob.centerX + MinTouch / 2f, zones.touchBounds.right, 0.01f)
+        assertEquals(knob.centerY + MinTouch / 2f, zones.touchBounds.bottom, 0.01f)
+    }
+
+    @Test
+    fun `an element that is not selected answers only across its move area`() {
+        val zones = zones()
+        val s = zones.signature
+        val knob = zones.knob
+
+        assertEquals(zones.touchBounds, zones.hitBounds(selected = true))
+        val idle = zones.hitBounds(selected = false)
+        assertEquals(zones.moveBounds, idle)
+        assertTrue(idle.contains((s.left + s.right) / 2f, (s.top + s.bottom) / 2f))
+        assertFalse("no knob without a selection", idle.contains(knob.centerX, knob.centerY))
+        assertFalse(idle.contains(s.right + Padding / 2f, (s.top + s.bottom) / 2f))
     }
 
     @Test
@@ -70,71 +150,76 @@ class SignatureGrabPolicyTest {
     }
 
     @Test
-    fun `only the corner under the knob and the area outside it resize`() {
-        val zones = zones()
-        val s = zones.signature
-
-        assertEquals(SignatureGrab.Resize, zones.grabAt(s.right - 2f, s.bottom - 2f))
-        assertEquals(SignatureGrab.Resize, zones.grabAt(s.right + 30f, s.bottom + 30f))
-        assertEquals(SignatureGrab.Move, zones.grabAt(s.right - HandleInset - 2f, s.bottom - 2f))
-        // The handle reaches outward from the corner and the touch area includes it.
-        assertEquals(s.right - HandleInset + MinTouch, zones.touchBounds.right, 0.01f)
-        assertEquals(s.bottom - HandleInset + MinTouch, zones.touchBounds.bottom, 0.01f)
-    }
-
-    @Test
-    fun `at the bottom-end page edge the image still moves and only the knob corner resizes`() {
+    fun `at the bottom-end page edge the knob moves inward and still resizes where it is drawn`() {
         val height = 86f / 3f
         val zones = zones(
             x = (frame.widthPx - 86f) / frame.widthPx,
             y = (frame.heightPx - height) / frame.heightPx
         )
         val s = zones.signature
+        val knob = zones.knob
 
+        assertEquals(frame.widthPx - KnobRadius, knob.centerX, 0.01f)
+        assertEquals(frame.heightPx - KnobRadius, knob.centerY, 0.01f)
         assertEquals(frame.widthPx, zones.touchBounds.right, 0.01f)
         assertEquals(frame.heightPx, zones.touchBounds.bottom, 0.01f)
-        assertEquals(HandleInset, zones.handle.width, 0.01f)
-        assertEquals(HandleInset, zones.handle.height, 0.01f)
-        assertEquals(SignatureGrab.Move, zones.grabAt(s.right - HandleInset - 2f, s.bottom - 2f))
+        assertEquals(frame.widthPx, zones.selection.right, 0.01f)
+        assertEquals(frame.heightPx, zones.selection.bottom, 0.01f)
+        assertEquals(SignatureGrab.Resize, zones.grabAt(knob.centerX, knob.centerY))
+        // The knob now covers the image's corner, and there it resizes.
+        assertEquals(SignatureGrab.Resize, zones.grabAt(s.right - 4f, s.bottom - 4f))
+        assertEquals(SignatureGrab.Move, zones.grabAt(s.right - 2 * KnobRadius - 2f, s.bottom - 2f))
         assertEquals(SignatureGrab.Move, zones.grabAt(s.right - 2f, s.top + 2f))
-        assertEquals(SignatureGrab.Resize, zones.grabAt(s.right - 2f, s.bottom - 2f))
     }
 
     @Test
-    fun `at the top-start page edge the move area is cut to the page`() {
+    fun `at the top-start page edge the frame and the move area are cut to the page`() {
         val zones = zones(x = 0f, y = 0f)
 
         assertEquals(0f, zones.touchBounds.left, 0.01f)
         assertEquals(0f, zones.touchBounds.top, 0.01f)
+        assertEquals(0f, zones.selection.left, 0.01f)
+        assertEquals(0f, zones.selection.top, 0.01f)
         assertEquals(SignatureGrab.Move, zones.grabAt(1f, 1f))
     }
 
     @Test
-    fun `a very flat signature keeps almost all of its image movable`() {
-        val flatFrame = frame.copy(signatureAspectRatio = 10f)
-        val zones = zones(pageFrame = flatFrame)
+    fun `a very flat signature keeps all of its image movable`() {
+        val zones = zones(pageFrame = frame.copy(signatureAspectRatio = 10f))
         val s = zones.signature
-        // 8.6 px tall: the inset is capped at half the height instead of the full 12.
-        val inset = s.height / 2f
 
-        assertEquals(s.right - inset, zones.handle.left, 0.01f)
-        assertEquals(SignatureGrab.Move, zones.grabAt(s.right - inset - 1f, s.bottom - 1f))
-        assertEquals(SignatureGrab.Resize, zones.grabAt(s.right - 1f, s.bottom - 1f))
+        assertEquals(SignatureGrab.Move, zones.grabAt(s.right - 1f, s.bottom - 1f))
+        assertEquals(SignatureGrab.Move, zones.grabAt(s.left + 1f, s.top + 1f))
+        assertEquals(SignatureGrab.Resize, zones.grabAt(zones.knob.centerX, zones.knob.centerY))
     }
 
     @Test
-    fun `a large signature is not grown and its handle still reaches outward`() {
+    fun `a large signature is not grown, and its frame and handle reach outward`() {
         val zones = zones(x = 0.1f, y = 0.1f, widthPx = 200f)
         val s = zones.signature
 
-        assertEquals(s.left, zones.touchBounds.left, 0.01f)
-        assertEquals(s.top, zones.touchBounds.top, 0.01f)
-        assertEquals(s.right - HandleInset + MinTouch, zones.touchBounds.right, 0.01f)
+        assertEquals(s.left - Padding, zones.touchBounds.left, 0.01f)
+        assertEquals(s.top - Padding, zones.touchBounds.top, 0.01f)
+        assertEquals(zones.knob.centerX + MinTouch / 2f, zones.touchBounds.right, 0.01f)
+        assertEquals(SignatureGrab.Move, zones.grabAt(s.left - Padding / 2f, s.top))
         assertEquals(SignatureGrab.Move, zones.grabAt(s.left + 1f, s.bottom - 1f))
+    }
+
+    @Test
+    fun `at three times zoom the same screen sizes come out a third as large on the page`() {
+        val third = SignatureFrameMetrics(MinTouch / 3f, Padding / 3f, KnobRadius / 3f)
+        val zones = zones(frameMetrics = third)
+        val s = zones.signature
+
+        assertEquals(KnobRadius / 3f, zones.knob.radius, 0.01f)
+        assertEquals(MinTouch / 3f, zones.handle.width, 0.01f)
+        assertEquals(s.right + Padding / 3f, zones.selection.right, 0.01f)
+        assertTrue(hypot(zones.knob.centerX - s.right, zones.knob.centerY - s.bottom) > zones.knob.radius)
     }
 
     private companion object {
         const val MinTouch = 48f
-        const val HandleInset = 12f
+        const val Padding = 4f
+        const val KnobRadius = 9f
     }
 }

@@ -1059,6 +1059,29 @@ Reminder state rules:
 
 ### Sign Document
 
+**2026-10-23 planned editor polish (not implemented;
+`docs/codex/FILL_SIGN_UX_POLISH_PLAN.md`):** the rules below stay in force
+until the named stage lands, and each change gets its own dated `supersedes`
+entry here when it does.
+
+- S1, approved by Rafael 2026-10-22, not implemented (R6): opening the
+  keyboard for a text/date draft keeps the edited element's on-screen size and
+  scrolls the page only as far as needed to reveal it above the panel; closing
+  the keyboard does not Fit the page. It will supersede "While typing, the page
+  shrinks to fit above the keyboard" below. The mechanism is checked first in
+  R6P.
+- S2, planned, awaits Rafael (R5): a pinch that starts on the background or an
+  unselected element moves the view; for a selected element the plan
+  recommends that two fingers always move the view. It would supersede the
+  Slice Z first-finger rule below.
+- S3, planned, awaits Rafael (R6A): a tap outside a draft no longer moves a
+  new text draft.
+- S4, planned, awaits Rafael (R6A, after the R0S spike): a text field on the
+  page instead of the input panel above the keyboard.
+- Package A selection bar, size adjustment, system Back order and large-font
+  layout: proposed by agents in the plan's section 4b (points marked P), not
+  approved.
+
 **2026-10-18 target (R0; implementation pending):** supersedes the mandatory
 signature, Add/dialog and new-copy flow below. Detail remains the only editing
 surface; existing page-entry rules, signing limits and source options remain.

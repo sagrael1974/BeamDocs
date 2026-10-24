@@ -29,7 +29,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
+import com.rafaelpaula.beamdocs.signatures.policy.SignatureFrameMetrics
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureGrabPolicy
+import com.rafaelpaula.beamdocs.signatures.policy.SignatureGrabZones
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signatures.policy.SignaturePageFrame
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
@@ -43,11 +45,12 @@ import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
  * cell, in stacking order, so the topmost element takes a touch first. The host owns
  * the page rectangle and passes it in [page]; everything here is expressed against it.
  *
- * The frame sits inside the page's zoom, [SigningPageContext.scale]. Three things keep their size on the
- * screen rather than on the page, each divided by it: the touch target (at least
- * [BeamUi.minTouchTarget] on screen, and no larger), the handle's reach and the drawn
- * frame - its stroke and knob. The frame still hugs the zoomed element. [image] is null while a text element's image is still rendering; the
- * box, the gestures and the semantics are there already.
+ * The frame sits inside the page's zoom, [SigningPageContext.scale]. Its sizes keep
+ * their size on the screen rather than on the page, each divided by it: the touch
+ * target (at least [BeamUi.minTouchTarget] on screen, and no larger), the gap between
+ * the image and the drawn frame, the frame's stroke and the knob. The frame still
+ * follows the zoomed element. [image] is null while a text element's image is still
+ * rendering; the box, the gestures and the semantics are there already.
  */
 @Composable
 internal fun SigningElementFrame(
@@ -73,24 +76,22 @@ internal fun SigningElementFrame(
     // so they must read the latest one rather than the one captured at setup.
     val currentPlacement by rememberUpdatedState(element.placement)
     val currentSelected by rememberUpdatedState(selected)
-    val currentScale by rememberUpdatedState(scale)
-    val minTouchPx = with(density) { BeamUi.minTouchTarget.toPx() } / scale
-    val handleInsetPx = with(density) { SignatureHandleInset.toPx() } / scale
+    val metrics = SignatureFrameStyle.metrics(density.density, scale)
     val zones = SignatureGrabPolicy.zones(
         placement = element.placement,
         frame = frame,
-        minTouchPx = minTouchPx,
-        handleInsetPx = handleInsetPx
+        metrics = metrics
     )
-    val bounds = zones.touchBounds
+    val bounds = zones.hitBounds(selected)
     val boundsX = bounds.left.toInt()
     val boundsY = bounds.top.toInt()
     val imageX = zones.signature.left.toInt()
     val imageY = zones.signature.top.toInt()
 
     // The hit rectangle is the grab area, not the image: a small element answers a
-    // touch across at least the minimum touch target and the handle's outward reach,
-    // while the clamp and the saved placement still use the image rectangle.
+    // touch across at least the minimum touch target, and a selected one also across
+    // its frame and the knob's touch area, while the clamp and the saved placement
+    // still use the image rectangle.
     Box(
         modifier = modifier
             .offset { IntOffset(boundsX, boundsY) }
@@ -105,11 +106,9 @@ internal fun SigningElementFrame(
             .signatureGrabGestures(
                 frame = frame,
                 ownership = page.ownership,
-                scale = { currentScale },
                 placement = { currentPlacement },
                 canResize = { currentSelected },
-                minTouchPx = minTouchPx,
-                handleInsetPx = handleInsetPx,
+                metrics = metrics,
                 onGrab = { actions.onSelect(id) },
                 onPlacementChange = { actions.onPlace(id, it) }
             ),
@@ -131,7 +130,19 @@ internal fun SigningElementFrame(
                     modifier = Modifier.fillMaxSize()
                 )
             }
-            if (selected) SignatureSelectionFrame(scale = scale, modifier = Modifier.fillMaxSize())
+        }
+        if (selected) {
+            SignatureSelectionFrame(
+                zones = zones,
+                // Page pixels to this box's own: the image box is laid out at its
+                // truncated origin, so the frame follows the image, not the exact one.
+                origin = Offset(
+                    x = zones.signature.left - (imageX - boundsX),
+                    y = zones.signature.top - (imageY - boundsY)
+                ),
+                scale = scale,
+                modifier = Modifier.fillMaxSize()
+            )
         }
     }
 }
@@ -185,28 +196,50 @@ private fun Modifier.signingElementSemantics(
 }
 
 /**
- * A selection frame with a single knob at the bottom-end corner. The knob is the only
- * resize affordance, so no other corner is marked: a dot there would suggest a handle
- * that does not exist. Drawing only — the touch areas come from [SignatureGrabPolicy].
- * Stroke and knob are divided by the page's [scale], so they look the same at any zoom.
+ * A selection frame around the image with a single knob beyond its bottom-end corner.
+ * The knob is the only resize affordance, so no other corner is marked: a dot there
+ * would suggest a handle that does not exist. Drawing only — where the frame and the
+ * knob sit comes from [SignatureGrabPolicy], the same zones the touch areas come from.
+ * [origin] is the page point at this canvas's top-left. The stroke is divided by the
+ * page's [scale], so it looks the same at any zoom, as the zones already do.
  */
 @Composable
-private fun SignatureSelectionFrame(scale: Float, modifier: Modifier = Modifier) {
+private fun SignatureSelectionFrame(
+    zones: SignatureGrabZones,
+    origin: Offset,
+    scale: Float,
+    modifier: Modifier = Modifier
+) {
     val color = MaterialTheme.colorScheme.primary
-    val knobInner = MaterialTheme.colorScheme.onPrimary
+    val knobRing = MaterialTheme.colorScheme.onPrimary
     Canvas(modifier = modifier) {
-        val strokeWidth = 1.5.dp.toPx() / scale
+        val strokeWidth = SignatureFrameStyle.stroke.toPx() / scale
+        val selection = zones.selection
         drawRect(
             color = color.copy(alpha = 0.9f),
-            topLeft = Offset.Zero,
-            size = size,
+            topLeft = Offset(selection.left, selection.top) - origin,
+            size = Size(selection.width, selection.height),
             style = Stroke(width = strokeWidth)
         )
-        val knobR = 7.dp.toPx() / scale
-        drawCircle(knobInner, knobR + strokeWidth, Offset(size.width, size.height))
-        drawCircle(color, knobR, Offset(size.width, size.height))
+        val knob = zones.knob
+        val center = Offset(knob.centerX, knob.centerY) - origin
+        drawCircle(knobRing, knob.radius, center)
+        drawCircle(color, knob.radius - strokeWidth, center)
     }
 }
 
-/** How far the resize handle's touch area reaches into the image from its corner. */
-private val SignatureHandleInset = BeamUi.space12
+/**
+ * The frame's sizes on the screen. [metrics] turns them into page pixels at the page's
+ * zoom for [SignatureGrabPolicy]; the stroke is only drawn.
+ */
+internal object SignatureFrameStyle {
+    val stroke = 1.5.dp
+    val padding = BeamUi.space4
+    val knobRadius = 6.dp
+
+    fun metrics(density: Float, scale: Float) = SignatureFrameMetrics(
+        minTouchPx = BeamUi.minTouchTarget.value * density / scale,
+        framePaddingPx = padding.value * density / scale,
+        knobRadiusPx = knobRadius.value * density / scale
+    )
+}
