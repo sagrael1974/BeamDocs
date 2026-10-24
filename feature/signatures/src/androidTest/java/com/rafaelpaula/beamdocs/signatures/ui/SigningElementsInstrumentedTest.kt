@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -429,16 +430,29 @@ class SigningElementsInstrumentedTest {
     }
 
     /**
-     * At the readability floor − is off in the row and gone from the element's TalkBack actions,
-     * so neither offers a press that does nothing; one + brings both back.
+     * Pressing − until it turns off ends at the readability floor of the page as measured, and
+     * there − is off in the row and gone from the element's TalkBack actions, so neither offers
+     * a press that does nothing; one + brings both back.
      */
     @Test
     fun atTheReadabilityFloorShrinkIsOffInTheRowAndForTalkBack() {
-        val withBerlin = withText(signedState(), "Berlin")
-        val berlin = withBerlin.elements.last()
-        val floor = SignatureScalePolicy.clampWidthForPage(0f, berlin.aspectRatio, PageAspectRatio, StampSizeBounds.Text)
-        val smallest = berlin.copy(placement = berlin.placement.copy(widthPercent = floor, isUserPositioned = true))
-        setSurface(withBerlin.copy(elements = withBerlin.elements.dropLast(1) + smallest, selectedElementId = smallest.id))
+        setSurface(withText(signedState(), "Berlin"))
+
+        var presses = 0
+        while (SemanticsProperties.Disabled !in handleAction(R.string.stamp_shrink).fetchSemanticsNode().config) {
+            handleAction(R.string.stamp_shrink).performClick()
+            presses++
+            assertTrue("− never turned off", presses <= 30)
+        }
+        composeRule.runOnIdle {
+            val berlin = state.elements.last()
+            val height = SignatureScalePolicy.heightPercent(
+                berlin.placement.widthPercent,
+                berlin.aspectRatio,
+                state.currentPageAspectRatio
+            )
+            assertEquals(StampSizeBounds.Text.minHeightPercent, height, 0.0001f)
+        }
 
         handleAction(R.string.stamp_shrink).assertIsNotEnabled()
         handleAction(R.string.stamp_grow).assertIsEnabled()
