@@ -29,12 +29,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
+import com.rafaelpaula.beamdocs.signatures.policy.ResizeFactor
+import com.rafaelpaula.beamdocs.signatures.policy.ResizeReach
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureFrameMetrics
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureGrabPolicy
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureGrabZones
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signatures.policy.SignaturePageFrame
-import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 
 /**
  * One movable, resizable object on the page - the signature or a text, date or check
@@ -99,6 +100,8 @@ internal fun SigningElementFrame(
             .signingElementSemantics(
                 selected = selected,
                 labels = labels,
+                // The page cell this frame lives in is the one whose aspect the session clamps by.
+                reach = SigningElementsReducer.resizeReach(element, pageSizePx.width / pageSizePx.height),
                 onSelect = { actions.onSelect(id) },
                 onMove = { actions.onMove(id, it) },
                 onResize = { actions.onResize(id, it) }
@@ -163,36 +166,34 @@ internal class SigningElementActions(
     val onSelect: (Long) -> Unit,
     val onPlace: (Long, SignaturePlacement) -> Unit,
     val onMove: (Long, SignatureNudgeDirection) -> Unit,
-    val onResize: (Long, Float) -> Unit
+    val onResize: (Long, ResizeFactor) -> Unit
 )
 
 /**
  * Screen-reader state plus the drag-free alternatives (WCAG 2.2 SC 2.5.7). The
  * description reads the current placement, so it re-announces as the element moves;
- * a double tap selects it, which brings up its handle.
+ * a double tap selects it, which brings up its handle. Grow and shrink take the bar's
+ * step and are left out at the bound they would not pass, as the bar turns them off.
  */
 private fun Modifier.signingElementSemantics(
     selected: Boolean,
     labels: SigningElementLabels,
+    reach: ResizeReach,
     onSelect: () -> Unit,
     onMove: (SignatureNudgeDirection) -> Unit,
-    onResize: (Float) -> Unit
+    onResize: (ResizeFactor) -> Unit
 ): Modifier = semantics(mergeDescendants = true) {
     contentDescription = labels.description
     this.selected = selected
     onClick(label = labels.select) { onSelect(); true }
-    customActions = listOf(
-        CustomAccessibilityAction(labels.moveUp) { onMove(SignatureNudgeDirection.Up); true },
-        CustomAccessibilityAction(labels.moveDown) { onMove(SignatureNudgeDirection.Down); true },
-        CustomAccessibilityAction(labels.moveLeft) { onMove(SignatureNudgeDirection.Left); true },
-        CustomAccessibilityAction(labels.moveRight) { onMove(SignatureNudgeDirection.Right); true },
-        CustomAccessibilityAction(labels.grow) {
-            onResize(SignatureScalePolicy.RESIZE_STEP_PERCENT); true
-        },
-        CustomAccessibilityAction(labels.shrink) {
-            onResize(-SignatureScalePolicy.RESIZE_STEP_PERCENT); true
-        }
-    )
+    customActions = buildList {
+        add(CustomAccessibilityAction(labels.moveUp) { onMove(SignatureNudgeDirection.Up); true })
+        add(CustomAccessibilityAction(labels.moveDown) { onMove(SignatureNudgeDirection.Down); true })
+        add(CustomAccessibilityAction(labels.moveLeft) { onMove(SignatureNudgeDirection.Left); true })
+        add(CustomAccessibilityAction(labels.moveRight) { onMove(SignatureNudgeDirection.Right); true })
+        if (reach.canGrow) add(CustomAccessibilityAction(labels.grow) { onResize(ResizeFactor.Grow); true })
+        if (reach.canShrink) add(CustomAccessibilityAction(labels.shrink) { onResize(ResizeFactor.Shrink); true })
+    }
 }
 
 /**

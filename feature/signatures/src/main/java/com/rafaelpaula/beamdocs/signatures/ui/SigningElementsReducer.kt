@@ -4,6 +4,8 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
+import com.rafaelpaula.beamdocs.signatures.policy.ResizeFactor
+import com.rafaelpaula.beamdocs.signatures.policy.ResizeReach
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import com.rafaelpaula.beamdocs.signatures.policy.StampSizeBounds
@@ -198,18 +200,27 @@ internal object SigningElementsReducer {
         return state.replace(element.copy(placement = moved.copy(isUserPositioned = true)))
     }
 
-    /** Precise resize by a page-width fraction, clamped by the element's own aspect and bounds. */
-    fun resizeElement(state: SignDocumentUiState, id: Long, deltaWidthPercent: Float): SignDocumentUiState? {
+    /** One − or + step by [factor], clamped by the element's own aspect and bounds. */
+    fun resizeElement(state: SignDocumentUiState, id: Long, factor: ResizeFactor): SignDocumentUiState? {
         val element = state.elements.firstOrNull { it.id == id } ?: return null
         val resized = SignatureScalePolicy.resizePlacement(
             placement = element.placement,
-            deltaWidthPercent = deltaWidthPercent,
+            factor = factor,
             signatureAspectRatio = element.aspectRatio,
             pageAspectRatio = state.currentPageAspectRatio,
             bounds = element.sizeBounds
         )
         return state.replace(element.copy(placement = resized.copy(isUserPositioned = true)))
     }
+
+    /** Which of − and + still change [element] on a page of [pageAspectRatio]. */
+    fun resizeReach(element: SigningElement, pageAspectRatio: Float): ResizeReach =
+        SignatureScalePolicy.resizeReach(
+            placement = element.placement,
+            signatureAspectRatio = element.aspectRatio,
+            pageAspectRatio = pageAspectRatio,
+            bounds = element.sizeBounds
+        )
 
     /** Clamp against the page currently shown, by the element's own aspect and bounds. */
     internal fun SignDocumentUiState.clamp(placement: SignaturePlacement, element: SigningElement) =

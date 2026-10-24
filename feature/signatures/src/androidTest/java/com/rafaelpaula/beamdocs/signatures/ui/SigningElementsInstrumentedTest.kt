@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -52,6 +53,7 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
+import com.rafaelpaula.beamdocs.signatures.policy.StampSizeBounds
 import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 import java.time.Clock
 import java.time.ZoneId
@@ -427,6 +429,41 @@ class SigningElementsInstrumentedTest {
         }
     }
 
+    /**
+     * Pressing − until it turns off ends at the readability floor of the page as measured, and
+     * there − is off in the row and gone from the element's TalkBack actions, so neither offers
+     * a press that does nothing; one + brings both back.
+     */
+    @Test
+    fun atTheReadabilityFloorShrinkIsOffInTheRowAndForTalkBack() {
+        setSurface(withText(signedState(), "Berlin"))
+
+        var presses = 0
+        while (SemanticsProperties.Disabled !in handleAction(R.string.stamp_shrink).fetchSemanticsNode().config) {
+            handleAction(R.string.stamp_shrink).performClick()
+            presses++
+            assertTrue("− never turned off", presses <= 30)
+        }
+        composeRule.runOnIdle {
+            val berlin = state.elements.last()
+            val height = SignatureScalePolicy.heightPercent(
+                berlin.placement.widthPercent,
+                berlin.aspectRatio,
+                state.currentPageAspectRatio
+            )
+            assertEquals(StampSizeBounds.Text.minHeightPercent, height, 0.0001f)
+        }
+
+        handleAction(R.string.stamp_shrink).assertIsNotEnabled()
+        handleAction(R.string.stamp_grow).assertIsEnabled()
+        assertEquals(listOf(R.string.stamp_grow), resizeActions(element("Berlin")))
+
+        handleAction(R.string.stamp_grow).performClick()
+
+        handleAction(R.string.stamp_shrink).assertIsEnabled()
+        assertEquals(listOf(R.string.stamp_grow, R.string.stamp_shrink), resizeActions(element("Berlin")))
+    }
+
     @Test
     fun talkBackCanSelectMoveAndResizeAnElementWithoutDragging() {
         var two = withText(signedState(), "Berlin")
@@ -633,6 +670,11 @@ class SigningElementsInstrumentedTest {
 
     private fun signature() =
         composeRule.onNode(hasContentDescription(string(R.string.signature_overlay_state, 1, 30, 70)))
+
+    private fun resizeActions(node: SemanticsNodeInteraction): List<Int> {
+        val labels = node.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+        return listOf(R.string.stamp_grow, R.string.stamp_shrink).filter { string(it) in labels }
+    }
 
     private fun handleAction(id: Int) =
         composeRule.onNode(hasContentDescription(string(id)) and hasClickAction())

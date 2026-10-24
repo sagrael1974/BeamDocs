@@ -16,6 +16,7 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
+import com.rafaelpaula.beamdocs.signatures.policy.ResizeFactor
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import com.rafaelpaula.beamdocs.signatures.usecase.DetectSignatureFieldUseCase
@@ -742,11 +743,11 @@ class SignDocumentViewModelTest {
         val id = signature(vm).id
         vm.elements.place(id, signature(vm).placement.copy(widthPercent = 0.3f))
 
-        vm.elements.resize(id, SignatureScalePolicy.RESIZE_STEP_PERCENT)
-        assertEquals(0.3f + SignatureScalePolicy.RESIZE_STEP_PERCENT, signature(vm).placement.widthPercent, 0.0001f)
+        vm.elements.resize(id, ResizeFactor.Grow)
+        assertEquals(0.3f * SignatureScalePolicy.RESIZE_FACTOR, signature(vm).placement.widthPercent, 0.0001f)
 
         // Shrinking past the minimum clamps to the policy floor.
-        vm.elements.resize(id, -1f)
+        repeat(20) { vm.elements.resize(id, ResizeFactor.Shrink) }
         assertEquals(SignatureScalePolicy.MIN_WIDTH_PERCENT, signature(vm).placement.widthPercent, 0.0001f)
     }
 

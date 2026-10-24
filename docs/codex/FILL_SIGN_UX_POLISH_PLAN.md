@@ -1,7 +1,7 @@
 # BeamDocs — plan poprawy podglądu oraz „Wypełnij i podpisz”
 
-**Wersja:** 2.3 · **Data:** 23.10.2026 · **Autor planu:** Codex dla Rafaela; rewizje 2.1–2.3: Claude\
-**Status:** kierunek projektowy zaakceptowany przez Rafaela; wersja 2.1 koryguje zakres, kolejność i priorytety po przeglądzie kodu i źródeł zewnętrznych (sekcja 2a). Decyzje zastępujące reguły zatwierdzone na urządzeniu (sekcja 1, „Zastępowane decyzje”) wymagają osobnej zgody Rafaela przed etapem, który ich dotyczy; S1 ma ją od 22.10.2026. **2.2:** R8A odrzucony przez Rafaela (sugestia nazwy bez zmian); dodany kierunek wizualny edytora (sekcja 4a) i etap R0V z renderami Compose (zrobiony, wybrany K2V). **2.3:** wersja porządkująca po wzajemnym przeglądzie Claude i kolegi — usuwa sprzeczności, oznacza reguły pakietem A/B, doprecyzowuje kryterium R6 i dodaje sprawdzenie techniczne R6P. Nowe paski (Edytuj/Rozmiar, regulacja rozmiaru) i obsługa Back są **proponowanym doprecyzowaniem** do zatwierdzenia przez Rafaela; zbieżność ocen agentów nie zastępuje jego decyzji. Wszystkie etapy implementacji pozostają TODO. Kod aplikacji nie został zmieniony.\
+**Wersja:** 2.4 · **Data:** 24.10.2026 · **Autor planu:** Codex dla Rafaela; rewizje 2.1–2.3: Claude\
+**Status:** kierunek projektowy zaakceptowany przez Rafaela; wersja 2.1 koryguje zakres, kolejność i priorytety po przeglądzie kodu i źródeł zewnętrznych (sekcja 2a). Decyzje zastępujące reguły zatwierdzone na urządzeniu (sekcja 1, „Zastępowane decyzje”) wymagają osobnej zgody Rafaela przed etapem, który ich dotyczy; S1 ma ją od 22.10.2026. **2.2:** R8A odrzucony przez Rafaela (sugestia nazwy bez zmian); dodany kierunek wizualny edytora (sekcja 4a) i etap R0V z renderami Compose (zrobiony, wybrany K2V). **2.3:** wersja porządkująca po wzajemnym przeglądzie Claude i kolegi — usuwa sprzeczności, oznacza reguły pakietem A/B, doprecyzowuje kryterium R6 i dodaje sprawdzenie techniczne R6P. Nowe paski (Edytuj/Rozmiar, regulacja rozmiaru) i obsługa Back są **proponowanym doprecyzowaniem** do zatwierdzenia przez Rafaela; zbieżność ocen agentów nie zastępuje jego decyzji. Wszystkie etapy implementacji pozostają TODO. Kod aplikacji nie został zmieniony. **2.4 (24.10.2026):** R1 i R2 wdrożone (rejestr, sekcja 11). Rafael wybrał nowy kierunek sterowania: płaski pasek narzędzi K1 w kolorze Grafit plus pływający pasek akcji przy zaznaczonym elemencie (A1) — sekcja 4a „Decyzja 2.4”. Zastępuje K2V i układ paska zaznaczenia z 4b; zgoda na S5 udzielona.\
 **Repozytorium:** `sagrael1974/BeamDocs` · **Baza analizy:** `main`, commit `18700d5a21544fd6e0a9701df088d080622e3694` (#229). **Sprawdzone 22.10.2026 względem `origin/main` `6b08b0ce` (#230):** od bazy doszły wyłącznie zmiany animacji list; żaden plik podpisu, Detail, viewera, zoomu ani stempla tekstu się nie zmienił. Twierdzenia z sekcji 2 potwierdzono w kodzie. Przed implementacją obowiązuje R0.\
 **Miejsce w repo:** `docs/codex/FILL_SIGN_UX_POLISH_PLAN.md`, z wpisem w `docs/README.md`, od R0 (23.10.2026). Ten plik jest źródłem planu; kopia v2.3 poza repo jest nieaktualna.
 
@@ -16,9 +16,9 @@ Docelowy edytor pozwala pisać bezpośrednio na kartce, precyzyjnie ustawiać po
 | Wpisywanie | Rzeczywiste pole tekstowe z kursorem w miejscu wstawienia na stronie; ustawienia nad IME | Zastępuje osobny główny input w dolnym panelu. **2.1:** dopiero po spike'u R0S, w osobnym planie pakietu B |
 | Precyzja | Element zachowuje rozmiar na ekranie podczas pisania, widoczny Fit; lupa platformowa podczas przesuwania/resize (2.3: na każdym wspieranym API, `minSdk = 29`) | **2.1:** utrzymanie zoomu (R6) ma najmocniejsze uzasadnienie i trafia do pakietu A; lupa spada do P1. **2.3:** kryterium to rozmiar ekranowy, nie wartość `scale` (sekcja 2, R6P) |
 | Gesty | Pinch zaczęty na tle lub na *niezaznaczonym* elemencie steruje widokiem; pinch na zaznaczonym obiekcie — do decyzji (sekcja 1, „Zastępowane decyzje”) | **2.1:** zastępuje „dwa palce zawsze sterują dokumentem” wariantem pośrednim. **2.3:** rekomendacja (b), decyzja Rafaela przed R5 |
-| Sterowanie | Jeden adaptacyjny pasek: Edytuj/Zmień · Rozmiar · ⋯ · Gotowe; regulacja: Wstecz · − · + · Gotowe; główne akcje z etykietą tekstową | Zastępuje rozbudowany panel z osobnymi blokami akcji. **2.1:** w pakiecie A tylko stany bez IME. **2.3:** zachowuje dzisiejszy bezpośredni dostęp do Edytuj/Zmień (proponowane doprecyzowanie) |
+| Sterowanie | Jeden adaptacyjny pasek: Edytuj/Zmień · Rozmiar · ⋯ · Gotowe; regulacja: Wstecz · − · + · Gotowe; główne akcje z etykietą tekstową | Zastępuje rozbudowany panel z osobnymi blokami akcji. **2.1:** w pakiecie A tylko stany bez IME. **2.3:** zachowuje dzisiejszy bezpośredni dostęp do Edytuj/Zmień (proponowane doprecyzowanie). **2.4: ZASTĄPIONE** — dolny pasek zawsze pokazuje narzędzia; akcje elementu w pływającym pasku A1 przy elemencie (sekcja 4a „Decyzja 2.4”) |
 | Sugestia nazwy | Bez zmian — karta zostaje dokładnie jak teraz | **2.2:** R8A odrzucony przez Rafaela |
-| Wygląd edytora | Tryb edycji wyraźnie odróżniony od podglądu: **K2V**, pływająca pigułka narzędzi w wariancie vibrant (Sage), wybrana przez Rafaela z renderów Compose (R0V) | **2.2:** nowe — obecny wygląd oceniony jako „nudny, mało nowoczesny”; sekcja 4a |
+| Wygląd edytora | Tryb edycji wyraźnie odróżniony od podglądu: **K2V**, pływająca pigułka narzędzi w wariancie vibrant (Sage), wybrana przez Rafaela z renderów Compose (R0V) | **2.2:** nowe — obecny wygląd oceniony jako „nudny, mało nowoczesny”; sekcja 4a. **2.4: ZASTĄPIONE** — K1 Grafit (płaski dokowany pasek), bo pigułka byłaby jedynym zaokrąglonym paskiem w aplikacji płaskich pasków (ten sam argument co przy odrzuceniu pływającej szyny w Detail 10.10) |
 | Podpowiedzi | Krótka instrukcja w stałym slocie; tooltipy tylko uzupełniają etykiety | Dymek z grotem jest opcjonalną prezentacją. **2.1:** bez trwałej jednorazowej wskazówki |
 | Odbiór | Działający prototyp pisania, pinch, lupy i przejść bez przeskoków | Same statyczne screeny nie zamykają odbioru |
 
@@ -32,6 +32,7 @@ Plan zmienia reguły, które przeszły QA na urządzeniu. Każda zmiana dostaje 
 | S2 | Gest należy do elementu, na którym wylądował pierwszy palec, dla wszystkich palców (Slice Z, QA 2026-10-19; App Flow) | Wariant pośredni: pinch na tle i niezaznaczonym elemencie → widok. Pinch na zaznaczonym obiekcie: **(a)** skaluje obiekt (zgodne z Apple HIG) albo **(b)** zawsze widok, rozmiar tylko uchwytem i paskiem (konwencja aplikacji PDF) | R5 | Wariant pośredni. **2.3: rekomendacja (b)** — scenariusz precyzji: po zaznaczeniu podpisu użytkownik chce przybliżyć miejsce, a w (a) ten gest zmienia rozmiar; rozmiar zapewniają już uchwyt i „Rozmiar”, więc jedna reguła „dwa palce = widok” jest prostsza. Decyduje Rafael przed R5 |
 | S3 | Tap pustej strony przesuwa nowy draft tekstu (`SignDocumentSession.kt:84`) | Tap poza draftem nie przenosi pola | R6A | Zmienić razem z inputem na kartce, nie wcześniej |
 | S4 | Text/Date używają panelu wejścia nad klawiaturą z podglądem na stronie (App Flow; UI System) | Rzeczywiste pole na stronie | R6A | Decyzja po wyniku R0S |
+| S5 | Akcje zaznaczonego elementu są nad paskiem narzędzi, nie nad tekstem dokumentu (`BeamDocs_UI_System.md`, Fill and sign; `SigningSelectionRow`) | Pływający pasek akcji tuż nad zaznaczonym elementem (pod nim, gdy nad nim brak miejsca); ikony bez widocznych etykiet, z etykietą TalkBack i podpowiedzią po przytrzymaniu | R3 | **ZATWIERDZONE przez Rafaela 24.10.2026** (wybór A1 z płótna wariantów: „A1 byłoby optymalne”). Koszt świadomie przyjęty: pasek może przykryć sąsiednią treść strony na czas zaznaczenia |
 
 Karta sugestii nazwy (UI System 2026-10-09) zostaje bez zmian (2.2, decyzja Rafaela); R8A odrzucony. Zwykły Detail zachowuje kafle akcji zatwierdzone 2026-10-10; zmiana wyglądu (4a) dotyczy tylko trybu edycji.
 
@@ -222,7 +223,7 @@ Wynikają z „Design North Star” w UI System: spokojna hierarchia, mało szum
 
 **Wybór (22.10.2026): K2V** — szczegóły w „Decyzja: K2V” niżej. Pierwotna rekomendacja przed renderami brzmiała: K2 jako główny kandydat, K3 gdyby było „za mało”, K1 jako fallback.
 
-### Decyzja: K2V — pływająca pigułka w wariancie vibrant (Rafael, 22.10.2026)
+### Decyzja: K2V — pływająca pigułka w wariancie vibrant (Rafael, 22.10.2026) — ZASTĄPIONA 24.10.2026 przez „Decyzja 2.4”
 
 Wybrana z renderów Compose na A065 (R0V): K0–K3 oraz K2V, w jasnym i ciemnym motywie PL i w DE 200%. Rendery i test renderujący leżą lokalnie w ignorowanym `qa-fill-look-probe/` w głównym checkoucie.
 
@@ -239,6 +240,20 @@ Wybrana z renderów Compose na A065 (R0V): K0–K3 oraz K2V, w jasnym i ciemnym 
 - **Widoczność:** pigułka nie chowa się przy przesuwaniu i zoomie strony. Jeśli kiedyś miałaby się chować, nigdy przy TalkBack (tak robi Material).
 - **Implementacja:** Compose ma `HorizontalFloatingToolbar` z `vibrantFloatingToolbarColors`, ale jako eksperymentalne API Material 3 Expressive. Repo (BOM 2026.06.01) jeszcze go nie używa. Decyzja w R3: własna pigułka na tokenach BeamDocs (jak w renderach) albo pierwszy `@OptIn(ExperimentalMaterial3ExpressiveApi)` — z uzasadnieniem w UI System.
 - **K2V w ciemnym motywie** wyróżnia się najwyraźniej. W jasnym jest subtelniejsza (blada Sage), ale nadal odróżnia edytor od podglądu.
+
+### Decyzja 2.4: K1 Grafit + pływający pasek akcji A1 (Rafael, 24.10.2026)
+
+**Zastępuje** „Decyzja: K2V” powyżej oraz układy paska U2, U4–U8 i zachowania B3, B5 oraz część B8 o trybie regulacji z sekcji 4b. Źródło: płótno wariantów (szkice HTML: K1, K1V, K2V, kolory, menu FAB, przemiana docku, pasek przy elemencie A1–A3 i B1–B3) oraz render Compose K1 Grafit/Odwrócony na A065 (`qa-fill-look-probe/bar-look/`, ignorowane). Rafael odrzucił pigułkę, bo nie pasuje do płaskich pasków reszty aplikacji, a zielony kontener w ciemnym motywie uznał za wątpliwy. Jako punkt odniesienia pokazał edytor innej aplikacji PDF z pływającym paskiem nad elementem. Kopiujemy wzorzec, nie wygląd.
+
+- **Dolny pasek (K1 Grafit):** płaski, dokowany na całą szerokość jak dock w Detail. Tło: jasny `#E8EDF3`, ciemny `#27334A` (wartości `surfaceRaised`). Zawsze pokazuje cztery narzędzia z etykietami: Tekst · Data · Zaznacz · Podpis. Nie zmienia zawartości po zaznaczeniu, więc geometria strony zostaje stała (G1). Aktywne narzędzie ma neutralny wskaźnik i pogrubioną etykietę, bez zieleni. Zielone są tylko akcje kończące: „Gotowe” i „Zapisz”. Wiersz z nazwą trybu nad narzędziami („Wypełnianie · strona 1 z 4”) był w renderze; jest opcjonalny, decyzja w R3.
+- **Pasek akcji przy elemencie (A1):** pojawia się po zaznaczeniu, tuż nad elementem, ze strzałką wskazującą element. Gdy nad elementem brak miejsca, przechodzi pod niego (A3). Ciemna powierzchnia `#20262D` w obu motywach, bo leży na białym papierze. Same ikony, cele dotyku co najmniej 48 dp, etykieta w semantyce i podpowiedź po przytrzymaniu.
+  - tekst i data: Edytuj · Zmniejsz · Powiększ · Usuń · Gotowe;
+  - podpis: Zmień · Zmniejsz · Powiększ · Usuń · Gotowe;
+  - ptaszek: Zmniejsz · Powiększ · Usuń · Gotowe.
+  - Zmniejsz i Powiększ to krok ×1,10 z R2 (`ResizeFactor`, `resizeReach`); na granicy przycisk jest nieaktywny. Nie ma osobnego trybu „Rozmiar” ani menu „⋯”: Usuń jest bezpośrednio w pasku.
+  - Gotowe odznacza element i niczego nie zapisuje. Tap tła też odznacza (B9).
+- **Otwarte w R3 (T):** zachowanie paska A1 przy zoomie i przesuwaniu strony (podąża za elementem albo chowa się na czas gestu), przy elemencie wyższym niż wolne miejsce, w poziomie i przy DE 200% (pasek musi zmieścić się w szerokości strony); fokus TalkBack po zaznaczeniu; zmierzony kontrast `#20262D` na białym papierze i ikon na nim.
+- **Właściciele przy wdrożeniu (R3):** `BeamDocs_UI_System.md` — wpis z jawnym supersedes reguły „akcje nad paskiem narzędzi, nie nad tekstem” (S5) i wyboru K2V; `BeamDocs_Project_Memory.md` — decyzja produktu.
 
 ### Wnioski ze źródeł (22.10.2026)
 
@@ -285,6 +300,8 @@ Jedno miejsce opisujące zachowanie edytora po pakiecie A — do oceny przez Raf
 - **P — propozycja do zatwierdzenia:** rekomendacja agentów (Claude i kolega, 23.10.2026). Zbieżność ocen nie jest decyzją; Rafael zatwierdza albo odrzuca przed etapem.
 - **T — do sprawdzenia technicznego:** wymagany efekt jest ustalony, sposób albo wartość potwierdza R6P, render lub urządzenie. Wynik może zmienić zapis.
 
+**2.4 (24.10.2026):** wiersze U2 i U4–U8 oraz B3, B5 i część B8 o trybie regulacji są **zastąpione** przez sekcję 4a „Decyzja 2.4” (dolny pasek K1 Grafit zawsze z narzędziami, akcje w pływającym pasku A1 przy elemencie). E2 dla paska A1: widoczne etykiety zastępuje etykieta w semantyce i podpowiedź po przytrzymaniu. D2–D6 dotyczą już tylko dolnego paska narzędzi. Pozostałe wiersze obowiązują.
+
 ### Układy paska
 
 | ID | Stan | Zawartość | Status | Etap |
@@ -307,7 +324,7 @@ Jedno miejsce opisujące zachowanie edytora po pakiecie A — do oceny przez Raf
 | B1 | Edytuj | Otwiera draft istniejącego tekstu/daty jednym tapnięciem | Z (obecne zachowanie); miejsce w pigułce P | R3 |
 | B2 | Zmień | Otwiera wybór źródła podpisu jednym tapnięciem | Z (obecne); miejsce w pigułce P | R3 |
 | B3 | Rozmiar | Przełącza pasek w regulację; nie zmienia elementu, skali ani położenia widoku | P | R3 |
-| B4 | − / + | Mnożnik 1/1,05 i 1,05 bieżącego rozmiaru, punkt zakotwiczenia zachowany, istniejący clamp; na min/max akcja nieaktywna ze stanem w semantyce; ta sama polityka w akcjach dostępności ramki | P; wartość 1,05 — T na urządzeniu | R2 |
+| B4 | − / + | Mnożnik 1/1,10 i 1,10 bieżącego rozmiaru, punkt zakotwiczenia zachowany, istniejący clamp; na min/max akcja nieaktywna ze stanem w semantyce; ta sama polityka w akcjach dostępności ramki | Z (Rafael, 24.10: 1,10 zamiast proponowanego 1,05); wartość — T na urządzeniu | R2 |
 | B5 | Wstecz (regulacja) | Wraca do paska zaznaczenia i zachowuje zmianę rozmiaru | P | R3 |
 | B6 | Gotowe | Draft: stosuje zmianę. Zaznaczenie i regulacja: kończy pracę z elementem (odznacza). Nigdy nie zapisuje PDF | Z (draft, zaznaczenie — obecne); regulacja P | R3 |
 | B7 | Zapisz | Jedyny zapis PDF; nieaktywne bez zmian i przy otwartym drafcie; po pierwszej zmianie wypełnione Sage | Z (semantyka obecna; wygląd K2V, 22.10) | R4 |
@@ -528,7 +545,7 @@ Każdy etap kończy się osobnym, działającym commitem. Stan początkowy wszys
 
 **Zadania:**
 
-- Zastąpić stały krok szerokości strony proporcjonalną zmianą obiektu. Proponowana baza: mnożnik 1,05 dla „+” i 1/1,05 dla „−”, aby operacje były odwracalne poza clampem.
+- Zastąpić stały krok szerokości strony proporcjonalną zmianą obiektu: mnożnik 1,10 dla „+” i 1/1,10 dla „−”, aby operacje były odwracalne poza clampem. **24.10.2026 (Rafael):** 1,10 zamiast proponowanego 1,05 — przy 1,05 podwojenie tekstu wymagało 14 naciśnięć, a −/+ to jedyna zmiana rozmiaru bez przeciągania.
 - **2.1:** to zmiana znaczenia parametru `onResize(Long, Float)` z przyrostu na mnożnik. Zmienić kontrakt i wszystkie wywołania w jednym commicie: `SigningElementFrame.kt:179/182`, `SigningSelectionRow.kt:51/54`, `SignDocumentSession.kt:171`. **2.3:** zmienić **typ** (np. value class `ResizeFactor`), nie samą nazwę — wywołania przekazują `Float` pozycyjnie, więc przemianowanie parametru niczego nie złapie (sekcja 5).
 - **2.1/2.3:** suwak odłożony (R3, tylko po teście na urządzeniu). R2 zmienia tylko politykę kroków.
 - Stosować tę samą politykę z przycisków i akcji dostępności. Nie zostawić starego kroku 0,02 w alternatywnej ścieżce.
@@ -543,7 +560,7 @@ Każdy etap kończy się osobnym, działającym commitem. Stan początkowy wszys
 
 ### R3 — kompaktowy adaptacyjny pasek kontekstowy
 
-**Zależność:** R1–R2 dla docelowego zestawu funkcji; wariant wyglądu wybrany w R0V: **K2V** (sekcja 4a, „Decyzja: K2V”); zachowanie według sekcji 4b — punkty P muszą być zatwierdzone przez Rafaela przed commitem R3. **Priorytet:** P0.
+**Zależność:** R1–R2 dla docelowego zestawu funkcji; wariant wyglądu wybrany w R0V: **K2V** (sekcja 4a, „Decyzja: K2V”); zachowanie według sekcji 4b — punkty P muszą być zatwierdzone przez Rafaela przed commitem R3. **2.4:** wygląd i układ według sekcji 4a „Decyzja 2.4” (K1 Grafit + pasek A1); zadania poniżej dotyczące pigułki i trybu „Rozmiar” czytać przez tę decyzję. **Priorytet:** P0.
 
 **Pliki:** `DetailEditorDock.kt`, `DetailEditorToolbar.kt`, `DetailChromeMetrics.kt`, `SigningContextRow.kt`, `SigningSelectionRow.kt`, `SignDocumentSession.kt`, `SigningElementsReducer.kt`, `InPlaceSigningUi.kt`, jego implementacja i testowe implementacje kontraktu.
 
@@ -933,7 +950,7 @@ W App Flow znajdują się historyczne opisy tworzenia signed copy i nieaktualne 
 | R0V | ZROBIONY | — (gałąź probe usunięta) | 22.10.2026: rendery K0–K3 + K2V na A065; wybór Rafaela: K2V |
 | R6P | TODO | — | Sprawdzenie techniczne IME — nowy w 2.3, pakiet A |
 | R1 | ZROBIONY (kod + O1-A na A065) | commity R1 na `codex/fill-sign-ux-polish` | 23.10.2026: ramka 4 dp od treści, uchwyt poza rogiem (treść cała przesuwa), dotyk 48 dp wokół uchwytu; rysowanie i hit testing z `SignatureGrabPolicy.zones`; przy krawędzi uchwyt wchodzi do środka i działa tam, gdzie jest widoczny. Po O1-A (Rafael): uchwyt 18 → 12 dp; niezaznaczony element bez pola uchwytu; naprawiony błąd sprzed R1 — zmiana rozmiaru urywała się po kilku krokach (nowy `ViewConfiguration` przy każdej rekompozycji restartował `pointerInput`) i gubiła kroki między rekompozycjami, także przy przesuwaniu. Testy: `SignatureGrabPolicyTest` 12/12, `SigningZoomedElementInstrumentedTest` 10/10 na A065; testy „niezasłonięty element” i „jedno przeciągnięcie” padają przy starym kodzie. 24.10.2026 O1-A powtórzone na buildzie `fff92411` (Rafael): litery niezasłonięte, rozmiar jednym pociągnięciem, przesuwanie, ptaszek wstawiony ok. 1 cm obok tekstu, uchwyt ptaszka w prawym dolnym rogu strony powiększa i zmniejsza. Obserwacja do R2: domyślny ptaszek (wysokość 1,8% strony) jest tuż nad progiem czytelności `StampSizeBounds.Text` (1,2%), więc zmniejszanie od razu po wstawieniu daje ok. 8 px na ekranie przy 1× i wygląda jak brak reakcji. PL/DE 200% nie dotyczy R1 (ramka i uchwyt w dp, bez tekstu) — zostaje w O9/R3 |
-| R2 | TODO | — | — |
+| R2 | ZROBIONY (kod + QA na A065) | commit R2 na `codex/fill-sign-r2` | 24.10.2026: `ResizeFactor` (value class, ×1,10 / ÷1,10) zamiast przyrostu 0,02 szerokości strony; zmieniony typ `onResize`, wszystkie wywołania w jednym commicie; lewy górny róg zostaje, przy krawędzi koryguje istniejący clamp. Na granicy przycisk −/+ w wierszu zaznaczenia nieaktywny, akcja TalkBack pominięta — oba z `SignatureScalePolicy.resizeReach`. Etykiety semantyki bez nowych kluczy (istniejące „Zmniejsz/Powiększ podpis/element”). Testy: `SignatureScalePolicyTest` 21/21 (ten sam względny skok dla krótkiego i długiego tekstu, odwracalność, min/max, NaN, świeży ptaszek osiąga próg w 5 naciśnięciach), `SignDocumentElementsTest` 18/18, cały moduł 172/172. Nowy test instrumentowany `atTheReadabilityFloorShrinkIsOffInTheRowAndForTalkBack` naciska „−”, aż się wyłączy, i sprawdza próg dla strony w zmierzonych proporcjach (pierwsza wersja ustawiała próg dla 0,7071 i padła na A065 — błąd testu); `SigningElementsInstrumentedTest`, `SigningAddElementReachabilityInstrumentedTest`, `SigningZoomedElementInstrumentedTest`, `SigningGestureOwnershipInstrumentedTest` razem 63/63 na A065. Obserwacja z R1 (ptaszek przy progu): próg 1,2% bez zmian; „−” daje teraz widoczne kroki, przeciąganie uchwytu tuż po wstawieniu nadal mieści się w touch slop. 24.10.2026 QA na A065 (Rafael), PL 100%, jasny motyw: TEKST — „Te” i długi tekst rosną w podobnym tempie; GRANICE — „−” na „Te” wyszarza się na progu, wraca po „+”, długi tekst przy wyszarzonym „+” cały na stronie; PODPIS — 5 × „+” i 5 × „−” wraca do rozmiaru, widok nieruchomy, Zmień dostępne. Zrzuty niemożliwe (`FLAG_SECURE`), wynik z relacji Rafaela i `uiautomator dump`. DE, 200% i ciemny motyw nie sprawdzane — R2 nie zmienia układu ani tekstów |
 | R3 | TODO | — | — |
 | R4 | TODO | — | — |
 | R5 | TODO | — | — |
@@ -1040,5 +1057,6 @@ Materiał wizualny: cztery screeny Rafaela (podgląd, wejście do edycji, uzbroj
 | 2.3 | 23.10.2026 | Po wzajemnym przeglądzie Claude i kolegi: nowa sekcja 4b „Specyfikacja UX pakietu A” ze statusami Z/P/T i scenariuszami odbioru O1–O14; reguły sekcji 3 oznaczone [A]/[B]; pasek zaznaczenia Edytuj/Zmień · Rozmiar · ⋯ · Gotowe i regulacja Wstecz · − · + · Gotowe (P — zachowuje dzisiejszy bezpośredni Edytuj/Zmień); systemowy Back i fokus TalkBack (P); adaptacja 2×2 w pionie i kolumna boczna w poziomie zamiast menu przepełnienia (P); kryterium R6 = rozmiar ekranowy, nie `scale` (kod: mnożnik nad Fit, limit 4×) i nowy etap R6P w pakiecie A; bez automatycznego progu czytelności; elewacja papieru odłożona do R8, „Zapisz” Sage do R4, większa strona do R3; `onResize` przez zmianę typu; S2 z rekomendacją (b); R9 przed R7 bez rozszerzania zakresu; usunięte sprzeczności S1/R0V/R8A; suwak odłożony |
 | 2.3 (R0) | 23.10.2026 | Plan w repo jako `docs/codex/FILL_SIGN_UX_POLISH_PLAN.md`; wpisy „planowane” w App Flow i UI System; punkty P z 4b nadal proponowane (Rafael: R0 bez czekania na ich decyzję); baza sprawdzona względem `origin/main` `16683576` |
 | 2.3 (minSdk) | 23.10.2026 | Rafael przyjął `minSdk = 29` jako osobny slice przed planem; lupa platformowa dostępna na każdym wspieranym API, zapisy o API 26–27 usunięte |
+| 2.4 | 24.10.2026 | R2 wdrożony z krokiem ×1,10 (Rafael). Rafael wycofał K2V: dolny pasek K1 Grafit zawsze z narzędziami, akcje elementu w pływającym pasku A1 przy elemencie (same ikony, pod elementem przy braku miejsca). Nowe S5 zatwierdzone; w 4b zastąpione U2, U4–U8, B3, B5 i część B8 |
 
 Aktualizacja 2.0 jest zmianą planu, nie implementacją ani potwierdzeniem wyników testów. Zachowano bazę źródłową i istniejące referencje; nowe nazwy komponentów/testów są propozycjami. Bieżący HEAD należy sprawdzić w R0.

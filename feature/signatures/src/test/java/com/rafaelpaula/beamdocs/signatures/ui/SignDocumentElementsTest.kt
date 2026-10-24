@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
+import com.rafaelpaula.beamdocs.signatures.policy.ResizeFactor
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 import com.rafaelpaula.beamdocs.signatures.policy.StampSizeBounds
@@ -195,19 +196,32 @@ class SignDocumentElementsTest {
         vm.elements.addText(TextCheck, TextStampKind.Check)
         vm.elements.addText("A long line of text that reaches the page edge", TextStampKind.Text)
 
-        vm.elements.resize(2L, -1f)
+        repeat(PressesPastAnyBound) { vm.elements.resize(2L, ResizeFactor.Shrink) }
         val check = vm.uiState.value.elements[1]
         assertEquals(StampSizeBounds.Text.minHeightPercent, heightOf(check), 0.0001f)
         // Below the signature's own minimum width: the check is clamped by its aspect, not the signature's.
         assertTrue(check.placement.widthPercent < SignatureScalePolicy.MIN_WIDTH_PERCENT)
 
-        vm.elements.resize(3L, 1f)
+        repeat(PressesPastAnyBound) { vm.elements.resize(3L, ResizeFactor.Grow) }
         val long = vm.uiState.value.elements[2]
         assertEquals(StampSizeBounds.Text.maxWidthPercent, long.placement.widthPercent, 0.0001f)
         assertTrue(long.placement.xPercent >= SignatureScalePolicy.SAFE_MARGIN_PERCENT - 0.0001f)
 
         vm.elements.place(2L, check.placement.copy(widthPercent = 0f))
         assertEquals(StampSizeBounds.Text.minHeightPercent, heightOf(vm.uiState.value.elements[1]), 0.0001f)
+    }
+
+    @Test
+    fun `a press at the bound writes nothing, and the reach says so`() = runTest {
+        val vm = loadedWithSignature()
+        vm.elements.addText(TextCheck, TextStampKind.Check)
+        repeat(PressesPastAnyBound) { vm.elements.resize(2L, ResizeFactor.Shrink) }
+        val atFloor = vm.uiState.value
+
+        assertNull(SigningElementsReducer.resizeElement(atFloor, 2L, ResizeFactor.Shrink))
+        val reach = SigningElementsReducer.resizeReach(atFloor.elements[1], atFloor.currentPageAspectRatio)
+        assertFalse(reach.canShrink)
+        assertTrue(reach.canGrow)
     }
 
     @Test
@@ -369,5 +383,8 @@ class SignDocumentElementsTest {
         const val A4_ASPECT_RATIO = 0.7071f
         const val SessionKey = "session-1"
         const val TextCheck = "✓"
+
+        // More − or + presses than any element needs to go from one bound to the other.
+        const val PressesPastAnyBound = 60
     }
 }

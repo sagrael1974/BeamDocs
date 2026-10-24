@@ -48,6 +48,7 @@ internal fun SigningContextRow(
         if (selected != null && !state.isSaving && !state.saveCompleted) {
             SigningSelectionRow(
                 element = selected,
+                reach = SigningElementsReducer.resizeReach(selected, state.currentPageAspectRatio),
                 elements = session.elements,
                 onChangeSignature = onChangeSignature,
                 modifier = Modifier.fillMaxWidth()

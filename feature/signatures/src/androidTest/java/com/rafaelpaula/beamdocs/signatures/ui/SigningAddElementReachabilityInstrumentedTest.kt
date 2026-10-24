@@ -37,6 +37,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
+import com.rafaelpaula.beamdocs.signatures.policy.ResizeReach
 import java.util.Locale
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -131,6 +132,7 @@ class SigningAddElementReachabilityInstrumentedTest(
         setContent {
             SigningSelectionRow(
                 element = element,
+                reach = ResizeReach(canGrow = true, canShrink = true),
                 elements = SigningSessionElements(
                     actions = SigningElementActions(onSelect = {}, onPlace = { _, _ -> }, onMove = { _, _ -> }, onResize = { _, _ -> }),
                     onRemove = {},
