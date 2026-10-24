@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.signatures.policy
 
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SignatureScalePolicyTest {
@@ -125,7 +126,7 @@ class SignatureScalePolicyTest {
     }
 
     @Test
-    fun `resize grows and shrinks within the allowed range`() {
+    fun `one press scales the width by the factor and keeps the top-left corner`() {
         val placement = SignaturePlacement(
             pageIndex = 0,
             xPercent = 0.2f,
@@ -133,25 +134,44 @@ class SignatureScalePolicyTest {
             widthPercent = 0.3f
         )
 
-        val grown = SignatureScalePolicy.resizePlacement(
-            placement = placement,
-            deltaWidthPercent = SignatureScalePolicy.RESIZE_STEP_PERCENT,
-            signatureAspectRatio = 3f,
-            pageAspectRatio = 0.7f
-        )
-        assertEquals(0.32f, grown.widthPercent, DELTA)
+        val grown = resize(placement, ResizeFactor.Grow, signatureAspectRatio = 3f)
+        assertEquals(0.33f, grown.widthPercent, DELTA)
+        assertEquals(0.2f, grown.xPercent, DELTA)
+        assertEquals(0.2f, grown.yPercent, DELTA)
 
-        val shrunk = SignatureScalePolicy.resizePlacement(
-            placement = placement,
-            deltaWidthPercent = -SignatureScalePolicy.RESIZE_STEP_PERCENT,
-            signatureAspectRatio = 3f,
-            pageAspectRatio = 0.7f
-        )
-        assertEquals(0.28f, shrunk.widthPercent, DELTA)
+        val shrunk = resize(placement, ResizeFactor.Shrink, signatureAspectRatio = 3f)
+        assertEquals(0.3f / SignatureScalePolicy.RESIZE_FACTOR, shrunk.widthPercent, DELTA)
+        assertEquals(0.2f, shrunk.xPercent, DELTA)
     }
 
     @Test
-    fun `resize cannot exceed the maximum width`() {
+    fun `a short text and a long line take the same relative step`() {
+        // The old step added 2 % of the page: half again for "Te", a few percent for a long line.
+        val short = SignaturePlacement(pageIndex = 0, xPercent = 0.1f, yPercent = 0.1f, widthPercent = 0.04f)
+        val long = SignaturePlacement(pageIndex = 0, xPercent = 0.1f, yPercent = 0.3f, widthPercent = 0.4f)
+
+        val shortGrown = resize(short, ResizeFactor.Grow, signatureAspectRatio = 1.5f, bounds = StampSizeBounds.Text)
+        val longGrown = resize(long, ResizeFactor.Grow, signatureAspectRatio = 20f, bounds = StampSizeBounds.Text)
+
+        assertEquals(SignatureScalePolicy.RESIZE_FACTOR, shortGrown.widthPercent / short.widthPercent, DELTA)
+        assertEquals(SignatureScalePolicy.RESIZE_FACTOR, longGrown.widthPercent / long.widthPercent, DELTA)
+    }
+
+    @Test
+    fun `minus undoes plus away from the bounds`() {
+        val start = SignaturePlacement(pageIndex = 0, xPercent = 0.2f, yPercent = 0.4f, widthPercent = 0.3f)
+
+        var placement = start
+        repeat(3) { placement = resize(placement, ResizeFactor.Grow, signatureAspectRatio = 3f) }
+        repeat(3) { placement = resize(placement, ResizeFactor.Shrink, signatureAspectRatio = 3f) }
+
+        assertEquals(start.widthPercent, placement.widthPercent, DELTA)
+        assertEquals(start.xPercent, placement.xPercent, DELTA)
+        assertEquals(start.yPercent, placement.yPercent, DELTA)
+    }
+
+    @Test
+    fun `at the maximum width plus is out of reach and changes nothing`() {
         val placement = SignaturePlacement(
             pageIndex = 0,
             xPercent = 0.1f,
@@ -159,14 +179,42 @@ class SignatureScalePolicyTest {
             widthPercent = SignatureScalePolicy.MAX_WIDTH_PERCENT
         )
 
-        val grown = SignatureScalePolicy.resizePlacement(
-            placement = placement,
-            deltaWidthPercent = SignatureScalePolicy.RESIZE_STEP_PERCENT,
-            signatureAspectRatio = 3f,
-            pageAspectRatio = 0.7f
-        )
+        val grown = resize(placement, ResizeFactor.Grow, signatureAspectRatio = 3f)
 
         assertEquals(SignatureScalePolicy.MAX_WIDTH_PERCENT, grown.widthPercent, DELTA)
+        assertEquals(ResizeReach(canGrow = false, canShrink = true), reach(placement, signatureAspectRatio = 3f))
+    }
+
+    @Test
+    fun `a fresh check mark reaches the readability floor in five presses and then stops`() {
+        // Default 1,8 % of the page high, floor 1,2 %: 1,8 / 1,1^4 is still above it.
+        var placement = SignaturePlacement(
+            pageIndex = 0,
+            xPercent = 0.3f,
+            yPercent = 0.3f,
+            widthPercent = SignatureScalePolicy.defaultWidthPercent(1f, A4_ASPECT_RATIO, StampSizeBounds.Text)
+        )
+        var presses = 0
+        while (reach(placement, signatureAspectRatio = 1f, bounds = StampSizeBounds.Text).canShrink) {
+            placement = resize(placement, ResizeFactor.Shrink, signatureAspectRatio = 1f, bounds = StampSizeBounds.Text)
+            presses++
+            assertTrue("never reached the floor", presses <= 10)
+        }
+
+        assertEquals(5, presses)
+        assertEquals(StampSizeBounds.Text.minHeightPercent, heightOf(placement.widthPercent, 1f), DELTA)
+        assertTrue(reach(placement, signatureAspectRatio = 1f, bounds = StampSizeBounds.Text).canGrow)
+    }
+
+    @Test
+    fun `a width that is not a number resizes from the floor, never to NaN`() {
+        val placement = SignaturePlacement(pageIndex = 0, xPercent = 0.2f, yPercent = 0.2f, widthPercent = Float.NaN)
+
+        val grown = resize(placement, ResizeFactor.Grow, signatureAspectRatio = 3f)
+
+        assertTrue(grown.widthPercent.isFinite())
+        assertEquals(SignatureScalePolicy.MIN_WIDTH_PERCENT * SignatureScalePolicy.RESIZE_FACTOR, grown.widthPercent, DELTA)
+        assertEquals(ResizeReach(canGrow = true, canShrink = false), reach(placement, signatureAspectRatio = 3f))
     }
 
     @Test
@@ -181,7 +229,7 @@ class SignatureScalePolicyTest {
 
         val grown = SignatureScalePolicy.resizePlacement(
             placement = placement,
-            deltaWidthPercent = SignatureScalePolicy.RESIZE_STEP_PERCENT,
+            factor = ResizeFactor.Grow,
             signatureAspectRatio = 2f,
             pageAspectRatio = 0.5f
         )
@@ -283,6 +331,30 @@ class SignatureScalePolicyTest {
         assert(clamped.xPercent + clamped.widthPercent <= 1f + DELTA)
         assert(clamped.yPercent + heightPercent <= 1f + DELTA)
     }
+
+    private fun resize(
+        placement: SignaturePlacement,
+        factor: ResizeFactor,
+        signatureAspectRatio: Float,
+        bounds: StampSizeBounds = StampSizeBounds.Signature
+    ): SignaturePlacement = SignatureScalePolicy.resizePlacement(
+        placement = placement,
+        factor = factor,
+        signatureAspectRatio = signatureAspectRatio,
+        pageAspectRatio = A4_ASPECT_RATIO,
+        bounds = bounds
+    )
+
+    private fun reach(
+        placement: SignaturePlacement,
+        signatureAspectRatio: Float,
+        bounds: StampSizeBounds = StampSizeBounds.Signature
+    ): ResizeReach = SignatureScalePolicy.resizeReach(
+        placement = placement,
+        signatureAspectRatio = signatureAspectRatio,
+        pageAspectRatio = A4_ASPECT_RATIO,
+        bounds = bounds
+    )
 
     private fun defaultWidth(signatureAspectRatio: Float): Float =
         SignatureScalePolicy.defaultWidthPercent(

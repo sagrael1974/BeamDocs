@@ -1240,6 +1240,17 @@ Current product decisions:
   first steps (the overlay's zoomed view configuration was a new object on every
   recomposition and restarted the frame's pointer input), and steps that arrived
   between two recompositions were lost.
+- − / + scale an element by its own size as of 2026-10-24 (Fill and Sign UX
+  polish R2). One + multiplies the width by 1.10, one − divides by it, with the
+  top-left corner kept, as the knob drag keeps it, and the page clamp correcting
+  the position where needed. The selection row's − / + and the element's
+  TalkBack grow/shrink actions take the same `ResizeFactor` from
+  `SignatureScalePolicy`. At a bound the row's button is disabled and the
+  TalkBack action is left out; `SignatureScalePolicy.resizeReach` decides both.
+  1.10 rather than 1.05, because − / + are the drag-free resize (WCAG 2.5.7)
+  and doubling a text took 14 presses at 1.05 (Rafael, 2026-10-24). **Supersedes**
+  the fixed step of 2 % of the page width: one press grew "Te" by about half
+  and a long line by a few percent. Saved elements and the PDF are unchanged.
 
 ### Reminders and due dates
 

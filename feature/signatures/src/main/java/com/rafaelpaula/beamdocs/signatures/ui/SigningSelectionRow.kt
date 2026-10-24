@@ -23,17 +23,20 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
-import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
+import com.rafaelpaula.beamdocs.signatures.policy.ResizeFactor
+import com.rafaelpaula.beamdocs.signatures.policy.ResizeReach
 
 /**
  * What the selected element offers, in the row above the tool bar rather than over the
  * document: −/+ for every element (the non-drag resize of WCAG 2.2 SC 2.5.7), then
  * Change for the signature, Edit for text and dates, and Remove for all of them. The
- * row scrolls sideways at a large text scale instead of cutting a label.
+ * row scrolls sideways at a large text scale instead of cutting a label. − or + is off
+ * at the bound it would not pass, per [reach].
  */
 @Composable
 internal fun SigningSelectionRow(
     element: SigningElement,
+    reach: ResizeReach,
     elements: SigningSessionElements,
     onChangeSignature: () -> Unit,
     modifier: Modifier = Modifier
@@ -47,11 +50,11 @@ internal fun SigningSelectionRow(
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SelectionIconAction(BeamIcons.Minus, labels.shrink) {
-            elements.actions.onResize(element.id, -SignatureScalePolicy.RESIZE_STEP_PERCENT)
+        SelectionIconAction(BeamIcons.Minus, labels.shrink, enabled = reach.canShrink) {
+            elements.actions.onResize(element.id, ResizeFactor.Shrink)
         }
-        SelectionIconAction(BeamIcons.Add, labels.grow) {
-            elements.actions.onResize(element.id, SignatureScalePolicy.RESIZE_STEP_PERCENT)
+        SelectionIconAction(BeamIcons.Add, labels.grow, enabled = reach.canGrow) {
+            elements.actions.onResize(element.id, ResizeFactor.Grow)
         }
         when {
             content is StampContent.Signature -> SelectionTextAction(
@@ -74,8 +77,8 @@ internal fun SigningSelectionRow(
 }
 
 @Composable
-private fun SelectionIconAction(icon: ImageVector, description: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(BeamUi.minTouchTarget)) {
+private fun SelectionIconAction(icon: ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(BeamUi.minTouchTarget)) {
         Icon(icon, contentDescription = description, modifier = Modifier.size(BeamUi.iconSm))
     }
 }

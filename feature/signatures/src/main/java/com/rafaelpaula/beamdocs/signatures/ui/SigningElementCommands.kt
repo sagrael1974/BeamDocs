@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.signatures.ui
 
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
+import com.rafaelpaula.beamdocs.signatures.policy.ResizeFactor
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureNudgeDirection
 import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,8 +62,8 @@ internal class SigningElementCommands(
     fun move(id: Long, direction: SignatureNudgeDirection) =
         update { SigningElementsReducer.moveElement(it, id, direction) }
 
-    fun resize(id: Long, deltaWidthPercent: Float) =
-        update { SigningElementsReducer.resizeElement(it, id, deltaWidthPercent) }
+    fun resize(id: Long, factor: ResizeFactor) =
+        update { SigningElementsReducer.resizeElement(it, id, factor) }
 
     /** The one write path for element state: a `null` from [step] leaves the state untouched. */
     fun update(step: (SignDocumentUiState) -> SignDocumentUiState?) {

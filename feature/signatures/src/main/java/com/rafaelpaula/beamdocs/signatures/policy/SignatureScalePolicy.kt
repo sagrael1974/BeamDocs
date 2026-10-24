@@ -14,8 +14,13 @@ object SignatureScalePolicy {
     /** Step for accessibility / precise move actions: 1% of the page per activation. */
     const val MOVE_STEP_PERCENT = 0.01f
 
-    /** Step for accessibility / precise resize actions: 2% of page width per activation. */
-    const val RESIZE_STEP_PERCENT = 0.02f
+    /**
+     * One press of + multiplies the width by this, one press of − divides by it, so a short
+     * text and a long line take the same relative step and − undoes + away from the bounds.
+     * 10 % rather than 5 %: − / + are the drag-free resize (WCAG 2.2 SC 2.5.7), and doubling
+     * a text should not take 14 presses (Rafael, 2026-10-24).
+     */
+    const val RESIZE_FACTOR = 1.10f
 
     /** A signature line on A4 is ~15mm of 297mm. Target for the default size, not a cap. */
     const val TARGET_HEIGHT_PERCENT = 0.055f
@@ -126,13 +131,13 @@ object SignatureScalePolicy {
     }
 
     /**
-     * Grows (positive delta) or shrinks (negative) the signature by a page-width
-     * fraction, keeping it inside the page. Width is clamped to the policy range and
-     * the position re-clamped, since a larger signature may need to shift back inside.
+     * One − or + step: the width times [factor], the top-left corner kept where it is, as the
+     * knob drag keeps it. Width is clamped to the bounds and the position re-clamped, since a
+     * larger element may need to shift back inside the page.
      */
     fun resizePlacement(
         placement: SignaturePlacement,
-        deltaWidthPercent: Float,
+        factor: ResizeFactor,
         signatureAspectRatio: Float,
         pageAspectRatio: Float,
         bounds: StampSizeBounds = StampSizeBounds.Signature
@@ -143,9 +148,8 @@ object SignatureScalePolicy {
             pageAspectRatio = pageAspectRatio,
             bounds = bounds
         )
-        val delta = deltaWidthPercent.takeIf { it.isFinite() } ?: 0f
         val newWidth = clampWidthForPage(
-            widthPercent = clamped.widthPercent + delta,
+            widthPercent = clamped.widthPercent * factor.value,
             signatureAspectRatio = signatureAspectRatio,
             pageAspectRatio = pageAspectRatio,
             bounds = bounds
@@ -156,6 +160,22 @@ object SignatureScalePolicy {
             pageAspectRatio = pageAspectRatio,
             bounds = bounds
         )
+    }
+
+    /**
+     * Whether − and + would still change the element's size. At a bound the control is off
+     * rather than a button that does nothing; the bar and the accessibility actions both ask here.
+     */
+    fun resizeReach(
+        placement: SignaturePlacement,
+        signatureAspectRatio: Float,
+        pageAspectRatio: Float,
+        bounds: StampSizeBounds = StampSizeBounds.Signature
+    ): ResizeReach {
+        val width = clampWidthForPage(placement.widthPercent, signatureAspectRatio, pageAspectRatio, bounds)
+        fun changes(factor: ResizeFactor) =
+            resizePlacement(placement, factor, signatureAspectRatio, pageAspectRatio, bounds).widthPercent != width
+        return ResizeReach(canGrow = changes(ResizeFactor.Grow), canShrink = changes(ResizeFactor.Shrink))
     }
 
     fun clampPlacement(
@@ -232,6 +252,21 @@ data class StampSizeBounds(
         )
     }
 }
+
+/**
+ * What one − or + press multiplies the width by. A type of its own, not a `Float`: the old
+ * contract took a page-width delta in the same position, and a factor passed there must not compile.
+ */
+@JvmInline
+value class ResizeFactor private constructor(val value: Float) {
+    companion object {
+        val Grow = ResizeFactor(SignatureScalePolicy.RESIZE_FACTOR)
+        val Shrink = ResizeFactor(1f / SignatureScalePolicy.RESIZE_FACTOR)
+    }
+}
+
+/** Which of − and + still change the element; false at the bound in that direction. */
+data class ResizeReach(val canGrow: Boolean, val canShrink: Boolean)
 
 enum class SignatureNudgeDirection {
     Up,

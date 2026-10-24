@@ -52,6 +52,7 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
 import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
+import com.rafaelpaula.beamdocs.signatures.policy.StampSizeBounds
 import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 import java.time.Clock
 import java.time.ZoneId
@@ -427,6 +428,28 @@ class SigningElementsInstrumentedTest {
         }
     }
 
+    /**
+     * At the readability floor − is off in the row and gone from the element's TalkBack actions,
+     * so neither offers a press that does nothing; one + brings both back.
+     */
+    @Test
+    fun atTheReadabilityFloorShrinkIsOffInTheRowAndForTalkBack() {
+        val withBerlin = withText(signedState(), "Berlin")
+        val berlin = withBerlin.elements.last()
+        val floor = SignatureScalePolicy.clampWidthForPage(0f, berlin.aspectRatio, PageAspectRatio, StampSizeBounds.Text)
+        val smallest = berlin.copy(placement = berlin.placement.copy(widthPercent = floor, isUserPositioned = true))
+        setSurface(withBerlin.copy(elements = withBerlin.elements.dropLast(1) + smallest, selectedElementId = smallest.id))
+
+        handleAction(R.string.stamp_shrink).assertIsNotEnabled()
+        handleAction(R.string.stamp_grow).assertIsEnabled()
+        assertEquals(listOf(R.string.stamp_grow), resizeActions(element("Berlin")))
+
+        handleAction(R.string.stamp_grow).performClick()
+
+        handleAction(R.string.stamp_shrink).assertIsEnabled()
+        assertEquals(listOf(R.string.stamp_grow, R.string.stamp_shrink), resizeActions(element("Berlin")))
+    }
+
     @Test
     fun talkBackCanSelectMoveAndResizeAnElementWithoutDragging() {
         var two = withText(signedState(), "Berlin")
@@ -633,6 +656,11 @@ class SigningElementsInstrumentedTest {
 
     private fun signature() =
         composeRule.onNode(hasContentDescription(string(R.string.signature_overlay_state, 1, 30, 70)))
+
+    private fun resizeActions(node: SemanticsNodeInteraction): List<Int> {
+        val labels = node.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+        return listOf(R.string.stamp_grow, R.string.stamp_shrink).filter { string(it) in labels }
+    }
 
     private fun handleAction(id: Int) =
         composeRule.onNode(hasContentDescription(string(id)) and hasClickAction())
