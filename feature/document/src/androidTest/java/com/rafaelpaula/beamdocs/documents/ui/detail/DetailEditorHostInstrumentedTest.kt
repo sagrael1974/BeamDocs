@@ -69,6 +69,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceTe
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
+import com.rafaelpaula.beamdocs.signing.ui.SelectionToolbarMode
 import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
 import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 import java.util.Locale
@@ -462,7 +463,12 @@ class DetailEditorHostInstrumentedTest(
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun SelectionToolbar(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) {
+        override fun SelectionToolbar(
+            session: InPlaceSigningSession,
+            mode: SelectionToolbarMode,
+            onChangeSignature: () -> Unit,
+            modifier: Modifier
+        ) {
             Box(modifier = modifier) {
                 TextButton(onClick = onChangeSignature, modifier = Modifier.testTag(ChangeSignatureTag)) {
                     Text(SyntheticChangeLabel)

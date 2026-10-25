@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.rememberInPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
+import com.rafaelpaula.beamdocs.signing.ui.SelectionToolbarMode
 import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -128,7 +129,12 @@ class DetailSigningSaveInstrumentedTest {
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun SelectionToolbar(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) =
+        override fun SelectionToolbar(
+            session: InPlaceSigningSession,
+            mode: SelectionToolbarMode,
+            onChangeSignature: () -> Unit,
+            modifier: Modifier
+        ) =
             Unit
 
         @Composable

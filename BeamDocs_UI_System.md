@@ -31,6 +31,10 @@ content, is accepted.
   view, while a text is typed and while saving, and comes back with it. Arming a
   tool clears the selection and selecting an element puts the armed tool away, so
   the toolbar and a tool's prompt never show together.
+- Beside a landscape page (Detail's side-by-side workspace) the page is narrower
+  than the toolbar, which hung off it over the page's own fields (A065 QA
+  2026-10-25). There the same actions stand docked in the side column above the
+  tools: no arrow, no following, shown under the same conditions.
 
 ## 2026-10-22 Fill and Sign editor look K2V (approved direction; superseded 2026-10-24 by the entry above)
 

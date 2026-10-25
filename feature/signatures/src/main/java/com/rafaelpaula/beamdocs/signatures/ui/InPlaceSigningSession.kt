@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
+import com.rafaelpaula.beamdocs.signing.ui.SelectionToolbarMode
 
 /**
  * The signing feature's binding of the host-facing [InPlaceSigningUi] contract.
@@ -51,12 +52,24 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
     }
 
     @Composable
-    override fun SelectionToolbar(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) {
-        SigningSelectionToolbar(
-            session = session.asSignDocumentSession(),
-            onChangeSignature = onChangeSignature,
-            modifier = modifier
-        )
+    override fun SelectionToolbar(
+        session: InPlaceSigningSession,
+        mode: SelectionToolbarMode,
+        onChangeSignature: () -> Unit,
+        modifier: Modifier
+    ) {
+        when (mode) {
+            SelectionToolbarMode.Floating -> SigningSelectionToolbar(
+                session = session.asSignDocumentSession(),
+                onChangeSignature = onChangeSignature,
+                modifier = modifier
+            )
+            SelectionToolbarMode.Docked -> SigningDockedSelectionToolbar(
+                session = session.asSignDocumentSession(),
+                onChangeSignature = onChangeSignature,
+                modifier = modifier
+            )
+        }
     }
 
     @Composable

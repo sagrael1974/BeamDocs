@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailBot
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailWorkspaceLayout
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
+import com.rafaelpaula.beamdocs.signing.ui.SelectionToolbarMode
 import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 
 /**
@@ -28,7 +29,8 @@ import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
  * its size when editing starts; beside the page the column already holds that size. A
  * document that cannot be edited gets the explanation and no tools. While a text is
  * typed the row is the field above the keyboard alone: no tools and no reserved height,
- * so the page keeps what the keyboard leaves.
+ * so the page keeps what the keyboard leaves. Beside the page the column also carries the
+ * selected element's actions, which float next to the element under the page.
  */
 @Composable
 internal fun DetailEditorDock(
@@ -37,7 +39,8 @@ internal fun DetailEditorDock(
     onChooseSignature: () -> Unit
 ) {
     val isEditingText = session.isEditingText
-    val reservesDockHeight = !rememberDetailWorkspaceLayout().isSideBySide && !isEditingText
+    val isSideBySide = rememberDetailWorkspaceLayout().isSideBySide
+    val reservesDockHeight = !isSideBySide && !isEditingText
     val signingChromeHeight = rememberDetailBottomChrome().signingChromeHeight
     Column(
         modifier = Modifier
@@ -45,6 +48,16 @@ internal fun DetailEditorDock(
             .then(if (reservesDockHeight) Modifier.heightIn(min = signingChromeHeight) else Modifier),
         verticalArrangement = Arrangement.spacedBy(DetailOcrDockToRailGap, Alignment.Bottom)
     ) {
+        // Beside the page, the selected element's actions stand here: the landscape page is
+        // narrower than their toolbar, which would hang off it over the page's own fields.
+        if (isSideBySide) {
+            signingUi.SelectionToolbar(
+                session = session,
+                mode = SelectionToolbarMode.Docked,
+                onChangeSignature = onChooseSignature,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         signingUi.ContextRow(
             session = session,
             modifier = Modifier

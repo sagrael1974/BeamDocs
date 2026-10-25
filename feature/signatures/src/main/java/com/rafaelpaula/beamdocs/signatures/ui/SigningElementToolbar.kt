@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -59,7 +60,8 @@ import kotlin.math.roundToInt
  * It fills the area the page is shown in, outside the page's zoom, and follows the element
  * through pan and zoom from where [SigningSelectionAnchor] says it is. It shows nothing while
  * no element is selected, while one is typed, while saving, and while the selected element
- * is out of view.
+ * is out of view. Beside a page too narrow for it the host docks it instead
+ * ([SigningDockedSelectionToolbar]).
  */
 @Composable
 internal fun SigningSelectionToolbar(
@@ -77,10 +79,9 @@ internal fun SigningSelectionToolbar(
                 traversalIndex = SelectionToolbarTraversalIndex
             }
     ) {
-        val selected = state.elements.firstOrNull { it.id == state.selectedElementId }
+        val selected = toolbarElement(state) ?: return@Box
         val anchor = session.selectionAnchor.bounds
         val view = area
-        if (selected == null || state.isSaving || state.saveCompleted || state.textDraft != null) return@Box
         if (anchor == null || anchor.elementId != selected.id || view == null) return@Box
         val element = ToolbarRect(
             left = anchor.inRoot.left - view.left,
@@ -100,6 +101,29 @@ internal fun SigningSelectionToolbar(
             )
         }
     }
+}
+
+/**
+ * The same actions standing still, centred in the host's column beside a landscape page: there
+ * the page is narrower than the toolbar, which would hang off it over the page's own fields
+ * (Rafael, A065 QA 2026-10-25). No arrow, no following; shown under the same conditions.
+ */
+@Composable
+internal fun SigningDockedSelectionToolbar(
+    session: SignDocumentSession,
+    onChangeSignature: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val selected = toolbarElement(session.state) ?: return
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        SelectionToolbarActions(element = selected, session = session, onChangeSignature = onChangeSignature)
+    }
+}
+
+/** The element the toolbar is for: the selected one, unless it is being typed or saved. */
+private fun toolbarElement(state: SignDocumentUiState): SigningElement? {
+    if (state.isSaving || state.saveCompleted || state.textDraft != null) return null
+    return state.elements.firstOrNull { it.id == state.selectedElementId }
 }
 
 /**

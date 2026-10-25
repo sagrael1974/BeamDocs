@@ -84,10 +84,12 @@ interface InPlaceSigningUi {
     )
 
     /**
-     * The selected element's actions, in a toolbar next to the element. The host lays it
-     * over the whole area the pages are shown in, outside the page's zoom, so the toolbar
-     * can follow the element through pan and zoom without the page cutting it off. It
-     * shows nothing while no element on the visible page is selected.
+     * The selected element's actions. [SelectionToolbarMode.Floating] is a toolbar next to
+     * the element: the host lays it over the whole area the pages are shown in, outside the
+     * page's zoom, so it can follow the element through pan and zoom without the page
+     * cutting it off. [SelectionToolbarMode.Docked] is the same actions standing still in
+     * the host's column beside a page too narrow to carry them. It shows nothing while no
+     * element on the visible page is selected.
      *
      * [onChangeSignature] is the selected signature's Change: the host owns the source
      * sheet, so it decides how to reopen it.
@@ -96,6 +98,7 @@ interface InPlaceSigningUi {
     @ComposableTarget("androidx.compose.ui.UiComposable")
     fun SelectionToolbar(
         session: InPlaceSigningSession,
+        mode: SelectionToolbarMode,
         onChangeSignature: () -> Unit,
         modifier: Modifier,
     )
@@ -114,6 +117,9 @@ interface InPlaceSigningUi {
         modifier: Modifier,
     )
 }
+
+/** Where the host shows the selected element's actions: next to it, or in its column. */
+enum class SelectionToolbarMode { Floating, Docked }
 
 /** What the host's tool bar adds directly. The signature comes through the source sheet. */
 enum class SigningAddKind { Text, Date, CheckMark }

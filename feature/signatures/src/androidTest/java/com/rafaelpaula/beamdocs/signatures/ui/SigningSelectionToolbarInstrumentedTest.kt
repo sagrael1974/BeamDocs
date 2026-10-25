@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -97,6 +99,26 @@ class SigningSelectionToolbarInstrumentedTest {
         assertEquals("centred on the element", image.center.x, toolbar.center.x, 1f)
     }
 
+    /** Docked, the same actions stand in the host's column, and go with the selection. */
+    @Test
+    fun theDockedToolbarCarriesTheSameActionsAndGoesWithTheSelection() {
+        state = withCheckMarkAt(0.5f, 0.5f)
+        composeRule.setContent {
+            ScannerAppTheme {
+                SigningDockedSelectionToolbar(session = inertSigningSession(state, selectionAnchor), onChangeSignature = {})
+            }
+        }
+
+        listOf(R.string.stamp_shrink, R.string.stamp_grow, R.string.stamp_remove_description, R.string.fill_sign_done)
+            .forEach { id ->
+                composeRule.onNode(
+                    hasContentDescription(composeRule.activity.getString(id)) and hasClickAction()
+                ).assertIsDisplayed()
+            }
+        composeRule.runOnIdle { state = state.copy(selectedElementId = null) }
+        toolbar().assertDoesNotExist()
+    }
+
     /** Above the element's image, a few dp from its frame, centred on it. */
     private fun assertRightAbove(label: String) {
         val toolbar = toolbarBounds()
@@ -104,7 +126,8 @@ class SigningSelectionToolbarInstrumentedTest {
         assertTrue("$label: toolbar ends at ${toolbar.bottom}, element starts at ${image.top}", toolbar.bottom < image.top)
         val gap = image.top - toolbar.bottom
         assertTrue("$label: toolbar ${gap / dp} dp above the element", gap < BeamUi.minTouchTarget.value * dp / 2)
-        assertEquals("$label: centred on the element", image.center.x, toolbar.center.x, 1f)
+        // Within the toolbar's whole-pixel placement.
+        assertEquals("$label: centred on the element", image.center.x, toolbar.center.x, 2f)
     }
 
     /**

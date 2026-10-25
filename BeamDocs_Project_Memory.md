@@ -1260,7 +1260,9 @@ Current product decisions:
   bar always shows the four tools on the flat Grafit surface and never changes
   with the selection. Arming a tool clears the selection, and selecting an
   element puts the armed tool away. Save, the signature sources and the saved PDF
-  are unchanged.
+  are unchanged. In landscape, beside the page, the same actions stand docked in
+  the side column instead: the page there is narrower than the toolbar (Rafael,
+  A065 QA 2026-10-25).
 
 ### Reminders and due dates
 

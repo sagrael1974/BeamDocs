@@ -64,6 +64,7 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.rememberDocumentViewerState
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
+import com.rafaelpaula.beamdocs.signing.ui.SelectionToolbarMode
 import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
 import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 import java.util.Locale
@@ -333,6 +334,35 @@ class DetailLandscapeWorkspaceInstrumentedTest(
                 !hasTestTag(FakeSignatureHandleTag) and !hasTestTag(FakeChangeTag)
         ).fetchSemanticsNodes().size
 
+    /**
+     * Beside the landscape page, narrower than the element toolbar, the column carries it docked
+     * and nothing floats over the page; upright, it floats over the preview (A065 QA 2026-10-25).
+     */
+    @Test
+    fun theElementToolbarDocksInTheColumnBesideTheLandscapePageAndFloatsUpright() {
+        setScene(LandscapeWidthDp, LandscapeHeightDp)
+        composeRule.runOnIdle { holders.signing.signingMode = true }
+        composeRule.waitForIdle()
+        // Unclipped: the tall stand-in bar scrolls the column, which may hide the toolbar's row.
+        val column = composeRule.onNodeWithTag(DetailWorkspaceTestTags.SideColumn).getUnclippedBoundsInRoot()
+        val docked = composeRule.onNodeWithTag(FakeDockedToolbarTag).getUnclippedBoundsInRoot()
+        assertTrue(
+            "$case: docked toolbar $docked outside the column $column",
+            docked.left.value >= column.left.value - 0.5f && docked.right.value <= column.right.value + 0.5f
+        )
+        composeRule.onNodeWithTag(FakeFloatingToolbarTag).assertDoesNotExist()
+    }
+
+    @Test
+    fun uprightTheElementToolbarFloatsOverThePreview() {
+        setScene(PortraitWidthDp, PortraitHeightDp, heightDp = PortraitContentHeightDp)
+        composeRule.runOnIdle { holders.signing.signingMode = true }
+        composeRule.waitForIdle()
+        val preview = bounds(DetailWorkspaceTestTags.Preview)
+        assertTrue("$case: floating toolbar off the preview", preview.contains(bounds(FakeFloatingToolbarTag).center))
+        composeRule.onNodeWithTag(FakeDockedToolbarTag).assertDoesNotExist()
+    }
+
     @Test
     fun changeInTheSelectionToolbarReopensTheSourceSheet() {
         setScene(PortraitWidthDp, PortraitHeightDp, heightDp = PortraitContentHeightDp)
@@ -566,10 +596,16 @@ class DetailLandscapeWorkspaceInstrumentedTest(
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun SelectionToolbar(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) {
-            // Stands in for the selected signature's Change in its toolbar over the page.
+        override fun SelectionToolbar(
+            session: InPlaceSigningSession,
+            mode: SelectionToolbarMode,
+            onChangeSignature: () -> Unit,
+            modifier: Modifier
+        ) {
+            // Stands in for the selected signature's Change in its toolbar, over the page or docked.
             if ((session as FakeSession).hasSignature) {
-                Box(modifier = modifier) {
+                val tag = if (mode == SelectionToolbarMode.Docked) FakeDockedToolbarTag else FakeFloatingToolbarTag
+                Box(modifier = modifier.testTag(tag)) {
                     Box(modifier = Modifier.size(48.dp).testTag(FakeChangeTag).clickable(onClick = onChangeSignature))
                 }
             }
@@ -597,6 +633,8 @@ class DetailLandscapeWorkspaceInstrumentedTest(
         private const val FakeSigningBarTag = "synthetic_signing_bar"
         private const val FakeSignatureHandleTag = "synthetic_signature_handle"
         private const val FakeChangeTag = "synthetic_signature_change"
+        private const val FakeFloatingToolbarTag = "synthetic_floating_toolbar"
+        private const val FakeDockedToolbarTag = "synthetic_docked_toolbar"
 
         /** Far taller than the column: the worst case for the page size. */
         private val TallSigningUi = FakeSigningUi(barHeight = 400.dp)
