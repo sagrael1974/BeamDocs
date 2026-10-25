@@ -62,11 +62,12 @@ owner document (see Authority And Maintenance). Plan files stay in
 to them. Add a new plan at the top of this list with its status, and update the
 status here and in the plan header when the plan closes.
 
-- `docs/codex/MAINTAINABILITY_PLAN.md` - technical-debt plan: cancellation
-  gate, one deletion and OCR-enqueue path, pre-release schema reset, toolchain
-  to current stable, role contracts, injected dispatchers and clock, Home and
-  Folders modules, size/lint/CI gates. Draft 2026-10-24; only T1 (Room 2.8.5)
-  started, decisions D1-D8 await Rafael.
+- `docs/codex/MAINTAINABILITY_PLAN.md` - technical-debt plan: data-safety
+  fixes from the 2026-10-25 review (C0), cancellation gate, one deletion and
+  OCR-enqueue path, pre-release schema reset, toolchain to current stable,
+  role contracts, injected dispatchers and clock, Home and Folders modules,
+  size/lint/CI gates. Draft 2026-10-24, C0 added 2026-10-25; nothing
+  implemented, T1 (Room 2.8.5) paused, decisions D1-D8 await Rafael.
 - `docs/codex/FILL_SIGN_UX_POLISH_PLAN.md` - Fill and sign editor polish:
   K2V tool pill, offset frame, multiplicative resize, compact selection bar,
   on-screen size kept while typing (package A), plus the package B spike.

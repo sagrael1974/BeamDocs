@@ -1,7 +1,8 @@
 # Maintainability Plan
 
-**Status:** draft 2026-10-24, nothing implemented except slice T1 (Room 2.8.5),
-which is tracked in its own branch and PR. Every other slice waits for Rafael.
+**Status:** draft 2026-10-24, updated 2026-10-25 with phase C0 from the
+data-safety review. Nothing is implemented. T1 (Room 2.8.5) is paused,
+uncommitted, in its own worktree. Every slice waits for Rafael.
 **Baseline:** `origin/main` 3887d89e, measured 2026-10-24. Re-measure before a
 slice starts; the numbers below go stale.
 
@@ -13,6 +14,9 @@ platform-boundary baselines are empty. Test code is roughly the same size as
 production code. The debt that remains sits in a few places, and each one makes
 the next feature or bug fix more expensive than it should be:
 
+- some writes and cleanups race with each other or skip their own leftovers, so
+  a saved document can lose its save and an abandoned scan can keep an
+  encrypted copy on disk (phase C0);
 - coroutine cancellation is swallowed in production catch-alls, so a cancelled
   operation can be logged and shown as a failure;
 - the data layer still carries upgrade bridges for an installed base that does
@@ -35,7 +39,11 @@ The app is "easy to keep developing" when the following holds, and every point
 is either enforced by a gate or measured by a number in section 9:
 
 1. A failure path never hides cancellation. Gate:
-   `SuspendCatchAllCancellationTest` at zero.
+   `SuspendCatchAllCancellationTest` at zero. Cleanup after a transaction
+   depends on whether the transaction ran, not on whether an exception arrived.
+   No document row is rewritten from an earlier full read outside a
+   transaction. A cleanup that decides "this is still a draft" or "nobody owns
+   this file" makes that decision atomically with the deletion.
 2. Each protected rule has one implementation site. Document deletion goes only
    through `DeleteDocumentUseCase`, and OCR enqueue goes through one policy.
 3. The schema starts the first release at version 1, without upgrade-only code.
@@ -58,7 +66,8 @@ is either enforced by a gate or measured by a number in section 9:
   reliability, ahead of maintainability. No slice may weaken an earlier
   priority to buy a later one.
 - Protected areas are touched in phases D (data model, migrations,
-  backup/restore), C2 and C3 (destructive flow, OCR background behaviour), F
+  backup/restore), C0 (scan/save semantics, destructive flow, OCR status,
+  backup/restore, retention), C2 and C3 (destructive flow, OCR background behaviour), F
   (startup, navigation wiring) and T5 (targetSdk behaviour). Each of those
   slices needs Rafael's explicit scope before code, using the protected-scope
   message: table, measured effect, what stays untouched, one question.
@@ -101,7 +110,7 @@ Rejected alternatives:
 
 | # | Question | Recommendation | Why the alternative is worse |
 |---|---|---|---|
-| D1 | Reset the Room schema to version 1 before the first release, and delete the upgrade-only bridges (phase D)? | Yes, before any other data-model work. | Keeping them means paying for legacy and registry and escrow in every data slice. After release, removing them costs two release cycles. |
+| D1 | Reset the Room schema to version 1 before the first release, and delete the upgrade-only bridges (phase D)? | Yes, before any other data-model work. This also decides review findings 4 and 5: with yes, D3 deletes the code they live in; with no, slice C0.6 fixes them. | Keeping them means paying for legacy and registry and escrow in every data slice. After release, removing them costs two release cycles. |
 | D2 | Keep restore support for `.bdbak` archives written before the reset? | No. Re-export your own backup after the reset, then raise `BDBAK_MIN_SUPPORTED_FORMAT_VERSION`. | Only your own archives exist, and keeping old-format support keeps the legacy-locator restore path alive. |
 | D3 | Approve the cancellation ratchet as a counted baseline (48 → 0), so slices C1a-C1c can land one module family at a time? | Yes, as a number like `RawDimensionRatchetTest`, not a file list. | A zero gate would force all 28 files into one large slice. |
 | D4 | Expired pending drafts: delete them through `DeleteDocumentUseCase` as one batch transaction (all-or-nothing), or one draft per call? | One per call: the same order rule, and a failure leaves only that draft. | A batch rolls back every draft when one fails, so stale drafts stay longer. |
@@ -114,6 +123,10 @@ Rejected alternatives:
 
 | Metric | Value | Target | Phase |
 |---|---|---|---|
+| Full-row read-modify-write of a document outside a transaction (`dao.getById` → `dao.update(entity.copy(...))`) | 4 in `DocumentsRepositoryImpl`: `updateOcrStatus`, `renameDocumentWithNameSource`, `repairMissingThumbnail`, `repairDuplicateThumbnails` | 0, gated | C0 |
+| FINALIZED pending sessions whose document is gone, kept forever with their staged PDF | every abandoned scan older than 24 h (deterministic) | 0 | C0 |
+| Cleanups whose eligibility check is separate from their deletion | 2: stale drafts (`cleanupPendingDocumentsOlderThan`), commit-journal recovery (`ArtifactCommitJournalRecovery.sweep`) | 0 | C0 |
+| Committed restore entries that a follow-up failure turns into "0 restored" | `RunAutoRestoreUseCase` (folder move, OCR enqueue after commit) | 0 | C0 |
 | Suspend functions with a catch-all and no `CancellationException` handling (heuristic, upper bound) | 48 in 28 files: `feature/document` 18, `data/documents` 7, `app` 6, `core/storage` 5, `data/backup` 4, `domain/folders` 3, `ui/document-contract` 3, `feature/settings` 2 | 0, gated | C |
 | Deletion paths that bypass `DeleteDocumentUseCase` | 1: expired pending drafts, `DocumentsRepositoryImpl.cleanupPendingDocumentsOlderThan`, with OCR cancelled after deletion in `DocumentsStartupMaintenance` | 0 | C |
 | Private copies of "enqueue OCR best effort" | 3 (`FinalizePendingScanSessionUseCase`, `CreateA4CopyUseCase`, `DocumentPostScanReviewCommands`). Two different policies: status write versus enqueue only. | 1 | C |
@@ -150,6 +163,131 @@ before/after numbers from it.
 *Verify:* the test prints the table and the values match section 6, give or
 take what landed since. *Done:* numbers in section 9.
 
+### Phase C0: Data-safety fixes (from the 2026-10-25 review)
+
+Source: an external data-safety review of 3887d89e (2026-10-25, report and
+probe tests kept outside the repository). Each finding below was checked
+against the code on 2026-10-25. All seven were confirmed. Priorities are
+re-rated here by consequence and by how likely the interleaving is on a real
+device, and the review's finding numbers are kept in brackets. Phase C0 runs
+before C1, D, T, B and F. Every slice is protected and needs Rafael's scope
+approval first.
+
+| Slice | Finding | Priority | Why this priority |
+|---|---|---|---|
+| C0.1 | [1] OCR status write can undo a Save | P1 | The most likely of all: OCR is started on purpose while the document is still a PostScan draft. 3 more sites share the pattern. |
+| C0.2 | [6] Abandoned FINALIZED sessions keep their staged PDF | P1 | Deterministic, not a race. An encrypted copy of a scan the user never saved stays on disk forever. Privacy is priority 1. The review rated it P2. |
+| C0.3 (= C2) | [2] Stale-draft cleanup can delete a document saved meanwhile | P1 by consequence | Very rare (draft older than 24 h, Save in a millisecond window during startup maintenance), but the loss is a saved document. |
+| C0.4 | [3] Recovery can delete a file whose commit just landed | P2 high | Real check-then-delete race. It needs a commit longer than 5 minutes or a wall-clock jump, plus a concurrent materialization pass. This code is not legacy, so it survives phase D. The review rated it P1. |
+| C0.5 | [7] Auto-restore reports "0 restored" after a follow-up failure | P2 | Committed documents stay. A retry duplicates them, because auto-restore has no dedupe. |
+| C0.6 | [4] Cancellation after a committed deletion discards legacy recovery data; [5] a failed legacy-intent prepare does not stop the deletion | P2 | Both damage only legacy (pre-registry) artifacts: `discard` touches only legacy intents, and typed artifacts are swept later by journal recovery. **Bound to D1:** with D1 = yes, D3 deletes this code and C0.6 is dropped. With D1 = no, C0.6 is done. |
+
+**C0.1. Targeted document writes (protected: scan/save semantics, OCR
+status).** Replace the 4 full-row read-modify-write sites in
+`DocumentsRepositoryImpl` with `@Query UPDATE` statements that set only the
+columns the operation owns:
+- `updateOcrStatus` (:327): sets `extractedText`, `ocrStatus` and the analysis
+  columns, using `CASE` on the status for the "clear analysis unless DONE"
+  rule, `WHERE id = :id`. It never writes `isPending`, `fileName`, `folderId`
+  or `fileUri`.
+- `renameDocumentWithNameSource` (:269): sets `fileName`, `nameSource` and the
+  renamed `fileUri`.
+- `repairMissingThumbnail` (:560) and `repairDuplicateThumbnails` (:578): set
+  `thumbnailUri` as a compare-and-set
+  (`WHERE id = :id AND thumbnailUri IS :old`), so a repair never overwrites a
+  thumbnail that changed while it rendered.
+
+Then remove the full-row `@Update` from `DocumentsDao` if no caller is left.
+Otherwise, add a PSI gate that allows it only inside a `@Transaction` body. The
+removal is the structural gate, and is preferred.
+*Verify:* the review's probe (`ocrStatusMustNotUndoAConcurrentSave`) adopted
+as a JVM regression test for each of the 4 sites (Save, rename, folder move
+and revision change between the read and the write). A real-Room interleaving
+test in `:data:documents:connectedDebugAndroidTest` (a library test APK, so it
+never touches the app's database). Device QA: scan, wait for OCR in PostScan,
+save, rename, and the document stays saved under its new name.
+*Done:* 0 full-row read-modify-write sites.
+
+**C0.2. Release abandoned FINALIZED sessions (protected: retention,
+destructive flow).** `PendingScanSessionRepositoryImpl.cleanupExpiredSessions`
+(:84-86) skips a FINALIZED session whose document is gone, so the session row
+and its staged PDF are kept on every later pass too. The skip came in with the
+baseline import `f1bc3bd5` without a recorded reason, and
+`cleanup skips finalized session when document row is missing` pins it.
+First establish what it protects: most likely `getDocument` returning `null`
+for a reason other than an absent row. Then:
+- check absence with a DAO existence query, never with `getDocument`, so a
+  read failure is never read as "the document is gone";
+- an absent document makes the session an orphan: release the staged PDF and
+  the thumbnail (no owner is left; removal must be idempotent when deletion
+  already took the thumbnail) and delete the row;
+- keep the active-lease rule unchanged;
+- coordinate the two maintenance steps in `DocumentsStartupMaintenance`, so
+  deleting a stale draft with a session also releases that session. Reversing
+  the two calls is not enough, because sessions already orphaned on a device
+  must be released too.
+
+Replace the pinning test with one that proves the release, and add a test for
+the two-step maintenance sequence. Record the retention rule ("an abandoned
+scan leaves nothing behind after its retention window") in
+`BeamDocs_Security_Privacy_Architecture.md`.
+*Verify:* the repository tests; a device check that a scan left in PostScan
+leaves no staged file after the window. Use synthetic data, and check the
+session table and the staging directory by count, never by content.
+
+**C0.3 = C2** (finding [2]). C2 moves ahead of C1, and its slice text
+(phase C) gains the atomic precondition.
+
+**C0.4. Atomic recovery claim (protected: artifact lifecycle).**
+`ArtifactCommitJournalRecovery.sweep` checks `isReferencedByOwner`, and
+`retireReserved` then deletes the file, with no synchronisation against
+`commitRow`. The 5-minute grace window and `ArtifactReaderGate` only narrow
+the window. The encrypted restore path does not pass the reader gate, and the
+worker's `WRITE_TAG` check covers backup jobs only. The fix makes the decision
+and the deletion exclusive: recovery claims the intent atomically ("no owner
+references the ref, and nobody else holds the claim") before it touches the
+file. `commitRow` refuses an intent that has been claimed, so a commit that
+loses the claim rolls back instead of publishing a row whose file is about to
+go. Prefer a registry state transition if the existing states can express the
+claim. If the claim needs a new column, it is a schema change: approve it
+together with D1/D2, so that it lands in the version-1 schema rather than as a
+migration D2 deletes. Raising the timeout is not a fix.
+*Verify:* the review's probe
+(`recoveryMustNotDeleteAnArtifactCommittedAfterTheOwnerCheck`) as a JVM
+regression test, both orders (commit first, claim first), a real-Room
+interleaving test, and the existing journal-recovery suite.
+
+**C0.5. Honest auto-restore result (protected: backup/restore).** In
+`RunAutoRestoreUseCase` (:152), count an entry as restored right after its
+commit. Run the folder move and OCR enqueue as follow-ups, in the
+`RestoreFollowUpScheduler` pattern that encrypted restore already uses. A
+follow-up failure is counted and reported separately, and the batch continues.
+`AutoRestoreCoordinator.run` (`feature/settings`, :87) stops replacing every
+exception with "0 restored", and rethrows cancellation (also a C1 site). If
+the result needs a new user-facing message, that is a localization-key change
+and goes into the approval message. Duplicate prevention on a retry
+(auto-restore has no dedupe) is a separate product decision, not part of this
+slice.
+*Verify:* tests for a folder failure and an OCR-enqueue failure after commit:
+the restored count is right, the batch completes, and cancellation still
+propagates.
+
+**C0.6. Legacy deletion safety (only if D1 = no).**
+- [4] `DocumentDeletionCoordinator.delete` (:107) runs `commitDeletion` under
+  `NonCancellable`, the same fix R2d gave `DocumentArtifactCommitter`. A
+  cancellation that arrives during the commit is rethrown after the tail, and
+  `discard` runs only when the transaction did not run. The fake must model
+  Room's behaviour (cancellation reported after commit), as
+  `FakeArtifactCommitDatabase.commitRow` already does.
+- [5] `ArtifactRetirement.plan` (:65): `LegacyDeletionIntentPrepareResult.Failed`
+  aborts the deletion before the owner row goes, and discards the payloads
+  already prepared. `Quarantined` keeps its separate policy. Add failure
+  injection for IO and encryption errors, in a batch and in revision artifact
+  retirement.
+
+With D1 = yes, these lines are deleted in D3 instead. Until D3 lands, the
+exposure is limited to legacy artifacts on Rafael's own device.
+
 ### Phase C: Correctness
 
 **C1. Cancellation-safe catching.** Add
@@ -167,22 +305,46 @@ at the C1 count (D3) and fails in both directions.
 For each site: rethrow cancellation, and move cleanup that must survive
 cancellation into `withContext(NonCancellable)`. Send no UI event after
 cancellation.
+
+Transaction boundary rule (review findings [4] and [7], and the R2d memory
+note on Room): Room's `withTransaction` can report a cancellation *after* it
+committed. Around a commit, cleanup or rollback depends on whether the
+transaction ran (a returned value or flag, or the commit step under
+`NonCancellable`), never on whether an exception arrived. Sites:
+- `DocumentDeletionCoordinator.delete`, through C0.6 or D3;
+- `AutoRestoreCoordinator.run`, in C0.5;
+- every new commit wrapper.
+
+Test fakes for these sites report cancellation after commit, as
+`FakeArtifactCommitDatabase.commitRow` does.
 *Verify:* per family, a cancellation test that also checks cleanup (for
 example, `DocumentDetailDocumentActions.delete` sends no `ShowError` when
 cancelled, and `FolderCommands` never returns `Failed` for a cancellation).
 Run the module unit tests and the kotlin gate.
 *Done:* gate at 0.
 
-**C2. One deletion path for expired drafts (protected: destructive flow,
-OCR).** `DocumentsRepository` gains a query for expired pending-draft ids.
-`DocumentsStartupMaintenance` deletes each one through `DeleteDocumentUseCase`
-(per D4), and the repository method that deletes inside the data layer goes
-away. `documentStore.cleanupExpiredCaches()` stays a separate maintenance call.
-Extend `ModuleDependencyDirectionTest` (`documentDeletionOwners`) so the
-repository implementation calls `DocumentDeleter` only from `deleteDocument`
-and `deleteDocuments`.
-*Verify:* an order test (OCR cancel before delete on the expired path); a test
-that a saved document is never touched; the gate; device QA that a stale draft
+**C2. One deletion path for expired drafts (= C0.3; protected: destructive
+flow, OCR; runs in phase C0).** `DocumentsRepository` gains a query for
+expired pending-draft ids. `DocumentsStartupMaintenance` deletes each one
+through `DeleteDocumentUseCase` (per D4), and the repository method that
+deletes inside the data layer goes away. `documentStore.cleanupExpiredCaches()`
+stays a separate maintenance call. Extend `ModuleDependencyDirectionTest`
+(`documentDeletionOwners`) so the repository implementation calls
+`DocumentDeleter` only from `deleteDocument` and `deleteDocuments`.
+
+Atomic precondition (finding [2]): today the candidate query and the deletion
+are separate. `DocumentDeletionCoordinator` re-plans a row that changed, and
+then still deletes it, so a Save that lands between the two is deleted. The
+expired-draft deletion therefore carries its eligibility (`isPending = 1 AND
+createdAt < cutoff`) into `commitDeletion`, which re-checks it inside the
+deletion transaction. An ineligible row is skipped: it is not re-planned, and
+it is not an error. The ordinary user delete keeps its unconditional
+semantics. OCR cancel still comes first.
+*Verify:* the review's probe (`staleDraftSelectionMustNotDeleteAConcurrentSave`)
+as a regression test, plus a real-Room test where the Save commits between
+selection and transaction; an order test (OCR cancel before delete on the
+expired path); a test that a saved document is never touched; the gate; device
+QA that a stale draft
 disappears after the startup delay.
 *Done:* 0 bypasses.
 
@@ -242,7 +404,11 @@ group per commit:
 
 Retire the gates that only guarded them (`EscrowLocatorWriteSiteTest`,
 `SignedCopyColumnRetiredTest` if it becomes vacuous) and update the
-`PrivacyLoggingStaticTest` path list in the same commit.
+`PrivacyLoggingStaticTest` path list in the same commit. Group 2 removes the
+code of review findings [4] and [5] (legacy intents in
+`DocumentDeletionCoordinator` and `ArtifactRetirement`). If the coordinator's
+typed-artifact path keeps a `commitDeletion` call, it still needs the C1
+transaction boundary rule.
 *Verify:* the kotlin and privacy gates, and the deletion and backup suites.
 
 **D4. Backup format floor (D2).** Raise `BDBAK_MIN_SUPPORTED_FORMAT_VERSION`,
@@ -287,9 +453,14 @@ KSP and Dagger release pages and kotlinlang.org:
 minimum Kotlin, AGP and compileSdk. Write the upgrade order into this table
 before T2.
 
-**T1. Room 2.6.1 → 2.8.5** (in progress on `codex/room-2-8`). The smallest bump
-that compiles on the current Kotlin and KSP. A schema export diff is expected
-noise only if the JSON format changed; any change to the *schema* itself is a
+**T1. Room 2.6.1 → 2.8.5** (paused on `codex/room-2-8`, uncommitted). This is
+the smallest bump Room 2.8.5 allows, and it does not compile on KSP1: the
+processor fails with an `AbstractMethodError` in kotlinx-serialization. So
+the slice also sets `ksp.useKSP2=true`, which Room recommends for Kotlin 2.
+With KSP2, Hilt 2.52 fails in `:app` (`Expected @HiltAndroidApp to have a
+value`), so the slice raises Hilt to 2.57.2, the newest release that does not
+need AGP 9. `:data:documents` compiles and `33.json` is unchanged. The build
+with Hilt 2.57.2 has not been run yet. Any change to the *schema* itself is a
 blocker.
 *Verify:* the kotlin and release gates; `:data:documents` connected tests on a
 phone when one is available; a grep for code that queries after `close()`
@@ -467,21 +638,28 @@ promoting its rules to the owner documents.
 ## 8. Sequence
 
 ```text
-M1 → C1a-c → C2 → C3 → (D1 approved) D0 → D1 → D2 → D3 → D4 → D5
+M1 → C0.1 → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → (C0.6 only if D1 = no)
+   → C1a-c → C3 → (D1 approved) D0 → D1 → D2 → D3 → D4 → D5
    → T0 → T1 (already started) → T2 → T3 → T4 → T5 → T6 → T8
    → B1 → B2 → B3 → B4 → B5 → (B6)
    → F1 → F2 → F3 → F4
 S1-S3, Q1-Q3 and H1-H3 can be interleaved after T2; Q4-Q6 and T7 are optional.
 ```
 
-Feature work may continue in parallel with everything except phase D. No new
-data-model change lands between D0 and D2, because it would need a migration
-that D2 then deletes.
+Feature work may continue in parallel with everything except phases C0 and D.
+C0 touches the save, OCR, deletion and restore paths that feature work also
+uses. No new data-model change lands between D0 and D2, because it would need
+a migration that D2 then deletes. If C0.4 needs a schema column, it waits for
+D2 and lands in the version-1 schema.
 
 ## 9. Risks And Rollback
 
 | Risk | Where | Mitigation / rollback |
 |---|---|---|
+| A targeted `UPDATE` misses a column the old full-row write carried | C0.1 | One test per column the operation owns, and a test that the columns it does not own survive a concurrent write. |
+| An orphan check deletes a staged PDF that is still needed | C0.2 | Absence comes from a DAO existence query, never from a read that can fail. The active lease is respected. Synthetic device check before merge. |
+| The recovery claim blocks a legitimate commit | C0.4 | Tests for both orders. A commit that loses the claim rolls back cleanly, and the user sees the existing failure, not a missing document. |
+| Honest restore counts change user-facing messages | C0.5 | Any new message key goes through protected-scope approval; the existing messages stay for the existing outcomes. |
 | Rafael's own documents lost in the schema reset | D2 | D0 backup plus a verified restore before the uninstall; the old APK and archive are kept until D5. |
 | A runtime safety mechanism removed as "legacy" | D3 | The D1 classification is reviewed before deletion; commit groups are revertable one by one; the deletion and backup suites run per group. |
 | Compiler upgrade changes Compose stability or performance | T3, T4 | Composition-traced check and the release A/B per Development Rules → UI frame performance; revert the slice. |
@@ -495,6 +673,11 @@ that D2 then deletes.
 
 - Every slice: `git diff --check`; `codex_check.ps1 -Mode kotlin` before
   calling it done.
+- Data safety (C0.1-C0.6): plus the slice's adopted review probe as a JVM
+  regression test, which must fail without the fix, and a real-Room
+  interleaving test in `:data:documents:connectedDebugAndroidTest` where the
+  finding is a race. C0.5 also needs `:data:backup:testDebugUnitTest` and
+  `:feature:settings:testDebugUnitTest`.
 - Data and deletion (C2, D2-D4): plus `:data:documents:testDebugUnitTest`,
   `:data:backup:testDebugUnitTest`, and `:data:documents:connectedDebugAndroidTest`
   on a phone.
@@ -508,5 +691,6 @@ that D2 then deletes.
 
 | Slice | State | Measured |
 |---|---|---|
-| T1 Room 2.8.5 | in progress (`codex/room-2-8`) | — |
+| C0.1-C0.6 | added 2026-10-25 from the review, findings verified in code; waiting for Rafael | — |
+| T1 Room 2.8.5 | paused, uncommitted (`codex/room-2-8`): Room 2.8.5 + KSP2 + Hilt 2.57.2; `:app` build not yet run | — |
 | all others | waiting for Rafael | — |
