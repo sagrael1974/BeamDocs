@@ -1274,7 +1274,7 @@ Current product decisions:
   1, ...") and a verb there would be wrong.
 - The page keeps the edited element's size while typing as of 2026-10-25 (Fill
   and Sign UX polish R6, S1 approved by Rafael 2026-10-22, variant (b) on
-  2026-10-25; device QA open). **Supersedes** the page shrinking to fit above
+  2026-10-25; A065 QA 2026-10-25). **Supersedes** the page shrinking to fit above
   the keyboard (2026-10-18): users of other fill-and-sign apps complain that the
   view goes small as soon as they type. The user's zoom (1x-4x) and the
   keyboard's layout compensation are separate values; only Detail's editor

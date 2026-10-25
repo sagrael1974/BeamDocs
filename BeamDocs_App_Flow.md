@@ -1064,7 +1064,7 @@ is implemented. For S2-S4 the rules below stay in force until the named stage
 lands, and each change gets its own dated `supersedes` entry here when it does.
 
 - S1, approved by Rafael 2026-10-22, implemented 2026-10-25 (R6 on
-  `codex/fill-sign-r6`; device QA open). **Supersedes** "While typing, the page
+  `codex/fill-sign-r6`; A065 QA 2026-10-25). **Supersedes** "While typing, the page
   shrinks to fit above the keyboard" (2026-10-18) below. Opening the keyboard
   for a text/date draft keeps the edited element's on-screen size at 1x, 2x
   and 4x. The view moves only as far as needed to keep the element inside the
@@ -1119,7 +1119,7 @@ Detail: Fill -> Text / Date / Check mark / Signature -> place/edit -> Done -> Sa
   selection frame and slop keep their size on screen; the view resets to 1x
   only when the editor is left (successful save, Discard or a clean close),
   a failed save and Keep editing keep it. Ordinary Detail keeps double-tap
-  zoom. As of 2026-10-25 (R6e, device QA open) the user can also reset it: while
+  zoom. As of 2026-10-25 (R6e, A065 QA 2026-10-25) the user can also reset it: while
   the current page is zoomed above 1x the editor offers `Dopasuj stronę` (Fit
   page), which puts that page back at 1x. It keeps the keyboard's size
   compensation and never changes elements, the session or the unsaved state.

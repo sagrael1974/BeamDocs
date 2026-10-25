@@ -1,6 +1,6 @@
 # BeamDocs UI System
 
-## 2026-10-25 Fill and Sign editor: the page while typing and Fit page (R6, device QA open)
+## 2026-10-25 Fill and Sign editor: the page while typing and Fit page (R6, device QA 2026-10-25)
 
 R6 of [`FILL_SIGN_UX_POLISH_PLAN.md`](docs/codex/FILL_SIGN_UX_POLISH_PLAN.md)
 (section 4b G3-G7, G9; S1 in App Flow), scope and variant (b) approved by Rafael
@@ -30,7 +30,8 @@ on 2026-10-25. Editor only: PostScan and the plain viewer are unchanged.
   untouched. The touch area reaches from the tray's corner to past the pill, at
   least 48 dp each way, and TalkBack reads it as a button. The label wraps to
   two lines within half the tray's width rather than being cut (German and
-  Polish at 200 % font). It follows the counter's chrome fade.
+  Polish at 200 % font; also at the largest font on A065, light and dark). It
+  follows the counter's chrome fade.
 
 ## 2026-10-25 Fill and Sign editor: placement instruction, Save and the check-mark label (R4, device QA 2026-10-25)
 
