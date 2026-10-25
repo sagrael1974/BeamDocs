@@ -1272,6 +1272,18 @@ Current product decisions:
   label is "Zaznacz" through its own key `fill_sign_tool_check`, because
   `stamp_menu_check` also names the placed mark for TalkBack ("Ptaszek, strona
   1, ...") and a verb there would be wrong.
+- The page keeps the edited element's size while typing as of 2026-10-25 (Fill
+  and Sign UX polish R6, S1 approved by Rafael 2026-10-22, variant (b) on
+  2026-10-25; device QA open). **Supersedes** the page shrinking to fit above
+  the keyboard (2026-10-18): users of other fill-and-sign apps complain that the
+  view goes small as soon as they type. The user's zoom (1x-4x) and the
+  keyboard's layout compensation are separate values; only Detail's editor
+  turns compensation on, so PostScan and the plain viewer are unchanged. While
+  typing the page is drawn as wide as the tray and keeps its resting render
+  width. `Dopasuj stronę` (Fit page) appears only while the user has zoomed
+  in, and resets only the view, never elements or the unsaved state. No
+  explicit "zoom to element" (G8): compensation and pinch already give a
+  readable size; it comes back only on a device report.
 
 ### Reminders and due dates
 

@@ -1059,17 +1059,20 @@ Reminder state rules:
 
 ### Sign Document
 
-**2026-10-23 planned editor polish (not implemented;
-`docs/codex/FILL_SIGN_UX_POLISH_PLAN.md`):** the rules below stay in force
-until the named stage lands, and each change gets its own dated `supersedes`
-entry here when it does.
+**2026-10-23 editor polish (`docs/codex/FILL_SIGN_UX_POLISH_PLAN.md`):** S1
+is implemented. For S2-S4 the rules below stay in force until the named stage
+lands, and each change gets its own dated `supersedes` entry here when it does.
 
-- S1, approved by Rafael 2026-10-22, not implemented (R6): opening the
-  keyboard for a text/date draft keeps the edited element's on-screen size and
-  scrolls the page only as far as needed to reveal it above the panel; closing
-  the keyboard does not Fit the page. It will supersede "While typing, the page
-  shrinks to fit above the keyboard" below. The mechanism is checked first in
-  R6P.
+- S1, approved by Rafael 2026-10-22, implemented 2026-10-25 (R6 on
+  `codex/fill-sign-r6`; device QA open). **Supersedes** "While typing, the page
+  shrinks to fit above the keyboard" (2026-10-18) below. Opening the keyboard
+  for a text/date draft keeps the edited element's on-screen size at 1x, 2x
+  and 4x. The view moves only as far as needed to keep the element inside the
+  page window above the panel, and typing never moves the page. IME Back, Done
+  and closing the keyboard do not Fit the page: the user's zoom and pan stay.
+  While the keyboard is open the page is drawn as wide as the tray (variant b,
+  Rafael 2026-10-25). Stored coordinates and the PDF are unchanged; PostScan
+  and the plain viewer keep their behaviour.
 - S2, planned, awaits Rafael (R5): a pinch that starts on the background or an
   unselected element moves the view; for a selected element the plan
   recommends that two fingers always move the view. It would supersede the
@@ -1093,7 +1096,7 @@ In original preview the dock holds only `Udostępnij oryginał` and `Wróć do
 aktualnej wersji` - no Reminder, More, OCR dock or Smart suggestion
 (Rafael, 2026-10-19) - and a background or App Lock resume reopens the
 original, not the current file. While typing, the page shrinks to fit above the keyboard
-(Rafael, 2026-10-18). Back or close asks only when something would be lost:
+(Rafael, 2026-10-18; superseded 2026-10-25 by S1 above). Back or close asks only when something would be lost:
 changes since the opened revision, or text typed into the open field (an
 empty field alone leaves). Keep editing is also the question's Back and
 outside tap. Discard leaves; the next entry loads the last saved revision. A
@@ -1116,7 +1119,10 @@ Detail: Fill -> Text / Date / Check mark / Signature -> place/edit -> Done -> Sa
   selection frame and slop keep their size on screen; the view resets to 1x
   only when the editor is left (successful save, Discard or a clean close),
   a failed save and Keep editing keep it. Ordinary Detail keeps double-tap
-  zoom.
+  zoom. As of 2026-10-25 (R6e, device QA open) the user can also reset it: while
+  the current page is zoomed above 1x the editor offers `Dopasuj stronę` (Fit
+  page), which puts that page back at 1x. It keeps the keyboard's size
+  compensation and never changes elements, the session or the unsaved state.
 - Text/Date use the UI System's input panel immediately above the keyboard,
   with live page preview. Done accepts a field into the session, not the PDF;
   Save commits all changes. OCR controls are hidden during editing.
