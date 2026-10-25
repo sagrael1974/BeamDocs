@@ -1,8 +1,10 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
+import androidx.compose.ui.geometry.Rect
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
+import com.rafaelpaula.beamdocs.signatures.policy.SignatureScalePolicy
 
 /**
  * Why a text field opens. [Edit] carries only the id: the text is document content and is
@@ -107,4 +109,31 @@ internal object SigningTextDraftReducer {
     /** What the page shows while typing: the session with the draft applied, if it applies. */
     fun shown(state: SignDocumentUiState, aspectRatio: (String) -> Float): SignDocumentUiState =
         if (state.textDraft == null) state else apply(state, aspectRatio) ?: state
+
+    /**
+     * Where the typed text is on its page, as fractions of the page: its element as [shown]
+     * draws it, else the point a new one waits at. Null with nothing typed, or a new text with
+     * nothing in it yet and no point (it will be stacked). Geometry only, never the text.
+     */
+    fun editingBounds(state: SignDocumentUiState, shown: SignDocumentUiState): Rect? {
+        val draft = state.textDraft ?: return null
+        val id = when (val target = draft.target) {
+            is SigningTextDraft.Target.Existing -> target.id
+            // A new text has an element only once the draft applies; [shown] selects it.
+            is SigningTextDraft.Target.New -> shown.selectedElementId.takeIf { shown !== state }
+        }
+        val element = shown.elements.firstOrNull { it.id == id }
+        if (element == null) {
+            val at = (draft.target as? SigningTextDraft.Target.New)?.at ?: return null
+            return Rect(at.xPercent, at.yPercent, at.xPercent, at.yPercent)
+        }
+        val placement = element.placement
+        val height = SignatureScalePolicy.heightPercent(placement.widthPercent, element.aspectRatio, shown.currentPageAspectRatio)
+        return Rect(
+            left = placement.xPercent,
+            top = placement.yPercent,
+            right = placement.xPercent + placement.widthPercent,
+            bottom = placement.yPercent + height
+        )
+    }
 }

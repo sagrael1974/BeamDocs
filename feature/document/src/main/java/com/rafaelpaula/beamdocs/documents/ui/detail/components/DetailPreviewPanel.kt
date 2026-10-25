@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceConfig
@@ -24,8 +22,7 @@ internal fun DetailPreviewPanel(
     callbacks: DetailPreviewCallbacks,
     chromeAlpha: Float,
     modifier: Modifier = Modifier,
-    zoom: DocumentPageZoomGestures = DocumentPageZoomGestures.PinchAndDoubleTap,
-    pageOverlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = { _, _ -> }
+    page: DetailPreviewPage = DetailPreviewPage()
 ) {
     Column(
         modifier = modifier,
@@ -52,8 +49,10 @@ internal fun DetailPreviewPanel(
                 config = PdfWorkspaceConfig(
                     pageLayout = PdfWorkspacePageLayout.Horizontal,
                     chromeAlpha = chromeAlpha,
-                    zoom = zoom,
-                    pageOverlay = pageOverlay
+                    zoom = page.zoom,
+                    pageOverlay = page.overlay,
+                    keepPageScreenSize = page.keepScreenSize,
+                    pageFocus = page.focus
                 ),
                 modifier = Modifier
                     .fillMaxSize()

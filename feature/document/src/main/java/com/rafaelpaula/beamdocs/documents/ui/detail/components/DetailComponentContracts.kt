@@ -1,9 +1,15 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
+import com.rafaelpaula.beamdocs.documents.ui.contract.NeverKeepScreenSize
+import com.rafaelpaula.beamdocs.documents.ui.contract.NoPageFocus
 
 /**
  * One action in the detail bottom rail, as it is drawn. The label is always
@@ -59,6 +65,21 @@ internal data class DetailOverflowActions(
     val onToggleFavorite: () -> Unit,
     val onDelete: () -> Unit
 )
+
+/**
+ * What happens to the preview's page: which gestures zoom it, what is drawn over it inside its
+ * zoom, and whether a page the keyboard narrows keeps [focus] at its size on screen (plan 2.4,
+ * R6). The defaults are the plain viewer's.
+ */
+internal data class DetailPreviewPage(
+    val zoom: DocumentPageZoomGestures = DocumentPageZoomGestures.PinchAndDoubleTap,
+    val overlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = NoDetailPageOverlay,
+    val keepScreenSize: () -> Boolean = NeverKeepScreenSize,
+    val focus: () -> Rect? = NoPageFocus
+)
+
+/** The shared empty overlay: a default lambda literal would make two equal pages unequal. */
+private val NoDetailPageOverlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = { _, _ -> }
 
 /** Page and render callbacks the detail preview panel forwards to the viewer. */
 @Stable

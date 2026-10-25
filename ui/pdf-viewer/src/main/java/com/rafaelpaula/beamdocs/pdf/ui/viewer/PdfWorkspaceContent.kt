@@ -31,12 +31,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
+import com.rafaelpaula.beamdocs.documents.ui.contract.NeverKeepScreenSize
+import com.rafaelpaula.beamdocs.documents.ui.contract.NoPageFocus
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
@@ -249,7 +252,9 @@ private data class PdfWorkspaceRenderModel(
             Modifier.fillMaxWidth().aspectRatio(DefaultPdfPageAspectRatio)
         },
         zoom = config.zoom,
-        pageOverlay = config.pageOverlay
+        pageOverlay = config.pageOverlay,
+        keepScreenSize = config.keepPageScreenSize,
+        focus = config.pageFocus
     )
 }
 
@@ -290,7 +295,14 @@ data class PdfWorkspaceConfig(
      * the page's current zoom: an overlay that wants something to keep its size on screen -
      * a touch target, a stroke - divides by it.
      */
-    val pageOverlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = NoPageOverlay
+    val pageOverlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = NoPageOverlay,
+    /**
+     * While this says so, a page whose viewport narrows (the keyboard) is drawn larger by as
+     * much, so what is on it keeps its size on screen. Read in layout, when the page is placed.
+     */
+    val keepPageScreenSize: () -> Boolean = NeverKeepScreenSize,
+    /** The rect of the page, as fractions of its size, that keeps its place in the window meanwhile. */
+    val pageFocus: () -> Rect? = NoPageFocus
 )
 
 /** The shared empty overlay: a default lambda literal would make two equal configs unequal. */

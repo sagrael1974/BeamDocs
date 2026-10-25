@@ -16,17 +16,25 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /** Which gestures zoom a page. */
 enum class DocumentPageZoomGestures {
@@ -53,9 +61,29 @@ fun ZoomableDocumentTransformBox(
     // A gesture whose first down a child consumed (an element in the page overlay
     // took it) is the child's: the box neither zooms nor pans with any of its fingers.
     gestures: DocumentPageZoomGestures = DocumentPageZoomGestures.PinchAndDoubleTap,
+    // While [keepScreenSize] says so, a narrower box draws the page larger instead of shrinking
+    // what is on it, and [focus] - a rect of the page as fractions of its size - keeps its place
+    // in the window. Both are read when the box is placed, in layout, so they describe the same
+    // frame as the size: in the R6P spike a flag from composition reached a pager's page frames
+    // late. R6b's composition-flag mutations did not reproduce that; layout stays the safe read.
+    keepScreenSize: () -> Boolean = NeverKeepScreenSize,
+    focus: () -> Rect? = NoPageFocus,
     content: @Composable BoxScope.() -> Unit
 ) {
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
+    val currentKeepScreenSize by rememberUpdatedState(keepScreenSize)
+    val currentFocus by rememberUpdatedState(focus)
+    val revealMargin = with(LocalDensity.current) { BeamUi.space16.toPx() }
+    val onViewportPlaced: (LayoutCoordinates) -> Unit = { coordinates ->
+        transformState.onViewportPlaced(
+            size = coordinates.size,
+            positionInWindow = coordinates.positionInWindow(),
+            compensate = currentKeepScreenSize(),
+            focus = currentFocus(),
+            contentAspectRatio = contentAspectRatio,
+            margin = revealMargin
+        )
+    }
     val previousGestures = remember { GesturesHolder(gestures) }
     LaunchedEffect(gestures) {
         val leftPinchOnly = previousGestures.value == DocumentPageZoomGestures.PinchOnly &&
@@ -66,12 +94,11 @@ fun ZoomableDocumentTransformBox(
     val zoomable = gestures != DocumentPageZoomGestures.Off
     Box(
         modifier = modifier
-            .onSizeChanged { size ->
-                viewportSize = size
-                // A smaller viewport (the keyboard shrinking the page) must not leave the
-                // zoomed page beyond its edges; the scale itself stays.
-                transformState.pan(Offset.Zero, size, contentAspectRatio)
-            }
+            .onSizeChanged { size -> viewportSize = size }
+            .onPlaced(onViewportPlaced)
+            // An ancestor can move the box without placing it again; the next size change
+            // keeps the focus where it is in the window, so the window position must be fresh.
+            .onGloballyPositioned(onViewportPlaced)
             .then(
                 if (gestures == DocumentPageZoomGestures.PinchAndDoubleTap) {
                     Modifier.pointerInput(transformState, viewportSize, contentAspectRatio) {
@@ -95,7 +122,7 @@ fun ZoomableDocumentTransformBox(
                 }
             )
             .then(
-                if (zoomable && transformState.isZoomed) {
+                if (zoomable && transformState.canPan) {
                     Modifier.pointerInput(transformState, viewportSize, contentAspectRatio) {
                         awaitEachGesture { awaitPan(transformState, viewportSize, contentAspectRatio) }
                     }
@@ -109,8 +136,8 @@ fun ZoomableDocumentTransformBox(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    scaleX = transformState.scale
-                    scaleY = transformState.scale
+                    scaleX = transformState.effectiveScale
+                    scaleY = transformState.effectiveScale
                     translationX = transformState.offset.x
                     translationY = transformState.offset.y
                     rotationZ = transformState.rotationDegrees.toFloat()
@@ -120,6 +147,12 @@ fun ZoomableDocumentTransformBox(
         )
     }
 }
+
+/** The shared "never": a default lambda literal would make two equal configs unequal. */
+val NeverKeepScreenSize: () -> Boolean = { false }
+
+/** The shared "nothing to keep in place": see [NeverKeepScreenSize]. */
+val NoPageFocus: () -> Rect? = { null }
 
 /** The mode of the last composition, read when the mode changes; not state of its own. */
 private class GesturesHolder(var value: DocumentPageZoomGestures)

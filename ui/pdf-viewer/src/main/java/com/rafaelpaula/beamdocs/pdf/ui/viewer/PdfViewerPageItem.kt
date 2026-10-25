@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -35,6 +36,8 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
+import com.rafaelpaula.beamdocs.documents.ui.contract.NeverKeepScreenSize
+import com.rafaelpaula.beamdocs.documents.ui.contract.NoPageFocus
 import com.rafaelpaula.beamdocs.documents.ui.contract.ZoomableDocumentTransformBox
 import com.rafaelpaula.beamdocs.documents.ui.contract.rememberDocumentPageTransformState
 import kotlinx.coroutines.delay
@@ -56,10 +59,11 @@ internal fun PdfViewerPageItem(
     val zoom = config.zoom
     val pageOverlay = config.pageOverlay
     val transformState = rememberDocumentPageTransformState(pageIndex)
-    // The workspace locks paging while any page is zoomed, so a pan is never also a swipe.
+    // The workspace locks paging while any page is drawn larger than it fits, zoomed or
+    // compensated, so a pan is never also a swipe.
     val onZoomedChanged = callbacks.onZoomedChanged
     LaunchedEffect(transformState, pageIndex) {
-        snapshotFlow { transformState.isZoomed }.collect { onZoomedChanged(pageIndex, it) }
+        snapshotFlow { transformState.canPan }.collect { onZoomedChanged(pageIndex, it) }
     }
     DisposableEffect(transformState, pageIndex) {
         onDispose { onZoomedChanged(pageIndex, false) }
@@ -90,6 +94,8 @@ internal fun PdfViewerPageItem(
         ZoomableDocumentTransformBox(
             transformState = transformState,
             gestures = zoom,
+            keepScreenSize = config.keepScreenSize,
+            focus = config.focus,
             modifier = Modifier.fillMaxSize()
         ) {
             // The new content fades in over the old one, which stays opaque until it is covered:
@@ -119,8 +125,8 @@ internal fun PdfViewerPageItem(
             }
             // Layered over the page bitmap, inside the transform box, so it shares
             // the page's coordinate space (fills the same rect as the Fit bitmap); the
-            // zoom is passed along for what must keep its size on screen.
-            pageOverlay(pageIndex, transformState.scale)
+            // scale it is drawn at is passed along for what must keep its size on screen.
+            pageOverlay(pageIndex, transformState.effectiveScale)
         }
     }
 }
@@ -150,7 +156,9 @@ internal data class PdfViewerPageItemCallbacks(
 internal data class PdfViewerPageItemConfig(
     val modifier: Modifier = Modifier.fillMaxWidth().aspectRatio(DefaultPdfPageAspectRatio),
     val zoom: DocumentPageZoomGestures = DocumentPageZoomGestures.PinchAndDoubleTap,
-    val pageOverlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = NoPageOverlay
+    val pageOverlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = NoPageOverlay,
+    val keepScreenSize: () -> Boolean = NeverKeepScreenSize,
+    val focus: () -> Rect? = NoPageFocus
 )
 
 @Composable

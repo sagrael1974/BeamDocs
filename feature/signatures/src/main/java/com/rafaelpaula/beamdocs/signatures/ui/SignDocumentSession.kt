@@ -10,6 +10,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
@@ -66,6 +67,8 @@ class SignDocumentSession internal constructor(
             !state.isSaving && !state.saveCompleted && state.canAddElement && state.textDraft == null
 
     override val isEditingText: Boolean get() = state.textDraft != null
+
+    override val editingBounds: Rect? get() = SigningTextDraftReducer.editingBounds(state, shown)
 
     override fun onPageChanged(pageIndex: Int) = pageChanged(pageIndex)
 
