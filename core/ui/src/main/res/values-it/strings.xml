@@ -376,6 +376,7 @@
     <string name="fill_sign_title">Compila e firma</string>
     <string name="fill_sign_save">Salva</string>
     <string name="fill_sign_close">Chiudi modifica</string>
+    <string name="fill_sign_tool_check">Segno di spunta</string>
     <string name="fill_sign_tool_signature">Firma</string>
     <string name="fill_sign_hint_text">Tocca la pagina dove deve andare il testo.</string>
     <string name="fill_sign_hint_date">Tocca la pagina dove deve andare la data.</string>

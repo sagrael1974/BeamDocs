@@ -376,6 +376,7 @@
     <string name="fill_sign_title">Preencher e assinar</string>
     <string name="fill_sign_save">Guardar</string>
     <string name="fill_sign_close">Fechar edição</string>
+    <string name="fill_sign_tool_check">Visto</string>
     <string name="fill_sign_tool_signature">Assinatura</string>
     <string name="fill_sign_hint_text">Toque na página onde o texto deve ficar.</string>
     <string name="fill_sign_hint_date">Toque na página onde a data deve ficar.</string>

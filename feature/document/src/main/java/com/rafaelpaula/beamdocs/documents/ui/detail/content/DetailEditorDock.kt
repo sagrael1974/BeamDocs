@@ -87,7 +87,8 @@ private fun detailEditorTools(
     fun arm(kind: SigningAddKind): () -> Unit = { session.armTool(kind) }
     val text = stringResource(R.string.stamp_menu_text)
     val date = stringResource(R.string.stamp_menu_date)
-    val check = stringResource(R.string.stamp_menu_check)
+    // The tool's own word ("Zaznacz" in Polish); stamp_menu_check names the placed mark.
+    val check = stringResource(R.string.fill_sign_tool_check)
     val signature = stringResource(R.string.fill_sign_tool_signature)
     return listOf(
         DetailRailActionEntry(

@@ -1,6 +1,31 @@
 # BeamDocs UI System
 
-## 2026-10-25 Fill and Sign editor: Grafit tool bar and the element toolbar (R3, device QA pending)
+## 2026-10-25 Fill and Sign editor: placement instruction, Save and the check-mark label (R4, device QA 2026-10-25)
+
+R4 of [`FILL_SIGN_UX_POLISH_PLAN.md`](docs/codex/FILL_SIGN_UX_POLISH_PLAN.md)
+(section 4, "Instrukcje"; section 4b U3, U10, B7), scope approved by Rafael on
+2026-10-25.
+
+- Placement instruction: while a tool is armed, the context row above the
+  Grafit bar shows a pill on `surfaceRaised` (`BeamRadius.pill`) with the
+  instruction in `bodyMedium` and the regular text colour, and a Cancel text
+  button that puts the tool away. **Supersedes** the grey `bodySmall` note with
+  an (i) icon. It stays until a tap places the element, Cancel, or a second tap
+  on the tool; it never times out and nothing records that it was seen. It
+  lives in the slot outside the paper and fits the slot's 56 dp at normal text
+  size, on two lines included; in German at the largest font the page did not
+  move either (A065 QA 2026-10-25).
+- Save: one button. Once there is something to save it is filled `primary`
+  (Sage) with `onPrimary` content, and it stays filled while the save runs,
+  spinner beside the label. With nothing to save, or while a text field awaits
+  Done, it is off and flat. The `canSave` rule is unchanged.
+- The check-mark tool is labelled by `fill_sign_tool_check` (Polish `Zaznacz`;
+  the other languages repeat their `stamp_menu_check`). `stamp_menu_check`
+  keeps naming the placed mark (Polish `Ptaszek`), which TalkBack reads with the
+  element's page and position. **Supersedes** the value-only rename planned in
+  the 2026-10-22 entry below.
+
+## 2026-10-25 Fill and Sign editor: Grafit tool bar and the element toolbar (R3, device QA 2026-10-25)
 
 Plan 2.4 of [`FILL_SIGN_UX_POLISH_PLAN.md`](docs/codex/FILL_SIGN_UX_POLISH_PLAN.md)
 (section 4a, "Decyzja 2.4"), picked by Rafael from the variant canvas and an A065
@@ -57,7 +82,8 @@ rule; when they do, this entry records what it supersedes.
 - Ordinary Detail keeps the 2026-10-10 actions dock; the pill does not reach
   outside the editor.
 - The Polish check-mark tool label becomes `Zaznacz` (value change only, key
-  `stamp_menu_check` unchanged).
+  `stamp_menu_check` unchanged). Superseded by R4: the tool has its own key,
+  because that key also names the placed mark.
 - Proposed, not approved (section 4b, points marked P): the selection bar
   `Edytuj`/`Zmień` · `Rozmiar` · ⋯ · `Gotowe`, the size state `Wstecz` · − ·
   + · `Gotowe`, and a 2x2 layout in portrait or the side column in landscape

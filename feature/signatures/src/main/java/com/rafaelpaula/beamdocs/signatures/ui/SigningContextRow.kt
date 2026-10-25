@@ -23,7 +23,7 @@ import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 
 /**
  * The editor's word on the session, above the host's tool bar: where the armed tool adds,
- * the "keep this signature" opt-in while a one-off is active, and why the tools are off
+ * with Cancel ([SigningPlacementHint]), the "keep this signature" opt-in while a one-off is active, and why the tools are off
  * once [StampLimits] is reached. With nothing to say it is empty. While a text is typed it
  * is the keyboard field instead, and the host hides its tools. Close, Save, the tools and
  * the selected element's toolbar are elsewhere, so none of them is here.
@@ -43,7 +43,14 @@ internal fun SigningContextRow(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
     ) {
-        state.armedTool?.let { armed -> SigningContextNote(text = armedToolPrompt(armed)) }
+        state.armedTool?.let { armed ->
+            SigningPlacementHint(
+                text = armedToolPrompt(armed),
+                // Arming the armed tool again puts it away, as a second tap on the tool does.
+                onCancel = { session.armTool(armed) },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         if (state.canPromoteSignature) {
             SignaturePromoteToggle(
                 checked = state.promoteSignatureOnSave,

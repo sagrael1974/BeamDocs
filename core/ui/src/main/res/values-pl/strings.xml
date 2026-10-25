@@ -403,6 +403,7 @@
     <string name="fill_sign_title">Wypełnij i podpisz</string>
     <string name="fill_sign_save">Zapisz</string>
     <string name="fill_sign_close">Zamknij edycję</string>
+    <string name="fill_sign_tool_check">Zaznacz</string>
     <string name="fill_sign_tool_signature">Podpis</string>
     <string name="fill_sign_hint_text">Dotknij strony tam, gdzie ma być tekst.</string>
     <string name="fill_sign_hint_date">Dotknij strony tam, gdzie ma być data.</string>

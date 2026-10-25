@@ -392,6 +392,7 @@
     <string name="fill_sign_title">Ausfüllen und unterschreiben</string>
     <string name="fill_sign_save">Speichern</string>
     <string name="fill_sign_close">Bearbeitung schließen</string>
+    <string name="fill_sign_tool_check">Häkchen</string>
     <string name="fill_sign_tool_signature">Unterschrift</string>
     <string name="fill_sign_hint_text">Tippe auf die Seite, wo der Text stehen soll.</string>
     <string name="fill_sign_hint_date">Tippe auf die Seite, wo das Datum stehen soll.</string>

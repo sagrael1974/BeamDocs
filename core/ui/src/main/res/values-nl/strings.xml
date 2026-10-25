@@ -376,6 +376,7 @@
     <string name="fill_sign_title">Invullen en ondertekenen</string>
     <string name="fill_sign_save">Opslaan</string>
     <string name="fill_sign_close">Bewerken sluiten</string>
+    <string name="fill_sign_tool_check">Vinkje</string>
     <string name="fill_sign_tool_signature">Handtekening</string>
     <string name="fill_sign_hint_text">Tik op de pagina waar de tekst moet komen.</string>
     <string name="fill_sign_hint_date">Tik op de pagina waar de datum moet komen.</string>
