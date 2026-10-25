@@ -3,13 +3,11 @@ package com.rafaelpaula.beamdocs.pdf.ui.viewer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -178,7 +176,7 @@ private fun PdfHorizontalWorkspace(model: PdfWorkspaceRenderModel) {
             PdfViewerPageItem(
                 state = model.pageItemState(pageIndex),
                 callbacks = model.pageItemCallbacks(pageIndex),
-                config = model.pageItemConfig(pageIndex, horizontal = true)
+                config = model.pageItemConfig()
             )
         }
     }
@@ -213,7 +211,7 @@ private fun PdfVerticalWorkspace(model: PdfWorkspaceRenderModel) {
             PdfViewerPageItem(
                 state = model.pageItemState(pageIndex),
                 callbacks = model.pageItemCallbacks(pageIndex),
-                config = model.pageItemConfig(pageIndex, horizontal = false)
+                config = model.pageItemConfig()
             )
         }
     }
@@ -244,13 +242,9 @@ private data class PdfWorkspaceRenderModel(
         onZoomedChanged = { page, zoomed -> zoomedPages[page] = zoomed }
     )
 
-    @Composable
-    fun pageItemConfig(pageIndex: Int, horizontal: Boolean) = PdfViewerPageItemConfig(
-        modifier = if (horizontal) {
-            Modifier.fillMaxHeight().aspectRatio(DefaultPdfPageAspectRatio)
-        } else {
-            Modifier.fillMaxWidth().aspectRatio(DefaultPdfPageAspectRatio)
-        },
+    // The page fits itself into the room each layout gives it: the pager's page height, or the
+    // list's width.
+    fun pageItemConfig() = PdfViewerPageItemConfig(
         zoom = config.zoom,
         pageOverlay = config.pageOverlay,
         keepScreenSize = config.keepPageScreenSize,

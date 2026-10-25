@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.toSize
 
 @Composable
 fun rememberDocumentPageTransformState(key: Any? = null): DocumentPageTransformState =
@@ -33,7 +34,7 @@ class DocumentPageTransformState {
      */
     var layoutCompensation by mutableFloatStateOf(DocumentPageZoomDefaults.MinScale)
         private set
-    private var restingWidth = 0
+    private var restingWidth = 0f
     private var lastViewport = IntSize.Zero
     private var lastPosition = Offset.Zero
     private var lastContentAspectRatio: Float? = null
@@ -63,10 +64,10 @@ class DocumentPageTransformState {
     /**
      * The page's box was placed at [size] and [positionInWindow]. Without [compensate], and with
      * no compensation left over, a new size only keeps the zoomed page within its edges; the
-     * scale stays, as before R6. With it, the page is drawn larger by as much as the box is
-     * narrower than before compensation started, and [focus] - a rect of the page as fractions
-     * of its size, the centre without one - keeps its place in the window, moved only as far as
-     * it takes to show it [margin] inside the box.
+     * scale stays, as before R6. With it, the page is drawn larger by as much as the paper in the
+     * box is narrower than before compensation started, and [focus] - a rect of the page as
+     * fractions of its size, the centre without one - keeps its place in the window, moved only
+     * as far as it takes to show it [margin] inside the box.
      *
      * A move alone (a pager swipe) leaves the page as it is, and so does a new [focus] at the
      * same size: typing does not move the page.
@@ -86,9 +87,12 @@ class DocumentPageTransformState {
         lastPosition = positionInWindow
         lastContentAspectRatio = contentAspectRatio
         if (size == previous) return
-        if (!compensate) restingWidth = size.width
-        val nextCompensation = if (compensate && restingWidth > 0) {
-            (restingWidth.toFloat() / size.width).coerceAtLeast(DocumentPageZoomDefaults.MinScale)
+        // The paper's width, not the box's: a compensated box keeps the tray's width (R6c) while
+        // the paper in it narrows.
+        val pageWidth = size.fittedContentSize(contentAspectRatio).width
+        if (!compensate) restingWidth = pageWidth
+        val nextCompensation = if (compensate && restingWidth > 0f && pageWidth > 0f) {
+            (restingWidth / pageWidth).coerceAtLeast(DocumentPageZoomDefaults.MinScale)
         } else {
             DocumentPageZoomDefaults.MinScale
         }
@@ -209,21 +213,15 @@ internal fun Offset.coerceToBounds(
     )
 }
 
-/** The page within a viewport of this size: all of it, or the fitted rect of [contentAspectRatio]. */
+/**
+ * The page within a viewport of this size: all of it, or the paper of [contentAspectRatio]
+ * fitted into it, in the whole pixels [documentPaper] lays it out at.
+ */
 internal fun IntSize.fittedContentSize(contentAspectRatio: Float?): Size {
     val safeAspectRatio = contentAspectRatio
         ?.takeIf { it.isFinite() && it > 0f }
         ?: return Size(width.toFloat(), height.toFloat())
-    if (width <= 0 || height <= 0) return Size.Zero
-
-    val viewportWidth = width.toFloat()
-    val viewportHeight = height.toFloat()
-    val viewportAspectRatio = viewportWidth / viewportHeight
-    return if (safeAspectRatio > viewportAspectRatio) {
-        Size(width = viewportWidth, height = viewportWidth / safeAspectRatio)
-    } else {
-        Size(width = viewportHeight * safeAspectRatio, height = viewportHeight)
-    }
+    return fittedPageSize(width, height, safeAspectRatio).toSize()
 }
 
 private const val QuarterTurnDegrees = 90

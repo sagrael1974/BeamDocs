@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.size
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.snap
@@ -27,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -39,6 +38,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
 import com.rafaelpaula.beamdocs.documents.ui.contract.NeverKeepScreenSize
 import com.rafaelpaula.beamdocs.documents.ui.contract.NoPageFocus
 import com.rafaelpaula.beamdocs.documents.ui.contract.ZoomableDocumentTransformBox
+import com.rafaelpaula.beamdocs.documents.ui.contract.documentPageWindow
 import com.rafaelpaula.beamdocs.documents.ui.contract.rememberDocumentPageTransformState
 import kotlinx.coroutines.delay
 
@@ -50,7 +50,6 @@ internal fun PdfViewerPageItem(
 ) {
     val pageIndex = state.pageIndex
     val slot = state.slot
-    val thumbnailUri = state.thumbnailUri
     val rotationRequest = state.rotationRequest
     val onPageNeedsRender = callbacks.onPageNeedsRender
     val modifier = config.modifier
@@ -85,48 +84,70 @@ internal fun PdfViewerPageItem(
         }
     }
 
-    Surface(
-        modifier = modifier,
-        color = pdfPageSurfaceColor(),
-        contentColor = BeamColors.current.text,
-        shape = PdfWorkspaceMetrics.pageShape
+    // The window clips; the paper lies inside the zoom. They are one rect unless the page is
+    // compensated, when the window keeps the tray's width and the tray shows beside the paper.
+    Box(
+        modifier = modifier
+            .documentPageWindow(DefaultPdfPageAspectRatio, fillWhile = config.keepScreenSize)
+            .clip(PdfWorkspaceMetrics.pageShape)
     ) {
         ZoomableDocumentTransformBox(
             transformState = transformState,
+            contentAspectRatio = DefaultPdfPageAspectRatio,
             gestures = zoom,
             keepScreenSize = config.keepScreenSize,
             focus = config.focus,
             modifier = Modifier.fillMaxSize()
         ) {
-            // The new content fades in over the old one, which stays opaque until it is covered:
-            // two half-transparent pages let the sheet under them through, a dip measured on
-            // device as the thumbnail gave way to the render (2026-10-09).
-            AnimatedContent(
-                targetState = slot.crossfadeTarget(),
-                transitionSpec = {
-                    fadeIn(tween(PdfPageContentCrossfadeMillis)) togetherWith
-                        fadeOut(snap(PdfPageContentCrossfadeMillis)) using null
-                },
-                label = "pdfPageContent"
-            ) { renderedSlot ->
-                when (renderedSlot) {
-                    PdfViewerPageSlot.Empty,
-                    PdfViewerPageSlot.Loading -> PdfViewerPlaceholder(thumbnailUri = thumbnailUri)
-
-                    is PdfViewerPageSlot.Error -> PdfViewerErrorCard(
-                        messageRes = renderedSlot.error.toMessageRes(),
-                        onRetry = onRetryPage
-                    )
-
-                    is PdfViewerPageSlot.Ready -> PdfPageBitmap(
-                        bitmap = renderedSlot.bitmap
-                    )
-                }
+            PdfPagePaper {
+                PdfPageContent(state, onRetryPage)
+                // Layered over the page bitmap on the paper, so it shares the page's coordinate
+                // space (fills the same rect as the Fit bitmap); the scale it is drawn at is
+                // passed along for what must keep its size on screen.
+                pageOverlay(pageIndex, transformState.effectiveScale)
             }
-            // Layered over the page bitmap, inside the transform box, so it shares
-            // the page's coordinate space (fills the same rect as the Fit bitmap); the
-            // scale it is drawn at is passed along for what must keep its size on screen.
-            pageOverlay(pageIndex, transformState.effectiveScale)
+        }
+    }
+}
+
+@Composable
+private fun PdfPagePaper(content: @Composable BoxScope.() -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = pdfPageSurfaceColor(),
+        contentColor = BeamColors.current.text,
+        shape = PdfWorkspaceMetrics.pageShape
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center, content = content)
+    }
+}
+
+@Composable
+private fun PdfPageContent(state: PdfViewerPageItemState, onRetryPage: (() -> Unit)?) {
+    val thumbnailUri = state.thumbnailUri
+    // The new content fades in over the old one, which stays opaque until it is covered:
+    // two half-transparent pages let the sheet under them through, a dip measured on
+    // device as the thumbnail gave way to the render (2026-10-09).
+    AnimatedContent(
+        targetState = state.slot.crossfadeTarget(),
+        transitionSpec = {
+            fadeIn(tween(PdfPageContentCrossfadeMillis)) togetherWith
+                fadeOut(snap(PdfPageContentCrossfadeMillis)) using null
+        },
+        label = "pdfPageContent"
+    ) { renderedSlot ->
+        when (renderedSlot) {
+            PdfViewerPageSlot.Empty,
+            PdfViewerPageSlot.Loading -> PdfViewerPlaceholder(thumbnailUri = thumbnailUri)
+
+            is PdfViewerPageSlot.Error -> PdfViewerErrorCard(
+                messageRes = renderedSlot.error.toMessageRes(),
+                onRetry = onRetryPage
+            )
+
+            is PdfViewerPageSlot.Ready -> PdfPageBitmap(
+                bitmap = renderedSlot.bitmap
+            )
         }
     }
 }
@@ -154,7 +175,8 @@ internal data class PdfViewerPageItemCallbacks(
 )
 
 internal data class PdfViewerPageItemConfig(
-    val modifier: Modifier = Modifier.fillMaxWidth().aspectRatio(DefaultPdfPageAspectRatio),
+    /** Around the page's window, which fits the page into whatever room this leaves it. */
+    val modifier: Modifier = Modifier,
     val zoom: DocumentPageZoomGestures = DocumentPageZoomGestures.PinchAndDoubleTap,
     val pageOverlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = NoPageOverlay,
     val keepScreenSize: () -> Boolean = NeverKeepScreenSize,

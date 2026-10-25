@@ -82,10 +82,11 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Fill and Sign R6b (O6, QA32): on the real Detail content and the real viewer, with the real
+ * Fill and Sign R6b-R6c (O6, QA32): on the real Detail content and the real viewer, with the real
  * keyboard of the device, a synthetic element keeps its size on screen - in every frame, within
  * 1% - while the keyboard opens, on IME Back, after Done and on Done straight from the keyboard,
- * at 1x, 2x and 4x and at the bottom edge of the page, and it shows above the keyboard. A tap
+ * at 1x, 2x and 4x and at the bottom edge of the page, and it shows above the keyboard, in a
+ * window as wide as the page was before (R6c), where at 2x it shows whole. A tap
  * on the compensated page lands on the page point under the finger. Measurements also go to
  * logcat under [LogTag].
  *
@@ -103,8 +104,10 @@ class DetailEditorImeScreenSizeInstrumentedTest {
     @Test
     fun atOneTimesTheElementKeepsItsScreenSize() = measure("1x-centre", ElementCentreY, toHalfSpan = null)
 
+    /** R6c: in a window as wide as the tray, the 30% element at 2x shows whole. */
     @Test
-    fun atTwoTimesTheElementKeepsItsScreenSize() = measure("2x-centre", ElementCentreY, toHalfSpan = 120f)
+    fun atTwoTimesTheElementKeepsItsScreenSize() =
+        measure("2x-centre", ElementCentreY, toHalfSpan = 120f, showsWhole = true)
 
     @Test
     fun atFourTimesTheElementKeepsItsScreenSize() = measure("4x-centre", ElementCentreY, toHalfSpan = 240f)
@@ -139,7 +142,7 @@ class DetailEditorImeScreenSizeInstrumentedTest {
         assertEquals("y", target.y, tap.y, TapTolerance)
     }
 
-    private fun measure(label: String, elementY: Float, toHalfSpan: Float?) {
+    private fun measure(label: String, elementY: Float, toHalfSpan: Float?, showsWhole: Boolean = false) {
         probe.elementTop = elementY - ElementHeight / 2f
         setScene()
         if (toHalfSpan != null) pinch(fromHalfSpan = 60f, toHalfSpan = toHalfSpan)
@@ -171,18 +174,24 @@ class DetailEditorImeScreenSizeInstrumentedTest {
         assertEquals("$label width after IME Back", width, imeBack.element.width, width * Tolerance)
         assertEquals("$label width after Done", width, done.element.width, width * Tolerance)
         assertEquals("$label width after Done on the keyboard", width, doneOnKeyboard.element.width, width * Tolerance)
-        assertShownAboveTheKeyboard(label, keyboard)
+        // R6c: the keyboard takes height, not width - the window stays as wide as the page was.
+        assertTrue(
+            "$label window with the keyboard: $keyboard, before: $before",
+            keyboard.window.width >= before.window.width - Pixel
+        )
+        assertShownAboveTheKeyboard(label, keyboard, showsWhole)
     }
 
     /**
      * The element shows the reveal margin inside the page's window; one wider than the window
-     * covers it instead, moved no further than that. Vertically it always fits here.
+     * covers it instead, moved no further than that, unless it must [showWhole]. Vertically it
+     * always fits here.
      */
-    private fun assertShownAboveTheKeyboard(label: String, shot: Shot) {
+    private fun assertShownAboveTheKeyboard(label: String, shot: Shot, showWhole: Boolean) {
         val margin = with(composeRule.density) { BeamUi.space16.toPx() }
         val window = shot.window
         val element = shot.element
-        if (element.width <= window.width - 2 * margin) {
+        if (showWhole || element.width <= window.width - 2 * margin) {
             assertTrue("$label left: $shot", element.left >= window.left + margin - Pixel)
             assertTrue("$label right: $shot", element.right <= window.right - margin + Pixel)
         } else {

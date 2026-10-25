@@ -56,6 +56,8 @@ enum class DocumentPageZoomGestures {
 fun ZoomableDocumentTransformBox(
     transformState: DocumentPageTransformState,
     modifier: Modifier = Modifier,
+    // The paper's proportions: the content is laid out on the paper fitted into the box, and the
+    // zoom keeps the paper, not the box, within its edges. Without one the content is the box.
     contentAspectRatio: Float? = null,
     contentAlignment: Alignment = Alignment.Center,
     // A gesture whose first down a child consumed (an element in the page overlay
@@ -132,6 +134,7 @@ fun ZoomableDocumentTransformBox(
             ),
         contentAlignment = contentAlignment
     ) {
+        val paperAspectRatio = contentAspectRatio?.takeIf { it.isFinite() && it > 0f }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -141,7 +144,10 @@ fun ZoomableDocumentTransformBox(
                     translationX = transformState.offset.x
                     translationY = transformState.offset.y
                     rotationZ = transformState.rotationDegrees.toFloat()
-                },
+                }
+                // With a ratio the content lies on the paper, the rect the bounds are kept to;
+                // the layer stays the box's size, so it still scales about the box's centre.
+                .then(if (paperAspectRatio != null) Modifier.documentPaper(paperAspectRatio) else Modifier),
             contentAlignment = contentAlignment,
             content = content
         )
