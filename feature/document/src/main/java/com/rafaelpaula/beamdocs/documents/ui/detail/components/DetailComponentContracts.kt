@@ -68,14 +68,15 @@ internal data class DetailOverflowActions(
 
 /**
  * What happens to the preview's page: which gestures zoom it, what is drawn over it inside its
- * zoom, and whether a page the keyboard narrows keeps [focus] at its size on screen (plan 2.4,
- * R6). The defaults are the plain viewer's.
+ * zoom, whether a page the keyboard narrows keeps [focus] at its size on screen, and whether a
+ * zoomed page offers "Fit page" (plan 2.4, R6). The defaults are the plain viewer's.
  */
 internal data class DetailPreviewPage(
     val zoom: DocumentPageZoomGestures = DocumentPageZoomGestures.PinchAndDoubleTap,
     val overlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = NoDetailPageOverlay,
     val keepScreenSize: () -> Boolean = NeverKeepScreenSize,
-    val focus: () -> Rect? = NoPageFocus
+    val focus: () -> Rect? = NoPageFocus,
+    val offersFitPage: Boolean = false
 )
 
 /** The shared empty overlay: a default lambda literal would make two equal pages unequal. */

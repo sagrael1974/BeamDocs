@@ -95,7 +95,9 @@ internal fun DetailPreviewArea(
                     }
                 },
                 keepScreenSize = keepPageScreenSize,
-                focus = pageFocus
+                focus = pageFocus,
+                // Without a double tap the editor needs another way back to the whole page.
+                offersFitPage = signing.signingMode
             ),
             modifier = Modifier
                 .fillMaxSize()

@@ -34,6 +34,7 @@ import coil.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageTransformState
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
 import com.rafaelpaula.beamdocs.documents.ui.contract.NeverKeepScreenSize
 import com.rafaelpaula.beamdocs.documents.ui.contract.NoPageFocus
@@ -61,11 +62,16 @@ internal fun PdfViewerPageItem(
     // The workspace locks paging while any page is drawn larger than it fits, zoomed or
     // compensated, so a pan is never also a swipe.
     val onZoomedChanged = callbacks.onZoomedChanged
+    val onTransformStateChanged = callbacks.onTransformStateChanged
     LaunchedEffect(transformState, pageIndex) {
         snapshotFlow { transformState.canPan }.collect { onZoomedChanged(pageIndex, it) }
     }
     DisposableEffect(transformState, pageIndex) {
-        onDispose { onZoomedChanged(pageIndex, false) }
+        onTransformStateChanged(pageIndex, transformState)
+        onDispose {
+            onZoomedChanged(pageIndex, false)
+            onTransformStateChanged(pageIndex, null)
+        }
     }
     LaunchedEffect(rotationRequest) {
         if (rotationRequest > 0) {
@@ -171,7 +177,9 @@ internal data class PdfViewerPageItemCallbacks(
     val onPageNeedsRender: (() -> Unit)?,
     val onRetryPage: (() -> Unit)? = null,
     val onPageContentSettled: (Int) -> Unit = noOp1(),
-    val onZoomedChanged: (pageIndex: Int, zoomed: Boolean) -> Unit = noOp2()
+    val onZoomedChanged: (pageIndex: Int, zoomed: Boolean) -> Unit = noOp2(),
+    /** The page's zoom, while the page is composed; null once it leaves. */
+    val onTransformStateChanged: (pageIndex: Int, state: DocumentPageTransformState?) -> Unit = noOp2()
 )
 
 internal data class PdfViewerPageItemConfig(

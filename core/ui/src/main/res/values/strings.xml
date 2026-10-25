@@ -404,6 +404,7 @@
     <string name="fill_sign_hint_check">Tap the page where the check mark should go.</string>
     <string name="fill_sign_place_in_middle">Add in the middle of the page</string>
     <string name="fill_sign_done">Done</string>
+    <string name="fill_sign_fit_page">Fit page</string>
     <string name="fill_sign_exit_title">Save changes?</string>
     <string name="fill_sign_exit_body">If you discard them, the document stays as it was last saved.</string>
     <string name="fill_sign_exit_discard">Discard</string>

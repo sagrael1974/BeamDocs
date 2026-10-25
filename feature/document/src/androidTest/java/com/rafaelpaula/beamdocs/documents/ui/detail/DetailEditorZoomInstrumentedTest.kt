@@ -24,10 +24,16 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
@@ -54,7 +60,8 @@ import org.junit.Test
 /**
  * Zoom in the Fill and Sign editor, on the real Detail content and the real viewer: pinch
  * only, no double tap, a pan that follows the finger, a pager that stays put while the page is
- * zoomed, and a zoom that lasts until the editor is really left. The signing UI is a stand-in
+ * zoomed, a zoom that lasts until the editor is really left, and "Fit page" in the editor only
+ * (plan 2.4, R6e). The signing UI is a stand-in
  * whose page overlay records the zoom it is given, where it sits and where it was tapped.
  */
 class DetailEditorZoomInstrumentedTest {
@@ -212,6 +219,36 @@ class DetailEditorZoomInstrumentedTest {
     }
 
     @Test
+    fun fitPagePutsTheEditorsPageBackWholeAndItPagesAgain() {
+        setScene()
+        val fit = composeRule.activity.getString(R.string.fill_sign_fit_page)
+        composeRule.onAllNodesWithText(fit).assertCountEquals(0)
+        pinch(fromHalfSpan = 60f, toHalfSpan = 120f)
+
+        composeRule.onNode(hasText(fit) and hasClickAction()).performClick()
+
+        composeRule.runOnIdle {
+            assertEquals("fitted", 1f, overlay.scale)
+            assertTrue("still editing", holders.signing.signingMode)
+        }
+        composeRule.onAllNodesWithText(fit).assertCountEquals(0)
+        preview().performTouchInput { swipeLeft() }
+        composeRule.runOnIdle { assertEquals("pages again", 1, visiblePages.last()) }
+    }
+
+    @Test
+    fun thePlainViewerOffersNoFitPage() {
+        setScene(editing = false)
+        assertTrue("1x offers the next page", pageTurnActions() > 0)
+
+        pinch(fromHalfSpan = 60f, toHalfSpan = 120f)
+
+        assertEquals("zoomed", 0, pageTurnActions())
+        composeRule.onAllNodesWithText(composeRule.activity.getString(R.string.fill_sign_fit_page))
+            .assertCountEquals(0)
+    }
+
+    @Test
     fun leavingTheEditorResetsTheZoom() {
         setScene()
         pinch(fromHalfSpan = 60f, toHalfSpan = 120f)
@@ -249,7 +286,7 @@ class DetailEditorZoomInstrumentedTest {
 
     private fun previewCenter(): Offset = preview().fetchSemanticsNode().boundsInRoot.center
 
-    private fun setScene() {
+    private fun setScene(editing: Boolean = true) {
         composeRule.activityRule.scenario.onActivity {
             it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
@@ -262,7 +299,7 @@ class DetailEditorZoomInstrumentedTest {
                 val sceneHolders = remember {
                     DocumentDetailContentHolders(
                         viewerState = viewerState,
-                        signing = DocumentDetailSigningState().apply { signingMode = true },
+                        signing = DocumentDetailSigningState().apply { signingMode = editing },
                         overlays = DocumentDetailOverlayState(),
                         snackbarHostState = SnackbarHostState()
                     )

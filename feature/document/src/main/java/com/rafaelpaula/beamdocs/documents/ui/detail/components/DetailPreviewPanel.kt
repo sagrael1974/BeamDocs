@@ -52,7 +52,8 @@ internal fun DetailPreviewPanel(
                     zoom = page.zoom,
                     pageOverlay = page.overlay,
                     keepPageScreenSize = page.keepScreenSize,
-                    pageFocus = page.focus
+                    pageFocus = page.focus,
+                    offersFitPage = page.offersFitPage
                 ),
                 modifier = Modifier
                     .fillMaxSize()

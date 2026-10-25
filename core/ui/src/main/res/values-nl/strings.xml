@@ -383,6 +383,7 @@
     <string name="fill_sign_hint_check">Tik op de pagina waar het vinkje moet komen.</string>
     <string name="fill_sign_place_in_middle">Midden op de pagina toevoegen</string>
     <string name="fill_sign_done">Klaar</string>
+    <string name="fill_sign_fit_page">Pagina passend maken</string>
     <string name="fill_sign_exit_title">Wijzigingen opslaan?</string>
     <string name="fill_sign_exit_body">Als je ze verwerpt, blijft het document zoals het het laatst is opgeslagen.</string>
     <string name="fill_sign_exit_discard">Verwerpen</string>

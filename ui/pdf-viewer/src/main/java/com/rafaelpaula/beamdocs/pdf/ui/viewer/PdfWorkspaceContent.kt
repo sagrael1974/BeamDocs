@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageTransformState
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
 import com.rafaelpaula.beamdocs.documents.ui.contract.NeverKeepScreenSize
 import com.rafaelpaula.beamdocs.documents.ui.contract.NoPageFocus
@@ -106,11 +107,14 @@ fun PdfWorkspaceContent(
         // Pages report their zoom here; while any is zoomed the user cannot page, so a pan
         // that reaches the page's edge, or a pinch back to 1x, never also turns the page.
         val zoomedPages = remember { mutableStateMapOf<Int, Boolean>() }
+        // The zoom of each composed page, for the Fit pill: it resets the page the user sees.
+        val pageTransforms = remember { mutableStateMapOf<Int, DocumentPageTransformState>() }
         val model = PdfWorkspaceRenderModel(
             uiState = uiState,
             callbacks = callbacks,
             config = config,
             zoomedPages = zoomedPages,
+            pageTransforms = pageTransforms,
             targetWidthPx = targetWidthPx,
             pageIndexes = remember(uiState.pageCount) {
                 if (uiState.pageCount > 0) (0 until uiState.pageCount).toList() else listOf(0)
@@ -132,6 +136,16 @@ fun PdfWorkspaceContent(
                     .align(Alignment.TopEnd)
                     .alpha(config.chromeAlpha),
                 format = config.pageIndicatorFormat
+            )
+        }
+        if (config.offersFitPage && viewerError == null) {
+            PdfViewerFitPagePill(
+                page = pageTransforms[uiState.visiblePage],
+                // Half the tray each: the counter keeps the other corner.
+                maxWidth = maxWidth / 2 - PdfWorkspaceMetrics.pageIndicatorPadding * 2,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .alpha(config.chromeAlpha)
             )
         }
     }
@@ -230,7 +244,8 @@ private data class PdfWorkspaceRenderModel(
     val config: PdfWorkspaceConfig,
     val targetWidthPx: Int,
     val pageIndexes: List<Int>,
-    val zoomedPages: MutableMap<Int, Boolean>
+    val zoomedPages: MutableMap<Int, Boolean>,
+    val pageTransforms: MutableMap<Int, DocumentPageTransformState>
 ) {
     val userScrollEnabled: Boolean
         get() = config.pagingEnabled && zoomedPages.values.none { it }
@@ -246,7 +261,10 @@ private data class PdfWorkspaceRenderModel(
         onPageNeedsRender = { callbacks.onPageNeedsRender(pageIndex, targetWidthPx) },
         onRetryPage = callbacks.onRetryPage?.let { retry -> { retry(pageIndex, targetWidthPx) } },
         onPageContentSettled = callbacks.onPageContentSettled,
-        onZoomedChanged = { page, zoomed -> zoomedPages[page] = zoomed }
+        onZoomedChanged = { page, zoomed -> zoomedPages[page] = zoomed },
+        onTransformStateChanged = { page, state ->
+            if (state != null) pageTransforms[page] = state else pageTransforms.remove(page)
+        }
     )
 
     // The page fits itself into the room each layout gives it: the pager's page height, or the
@@ -304,7 +322,12 @@ data class PdfWorkspaceConfig(
      */
     val keepPageScreenSize: () -> Boolean = NeverKeepScreenSize,
     /** The rect of the page, as fractions of its size, that keeps its place in the window meanwhile. */
-    val pageFocus: () -> Rect? = NoPageFocus
+    val pageFocus: () -> Rect? = NoPageFocus,
+    /**
+     * Whether a page the user has zoomed in offers "Fit page" in the tray's top-left corner. The
+     * Fill and Sign editor only: the plain viewer fits a page with a double tap.
+     */
+    val offersFitPage: Boolean = false
 )
 
 /** The shared empty overlay: a default lambda literal would make two equal configs unequal. */
