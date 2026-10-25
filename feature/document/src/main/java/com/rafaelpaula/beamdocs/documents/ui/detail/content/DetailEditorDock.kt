@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailEditorToolbar
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.detailEditorCardInsets
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOcrDockToRailGap
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRailActionEntry
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRailActionSpec
@@ -55,7 +56,8 @@ internal fun DetailEditorDock(
                 session = session,
                 mode = SelectionToolbarMode.Docked,
                 onChangeSignature = onChooseSignature,
-                modifier = Modifier.fillMaxWidth()
+                // Centred over the tool bar's card.
+                modifier = Modifier.fillMaxWidth().detailEditorCardInsets()
             )
         }
         signingUi.ContextRow(

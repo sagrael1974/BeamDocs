@@ -52,6 +52,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceLayout
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.ProvideDetailLayoutMetrics
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailEditorToolbarTag
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceTestTags
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailWorkspaceLayout
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentActions
@@ -351,6 +352,26 @@ class DetailLandscapeWorkspaceInstrumentedTest(
             docked.left.value >= column.left.value - 0.5f && docked.right.value <= column.right.value + 0.5f
         )
         composeRule.onNodeWithTag(FakeFloatingToolbarTag).assertDoesNotExist()
+    }
+
+    /**
+     * Beside the page the editor's Grafit bar is a card clear of the page's tray and level with
+     * its bottom; full-bleed it ran square into the tray and ended below it (A065 QA 2026-10-25).
+     */
+    @Test
+    fun besideThePageTheEditorBarIsACardClearOfThePageAndLevelWithIt() {
+        setScene(LandscapeWidthDp, LandscapeHeightDp, signingUi = ShortSigningUi)
+        composeRule.runOnIdle { holders.signing.signingMode = true }
+        composeRule.waitForIdle()
+        val preview = composeRule.onNodeWithTag(DetailWorkspaceTestTags.Preview).getUnclippedBoundsInRoot()
+        val bar = composeRule.onNodeWithTag(DetailEditorToolbarTag).getUnclippedBoundsInRoot()
+        // The preview's own bounds include its bottom padding; its tray ends that much higher.
+        val trayBottom = preview.bottom.value - BeamUi.space12.value
+        assertTrue(
+            "$case: bar starts at ${bar.left}, page ends at ${preview.right}",
+            bar.left.value >= preview.right.value + BeamUi.space12.value - 0.5f
+        )
+        assertEquals("$case: bar bottom vs tray bottom", trayBottom, bar.bottom.value, 1f)
     }
 
     @Test

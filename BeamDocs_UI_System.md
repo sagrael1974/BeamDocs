@@ -35,6 +35,12 @@ content, is accepted.
   than the toolbar, which hung off it over the page's own fields (A065 QA
   2026-10-25). There the same actions stand docked in the side column above the
   tools: no arrow, no following, shown under the same conditions.
+- In that column the Grafit bar is a card, not a full-bleed strip: its surface
+  stands out from the screen, and full-bleed it ran square into the page's
+  rounded tray and ended below it (A065 QA 2026-10-25). The card keeps 12 dp from
+  the tray and 20 dp from the window edge, ends level with the tray's bottom and
+  takes the tray's corner radius (`BeamRadius.md`); the docked actions centre
+  over it.
 
 ## 2026-10-22 Fill and Sign editor look K2V (approved direction; superseded 2026-10-24 by the entry above)
 

@@ -50,16 +50,31 @@ import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceLight
  * dock's, no tile under a tool, and the armed tool on a neutral pill with a bold label.
  * Green is left to Done and Save. The row is the single-row dock height; the dock's own
  * reserve keeps the page above the same size as while reading.
+ *
+ * Beside the page the bar is a card in the column ([detailEditorCardInsets]): its surface,
+ * unlike the reading dock's, stands out from the screen, and full-bleed it ran square into
+ * the page's rounded tray and ended below it (A065 QA 2026-10-25).
  */
 @Composable
 internal fun DetailEditorToolbar(
     tools: List<DetailRailActionEntry>,
     modifier: Modifier = Modifier
 ) {
+    val besideThePage = rememberDetailWorkspaceLayout().isSideBySide
     DetailRailShell(
         height = detailBottomRailShellHeight(LocalDensity.current.fontScale),
         surface = BeamBottomBarSurface(color = BeamColors.current.surfaceRaised, line = null),
         modifier = modifier
+            .then(
+                if (besideThePage) {
+                    Modifier
+                        .detailEditorCardInsets()
+                        .padding(bottom = DetailEditorCardBottomInset)
+                        .clip(RoundedCornerShape(DetailEditorCardRadius))
+                } else {
+                    Modifier
+                }
+            )
             .testTag(DetailEditorToolbarTag)
             .semantics {
                 isTraversalGroup = true
@@ -137,6 +152,20 @@ private fun DetailEditorTool(
 @Composable
 private fun editorToolIndicator(): Color =
     if (BeamColors.current.isDark) EditorToolIndicatorDark else SurfaceLight
+
+/**
+ * The side margins of what the editor puts in the column beside the page: clear of the page's
+ * tray by the gap the stacked layout keeps under it, and as far from the window's edge as the
+ * page is on its other side.
+ */
+internal fun Modifier.detailEditorCardInsets(): Modifier =
+    padding(start = BeamUi.space12, end = BeamUi.space20)
+
+/** Level with the bottom of the page's tray, which keeps this much above the column's end. */
+private val DetailEditorCardBottomInset = BeamUi.space12
+
+/** The page's tray corner (`PdfWorkspaceMetrics.trayCornerRadius`), so the two read as a pair. */
+private val DetailEditorCardRadius = BeamRadius.md
 
 internal const val DetailEditorToolbarTag = "detail_editor_toolbar"
 private const val DetailEditorToolbarTraversalIndex = 2f
