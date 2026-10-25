@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomBarSurface
 import com.rafaelpaula.beamdocs.core.ui.components.BeamNavigationBarContrastOff
 import com.rafaelpaula.beamdocs.core.ui.components.beamBottomBarSurface
 import com.rafaelpaula.beamdocs.core.ui.components.drawBeamBottomBarSurface
@@ -61,15 +62,16 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
  *
  * The live rail and the opening placeholder both draw it, so its geometry and
  * colours are decided once here. Only the height differs between them, and that
- * comes from [rememberDetailBottomChrome] on both sides.
+ * comes from [rememberDetailBottomChrome] on both sides. The editor's tool bar keeps
+ * the geometry on its own [surface] (plan 2.4, K1 Grafit).
  */
 @Composable
 internal fun DetailRailShell(
     height: Dp,
     modifier: Modifier = Modifier,
+    surface: BeamBottomBarSurface = beamBottomBarSurface(),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val surface = beamBottomBarSurface()
     BeamNavigationBarContrastOff(enabled = BeamColors.current.isDark)
     val navigationBarInsetPx = WindowInsets.navigationBars.getBottom(LocalDensity.current).toFloat()
     Box(
@@ -173,14 +175,7 @@ internal fun DetailRailAction(
                     Modifier
                 }
             )
-            .semantics(mergeDescendants = true) {
-                this.contentDescription = spec.contentDescription
-                role = Role.Button
-                spec.isSelected?.let { selected = it }
-                if (!actionEnabled) {
-                    disabled()
-                }
-        },
+            .detailRailActionSemantics(spec, actionEnabled),
         enabled = actionEnabled,
         shape = RoundedCornerShape(BeamRadius.md),
         color = containerColor,
@@ -235,6 +230,17 @@ internal fun DetailRailAction(
         }
     }
 }
+
+/** What TalkBack hears from a rail action, the dock's and the editor's tools alike. */
+internal fun Modifier.detailRailActionSemantics(spec: DetailRailActionSpec, enabled: Boolean): Modifier =
+    semantics(mergeDescendants = true) {
+        contentDescription = spec.contentDescription
+        role = Role.Button
+        spec.isSelected?.let { selected = it }
+        if (!enabled) {
+            disabled()
+        }
+    }
 
 private const val DetailRailTwoRowChunk = 2
 private val DetailRailIconSize = BeamUi.iconMd

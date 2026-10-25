@@ -1,22 +1,44 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomBarSurface
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.theme.EditorToolIndicatorDark
+import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceLight
 
 /**
  * The editor's tools on the dock's own shell: one labelled row that never reflows. Each
@@ -24,8 +46,10 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
  * label needs more - a long translation or a large font scale - and the row then
  * scrolls sideways instead of cutting or wrapping a label.
  *
- * The row is the single-row dock height; the dock's own reserve keeps the page above
- * the same size as while reading.
+ * It is the flat Grafit bar of plan 2.4 (K1): the raised surface instead of the reading
+ * dock's, no tile under a tool, and the armed tool on a neutral pill with a bold label.
+ * Green is left to Done and Save. The row is the single-row dock height; the dock's own
+ * reserve keeps the page above the same size as while reading.
  */
 @Composable
 internal fun DetailEditorToolbar(
@@ -34,6 +58,7 @@ internal fun DetailEditorToolbar(
 ) {
     DetailRailShell(
         height = detailBottomRailShellHeight(LocalDensity.current.fontScale),
+        surface = BeamBottomBarSurface(color = BeamColors.current.surfaceRaised, line = null),
         modifier = modifier
             .testTag(DetailEditorToolbarTag)
             .semantics {
@@ -52,7 +77,7 @@ internal fun DetailEditorToolbar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 tools.forEach { tool ->
-                    DetailRailAction(
+                    DetailEditorTool(
                         spec = tool.spec,
                         onClick = tool.onClick,
                         modifier = Modifier.widthIn(min = share)
@@ -63,5 +88,56 @@ internal fun DetailEditorToolbar(
     }
 }
 
+/** One tool: its icon, on the neutral pill while armed, over its label. */
+@Composable
+private fun DetailEditorTool(
+    spec: DetailRailActionSpec,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val stateLayer = BeamStateLayer.current
+    val selected = spec.isSelected == true
+    val content = when {
+        !spec.enabled -> stateLayer.disabledContent
+        selected -> MaterialTheme.colorScheme.onSurface
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(BeamRadius.md))
+            .clickable(enabled = spec.enabled, onClick = onClick)
+            .detailRailActionSemantics(spec, spec.enabled)
+            .padding(horizontal = BeamUi.space4, vertical = BeamUi.space4),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .background(if (selected) editorToolIndicator() else Color.Transparent, RoundedCornerShape(BeamRadius.pill))
+                .padding(horizontal = DetailEditorToolIndicatorSidePadding, vertical = BeamUi.space4),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(spec.icon, contentDescription = null, tint = content, modifier = Modifier.size(BeamUi.iconMd))
+        }
+        Spacer(Modifier.size(BeamUi.space4))
+        Text(
+            text = spec.label,
+            style = MaterialTheme.typography.labelMedium,
+            color = content,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+/** White on the light Grafit bar, a lighter slate on the dark one. */
+@Composable
+private fun editorToolIndicator(): Color =
+    if (BeamColors.current.isDark) EditorToolIndicatorDark else SurfaceLight
+
 internal const val DetailEditorToolbarTag = "detail_editor_toolbar"
 private const val DetailEditorToolbarTraversalIndex = 2f
+private val DetailEditorToolIndicatorSidePadding = BeamUi.space16
