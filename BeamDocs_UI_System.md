@@ -1,6 +1,6 @@
 # BeamDocs UI System
 
-## 2026-10-25 Fill and Sign editor: placement instruction, Save and the check-mark label (R4, device QA pending)
+## 2026-10-25 Fill and Sign editor: placement instruction, Save and the check-mark label (R4, device QA 2026-10-25)
 
 R4 of [`FILL_SIGN_UX_POLISH_PLAN.md`](docs/codex/FILL_SIGN_UX_POLISH_PLAN.md)
 (section 4, "Instrukcje"; section 4b U3, U10, B7), scope approved by Rafael on
@@ -13,7 +13,8 @@ R4 of [`FILL_SIGN_UX_POLISH_PLAN.md`](docs/codex/FILL_SIGN_UX_POLISH_PLAN.md)
   an (i) icon. It stays until a tap places the element, Cancel, or a second tap
   on the tool; it never times out and nothing records that it was seen. It
   lives in the slot outside the paper and fits the slot's 56 dp at normal text
-  size, on two lines included.
+  size, on two lines included; in German at the largest font the page did not
+  move either (A065 QA 2026-10-25).
 - Save: one button. Once there is something to save it is filled `primary`
   (Sage) with `onPrimary` content, and it stays filled while the save runs,
   spinner beside the label. With nothing to save, or while a text field awaits
