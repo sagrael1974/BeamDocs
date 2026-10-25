@@ -397,6 +397,7 @@
     <string name="fill_sign_title">Fill and sign</string>
     <string name="fill_sign_save">Save</string>
     <string name="fill_sign_close">Close editing</string>
+    <string name="fill_sign_tool_check">Check mark</string>
     <string name="fill_sign_tool_signature">Signature</string>
     <string name="fill_sign_hint_text">Tap the page where the text should go.</string>
     <string name="fill_sign_hint_date">Tap the page where the date should go.</string>

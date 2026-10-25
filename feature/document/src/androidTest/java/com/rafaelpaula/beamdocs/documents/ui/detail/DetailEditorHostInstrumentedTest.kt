@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -75,6 +76,7 @@ import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 import java.util.Locale
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -104,6 +106,7 @@ class DetailEditorHostInstrumentedTest(
 
     private val case: String get() = "$languageTag ${fontScale}x"
     private var palette: BeamPalette? = null
+    private var primary: Color? = null
 
     private fun string(id: Int): String =
         localizedContext(composeRule.activity, Locale.forLanguageTag(languageTag)).getString(id)
@@ -132,6 +135,34 @@ class DetailEditorHostInstrumentedTest(
         saveButton().assertIsEnabled().performClick()
 
         composeRule.runOnIdle { assertEquals("$case: saves", 1, session.saves) }
+    }
+
+    /**
+     * Plan R4 (B7): Save is flat while there is nothing to save, the filled Sage button once there
+     * is, and stays filled while the save runs.
+     */
+    @Test
+    fun saveTurnsFilledSageOnceThereIsSomethingToSave() {
+        setScreen()
+        assertFalse("$case: filled with nothing to save", saveIsFilled())
+
+        composeRule.runOnIdle { session.canSave = true }
+        assertTrue("$case: not filled with a change", saveIsFilled())
+
+        composeRule.runOnIdle {
+            session.canSave = false
+            session.isSaving = true
+        }
+        assertTrue("$case: not filled while saving", saveIsFilled())
+    }
+
+    /** The button's own surface beside its label, where only its container colour shows. */
+    private fun saveIsFilled(): Boolean {
+        composeRule.waitForIdle()
+        val save = composeRule.onNodeWithTag(DetailEditorSaveTag)
+        val pixels = save.captureToImage().toPixelMap()
+        val x = (SaveSurfaceProbeDp * composeRule.density.density).toInt()
+        return pixels[x, pixels.height / 2].isNear(checkNotNull(primary))
     }
 
     @Test
@@ -194,7 +225,7 @@ class DetailEditorHostInstrumentedTest(
 
         val armed = column(string(R.string.stamp_menu_date))
         assertTrue("$case: no pill under the armed tool", armed.any { it.isNear(indicator) })
-        listOf(R.string.stamp_menu_text, R.string.stamp_menu_check).forEach { id ->
+        listOf(R.string.stamp_menu_text, R.string.fill_sign_tool_check).forEach { id ->
             val idle = column(string(id))
             assertTrue("$case: '${string(id)}' has a pill or tile", idle.none { it.isNear(indicator) })
             assertTrue("$case: '${string(id)}' not on the bar's surface", idle.any { it.isNear(colors.surfaceRaised) })
@@ -209,9 +240,9 @@ class DetailEditorHostInstrumentedTest(
     fun theToolsArmThroughTheSessionAndOnlyTheArmedOneIsSelected() {
         setScreen()
         val text = tool(string(R.string.stamp_menu_text))
-        val check = tool(string(R.string.stamp_menu_check))
+        val check = tool(string(R.string.fill_sign_tool_check))
 
-        listOf(R.string.stamp_menu_text, R.string.stamp_menu_date, R.string.stamp_menu_check).forEach { label ->
+        listOf(R.string.stamp_menu_text, R.string.stamp_menu_date, R.string.fill_sign_tool_check).forEach { label ->
             val node = tool(string(label))
             node.performScrollTo()
             node.performClick()
@@ -307,7 +338,7 @@ class DetailEditorHostInstrumentedTest(
     private fun toolDescriptions(): List<String> = listOf(
         string(R.string.stamp_menu_text),
         string(R.string.stamp_menu_date),
-        string(R.string.stamp_menu_check),
+        string(R.string.fill_sign_tool_check),
         string(R.string.fill_sign_tool_signature)
     )
 
@@ -350,6 +381,7 @@ class DetailEditorHostInstrumentedTest(
                     LocalInPlaceSigningUi provides signingUi
                 ) {
                     palette = BeamColors.current
+                    primary = MaterialTheme.colorScheme.primary
                     DetailScreen()
                 }
             }
@@ -410,7 +442,7 @@ class DetailEditorHostInstrumentedTest(
         override val isLoading: Boolean = false
         override val isUnavailable: Boolean = false
         override var canSave: Boolean by mutableStateOf(false)
-        override val isSaving: Boolean = false
+        override var isSaving: Boolean by mutableStateOf(false)
         override val canAddElement: Boolean = true
         var saves by mutableIntStateOf(0)
         var closes by mutableIntStateOf(0)
@@ -486,6 +518,8 @@ class DetailEditorHostInstrumentedTest(
     companion object {
         // Inside the pill's side padding (16 dp beside a 20 dp icon), outside the icon.
         private const val IndicatorProbeDp = 18f
+        // Past the pill's rounded end, short of the label (24 dp content padding).
+        private const val SaveSurfaceProbeDp = 12f
         private const val ColorTolerance = 0.03f
         private const val DocumentId = 1L
         private const val DocumentName = "Synthetic"

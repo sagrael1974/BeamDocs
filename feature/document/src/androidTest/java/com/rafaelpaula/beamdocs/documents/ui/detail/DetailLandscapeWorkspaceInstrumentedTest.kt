@@ -522,7 +522,7 @@ class DetailLandscapeWorkspaceInstrumentedTest(
     private fun toolLabels(): List<String> = listOf(
         string(R.string.stamp_menu_text),
         string(R.string.stamp_menu_date),
-        string(R.string.stamp_menu_check),
+        string(R.string.fill_sign_tool_check),
         string(R.string.fill_sign_tool_signature)
     )
 

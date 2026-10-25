@@ -1263,6 +1263,15 @@ Current product decisions:
   are unchanged. In landscape, beside the page, the same actions stand docked in
   the side column instead: the page there is narrower than the toolbar (Rafael,
   A065 QA 2026-10-25).
+- The armed tool's instruction is a readable pill with Cancel as of 2026-10-25
+  (Fill and Sign UX polish R4, Rafael): body text instead of a grey footnote, in
+  the same slot outside the paper. It stays until a tap places the element or
+  Cancel or the tool puts it away; nothing times it out and nothing records that
+  it was seen. Save becomes the filled Sage button once there is something to
+  save and stays filled while saving; `canSave` is unchanged. The Polish tool
+  label is "Zaznacz" through its own key `fill_sign_tool_check`, because
+  `stamp_menu_check` also names the placed mark for TalkBack ("Ptaszek, strona
+  1, ...") and a verb there would be wrong.
 
 ### Reminders and due dates
 

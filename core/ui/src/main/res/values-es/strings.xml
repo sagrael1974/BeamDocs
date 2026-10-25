@@ -376,6 +376,7 @@
     <string name="fill_sign_title">Rellenar y firmar</string>
     <string name="fill_sign_save">Guardar</string>
     <string name="fill_sign_close">Cerrar edición</string>
+    <string name="fill_sign_tool_check">Marca de verificación</string>
     <string name="fill_sign_tool_signature">Firma</string>
     <string name="fill_sign_hint_text">Toca la página donde debe ir el texto.</string>
     <string name="fill_sign_hint_date">Toca la página donde debe ir la fecha.</string>
