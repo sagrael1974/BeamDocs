@@ -48,6 +48,7 @@ class SigningGestureOwnershipInstrumentedTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private var state by mutableStateOf(SignDocumentUiState())
+    private val selectionAnchor = SigningSelectionAnchor()
     private val transform = DocumentPageTransformState()
     private val aspect: (String) -> Float = { text -> 0.5f + text.length * 0.5f }
 
@@ -245,7 +246,8 @@ class SigningGestureOwnershipInstrumentedTest {
             onSave = {},
             exit = SigningExitActions(onClose = {}, onSave = {}, onDiscard = {}, onKeepEditing = {}),
             onCancel = {},
-            onSetPromoteOnSave = {}
+            onSetPromoteOnSave = {},
+            selectionAnchor = selectionAnchor
         )
         Box(modifier = Modifier.fillMaxWidth().aspectRatio(PageAspectRatio).testTag(PageTag)) {
             ZoomableDocumentTransformBox(

@@ -128,7 +128,12 @@ class DetailSigningSaveInstrumentedTest {
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun ContextRow(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) = Unit
+        override fun SelectionToolbar(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) =
+            Unit
+
+        @Composable
+        @ComposableTarget("androidx.compose.ui.UiComposable")
+        override fun ContextRow(session: InPlaceSigningSession, modifier: Modifier) = Unit
     }
 
     private object LoadedSession : InPlaceSigningSession {

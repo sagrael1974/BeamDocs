@@ -37,8 +37,8 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
  * also hosts the signature and the added elements — no second pager, no re-render, no
  * layout jump. Renders **only** the elements (the viewer owns the page bitmap and its
  * border), one [SigningElementFrame] each in stacking order, so the topmost takes a
- * touch first. The selected element's actions are in the context row under the page,
- * not over the document text. Who owns a gesture - an element or the page - is decided
+ * touch first. The selected element's actions are in [SigningSelectionToolbar], over the
+ * page next to the element, which [selectionAnchor] tells where it is. Who owns a gesture - an element or the page - is decided
  * at its first down ([SigningGestureOwnership]). [scale] is the page's zoom around the
  * overlay; what must keep its size on screen divides by it.
  */
@@ -48,6 +48,7 @@ internal fun SignatureOverlay(
     signatureBitmap: Bitmap?,
     elements: List<SigningElement>,
     selectedId: Long?,
+    selectionAnchor: SigningSelectionAnchor,
     callbacks: SignatureOverlayCallbacks,
     modifier: Modifier = Modifier
 ) {
@@ -66,7 +67,12 @@ internal fun SignatureOverlay(
         val pageHeightPx = with(density) { maxHeight.toPx() }
         if (pageWidthPx <= 0f || pageHeightPx <= 0f) return@BoxWithConstraints
         val pageSizePx = Size(pageWidthPx, pageHeightPx)
-        val page = SigningPageContext(sizePx = pageSizePx, scale = scale, ownership = ownership)
+        val page = SigningPageContext(
+            sizePx = pageSizePx,
+            scale = scale,
+            ownership = ownership,
+            selectionAnchor = selectionAnchor
+        )
 
         // The displayed page cell is the placement's reference frame; report its
         // aspect so the nudge policy can clamp the elements vertically.

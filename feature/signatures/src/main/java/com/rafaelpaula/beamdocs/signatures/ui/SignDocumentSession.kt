@@ -46,6 +46,8 @@ class SignDocumentSession internal constructor(
     internal val exit: SigningExitActions,
     val onCancel: () -> Unit,
     val onSetPromoteOnSave: (Boolean) -> Unit,
+    // Where the selected element is on the screen, for its toolbar; it outlives this object.
+    internal val selectionAnchor: SigningSelectionAnchor,
     // What the page shows: [state] with the open text field applied, so typing is seen in place.
     internal val shown: SignDocumentUiState = state
 ) : InPlaceSigningSession {
@@ -135,6 +137,7 @@ internal fun rememberSignDocumentSession(
     val locale = LocalConfiguration.current.locales[0]
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val scannerClient = remember { ScannerClient(ScannerOptionsFactory()) }
+    val selectionAnchor = remember { SigningSelectionAnchor() }
 
     val scanLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -198,6 +201,7 @@ internal fun rememberSignDocumentSession(
             ),
             onCancel = viewModel::back,
             onSetPromoteOnSave = viewModel::setPromoteSignatureOnSave,
+            selectionAnchor = selectionAnchor,
             shown = viewModel.elements.shown(state)
         )
     }

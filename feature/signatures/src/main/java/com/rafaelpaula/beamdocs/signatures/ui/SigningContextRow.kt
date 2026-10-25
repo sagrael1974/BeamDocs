@@ -22,16 +22,15 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
 import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 
 /**
- * The editor's word on the session, above the host's tool bar: what the selected
- * element offers, the "keep this signature" opt-in while a one-off is active, and why
- * the tools are off once [StampLimits] is reached. With nothing to say it is empty.
- * While a text is typed it is the keyboard field instead, and the host hides its tools.
- * Close, Save and the tools are the host's chrome, so none of them is here.
+ * The editor's word on the session, above the host's tool bar: where the armed tool adds,
+ * the "keep this signature" opt-in while a one-off is active, and why the tools are off
+ * once [StampLimits] is reached. With nothing to say it is empty. While a text is typed it
+ * is the keyboard field instead, and the host hides its tools. Close, Save, the tools and
+ * the selected element's toolbar are elsewhere, so none of them is here.
  */
 @Composable
 internal fun SigningContextRow(
     session: SignDocumentSession,
-    onChangeSignature: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state = session.state
@@ -39,21 +38,11 @@ internal fun SigningContextRow(
         SigningTextDraftPanel(draft = draft, actions = session.elements.textDraft, modifier = modifier)
         return
     }
-    val selected = state.elements.firstOrNull { it.id == state.selectedElementId }
     val limitReached = !state.isLoading && state.opened != null && !state.canAddElement && state.armedTool == null
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
     ) {
-        if (selected != null && !state.isSaving && !state.saveCompleted) {
-            SigningSelectionRow(
-                element = selected,
-                reach = SigningElementsReducer.resizeReach(selected, state.currentPageAspectRatio),
-                elements = session.elements,
-                onChangeSignature = onChangeSignature,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
         state.armedTool?.let { armed -> SigningContextNote(text = armedToolPrompt(armed)) }
         if (state.canPromoteSignature) {
             SignaturePromoteToggle(

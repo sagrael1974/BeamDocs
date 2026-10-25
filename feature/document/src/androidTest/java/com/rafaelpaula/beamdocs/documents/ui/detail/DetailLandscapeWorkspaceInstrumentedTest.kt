@@ -307,7 +307,8 @@ class DetailLandscapeWorkspaceInstrumentedTest(
      * Signing before the last page used to float a jump-to-last-page button over the
      * page, where the signature goes (removed by Rafael, 2026-09-14), and a corner
      * icon to change the signature read as a "signed" badge (moved onto the
-     * signature's handle, 2026-10-16). Nothing but that handle sits over any page.
+     * signature's handle, 2026-10-16). Nothing but that handle and the selected
+     * element's own toolbar (plan 2.4) sits over any page.
      */
     private fun assertSigningOnAnEarlierPageAddsNothingOverThePage(
         windowWidthDp: Int,
@@ -329,11 +330,11 @@ class DetailLandscapeWorkspaceInstrumentedTest(
     private fun strayPageControlCount(): Int =
         composeRule.onAllNodes(
             hasClickAction() and hasAnyAncestor(hasTestTag(DetailWorkspaceTestTags.Preview)) and
-                !hasTestTag(FakeSignatureHandleTag)
+                !hasTestTag(FakeSignatureHandleTag) and !hasTestTag(FakeChangeTag)
         ).fetchSemanticsNodes().size
 
     @Test
-    fun changeInTheContextRowReopensTheSourceSheet() {
+    fun changeInTheSelectionToolbarReopensTheSourceSheet() {
         setScene(PortraitWidthDp, PortraitHeightDp, heightDp = PortraitContentHeightDp)
         composeRule.runOnIdle { holders.signing.signingMode = true }
         composeRule.waitForIdle()
@@ -565,12 +566,21 @@ class DetailLandscapeWorkspaceInstrumentedTest(
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun ContextRow(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) {
+        override fun SelectionToolbar(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) {
+            // Stands in for the selected signature's Change in its toolbar over the page.
+            if ((session as FakeSession).hasSignature) {
+                Box(modifier = modifier) {
+                    Box(modifier = Modifier.size(48.dp).testTag(FakeChangeTag).clickable(onClick = onChangeSignature))
+                }
+            }
+        }
+
+        @Composable
+        @ComposableTarget("androidx.compose.ui.UiComposable")
+        override fun ContextRow(session: InPlaceSigningSession, modifier: Modifier) {
             // The host's modifier comes first, so a reserve it adds still wins over the bar's own height.
             Box(modifier = modifier.testTag(FakeSigningBarTag).height(barHeight)) {
                 Text(FakeSigningBarLabel)
-                // Stands in for the selected signature's Change in the context row.
-                Box(modifier = Modifier.size(48.dp).testTag(FakeChangeTag).clickable(onClick = onChangeSignature))
             }
         }
     }

@@ -49,11 +49,12 @@ internal object SigningElementsReducer {
     /**
      * Arms [kind] for the next tap on the page, or disarms it when it is armed already. Nothing can
      * be armed once the [com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits] are reached.
+     * Arming clears the selection, so the element's toolbar never shows beside a tool's prompt.
      */
     fun arm(state: SignDocumentUiState, kind: SigningAddKind): SignDocumentUiState? {
         if (state.armedTool == kind) return state.copy(armedTool = null)
         if (!state.canAddElement) return null
-        return state.copy(armedTool = kind)
+        return state.copy(armedTool = kind, selectedElementId = null)
     }
 
     /**
@@ -161,11 +162,14 @@ internal object SigningElementsReducer {
         )
     }
 
-    /** Selects [id] (`null` clears). Selection never changes the stacking order. */
+    /**
+     * Selects [id] (`null` clears). Selecting an element puts an armed tool away, as arming
+     * clears the selection. Selection never changes the stacking order.
+     */
     fun select(state: SignDocumentUiState, id: Long?): SignDocumentUiState? {
         if (id == state.selectedElementId) return null
         if (id != null && state.elements.none { it.id == id }) return null
-        return state.copy(selectedElementId = id)
+        return state.copy(selectedElementId = id, armedTool = if (id != null) null else state.armedTool)
     }
 
     /** A tap at a normalized point on the page shown selects the topmost element under it. */

@@ -17,10 +17,9 @@ import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
 
 /**
- * The page preview and the editor's elements on it. Nothing else floats over the
- * page while editing: the selected element's actions, Change included, sit in the
- * context row under the page (an icon in the corner read as a "signed" badge, and
- * a handle over the element covered the document's own text).
+ * The page preview and the editor's elements on it. While editing, the selected element's
+ * actions, Change included, float in signing's toolbar next to the element (plan 2.4, S5):
+ * it lies over the whole preview, outside the page's zoom, so the page never cuts it off.
  */
 @Composable
 internal fun DetailPreviewArea(
@@ -79,5 +78,14 @@ internal fun DetailPreviewArea(
                 .fillMaxSize()
                 .detailInputBlocked(blocked = isOcrPanelOpen && !signing.signingMode)
         )
+        if (signingUi != null && signingSession != null &&
+            detailSigningPhase(signingSession) == DetailSigningPhase.Editing
+        ) {
+            signingUi.SelectionToolbar(
+                session = signingSession,
+                onChangeSignature = { signing.showSignatureSources = true },
+                modifier = Modifier.matchParentSize()
+            )
+        }
     }
 }

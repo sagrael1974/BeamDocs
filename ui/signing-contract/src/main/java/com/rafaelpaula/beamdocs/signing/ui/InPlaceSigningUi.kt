@@ -16,8 +16,9 @@ import androidx.compose.ui.Modifier
  *
  * The host owns the shared PDF viewer and the editor's chrome — the top row with close
  * and Save, the tool bar and the source sheet — and draws them itself. This contract
- * hands back what only signing can draw: the per-page overlay, the source sheet body
- * and the row of context above the tool bar, all driven by one [InPlaceSigningSession].
+ * hands back what only signing can draw: the per-page overlay, the selected element's
+ * toolbar over the page, the source sheet body and the row of context above the tool bar,
+ * all driven by one [InPlaceSigningSession].
  *
  * Every composable here is pinned to the UI applier: the Compose applier inference
  * cannot resolve an open composable across module boundaries and crashes on the
@@ -83,19 +84,33 @@ interface InPlaceSigningUi {
     )
 
     /**
-     * What the editor says about the session right now, for the space above the host's
-     * tool bar: the selected element's actions, the keep-this-signature choice and a
-     * reached element limit - or, while [InPlaceSigningSession.isEditingText], the text field. For an unavailable session it is the reason and a way back
-     * out, and the host then shows no tool bar.
+     * The selected element's actions, in a toolbar next to the element. The host lays it
+     * over the whole area the pages are shown in, outside the page's zoom, so the toolbar
+     * can follow the element through pan and zoom without the page cutting it off. It
+     * shows nothing while no element on the visible page is selected.
      *
      * [onChangeSignature] is the selected signature's Change: the host owns the source
      * sheet, so it decides how to reopen it.
      */
     @Composable
     @ComposableTarget("androidx.compose.ui.UiComposable")
-    fun ContextRow(
+    fun SelectionToolbar(
         session: InPlaceSigningSession,
         onChangeSignature: () -> Unit,
+        modifier: Modifier,
+    )
+
+    /**
+     * What the editor says about the session right now, for the space above the host's
+     * tool bar: the armed tool's prompt, the keep-this-signature choice and a reached
+     * element limit - or, while [InPlaceSigningSession.isEditingText], the text field. For
+     * an unavailable session it is the reason and a way back out, and the host then shows
+     * no tool bar.
+     */
+    @Composable
+    @ComposableTarget("androidx.compose.ui.UiComposable")
+    fun ContextRow(
+        session: InPlaceSigningSession,
         modifier: Modifier,
     )
 }

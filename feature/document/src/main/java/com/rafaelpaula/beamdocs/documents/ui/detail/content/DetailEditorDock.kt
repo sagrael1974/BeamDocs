@@ -47,7 +47,6 @@ internal fun DetailEditorDock(
     ) {
         signingUi.ContextRow(
             session = session,
-            onChangeSignature = onChooseSignature,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = BeamUi.space20)

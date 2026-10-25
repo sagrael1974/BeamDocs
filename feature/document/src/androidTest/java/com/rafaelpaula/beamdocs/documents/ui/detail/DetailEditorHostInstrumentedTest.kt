@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.content.res.Resources
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -147,8 +148,8 @@ class DetailEditorHostInstrumentedTest(
         composeRule.onNodeWithTag(SourceSheetTag).assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.fill_sign_title)).assertIsDisplayed()
 
-        // The selected signature's Change in the context row opens the same sheet.
-        composeRule.onNodeWithTag(ContextRowTag).performClick()
+        // The selected signature's Change in its toolbar opens the same sheet.
+        composeRule.onNodeWithTag(ChangeSignatureTag).performClick()
         composeRule.onNodeWithTag(SourceSheetTag).assertIsDisplayed()
         Espresso.pressBack()
         composeRule.onNodeWithTag(SourceSheetTag).assertDoesNotExist()
@@ -413,10 +414,18 @@ class DetailEditorHostInstrumentedTest(
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun ContextRow(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) {
-            TextButton(onClick = onChangeSignature, modifier = modifier.testTag(ContextRowTag)) {
-                Text(SyntheticContextLabel)
+        override fun SelectionToolbar(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) {
+            Box(modifier = modifier) {
+                TextButton(onClick = onChangeSignature, modifier = Modifier.testTag(ChangeSignatureTag)) {
+                    Text(SyntheticChangeLabel)
+                }
             }
+        }
+
+        @Composable
+        @ComposableTarget("androidx.compose.ui.UiComposable")
+        override fun ContextRow(session: InPlaceSigningSession, modifier: Modifier) {
+            Text(SyntheticContextLabel, modifier = modifier.testTag(ContextRowTag))
         }
     }
 
@@ -427,6 +436,8 @@ class DetailEditorHostInstrumentedTest(
         private const val ContextRowTag = "synthetic_context_row"
         private const val SyntheticSourceLabel = "Synthetic source"
         private const val SyntheticContextLabel = "Synthetic context"
+        private const val ChangeSignatureTag = "synthetic_change_signature"
+        private const val SyntheticChangeLabel = "Synthetic change"
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0} {1}x")

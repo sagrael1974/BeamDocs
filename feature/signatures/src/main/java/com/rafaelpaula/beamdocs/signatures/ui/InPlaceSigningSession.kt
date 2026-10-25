@@ -51,13 +51,22 @@ object SignaturesInPlaceSigningUi : InPlaceSigningUi {
     }
 
     @Composable
-    override fun ContextRow(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) {
+    override fun SelectionToolbar(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) {
+        SigningSelectionToolbar(
+            session = session.asSignDocumentSession(),
+            onChangeSignature = onChangeSignature,
+            modifier = modifier
+        )
+    }
+
+    @Composable
+    override fun ContextRow(session: InPlaceSigningSession, modifier: Modifier) {
         val signing = session.asSignDocumentSession()
         val unavailableReason = signing.state.unavailableReason
         if (unavailableReason != null) {
             SigningUnavailableCard(reason = unavailableReason, onBack = signing.onCancel, modifier = modifier)
         } else {
-            SigningContextRow(session = signing, onChangeSignature = onChangeSignature, modifier = modifier)
+            SigningContextRow(session = signing, modifier = modifier)
         }
     }
 
@@ -80,6 +89,7 @@ internal fun SigningPageOverlay(signing: SignDocumentSession, pageIndex: Int, sc
         signatureBitmap = signing.state.signaturePreview,
         elements = signing.shown.elementsOn(pageIndex),
         selectedId = signing.shown.selectedElementId,
+        selectionAnchor = signing.selectionAnchor,
         callbacks = SignatureOverlayCallbacks(
             element = elements.actions,
             onPageAspectRatio = signing.onPageAspectRatio,
