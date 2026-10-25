@@ -34,7 +34,10 @@ internal fun signedSigningState(): SignDocumentUiState {
 }
 
 /** A session over [state] whose callbacks do nothing, for composables that only read it. */
-internal fun inertSigningSession(state: SignDocumentUiState): SignDocumentSession = SignDocumentSession(
+internal fun inertSigningSession(
+    state: SignDocumentUiState,
+    selectionAnchor: SigningSelectionAnchor = SigningSelectionAnchor()
+): SignDocumentSession = SignDocumentSession(
     state = state,
     onDrawSignature = {},
     onUseSavedSignature = {},
@@ -54,5 +57,6 @@ internal fun inertSigningSession(state: SignDocumentUiState): SignDocumentSessio
     onSave = {},
     exit = SigningExitActions(onClose = {}, onSave = {}, onDiscard = {}, onKeepEditing = {}),
     onCancel = {},
-    onSetPromoteOnSave = {}
+    onSetPromoteOnSave = {},
+    selectionAnchor = selectionAnchor
 )

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -17,6 +18,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.onLayoutRectChanged
+import androidx.compose.ui.unit.toRect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -117,12 +120,26 @@ internal fun SigningElementFrame(
             ),
         contentAlignment = Alignment.TopStart
     ) {
+        if (selected) {
+            DisposableEffect(id) { onDispose { page.selectionAnchor.clear(id) } }
+        }
         Box(
             modifier = Modifier
                 .offset { IntOffset(imageX - boundsX, imageY - boundsY) }
                 .size(
                     with(density) {
                         DpSize(zones.signature.width.toDp(), zones.signature.height.toDp())
+                    }
+                )
+                // The selected element's toolbar sits outside the page's zoom and follows this,
+                // every frame of a pan or a pinch.
+                .then(
+                    if (selected) {
+                        Modifier.onLayoutRectChanged(throttleMillis = 0, debounceMillis = 0) {
+                            page.selectionAnchor.report(id, it.boundsInRoot.toRect())
+                        }
+                    } else {
+                        Modifier
                     }
                 )
         ) {
@@ -152,13 +169,15 @@ internal fun SigningElementFrame(
 
 /**
  * The page an element frame lives on: its size in the overlay's (unzoomed) pixels, the
- * page's zoom around the overlay and the overlay's [SigningGestureOwnership], under
- * which a gesture the frame starts is its own.
+ * page's zoom around the overlay, the overlay's [SigningGestureOwnership], under which a
+ * gesture the frame starts is its own, and the [SigningSelectionAnchor] the selected frame
+ * reports its place on the screen to.
  */
 internal class SigningPageContext(
     val sizePx: Size,
     val scale: Float,
-    val ownership: SigningGestureOwnership
+    val ownership: SigningGestureOwnership,
+    val selectionAnchor: SigningSelectionAnchor
 )
 
 /** What one element's frame reports back, each keyed by the element's id. */

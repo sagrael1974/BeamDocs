@@ -34,6 +34,29 @@ class SigningTapToPlaceTest {
     }
 
     @Test
+    fun `arming a tool clears the selection, so its toolbar goes`() {
+        val selected = checkNotNull(SigningElementsReducer.addText(editable(), "Berlin", TextStampKind.Text, aspect))
+        assertEquals(selected.elements.single().id, selected.selectedElementId)
+
+        val armed = checkNotNull(SigningElementsReducer.arm(selected, SigningAddKind.Date))
+
+        assertEquals(SigningAddKind.Date, armed.armedTool)
+        assertNull(armed.selectedElementId)
+    }
+
+    @Test
+    fun `selecting an element puts the armed tool away, clearing the selection keeps it`() {
+        val placed = checkNotNull(SigningElementsReducer.addText(editable(), "Berlin", TextStampKind.Text, aspect))
+        val id = placed.elements.single().id
+        val armed = checkNotNull(SigningElementsReducer.arm(placed, SigningAddKind.Text))
+
+        assertNull(checkNotNull(SigningElementsReducer.select(armed, id)).armedTool)
+
+        val both = placed.copy(armedTool = SigningAddKind.Text)
+        assertEquals(SigningAddKind.Text, checkNotNull(SigningElementsReducer.select(both, null)).armedTool)
+    }
+
+    @Test
     fun `nothing is armed once the page is full`() {
         var full = editable()
         repeat(StampLimits.MAX_ADDED_PER_PAGE) { full = checkNotNull(SigningElementsReducer.addText(full, "Line $it", TextStampKind.Text, aspect)) }

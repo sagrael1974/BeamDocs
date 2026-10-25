@@ -6,6 +6,8 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,7 +27,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -37,7 +38,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
-import com.rafaelpaula.beamdocs.signatures.policy.ResizeReach
 import java.util.Locale
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -46,10 +46,12 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 /**
- * The keyboard field, the selected element's actions and the exit question's answers stay reachable at 200% text in
- * Polish and German at the narrowest editing width: every control keeps a 48 dp target,
- * no label is cut, and the row scrolls inside the 320 dp column instead of leaving it. 320 dp is the column beside a landscape page on A065 and a
- * 360 dp phone in portrait. The tools themselves are Detail's, and tested there.
+ * The keyboard field, the selected element's toolbar and the exit question's answers stay
+ * reachable at 200% text in Polish and German at the narrowest editing width: every control
+ * keeps a 48 dp target, no label is cut, and nothing leaves the 320 dp column. 320 dp is the
+ * column beside a landscape page on A065 and a 360 dp phone in portrait. The toolbar is icons
+ * only, so the text scale must not change it at all. The tools themselves are Detail's, and
+ * tested there.
  */
 @RunWith(Parameterized::class)
 class SigningAddElementReachabilityInstrumentedTest(
@@ -99,61 +101,54 @@ class SigningAddElementReachabilityInstrumentedTest(
     }
 
     @Test
-    fun aTextElementsActionsStayWholeAndReachable() {
-        assertSelectionRow(
-            element = signedSigningState().elements.single().copy(
-                id = 2L,
-                content = StampContent.Text("Zażółć gęślą jaźń", TextStampKind.Text)
-            ),
+    fun aTextElementsToolbarStaysInsideTheColumnWithFullTargets() {
+        val state = signedSigningState()
+        val text = state.elements.single().copy(
+            id = 2L,
+            content = StampContent.Text("Zażółć gęślą jaźń", TextStampKind.Text)
+        )
+        assertSelectionToolbar(
+            state = state.copy(elements = state.elements + text, selectedElementId = 2L, nextElementId = 3L),
             actions = listOf(
-                R.string.stamp_shrink to null,
-                R.string.stamp_grow to null,
-                R.string.stamp_edit_description to R.string.stamp_edit,
-                R.string.stamp_remove_description to R.string.stamp_remove
+                R.string.stamp_edit_description,
+                R.string.stamp_shrink,
+                R.string.stamp_grow,
+                R.string.stamp_remove_description,
+                R.string.fill_sign_done
             )
         )
     }
 
     @Test
-    fun theSignaturesActionsStayWholeAndReachable() {
-        assertSelectionRow(
-            element = signedSigningState().elements.single(),
+    fun theSignaturesToolbarStaysInsideTheColumnWithFullTargets() {
+        assertSelectionToolbar(
+            state = signedSigningState(),
             actions = listOf(
-                R.string.signature_shrink to null,
-                R.string.signature_grow to null,
-                R.string.signature_change_description to R.string.signature_change,
-                R.string.stamp_remove_description to R.string.stamp_remove
+                R.string.signature_change_description,
+                R.string.signature_shrink,
+                R.string.signature_grow,
+                R.string.stamp_remove_description,
+                R.string.fill_sign_done
             )
         )
     }
 
-    /** Each action by its description, with the word it shows when it has one. */
-    private fun assertSelectionRow(element: SigningElement, actions: List<Pair<Int, Int?>>) {
+    /** The page as wide as the column with the toolbar over it, as Detail lays them out. */
+    private fun assertSelectionToolbar(state: SignDocumentUiState, actions: List<Int>) {
         setContent {
-            SigningSelectionRow(
-                element = element,
-                reach = ResizeReach(canGrow = true, canShrink = true),
-                elements = SigningSessionElements(
-                    actions = SigningElementActions(onSelect = {}, onPlace = { _, _ -> }, onMove = { _, _ -> }, onResize = { _, _ -> }),
-                    onRemove = {},
-                    onArm = {},
-                    onClearSelection = {},
-                    onAddCheckMark = {},
-                    textDraft = SigningTextDraftActions(onOpen = {}, onTextChange = {}, onMove = {}, onApply = {}, onCancel = {}),
-                    textPreview = { null }
-                ),
-                onChangeSignature = {}
-            )
+            val session = remember { inertSigningSession(state) }
+            Box(modifier = Modifier.fillMaxWidth().aspectRatio(PageAspectRatio)) {
+                SigningPageOverlay(signing = session, pageIndex = 0, scale = 1f)
+                SigningSelectionToolbar(session = session, onChangeSignature = {}, modifier = Modifier.matchParentSize())
+            }
         }
 
-        assertInsideColumn("row", composeRule.onNodeWithTag(SigningSelectionRowTag))
-        actions.forEach { (description, label) ->
+        assertInsideColumn("toolbar", composeRule.onNodeWithTag(SigningSelectionToolbarTag))
+        actions.forEach { description ->
             val action = composeRule.onNode(hasContentDescription(string(description)) and hasClickAction())
-            action.performScrollTo().assertIsDisplayed()
+            action.assertIsDisplayed()
             assertTarget("'${string(description)}'", action)
-            if (label != null) {
-                assertWhole("'${string(label)}'", composeRule.onNodeWithText(string(label), useUnmergedTree = true))
-            }
+            assertInsideColumn("'${string(description)}'", action)
         }
     }
 
@@ -202,6 +197,7 @@ class SigningAddElementReachabilityInstrumentedTest(
 
     companion object {
         private val ColumnWidth = 320.dp
+        private const val PageAspectRatio = 0.7071f
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0} {1}x")

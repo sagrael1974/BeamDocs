@@ -52,6 +52,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceLayout
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.ProvideDetailLayoutMetrics
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailEditorToolbarTag
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceTestTags
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailWorkspaceLayout
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentActions
@@ -64,6 +65,7 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.rememberDocumentViewerState
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
+import com.rafaelpaula.beamdocs.signing.ui.SelectionToolbarMode
 import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
 import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 import java.util.Locale
@@ -307,7 +309,8 @@ class DetailLandscapeWorkspaceInstrumentedTest(
      * Signing before the last page used to float a jump-to-last-page button over the
      * page, where the signature goes (removed by Rafael, 2026-09-14), and a corner
      * icon to change the signature read as a "signed" badge (moved onto the
-     * signature's handle, 2026-10-16). Nothing but that handle sits over any page.
+     * signature's handle, 2026-10-16). Nothing but that handle and the selected
+     * element's own toolbar (plan 2.4) sits over any page.
      */
     private fun assertSigningOnAnEarlierPageAddsNothingOverThePage(
         windowWidthDp: Int,
@@ -329,11 +332,60 @@ class DetailLandscapeWorkspaceInstrumentedTest(
     private fun strayPageControlCount(): Int =
         composeRule.onAllNodes(
             hasClickAction() and hasAnyAncestor(hasTestTag(DetailWorkspaceTestTags.Preview)) and
-                !hasTestTag(FakeSignatureHandleTag)
+                !hasTestTag(FakeSignatureHandleTag) and !hasTestTag(FakeChangeTag)
         ).fetchSemanticsNodes().size
 
+    /**
+     * Beside the landscape page, narrower than the element toolbar, the column carries it docked
+     * and nothing floats over the page; upright, it floats over the preview (A065 QA 2026-10-25).
+     */
     @Test
-    fun changeInTheContextRowReopensTheSourceSheet() {
+    fun theElementToolbarDocksInTheColumnBesideTheLandscapePageAndFloatsUpright() {
+        setScene(LandscapeWidthDp, LandscapeHeightDp)
+        composeRule.runOnIdle { holders.signing.signingMode = true }
+        composeRule.waitForIdle()
+        // Unclipped: the tall stand-in bar scrolls the column, which may hide the toolbar's row.
+        val column = composeRule.onNodeWithTag(DetailWorkspaceTestTags.SideColumn).getUnclippedBoundsInRoot()
+        val docked = composeRule.onNodeWithTag(FakeDockedToolbarTag).getUnclippedBoundsInRoot()
+        assertTrue(
+            "$case: docked toolbar $docked outside the column $column",
+            docked.left.value >= column.left.value - 0.5f && docked.right.value <= column.right.value + 0.5f
+        )
+        composeRule.onNodeWithTag(FakeFloatingToolbarTag).assertDoesNotExist()
+    }
+
+    /**
+     * Beside the page the editor's Grafit bar is a card clear of the page's tray and level with
+     * its bottom; full-bleed it ran square into the tray and ended below it (A065 QA 2026-10-25).
+     */
+    @Test
+    fun besideThePageTheEditorBarIsACardClearOfThePageAndLevelWithIt() {
+        setScene(LandscapeWidthDp, LandscapeHeightDp, signingUi = ShortSigningUi)
+        composeRule.runOnIdle { holders.signing.signingMode = true }
+        composeRule.waitForIdle()
+        val preview = composeRule.onNodeWithTag(DetailWorkspaceTestTags.Preview).getUnclippedBoundsInRoot()
+        val bar = composeRule.onNodeWithTag(DetailEditorToolbarTag).getUnclippedBoundsInRoot()
+        // The preview's own bounds include its bottom padding; its tray ends that much higher.
+        val trayBottom = preview.bottom.value - BeamUi.space12.value
+        assertTrue(
+            "$case: bar starts at ${bar.left}, page ends at ${preview.right}",
+            bar.left.value >= preview.right.value + BeamUi.space12.value - 0.5f
+        )
+        assertEquals("$case: bar bottom vs tray bottom", trayBottom, bar.bottom.value, 1f)
+    }
+
+    @Test
+    fun uprightTheElementToolbarFloatsOverThePreview() {
+        setScene(PortraitWidthDp, PortraitHeightDp, heightDp = PortraitContentHeightDp)
+        composeRule.runOnIdle { holders.signing.signingMode = true }
+        composeRule.waitForIdle()
+        val preview = bounds(DetailWorkspaceTestTags.Preview)
+        assertTrue("$case: floating toolbar off the preview", preview.contains(bounds(FakeFloatingToolbarTag).center))
+        composeRule.onNodeWithTag(FakeDockedToolbarTag).assertDoesNotExist()
+    }
+
+    @Test
+    fun changeInTheSelectionToolbarReopensTheSourceSheet() {
         setScene(PortraitWidthDp, PortraitHeightDp, heightDp = PortraitContentHeightDp)
         composeRule.runOnIdle { holders.signing.signingMode = true }
         composeRule.waitForIdle()
@@ -565,12 +617,27 @@ class DetailLandscapeWorkspaceInstrumentedTest(
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun ContextRow(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) {
+        override fun SelectionToolbar(
+            session: InPlaceSigningSession,
+            mode: SelectionToolbarMode,
+            onChangeSignature: () -> Unit,
+            modifier: Modifier
+        ) {
+            // Stands in for the selected signature's Change in its toolbar, over the page or docked.
+            if ((session as FakeSession).hasSignature) {
+                val tag = if (mode == SelectionToolbarMode.Docked) FakeDockedToolbarTag else FakeFloatingToolbarTag
+                Box(modifier = modifier.testTag(tag)) {
+                    Box(modifier = Modifier.size(48.dp).testTag(FakeChangeTag).clickable(onClick = onChangeSignature))
+                }
+            }
+        }
+
+        @Composable
+        @ComposableTarget("androidx.compose.ui.UiComposable")
+        override fun ContextRow(session: InPlaceSigningSession, modifier: Modifier) {
             // The host's modifier comes first, so a reserve it adds still wins over the bar's own height.
             Box(modifier = modifier.testTag(FakeSigningBarTag).height(barHeight)) {
                 Text(FakeSigningBarLabel)
-                // Stands in for the selected signature's Change in the context row.
-                Box(modifier = Modifier.size(48.dp).testTag(FakeChangeTag).clickable(onClick = onChangeSignature))
             }
         }
     }
@@ -587,6 +654,8 @@ class DetailLandscapeWorkspaceInstrumentedTest(
         private const val FakeSigningBarTag = "synthetic_signing_bar"
         private const val FakeSignatureHandleTag = "synthetic_signature_handle"
         private const val FakeChangeTag = "synthetic_signature_change"
+        private const val FakeFloatingToolbarTag = "synthetic_floating_toolbar"
+        private const val FakeDockedToolbarTag = "synthetic_docked_toolbar"
 
         /** Far taller than the column: the worst case for the page size. */
         private val TallSigningUi = FakeSigningUi(barHeight = 400.dp)

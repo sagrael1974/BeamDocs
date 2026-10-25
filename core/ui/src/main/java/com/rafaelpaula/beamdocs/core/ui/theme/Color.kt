@@ -150,6 +150,9 @@ val BottomNavScanBottomLight = PrimaryLight
 val BottomNavScanContentLight = Color(0xFFFFFFFF)
 
 val BottomNavContainerDark = SurfaceRaisedDark
+// The Fill and Sign editor's active tool on its Grafit bar (SurfaceRaisedDark); light uses SurfaceLight.
+// Picked from the A065 Compose render of the bar (plan 2.4, 2026-10-24).
+val EditorToolIndicatorDark = Color(0xFF3D4C6A)
 // Just above the page (BackgroundDark #090D12): #181A1D and #121519 stood out as a heavy block (2026-09-30).
 val BottomShellSurfaceDark = Color(0xFF0C0F13)
 val BottomNavBorderDark = BorderSoftDark

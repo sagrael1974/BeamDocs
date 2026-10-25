@@ -45,6 +45,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.signatures.domain.model.DateStampFormat
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
@@ -81,6 +82,7 @@ class SigningElementsInstrumentedTest {
 
     private var state by mutableStateOf(SignDocumentUiState())
     private var changeTaps = 0
+    private val selectionAnchor = SigningSelectionAnchor()
     private var surfaceSession: SignDocumentSession? = null
     private val exits = mutableListOf<String>()
 
@@ -281,8 +283,9 @@ class SigningElementsInstrumentedTest {
             assertEquals(null, state.armedTool)
         }
 
-        // The tool is put away: another tap on the page only lets go of the selection.
-        pageTapLayer().performTouchInput { click(percentOffset(0.5f, 0.2f)) }
+        // The tool is put away: another tap on the page only lets go of the selection. Away
+        // from the new check mark's toolbar, which lies over the page right above it.
+        pageTapLayer().performTouchInput { click(percentOffset(0.8f, 0.5f)) }
         composeRule.runOnIdle {
             assertEquals("a second tap added another element", 2, state.elements.size)
             assertEquals(null, state.selectedElementId)
@@ -394,26 +397,77 @@ class SigningElementsInstrumentedTest {
         ).assertIsDisplayed()
     }
 
+    /**
+     * A text's toolbar sits right above it with Edit, −, +, Remove and Done in that order, each
+     * a full target; it is not part of the page, so the page's zoom never scales it.
+     */
     @Test
-    fun theSelectedElementsActionsSitUnderThePageNotOverIt() {
+    fun theSelectedElementsToolbarFloatsRightAboveItWithItsActionsInOrder() {
         setSurface(withText(signedState(), "Berlin"))
 
-        listOf(R.string.stamp_shrink, R.string.stamp_grow, R.string.stamp_edit_description, R.string.stamp_remove_description)
-            .forEach { id ->
-                composeRule.onNode(
-                    hasContentDescription(string(id)) and hasClickAction() and !hasAnyAncestor(hasTestTag(PageTag))
-                ).assertIsDisplayed()
-                assertTrue(
-                    "'${string(id)}' over the page",
-                    composeRule.onAllNodes(
-                        hasContentDescription(string(id)) and hasClickAction() and hasAnyAncestor(hasTestTag(PageTag))
-                    ).fetchSemanticsNodes().isEmpty()
-                )
-            }
+        val toolbar = composeRule.onNodeWithTag(SigningSelectionToolbarTag).fetchSemanticsNode().boundsInRoot
+        val berlin = element("Berlin").fetchSemanticsNode().boundsInRoot
+        val order = listOf(
+            R.string.stamp_edit_description,
+            R.string.stamp_shrink,
+            R.string.stamp_grow,
+            R.string.stamp_remove_description,
+            R.string.fill_sign_done
+        ).map { id ->
+            val action = composeRule.onNode(
+                hasContentDescription(string(id)) and hasClickAction() and hasAnyAncestor(hasTestTag(SigningSelectionToolbarTag))
+            )
+            action.assertIsDisplayed()
+            assertTrue(
+                "'${string(id)}' inside the page",
+                composeRule.onAllNodes(hasContentDescription(string(id)) and hasAnyAncestor(hasTestTag(PageTag)))
+                    .fetchSemanticsNodes().isEmpty()
+            )
+            val bounds = action.fetchSemanticsNode().boundsInRoot
+            assertTrue("'${string(id)}' ${bounds.width} x ${bounds.height} px", bounds.width >= minTarget() && bounds.height >= minTarget())
+            bounds.left
+        }
+        assertEquals("actions in order", order.sorted(), order)
+        assertTrue("toolbar ends at ${toolbar.bottom}, element starts at ${berlin.top}", toolbar.bottom < berlin.center.y)
+        assertTrue("toolbar ${berlin.top - toolbar.bottom} px above", berlin.top - toolbar.bottom < minTarget())
+        assertEquals("centred on the element", berlin.center.x, toolbar.center.x, minTarget() / 2)
     }
 
     @Test
-    fun theSignatureCanBeResizedAndRemovedFromTheContextRow() {
+    fun doneOnTheToolbarClearsTheSelectionAndTheToolbarGoes() {
+        setSurface(withText(signedState(), "Berlin"))
+
+        handleAction(R.string.fill_sign_done).performClick()
+
+        composeRule.runOnIdle { assertEquals(null, state.selectedElementId) }
+        element("Berlin").assertIsNotSelected()
+        composeRule.onNodeWithTag(SigningSelectionToolbarTag).assertDoesNotExist()
+        composeRule.runOnIdle { assertTrue("nothing saved", exits.isEmpty()) }
+    }
+
+    @Test
+    fun armingAToolPutsTheSelectedElementsToolbarAway() {
+        setSurface(withText(signedState(), "Berlin"))
+        composeRule.onNodeWithTag(SigningSelectionToolbarTag).assertIsDisplayed()
+
+        tool(R.string.stamp_menu_date).performClick()
+
+        composeRule.onNodeWithTag(SigningSelectionToolbarTag).assertDoesNotExist()
+        element("Berlin").assertIsNotSelected()
+    }
+
+    @Test
+    fun theToolbarIsNotThereWhileATextIsTyped() {
+        setSurface(withText(signedState(), "Berlin"))
+
+        handleAction(R.string.stamp_edit_description).performClick()
+
+        textField().assertIsDisplayed()
+        composeRule.onNodeWithTag(SigningSelectionToolbarTag).assertDoesNotExist()
+    }
+
+    @Test
+    fun theSignatureCanBeResizedAndRemovedFromItsToolbar() {
         setSurface(signedState())
         val before = state.elements.single().placement
 
@@ -431,11 +485,11 @@ class SigningElementsInstrumentedTest {
 
     /**
      * Pressing − until it turns off ends at the readability floor of the page as measured, and
-     * there − is off in the row and gone from the element's TalkBack actions, so neither offers
-     * a press that does nothing; one + brings both back.
+     * there − is off in the toolbar and gone from the element's TalkBack actions, so neither
+     * offers a press that does nothing; one + brings both back.
      */
     @Test
-    fun atTheReadabilityFloorShrinkIsOffInTheRowAndForTalkBack() {
+    fun atTheReadabilityFloorShrinkIsOffInTheToolbarAndForTalkBack() {
         setSurface(withText(signedState(), "Berlin"))
 
         var presses = 0
@@ -547,15 +601,24 @@ class SigningElementsInstrumentedTest {
             ),
             onCancel = {},
             onSetPromoteOnSave = {},
+            selectionAnchor = selectionAnchor,
             shown = SigningTextDraftReducer.shown(state, aspect)
         )
         surfaceSession = session
         SigningExitDialog(session)
         Column(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.fillMaxWidth().aspectRatio(PageAspectRatio).testTag(PageTag)) {
-                SigningPageOverlay(signing = session, pageIndex = 0, scale = 1f)
+            Box(modifier = Modifier.fillMaxWidth().aspectRatio(PageAspectRatio)) {
+                Box(modifier = Modifier.fillMaxSize().testTag(PageTag)) {
+                    SigningPageOverlay(signing = session, pageIndex = 0, scale = 1f)
+                }
+                // Over the page and outside it in the tree, as Detail lays it over its preview.
+                SigningSelectionToolbar(
+                    session = session,
+                    onChangeSignature = { changeTaps++ },
+                    modifier = Modifier.matchParentSize()
+                )
             }
-            SigningContextRow(session = session, onChangeSignature = { changeTaps++ })
+            SigningContextRow(session = session)
             // Detail hides its tools while a text is typed; so does the stand-in.
             if (!session.isEditingText) SessionTools(session)
         }
@@ -675,6 +738,8 @@ class SigningElementsInstrumentedTest {
         val labels = node.fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
         return listOf(R.string.stamp_grow, R.string.stamp_shrink).filter { string(it) in labels }
     }
+
+    private fun minTarget(): Float = BeamUi.minTouchTarget.value * composeRule.density.density - 1f
 
     private fun handleAction(id: Int) =
         composeRule.onNode(hasContentDescription(string(id)) and hasClickAction())

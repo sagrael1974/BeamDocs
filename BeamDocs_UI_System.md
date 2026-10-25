@@ -1,6 +1,48 @@
 # BeamDocs UI System
 
-## 2026-10-22 Fill and Sign editor look K2V (approved direction, not implemented)
+## 2026-10-25 Fill and Sign editor: Grafit tool bar and the element toolbar (R3, device QA pending)
+
+Plan 2.4 of [`FILL_SIGN_UX_POLISH_PLAN.md`](docs/codex/FILL_SIGN_UX_POLISH_PLAN.md)
+(section 4a, "Decyzja 2.4"), picked by Rafael from the variant canvas and an A065
+Compose render on 2026-10-24. **Supersedes** the K2V pill of the 2026-10-22 entry
+below, and the 2026-10-18 rule that the selected element's actions sit above the
+tool rail and not over the text (S5): the cost, a toolbar covering nearby page
+content, is accepted.
+
+- Bottom bar (K1 Grafit): the dock's flat full-width shell on `surfaceRaised`
+  (`#E8EDF3` light, `#27334A` dark) instead of the reading dock's surface. Always
+  the four labelled tools Text · Date · Check mark · Signature in today's order;
+  selecting an element never changes it, so the page above keeps its geometry. No
+  tile under a tool: content `onSurfaceVariant`, the armed tool `onSurface` with a
+  bold label on a neutral pill (`SurfaceLight` light, `EditorToolIndicatorDark`
+  `#3D4C6A` dark). Green is left to Done and Save. Ordinary Detail keeps the
+  2026-10-10 dock.
+- Element toolbar (A1): right above the selected element with an arrow at it,
+  below it when there is no room above (past the resize knob's touch area), over
+  the element's top only when it fills the view. Dark `#20262D`
+  (`InverseSurfaceLight`) in both themes, as it lies on white paper; icons
+  `InverseOnSurfaceLight`, Done `InversePrimaryLight`. Icons only, 48 dp targets,
+  each named for TalkBack and on a long-press tooltip. Text and date: Edit · − ·
+  + · Remove · Done; signature: Change · − · + · Remove · Done; check mark: − ·
+  + · Remove · Done. − / + are the R2 step, off at the bound. Done clears the
+  selection and saves nothing. No size mode, no overflow menu.
+- The element toolbar lies over the whole preview, outside the page's zoom, and
+  follows the element through pan and zoom; it goes while the element is out of
+  view, while a text is typed and while saving, and comes back with it. Arming a
+  tool clears the selection and selecting an element puts the armed tool away, so
+  the toolbar and a tool's prompt never show together.
+- Beside a landscape page (Detail's side-by-side workspace) the page is narrower
+  than the toolbar, which hung off it over the page's own fields (A065 QA
+  2026-10-25). There the same actions stand docked in the side column above the
+  tools: no arrow, no following, shown under the same conditions.
+- In that column the Grafit bar is a card, not a full-bleed strip: its surface
+  stands out from the screen, and full-bleed it ran square into the page's
+  rounded tray and ended below it (A065 QA 2026-10-25). The card keeps 12 dp from
+  the tray and 20 dp from the window edge, ends level with the tray's bottom and
+  takes the tray's corner radius (`BeamRadius.md`); the docked actions centre
+  over it.
+
+## 2026-10-22 Fill and Sign editor look K2V (approved direction; superseded 2026-10-24 by the entry above)
 
 Rafael picked K2V from Compose renders on A065 (R0V of
 [`FILL_SIGN_UX_POLISH_PLAN.md`](docs/codex/FILL_SIGN_UX_POLISH_PLAN.md),
@@ -49,7 +91,8 @@ full interaction/test matrix are in
 - A completed insertion disarms add mode. Background taps deselect rather than
   duplicate. Existing elements select/move/resize using the shared geometry;
   offer applicable edit/change, resize and remove actions above the tool rail,
-  not over the text. Retain TalkBack move/resize alternatives to dragging.
+  not over the text (superseded 2026-10-24 by the element toolbar, entry above).
+  Retain TalkBack move/resize alternatives to dragging.
 - Short height, landscape, hardware keyboard and large fonts require an adaptive
   layout keeping input, Done/Cancel and a useful preview region reachable.
   Verify PL/DE 100/150/200%, 48 dp targets, zoom/crop/rotation and IME transitions

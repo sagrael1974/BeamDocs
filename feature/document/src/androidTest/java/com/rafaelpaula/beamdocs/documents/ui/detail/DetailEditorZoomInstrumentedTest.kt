@@ -43,6 +43,7 @@ import com.rafaelpaula.beamdocs.documents.ui.viewer.rememberDocumentViewerState
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
+import com.rafaelpaula.beamdocs.signing.ui.SelectionToolbarMode
 import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
 import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 import org.junit.Assert.assertEquals
@@ -404,7 +405,17 @@ class DetailEditorZoomInstrumentedTest {
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun ContextRow(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) = Unit
+        override fun SelectionToolbar(
+            session: InPlaceSigningSession,
+            mode: SelectionToolbarMode,
+            onChangeSignature: () -> Unit,
+            modifier: Modifier
+        ) =
+            Unit
+
+        @Composable
+        @ComposableTarget("androidx.compose.ui.UiComposable")
+        override fun ContextRow(session: InPlaceSigningSession, modifier: Modifier) = Unit
     }
 
     private companion object {

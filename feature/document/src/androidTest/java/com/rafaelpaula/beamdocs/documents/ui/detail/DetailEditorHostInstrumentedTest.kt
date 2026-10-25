@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.content.res.Resources
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -17,6 +18,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -49,7 +53,11 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.espresso.Espresso
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.theme.EditorToolIndicatorDark
+import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceLight
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
@@ -61,9 +69,11 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceTe
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
+import com.rafaelpaula.beamdocs.signing.ui.SelectionToolbarMode
 import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
 import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
 import java.util.Locale
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -93,6 +103,7 @@ class DetailEditorHostInstrumentedTest(
     private val signingUi = FakeSigningUi(session)
 
     private val case: String get() = "$languageTag ${fontScale}x"
+    private var palette: BeamPalette? = null
 
     private fun string(id: Int): String =
         localizedContext(composeRule.activity, Locale.forLanguageTag(languageTag)).getString(id)
@@ -147,14 +158,52 @@ class DetailEditorHostInstrumentedTest(
         composeRule.onNodeWithTag(SourceSheetTag).assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.fill_sign_title)).assertIsDisplayed()
 
-        // The selected signature's Change in the context row opens the same sheet.
-        composeRule.onNodeWithTag(ContextRowTag).performClick()
+        // The selected signature's Change in its toolbar opens the same sheet.
+        composeRule.onNodeWithTag(ChangeSignatureTag).performClick()
         composeRule.onNodeWithTag(SourceSheetTag).assertIsDisplayed()
         Espresso.pressBack()
         composeRule.onNodeWithTag(SourceSheetTag).assertDoesNotExist()
         composeRule.onNodeWithText(string(R.string.fill_sign_title)).assertIsDisplayed()
         composeRule.runOnIdle { assertEquals("$case: Back on the sheet closed the editor", 0, session.closes) }
     }
+
+    /**
+     * The Grafit bar of plan 2.4: the tools sit on the raised surface with no tile of their own,
+     * and only the armed tool has its icon on the neutral pill.
+     */
+    @Test
+    fun theToolsSitFlatOnTheGrafitBarAndOnlyTheArmedOneHasAPill() {
+        setScreen()
+        tool(string(R.string.stamp_menu_date)).performScrollTo().performClick()
+        composeRule.waitForIdle()
+        val colors = checkNotNull(palette)
+        val indicator = if (colors.isDark) EditorToolIndicatorDark else SurfaceLight
+        val bar = composeRule.onNodeWithTag(DetailEditorToolbarTag)
+        val barBounds = bar.fetchSemanticsNode().boundsInRoot
+        val pixels = bar.captureToImage().toPixelMap()
+        val dp = composeRule.density.density
+
+        /** The pixels down a line through the tool, just inside where its pill would end. */
+        fun column(description: String): List<Color> {
+            val bounds = tool(description).fetchSemanticsNode().boundsInRoot
+            val x = (bounds.center.x - barBounds.left - IndicatorProbeDp * dp).toInt()
+            val top = (bounds.top - barBounds.top).toInt().coerceAtLeast(0)
+            val bottom = (bounds.bottom - barBounds.top).toInt().coerceAtMost(pixels.height - 1)
+            return (top..bottom).map { y -> pixels[x, y] }
+        }
+
+        val armed = column(string(R.string.stamp_menu_date))
+        assertTrue("$case: no pill under the armed tool", armed.any { it.isNear(indicator) })
+        listOf(R.string.stamp_menu_text, R.string.stamp_menu_check).forEach { id ->
+            val idle = column(string(id))
+            assertTrue("$case: '${string(id)}' has a pill or tile", idle.none { it.isNear(indicator) })
+            assertTrue("$case: '${string(id)}' not on the bar's surface", idle.any { it.isNear(colors.surfaceRaised) })
+        }
+    }
+
+    private fun Color.isNear(other: Color): Boolean =
+        abs(red - other.red) < ColorTolerance && abs(green - other.green) < ColorTolerance &&
+            abs(blue - other.blue) < ColorTolerance
 
     @Test
     fun theToolsArmThroughTheSessionAndOnlyTheArmedOneIsSelected() {
@@ -300,6 +349,7 @@ class DetailEditorHostInstrumentedTest(
                     LocalDensity provides Density(base.density, fontScale),
                     LocalInPlaceSigningUi provides signingUi
                 ) {
+                    palette = BeamColors.current
                     DetailScreen()
                 }
             }
@@ -413,20 +463,38 @@ class DetailEditorHostInstrumentedTest(
 
         @Composable
         @ComposableTarget("androidx.compose.ui.UiComposable")
-        override fun ContextRow(session: InPlaceSigningSession, onChangeSignature: () -> Unit, modifier: Modifier) {
-            TextButton(onClick = onChangeSignature, modifier = modifier.testTag(ContextRowTag)) {
-                Text(SyntheticContextLabel)
+        override fun SelectionToolbar(
+            session: InPlaceSigningSession,
+            mode: SelectionToolbarMode,
+            onChangeSignature: () -> Unit,
+            modifier: Modifier
+        ) {
+            Box(modifier = modifier) {
+                TextButton(onClick = onChangeSignature, modifier = Modifier.testTag(ChangeSignatureTag)) {
+                    Text(SyntheticChangeLabel)
+                }
             }
+        }
+
+        @Composable
+        @ComposableTarget("androidx.compose.ui.UiComposable")
+        override fun ContextRow(session: InPlaceSigningSession, modifier: Modifier) {
+            Text(SyntheticContextLabel, modifier = modifier.testTag(ContextRowTag))
         }
     }
 
     companion object {
+        // Inside the pill's side padding (16 dp beside a 20 dp icon), outside the icon.
+        private const val IndicatorProbeDp = 18f
+        private const val ColorTolerance = 0.03f
         private const val DocumentId = 1L
         private const val DocumentName = "Synthetic"
         private const val SourceSheetTag = "synthetic_source_sheet"
         private const val ContextRowTag = "synthetic_context_row"
         private const val SyntheticSourceLabel = "Synthetic source"
         private const val SyntheticContextLabel = "Synthetic context"
+        private const val ChangeSignatureTag = "synthetic_change_signature"
+        private const val SyntheticChangeLabel = "Synthetic change"
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0} {1}x")

@@ -192,6 +192,7 @@ class SignDocumentSessionTest {
             onKeepEditing = { calls += "keep editing" }
         ),
         onCancel = { calls += "cancel" },
-        onSetPromoteOnSave = {}
+        onSetPromoteOnSave = {},
+        selectionAnchor = SigningSelectionAnchor()
     )
 }

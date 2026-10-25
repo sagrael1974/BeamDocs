@@ -1251,6 +1251,18 @@ Current product decisions:
   and doubling a text took 14 presses at 1.05 (Rafael, 2026-10-24). **Supersedes**
   the fixed step of 2 % of the page width: one press grew "Te" by about half
   and a long line by a few percent. Saved elements and the PDF are unchanged.
+- The selected element's actions are a floating toolbar next to the element as
+  of 2026-10-25 (Fill and Sign UX polish R3, plan 2.4, Rafael 2026-10-24): Edit
+  or Change, − / +, Remove and Done, icons only. It follows the element through
+  pan and zoom and goes while the element is out of view. **Supersedes** the
+  selection row above the tool bar and its rule of no actions over the document
+  (S5): the toolbar may cover nearby page content, accepted. The editor's bottom
+  bar always shows the four tools on the flat Grafit surface and never changes
+  with the selection. Arming a tool clears the selection, and selecting an
+  element puts the armed tool away. Save, the signature sources and the saved PDF
+  are unchanged. In landscape, beside the page, the same actions stand docked in
+  the side column instead: the page there is narrower than the toolbar (Rafael,
+  A065 QA 2026-10-25).
 
 ### Reminders and due dates
 
