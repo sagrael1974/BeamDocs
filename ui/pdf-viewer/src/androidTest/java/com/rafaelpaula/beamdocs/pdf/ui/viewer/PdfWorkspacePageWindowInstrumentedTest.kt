@@ -56,6 +56,8 @@ import org.junit.runner.RunWith
  * zoomed or not, in both page layouts: the reference beside each case is the pre-R6c layout
  * itself. With the keyboard, the window is as wide as the tray and a 30% element at 2x shows
  * whole; that scene is also saved as a screenshot (synthetic content only) under [LogTag].
+ * R6d: through a keyboard cycle a compensated page asks for no render at another width, while
+ * an uncompensated one asks for the narrowed width and back, as before.
  */
 @RunWith(AndroidJUnit4::class)
 class PdfWorkspacePageWindowInstrumentedTest {
@@ -70,6 +72,7 @@ class PdfWorkspacePageWindowInstrumentedTest {
     private var paper: LayoutCoordinates? = null
     private var element: LayoutCoordinates? = null
     private var reference: LayoutCoordinates? = null
+    private val renderWidths = mutableListOf<Int>()
 
     @Test
     fun withoutCompensationAPagerPageIsWhereItWasBeforeR6c() =
@@ -102,6 +105,38 @@ class PdfWorkspacePageWindowInstrumentedTest {
         assertTrue("right: $drawn in $window", drawn.right <= window.right - margin + Pixel)
         assertTrue("top: $drawn in $window", drawn.top >= window.top + margin - Pixel)
         assertTrue("bottom: $drawn in $window", drawn.bottom <= window.bottom - margin + Pixel)
+    }
+
+    @Test
+    fun throughTheKeyboardACompensatedPageAsksForNoOtherRenderWidth() {
+        assertEquals(listOf(RestingRenderWidth), keyboardCycle(compensated = true))
+    }
+
+    @Test
+    fun throughTheKeyboardAnUncompensatedPageRendersAtTheNarrowedWidthAsBefore() {
+        assertEquals(
+            listOf(RestingRenderWidth, KeyboardRenderWidth, RestingRenderWidth),
+            keyboardCycle(compensated = false)
+        )
+    }
+
+    /** The render widths the page asks for: at rest, with the keyboard, and at rest again. */
+    private fun keyboardCycle(compensated: Boolean): List<Int> {
+        room = RestingRoom
+        setScene()
+        composeRule.runOnIdle {
+            keyboard = compensated
+            room = KeyboardRoom
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle {
+            keyboard = false
+            room = RestingRoom
+        }
+        composeRule.waitForIdle()
+        val widths = composeRule.runOnIdle { renderWidths.toList() }
+        Log.i(LogTag, "keyboard cycle, compensated $compensated: render widths $widths")
+        return widths
     }
 
     private fun characterize(pageLayout: PdfWorkspacePageLayout, rooms: List<IntSize>) {
@@ -146,7 +181,7 @@ class PdfWorkspacePageWindowInstrumentedTest {
     private fun Workspace(pageBitmap: Bitmap) {
         PdfWorkspaceContent(
             uiState = PdfViewerUiState(pageCount = 1, slots = mapOf(0 to PdfViewerPageSlot.Ready(pageBitmap))),
-            callbacks = PdfWorkspaceCallbacks(onVisiblePageChanged = { _, _ -> }),
+            callbacks = PdfWorkspaceCallbacks(onVisiblePageChanged = { _, width -> renderWidths += width }),
             modifier = Modifier.fillMaxSize(),
             config = PdfWorkspaceConfig(
                 pageLayout = layout,
@@ -252,6 +287,9 @@ class PdfWorkspacePageWindowInstrumentedTest {
         // the keyboard, a room too wide for the page, one too narrow, and odd sizes either way.
         val RestingRoom = IntSize(968, 1361)
         val KeyboardRoom = IntSize(968, 814)
+        // The fit-height widths of those rooms, rounded up to the cache's 100 px buckets.
+        const val RestingRenderWidth = 1000
+        const val KeyboardRenderWidth = 600
         val HorizontalRooms = listOf(
             RestingRoom,
             KeyboardRoom,

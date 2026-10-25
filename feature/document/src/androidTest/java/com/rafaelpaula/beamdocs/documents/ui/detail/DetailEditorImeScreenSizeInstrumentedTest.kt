@@ -87,8 +87,9 @@ import org.junit.Test
  * 1% - while the keyboard opens, on IME Back, after Done and on Done straight from the keyboard,
  * at 1x, 2x and 4x and at the bottom edge of the page, and it shows above the keyboard, in a
  * window as wide as the page was before (R6c), where at 2x it shows whole. A tap
- * on the compensated page lands on the page point under the finger. Measurements also go to
- * logcat under [LogTag].
+ * on the compensated page lands on the page point under the finger. Through the keyboard cycles
+ * the viewer asks for no render at a width other than the one it had at rest (R6d). Measurements
+ * also go to logcat under [LogTag].
  *
  * Needs a device with a soft keyboard, so it does not run in CI; the geometry itself is
  * covered by `DocumentPageCompensationTest` on the JVM.
@@ -148,6 +149,7 @@ class DetailEditorImeScreenSizeInstrumentedTest {
         if (toHalfSpan != null) pinch(fromHalfSpan = 60f, toHalfSpan = toHalfSpan)
         val before = settled("$label before")
         val width = before.element.width
+        val atRest = composeRule.runOnIdle { probe.renders.toList().also { probe.renders.clear() } }
 
         // O6: Edit -> keyboard -> IME Back -> Done.
         sampled("$label opening", width) { composeRule.runOnIdle { signingUi.session.editing = true } }
@@ -169,6 +171,8 @@ class DetailEditorImeScreenSizeInstrumentedTest {
             }
         }
         val doneOnKeyboard = settled("$label Done on the keyboard") { probe.imeBottom == 0 }
+        val inTheCycle = composeRule.runOnIdle { probe.renders.toList() }
+        Log.i(LogTag, "$label render requests at rest $atRest, in the keyboard cycle $inTheCycle")
 
         assertEquals("$label width with the keyboard", width, keyboard.element.width, width * Tolerance)
         assertEquals("$label width after IME Back", width, imeBack.element.width, width * Tolerance)
@@ -180,6 +184,12 @@ class DetailEditorImeScreenSizeInstrumentedTest {
             keyboard.window.width >= before.window.width - Pixel
         )
         assertShownAboveTheKeyboard(label, keyboard, showsWhole)
+        // R6d: the page is drawn at its resting size, so the keyboard asks for no other bitmap.
+        val restingWidth = atRest.last().widthPx
+        assertTrue(
+            "$label render requests in the keyboard cycle $inTheCycle, at rest $restingWidth",
+            inTheCycle.all { it.widthPx == restingWidth }
+        )
     }
 
     /**
@@ -356,9 +366,9 @@ class DetailEditorImeScreenSizeInstrumentedTest {
                 signingSession = session
             ),
             callbacks = DocumentDetailContentCallbacks(
-                onVisiblePageChanged = { _, _ -> },
-                onPageNeedsRender = { _, _ -> },
-                onRetryPage = { _, _ -> },
+                onVisiblePageChanged = { page, width -> probe.renders += RenderRequest("visible", page, width) },
+                onPageNeedsRender = { page, width -> probe.renders += RenderRequest("needs", page, width) },
+                onRetryPage = { page, width -> probe.renders += RenderRequest("retry", page, width) },
                 onPdfFirstPageRendered = {},
                 onPreviewPanelFirstDraw = {},
                 onControlPanelFirstDraw = {}
@@ -383,6 +393,7 @@ class DetailEditorImeScreenSizeInstrumentedTest {
         var minWidth = 0f
         var maxWidth = 0f
         var frames = 0
+        val renders = mutableListOf<RenderRequest>()
 
         // A Choreographer callback rather than a frame loop in composition, which would keep
         // Compose from ever going idle. Runs on the main thread, once per frame, while sampling.
@@ -410,6 +421,11 @@ class DetailEditorImeScreenSizeInstrumentedTest {
             maxWidth = maxOf(maxWidth, width)
             frames++
         }
+    }
+
+    /** A render the viewer asked its host for: which callback, which page, at what bitmap width. */
+    private data class RenderRequest(val kind: String, val page: Int, val widthPx: Int) {
+        override fun toString() = "$kind $page@$widthPx"
     }
 
     /** A loaded session typing one synthetic element in the middle of the page's width. */

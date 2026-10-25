@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,6 +79,7 @@ fun PdfWorkspaceContent(
     config: PdfWorkspaceConfig = PdfWorkspaceConfig()
 ) {
     val density = LocalDensity.current
+    val renderWidth = remember { PdfWorkspaceRenderWidth() }
     BoxWithConstraints(
         modifier = modifier
             // The frame is the module's, not the host's. Two hosts each picking a radius is how the
@@ -89,13 +91,18 @@ fun PdfWorkspaceContent(
                 traversalIndex = PdfWorkspaceTraversalIndex
             }
     ) {
-        val targetWidthPx = with(density) {
-            pdfWorkspaceTargetWidthPx(
-                pageLayout = config.pageLayout,
-                availableWidthPx = maxWidth.toPx().toInt(),
-                availableHeightPx = maxHeight.toPx().toInt()
-            )
-        }
+        // The flag is read with the tray's size, not on its own: when it flips first, a
+        // recomposition would still see the narrowed tray and take that width as the rest.
+        val targetWidthPx = renderWidth.targetWidthPx(
+            measuredWidthPx = with(density) {
+                pdfWorkspaceTargetWidthPx(
+                    pageLayout = config.pageLayout,
+                    availableWidthPx = maxWidth.toPx().toInt(),
+                    availableHeightPx = maxHeight.toPx().toInt()
+                )
+            },
+            keepsScreenSize = Snapshot.withoutReadObservation { config.keepPageScreenSize() }
+        )
         // Pages report their zoom here; while any is zoomed the user cannot page, so a pan
         // that reaches the page's edge, or a pinch back to 1x, never also turns the page.
         val zoomedPages = remember { mutableStateMapOf<Int, Boolean>() }
@@ -292,7 +299,8 @@ data class PdfWorkspaceConfig(
     val pageOverlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = NoPageOverlay,
     /**
      * While this says so, a page whose viewport narrows (the keyboard) is drawn larger by as
-     * much, so what is on it keeps its size on screen. Read in layout, when the page is placed.
+     * much, so what is on it keeps its size on screen, and it keeps the render width it had at
+     * rest. Read in layout, when the page is placed.
      */
     val keepPageScreenSize: () -> Boolean = NeverKeepScreenSize,
     /** The rect of the page, as fractions of its size, that keeps its place in the window meanwhile. */
