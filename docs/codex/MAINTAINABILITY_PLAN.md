@@ -459,11 +459,23 @@ loss explicitly before D3 runs on A065.
    - *fallback:* `.bdbak` export, real uninstall, install of the new build,
      restore, then open every restored document. This proves the restore is
      independent of the deleted Keystore key.
-4. Recovery if the 34 build misbehaves on A065: the same signing key and
-   `versionCode` allow `adb install -r` of the previous build *without*
-   uninstalling. Keystore keys stay, and the database stays at 33, because
-   the migration refuses rather than half-runs (D3). This is the only
-   rollback the plan promises.
+4. Recovery on A065 depends on whether the migration ran. These are two
+   different cases:
+   - **The migration refused** (throws, rolls back): the database is still at
+     33. The same signing key and `versionCode` allow `adb install -r` of the
+     previous build *without* uninstalling, and the Keystore keys stay. This
+     is the only case where going back to the old build works.
+   - **The migration succeeded and a defect shows up later:** the database is
+     at 34, and the old build cannot open it. No `adb install -r` helps, and
+     the plan writes no 34 → 33 downgrade migration (code that would never be
+     exercised for real). The way out is a fix-forward build that runs on 34.
+     If documents are damaged, the `.bdbak` from step 2 is restored *into*
+     that fixed v34 build: restore runs inside the installed app, so nothing
+     is uninstalled, and what `.bdbak` does not keep (listed above) is lost.
+
+   So the whole in-place path (step 3), with the final build, must pass on the
+   emulator before the v34 build is installed on A065. After a successful
+   migration on the phone there is no way back to the old build.
 
 **D1. Inventory.** Classify every bridge class, table, column, worker, file
 store and test as one of:
@@ -514,7 +526,7 @@ commit, the version bump last:
 3. plaintext storage migration;
 4. smart-summary cleanup;
 5. **the schema step:** delete `MIGRATION_1_2` … `MIGRATION_32_33` and their
-   registration in `AppModule`. Remove the bridge entities. Set `version = 34`.
+   registration in `DatabaseModule` (`addMigrations`). Remove the bridge entities. Set `version = 34`.
    Export `34.json`, keep `33.json` for the migration test, and delete the
    older exports. Add `MIGRATION_33_34`. It first verifies that every
    transitional table is empty, and that no document, session or OCR column
@@ -650,12 +662,19 @@ Rules: the repository owns IO). Gate: `Dispatchers.IO`/`Default` appear only in
 `PlatformModule` and the application scope.
 *Verify:* the kotlin gate; the timing gate on A065 is unchanged.
 
-**B3. One time source.** Add one `WallClock` contract in `:core:common`, the
-injected `() -> Long` already used in about 17 places, made a named type, plus
-monotonic `TimeSource` for durations, which telemetry should use instead of
-`currentTimeMillis` differences. Order: domain (2 files), then data, then
-feature, then app. Gate: no `System.currentTimeMillis()` outside the clock
-implementation.
+**B3. One time source.** Use the contract that already exists:
+`java.time.Clock`, with `SystemDefaultZoneClock` in `:core:common` as the
+production instance (already injected, for example, by
+`WorkManagerReminderScheduler` and `DocumentListDateContextSource`). Do not add
+a new wall-clock type. Replace the injected `() -> Long` parameters (about 17
+places) and the direct `System.currentTimeMillis()` reads with an injected
+`Clock`. Keep the zone behaviour `SystemDefaultZoneClock` was made for.
+Durations are a separate concern. Telemetry and timing logs move to a monotonic
+source (`kotlin.time.TimeSource.Monotonic`, or `SystemClock.elapsedRealtime`
+behind a small injected interface where tests need control), instead of
+subtracting two `currentTimeMillis` values. Order: domain (2 files), then
+data, then feature, then app. Gate: no `System.currentTimeMillis()` outside
+`SystemDefaultZoneClock` and the monotonic source.
 *Verify:* expiry tests (pending drafts, reminders, App Lock timeout) become
 deterministic.
 
@@ -768,7 +787,9 @@ from this area is the JDK alignment in T2.
 **Q3. Instrumented smoke in CI.** First fix or quarantine the known androidTest
 failures on A065 (memory note
 `androidtest-preexisting-failures`). Then add a GitHub Actions emulator job or
-Gradle Managed Device for a small suite: schema-1 open, deletion transaction,
+Gradle Managed Device for a small suite: a fresh install creating v34, the
+33 → 34 migration on a populated database (including its refusal on
+non-empty transitional data), deletion transaction,
 `.bdbak` round trip and scan-save. Nightly, not per PR, because of minutes.
 
 **Q4. Screenshot tests for shared components (optional, DQ8).** Compose
@@ -822,7 +843,7 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | An orphan check deletes a staged PDF that is still needed | C0.2 | Absence comes from a DAO existence query, never from a read that can fail. The active lease is respected. Synthetic device check before merge. |
 | The recovery claim blocks a legitimate commit | C0.4 | Tests for both orders. A commit that loses the claim rolls back cleanly, and the user sees the existing failure, not a missing document. |
 | Honest restore counts change user-facing messages | C0.5 | Any new message key goes through protected-scope approval; the existing messages stay for the existing outcomes. |
-| Rafael's own documents lost in the schema step | D3 | No uninstall: A065 migrates in place, and the Keystore key stays. `MIGRATION_33_34` refuses (throws, rolls back, stays at 33) while any transitional data is left. Rollback is `adb install -r` of the previous build. The `.bdbak` from D0 is the fallback, proven on an emulator with a real uninstall; what it does not keep is listed in phase D and accepted by Rafael first. |
+| Rafael's own documents lost in the schema step | D3 | No uninstall: A065 migrates in place, and the Keystore key stays. *Refused migration* (throws, rolls back, stays at 33): `adb install -r` of the previous build. *Successful migration, defect found later* (database at 34, the old build cannot open it): a fix-forward build on 34; if data is damaged, restore the D0 `.bdbak` into that build, without an uninstall. No 34 → 33 downgrade migration. That is why the full in-place path must pass on the emulator with the final build first. What `.bdbak` does not keep is listed in phase D and accepted by Rafael first. |
 | A runtime safety mechanism removed as "legacy" | D3 | The D1 classification is reviewed before deletion; D2 proves each group's counters are zero; commit groups are revertable one by one; the deletion and backup suites run per group. |
 | Moving app workers breaks scheduled work | B4 | Worker classes keep their fully qualified names; only schedulers and use cases move. |
 | Compiler upgrade changes Compose stability or performance | T3, T4 | Composition-traced check and the release A/B per Development Rules → UI frame performance; revert the slice. |
@@ -855,6 +876,6 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | Slice | State | Measured |
 |---|---|---|
 | C0.1-C0.6 | added 2026-10-25 from the review, findings verified in code; C0.1a added and C0.4/C0.6 corrected after two plan-review rounds; waiting for Rafael | — |
-| Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall | — |
+| Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall; rollback split into refused vs. successful migration after the third review round | — |
 | T1 Room 2.8.5 | paused, uncommitted (`codex/room-2-8`): Room 2.8.5 + KSP2 + Hilt 2.57.2; `:app` build not yet run | — |
 | all others | waiting for Rafael | — |
