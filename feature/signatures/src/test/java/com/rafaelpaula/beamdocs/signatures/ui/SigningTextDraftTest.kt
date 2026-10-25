@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
+import androidx.compose.ui.geometry.Rect
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
@@ -142,6 +143,37 @@ class SigningTextDraftTest {
         assertFalse(typed.canSave)
 
         assertTrue(checkNotNull(SigningTextDraftReducer.apply(typed, aspect)).canSave)
+    }
+
+    @Test
+    fun `the page keeps the point a new text waits at, then its element as it grows`() {
+        val waiting = checkNotNull(open(StampTextRequest.AddText(point)))
+        assertEquals(Rect(0.2f, 0.4f, 0.2f, 0.4f), SigningTextDraftReducer.editingBounds(waiting, SigningTextDraftReducer.shown(waiting, aspect)))
+
+        val typing = type(waiting, "Jan")
+        val shown = SigningTextDraftReducer.shown(typing, aspect)
+        val element = shown.elements.single()
+        val height = SignatureScalePolicy.heightPercent(element.placement.widthPercent, element.aspectRatio, shown.currentPageAspectRatio)
+        val bounds = checkNotNull(SigningTextDraftReducer.editingBounds(typing, shown))
+        assertEquals(element.placement.xPercent, bounds.left, 0.0001f)
+        assertEquals(element.placement.widthPercent, bounds.width, 0.0001f)
+        assertEquals(height, bounds.height, 0.0001f)
+        assertEquals(0.4f, bounds.center.y, 0.0001f)
+    }
+
+    @Test
+    fun `the page keeps an edited element as typed, and nothing without a field or a point`() {
+        val placed = checkNotNull(SigningElementsReducer.addText(editable(), "Berlin", TextStampKind.Text, aspect, point))
+        val editing = type(checkNotNull(SigningTextDraftReducer.open(placed, StampTextRequest.Edit(placed.elements.single().id)) { "" }), "Hamburg an der Elbe")
+        val shown = SigningTextDraftReducer.shown(editing, aspect)
+
+        val bounds = checkNotNull(SigningTextDraftReducer.editingBounds(editing, shown))
+        assertEquals(shown.elements.single().placement.widthPercent, bounds.width, 0.0001f)
+        assertTrue("the edited text is wider", bounds.width > placed.elements.single().placement.widthPercent)
+
+        assertNull(SigningTextDraftReducer.editingBounds(placed, placed))
+        val stacked = checkNotNull(open(StampTextRequest.AddText()))
+        assertNull(SigningTextDraftReducer.editingBounds(stacked, SigningTextDraftReducer.shown(stacked, aspect)))
     }
 
     private fun open(request: StampTextRequest, armed: SigningAddKind? = null) =

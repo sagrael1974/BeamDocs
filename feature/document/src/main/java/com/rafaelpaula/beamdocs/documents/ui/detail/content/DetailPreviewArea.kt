@@ -1,14 +1,20 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.content
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailPreviewCallbacks
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailPreviewPage
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailPreviewPanel
 import com.rafaelpaula.beamdocs.documents.ui.detail.previewArtifactName
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspacePageLayout
@@ -37,6 +43,16 @@ internal fun DetailPreviewArea(
     val signing = holders.signing
     val previewPdfState = state.previewPdfState
     var firstPageContentSettledReported by remember(state.document.id) { mutableStateOf(false) }
+    // While the editor's keyboard narrows the page, the page is drawn larger by as much, so
+    // what is typed keeps its size on screen and its place in the window (plan 2.4, R6). The
+    // viewer reads both when the page is placed, in the frame whose size it reacts to.
+    val currentSession by rememberUpdatedState(signingSession)
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val keepPageScreenSize: () -> Boolean = remember(ime, density) {
+        { currentSession != null && ime.getBottom(density) > 0 }
+    }
+    val pageFocus: () -> Rect? = remember { { currentSession?.editingBounds } }
     PdfWorkspaceTrayBox(
         pageLayout = PdfWorkspacePageLayout.Horizontal,
         modifier = modifier
@@ -59,24 +75,30 @@ internal fun DetailPreviewArea(
                 }
             ),
             chromeAlpha = state.detailChromeAlpha,
-            // The editor zooms by pinch only: a double-tap detector would hold every tap that
-            // places an element. Leaving the editor resets the zoom.
-            zoom = if (signing.signingMode) {
-                DocumentPageZoomGestures.PinchOnly
-            } else {
-                DocumentPageZoomGestures.PinchAndDoubleTap
-            },
-            pageOverlay = { pageIndex, scale ->
-                // Show the elements on the page the viewer is actually showing
-                // (authoritative), following manual swipes; each element stays on
-                // the page it was put on.
-                if (signingUi != null && signingSession != null &&
-                    detailSigningPhase(signingSession) == DetailSigningPhase.Editing &&
-                    pageIndex == previewPdfState.visiblePage
-                ) {
-                    signingUi.PageOverlay(session = signingSession, pageIndex = pageIndex, scale = scale)
-                }
-            },
+            page = DetailPreviewPage(
+                // The editor zooms by pinch only: a double-tap detector would hold every tap that
+                // places an element. Leaving the editor resets the zoom.
+                zoom = if (signing.signingMode) {
+                    DocumentPageZoomGestures.PinchOnly
+                } else {
+                    DocumentPageZoomGestures.PinchAndDoubleTap
+                },
+                overlay = { pageIndex, scale ->
+                    // Show the elements on the page the viewer is actually showing
+                    // (authoritative), following manual swipes; each element stays on
+                    // the page it was put on.
+                    if (signingUi != null && signingSession != null &&
+                        detailSigningPhase(signingSession) == DetailSigningPhase.Editing &&
+                        pageIndex == previewPdfState.visiblePage
+                    ) {
+                        signingUi.PageOverlay(session = signingSession, pageIndex = pageIndex, scale = scale)
+                    }
+                },
+                keepScreenSize = keepPageScreenSize,
+                focus = pageFocus,
+                // Without a double tap the editor needs another way back to the whole page.
+                offersFitPage = signing.signingMode
+            ),
             modifier = Modifier
                 .fillMaxSize()
                 .detailInputBlocked(blocked = isOcrPanelOpen && !signing.signingMode)

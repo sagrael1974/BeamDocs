@@ -383,6 +383,7 @@
     <string name="fill_sign_hint_check">Tocca la pagina dove deve andare il segno di spunta.</string>
     <string name="fill_sign_place_in_middle">Aggiungi al centro della pagina</string>
     <string name="fill_sign_done">Fine</string>
+    <string name="fill_sign_fit_page">Adatta pagina</string>
     <string name="fill_sign_exit_title">Salvare le modifiche?</string>
     <string name="fill_sign_exit_body">Se le scarti, il documento resta com\'era all\'ultimo salvataggio.</string>
     <string name="fill_sign_exit_discard">Scarta</string>

@@ -410,6 +410,7 @@
     <string name="fill_sign_hint_check">Dotknij strony tam, gdzie ma być ptaszek.</string>
     <string name="fill_sign_place_in_middle">Dodaj na środku strony</string>
     <string name="fill_sign_done">Gotowe</string>
+    <string name="fill_sign_fit_page">Dopasuj stronę</string>
     <string name="fill_sign_exit_title">Zapisać zmiany?</string>
     <string name="fill_sign_exit_body">Jeśli je odrzucisz, dokument zostanie taki, jak przy ostatnim zapisie.</string>
     <string name="fill_sign_exit_discard">Odrzuć</string>

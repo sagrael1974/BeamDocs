@@ -6,6 +6,7 @@ import androidx.compose.runtime.ComposableTarget
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 
 /**
  * The in-place signing surface as seen by a *host* screen (today: document detail).
@@ -153,9 +154,18 @@ interface InPlaceSigningSession {
 
     /**
      * A text or date is being typed: the context row is the field above the keyboard, so the
-     * host hides its tool bar and lets the page shrink above the keyboard. Save waits for Done.
+     * host hides its tool bar, and the page above the keyboard keeps [editingBounds] at its size
+     * on screen. Save waits for Done.
      */
     val isEditingText: Boolean
+
+    /**
+     * Where what is being typed sits on its page, as fractions of the page's size: the element
+     * once there is one, else the point a new one waits at. The host keeps it in place and in
+     * view while the keyboard opens and closes. Geometry only, never the text. Null while
+     * nothing is typed.
+     */
+    val editingBounds: Rect? get() = null
 
     /** Reports the viewer's authoritative visible page; decides what gets edited. */
     fun onPageChanged(pageIndex: Int)

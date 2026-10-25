@@ -113,3 +113,18 @@ internal fun pdfWorkspaceTargetWidthPx(
     }
     return PdfPreviewRenderWidthPolicy.bucketWidthPx(widthPx)
 }
+
+/**
+ * The render width while the keyboard may narrow the tray. A compensated page is drawn at its
+ * resting size, so it keeps the bitmap it had at rest: following the animated tray would ask for
+ * a new width every few frames, each cancelling the last, and end on a bitmap drawn blurred.
+ * Without compensation it is the measured width, as before (plan 2.4, R6d).
+ */
+internal class PdfWorkspaceRenderWidth {
+    private var restingWidthPx = 0
+
+    fun targetWidthPx(measuredWidthPx: Int, keepsScreenSize: Boolean): Int {
+        if (!keepsScreenSize || restingWidthPx == 0) restingWidthPx = measuredWidthPx
+        return restingWidthPx
+    }
+}

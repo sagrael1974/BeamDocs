@@ -1,0 +1,242 @@
+package com.rafaelpaula.beamdocs.pdf.ui.viewer
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp2
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import coil.compose.AsyncImage
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageTransformState
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
+import com.rafaelpaula.beamdocs.documents.ui.contract.NeverKeepScreenSize
+import com.rafaelpaula.beamdocs.documents.ui.contract.NoPageFocus
+import com.rafaelpaula.beamdocs.documents.ui.contract.ZoomableDocumentTransformBox
+import com.rafaelpaula.beamdocs.documents.ui.contract.documentPageWindow
+import com.rafaelpaula.beamdocs.documents.ui.contract.rememberDocumentPageTransformState
+import kotlinx.coroutines.delay
+
+@Composable
+internal fun PdfViewerPageItem(
+    state: PdfViewerPageItemState,
+    callbacks: PdfViewerPageItemCallbacks,
+    config: PdfViewerPageItemConfig = PdfViewerPageItemConfig()
+) {
+    val pageIndex = state.pageIndex
+    val slot = state.slot
+    val rotationRequest = state.rotationRequest
+    val onPageNeedsRender = callbacks.onPageNeedsRender
+    val modifier = config.modifier
+    val onRetryPage = callbacks.onRetryPage
+    val onPageContentSettled = callbacks.onPageContentSettled
+    val zoom = config.zoom
+    val pageOverlay = config.pageOverlay
+    val transformState = rememberDocumentPageTransformState(pageIndex)
+    // The workspace locks paging while any page is drawn larger than it fits, zoomed or
+    // compensated, so a pan is never also a swipe.
+    val onZoomedChanged = callbacks.onZoomedChanged
+    val onTransformStateChanged = callbacks.onTransformStateChanged
+    LaunchedEffect(transformState, pageIndex) {
+        snapshotFlow { transformState.canPan }.collect { onZoomedChanged(pageIndex, it) }
+    }
+    DisposableEffect(transformState, pageIndex) {
+        onTransformStateChanged(pageIndex, transformState)
+        onDispose {
+            onZoomedChanged(pageIndex, false)
+            onTransformStateChanged(pageIndex, null)
+        }
+    }
+    LaunchedEffect(rotationRequest) {
+        if (rotationRequest > 0) {
+            transformState.rotateClockwise()
+        }
+    }
+    LaunchedEffect(pageIndex, slot) {
+        if (slot is PdfViewerPageSlot.Empty) {
+            onPageNeedsRender?.invoke()
+        }
+    }
+    LaunchedEffect(pageIndex, slot) {
+        if (slot is PdfViewerPageSlot.Ready) {
+            delay(PdfPageContentCrossfadeMillis.toLong())
+            onPageContentSettled(pageIndex)
+        }
+    }
+
+    // The window clips; the paper lies inside the zoom. They are one rect unless the page is
+    // compensated, when the window keeps the tray's width and the tray shows beside the paper.
+    Box(
+        modifier = modifier
+            .documentPageWindow(DefaultPdfPageAspectRatio, fillWhile = config.keepScreenSize)
+            .clip(PdfWorkspaceMetrics.pageShape)
+    ) {
+        ZoomableDocumentTransformBox(
+            transformState = transformState,
+            contentAspectRatio = DefaultPdfPageAspectRatio,
+            gestures = zoom,
+            keepScreenSize = config.keepScreenSize,
+            focus = config.focus,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            PdfPagePaper {
+                PdfPageContent(state, onRetryPage)
+                // Layered over the page bitmap on the paper, so it shares the page's coordinate
+                // space (fills the same rect as the Fit bitmap); the scale it is drawn at is
+                // passed along for what must keep its size on screen.
+                pageOverlay(pageIndex, transformState.effectiveScale)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PdfPagePaper(content: @Composable BoxScope.() -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = pdfPageSurfaceColor(),
+        contentColor = BeamColors.current.text,
+        shape = PdfWorkspaceMetrics.pageShape
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center, content = content)
+    }
+}
+
+@Composable
+private fun PdfPageContent(state: PdfViewerPageItemState, onRetryPage: (() -> Unit)?) {
+    val thumbnailUri = state.thumbnailUri
+    // The new content fades in over the old one, which stays opaque until it is covered:
+    // two half-transparent pages let the sheet under them through, a dip measured on
+    // device as the thumbnail gave way to the render (2026-10-09).
+    AnimatedContent(
+        targetState = state.slot.crossfadeTarget(),
+        transitionSpec = {
+            fadeIn(tween(PdfPageContentCrossfadeMillis)) togetherWith
+                fadeOut(snap(PdfPageContentCrossfadeMillis)) using null
+        },
+        label = "pdfPageContent"
+    ) { renderedSlot ->
+        when (renderedSlot) {
+            PdfViewerPageSlot.Empty,
+            PdfViewerPageSlot.Loading -> PdfViewerPlaceholder(thumbnailUri = thumbnailUri)
+
+            is PdfViewerPageSlot.Error -> PdfViewerErrorCard(
+                messageRes = renderedSlot.error.toMessageRes(),
+                onRetry = onRetryPage
+            )
+
+            is PdfViewerPageSlot.Ready -> PdfPageBitmap(
+                bitmap = renderedSlot.bitmap
+            )
+        }
+    }
+}
+
+/**
+ * Empty and Loading draw the same placeholder, so a page that starts loading keeps it: as two
+ * contents they crossfaded to a second placeholder that had to load the thumbnail again, and the
+ * page faded towards an empty sheet meanwhile (measured 2026-10-09).
+ */
+private fun PdfViewerPageSlot.crossfadeTarget(): PdfViewerPageSlot =
+    if (this == PdfViewerPageSlot.Empty) PdfViewerPageSlot.Loading else this
+
+internal data class PdfViewerPageItemState(
+    val pageIndex: Int,
+    val slot: PdfViewerPageSlot,
+    val thumbnailUri: String?,
+    val rotationRequest: Int
+)
+
+internal data class PdfViewerPageItemCallbacks(
+    val onPageNeedsRender: (() -> Unit)?,
+    val onRetryPage: (() -> Unit)? = null,
+    val onPageContentSettled: (Int) -> Unit = noOp1(),
+    val onZoomedChanged: (pageIndex: Int, zoomed: Boolean) -> Unit = noOp2(),
+    /** The page's zoom, while the page is composed; null once it leaves. */
+    val onTransformStateChanged: (pageIndex: Int, state: DocumentPageTransformState?) -> Unit = noOp2()
+)
+
+internal data class PdfViewerPageItemConfig(
+    /** Around the page's window, which fits the page into whatever room this leaves it. */
+    val modifier: Modifier = Modifier,
+    val zoom: DocumentPageZoomGestures = DocumentPageZoomGestures.PinchAndDoubleTap,
+    val pageOverlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = NoPageOverlay,
+    val keepScreenSize: () -> Boolean = NeverKeepScreenSize,
+    val focus: () -> Rect? = NoPageFocus
+)
+
+@Composable
+private fun PdfPageBitmap(
+    bitmap: Bitmap
+) {
+    androidx.compose.foundation.Image(
+        bitmap = bitmap.asImageBitmap(),
+        contentDescription = stringResource(R.string.cd_document_thumbnail),
+        contentScale = ContentScale.Fit,
+        modifier = Modifier.fillMaxSize()
+    )
+}
+
+/**
+ * One loading treatment: the thumbnail stands in for the page when there is one,
+ * and it is its own progress signal - stacking a spinner on top of a picture of
+ * the page says nothing the picture does not. Only a page with nothing to show
+ * yet gets the icon and the spinner.
+ */
+@Composable
+private fun PdfViewerPlaceholder(
+    thumbnailUri: String?
+) {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        if (thumbnailUri != null) {
+            AsyncImage(
+                model = thumbnailUri,
+                contentDescription = stringResource(R.string.cd_document_thumbnail),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+            ) {
+                Icon(
+                    imageVector = BeamIcons.PdfDocument,
+                    contentDescription = null,
+                    tint = BeamColors.current.textSub,
+                    modifier = Modifier.size(BeamUi.thumbnailDetail)
+                )
+                CircularProgressIndicator(modifier = Modifier.size(BeamUi.iconLg))
+            }
+        }
+    }
+}

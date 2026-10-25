@@ -1,5 +1,38 @@
 # BeamDocs UI System
 
+## 2026-10-25 Fill and Sign editor: the page while typing and Fit page (R6, device QA 2026-10-25)
+
+R6 of [`FILL_SIGN_UX_POLISH_PLAN.md`](docs/codex/FILL_SIGN_UX_POLISH_PLAN.md)
+(section 4b G3-G7, G9; S1 in App Flow), scope and variant (b) approved by Rafael
+on 2026-10-25. Editor only: PostScan and the plain viewer are unchanged.
+
+- Keyboard open for a text/date draft: the page no longer shrinks with the tray.
+  The edited element keeps its on-screen size (within 1% on A065 at 1x, 2x and
+  4x, every frame of the keyboard animation). The view moves only as far as
+  needed to keep the element `space16` inside the page window, and an element
+  wider than the window just covers it. Typing never moves the page. IME Back,
+  Done and closing the keyboard keep the user's zoom and pan; there is no
+  automatic Fit. This refines "reveal the edited region" in the 2026-10-18
+  entry below.
+- While the keyboard is open the page window fills the tray instead of the
+  fitted A4 rectangle: about 952 × 798 px instead of 564 × 798 on A065, so an
+  element 30 % of the page wide stays whole at 2x. The white paper stays on the
+  fitted page inside the zoom; the window clips. The page keeps the width it was
+  rendered at before the keyboard, so the keyboard causes no re-render and no
+  blur. Without the keyboard the window is the paper, pixel for pixel as before.
+- Fit page (`fill_sign_fit_page`, PL `Dopasuj stronę`, DE `Seite einpassen`): a
+  pill in the tray's top-left corner, the mirror of the page counter at the
+  top-right, styled like it (`surface` light, `surfaceRaised` dark,
+  `BeamRadius.pill`, hairline `borderSoft`, `labelMedium`). It shows only while
+  the user has zoomed the current page above 1x; the keyboard's compensation
+  alone does not show it. A tap puts that page back at 1x and keeps the
+  keyboard's compensation; elements, the session and the unsaved state are
+  untouched. The touch area reaches from the tray's corner to past the pill, at
+  least 48 dp each way, and TalkBack reads it as a button. The label wraps to
+  two lines within half the tray's width rather than being cut (German and
+  Polish at 200 % font; also at the largest font on A065, light and dark). It
+  follows the counter's chrome fade.
+
 ## 2026-10-25 Fill and Sign editor: placement instruction, Save and the check-mark label (R4, device QA 2026-10-25)
 
 R4 of [`FILL_SIGN_UX_POLISH_PLAN.md`](docs/codex/FILL_SIGN_UX_POLISH_PLAN.md)

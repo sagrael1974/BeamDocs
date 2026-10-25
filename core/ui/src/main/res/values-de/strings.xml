@@ -399,6 +399,7 @@
     <string name="fill_sign_hint_check">Tippe auf die Seite, wo das Häkchen stehen soll.</string>
     <string name="fill_sign_place_in_middle">In der Seitenmitte hinzufügen</string>
     <string name="fill_sign_done">Fertig</string>
+    <string name="fill_sign_fit_page">Seite einpassen</string>
     <string name="fill_sign_exit_title">Änderungen speichern?</string>
     <string name="fill_sign_exit_body">Wenn du sie verwirfst, bleibt das Dokument so, wie es zuletzt gespeichert wurde.</string>
     <string name="fill_sign_exit_discard">Verwerfen</string>
