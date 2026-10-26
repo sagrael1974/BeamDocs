@@ -3,7 +3,9 @@
 **Status:** draft 2026-10-24, updated 2026-10-25 with phase C0 from the
 data-safety review and with two review rounds on the plan itself (phase D
 rewritten, decisions renamed DQ1-DQ8 so they cannot be confused with slices
-D0-D5). Nothing is implemented. T1 (Room 2.8.5) is paused,
+D0-D5). Updated 2026-10-26 with the planned phases K (module contracts) and
+SEC (security and lifecycle evidence), which grow with the C0 fixes and do not
+gate them. Nothing is implemented. T1 (Room 2.8.5) is paused,
 uncommitted, in its own worktree. Every slice waits for Rafael.
 **Baseline:** `origin/main` 3887d89e, measured 2026-10-24. Re-measure before a
 slice starts; the numbers below go stale.
@@ -125,6 +127,7 @@ Rejected alternatives:
 | DQ6 | Supersede the "split only at the ninth dependency" rule for `DocumentsViewModel`, so Home and Folders can move into their reserved modules (phase F)? | Yes, for this one class, with the reason recorded. | Otherwise `:feature:home` and `:feature:folders` stay empty indefinitely. In that case F3 should delete them instead. |
 | DQ7 | `:feature:backup`: activate it, or delete the reservation? | Delete it. Backup UI lives in Settings, and no split is planned. | An empty module costs a gate entry and confuses the module map. |
 | DQ8 | New tooling: lint for every module with a baseline (Q1), Dependabot (T8), a screenshot-test plugin (Q4), coverage (Q5)? | Q1 and T8 yes. Q4 and Q5 as separate, later decisions. | Each adds a dependency or an external service, so each needs its own yes. |
+| DQ9 | Dependency vulnerability scanning (SEC4): GitHub Dependabot security alerts, an OSV-Scanner job in CI, or neither? | Dependabot security alerts, together with T8. | Without it a known CVE in a library is noticed only by chance. An extra scanner job adds CI minutes and a second report for the same data. |
 
 ## 6. Measured Baseline (2026-10-24, `origin/main` 3887d89e)
 
@@ -818,6 +821,77 @@ confirms, and record the findings' status in
 `gradle.properties` (no Firebase dependency exists). Each phase closes by
 promoting its rules to the owner documents.
 
+### Phase K: Module contracts (planned; grows with C0)
+
+**Status:** planned 2026-10-26. K is not a precondition for C0 and does not
+run as its own step before it. Each C0 slice adds its piece; the K1 gate lands
+once at least two protected decisions are registered. The process rule is
+already written down on branch `codex/change-impact-rules`: `AGENTS.md` ->
+Default Task Protocol and Verification, `ACCEPTANCE_CRITERIA.md` -> Process
+Completeness and Behavioral Evidence.
+
+**Problem.** Rules and owners are described, but spread over the owner
+documents, and only some of them are tied to tests. For example, deletion
+through `DeleteDocumentUseCase` and `DocumentDeletionCoordinator` is
+documented, but nothing lists which implementation owns each protected
+decision. The C0 findings are the cost: an OCR status write in the data layer
+undoes a Save (C0.1), the rename tests cover legacy paths only (C0.1a), a
+cleanup bypasses the deletion owner (C2), and the OCR enqueue policy exists in
+three copies (C3). Counts of fakes or test files are not evidence of weak
+coverage by themselves; scenarios and assertions are.
+
+**K1. Protected-decision registry.** One table: protected decision -> owning
+implementation -> tests that prove it. Its gate blocks a second implementation
+of the rule and any path that bypasses the owner, as `documentDeletionOwners`
+already does for `DocumentDeleter`. It never limits how many callers use the
+owner. *Measured:* protected decisions with a registered owner and a gate;
+target: every protected area listed in `AGENTS.md`.
+
+**K2. Minimal contracts for touched modules.** Written when a slice first
+changes a module's behavior, in the owner document for its concern: purpose,
+invariants, consumers, and the tests that prove each invariant. Current code
+is not automatically the intended contract; behavior that neither an owner
+document nor Rafael confirms is marked as observed. A check that each listed
+test exists is a completeness check only. *Measured:* C0-touched modules with
+a contract; every invariant backed by a behavior test, and for a bug fix by a
+test that failed before the fix.
+
+**K3. Shared contract tests for test doubles.** One abstract suite per
+contract, run against both the production implementation and the shared fake,
+so a fake cannot drift from production. Starts with the `DocumentsRepository`
+roles in B1. *Measured:* fakes covered by a contract suite out of all fakes
+of that contract.
+
+### Phase SEC: Security and lifecycle evidence (planned; grows with C0)
+
+**Status:** planned 2026-10-26, on the same terms as phase K: grown by the C0
+slices, never a precondition for them. Neither K nor SEC makes the app secure
+through documentation or static checks. They make missing evidence visible;
+correctness comes from the behavior tests each fix adds.
+
+**SEC1. Impact note on every behavior change.** In effect through the
+`codex/change-impact-rules` rules once merged: affected data, boundaries,
+failure modes and verification, or why no relevant impact is expected. This is
+process completeness, not a gate. *Measured:* by hand in review, slice reports
+and PRs that carry the note.
+
+**SEC2. File-lifecycle tests.** For each file family the app writes (staged
+scans, thumbnails, readable caches, backup staging, export temp files, legacy
+deletion payloads): tests for write, abandon, cancel, failure, restart and
+cleanup, and that files still in use survive. A directory registry may back
+this as a structural check, but alone it would not have caught C0.2: the
+staged PDF sat in an allowed directory and was never released. Starts with
+C0.2. *Measured:* file families with the full lifecycle suite out of all
+families.
+
+**SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
+forces the failing order: JVM tests with controlled suspension points, plus
+real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
+(Q3) or a passing happy path does not count as race evidence. Starts with
+C0.1, C0.3 and C0.4. *Measured:* concurrency fixes with a forced-order test.
+
+**SEC4. Dependency vulnerability scanning (DQ9).** Lands with T8.
+
 ## 8. Sequence
 
 ```text
@@ -828,7 +902,13 @@ M1 → C0.1 → C0.1a → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → C0.6
    → B1 → B2 → B3 → B4 → B5 → (B6)
    → F1 → F2 → F3 → F4
 S1-S3, Q1-Q3 and H1-H3 can be interleaved after T2; Q4-Q6 and T7 are optional.
+K and SEC grow with C0: each C0 slice adds its K2 contract and its SEC2/SEC3
+tests; the K1 gate lands once two protected decisions are registered, K3 with
+B1, SEC4 with T8.
 ```
+
+C0 starts by re-verifying each finding on the current `origin/main`; a finding
+that no longer reproduces is closed with that evidence, not fixed blind.
 
 Feature work may continue in parallel with everything except phases C0 and D.
 C0 touches the save, OCR, deletion and restore paths that feature work also
@@ -878,4 +958,5 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | C0.1-C0.6 | added 2026-10-25 from the review, findings verified in code; C0.1a added and C0.4/C0.6 corrected after two plan-review rounds; waiting for Rafael | — |
 | Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall; rollback split into refused vs. successful migration after the third review round | — |
 | T1 Room 2.8.5 | paused, uncommitted (`codex/room-2-8`): Room 2.8.5 + KSP2 + Hilt 2.57.2; `:app` build not yet run | — |
+| Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
 | all others | waiting for Rafael | — |
