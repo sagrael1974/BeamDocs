@@ -58,6 +58,7 @@ class PendingScanSessionFinalizeWorker @AssistedInject constructor(
     private fun FinalizePendingScanSessionResult.statusName(): String =
         when (this) {
             is FinalizePendingScanSessionResult.AlreadyFinalized -> "already_finalized"
+            FinalizePendingScanSessionResult.DocumentGone -> "document_gone"
             FinalizePendingScanSessionResult.Failed -> "failed"
             is FinalizePendingScanSessionResult.Finalized -> "finalized"
             FinalizePendingScanSessionResult.NotFinalizable -> "not_finalizable"

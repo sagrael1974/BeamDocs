@@ -230,7 +230,7 @@ private fun PostScanSessionEvents(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PostScanReviewSessionScreen(
+internal fun PostScanReviewSessionScreen(
     uiState: PostScanReviewSessionUiState,
     snackbarHostState: SnackbarHostState,
     previewCallbacks: PdfWorkspaceCallbacks,

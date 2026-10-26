@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.FinalizedPendingScanDocumentVerifier
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +21,7 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
     private val pendingScanSessionRepository: PendingScanSessionRepository,
     private val pendingScanDocumentWriter: PendingScanDocumentWriter,
     private val ocrScheduler: OcrScheduler,
+    private val finalizedDocumentVerifier: FinalizedPendingScanDocumentVerifier,
     private val privacyLogger: PrivacyLogger
 ) {
     suspend operator fun invoke(sessionId: String): FinalizePendingScanSessionResult =
@@ -31,7 +33,13 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
         val session = pendingScanSessionRepository.getSession(sessionId)
             ?: return FinalizePendingScanSessionResult.NotFound
 
-        session.documentId?.let { return FinalizePendingScanSessionResult.AlreadyFinalized(it) }
+        session.documentId?.let { documentId ->
+            return if (finalizedDocumentVerifier.exists(documentId)) {
+                FinalizePendingScanSessionResult.AlreadyFinalized(documentId)
+            } else {
+                FinalizePendingScanSessionResult.DocumentGone
+            }
+        }
 
         if (session.status !in FinalizableStatuses) {
             return FinalizePendingScanSessionResult.NotFinalizable
@@ -132,6 +140,12 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
 sealed interface FinalizePendingScanSessionResult {
     data class Finalized(val documentId: Long) : FinalizePendingScanSessionResult
     data class AlreadyFinalized(val documentId: Long) : FinalizePendingScanSessionResult
+
+    /**
+     * The session names a document whose row is gone. Terminal: nothing is left to finalize, and
+     * the session cannot be finalized again because it already names a document.
+     */
+    data object DocumentGone : FinalizePendingScanSessionResult
     data object NotFound : FinalizePendingScanSessionResult
     data object NotFinalizable : FinalizePendingScanSessionResult
     data object Failed : FinalizePendingScanSessionResult

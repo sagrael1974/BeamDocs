@@ -8,10 +8,12 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.FinalizedPendingScanDocumentVerifier
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
@@ -35,10 +37,14 @@ class FinalizePendingScanSessionUseCaseTest {
     private val sessionRepository: PendingScanSessionRepository = mock()
     private val documentWriter: PendingScanDocumentWriter = mock()
     private val ocrScheduler: OcrScheduler = mock()
+    private val existingDocumentIds = mutableSetOf<Long>()
     private val useCase = FinalizePendingScanSessionUseCase(
         pendingScanSessionRepository = sessionRepository,
         pendingScanDocumentWriter = documentWriter,
         ocrScheduler = ocrScheduler,
+        finalizedDocumentVerifier = object : FinalizedPendingScanDocumentVerifier {
+            override suspend fun exists(documentId: Long): Boolean = documentId in existingDocumentIds
+        },
         privacyLogger = PrivacyLogger()
     )
 
@@ -147,6 +153,7 @@ class FinalizePendingScanSessionUseCaseTest {
 
     @Test
     fun `retry with existing document id verifies row and returns already finalized`() = runTest {
+        existingDocumentIds += 42L
         whenever(sessionRepository.getSession("session-1")).thenReturn(
             readySession(
                 status = PendingScanSessionStatus.FINALIZING,
@@ -157,6 +164,25 @@ class FinalizePendingScanSessionUseCaseTest {
         val result = useCase("session-1")
 
         assertEquals(FinalizePendingScanSessionResult.AlreadyFinalized(42L), result)
+        verify(documentWriter, never()).savePendingDocument(any())
+        verify(ocrScheduler, never()).enqueue(any())
+    }
+
+    /**
+     * A session that names a document whose row is gone was not finalized by anyone: reporting
+     * AlreadyFinalized would call a deleted document a success. Nothing is written, so the
+     * session stays for retention cleanup to release.
+     */
+    @Test
+    fun `a session whose document row is gone is reported as gone and left untouched`() = runTest {
+        whenever(sessionRepository.getSession("session-1")).thenReturn(
+            readySession(status = PendingScanSessionStatus.FINALIZING, documentId = 42L)
+        )
+
+        val result = useCase("session-1")
+
+        assertEquals(FinalizePendingScanSessionResult.DocumentGone, result)
+        verify(sessionRepository, never()).updateStatus(any(), any(), anyOrNull(), any())
         verify(documentWriter, never()).savePendingDocument(any())
         verify(ocrScheduler, never()).enqueue(any())
     }

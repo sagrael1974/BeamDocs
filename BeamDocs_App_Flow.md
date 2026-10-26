@@ -588,6 +588,17 @@ Planned long-term review-flow contract:
   their refs are retired only once no file is left, and the row goes last; a
   failed, cancelled or ineffective deletion leaves a claimed `DISCARDED` row and
   a still-resolvable ref that a later pass retries.
+- Entering a session whose `documentId` names a document row that no longer
+  exists reads as a session that is gone (supersedes "`FINALIZE_FAILED` with
+  `recovery_document_missing` and a retry", 2026-10-26, C0.2c): the session
+  route shows the existing unavailable-file error with no retry, back leaves
+  without the discard dialog, no status is written and nothing is enqueued.
+  The finalize worker reports such a session as `DocumentGone`, a terminal
+  result, never as `AlreadyFinalized`. Cleanup releases the session as an
+  orphan. Only a missing row counts: a row whose PDF is unavailable still
+  exists and keeps the normal review path. One check,
+  `FinalizedPendingScanDocumentVerifier` in `:domain:documents`, serves both
+  PostScan recovery and the worker.
 - Current implementation status as of 2026-06-21: Slices 0-9 are implemented.
   New scan/import results create a validated `READY_FOR_REVIEW`
   `PendingScanSession` and navigate to `postScanReview/session/{sessionId}`.

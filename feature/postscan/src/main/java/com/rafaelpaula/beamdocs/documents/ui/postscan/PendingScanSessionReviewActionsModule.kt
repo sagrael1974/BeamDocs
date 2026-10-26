@@ -17,9 +17,4 @@ abstract class PendingScanSessionReviewActionsModule {
     abstract fun bindPendingScanSessionReviewCompleter(
         useCase: CompletePendingScanSessionReviewUseCase
     ): PendingScanSessionReviewCompleter
-
-    @Binds
-    abstract fun bindFinalizedPendingScanDocumentVerifier(
-        useCase: VerifyFinalizedPendingScanDocumentUseCase
-    ): FinalizedPendingScanDocumentVerifier
 }

@@ -74,6 +74,7 @@ class PostScanReviewSessionViewModel @Inject constructor(
             pendingScanSessionRepository.observeSession(sessionId).collectLatest { session ->
                 // A discarded session is being released (a discard or a retention claim), so it
                 // reads as gone: recovery must not enqueue or rewrite a session losing its files.
+                // Recovery itself answers gone for a session whose document row is gone.
                 val recoveredSession = session
                     ?.takeUnless { it.status == PendingScanSessionStatus.DISCARDED }
                     ?.let { finalization.recoverForReviewEntry(it, ::releaseStagedPreview) }
