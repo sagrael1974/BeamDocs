@@ -273,6 +273,24 @@ scan leaves nothing behind after its retention window") in
 leaves no staged file after the window. Use synthetic data, and check the
 session table and the staging directory by count, never by content.
 
+*Done 2026-10-26, differently from the text above:* `getDocument` returns
+`null` only for an absent row, so the skip protected no read failure. It kept
+a recovery that cannot succeed: `recoverForReviewEntry` turns the session into
+FINALIZE_FAILED, but the retry returns `AlreadyFinalized` for the deleted id
+and `finalizeIfUnclaimed` needs `documentId IS NULL`. The orphan rule
+therefore covers FINALIZED, FINALIZING and FINALIZE_FAILED (approved as
+extension B). The thumbnail is not released: the document owns it. The two
+maintenance steps stay as they are, because drafts already run first.
+Cleanup claims each session (conditional `UPDATE`) and drops the row only
+after its files are confirmed gone.
+
+**C0.2c. PostScan for a session whose document is gone (follow-up, needs a
+product decision).** `recoverForReviewEntry` offers a retry that cannot
+succeed, and the finalize worker reports `AlreadyFinalized` for a document id
+that no longer exists. Decide what the user sees (e.g. "this scan was
+deleted", close the review) and stop the worker from reporting success.
+Cleanup releases these sessions after one day either way since C0.2.
+
 **C0.3 = C2** (finding [2]). C2 moves ahead of C1, and its slice text
 (phase C) gains the atomic precondition.
 
@@ -968,7 +986,8 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 |---|---|---|
 | C0.1a | merged #240 (`c05f64ec`) 2026-10-26; device QA ok, tag `device-ok/2026-10-26-c0-1a` | rename keeps the ref for registry-owned documents |
 | C0.1 | PR #241 (`562514e2`) open 2026-10-26, device QA ok, tag `device-ok/2026-10-26-c0-1`; Rafael merges | full-row read-modify-writes 5 → 0 (plan counted 4; revision publication also converted), `@Update` of `DocumentEntity` removed and gated by `DocumentRowWriteSiteTest`; 7 defect tests red → green |
-| C0.2-C0.6 | added 2026-10-25 from the review, findings verified in code; C0.4/C0.6 corrected after two plan-review rounds; waiting for Rafael | — |
+| C0.2 | PR #242 (`822ae039`) open 2026-10-26 (core + extension B); C0.2c follow-up open | A065 before: 0 sessions, 0 staged files, all 15 `spdf` refs DELETED (no live orphan); proof by 15 JVM tests (9 mutations killed) and 3 device tests on real Room and files (2 SQL mutations killed) |
+| C0.3-C0.6 | added 2026-10-25 from the review, findings verified in code; C0.4/C0.6 corrected after two plan-review rounds; waiting for Rafael | — |
 | Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall; rollback split into refused vs. successful migration after the third review round | — |
 | T1 Room 2.8.5 | paused, uncommitted (`codex/room-2-8`): Room 2.8.5 + KSP2 + Hilt 2.57.2; `:app` build not yet run | — |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
