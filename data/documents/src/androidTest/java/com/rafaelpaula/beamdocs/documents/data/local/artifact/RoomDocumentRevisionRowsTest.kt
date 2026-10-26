@@ -14,6 +14,8 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactRetirementPlan
 import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionPublication
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -92,8 +94,7 @@ class RoomDocumentRevisionRowsTest {
     @Test fun aRowChangedSinceTheReadIsNeitherWrittenNorJournalled() = runBlocking {
         insertRevision(requiresSignature = false)
         val row = requireNotNull(rows.read(DOCUMENT_ID))
-        val entity = requireNotNull(database.documentsDao().getById(DOCUMENT_ID))
-        database.documentsDao().update(entity.copy(revisionNumber = 2))
+        database.openHelper.writableDatabase.execSQL("UPDATE documents SET revisionNumber = 2 WHERE id = $DOCUMENT_ID")
         val reset = RevisionPublication(2, null, null, null, null, clearsSignatureRequest = false)
 
         val published = database.withTransaction {
@@ -104,6 +105,88 @@ class RoomDocumentRevisionRowsTest {
         assertEquals(ArtifactRefCodec.encode(current), database.documentsDao().getById(DOCUMENT_ID)?.currentPdfRef)
         assertEquals("REGISTERED", database.artifactRegistryDao().getById(current.id.value)?.state)
         assertEquals(0, database.artifactCommitJournalDao().openCount())
+    }
+
+    /**
+     * The publication used to write the whole row it read in the same transaction. It now names its
+     * six columns, so the contract to keep is exactly that: the row after it equals the row before
+     * it with those six replaced, whatever else the row holds.
+     */
+    @Test fun publishingWritesTheRevisionColumnsAndNothingElse() = runBlocking {
+        database.documentsDao().insert(
+            baseEntity().copy(
+                fileName = "Kept name.pdf",
+                nameSource = DocumentNameSource.USER,
+                folderId = 12L,
+                isFavorite = true,
+                extractedText = "kept text",
+                ocrStatus = OcrStatus.DONE,
+                category = "bank",
+                suggestedName = "Kept suggestion",
+                suggestedNameBasis = "ISSUER",
+                analysisType = "BANK",
+                analysisConfidence = 0.5f,
+                namingSuppressedFieldCount = 2,
+                fileSizeBytes = 2048L,
+                pageCount = 3,
+                sourceThumbnailRef = "kept-source-thumbnail",
+                requiresSignature = true,
+                thumbnailUri = ArtifactRefCodec.encode(thumbnail),
+                revisionNumber = 1,
+                currentPdfRef = ArtifactRefCodec.encode(current),
+                editingPayloadRef = ArtifactRefCodec.encode(payload),
+                signatureSnapshotRef = ArtifactRefCodec.encode(signature)
+            )
+        )
+        val before = requireNotNull(database.documentsDao().getById(DOCUMENT_ID))
+        val row = requireNotNull(rows.read(DOCUMENT_ID))
+        val next = RevisionPublication(
+            revision = 2,
+            currentPdf = DocumentPdfRef(id(6)),
+            payload = DocumentTextArtifactRef(id(7)),
+            signature = null,
+            thumbnail = DocumentThumbnailRef(id(8)),
+            clearsSignatureRequest = true
+        )
+
+        val published = database.withTransaction {
+            rows.publishWithinTransaction(row, next, ArtifactRetirementPlan("retire-intent", emptyList(), emptyList()))
+        }
+
+        assertTrue(published)
+        assertEquals(
+            before.copy(
+                revisionNumber = 2,
+                currentPdfRef = ArtifactRefCodec.encode(next.currentPdf!!),
+                editingPayloadRef = ArtifactRefCodec.encode(next.payload!!),
+                signatureSnapshotRef = null,
+                thumbnailUri = ArtifactRefCodec.encode(next.thumbnail!!),
+                requiresSignature = false
+            ),
+            database.documentsDao().getById(DOCUMENT_ID)
+        )
+    }
+
+    /** `requiresSignature && !clears` before; `clears ? false : requiresSignature` now. Same table. */
+    @Test fun aSignatureRequestIsClearedOnlyWhenThePublicationClearsIt() = runBlocking {
+        listOf(true to true, true to false, false to true, false to false).forEachIndexed { index, (requested, clears) ->
+            val documentId = 100L + index
+            database.documentsDao().insert(baseEntity().copy(id = documentId, requiresSignature = requested))
+            val row = requireNotNull(rows.read(documentId))
+            val published = database.withTransaction {
+                rows.publishWithinTransaction(
+                    row,
+                    RevisionPublication(1, null, null, null, null, clearsSignatureRequest = clears),
+                    ArtifactRetirementPlan("retire-$index", emptyList(), emptyList())
+                )
+            }
+            assertTrue(published)
+            assertEquals(
+                "requested=$requested clears=$clears",
+                requested && !clears,
+                database.documentsDao().getById(documentId)?.requiresSignature
+            )
+        }
     }
 
     @Test fun aMalformedRevisionReadsAsInvalid() = runBlocking {

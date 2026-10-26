@@ -95,6 +95,7 @@ class DocumentsRepositoryImplTest {
         whenever(documentStore.exists(any())).thenAnswer { invocation ->
             File(invocation.arguments[0] as String).exists()
         }
+        dao.stub { onBlocking { replaceThumbnail(any(), anyOrNull(), any()) } doReturn 1 }
         whenever(documentStore.readableThumbnailPath(any())).thenAnswer { invocation ->
             invocation.arguments[0] as String
         }
@@ -309,7 +310,7 @@ class DocumentsRepositoryImplTest {
         org.junit.Assert.assertEquals("observed.pdf", observed?.fileName)
         org.junit.Assert.assertTrue(observed?.isFileAvailable == true)
         verify(dao).observeById(5L)
-        verify(dao, never()).update(any())
+        verify(dao, never()).replaceThumbnail(any(), anyOrNull(), any())
         verify(documentStore, never()).generateThumbnail(any())
     }
 
@@ -340,7 +341,7 @@ class DocumentsRepositoryImplTest {
         org.junit.Assert.assertEquals(duplicateThumbnail, documents[1].thumbnailRef)
         org.junit.Assert.assertNull(documents[0].thumbnailUri)
         org.junit.Assert.assertNull(documents[1].thumbnailUri)
-        verify(dao, never()).update(any())
+        verify(dao, never()).replaceThumbnail(any(), anyOrNull(), any())
         verify(documentStore, never()).generateThumbnail(any())
         verify(documentStore, never()).readableThumbnailPath(any())
     }
@@ -794,7 +795,7 @@ class DocumentsRepositoryImplTest {
             val repairCount = repository.repairThumbnails()
 
             org.junit.Assert.assertEquals(0, repairCount)
-            verify(dao, never()).update(any())
+            verify(dao, never()).replaceThumbnail(any(), anyOrNull(), any())
             verify(documentStore, never()).generateThumbnail(any())
         } finally {
             pdf.delete()
@@ -831,8 +832,8 @@ class DocumentsRepositoryImplTest {
             val repairCount = repository.repairThumbnails()
 
             org.junit.Assert.assertEquals(2, repairCount)
-            verify(dao).update(argThat { id == 1L && thumbnailUri == "thumbs/First.jpg" })
-            verify(dao).update(argThat { id == 2L && thumbnailUri == "thumbs/Second.jpg" })
+            verifyBlocking(dao) { replaceThumbnail(1L, duplicateThumbnail.absolutePath, "thumbs/First.jpg") }
+            verifyBlocking(dao) { replaceThumbnail(2L, duplicateThumbnail.absolutePath, "thumbs/Second.jpg") }
         } finally {
             firstPdf.delete()
             secondPdf.delete()
@@ -859,7 +860,7 @@ class DocumentsRepositoryImplTest {
             val repairCount = repository.repairThumbnails()
 
             org.junit.Assert.assertEquals(1, repairCount)
-            verify(dao).update(argThat { id == 3L && thumbnailUri == "thumbs/Missing thumbnail.jpg" })
+            verifyBlocking(dao) { replaceThumbnail(3L, null, "thumbs/Missing thumbnail.jpg") }
         } finally {
             pdf.delete()
         }
@@ -901,12 +902,7 @@ class DocumentsRepositoryImplTest {
 
         verify(documentStore).renamePdf(oldPath, newName)
         verify(documentStore, never()).generateThumbnail(any())
-        verify(dao).update(argThat {
-            this.fileName == "New Name.pdf" &&
-                this.nameSource == DocumentNameSource.USER &&
-                this.fileUri == newPath &&
-                this.thumbnailUri == oldThumbnail
-        })
+        verify(dao).updateLegacyRename(id, "New Name.pdf", DocumentNameSource.USER, newPath)
     }
 
     @Test
@@ -929,12 +925,7 @@ class DocumentsRepositoryImplTest {
         )
 
         verify(documentStore).renamePdf("secure/old.bdpdf", "Smart Name")
-        verify(dao).update(argThat {
-            fileName == "Smart Name.pdf" &&
-                nameSource == DocumentNameSource.SMART_APPLIED &&
-                fileUri == "secure/Smart Name.pdf" &&
-                thumbnailUri == "secure/old.bdthumb"
-        })
+        verify(dao).updateLegacyRename(1L, "Smart Name.pdf", DocumentNameSource.SMART_APPLIED, "secure/Smart Name.pdf")
         verify(dao, never()).updateNameSource(any(), any())
     }
 
@@ -961,7 +952,7 @@ class DocumentsRepositoryImplTest {
         repository.renameDocumentWithNameSource(1L, "New Name", DocumentNameSource.USER)
 
         verify(documentStore, never()).renamePdf(any(), any())
-        verify(dao, never()).update(any())
+        verify(dao, never()).updateLegacyRename(any(), any(), any(), any())
         verify(dao).updateFileName(1L, "New Name.pdf", DocumentNameSource.USER)
         verify(registry, never()).updateState(any(), any())
         verify(registry, never()).markMaterialized(any(), any())
@@ -986,7 +977,7 @@ class DocumentsRepositoryImplTest {
         repository.renameDocumentWithNameSource(1L, "New Name.pdf", DocumentNameSource.SMART_APPLIED)
 
         verify(documentStore, never()).renamePdf(any(), any())
-        verify(dao, never()).update(any())
+        verify(dao, never()).updateLegacyRename(any(), any(), any(), any())
         verify(dao).updateFileName(1L, "New Name.pdf", DocumentNameSource.SMART_APPLIED)
     }
 
@@ -1018,11 +1009,7 @@ class DocumentsRepositoryImplTest {
 
         org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
         verify(documentStore, never()).generateThumbnail(any())
-        verify(dao).update(argThat {
-            fileUri == "secure/new.bdpdf" &&
-                nameSource == DocumentNameSource.USER &&
-                thumbnailUri == "secure/old.bdthumb"
-        })
+        verify(dao).updateLegacyRename(1L, "new.bdpdf", DocumentNameSource.USER, "secure/new.bdpdf")
     }
 
     @Test
@@ -1041,12 +1028,7 @@ class DocumentsRepositoryImplTest {
         repository.renameDocument(1L, "New Name")
 
         verify(documentStore, never()).generateThumbnail(any())
-        verify(dao).update(argThat {
-            fileName == "New Name.pdf" &&
-                nameSource == DocumentNameSource.USER &&
-                fileUri == "secure/old.bdpdf" &&
-                thumbnailUri == "secure/old.bdthumb"
-        })
+        verify(dao).updateLegacyRename(1L, "New Name.pdf", DocumentNameSource.USER, "secure/old.bdpdf")
     }
 
     @Test
@@ -1228,18 +1210,7 @@ class DocumentsRepositoryImplTest {
 
             repository.updateOcrStatus(entity.id, null, status)
 
-            verify(dao).update(argThat {
-                id == entity.id &&
-                    extractedText == null &&
-                    ocrStatus == status &&
-                    category == null &&
-                    suggestedName == null &&
-            analysisType == null &&
-            analysisIssuer == null &&
-            analysisDate == null &&
-            analysisConfidence == null &&
-            analysisSignalFingerprint == null
-            })
+            verify(dao).updateOcrStatus(entity.id, null, status, true)
         }
     }
 
@@ -1250,20 +1221,7 @@ class DocumentsRepositoryImplTest {
 
         repository.updateOcrStatus(entity.id, "partial readable text", OcrStatus.FAILED)
 
-        verify(dao).update(argThat {
-            id == entity.id &&
-                extractedText == "partial readable text" &&
-                ocrStatus == OcrStatus.FAILED &&
-                category == null &&
-                suggestedName == null &&
-                analysisType == null &&
-                analysisIssuer == null &&
-                analysisDate == null &&
-                analysisConfidence == null &&
-                analysisSignalFingerprint == null &&
-                namingFinalPrivacyBand == null &&
-                namingSuppressedFieldCount == 0
-        })
+        verify(dao).updateOcrStatus(entity.id, "partial readable text", OcrStatus.FAILED, true)
     }
 
     @Test
