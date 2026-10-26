@@ -11,6 +11,44 @@ Use these criteria before calling a task done.
 - Verification was run or skipped with a concrete reason.
 - The final response follows `AGENTS.md` -> Final Response.
 
+## Process Completeness
+
+For every behavior change. These show that the process ran; none of them
+proves that the behavior is correct, cleans up or is secure.
+
+- The report or PR names the changed contract, its owning module, its
+  consumers and test doubles, and the protected boundaries it touches.
+- The report or PR has an impact note for privacy, security and data safety:
+  affected data, boundaries, failure modes and the verification chosen, or one
+  line on why no relevant impact is expected.
+- A missing contract is written down in its owner document in the same slice,
+  at minimum size. Current code is not automatically the intended contract:
+  behavior that neither an owner document nor Rafael confirms is marked as
+  observed, and a conflict is flagged, not documented as intended.
+- A protected decision still has one implementation site. Several callers are
+  correct; a copied policy or a path that bypasses the owner is not.
+
+## Behavioral Evidence
+
+Apply the items that match the change. These are what prove behavior.
+
+- Bug fix: a regression test that fails before the fix and passes after it.
+  If that cannot be shown, say so and why. New features and refactors need
+  tests for the changed behavior, not a before/after failure.
+- Changed repository or contract semantics: the affected consumers and test
+  doubles are checked. Where practical, one shared contract test runs against
+  both the production implementation and the fake. A test that runs only
+  against a fake does not show that production meets the contract.
+- Persistence or file lifecycle: the applicable write, abandon, cancel,
+  failure, restart and cleanup paths are covered, including that data still
+  in use is kept.
+- Concurrency fix: the test forces the competing operations into the order
+  that failed. A smoke or happy-path run that passes is not evidence that a
+  race is fixed.
+- A static gate (owner registry, directory list, naming or existence check)
+  is reported as a structural check. It shows that a rule's shape holds, not
+  that the behavior is correct.
+
 ## Documentation
 
 - The doc has a clear owner/purpose.
