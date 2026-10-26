@@ -23,6 +23,8 @@ concurrency:
 
 jobs:
   verify:
+    # Required status check on `main`. Renaming this job blocks every PR until
+    # the branch protection rule names the new check.
     name: Verify Android project
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -47,7 +49,23 @@ jobs:
           fi
           git diff --check "$BASE_SHA...HEAD"
 
+      # A documentation-only change skips the Gradle steps below, so the job
+      # still reports success without the ~20 minute build. The job itself must
+      # run: a workflow-level `paths-ignore` would report no check at all, and a
+      # required check that never reports blocks the PR. What counts as
+      # documentation, and what never does: scripts/ci_docs_only_change.sh.
+      - name: Detect documentation-only change
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: echo "docs_only=$(bash scripts/ci_docs_only_change.sh "$BASE_SHA")" >> "$GITHUB_OUTPUT"
+
+      - name: Report skipped build
+        if: steps.scope.outputs.docs_only == 'true'
+        run: echo "Documentation-only change; Gradle steps skipped."
+
       - name: Set up JDK 17
+        if: steps.scope.outputs.docs_only != 'true'
         uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -58,17 +76,21 @@ jobs:
       # licence, and using it means accepting Gradle's Terms of Use. That is a
       # licensing decision, not a version bump - do not bump it without Rafael.
       - name: Set up Gradle cache
+        if: steps.scope.outputs.docs_only != 'true'
         uses: gradle/actions/setup-gradle@v5
 
       - name: Make Gradle wrapper executable
+        if: steps.scope.outputs.docs_only != 'true'
         run: chmod +x gradlew
 
       - name: Check architecture boundaries
+        if: steps.scope.outputs.docs_only != 'true'
         run: >-
           ./gradlew --no-daemon :app:testDebugUnitTest
           --tests "com.rafaelpaula.beamdocs.architecture.*" --console=plain
 
       - name: Compile all test sources
+        if: steps.scope.outputs.docs_only != 'true'
         # Instrumentation sources too. Nothing else here compiles them, and an
         # :app androidTest that stopped compiling stayed broken for weeks
         # because every gate looked past it.
@@ -77,6 +99,7 @@ jobs:
           compileDebugAndroidTestKotlin --console=plain
 
       - name: Run unit tests in every module
+        if: steps.scope.outputs.docs_only != 'true'
         # GitHub-hosted runners cannot provide stable microbenchmark timing.
         # Functional corpus checks still run; local performance gates remain enabled by default.
         env:
@@ -84,12 +107,14 @@ jobs:
         run: ./gradlew --no-daemon testDebugUnitTest test --console=plain
 
       - name: Run Android lint
+        if: steps.scope.outputs.docs_only != 'true'
         run: ./gradlew --no-daemon :app:lintDebug --console=plain
 
       # Compiles src/release and lints the release variant. This is NOT an R8 or
       # shrinker gate: neither task runs minification. The release bundle is
       # built by the release-verify workflow instead.
       - name: Compile and lint the release variant
+        if: steps.scope.outputs.docs_only != 'true'
         run: >-
           ./gradlew --no-daemon :app:compileReleaseKotlin :app:lintRelease
           --console=plain

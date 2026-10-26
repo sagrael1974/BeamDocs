@@ -35,6 +35,13 @@ Two workflows, with different jobs:
   It checks the pushed range with `git diff --check`, the architecture gates,
   every module's unit tests, `:app:lintDebug`, and `:app:compileReleaseKotlin`
   plus `:app:lintRelease`. It does **not** run R8 or the shrinker.
+  A change that touches only documentation (`*.md` and `docs/**`, never
+  `Privacy_Policy.md` or a source set; `scripts/ci_docs_only_change.sh`)
+  runs the whitespace check and skips the Gradle steps, so the job still
+  reports success in well under a minute. Do not replace this with a
+  workflow-level `paths-ignore`: a required check that never reports blocks
+  the PR. A new test that reads a documentation file must be added to the
+  script's exception list.
 - `.github/workflows/release-verify.yml` (`bundle`) - `:app:bundleRelease`, the
   only place R8 and the resource shrinker run. Triggered by pull requests based
   on `release-candidate`, by `workflow_dispatch`, and nightly. Only the
