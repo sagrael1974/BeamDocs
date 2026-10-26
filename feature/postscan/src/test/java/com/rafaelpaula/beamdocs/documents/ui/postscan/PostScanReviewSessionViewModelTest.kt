@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionRes
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionCleanupResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.FinalizedPendingScanDocumentVerifier
 import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +31,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -39,6 +41,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -274,6 +277,44 @@ class PostScanReviewSessionViewModelTest {
         advanceUntilIdle()
         assertEquals(PostScanReviewSessionError.NotFound, viewModel.uiState.value.error)
 
+        assertEquals(emptyList<String>(), finalizeScheduler.enqueuedSessionIds)
+        assertEquals(emptyList<Pair<PendingScanSessionStatus, String?>>(), repository.statusUpdates)
+    }
+
+    /**
+     * A session that names a document whose row is gone can never finalize again: the worker
+     * skips a session that already names a document. Offering a retry would loop, and handing
+     * the id on would open a document that does not exist. FINALIZE_FAILED with
+     * `recovery_document_missing` is what earlier builds left behind for the same case.
+     */
+    @Test
+    fun `a session whose document row is gone reads as gone and offers no retry`() = runTest(dispatcher) {
+        workMonitor.state = PendingScanSessionFinalizeWorkState.Missing
+        repository.emit(
+            readySession("finalized").copy(status = PendingScanSessionStatus.FINALIZED, documentId = 42L)
+        )
+        repository.emit(
+            readySession("finalizing").copy(status = PendingScanSessionStatus.FINALIZING, documentId = 43L)
+        )
+        repository.emit(
+            readySession("failed").copy(
+                status = PendingScanSessionStatus.FINALIZE_FAILED,
+                documentId = 44L,
+                errorCode = "recovery_document_missing"
+            )
+        )
+        val viewModel = viewModel()
+        val events = mutableListOf<PostScanReviewSessionEvent>()
+        backgroundScope.launch { viewModel.events.collect { events += it } }
+
+        listOf("finalized", "finalizing", "failed").forEach { sessionId ->
+            viewModel.loadSession(sessionId)
+            advanceUntilIdle()
+            assertEquals(sessionId, PostScanReviewSessionError.NotFound, viewModel.uiState.value.error)
+            assertNull(sessionId, viewModel.uiState.value.session)
+        }
+
+        assertEquals(emptyList<PostScanReviewSessionEvent>(), events)
         assertEquals(emptyList<String>(), finalizeScheduler.enqueuedSessionIds)
         assertEquals(emptyList<Pair<PendingScanSessionStatus, String?>>(), repository.statusUpdates)
     }

@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.core.platform.postscan.isActive
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.FinalizedPendingScanDocumentVerifier
 import dagger.hilt.android.scopes.ViewModelScoped
 import javax.inject.Inject
 
@@ -81,17 +82,21 @@ class PostScanSessionFinalization @Inject constructor(
      *
      * A row can outlive the work that was supposed to finish it - the process was killed, the work
      * was cancelled - and the status alone cannot tell that apart from work still in flight.
+     *
+     * Null when the session names a document whose row is gone. Such a session can never finalize
+     * again - the worker skips a session that already names a document - so it reads as gone: no
+     * retry is offered and no status is written. Retention cleanup releases it.
      */
     suspend fun recoverForReviewEntry(
         session: PendingScanSession,
         releaseStagedSource: suspend () -> Unit
-    ): PendingScanSession {
+    ): PendingScanSession? {
         val documentId = session.documentId
         if (documentId != null) {
             return if (finalizedDocumentVerifier.exists(documentId)) {
                 session.copy(status = PendingScanSessionStatus.FINALIZED, errorCode = null)
             } else {
-                markFinalizeFailed(session, RECOVERY_DOCUMENT_MISSING)
+                null
             }
         }
 
@@ -143,6 +148,5 @@ class PostScanSessionFinalization @Inject constructor(
     internal companion object {
         const val RECOVERY_RETRY_ENQUEUED = "recovery_retry_enqueued"
         const val RECOVERY_RETRY_MISSING = "recovery_retry_missing"
-        const val RECOVERY_DOCUMENT_MISSING = "recovery_document_missing"
     }
 }

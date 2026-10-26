@@ -22,6 +22,8 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.FinalizedPendingScanDocumentVerifier
+import com.rafaelpaula.beamdocs.documents.domain.usecase.VerifyFinalizedPendingScanDocumentUseCase
 import com.rafaelpaula.beamdocs.settings.data.DataStoreSettingsRepository
 import com.rafaelpaula.beamdocs.settings.data.DataStoreSmartNamingShadowStatsRepository
 import dagger.Binds
@@ -92,6 +94,11 @@ abstract class RepositoryModule {
     abstract fun bindPendingScanSessionCreator(
         impl: DataPendingScanSessionCreator
     ): PendingScanSessionCreator
+
+    @Binds
+    abstract fun bindFinalizedPendingScanDocumentVerifier(
+        impl: VerifyFinalizedPendingScanDocumentUseCase
+    ): FinalizedPendingScanDocumentVerifier
 
     @Binds
     @Singleton
