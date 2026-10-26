@@ -828,7 +828,10 @@ run as its own step before it. Each C0 slice adds its piece; the K1 gate lands
 once at least two protected decisions are registered. The process rule is
 already written down on branch `codex/change-impact-rules`: `AGENTS.md` ->
 Default Task Protocol and Verification, `ACCEPTANCE_CRITERIA.md` -> Process
-Completeness and Behavioral Evidence.
+Completeness and Behavioral Evidence. Starting point: the dated snapshot
+`docs/codex/CONTROL_INVENTORY_2026-10-26.md` (state of a6e90be0), which lists
+each rule's mechanism, where it runs, what it misses and whether it blocks a
+merge. Re-check a row before relying on it; the snapshot is not kept current.
 
 **Problem.** Rules and owners are described, but spread over the owner
 documents, and only some of them are tied to tests. For example, deletion
@@ -865,7 +868,9 @@ of that contract.
 ### Phase SEC: Security and lifecycle evidence (planned; grows with C0)
 
 **Status:** planned 2026-10-26, on the same terms as phase K: grown by the C0
-slices, never a precondition for them. Neither K nor SEC makes the app secure
+slices, never a precondition for them. Its starting point is the same
+snapshot, `CONTROL_INVENTORY_2026-10-26.md`, sections D and "Main gaps".
+Neither K nor SEC makes the app secure
 through documentation or static checks. They make missing evidence visible;
 correctness comes from the behavior tests each fix adds.
 

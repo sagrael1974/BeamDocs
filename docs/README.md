@@ -67,8 +67,10 @@ status here and in the plan header when the plan closes.
   OCR-enqueue path, pre-release schema reset, toolchain to current stable,
   role contracts, injected dispatchers and clock, Home and Folders modules,
   size/lint/CI gates. Draft 2026-10-24, C0 and the in-place v34 squash added
-  2026-10-25; nothing implemented, T1 (Room 2.8.5) paused, decisions DQ1-DQ8
-  await Rafael.
+  2026-10-25, planned phases K and SEC 2026-10-26; nothing implemented, T1
+  (Room 2.8.5) paused, decisions DQ1-DQ9 await Rafael. Starting point for K
+  and SEC: `docs/codex/CONTROL_INVENTORY_2026-10-26.md`, a dated snapshot of
+  which rules are instructions, checks or blocks.
 - `docs/codex/FILL_SIGN_UX_POLISH_PLAN.md` - Fill and sign editor polish:
   K2V tool pill, offset frame, multiplicative resize, compact selection bar,
   on-screen size kept while typing (package A), plus the package B spike.
