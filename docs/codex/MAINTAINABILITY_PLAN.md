@@ -986,7 +986,7 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 |---|---|---|
 | C0.1a | merged #240 (`c05f64ec`) 2026-10-26; device QA ok, tag `device-ok/2026-10-26-c0-1a` | rename keeps the ref for registry-owned documents |
 | C0.1 | PR #241 (`562514e2`) open 2026-10-26, device QA ok, tag `device-ok/2026-10-26-c0-1`; Rafael merges | full-row read-modify-writes 5 → 0 (plan counted 4; revision publication also converted), `@Update` of `DocumentEntity` removed and gated by `DocumentRowWriteSiteTest`; 7 defect tests red → green |
-| C0.2 | PR #242 (`822ae039`) open 2026-10-26 (core + extension B); C0.2c follow-up open | A065 before: 0 sessions, 0 staged files, all 15 `spdf` refs DELETED (no live orphan); proof by 15 JVM tests (9 mutations killed) and 3 device tests on real Room and files (2 SQL mutations killed) |
+| C0.2 | PR #242 merged 2026-10-26 (`f74af9f7`; slice `822ae039` + review fixes `32b55148`: DISCARDED terminal, files deleted before refs are retired); C0.2c follow-up open | A065 before: 0 sessions, 0 staged files, all 15 `spdf` refs DELETED (no live orphan); proof by 16 cleanup JVM tests + 1 PostScan VM test and 5 device tests on real Room, resolver and files (15 mutations killed in total); final A065 run on `32b55148` 11/11 |
 | C0.3-C0.6 | added 2026-10-25 from the review, findings verified in code; C0.4/C0.6 corrected after two plan-review rounds; waiting for Rafael | — |
 | Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall; rollback split into refused vs. successful migration after the third review round | — |
 | T1 Room 2.8.5 | paused, uncommitted (`codex/room-2-8`): Room 2.8.5 + KSP2 + Hilt 2.57.2; `:app` build not yet run | — |
