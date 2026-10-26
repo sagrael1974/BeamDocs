@@ -252,7 +252,7 @@ class PendingScanDocumentRegistrarAndroidTest {
         givenSession(stagedLocator = legacyStaged.absolutePath)
         val sessions = PendingScanSessionRepositoryImpl(
             dao = database.pendingScanSessionDao(),
-            documentsRepository = documentsRepository(),
+            documentsDao = database.documentsDao(),
             artifacts = artifacts
         )
         assertNotNull(sessions.getSession(SESSION_ID))
@@ -420,11 +420,7 @@ class PendingScanDocumentRegistrarAndroidTest {
         )
     }
 
-    /**
-     * The real repository rather than a stand-in: `deleteSession` is the behaviour under test,
-     * and its only use for this collaborator is the finalized-session check of
-     * `cleanupExpiredSessions`, which shares the same artifact release.
-     */
+    /** The real repository rather than a stand-in, for the A4 copy that writes through it. */
     private fun documentsRepository(): DocumentsRepositoryImpl {
         val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
         val locators = LegacyArtifactLocatorResolver(registry = registry)

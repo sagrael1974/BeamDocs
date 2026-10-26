@@ -66,6 +66,33 @@ interface PendingScanSessionDao {
         updatedAt: Long
     ): Int
 
+    /**
+     * Claims an expired session for release, or returns 0 when it changed since cleanup read it.
+     *
+     * The row is compared against the values cleanup decided on: `markActive` moves `updatedAt`
+     * and the lease, a status write moves `updatedAt`, so a session opened or touched after the
+     * read loses nothing. A won claim leaves the row DISCARDED with no lease, which a later pass
+     * releases at once if this one stops before the row is gone.
+     */
+    @Query("""
+        UPDATE pending_scan_sessions
+        SET status = 'DISCARDED',
+            activeLeaseUntil = NULL,
+            updatedAt = :claimedAt
+        WHERE sessionId = :sessionId
+          AND status = :seenStatus
+          AND updatedAt = :seenUpdatedAt
+          AND activeLeaseUntil IS :seenLeaseUntil
+          AND (activeLeaseUntil IS NULL OR activeLeaseUntil <= :claimedAt)
+    """)
+    suspend fun claimForRelease(
+        sessionId: String,
+        seenStatus: PendingScanSessionStatus,
+        seenUpdatedAt: Long,
+        seenLeaseUntil: Long?,
+        claimedAt: Long
+    ): Int
+
     @Query("DELETE FROM pending_scan_sessions WHERE sessionId = :sessionId")
     suspend fun deleteById(sessionId: String)
 }

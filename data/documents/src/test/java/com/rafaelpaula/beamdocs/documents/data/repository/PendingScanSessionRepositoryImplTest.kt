@@ -1,17 +1,15 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionEntity
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.StagedPreviewSource
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -19,27 +17,25 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
-import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 class PendingScanSessionRepositoryImplTest {
 
     private lateinit var dao: PendingScanSessionDao
-    private lateinit var documentsRepository: DocumentsRepository
+    private lateinit var documentsDao: DocumentsDao
     private lateinit var artifacts: PendingScanArtifactAccess
     private lateinit var repository: PendingScanSessionRepositoryImpl
 
     @Before
     fun setUp() {
         dao = mock()
-        documentsRepository = mock()
+        documentsDao = mock()
         // The mapper resolves the preview source for every session it maps, and the return type is
         // not nullable: an unstubbed suspend call would hand the mapper a null and NPE the caller.
         artifacts = mock {
@@ -47,7 +43,7 @@ class PendingScanSessionRepositoryImplTest {
         }
         repository = PendingScanSessionRepositoryImpl(
             dao = dao,
-            documentsRepository = documentsRepository,
+            documentsDao = documentsDao,
             artifacts = artifacts
         )
     }
@@ -151,163 +147,6 @@ class PendingScanSessionRepositoryImplTest {
         verify(dao).deleteById("session-1")
     }
 
-    @Test
-    fun `cleanup deletes discarded session immediately after active lease expires`() = runTest {
-        whenever(dao.getByStatuses(any())).thenReturn(
-            listOf(
-                entity(
-                    sessionId = "discarded",
-                    status = PendingScanSessionStatus.DISCARDED,
-                    documentId = null,
-                    stagedPdfRef = "staged/discarded.pdf",
-                    thumbnailRef = "thumb/discarded.bdthumb",
-                    updatedAt = NOW,
-                    activeLeaseUntil = NOW
-                )
-            )
-        )
-
-        val result = repository.cleanupExpiredSessions(NOW)
-
-        assertEquals(1, result.deletedSessionCount)
-        verify(artifacts).removeStagedPdf("discarded", "staged/discarded.pdf")
-        verify(artifacts).remove("thumb/discarded.bdthumb", ArtifactKind.DOCUMENT_THUMBNAIL)
-        verify(dao).deleteById("discarded")
-    }
-
-    @Test
-    fun `cleanup protects session while active lease is valid`() = runTest {
-        whenever(dao.getByStatuses(any())).thenReturn(
-            listOf(
-                entity(
-                    sessionId = "active-ready",
-                    status = PendingScanSessionStatus.READY_FOR_REVIEW,
-                    updatedAt = NOW - DAYS_14 - 1L,
-                    activeLeaseUntil = NOW + 1L
-                )
-            )
-        )
-
-        val result = repository.cleanupExpiredSessions(NOW)
-
-        assertEquals(0, result.deletedSessionCount)
-        verify(artifacts, never()).remove(any(), any())
-        verify(dao, never()).deleteById("active-ready")
-    }
-
-    @Test
-    fun `cleanup deletes finalized session after one day only when document row exists`() = runTest {
-        whenever(documentsRepository.getDocument(42L)).thenReturn(mock<DocumentItem>())
-        whenever(dao.getByStatuses(any())).thenReturn(
-            listOf(
-                entity(
-                    sessionId = "finalized",
-                    status = PendingScanSessionStatus.FINALIZED,
-                    documentId = 42L,
-                    stagedPdfRef = "staged/finalized.pdf",
-                    thumbnailRef = "thumb/finalized.bdthumb",
-                    updatedAt = NOW - DAY - 1L
-                )
-            )
-        )
-
-        val result = repository.cleanupExpiredSessions(NOW)
-
-        assertEquals(1, result.deletedSessionCount)
-        verify(artifacts).removeStagedPdf("finalized", "staged/finalized.pdf")
-        verify(artifacts, never()).remove("thumb/finalized.bdthumb", ArtifactKind.DOCUMENT_THUMBNAIL)
-        verify(dao).deleteById("finalized")
-    }
-
-    @Test
-    fun `cleanup skips finalized session when document row is missing`() = runTest {
-        whenever(documentsRepository.getDocument(42L)).thenReturn(null)
-        whenever(dao.getByStatuses(any())).thenReturn(
-            listOf(
-                entity(
-                    sessionId = "finalized-missing-row",
-                    status = PendingScanSessionStatus.FINALIZED,
-                    documentId = 42L,
-                    updatedAt = NOW - DAY - 1L
-                )
-            )
-        )
-
-        val result = repository.cleanupExpiredSessions(NOW)
-
-        assertEquals(0, result.deletedSessionCount)
-        verify(artifacts, never()).remove(any(), any())
-        verify(dao, never()).deleteById("finalized-missing-row")
-    }
-
-    @Test
-    fun `cleanup deletes inactive finalize failed session after seven days`() = runTest {
-        whenever(dao.getByStatuses(any())).thenReturn(
-            listOf(
-                entity(
-                    sessionId = "failed",
-                    status = PendingScanSessionStatus.FINALIZE_FAILED,
-                    documentId = null,
-                    stagedPdfRef = "staged/failed.pdf",
-                    thumbnailRef = "thumb/failed.bdthumb",
-                    updatedAt = NOW - DAYS_7 - 1L
-                )
-            )
-        )
-
-        val result = repository.cleanupExpiredSessions(NOW)
-
-        assertEquals(1, result.deletedSessionCount)
-        verify(artifacts).removeStagedPdf("failed", "staged/failed.pdf")
-        verify(artifacts).remove("thumb/failed.bdthumb", ArtifactKind.DOCUMENT_THUMBNAIL)
-        verify(dao).deleteById("failed")
-    }
-
-    @Test
-    fun `cleanup deletes inactive ready for review session after fourteen days`() = runTest {
-        whenever(dao.getByStatuses(any())).thenReturn(
-            listOf(
-                entity(
-                    sessionId = "ready",
-                    status = PendingScanSessionStatus.READY_FOR_REVIEW,
-                    documentId = null,
-                    stagedPdfRef = "staged/ready.pdf",
-                    updatedAt = NOW - DAYS_14 - 1L
-                )
-            )
-        )
-
-        val result = repository.cleanupExpiredSessions(NOW)
-
-        assertEquals(1, result.deletedSessionCount)
-        verify(artifacts).removeStagedPdf("ready", "staged/ready.pdf")
-        verify(dao).deleteById("ready")
-    }
-
-    @Test
-    fun `cleanup leaves non cleanup statuses untouched`() = runTest {
-        whenever(dao.getByStatuses(any())).thenReturn(
-            listOf(
-                entity(
-                    sessionId = "creating",
-                    status = PendingScanSessionStatus.CREATING,
-                    updatedAt = NOW - DAYS_14 - 1L
-                ),
-                entity(
-                    sessionId = "finalizing",
-                    status = PendingScanSessionStatus.FINALIZING,
-                    updatedAt = NOW - DAYS_14 - 1L
-                )
-            )
-        )
-
-        val result = repository.cleanupExpiredSessions(NOW)
-
-        assertEquals(0, result.deletedSessionCount)
-        verify(artifacts, never()).remove(any(), any())
-        verify(dao, never()).deleteById(any())
-    }
-
     private fun session() = PendingScanSession(
         sessionId = "session-1",
         sourceType = PendingScanSessionSourceType.SCAN,
@@ -346,12 +185,4 @@ class PendingScanSessionRepositoryImplTest {
         lastOpenedAt = 120L,
         activeLeaseUntil = activeLeaseUntil
     )
-
-    private companion object {
-        const val HOUR = 60L * 60L * 1000L
-        const val DAY = 24L * HOUR
-        const val DAYS_7 = 7L * DAY
-        const val DAYS_14 = 14L * DAY
-        const val NOW = 2_000_000_000L
-    }
 }

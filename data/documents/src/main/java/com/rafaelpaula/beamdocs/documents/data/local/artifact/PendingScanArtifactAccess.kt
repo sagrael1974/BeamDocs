@@ -81,6 +81,12 @@ interface PendingScanArtifactAccess {
      */
     suspend fun removeStagedPdf(sessionId: String, stored: String?)
 
+    /**
+     * Whether the file behind [stored] is still on disk. Removal confirms nothing, so a caller
+     * that drops the only row naming a file asks this first, rather than orphan a survivor.
+     */
+    suspend fun isStillStored(stored: String?, kind: ArtifactKind): Boolean
+
     /** Drops an artifact [register] minted but the caller could not commit a row for. */
     suspend fun discardRegistered(stored: String?) = remove(stored, ArtifactKind.STAGED_PDF)
 }
@@ -222,6 +228,15 @@ class RegistryPendingScanArtifactAccess @Inject constructor(
     override suspend fun removeStagedPdf(sessionId: String, stored: String?) {
         remove(stored, ArtifactKind.STAGED_PDF)
         retireConsumedStagedRef(sessionId, stored)
+    }
+
+    override suspend fun isStillStored(stored: String?, kind: ArtifactKind): Boolean {
+        val path = when (kind) {
+            ArtifactKind.STAGED_PDF -> artifactPaths.stagedPdfPath(stored)
+            ArtifactKind.DOCUMENT_THUMBNAIL -> artifactPaths.thumbnailPath(stored)
+            else -> error("A pending scan session owns no $kind.")
+        } ?: return false
+        return withContext(dispatchers.io) { documentStore.exists(path) }
     }
 
     private suspend fun materializedStagedRef(stored: String?): StagedPdfRef? {
