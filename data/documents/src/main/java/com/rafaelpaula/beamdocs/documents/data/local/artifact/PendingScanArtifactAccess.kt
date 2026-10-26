@@ -81,6 +81,19 @@ interface PendingScanArtifactAccess {
      */
     suspend fun removeStagedPdf(sessionId: String, stored: String?)
 
+    /**
+     * [removeStagedPdf], answering whether no file it named is left on disk.
+     *
+     * Removal confirms nothing, so a caller that drops the only row naming a file asks this
+     * instead. The files are found and deleted *before* any ref is retired, and the refs are
+     * retired only once no file is left: retiring a pending ref drops its legacy back-reference,
+     * so a survivor would be read as gone afterwards and no later attempt could find it again.
+     */
+    suspend fun releaseStagedPdf(sessionId: String, stored: String?): Boolean
+
+    /** [remove] of a pending thumbnail no document took over, answering as [releaseStagedPdf]. */
+    suspend fun releaseThumbnail(stored: String?): Boolean
+
     /** Drops an artifact [register] minted but the caller could not commit a row for. */
     suspend fun discardRegistered(stored: String?) = remove(stored, ArtifactKind.STAGED_PDF)
 }
@@ -223,6 +236,43 @@ class RegistryPendingScanArtifactAccess @Inject constructor(
         remove(stored, ArtifactKind.STAGED_PDF)
         retireConsumedStagedRef(sessionId, stored)
     }
+
+    override suspend fun releaseStagedPdf(sessionId: String, stored: String?): Boolean {
+        if (!deleteFilesNamedBy(stored, ArtifactKind.STAGED_PDF)) return false
+        removeStagedPdf(sessionId, stored)
+        return true
+    }
+
+    override suspend fun releaseThumbnail(stored: String?): Boolean {
+        if (!deleteFilesNamedBy(stored, ArtifactKind.DOCUMENT_THUMBNAIL)) return false
+        remove(stored, ArtifactKind.DOCUMENT_THUMBNAIL)
+        return true
+    }
+
+    /** Deletes the files [stored] names, leaving every ref as it is; `true` when none is left. */
+    private suspend fun deleteFilesNamedBy(stored: String?, kind: ArtifactKind): Boolean {
+        val files = filesNamedBy(stored, kind)
+        return withContext(dispatchers.io) {
+            files.forEach(documentStore::deleteArtifact)
+            files.none(documentStore::exists)
+        }
+    }
+
+    /**
+     * Every file [stored] can name right now: a legacy path, or for a ref both the legacy value
+     * it may still carry and its storage-key file. Read without enqueueing materialisation, which
+     * a read path would do.
+     */
+    private suspend fun filesNamedBy(stored: String?, kind: ArtifactKind): List<String> =
+        when (val locator = locators.classify(stored, kind)) {
+            is ArtifactLocator.Legacy -> listOf(locator.value)
+            is ArtifactLocator.Ref -> listOfNotNull(
+                locators.legacyValueOf(locator.ref),
+                registry.recordOf(locator.ref)?.storageKey
+                    ?.let { key -> documentStore.artifactPath(key, locator.ref.kind) }
+            )
+            ArtifactLocator.Absent -> emptyList()
+        }
 
     private suspend fun materializedStagedRef(stored: String?): StagedPdfRef? {
         val ref = (locators.classify(stored, ArtifactKind.STAGED_PDF) as? ArtifactLocator.Ref)?.ref

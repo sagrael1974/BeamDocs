@@ -72,7 +72,10 @@ class PostScanReviewSessionViewModel @Inject constructor(
         observeJob = viewModelScope.launch {
             markSessionActive(sessionId)
             pendingScanSessionRepository.observeSession(sessionId).collectLatest { session ->
+                // A discarded session is being released (a discard or a retention claim), so it
+                // reads as gone: recovery must not enqueue or rewrite a session losing its files.
                 val recoveredSession = session
+                    ?.takeUnless { it.status == PendingScanSessionStatus.DISCARDED }
                     ?.let { finalization.recoverForReviewEntry(it, ::releaseStagedPreview) }
                 when {
                     recoveredSession == null && (isDiscarding || discardExitStarted) -> {

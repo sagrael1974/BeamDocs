@@ -570,6 +570,24 @@ Planned long-term review-flow contract:
   document row is stable, expire inactive `FINALIZE_FAILED` sessions after a
   longer delay, and purge very old inactive `READY_FOR_REVIEW` sessions so
   staging PDFs cannot accumulate indefinitely.
+- A session whose `documentId` names a document that no longer exists is an
+  orphan (supersedes "24h `FINALIZED` cleanup only when the document row
+  exists", 2026-10-26, C0.2): finalization cannot run again for it, so a
+  `FINALIZED`, `FINALIZING` or `FINALIZE_FAILED` orphan is released one day
+  after its last update. This changes two retention windows for orphans only:
+  `FINALIZE_FAILED` goes after one day instead of seven, and `FINALIZING`,
+  never cleaned before, is now cleaned. Sessions whose document exists keep
+  their windows. Absence is a `documents` existence query; a failed read
+  releases nothing. Cleanup releases only the staged PDF of a session with a
+  `documentId`; the thumbnail belongs to the document.
+- Cleanup claims each session before releasing it, conditional on the status,
+  `updatedAt` and lease it read, so a session opened before the claim is kept.
+  The claim leaves the row `DISCARDED`, which is terminal: `markActive` and
+  status writes refuse a `DISCARDED` row, and PostScan treats it as a session
+  that is gone (no recovery, no finalization enqueue). Files are deleted first,
+  their refs are retired only once no file is left, and the row goes last; a
+  failed, cancelled or ineffective deletion leaves a claimed `DISCARDED` row and
+  a still-resolvable ref that a later pass retries.
 - Current implementation status as of 2026-06-21: Slices 0-9 are implemented.
   New scan/import results create a validated `READY_FOR_REVIEW`
   `PendingScanSession` and navigate to `postScanReview/session/{sessionId}`.

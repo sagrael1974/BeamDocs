@@ -359,6 +359,10 @@ class PendingScanDocumentRegistrarTest {
         override suspend fun removeStagedPdf(sessionId: String, stored: String?) {
             removed += stored to ArtifactKind.STAGED_PDF
         }
+
+        override suspend fun releaseStagedPdf(sessionId: String, stored: String?): Boolean = true
+
+        override suspend fun releaseThumbnail(stored: String?): Boolean = true
     }
 
     /** Only the read the renderer performs is real here; the rest of the contract is unused. */

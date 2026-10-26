@@ -252,6 +252,32 @@ class PostScanReviewSessionViewModelTest {
         assertEquals(PostScanReviewSessionError.NotFound, viewModel.uiState.value.error)
     }
 
+    /**
+     * A DISCARDED row is being released - by a discard, or by retention cleanup that claimed it -
+     * so entering it must not run recovery, which would enqueue finalization or rewrite its status
+     * while its files are deleted.
+     */
+    @Test
+    fun `a discarded session reads as gone and is never recovered`() = runTest(dispatcher) {
+        workMonitor.state = PendingScanSessionFinalizeWorkState.Missing
+        repository.emit(readySession("session-1").copy(status = PendingScanSessionStatus.DISCARDED))
+        repository.emit(
+            readySession("orphan").copy(status = PendingScanSessionStatus.DISCARDED, documentId = 42L)
+        )
+        val viewModel = viewModel()
+
+        viewModel.loadSession("session-1")
+        advanceUntilIdle()
+        assertEquals(PostScanReviewSessionError.NotFound, viewModel.uiState.value.error)
+
+        viewModel.loadSession("orphan")
+        advanceUntilIdle()
+        assertEquals(PostScanReviewSessionError.NotFound, viewModel.uiState.value.error)
+
+        assertEquals(emptyList<String>(), finalizeScheduler.enqueuedSessionIds)
+        assertEquals(emptyList<Pair<PendingScanSessionStatus, String?>>(), repository.statusUpdates)
+    }
+
     @Test
     fun `finalized session emits document id once for full review handoff`() = runTest(dispatcher) {
         documentVerifier.existingDocumentIds += 42L

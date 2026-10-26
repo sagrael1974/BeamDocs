@@ -107,6 +107,15 @@ Out of scope unless explicitly approved:
   non-cancellable context while preserving staged input. A missing thumbnail
   still requires transactional document insertion and session claim, so discard
   cannot leave an inserted row whose PDF was rolled back.
+- Retention of abandoned scans (2026-10-26, C0.2): once its retention window
+  has passed and its active lease has expired, an abandoned scan is released
+  by the next cleanup pass that succeeds: its staged PDF is deleted and then
+  its session row. A pass whose deletion fails, is cancelled or leaves the file
+  behind keeps the row and a ref that still names the file, so a later pass
+  retries; nothing is dropped while a file it names may remain. Cleanup runs
+  from the documents list at startup, not on a timer, and opening the session
+  before cleanup claims it restarts its window. Windows and the claim/release
+  order are owned by `BeamDocs_App_Flow.md` (pending scan sessions).
 
 - New local document files, generated thumbnails and canonical OCR/Smart
   artifact payloads must go through `SecureDocumentStore`, which is owned by
