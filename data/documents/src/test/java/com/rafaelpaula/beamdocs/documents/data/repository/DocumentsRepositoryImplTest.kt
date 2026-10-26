@@ -939,6 +939,58 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
+    fun `renaming a materialised pdf ref keeps the ref and its storage-key file`() = runTest {
+        val ref = DocumentPdfRef(ArtifactId("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"))
+        val stored = ArtifactRefCodec.encode(ref)
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "Old Name.pdf",
+            fileUri = stored,
+            thumbnailUri = "secure/old.bdthumb",
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.getById(1L)).thenReturn(entity)
+        whenever(registry.recordOf(ref)).thenReturn(
+            ArtifactRecord(ref = ref, state = ArtifactState.REGISTERED, storageKey = "key-1", updatedAtMillis = 1L)
+        )
+        whenever(documentStore.artifactPath("key-1", ref.kind)).thenReturn("secure/artifacts/key-1.bdpdf")
+        whenever(documentStore.renamePdf("secure/artifacts/key-1.bdpdf", "New Name"))
+            .thenReturn("secure/New Name.bdpdf")
+
+        repository.renameDocumentWithNameSource(1L, "New Name", DocumentNameSource.USER)
+
+        verify(documentStore, never()).renamePdf(any(), any())
+        verify(dao, never()).update(any())
+        verify(dao).updateFileName(1L, "New Name.pdf", DocumentNameSource.USER)
+        verify(registry, never()).updateState(any(), any())
+        verify(registry, never()).markMaterialized(any(), any())
+    }
+
+    @Test
+    fun `renaming a migration-pending pdf ref leaves the escrowed legacy file in place`() = runTest {
+        val ref = DocumentPdfRef(ArtifactId("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"))
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "Old Name.pdf",
+            fileUri = ArtifactRefCodec.encode(ref),
+            thumbnailUri = null,
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.getById(1L)).thenReturn(entity)
+        whenever(registry.recordOf(ref)).thenReturn(pendingRecord(ref, ArtifactOwnerType.DOCUMENT_PDF, "1"))
+        whenever(escrowDao.pendingLocator(ref.id.value)).thenReturn("secure/old.bdpdf")
+        whenever(documentStore.renamePdf("secure/old.bdpdf", "New Name")).thenReturn("secure/New Name.bdpdf")
+
+        repository.renameDocumentWithNameSource(1L, "New Name.pdf", DocumentNameSource.SMART_APPLIED)
+
+        verify(documentStore, never()).renamePdf(any(), any())
+        verify(dao, never()).update(any())
+        verify(dao).updateFileName(1L, "New Name.pdf", DocumentNameSource.SMART_APPLIED)
+    }
+
+    @Test
     fun `renameDocument keeps thumbnail and runs storage rename on io dispatcher`() = runTest {
         val ioDispatcher = RecordingDispatcher()
         repository = DocumentsRepositoryImpl(
