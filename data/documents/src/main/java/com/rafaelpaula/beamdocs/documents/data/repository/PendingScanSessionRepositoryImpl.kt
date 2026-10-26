@@ -81,8 +81,8 @@ class PendingScanSessionRepositoryImpl @Inject constructor(
      * Releases every session whose retention window has passed, one at a time.
      *
      * Each session is claimed before anything is released ([PendingScanSessionDao.claimForRelease]),
-     * so a session opened after it was read is left alone. Its row goes last, and only once its
-     * files are confirmed gone: a pass that fails or is cancelled in between leaves a DISCARDED
+     * so a session opened after it was read is left alone, and a claimed session cannot be opened
+     * again. Its row goes last, and only once its files are confirmed gone: a pass that fails or is cancelled in between leaves a DISCARDED
      * row the next pass releases, never a file no row names. One failing session does not stop
      * the others; the first failure is rethrown once all of them were tried.
      */
@@ -122,16 +122,12 @@ class PendingScanSessionRepositoryImpl @Inject constructor(
             claimedAt = nowMillis
         )
         if (claimed == 0) return false
-        releaseArtifacts(session)
-        if (ownsStoredArtifact(session)) return false
-        dao.deleteById(session.sessionId)
-        return true
+        val stagedGone = artifacts.releaseStagedPdf(session.sessionId, session.stagedPdfRef)
+        // Same rule as [releaseArtifacts]: a document took the thumbnail over and owns it.
+        val thumbnailGone = session.documentId != null || artifacts.releaseThumbnail(session.thumbnailRef)
+        if (!stagedGone || !thumbnailGone) return false
+        return dao.deleteDiscarded(session.sessionId) == 1
     }
-
-    private suspend fun ownsStoredArtifact(session: PendingScanSessionEntity): Boolean =
-        artifacts.isStillStored(session.stagedPdfRef, ArtifactKind.STAGED_PDF) ||
-            (session.documentId == null &&
-                artifacts.isStillStored(session.thumbnailRef, ArtifactKind.DOCUMENT_THUMBNAIL))
 
     /**
      * A session whose document is gone is an orphan: finalization cannot run again for it, because

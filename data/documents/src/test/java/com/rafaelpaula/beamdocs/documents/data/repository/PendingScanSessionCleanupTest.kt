@@ -178,6 +178,26 @@ class PendingScanSessionCleanupTest {
         assertEquals(NOW + LEASE, row.activeLeaseUntil)
     }
 
+    /**
+     * The other order: cleanup already won the claim, then PostScan opens the session and its
+     * recovery writes a status. Neither may revive the row while its files are being deleted.
+     */
+    @Test
+    fun `a session opened after the claim stays discarded and is released`() = runTest {
+        givenSession("orphan", PendingScanSessionStatus.FINALIZED, documentId = 42L, updatedAt = NOW - DAY - 1L)
+        files.beforeRelease = {
+            sessions.markActive("orphan", lastOpenedAt = NOW, activeLeaseUntil = NOW + LEASE)
+            sessions.updateStatus("orphan", PendingScanSessionStatus.FINALIZE_FAILED, "recovery_document_missing", NOW)
+            val reopened = sessions.rows.getValue("orphan")
+            assertEquals(PendingScanSessionStatus.DISCARDED, reopened.status)
+            assertNull("no lease on a claimed session", reopened.activeLeaseUntil)
+        }
+
+        assertEquals(1, repository.cleanupExpiredSessions(NOW).deletedSessionCount)
+        assertFalse(files.isStored(staged("orphan")))
+        assertNull(sessions.rows["orphan"])
+    }
+
     @Test
     fun `a status written after the read keeps the session`() = runTest {
         givenSession("ready", PendingScanSessionStatus.READY_FOR_REVIEW, documentId = null, updatedAt = NOW - DAYS_14 - 1L)
@@ -359,13 +379,21 @@ class PendingScanSessionCleanupTest {
             updatedAt: Long
         ) {
             rows.computeIfPresent(sessionId) { _, row ->
-                row.copy(status = status, errorCode = errorCode, updatedAt = updatedAt)
+                if (row.status == PendingScanSessionStatus.DISCARDED && status != PendingScanSessionStatus.DISCARDED) {
+                    row
+                } else {
+                    row.copy(status = status, errorCode = errorCode, updatedAt = updatedAt)
+                }
             }
         }
 
         override suspend fun markActive(sessionId: String, lastOpenedAt: Long, activeLeaseUntil: Long) {
             rows.computeIfPresent(sessionId) { _, row ->
-                row.copy(lastOpenedAt = lastOpenedAt, activeLeaseUntil = activeLeaseUntil, updatedAt = lastOpenedAt)
+                if (row.status == PendingScanSessionStatus.DISCARDED) {
+                    row
+                } else {
+                    row.copy(lastOpenedAt = lastOpenedAt, activeLeaseUntil = activeLeaseUntil, updatedAt = lastOpenedAt)
+                }
             }
         }
 
@@ -399,6 +427,14 @@ class PendingScanSessionCleanupTest {
         override suspend fun deleteById(sessionId: String) {
             rows.remove(sessionId)
         }
+
+        override suspend fun deleteDiscarded(sessionId: String): Int =
+            if (rows[sessionId]?.status == PendingScanSessionStatus.DISCARDED) {
+                rows.remove(sessionId)
+                1
+            } else {
+                0
+            }
     }
 
     /** Stored files by locator; removal can fail, be cancelled, or silently leave the file. */
@@ -407,6 +443,7 @@ class PendingScanSessionCleanupTest {
         private val removedWithKind = mutableListOf<Pair<String, ArtifactKind>>()
         val failOn = mutableMapOf<String, Exception>()
         val undeletable = mutableSetOf<String>()
+        var beforeRelease: (suspend () -> Unit)? = null
         val removed: List<String> get() = removedWithKind.map { it.first }
 
         fun store(locator: String) {
@@ -427,8 +464,18 @@ class PendingScanSessionCleanupTest {
         override suspend fun removeStagedPdf(sessionId: String, stored: String?) =
             remove(stored, ArtifactKind.STAGED_PDF)
 
-        override suspend fun isStillStored(stored: String?, kind: ArtifactKind) =
-            stored != null && stored in this.stored
+        override suspend fun releaseStagedPdf(sessionId: String, stored: String?): Boolean =
+            release(stored, ArtifactKind.STAGED_PDF)
+
+        override suspend fun releaseThumbnail(stored: String?): Boolean =
+            release(stored, ArtifactKind.DOCUMENT_THUMBNAIL)
+
+        /** As the real owner: the file goes first, and only a confirmed removal counts. */
+        private suspend fun release(stored: String?, kind: ArtifactKind): Boolean {
+            beforeRelease?.invoke()
+            remove(stored, kind)
+            return stored == null || stored !in this.stored
+        }
 
         override suspend fun stagedPdfPath(stored: String?): String? = stored
 

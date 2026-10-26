@@ -265,7 +265,9 @@ private class RecordingStagedArtifacts : PendingScanArtifactAccess {
     override suspend fun promoteToDocumentPdf(sessionId: String, stored: String?): String? = null
     override suspend fun removeStagedPdf(sessionId: String, stored: String?) = Unit
 
-    override suspend fun isStillStored(stored: String?, kind: ArtifactKind): Boolean = false
+    override suspend fun releaseStagedPdf(sessionId: String, stored: String?): Boolean = true
+
+    override suspend fun releaseThumbnail(stored: String?): Boolean = true
 
     override suspend fun remove(stored: String?, kind: ArtifactKind) {
         stored?.let { removed += it }

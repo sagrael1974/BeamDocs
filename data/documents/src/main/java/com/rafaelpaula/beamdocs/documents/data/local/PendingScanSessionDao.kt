@@ -21,12 +21,17 @@ interface PendingScanSessionDao {
     @Query("SELECT * FROM pending_scan_sessions WHERE status IN (:statuses)")
     suspend fun getByStatuses(statuses: List<PendingScanSessionStatus>): List<PendingScanSessionEntity>
 
+    /**
+     * DISCARDED is terminal: a discarded session is being released, by the user's discard or by
+     * a cleanup claim, and no status may bring it back while its files are deleted.
+     */
     @Query("""
         UPDATE pending_scan_sessions
         SET status = :status,
             errorCode = :errorCode,
             updatedAt = :updatedAt
         WHERE sessionId = :sessionId
+          AND (status != 'DISCARDED' OR :status = 'DISCARDED')
     """)
     suspend fun updateStatus(
         sessionId: String,
@@ -35,12 +40,14 @@ interface PendingScanSessionDao {
         updatedAt: Long
     )
 
+    /** A discarded session cannot be opened again: it gains no lease while it is released. */
     @Query("""
         UPDATE pending_scan_sessions
         SET lastOpenedAt = :lastOpenedAt,
             activeLeaseUntil = :activeLeaseUntil,
             updatedAt = :lastOpenedAt
         WHERE sessionId = :sessionId
+          AND status != 'DISCARDED'
     """)
     suspend fun markActive(
         sessionId: String,
@@ -71,8 +78,9 @@ interface PendingScanSessionDao {
      *
      * The row is compared against the values cleanup decided on: `markActive` moves `updatedAt`
      * and the lease, a status write moves `updatedAt`, so a session opened or touched after the
-     * read loses nothing. A won claim leaves the row DISCARDED with no lease, which a later pass
-     * releases at once if this one stops before the row is gone.
+     * read loses nothing. A won claim leaves the row DISCARDED with no lease, which nothing can
+     * reopen or change ([markActive], [updateStatus]) and a later pass releases at once if this
+     * one stops before the row is gone.
      */
     @Query("""
         UPDATE pending_scan_sessions
@@ -95,4 +103,8 @@ interface PendingScanSessionDao {
 
     @Query("DELETE FROM pending_scan_sessions WHERE sessionId = :sessionId")
     suspend fun deleteById(sessionId: String)
+
+    /** The last step of a cleanup release: only the claimed, still discarded row goes. */
+    @Query("DELETE FROM pending_scan_sessions WHERE sessionId = :sessionId AND status = 'DISCARDED'")
+    suspend fun deleteDiscarded(sessionId: String): Int
 }
