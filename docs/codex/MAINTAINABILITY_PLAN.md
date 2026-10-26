@@ -889,6 +889,12 @@ staged PDF sat in an allowed directory and was never released. Starts with
 C0.2. *Measured:* file families with the full lifecycle suite out of all
 families.
 
+Known gaps from C0.1 (2026-10-26): no sweep releases orphaned files in
+`SecureThumbnails` (thumbnail repair keeps the file when the read-back after a
+failure fails, and logs `thumbnail_repair_release_failed` when a release does
+not take), and `deleteArtifact()` confirms nothing, so callers must check
+`exists()` themselves. Both belong to the thumbnail family's lifecycle suite.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
@@ -960,7 +966,9 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 
 | Slice | State | Measured |
 |---|---|---|
-| C0.1-C0.6 | added 2026-10-25 from the review, findings verified in code; C0.1a added and C0.4/C0.6 corrected after two plan-review rounds; waiting for Rafael | — |
+| C0.1a | merged #240 (`c05f64ec`) 2026-10-26; device QA ok, tag `device-ok/2026-10-26-c0-1a` | rename keeps the ref for registry-owned documents |
+| C0.1 | PR #241 (`562514e2`) open 2026-10-26, device QA ok, tag `device-ok/2026-10-26-c0-1`; Rafael merges | full-row read-modify-writes 5 → 0 (plan counted 4; revision publication also converted), `@Update` of `DocumentEntity` removed and gated by `DocumentRowWriteSiteTest`; 7 defect tests red → green |
+| C0.2-C0.6 | added 2026-10-25 from the review, findings verified in code; C0.4/C0.6 corrected after two plan-review rounds; waiting for Rafael | — |
 | Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall; rollback split into refused vs. successful migration after the third review round | — |
 | T1 Room 2.8.5 | paused, uncommitted (`codex/room-2-8`): Room 2.8.5 + KSP2 + Hilt 2.57.2; `:app` build not yet run | — |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
