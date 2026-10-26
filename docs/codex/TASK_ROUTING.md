@@ -48,6 +48,11 @@ below are their `##` sections.
   tagging, deleting a branch or working with stacked PRs.
 - `docs/codex/ANALYSIS_AND_PLANNING.md` - scoped code analysis before every
   implementation; the planning method for "plan first" tasks.
+- `docs/codex/ACCEPTANCE_CRITERIA.md` - before calling any behavior change
+  done: always `Process Completeness` and `Behavioral Evidence`, then the
+  section for the change type.
+- `docs/codex/REVIEW_CHECKLIST.md` - self-review before reporting a code slice
+  done, and every PR review.
 
 ## Documentation Only
 
@@ -69,11 +74,15 @@ Read:
 - `BeamDocs_Project_Memory.md` (sections, see above)
 - `BeamDocs_Development_Rules.md` (sections, see above)
 - feature-specific source files
+- callers, consumers and test doubles of any contract you change
 - `BeamDocs_UI_System.md` for UI/layout changes
 - `BeamDocs_App_Flow.md` for workflow/navigation changes
 
 Verify:
 
+- `ACCEPTANCE_CRITERIA.md` -> `Process Completeness` and `Behavioral
+  Evidence` for behavior changes
+- `REVIEW_CHECKLIST.md` self-review of the scoped diff
 - targeted unit tests when logic changes
 - `:app:compileDebugKotlin` while working
 - `codex_check.ps1 -Mode kotlin` before calling the slice done or opening a PR

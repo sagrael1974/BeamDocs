@@ -52,8 +52,24 @@ Use this for self-review and PR review.
 - Does the change follow `BeamDocs_UI_System.md`?
 - Did localization and accessibility get coverage proportional to the risk?
 
+## Change Impact (Process Completeness)
+
+- Does the report or PR name the changed contract, its consumers and test
+  doubles?
+- Is there an impact note for privacy, security and data safety, or a reason
+  why none is expected?
+- Was a missing contract written down, with behavior taken from current code
+  marked as observed unless an owner document or Rafael confirms it?
+- Does each protected decision still have one implementation site, with no
+  copied policy and no bypass of the owner?
+
 ## Tests And Verification
 
+- Does the evidence match `docs/codex/ACCEPTANCE_CRITERIA.md` -> Behavioral
+  Evidence: for a bug fix a test that fails before the fix, for changed
+  semantics a check against the production implementation, lifecycle paths
+  for persistence or files, and a forced ordering for a race?
+- Is every structural check reported as structural, not as proof of behavior?
 - Were targeted tests added or run for changed logic?
 - Did compile/build checks run?
 - Did lint/static gates run when relevant?

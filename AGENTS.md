@@ -113,6 +113,11 @@ approval.
 2. Inspect the relevant code first, scoped to the feature
    (`docs/codex/ANALYSIS_AND_PLANNING.md` -> Scoped Code Analysis). Name the
    files to touch and the protected or out-of-scope files to leave alone.
+   For a behavior change, also name the contract you change, its consumers
+   and test doubles, and its privacy, security and data-safety impact (or why
+   there is none). Current code shows today's behavior, not the intended
+   contract. If no contract is written down, add the minimum one to its owner
+   document in the same slice and mark unconfirmed behavior as observed.
 3. Implement narrowly using existing patterns.
 4. Verify (below), inspect the scoped diff, check no size, dependency or layer
    boundary was crossed.
@@ -136,6 +141,10 @@ Commands and gate modes: `docs/codex/COMMANDS.md`.
 - Run the relevant unit tests when logic changes. Privacy/security slices need
   targeted leak/failure checks; UI layout changes need screenshot/device QA when
   practical (Polish/German, 150%/200% font scale).
+- Process completeness is not behavioral evidence. An impact note, a
+  registered owner or a named test shows the process ran; only tests that
+  exercise the behavior prove it (`docs/codex/ACCEPTANCE_CRITERIA.md` ->
+  Behavioral Evidence).
 - Deleting or renaming a shared token, symbol or resource is a cross-module
   change: search every module for the old name before finishing.
 - Do not claim success if verification failed or was not run.
@@ -160,6 +169,7 @@ opening or merging a PR.
 
 Keep it concise. Include: context files used, what changed, files touched,
 verification run, skipped verification and why, risks or follow-ups, and
-whether scope stayed clean. Report violations you introduced separately from
-pre-existing ones. For privacy/security work, also state the touched boundary
-and sensitive data considered.
+whether scope stayed clean. For a behavior change, include the impact note and
+the behavioral evidence for it. Report violations you introduced separately
+from pre-existing ones. For privacy/security work, also state the touched
+boundary and sensitive data considered.
