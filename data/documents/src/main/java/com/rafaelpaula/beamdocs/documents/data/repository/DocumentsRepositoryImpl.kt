@@ -267,10 +267,16 @@ class DocumentsRepositoryImpl @Inject constructor(
         nameSource: DocumentNameSource
     ) = withContext(dispatchers.io) {
         val entity = dao.getById(id) ?: return@withContext
+        // A registry-owned PDF is stored under its storage key (or, while migration is pending,
+        // under the escrowed legacy path). Moving that file would orphan the ref, so a rename only
+        // changes the name columns.
+        if (artifactPaths.isPdfRegistered(entity.fileUri)) {
+            dao.updateFileName(id, pdfFileName(newName), nameSource)
+            return@withContext
+        }
         val renamedFile = artifactPaths.pdfPath(entity.fileUri)
             ?.let { documentStore.renamePdf(it, newName) }
-        val storedFileName = renamedFile?.let { File(it).name }
-            ?: if (newName.endsWith(".pdf", ignoreCase = true)) newName else "$newName.pdf"
+        val storedFileName = renamedFile?.let { File(it).name } ?: pdfFileName(newName)
         dao.update(
             entity.copy(
                 fileName = storedFileName,
@@ -593,6 +599,9 @@ class DocumentsRepositoryImpl @Inject constructor(
         if (!documentStore.exists(pdfPath)) return null
         return documentStore.generateThumbnail(pdfPath)
     }
+
+    private fun pdfFileName(name: String): String =
+        if (name.endsWith(".pdf", ignoreCase = true)) name else "$name.pdf"
 
     /** Whether either storage column of this row has already been rewritten to an artifact ref. */
     private fun DocumentEntity.isRegistryOwned(): Boolean =

@@ -99,6 +99,10 @@ interface DocumentsDao {
     @Query("UPDATE documents SET nameSource = :nameSource WHERE id = :id")
     suspend fun updateNameSource(id: Long, nameSource: DocumentNameSource)
 
+    /** Renames a document without touching its file columns: a ref keeps its identity. */
+    @Query("UPDATE documents SET fileName = :fileName, nameSource = :nameSource WHERE id = :id")
+    suspend fun updateFileName(id: Long, fileName: String, nameSource: DocumentNameSource)
+
     @Query("UPDATE documents SET fileUri = :fileUri, thumbnailUri = :thumbnailUri WHERE id = :id")
     suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?)
 
