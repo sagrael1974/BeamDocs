@@ -74,15 +74,14 @@ class RoomDocumentRevisionRows internal constructor(
             legacyIntents = retirement.legacyIntents,
             at = clock()
         )
-        dao.update(
-            entity.copy(
-                revisionNumber = publication.revision,
-                currentPdfRef = publication.currentPdf?.let(ArtifactRefCodec::encode),
-                editingPayloadRef = publication.payload?.let(ArtifactRefCodec::encode),
-                signatureSnapshotRef = publication.signature?.let(ArtifactRefCodec::encode),
-                thumbnailUri = publication.thumbnail?.let(ArtifactRefCodec::encode),
-                requiresSignature = entity.requiresSignature && !publication.clearsSignatureRequest
-            )
+        dao.publishRevision(
+            id = entity.id,
+            revisionNumber = publication.revision,
+            currentPdfRef = publication.currentPdf?.let(ArtifactRefCodec::encode),
+            editingPayloadRef = publication.payload?.let(ArtifactRefCodec::encode),
+            signatureSnapshotRef = publication.signature?.let(ArtifactRefCodec::encode),
+            thumbnailUri = publication.thumbnail?.let(ArtifactRefCodec::encode),
+            clearsSignatureRequest = publication.clearsSignatureRequest
         )
         return true
     }

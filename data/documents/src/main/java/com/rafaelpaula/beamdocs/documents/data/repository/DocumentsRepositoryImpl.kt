@@ -53,6 +53,8 @@ class DocumentsRepositoryImpl @Inject constructor(
     private val dispatchers: CoroutineDispatchers
 ) : DocumentsRepository {
     private val privacyLogger: PrivacyLogger = PrivacyLogger()
+    private val thumbnailRepair =
+        DocumentThumbnailRepair(dao, documentStore, artifactPaths, pdfSelector, privacyLogger)
 
     override fun getDocuments(): Flow<List<DocumentItem>> =
         dao.getAll().map { list ->
@@ -179,14 +181,7 @@ class DocumentsRepositoryImpl @Inject constructor(
     }
 
     override suspend fun repairThumbnails(): Int = withContext(dispatchers.io) {
-        var repairCount = 0
-        val repairedMissing = dao.getAllSnapshot().map { entity ->
-            val repaired = repairMissingThumbnail(entity)
-            if (repaired !== entity) repairCount += 1
-            repaired
-        }
-        repairCount += repairDuplicateThumbnails(repairedMissing)
-        repairCount
+        thumbnailRepair.repairAll()
     }
 
     override suspend fun saveDocument(
@@ -277,14 +272,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         val renamedFile = artifactPaths.pdfPath(entity.fileUri)
             ?.let { documentStore.renamePdf(it, newName) }
         val storedFileName = renamedFile?.let { File(it).name } ?: pdfFileName(newName)
-        dao.update(
-            entity.copy(
-                fileName = storedFileName,
-                nameSource = nameSource,
-                fileUri = renamedFile ?: entity.fileUri,
-                thumbnailUri = entity.thumbnailUri
-            )
-        )
+        dao.updateLegacyRename(id, storedFileName, nameSource, renamedFile ?: entity.fileUri)
     }
 
     /**
@@ -330,24 +318,12 @@ class DocumentsRepositoryImpl @Inject constructor(
         return result
     }
 
+    /**
+     * OCR starts while a scan is still a PostScan draft, so a Save, rename or folder move routinely
+     * lands while it runs. The write therefore names only the OCR columns and never reads the row.
+     */
     override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) {
-        val entity = dao.getById(id) ?: return
-        val shouldClearAnalysis = status != OcrStatus.DONE
-        dao.update(
-            entity.copy(
-                extractedText = text,
-                ocrStatus = status,
-                category = if (shouldClearAnalysis) null else entity.category,
-                suggestedName = if (shouldClearAnalysis) null else entity.suggestedName,
-                analysisType = if (shouldClearAnalysis) null else entity.analysisType,
-                analysisIssuer = if (shouldClearAnalysis) null else entity.analysisIssuer,
-                analysisDate = if (shouldClearAnalysis) null else entity.analysisDate,
-                analysisConfidence = if (shouldClearAnalysis) null else entity.analysisConfidence,
-                analysisSignalFingerprint = if (shouldClearAnalysis) null else entity.analysisSignalFingerprint,
-                namingFinalPrivacyBand = if (shouldClearAnalysis) null else entity.namingFinalPrivacyBand,
-                namingSuppressedFieldCount = if (shouldClearAnalysis) 0 else entity.namingSuppressedFieldCount
-            )
-        )
+        dao.updateOcrStatus(id, text, status, clearAnalysis = status != OcrStatus.DONE)
     }
 
     override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) {
@@ -555,50 +531,6 @@ class DocumentsRepositoryImpl @Inject constructor(
             createdAt = now,
             updatedAt = now
         )
-
-    private suspend fun repairMissingThumbnail(entity: DocumentEntity): DocumentEntity {
-        val thumbnailPath = artifactPaths.thumbnailPath(entity.thumbnailUri)
-        if (!thumbnailPath.isNullOrBlank() && File(thumbnailPath).exists()) {
-            return entity
-        }
-        val regeneratedThumbnail = regenerateThumbnail(entity) ?: return entity
-        val updated = entity.copy(thumbnailUri = regeneratedThumbnail)
-        dao.update(updated)
-        return updated
-    }
-
-    private suspend fun repairDuplicateThumbnails(entities: List<DocumentEntity>): Int {
-        val duplicateThumbnailUris = entities
-            .mapNotNull { it.thumbnailUri?.takeIf { thumbnailUri -> thumbnailUri.isNotBlank() } }
-            .groupingBy { it }
-            .eachCount()
-            .filterValues { count -> count > 1 }
-            .keys
-
-        if (duplicateThumbnailUris.isEmpty()) return 0
-
-        var repairCount = 0
-        entities.forEach { entity ->
-            if (entity.thumbnailUri in duplicateThumbnailUris) {
-                val refreshedThumbnail = regenerateThumbnail(entity) ?: return@forEach
-                dao.update(entity.copy(thumbnailUri = refreshedThumbnail))
-                repairCount += 1
-            }
-        }
-        return repairCount
-    }
-
-    /**
-     * Regenerates the thumbnail of [entity] and returns the value its column should hold, or `null`
-     * when nothing may be written. A column that already holds a ref is left alone: the artifact is
-     * the materialiser's (slice 4E), and writing a path back would drop its identity.
-     */
-    private suspend fun regenerateThumbnail(entity: DocumentEntity): String? {
-        if (artifactPaths.isThumbnailRegistered(entity.thumbnailUri)) return null
-        val pdfPath = artifactPaths.pdfPath(pdfSelector.storedPdf(entity, DocumentPdfPurpose.THUMBNAIL)) ?: return null
-        if (!documentStore.exists(pdfPath)) return null
-        return documentStore.generateThumbnail(pdfPath)
-    }
 
     private fun pdfFileName(name: String): String =
         if (name.endsWith(".pdf", ignoreCase = true)) name else "$name.pdf"

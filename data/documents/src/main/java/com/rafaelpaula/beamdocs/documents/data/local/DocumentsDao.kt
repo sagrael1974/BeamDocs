@@ -6,8 +6,8 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
-import androidx.room.Update
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationPolicy
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
@@ -75,9 +75,6 @@ interface DocumentsDao {
     suspend fun insertAllAtomically(entities: List<DocumentEntity>): List<Long> =
         insertAll(entities)
 
-    @Update
-    suspend fun update(entity: DocumentEntity)
-
     @Query("DELETE FROM documents WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<Long>)
 
@@ -103,8 +100,73 @@ interface DocumentsDao {
     @Query("UPDATE documents SET fileName = :fileName, nameSource = :nameSource WHERE id = :id")
     suspend fun updateFileName(id: Long, fileName: String, nameSource: DocumentNameSource)
 
+    /**
+     * Renames a legacy-path document after its file moved to [fileUri]. Only the name and the PDF
+     * column change; a Save, a folder move or OCR that landed since the caller's read stays.
+     */
+    @Query("UPDATE documents SET fileName = :fileName, nameSource = :nameSource, fileUri = :fileUri WHERE id = :id")
+    suspend fun updateLegacyRename(id: Long, fileName: String, nameSource: DocumentNameSource, fileUri: String)
+
     @Query("UPDATE documents SET fileUri = :fileUri, thumbnailUri = :thumbnailUri WHERE id = :id")
     suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?)
+
+    /**
+     * Compare-and-set of the thumbnail column from the value a repair read to the file it rendered.
+     * `0` means the column moved on while the repair ran, and the rendered file is the caller's to
+     * release.
+     */
+    @Query("UPDATE documents SET thumbnailUri = :thumbnailUri WHERE id = :id AND thumbnailUri IS :expected")
+    suspend fun replaceThumbnail(id: Long, expected: String?, thumbnailUri: String): Int
+
+    /** The thumbnail column of [id] alone, for a repair that must know whether its file was adopted. */
+    @Query("SELECT thumbnailUri FROM documents WHERE id = :id")
+    suspend fun storedThumbnailLocator(id: Long): String?
+
+    /**
+     * The OCR state of [id] and nothing else: the save state, name, folder and file columns stay as
+     * the last writer left them. [clearAnalysis] drops the smart metadata of a text that is no longer
+     * current; `suggestedNameBasis` is left as it is, which is what the full-row write did too.
+     */
+    @Query("""
+        UPDATE documents
+        SET extractedText = :text,
+            ocrStatus = :status,
+            category = CASE WHEN :clearAnalysis THEN NULL ELSE category END,
+            suggestedName = CASE WHEN :clearAnalysis THEN NULL ELSE suggestedName END,
+            analysisType = CASE WHEN :clearAnalysis THEN NULL ELSE analysisType END,
+            analysisIssuer = CASE WHEN :clearAnalysis THEN NULL ELSE analysisIssuer END,
+            analysisDate = CASE WHEN :clearAnalysis THEN NULL ELSE analysisDate END,
+            analysisConfidence = CASE WHEN :clearAnalysis THEN NULL ELSE analysisConfidence END,
+            analysisSignalFingerprint = CASE WHEN :clearAnalysis THEN NULL ELSE analysisSignalFingerprint END,
+            namingFinalPrivacyBand = CASE WHEN :clearAnalysis THEN NULL ELSE namingFinalPrivacyBand END,
+            namingSuppressedFieldCount = CASE WHEN :clearAnalysis THEN 0 ELSE namingSuppressedFieldCount END
+        WHERE id = :id
+    """)
+    suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus, clearAnalysis: Boolean)
+
+    /**
+     * The revision columns of [id], for `RoomDocumentRevisionRows` inside its commit transaction
+     * only. A cleared signature request clears the column; otherwise it keeps what the row holds.
+     */
+    @Query("""
+        UPDATE documents
+        SET revisionNumber = :revisionNumber,
+            currentPdfRef = :currentPdfRef,
+            editingPayloadRef = :editingPayloadRef,
+            signatureSnapshotRef = :signatureSnapshotRef,
+            thumbnailUri = :thumbnailUri,
+            requiresSignature = CASE WHEN :clearsSignatureRequest THEN 0 ELSE requiresSignature END
+        WHERE id = :id
+    """)
+    suspend fun publishRevision(
+        id: Long,
+        revisionNumber: Long,
+        currentPdfRef: String?,
+        editingPayloadRef: String?,
+        signatureSnapshotRef: String?,
+        thumbnailUri: String?,
+        clearsSignatureRequest: Boolean
+    )
 
     /** The raw PDF column of [id], for the materialiser of a lazily minted pending ref only. */
     @Query("SELECT fileUri FROM documents WHERE id = :id")

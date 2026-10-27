@@ -77,7 +77,7 @@ class RoomDocumentDeletionStoreTest {
         val documentId = insertDocument(ref)
         val asRead = fingerprintOf(documentId)
         val row = requireNotNull(database.documentsDao().getById(documentId))
-        database.documentsDao().update(row.copy(thumbnailUri = "dthumb:00000000-0000-4000-8000-000000000099"))
+        database.documentsDao().replaceThumbnail(documentId, row.thumbnailUri, "dthumb:00000000-0000-4000-8000-000000000099")
 
         val outcome = commitOneDeletion(
             DocumentDeletionCommit(
