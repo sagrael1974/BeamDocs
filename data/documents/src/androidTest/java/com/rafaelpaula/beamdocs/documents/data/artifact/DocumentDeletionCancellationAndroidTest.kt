@@ -27,6 +27,7 @@ import java.util.UUID
 import java.util.concurrent.Executor
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -151,8 +152,9 @@ class DocumentDeletionCancellationAndroidTest {
         val legacyPdf = File(documents, "legacy.pdf").apply { writeText("pdf") }
         val documentId = insertLegacyDocument(legacyPdf)
 
-        val caller = launch(Dispatchers.Default) { coordinator.delete(documentId) }
+        val caller = launch(Dispatchers.Default, start = CoroutineStart.LAZY) { coordinator.delete(documentId) }
         cancelAtEnd = caller
+        caller.start()
         caller.join()
 
         assertDeletedAndSwept(caller, documentId, legacyPdf)
@@ -163,8 +165,9 @@ class DocumentDeletionCancellationAndroidTest {
         val legacyPdf = File(documents, "legacy.pdf").apply { writeText("pdf") }
         val documentId = insertLegacyDocument(legacyPdf)
 
-        val caller = launch(Dispatchers.Default) { coordinator.delete(documentId) }
+        val caller = launch(Dispatchers.Default, start = CoroutineStart.LAZY) { coordinator.delete(documentId) }
         cancelAtClock = caller
+        caller.start()
         caller.join()
 
         assertDeletedAndSwept(caller, documentId, legacyPdf)
