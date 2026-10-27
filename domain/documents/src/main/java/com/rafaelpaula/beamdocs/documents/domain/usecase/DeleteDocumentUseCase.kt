@@ -3,6 +3,10 @@ package com.rafaelpaula.beamdocs.documents.domain.usecase
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -56,15 +60,39 @@ class DeleteDocumentUseCase @Inject constructor(
      * changes — so a surviving row with unfinished OCR is enqueued again. When the cancel hit no
      * work, OCR runs twice and writes the same result.
      *
+     * The repair runs for every outcome but a deletion: a skip, a failure, and a cancellation that
+     * lands inside the deletion or right after it. Startup cleanup runs in a scope that can be
+     * cancelled at any point, and a repair that a cancellation can interrupt leaves the same
+     * document without OCR — the next cleanup no longer selects it. So the repair is
+     * non-cancellable, and the cancellation or failure reaches the caller after it.
+     *
      * `cancel` only asks WorkManager and does not wait, so it is no guarantee that a worker has
      * stopped. For a deleted row that is safe because a late worker finds no row to write to.
      */
     suspend fun deleteExpiredDraft(documentId: Long, cutoffMillis: Long): Boolean {
         ocrScheduler.cancel(documentId)
-        if (documentsRepository.deleteExpiredPendingDraft(documentId, cutoffMillis)) return true
-        val survivor = documentsRepository.getDocument(documentId) ?: return false
-        if (survivor.ocrStatus in UNFINISHED_OCR) ocrScheduler.enqueue(documentId)
+        val deleted = try {
+            documentsRepository.deleteExpiredPendingDraft(documentId, cutoffMillis)
+        } catch (failure: Throwable) {
+            // The failure, a cancellation included, is rethrown; catching it here only lets the
+            // repair run first and keeps a failed repair from hiding it.
+            try {
+                restoreUnfinishedOcr(documentId)
+            } catch (repairFailure: Throwable) {
+                failure.addSuppressed(repairFailure)
+            }
+            throw failure
+        }
+        if (deleted) return true
+        restoreUnfinishedOcr(documentId)
+        currentCoroutineContext().ensureActive()
         return false
+    }
+
+    /** Re-enqueues OCR for a surviving row whose OCR the cancel above may have stopped. */
+    private suspend fun restoreUnfinishedOcr(documentId: Long) = withContext(NonCancellable) {
+        val survivor = documentsRepository.getDocument(documentId) ?: return@withContext
+        if (survivor.ocrStatus in UNFINISHED_OCR) ocrScheduler.enqueue(documentId)
     }
 
     private companion object {

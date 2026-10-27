@@ -470,8 +470,11 @@ first and deletes it only if, inside the deletion transaction, it is still
 `isPending` and older than the cutoff. A draft saved between selection and
 deletion is skipped and keeps its row, files, registry states, journal and
 intents; it is never re-planned for deletion. Because the cancel came first,
-a skipped row whose OCR is unfinished (`NONE`, `PENDING`, `PROCESSING`) gets
-its OCR enqueued again. `OcrScheduler.cancel` is a request, not a guarantee
+any outcome but a deletion (a skip, a failure, or a cancellation inside or
+right after the deletion) re-enqueues OCR for a surviving row whose OCR is
+unfinished (`NONE`, `PENDING`, `PROCESSING`). That repair is
+non-cancellable; the failure or cancellation reaches the caller after it.
+`OcrScheduler.cancel` is a request, not a guarantee
 that a worker has stopped; a late worker on a deleted row finds no row to
 write. An ordinary failure leaves only that draft; a cancellation stops the
 cleanup. The user delete stays unconditional.

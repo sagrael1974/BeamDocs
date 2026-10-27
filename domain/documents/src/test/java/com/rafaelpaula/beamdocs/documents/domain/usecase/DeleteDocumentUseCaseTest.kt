@@ -4,16 +4,25 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doSuspendableAnswer
+import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.reset
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -126,6 +135,79 @@ class DeleteDocumentUseCaseTest {
         assertFalse(useCase.deleteExpiredDraft(7L, CUTOFF))
 
         verify(ocrScheduler, never()).enqueue(any())
+    }
+
+    /**
+     * Cancelled exactly between the skipped deletion and the repair. A plain mock has no suspension
+     * point, so the read yields: without a non-cancellable repair that is where it would stop.
+     */
+    @Test
+    fun `a cancellation between the skip and the repair still restores OCR and propagates`() = runTest {
+        var returned = false
+        documentsRepository.stub {
+            onBlocking { deleteExpiredPendingDraft(7L, CUTOFF) } doSuspendableAnswer {
+                currentCoroutineContext().cancel()
+                false
+            }
+            onBlocking { getDocument(7L) } doSuspendableAnswer {
+                yield()
+                savedDocument(OcrStatus.PENDING)
+            }
+        }
+
+        val job = launch {
+            useCase.deleteExpiredDraft(7L, CUTOFF)
+            returned = true
+        }
+        job.join()
+
+        verify(ocrScheduler).enqueue(7L)
+        assertTrue(job.isCancelled)
+        assertFalse("the cancellation reaches the caller", returned)
+    }
+
+    @Test
+    fun `a cancellation thrown by the deletion still restores OCR and propagates`() = runTest {
+        documentsRepository.stub {
+            onBlocking { deleteExpiredPendingDraft(7L, CUTOFF) } doSuspendableAnswer {
+                currentCoroutineContext().cancel()
+                yield()
+                false
+            }
+            onBlocking { getDocument(7L) } doReturn savedDocument(OcrStatus.PROCESSING)
+        }
+
+        val job = launch { useCase.deleteExpiredDraft(7L, CUTOFF) }
+        job.join()
+
+        verify(ocrScheduler).enqueue(7L)
+        assertTrue(job.isCancelled)
+    }
+
+    @Test
+    fun `an ordinary deletion failure still restores OCR and the failure reaches the caller`() = runTest {
+        documentsRepository.stub {
+            onBlocking { deleteExpiredPendingDraft(7L, CUTOFF) } doThrow IllegalStateException("delete")
+            onBlocking { getDocument(7L) } doReturn savedDocument(OcrStatus.NONE)
+        }
+
+        val thrown = runCatching { useCase.deleteExpiredDraft(7L, CUTOFF) }.exceptionOrNull()
+
+        assertEquals("delete", thrown?.message)
+        verify(ocrScheduler).enqueue(7L)
+    }
+
+    @Test
+    fun `a failed repair does not hide the deletion failure`() = runTest {
+        documentsRepository.stub {
+            onBlocking { deleteExpiredPendingDraft(7L, CUTOFF) } doThrow IllegalStateException("delete")
+            onBlocking { getDocument(7L) } doThrow IllegalStateException("read")
+        }
+
+        val thrown = runCatching { useCase.deleteExpiredDraft(7L, CUTOFF) }.exceptionOrNull()
+
+        assertEquals("delete", thrown?.message)
+        assertEquals(listOf("read"), thrown?.suppressed?.map { it.message })
     }
 
     private fun savedDocument(ocrStatus: OcrStatus) = DocumentItem(
