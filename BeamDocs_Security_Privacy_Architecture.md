@@ -214,9 +214,10 @@ Out of scope unless explicitly approved:
   such a failure; it drops that locator and leaves its file alone.
 - A cancellation after the deletion commit has started never takes a payload
   away from recovery. The commit runs to its end, the payloads are discarded
-  only when the transaction did not delete (it failed, or refused the batch as
-  stale or skipped), and the cancellation reaches the caller after that
-  cleanup. Room can report a cancellation after committing, and a payload
+  only when the transaction did not delete (it returned no outcome, or refused
+  the batch as stale or skipped) - decided from the outcome it returned, never
+  from whether an exception arrived - and the cancellation reaches the caller
+  after that cleanup. Room can report a cancellation after committing, and a payload
   discarded then would let recovery close a published intent as `Missing` with
   its file still on disk.
 - A failed decrypt is never consent to delete. `Corrupt` and `Quarantined`

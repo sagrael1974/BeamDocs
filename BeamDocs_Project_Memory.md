@@ -2741,7 +2741,12 @@ Engineering rules:
   cancellation right before the commit, runs the outcome's cleanup (tail, or
   discard for stale and skipped), and only then rethrows. Discarding the
   payload of a published intent would let recovery close it as `Missing` with
-  its file still on disk.
+  its file still on disk. `NonCancellable` alone is not enough: Room 2.6 runs
+  the transaction in a child coroutine, and when it finishes after handing the
+  result over, `withContext` resumes a cancelled caller with the exception
+  instead of the outcome (seen on A065 about one run in eight). The outcome is
+  therefore captured inside the block, and cleanup is decided from whether it
+  exists, never from whether an exception arrived.
 - Migration 29 -> 30 adds `legacy_artifact_delete_intents`. The row holds a
   random intent id, never a path; the locator itself is encrypted outside Room.
   See the artifact deletion boundary in
