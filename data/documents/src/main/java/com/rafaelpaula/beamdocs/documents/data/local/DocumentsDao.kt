@@ -44,8 +44,8 @@ interface DocumentsDao {
     @Query("SELECT * FROM documents WHERE id = :id")
     fun observeById(id: Long): Flow<DocumentEntity?>
 
-    @Query("SELECT * FROM documents WHERE isPending = 1 AND createdAt < :cutoffMillis")
-    suspend fun getPendingOlderThan(cutoffMillis: Long): List<DocumentEntity>
+    @Query("SELECT id FROM documents WHERE isPending = 1 AND createdAt < :cutoffMillis")
+    suspend fun getPendingIdsOlderThan(cutoffMillis: Long): List<Long>
 
     @Query("SELECT * FROM documents WHERE isPending = 1 AND pendingSessionId = :pendingSessionId LIMIT 1")
     suspend fun getPendingBySessionId(pendingSessionId: String): DocumentEntity?

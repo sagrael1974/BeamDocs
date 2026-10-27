@@ -271,6 +271,9 @@ class EncryptedBackupRestoreDeviceE2eTest {
 
                 override suspend fun delete(documentIds: Collection<Long>) =
                     error("Backup and restore must not delete documents $documentIds.")
+
+                override suspend fun deleteExpiredDraft(documentId: Long, cutoffMillis: Long) =
+                    error("Backup and restore must not delete draft $documentId.")
             },
             dispatchers = dispatchers
         )

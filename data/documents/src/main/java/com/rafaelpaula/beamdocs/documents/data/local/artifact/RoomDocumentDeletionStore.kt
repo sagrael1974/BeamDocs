@@ -3,8 +3,10 @@ package com.rafaelpaula.beamdocs.documents.data.local.artifact
 import androidx.room.withTransaction
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionCommit
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionOutcome
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionPrecondition
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionStore
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -59,8 +61,16 @@ class RoomDocumentDeletionStore internal constructor(
         commits: List<DocumentDeletionCommit>
     ): DocumentDeletionOutcome = database.withTransaction {
         // Checked before the first write, so a refused batch needs no rollback of its own.
+        val rows = commits.associate { commit -> commit.documentId to documentsDao.getById(commit.documentId) }
+        // The precondition first: a row that is no longer eligible must be skipped, and reporting it
+        // as stale would make the coordinator plan its deletion again.
+        val skipped = commits.filter { commit ->
+            val row = rows[commit.documentId]
+            row != null && !commit.precondition.allows(row)
+        }
+        if (skipped.isNotEmpty()) return@withTransaction DocumentDeletionOutcome.skipped(skipped.map { it.documentId })
         val stale = commits.filter { commit ->
-            documentsDao.getById(commit.documentId)?.artifactFingerprint() != commit.expectedFingerprint
+            rows[commit.documentId]?.artifactFingerprint() != commit.expectedFingerprint
         }
         if (stale.isNotEmpty()) return@withTransaction DocumentDeletionOutcome.stale(stale.map { it.documentId })
 
@@ -86,4 +96,9 @@ class RoomDocumentDeletionStore internal constructor(
             unexpectedTransitions = unexpected
         )
     }
+}
+
+private fun DocumentDeletionPrecondition.allows(row: DocumentEntity): Boolean = when (this) {
+    DocumentDeletionPrecondition.None -> true
+    is DocumentDeletionPrecondition.ExpiredDraft -> row.isPending && row.createdAt < cutoffMillis
 }

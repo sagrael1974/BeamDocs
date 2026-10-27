@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.domain.usecase
 
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import javax.inject.Inject
@@ -41,5 +42,32 @@ class DeleteDocumentUseCase @Inject constructor(
     suspend operator fun invoke(documentIds: Collection<Long>) {
         documentIds.forEach { ocrScheduler.cancel(it) }
         documentsRepository.deleteDocuments(documentIds)
+    }
+
+    /**
+     * Startup cleanup of one draft selected as older than [cutoffMillis]. Returns `true` when it was
+     * deleted.
+     *
+     * Cancellation still comes first, but here it can hit the wrong document: a Save that lands after
+     * the selection enqueues OCR for the now-saved row, the cancel stops it, and the deletion then
+     * skips the row because it is no longer a draft. A cancelled worker writes no status, and the
+     * post-scan enqueue policy will not start OCR again for `PENDING` or `PROCESSING`, so the saved
+     * document would never get OCR. A skipped row can only be saved or gone — `createdAt` never
+     * changes — so a surviving row with unfinished OCR is enqueued again. When the cancel hit no
+     * work, OCR runs twice and writes the same result.
+     *
+     * `cancel` only asks WorkManager and does not wait, so it is no guarantee that a worker has
+     * stopped. For a deleted row that is safe because a late worker finds no row to write to.
+     */
+    suspend fun deleteExpiredDraft(documentId: Long, cutoffMillis: Long): Boolean {
+        ocrScheduler.cancel(documentId)
+        if (documentsRepository.deleteExpiredPendingDraft(documentId, cutoffMillis)) return true
+        val survivor = documentsRepository.getDocument(documentId) ?: return false
+        if (survivor.ocrStatus in UNFINISHED_OCR) ocrScheduler.enqueue(documentId)
+        return false
+    }
+
+    private companion object {
+        val UNFINISHED_OCR = setOf(OcrStatus.NONE, OcrStatus.PENDING, OcrStatus.PROCESSING)
     }
 }

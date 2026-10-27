@@ -306,6 +306,65 @@ class DocumentDeletionCoordinatorTest {
         assertTrue(payloadDirIsEmpty())
     }
 
+    @Test
+    fun `an expired draft saved meanwhile is skipped and keeps everything`() = runTest {
+        val typedPdf = pdf("typed.pdf")
+        val legacyThumbnail = pdf("thumb.png")
+        documentStore.pathsByStorageKey[STORAGE_KEY] = typedPdf.absolutePath
+        snapshots.snapshot = snapshot(
+            typed = listOf(TypedArtifactDeletion(PDF_REF, STORAGE_KEY)),
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, legacyThumbnail.absolutePath, null)),
+            ocr = listOf("inline text")
+        )
+        deletionStore.ineligible += DOCUMENT_ID
+
+        val deleted = coordinator.deleteExpiredDraft(DOCUMENT_ID, CUTOFF)
+
+        assertFalse(deleted)
+        assertEquals("a skipped row is not planned again", 1, deletionStore.batches)
+        assertEquals(
+            DocumentDeletionPrecondition.ExpiredDraft(CUTOFF),
+            deletionStore.skipped.single().precondition
+        )
+        assertTrue(deletionStore.committed.isEmpty())
+        assertTrue("the prepared payload is taken back", payloadDirIsEmpty())
+        assertTrue(typedPdf.exists())
+        assertTrue(legacyThumbnail.exists())
+        assertTrue(documentStore.deleted.isEmpty())
+        assertTrue(documentStore.textDeleted.isEmpty())
+    }
+
+    @Test
+    fun `a stale expired draft is planned again with its precondition`() = runTest {
+        snapshots.snapshot = snapshot(ocr = listOf("inline text"), fingerprint = "draft-1")
+        deletionStore.staleBatches = 1
+        deletionStore.onStale = { snapshots.snapshot = snapshot(ocr = listOf("inline text"), fingerprint = "draft-2") }
+
+        val deleted = coordinator.deleteExpiredDraft(DOCUMENT_ID, CUTOFF)
+
+        assertTrue(deleted)
+        val commit = deletionStore.committed.single()
+        assertEquals("draft-2", commit.expectedFingerprint)
+        assertEquals(DocumentDeletionPrecondition.ExpiredDraft(CUTOFF), commit.precondition)
+    }
+
+    @Test
+    fun `an expired draft that is already gone reports false and writes nothing`() = runTest {
+        assertFalse(coordinator.deleteExpiredDraft(DOCUMENT_ID, CUTOFF))
+
+        assertEquals(0, deletionStore.batches)
+    }
+
+    @Test
+    fun `a user delete carries no precondition`() = runTest {
+        snapshots.snapshot = snapshot(ocr = listOf("inline text"))
+        deletionStore.ineligible += DOCUMENT_ID
+
+        coordinator.delete(DOCUMENT_ID)
+
+        assertEquals(DocumentDeletionPrecondition.None, deletionStore.committed.single().precondition)
+    }
+
     private fun payloadDirIsEmpty(): Boolean =
         layout.payloadDir().listFiles().orEmpty().none { it.name.endsWith(".bdintent") }
 
@@ -379,6 +438,9 @@ class DocumentDeletionCoordinatorTest {
         var staleBatches = 0
         var onStale: () -> Unit = {}
         val refused = mutableListOf<DocumentDeletionCommit>()
+        /** Rows the "transaction" finds no longer meeting a conditional commit's precondition. */
+        val ineligible = mutableSetOf<Long>()
+        val skipped = mutableListOf<DocumentDeletionCommit>()
 
         override suspend fun commitDeletion(
             commits: List<DocumentDeletionCommit>
@@ -390,6 +452,13 @@ class DocumentDeletionCoordinatorTest {
                 File(layout.payloadDir(), "${intent.intentId}.bdintent").isFile
             }
             failWith?.let { throw it }
+            val notEligible = commits.filter { commit ->
+                commit.precondition != DocumentDeletionPrecondition.None && commit.documentId in ineligible
+            }
+            if (notEligible.isNotEmpty()) {
+                skipped += commits
+                return DocumentDeletionOutcome.skipped(notEligible.map { it.documentId })
+            }
             if (staleBatches > 0) {
                 staleBatches--
                 refused += commits
@@ -492,6 +561,7 @@ class DocumentDeletionCoordinatorTest {
 
     private companion object {
         const val DOCUMENT_ID = 7L
+        const val CUTOFF = 1_000L
         const val STORAGE_KEY = "dpdf/22222222-2222-4222-8222-222222222222"
         val PDF_REF = ArtifactKind.DOCUMENT_PDF.refOf(
             ArtifactId("22222222-2222-4222-8222-222222222222")

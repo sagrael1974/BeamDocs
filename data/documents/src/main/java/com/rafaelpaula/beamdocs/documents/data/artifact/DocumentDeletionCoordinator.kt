@@ -25,6 +25,14 @@ interface DocumentDeleter {
      * Ids that no longer exist are skipped; an empty selection is a no-op.
      */
     suspend fun delete(documentIds: Collection<Long>)
+
+    /**
+     * Deletes [documentId] only if, inside the deletion transaction, it is still a draft created
+     * before [cutoffMillis]. Returns `true` when it was deleted, and `false` when it was already gone
+     * or no longer eligible — a draft saved since it was selected. An ineligible row keeps its row,
+     * files, registry states, journal and intents exactly as they were.
+     */
+    suspend fun deleteExpiredDraft(documentId: Long, cutoffMillis: Long): Boolean
 }
 
 /**
@@ -98,10 +106,22 @@ class DocumentDeletionCoordinator internal constructor(
      * refuses such a batch whole, and the batch is planned again from fresh snapshots.
      */
     override suspend fun delete(documentIds: Collection<Long>) {
-        val ids = documentIds.distinct()
+        deleteWhere(documentIds.distinct(), DocumentDeletionPrecondition.None)
+    }
+
+    /**
+     * The stale re-plan above is exactly what made this unsafe: a draft saved after it was selected
+     * came back with a fresh snapshot and was deleted anyway. The precondition travels into the
+     * transaction instead, and a row that fails it is left alone rather than planned again.
+     */
+    override suspend fun deleteExpiredDraft(documentId: Long, cutoffMillis: Long): Boolean =
+        deleteWhere(listOf(documentId), DocumentDeletionPrecondition.ExpiredDraft(cutoffMillis))
+
+    /** Returns `true` when the rows were deleted, `false` when none was left or one was skipped. */
+    private suspend fun deleteWhere(ids: List<Long>, precondition: DocumentDeletionPrecondition): Boolean {
         repeat(MAX_ATTEMPTS) {
-            val planned = ids.mapNotNull { id -> plan(id) }
-            if (planned.isEmpty()) return
+            val planned = ids.mapNotNull { id -> plan(id, precondition) }
+            if (planned.isEmpty()) return false
 
             val outcome = try {
                 deletionStore.commitDeletion(planned.map(PlannedDeletion::commit))
@@ -112,9 +132,13 @@ class DocumentDeletionCoordinator internal constructor(
                 retirement.discard(planned.map(PlannedDeletion::retirement))
                 throw failure
             }
+            if (outcome.skippedDocumentIds.isNotEmpty()) {
+                retirement.discard(planned.map(PlannedDeletion::retirement))
+                return false
+            }
             if (outcome.staleDocumentIds.isEmpty()) {
                 runTail(planned)
-                return
+                return true
             }
             retirement.discard(planned.map(PlannedDeletion::retirement))
         }
@@ -122,9 +146,13 @@ class DocumentDeletionCoordinator internal constructor(
     }
 
     /** Reads what one document owns and writes its payloads, before anything is committed. */
-    private suspend fun plan(documentId: Long): PlannedDeletion? {
+    private suspend fun plan(documentId: Long, precondition: DocumentDeletionPrecondition): PlannedDeletion? {
         val snapshot = snapshots.snapshot(documentId) ?: return null
-        return PlannedDeletion(snapshot, retirement.plan(snapshot.typedArtifacts, snapshot.legacyArtifacts))
+        return PlannedDeletion(
+            snapshot,
+            retirement.plan(snapshot.typedArtifacts, snapshot.legacyArtifacts),
+            precondition
+        )
     }
 
     /**
@@ -150,7 +178,8 @@ class DocumentDeletionCoordinator internal constructor(
     /** One document's share of the batch: what it owns, and what was written for it up front. */
     private class PlannedDeletion(
         val snapshot: DocumentDeletionSnapshot,
-        val retirement: ArtifactRetirementPlan
+        val retirement: ArtifactRetirementPlan,
+        val precondition: DocumentDeletionPrecondition
     ) {
         val commit: DocumentDeletionCommit
             get() = DocumentDeletionCommit(
@@ -158,7 +187,8 @@ class DocumentDeletionCoordinator internal constructor(
                 journalIntentId = retirement.journalIntentId,
                 typedArtifacts = retirement.typedArtifacts,
                 legacyIntents = retirement.legacyIntents,
-                expectedFingerprint = snapshot.fingerprint
+                expectedFingerprint = snapshot.fingerprint,
+                precondition = precondition
             )
     }
 

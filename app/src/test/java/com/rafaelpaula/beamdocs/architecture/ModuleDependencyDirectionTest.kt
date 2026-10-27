@@ -173,7 +173,35 @@ class ModuleDependencyDirectionTest {
      * the accounting test below would surface the moment one did.
      */
     private fun reachesTheRepositoryMember(usage: MemberUsage): Boolean =
-        usage.name == DELETE_DOCUMENT_MEMBER && (usage.receiver != null || usage.isCallableReference)
+        usage.name in DOCUMENT_DELETION_MEMBERS && (usage.receiver != null || usage.isCallableReference)
+
+    /**
+     * Startup cleanup used to delete expired drafts inside the repository, through the deleter and
+     * past [documentDeletionGoesThroughTheSingleUseCase]: no OCR cancel first, and no eligibility
+     * check inside the deletion transaction, so a draft saved meanwhile was deleted. The repository
+     * implementation may reach the deleter only from the members that use case calls.
+     */
+    @Test
+    fun theRepositoryReachesTheDeleterOnlyFromItsDeletionMembers() {
+        val usages = analyzedProductionSources()
+            .single { model -> model.sourceKey == DOCUMENTS_REPOSITORY_IMPL }
+            .memberUsages
+            .filter { usage -> usage.receiver == DOCUMENT_DELETER_PROPERTY }
+
+        assertTrue("the gate found no deleter usage, so it checks nothing", usages.isNotEmpty())
+        val violations = usages
+            .filterNot { usage -> usage.enclosingFunction in DOCUMENT_DELETION_MEMBERS }
+            .map { usage -> "$DOCUMENTS_REPOSITORY_IMPL:${usage.line} in ${usage.enclosingFunction}" }
+
+        assertTrue(
+            buildString {
+                appendLine("DocumentsRepositoryImpl may call $DOCUMENT_DELETER_PROPERTY only from")
+                DOCUMENT_DELETION_MEMBERS.sorted().forEach { appendLine("- $it") }
+                violations.forEach { appendLine(it) }
+            },
+            violations.isEmpty(),
+        )
+    }
 
     @Test
     fun domainProductionSourcesStayJvmPure() {
@@ -883,6 +911,18 @@ class ModuleDependencyDirectionTest {
          */
         val analyzedSources: List<KotlinSourceModel> get() = ProductionSourceCorpus.models
         const val DELETE_DOCUMENT_MEMBER = "deleteDocument"
+
+        /** Every `DocumentsRepository` member that deletes; only `DeleteDocumentUseCase` calls them. */
+        val DOCUMENT_DELETION_MEMBERS = setOf(
+            DELETE_DOCUMENT_MEMBER,
+            "deleteDocuments",
+            "deleteExpiredPendingDraft",
+        )
+
+        const val DOCUMENTS_REPOSITORY_IMPL =
+            "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/DocumentsRepositoryImpl.kt"
+
+        const val DOCUMENT_DELETER_PROPERTY = "documentDeleter"
 
         const val DOCUMENTS_REPOSITORY_IMPORT =
             "com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository"
