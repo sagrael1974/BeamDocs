@@ -419,12 +419,47 @@ createdAt < cutoff`) into `commitDeletion`, which re-checks it inside the
 deletion transaction. An ineligible row is skipped: it is not re-planned, and
 it is not an error. The ordinary user delete keeps its unconditional
 semantics. OCR cancel still comes first.
+
+Contract for a concurrent Save (approved 2026-10-27 after a review round):
+- **Skip keeps everything.** A skipped row writes nothing: its prepared
+  payloads are discarded, and its row, files, registry states, journal and
+  legacy intents stay as they were.
+- **Skip restores OCR.** OCR cancel comes first, so the sequence Save →
+  enqueue OCR → cleanup cancel → skipped delete stops the saved document's
+  OCR. A cancelled worker writes no status (`OcrWorkProcessor` rethrows the
+  cancellation), and `PostScanOcrEnqueuePolicy` will not enqueue again for
+  `PENDING`/`PROCESSING`, so the document would stay without OCR for good.
+  Therefore `DeleteDocumentUseCase` enqueues OCR again after a skip when the
+  row still exists and its OCR is unfinished (`NONE`, `PENDING`,
+  `PROCESSING`). A skipped row can only be saved or gone, because `createdAt`
+  never changes. Cost: when the cancel hit no work, OCR runs twice; the result
+  is the same.
+- **Cancel is a request, not a guarantee.** `OcrScheduler.cancel` calls
+  `cancelUniqueWork()` and does not wait. For a deleted row the safety comes
+  from the row writes: a late worker finds `getDocument == null`, and the
+  targeted `UPDATE` from C0.1 matches no row. An order test proves only the
+  order of the calls. Open hypothesis, not part of C0.3: a worker already past
+  extraction may still write OCR artifacts through `persistSuccess` after any
+  deletion, user delete included (to check under SEC2).
+- **One draft per call, cancellation propagates.** An ordinary failure of one
+  draft does not stop the others; a `CancellationException` always stops the
+  loop.
+- **No defaults for fakes.** The new `DocumentsRepository` members are
+  abstract; the seven fakes implement them explicitly (`unsupported()` where a
+  test does not use them). A shared fake adapter stays with K3.
+
 *Verify:* the review's probe (`staleDraftSelectionMustNotDeleteAConcurrentSave`)
 as a regression test, plus a real-Room test where the Save commits between
-selection and transaction; an order test (OCR cancel before delete on the
-expired path); a test that a saved document is never touched; the gate; device
-QA that a stale draft
-disappears after the startup delay.
+selection and transaction and the skipped row keeps its files, registry
+states, and has no journal row or legacy intent; an order test (OCR cancel
+before delete on the expired path); use-case tests for the OCR restore (skip
+with unfinished OCR enqueues, skip with finished OCR and a real deletion do
+not); a maintenance test that cancellation stops the loop and an ordinary
+failure does not; a device test with real WorkManager that enqueue → cancel →
+enqueue leaves non-cancelled work; a test that a saved document is never
+touched; the gate; device QA smoke (start, list, pending-draft count by
+count). A draft cannot be aged on A065 without editing the database, so the
+24-hour rule is proven by the JVM and Room tests only.
 *Done:* 0 bypasses.
 
 **C3. One OCR enqueue policy (protected: OCR background behaviour).** First
