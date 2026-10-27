@@ -489,6 +489,7 @@
     <string name="restore_auto_running">Restaurando</string>
     <string name="restore_auto_finished">Restauración finalizada.</string>
     <string name="restore_auto_finished_with_issues">Restauración finalizada con algunos PDF omitidos o fallidos.</string>
+    <string name="restore_auto_follow_up_issues">Algunos PDF restaurados no se pudieron devolver a su carpeta, o no se pudo poner en cola la extracción de su texto.</string>
     <string name="restore_auto_failed">La restauración falló. Revisa el acceso a la carpeta e inténtalo de nuevo.</string>
     <string name="restore_auto_no_manifest">No se encontró ninguna copia. Elige la carpeta principal, una sesión Manual o una carpeta mensual Auto, no solo una carpeta con PDF.</string>
     <string name="restore_auto_refresh_required">La copia cambió. Actualiza la vista previa antes de restaurar.</string>

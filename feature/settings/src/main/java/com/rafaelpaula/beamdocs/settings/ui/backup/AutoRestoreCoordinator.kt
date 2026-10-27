@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.settings.ui.AutoRestoreUiState
 import com.rafaelpaula.beamdocs.settings.ui.BackupSettingsEvent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -84,12 +85,30 @@ internal class AutoRestoreCoordinator(
         if (_state.value.isRunning) return
         scope.launch {
             _state.value = _state.value.copy(isRunning = true)
-            val result = runCatching { backupRepository.runAutoRestore(selected) }
-                .getOrElse { AutoRestoreResult(0, selected.entryCount, 0, AutoRestoreErrorType.IO_FAILURE) }
-            _state.value = _state.value.copy(isRunning = false, lastResult = result)
-            emitEvent(BackupSettingsEvent.ShowMessage(result.toMessageRes()))
+            try {
+                val result = runRestore(selected)
+                _state.value = _state.value.copy(isRunning = false, lastResult = result)
+                emitEvent(BackupSettingsEvent.ShowMessage(result.toMessageRes()))
+            } finally {
+                // A cancelled run may already have committed documents, so it reports neither
+                // success nor "nothing changed"; it only stops showing progress.
+                _state.value = _state.value.copy(isRunning = false)
+            }
         }
     }
+
+    /**
+     * The use case counts every committed document itself and only throws before its first commit,
+     * so a thrown failure really did leave the library unchanged. Cancellation is not a failure.
+     */
+    private suspend fun runRestore(selected: AutoRestoreSelectedRef): AutoRestoreResult =
+        try {
+            backupRepository.runAutoRestore(selected)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            AutoRestoreResult(0, selected.entryCount, 0, AutoRestoreErrorType.IO_FAILURE)
+        }
 
     private suspend fun showPreview(previews: List<AutoRestorePreview>) {
         _state.value = AutoRestoreUiState(
@@ -108,5 +127,11 @@ private fun AutoRestoreResult.toMessageRes(): Int = when (errorType) {
     AutoRestoreErrorType.NO_MANIFEST -> R.string.restore_auto_no_manifest
     AutoRestoreErrorType.ACCESS_LOST -> R.string.backup_folder_access_lost
     AutoRestoreErrorType.IO_FAILURE -> R.string.restore_auto_failed
-    null -> if (hasIssues) R.string.restore_auto_finished_with_issues else R.string.restore_auto_finished
+    null -> when {
+        skipped > 0 || failed > 0 -> R.string.restore_auto_finished_with_issues
+        // Every PDF came back; only a folder or an OCR request did not. The sheet keeps the same
+        // warning under its counters for mixed results.
+        followUpFailed > 0 -> R.string.restore_auto_follow_up_issues
+        else -> R.string.restore_auto_finished
+    }
 }

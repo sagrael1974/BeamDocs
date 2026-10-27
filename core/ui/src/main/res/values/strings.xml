@@ -508,6 +508,7 @@
     <string name="restore_auto_running">Restoring</string>
     <string name="restore_auto_finished">Restore finished.</string>
     <string name="restore_auto_finished_with_issues">Restore finished with some skipped or failed PDFs.</string>
+    <string name="restore_auto_follow_up_issues">Some restored PDFs could not be put back in their folder, or their text extraction could not be queued.</string>
     <string name="restore_auto_failed">Restore failed. Check folder access and try again. Your current library was not changed.</string>
     <string name="restore_auto_no_manifest">No backup found. Choose the main backup folder, a Manual session folder, or an Auto month folder, not a folder with PDFs only.</string>
     <string name="restore_auto_refresh_required">The backup changed. Refresh the preview before restoring.</string>

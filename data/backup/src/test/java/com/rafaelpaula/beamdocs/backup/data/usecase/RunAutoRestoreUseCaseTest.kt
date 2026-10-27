@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.backup.data.usecase
 
+import com.rafaelpaula.beamdocs.backup.data.AutoRestoreFollowUp
 import com.rafaelpaula.beamdocs.backup.data.AutoRestoreValidEntry
 import com.rafaelpaula.beamdocs.backup.data.BackupManifestDocument
 import com.rafaelpaula.beamdocs.backup.data.DataAutoRestoreSelectedRef
@@ -15,6 +16,11 @@ import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
@@ -34,7 +40,12 @@ import org.junit.Assert.fail
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.doThrow
+import org.mockito.Mockito.mockingDetails
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 /**
@@ -50,11 +61,11 @@ class RunAutoRestoreUseCaseTest {
     private val documentStore = FakeRestoreDocumentStore()
     private val commitStore = FakeArtifactCommitStore()
     private val writtenColumns = mutableListOf<String>()
+    private val privacyLogger = mock<PrivacyLogger>()
 
     private val useCase = RunAutoRestoreUseCase(
         reader = reader,
         documentsRepository = documentsRepository,
-        foldersRepository = foldersRepository,
         documentStore = documentStore,
         committer = DocumentArtifactCommitter(
             store = commitStore,
@@ -66,7 +77,12 @@ class RunAutoRestoreUseCaseTest {
             documentStore = documentStore,
             dispatchers = dispatchers()
         ),
-        ocrScheduler = ocrScheduler
+        followUp = AutoRestoreFollowUp(
+            foldersRepository = foldersRepository,
+            documentsRepository = documentsRepository,
+            ocrScheduler = ocrScheduler
+        ),
+        privacyLogger = privacyLogger
     )
 
     @Test
@@ -214,9 +230,273 @@ class RunAutoRestoreUseCaseTest {
         }
     }
 
-    private suspend fun acceptManifest(selectedRef: DataAutoRestoreSelectedRef) {
+    @Test
+    fun `a folder that cannot be filed after the commit still counts the entry as restored`() = runTest {
+        val selectedRef = restoreRef(entryCount = 2)
+        acceptManifest(selectedRef)
+        whenever(foldersRepository.createFolder("Receipts")).thenReturn(7L)
+        stubSave()
+        whenever(documentsRepository.moveDocumentsToFolder(any(), anyOrNull()))
+            .thenThrow(IllegalStateException("folder write refused"))
+
+        val result = useCase(selectedRef)
+
+        assertEquals(2, result.restored)
+        assertEquals(0, result.skipped)
+        assertEquals(0, result.failed)
+        assertEquals(2, result.followUpFailed)
+        verify(ocrScheduler, times(2)).enqueue(any())
+    }
+
+    @Test
+    fun `an OCR request that cannot be queued after the commit still counts the entry as restored`() = runTest {
+        val selectedRef = restoreRef(entryCount = 2)
+        acceptManifest(selectedRef)
+        whenever(foldersRepository.createFolder("Receipts")).thenReturn(7L)
+        stubSave()
+        doThrow(IllegalStateException("queue refused")).whenever(ocrScheduler).enqueue(any())
+
+        val result = useCase(selectedRef)
+
+        assertEquals(2, result.restored)
+        assertEquals(0, result.skipped)
+        assertEquals(0, result.failed)
+        assertEquals(2, result.followUpFailed)
+        verify(documentsRepository, times(2)).moveDocumentsToFolder(any(), anyOrNull())
+    }
+
+    @Test
+    fun `a document whose folder and OCR both fail is counted once`() = runTest {
+        val selectedRef = restoreRef(entryCount = 1)
+        acceptManifest(selectedRef)
+        whenever(foldersRepository.createFolder("Receipts")).thenReturn(7L)
+        stubSave()
+        whenever(documentsRepository.moveDocumentsToFolder(any(), anyOrNull()))
+            .thenThrow(IllegalStateException("folder write refused"))
+        doThrow(IllegalStateException("queue refused")).whenever(ocrScheduler).enqueue(any())
+
+        val result = useCase(selectedRef)
+
+        assertEquals(1, result.restored)
+        assertEquals(1, result.followUpFailed)
+        assertTrue(result.hasIssues)
+    }
+
+    @Test
+    fun `a backup that names no folder is a complete restore`() = runTest {
+        val selectedRef = restoreRef(entryCount = 2, folderName = "  ")
+        acceptManifest(selectedRef)
+        stubSave()
+
+        val result = useCase(selectedRef)
+
+        assertEquals(2, result.restored)
+        assertEquals(0, result.followUpFailed)
+        assertEquals(false, result.hasIssues)
+        verify(documentsRepository, never()).moveDocumentsToFolder(any(), anyOrNull())
+        verify(ocrScheduler, times(2)).enqueue(any())
+    }
+
+    @Test
+    fun `a named folder that cannot be recreated is a follow-up failure, and OCR still runs`() = runTest {
+        val selectedRef = restoreRef(entryCount = 2)
+        acceptManifest(selectedRef)
+        whenever(foldersRepository.createFolder(any()))
+            .thenAnswer { throw FolderException.FolderNameTooLong(32) }
+        stubSave()
+
+        val result = useCase(selectedRef)
+
+        assertEquals(2, result.restored)
+        assertEquals(2, result.followUpFailed)
+        verify(documentsRepository, never()).moveDocumentsToFolder(any(), anyOrNull())
+        verify(ocrScheduler, times(2)).enqueue(any())
+    }
+
+    @Test
+    fun `an ambiguous folder name that cannot be resolved is a follow-up failure`() = runTest {
+        val selectedRef = restoreRef(entryCount = 1)
+        acceptManifest(
+            selectedRef,
+            folders = listOf(FolderItem(1L, "Receipts", 1L), FolderItem(2L, "Receipts", 2L))
+        )
+        whenever(foldersRepository.createFolder(any()))
+            .thenAnswer { throw FolderException.FolderAlreadyExists("taken") }
+        stubSave()
+
+        val result = useCase(selectedRef)
+
+        assertEquals(1, result.restored)
+        assertEquals(1, result.followUpFailed)
+        verify(foldersRepository, times(99)).createFolder(any())
+    }
+
+    @Test
+    fun `a folder list that cannot be read is retried for the next document`() = runTest {
+        val selectedRef = restoreRef(entryCount = 2)
+        acceptManifest(selectedRef)
+        whenever(foldersRepository.getFolders())
+            .thenThrow(IllegalStateException("folders unavailable"))
+            .thenReturn(flowOf(emptyList()))
+        whenever(foldersRepository.createFolder("Receipts")).thenReturn(7L)
+        stubSave()
+
+        val result = useCase(selectedRef)
+
+        assertEquals(2, result.restored)
+        assertEquals(1, result.followUpFailed)
+        verify(documentsRepository, times(1)).moveDocumentsToFolder(any(), anyOrNull())
+    }
+
+    @Test
+    fun `a validation that throws mid-batch fails only that entry`() = runTest {
+        val selectedRef = restoreRef(entryCount = 3)
+        acceptManifest(selectedRef)
+        whenever(foldersRepository.createFolder("Receipts")).thenReturn(7L)
+        stubSave()
+        documentStore.validationFailures["plain/document-2.pdf"] = IllegalStateException("unreadable")
+
+        val result = useCase(selectedRef)
+
+        assertEquals(2, result.restored)
+        assertEquals(0, result.skipped)
+        assertEquals(1, result.failed)
+        assertEquals(selectedRef.entries.size, result.restored + result.skipped + result.failed)
+        assertEquals(documentStore.storedArtifacts(), documentStore.existing())
+    }
+
+    @Test
+    fun `a thumbnail that throws fails only that entry and its PDF source is deleted`() = runTest {
+        val selectedRef = restoreRef(entryCount = 2)
+        acceptManifest(selectedRef)
+        whenever(foldersRepository.createFolder("Receipts")).thenReturn(7L)
+        stubSave()
+        documentStore.thumbnailFailures["plain/document-1.pdf"] = IllegalStateException("render failed")
+
+        val result = useCase(selectedRef)
+
+        assertEquals(1, result.restored)
+        assertEquals(1, result.failed)
+        assertEquals(documentStore.storedArtifacts(), documentStore.existing())
+    }
+
+    @Test
+    fun `a cleanup that throws does not stop the batch`() = runTest {
+        val selectedRef = restoreRef(entryCount = 2)
+        acceptManifest(selectedRef)
+        whenever(foldersRepository.createFolder("Receipts")).thenReturn(7L)
+        stubSave()
+        documentStore.validationFailures["plain/document-1.pdf"] = IllegalStateException("unreadable")
+        documentStore.deleteFailures["plain/document-1.pdf"] = IllegalStateException("delete refused")
+
+        val result = useCase(selectedRef)
+
+        assertEquals(1, result.restored)
+        assertEquals(1, result.failed)
+        assertTrue(
+            "the source the store refused to delete is the only leftover",
+            "plain/document-1.pdf" in documentStore.existing()
+        )
+    }
+
+    @Test
+    fun `a cleanup that throws during cancellation does not replace the cancellation`() = runTest {
+        val selectedRef = restoreRef(entryCount = 1)
+        acceptManifest(selectedRef)
+        val cancellation = CancellationException("restore cancelled")
+        stubSave { throw cancellation }
+        documentStore.deleteFailures["plain/document-1.pdf"] = IllegalStateException("delete refused")
+
+        try {
+            useCase(selectedRef)
+            fail("Expected restore cancellation to propagate")
+        } catch (actual: CancellationException) {
+            assertTrue(actual === cancellation || actual.cause === cancellation)
+        }
+        assertTrue(
+            "the thumbnail is still tried after the PDF delete failed",
+            "plain/document-1.pdf.thumb" !in documentStore.existing()
+        )
+        assertEquals(
+            "the source left behind keeps its count-only diagnostic on cancellation",
+            listOf("auto_restore_source_cleanup_failed leftoverCount=1"),
+            loggedWarnings()
+        )
+    }
+
+    @Test
+    fun `follow-up failures before a cancellation are still logged`() = runTest {
+        val selectedRef = restoreRef(entryCount = 2)
+        acceptManifest(selectedRef)
+        whenever(foldersRepository.createFolder("Receipts")).thenReturn(7L)
+        stubSave()
+        doThrow(IllegalStateException("queue refused"))
+            .doThrow(CancellationException("restore cancelled"))
+            .whenever(ocrScheduler).enqueue(any())
+
+        try {
+            useCase(selectedRef)
+            fail("Expected restore cancellation to propagate")
+        } catch (_: CancellationException) {
+        }
+        assertEquals(
+            listOf("auto_restore_follow_up_failed ocrNotQueuedCount=1,unfiledCount=0"),
+            loggedWarnings()
+        )
+    }
+
+    /**
+     * Warnings as `code metadata`. [SafeErrorCode] is a value class, so the mock receives its
+     * underlying string; reading the recorded invocations avoids matching on the mangled method.
+     */
+    private fun loggedWarnings(): List<String> =
+        mockingDetails(privacyLogger).invocations
+            .filter { it.method.name.startsWith("warn") }
+            .map { "${it.arguments[0]} ${(it.arguments[1] as PrivacyMetadata).asLogString()}" }
+
+    @Test
+    fun `cancellation while filing a committed document is propagated`() = runTest {
+        val selectedRef = restoreRef(entryCount = 2)
+        acceptManifest(selectedRef)
+        whenever(foldersRepository.createFolder("Receipts")).thenReturn(7L)
+        stubSave()
+        val cancellation = CancellationException("restore cancelled")
+        whenever(documentsRepository.moveDocumentsToFolder(any(), anyOrNull())).thenThrow(cancellation)
+
+        try {
+            useCase(selectedRef)
+            fail("Expected restore cancellation to propagate")
+        } catch (actual: CancellationException) {
+            assertTrue(actual === cancellation || actual.cause === cancellation)
+        }
+        verify(ocrScheduler, never()).enqueue(any())
+        assertEquals("the second entry is never started", 2, writtenColumns.size)
+    }
+
+    @Test
+    fun `cancellation while queueing OCR for a committed document is propagated`() = runTest {
+        val selectedRef = restoreRef(entryCount = 2)
+        acceptManifest(selectedRef)
+        whenever(foldersRepository.createFolder("Receipts")).thenReturn(7L)
+        stubSave()
+        val cancellation = CancellationException("restore cancelled")
+        doThrow(cancellation).whenever(ocrScheduler).enqueue(any())
+
+        try {
+            useCase(selectedRef)
+            fail("Expected restore cancellation to propagate")
+        } catch (actual: CancellationException) {
+            assertTrue(actual === cancellation || actual.cause === cancellation)
+        }
+        assertEquals("the second entry is never started", 2, writtenColumns.size)
+    }
+
+    private suspend fun acceptManifest(
+        selectedRef: DataAutoRestoreSelectedRef,
+        folders: List<FolderItem> = emptyList()
+    ) {
         whenever(reader.isSameManifest(selectedRef)).thenReturn(true)
-        whenever(foldersRepository.getFolders()).thenReturn(flowOf(emptyList()))
+        whenever(foldersRepository.getFolders()).thenReturn(flowOf(folders))
     }
 
     private suspend fun stubSave(
@@ -248,7 +528,7 @@ class RunAutoRestoreUseCaseTest {
         return CoroutineDispatchers(main = dispatcher, io = dispatcher, default = dispatcher)
     }
 
-    private fun restoreRef(entryCount: Int): DataAutoRestoreSelectedRef =
+    private fun restoreRef(entryCount: Int, folderName: String? = "Receipts"): DataAutoRestoreSelectedRef =
         DataAutoRestoreSelectedRef(
             sourceLabel = "Manual",
             sourceType = RestoreBackupSourceType.MANUAL,
@@ -261,7 +541,7 @@ class RunAutoRestoreUseCaseTest {
                     manifestDocument = BackupManifestDocument(
                         documentId = index.toLong(),
                         folderId = null,
-                        folderName = "Receipts",
+                        folderName = folderName,
                         relativePath = "documents/$index.pdf",
                         backupFileName = "document-$index.pdf",
                         mimeType = "application/pdf",
@@ -285,6 +565,10 @@ private class FakeRestoreDocumentStore : SecureDocumentStore {
     var copyResult: SecureArtifactCopyResult = SecureArtifactCopyResult.Created
     var validation: PdfValidationResult = PdfValidationResult.Valid(pageCount = 1, sizeBytes = 1)
     var saveFailure: Throwable? = null
+    val validationFailures = mutableMapOf<String, Throwable>()
+    val thumbnailFailures = mutableMapOf<String, Throwable>()
+    /** A path whose delete throws and leaves the file where it was. */
+    val deleteFailures = mutableMapOf<String, Throwable>()
     var securePdfCalls = 0
         private set
 
@@ -329,15 +613,22 @@ private class FakeRestoreDocumentStore : SecureDocumentStore {
         return copyResult
     }
 
-    override fun validatePdf(pdfPath: String): PdfValidationResult = validation
+    override fun validatePdf(pdfPath: String): PdfValidationResult {
+        validationFailures[pdfPath]?.let { throw it }
+        return validation
+    }
 
-    override fun generateThumbnail(pdfPath: String): String = "$pdfPath.thumb".also { files += it }
+    override fun generateThumbnail(pdfPath: String): String {
+        thumbnailFailures[pdfPath]?.let { throw it }
+        return "$pdfPath.thumb".also { files += it }
+    }
 
     override fun renamePdf(currentPath: String, newName: String): String? = null
 
     override fun createDocumentFile(fileName: String): File = File("plain/$fileName")
 
     override fun deleteArtifact(path: String) {
+        deleteFailures[path]?.let { throw it }
         files -= path
     }
 

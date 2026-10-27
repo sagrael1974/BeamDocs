@@ -489,6 +489,7 @@
     <string name="restore_auto_running">Herstellen</string>
     <string name="restore_auto_finished">Herstellen voltooid.</string>
     <string name="restore_auto_finished_with_issues">Herstellen voltooid met enkele overgeslagen of mislukte PDF\'s.</string>
+    <string name="restore_auto_follow_up_issues">Sommige herstelde PDF\'s konden niet terug in hun map worden gezet, of hun tekstherkenning kon niet worden ingepland.</string>
     <string name="restore_auto_failed">Herstellen mislukt. Controleer de maptoegang en probeer opnieuw.</string>
     <string name="restore_auto_no_manifest">Geen back-up gevonden. Kies de hoofdmap, een Manual-sessiemap of een Auto-maandmap, niet alleen een map met PDF\'s.</string>
     <string name="restore_auto_refresh_required">De back-up is gewijzigd. Vernieuw het voorbeeld voordat je herstelt.</string>

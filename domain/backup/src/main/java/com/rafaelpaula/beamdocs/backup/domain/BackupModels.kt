@@ -41,13 +41,20 @@ enum class RestoreBackupSourceType {
     MANUAL
 }
 
+/**
+ * A finished run counts every entry once: `restored + skipped + failed` is the entry count.
+ * [followUpFailed] counts restored documents, not operations: a document whose folder could not be
+ * restored or whose text recognition could not be queued exists and is readable, so it stays in
+ * [restored] and is counted here once, whatever went wrong after its commit.
+ */
 data class AutoRestoreResult(
     val restored: Int,
     val skipped: Int,
     val failed: Int,
-    val errorType: AutoRestoreErrorType? = null
+    val errorType: AutoRestoreErrorType? = null,
+    val followUpFailed: Int = 0
 ) {
-    val hasIssues: Boolean = skipped > 0 || failed > 0 || errorType != null
+    val hasIssues: Boolean = skipped > 0 || failed > 0 || errorType != null || followUpFailed > 0
 }
 
 enum class AutoRestoreErrorType {

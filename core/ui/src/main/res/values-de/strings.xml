@@ -490,6 +490,7 @@
     <string name="restore_auto_running">Wird wiederhergestellt</string>
     <string name="restore_auto_finished">Wiederherstellung abgeschlossen.</string>
     <string name="restore_auto_finished_with_issues">Wiederherstellung mit übersprungenen oder fehlgeschlagenen PDFs abgeschlossen.</string>
+    <string name="restore_auto_follow_up_issues">Einige wiederhergestellte PDFs konnten nicht in ihren Ordner zurückgelegt werden, oder ihre Texterkennung konnte nicht eingeplant werden.</string>
     <string name="restore_auto_failed">Wiederherstellung fehlgeschlagen. Prüfe den Ordnerzugriff und versuche es erneut. Deine aktuelle Bibliothek wurde nicht geändert.</string>
     <string name="restore_auto_no_manifest">Kein Backup gefunden. Wähle den Hauptordner, einen Manual-Sitzungsordner oder einen Auto-Monatsordner, nicht nur einen PDF-Ordner.</string>
     <string name="restore_auto_refresh_required">Das Backup wurde geändert. Aktualisiere die Vorschau vor der Wiederherstellung.</string>
