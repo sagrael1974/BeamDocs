@@ -24,16 +24,20 @@ import javax.inject.Singleton
  *
  * 1. **Nothing is swept before the grace window.** A commit in flight is younger than
  *    [DEFAULT_GRACE_WINDOW_MILLIS] and is only counted, never touched.
- * 2. **Only an artifact no owner references is deleted.** The owner check runs before the file is
- *    removed; a row that does own the ref closes the journal and nothing else.
+ * 2. **Only an artifact recovery has claimed is deleted.** The claim checks that no owner
+ *    references the ref and moves it `REGISTERED` -> `DELETED` in one transaction
+ *    ([ArtifactCommitJournalStore.claim]); `commitRow` refuses a ref that is no longer `REGISTERED`.
+ *    So a commit and a claim cannot both win, and the grace window only keeps recovery out of the
+ *    way of a commit in flight — correctness no longer rests on it. A row that does own the ref
+ *    closes the journal and nothing else.
  * 3. **Every database or storage failure leaves the journal row behind.** The pass is re-entrant by
  *    design — it never trades an unfinished cleanup for a lost signal. Cancellation is not one of
  *    those failures: it is not a business outcome, so it propagates and the worker stops instead of
  *    reporting a swept or failed journal it never looked at.
  *
- * The steps are deliberately not wrapped in one transaction. Retiring the ref and closing the
- * journal are separately idempotent, so a kill between them costs one more pass, and keeping them
- * apart is what makes the whole decision testable outside an instrumented environment.
+ * The claim, the file deletion and the journal close are three steps, in that order. A kill after
+ * the claim leaves a `DELETED` ref with an open journal row; the next pass finds the claim already
+ * made, deletes the file and closes the journal.
  */
 @Singleton
 class ArtifactCommitJournalRecovery internal constructor(
@@ -96,52 +100,55 @@ class ArtifactCommitJournalRecovery internal constructor(
     }
 
     private suspend fun recoverOne(intent: OpenCommitIntent): Boolean = try {
-        sweep(intent)
+        retireReserved(intent)
     } catch (cancellation: CancellationException) {
         throw cancellation
     } catch (_: Exception) {
         false
     }
 
-    private suspend fun sweep(intent: OpenCommitIntent): Boolean {
-        val kind = ArtifactKind.fromToken(intent.kind)
-        val id = ArtifactId.parseOrNull(intent.artifactId)
-        if (kind == null || id == null) return retireUnusable(intent)
-
-        if (journal.isReferencedByOwner(ArtifactRefCodec.encode(kind.refOf(id)))) {
-            // The owning write did land. Close the signal and leave file and ref exactly as they are.
-            journal.close(intent.intentId, intent.artifactId)
-            return true
-        }
-
-        return retireReserved(intent)
-    }
-
     /**
-     * Takes one reserved artifact back: the file under its storage key, then the ref, then the
-     * journal row that named both. The order matters — closing the journal first would drop the only
-     * durable signal that the artifact still needs taking back.
+     * Takes one journalled artifact back: the claim, then the file under its storage key, then the
+     * journal row that named both. The order matters — the claim is what makes the file ours to
+     * delete, and closing the journal before the file is gone would drop the only durable signal that
+     * the artifact still needs taking back.
      *
-     * `DocumentArtifactCommitter` calls this directly for its in-process rollback, so a commit that
-     * fails while the process is alive and one that is finished by a later recovery pass retire the
-     * artifact in exactly the same way. The only difference is that the committer already knows no
-     * owner references the ref, because it never wrote the row.
+     * Every caller goes through the claim: this recovery pass, the in-process rollback of
+     * `DocumentArtifactCommitter` and the file tail of `ArtifactRetirement.retireTyped`. None of them
+     * deletes a file an owner still references, or one whose ref is in a state recovery cannot
+     * explain.
      */
     internal suspend fun retireReserved(intent: OpenCommitIntent): Boolean {
-        val kind = ArtifactKind.fromToken(intent.kind) ?: return retireUnusable(intent)
+        val kind = ArtifactKind.fromToken(intent.kind)
+        val id = ArtifactId.parseOrNull(intent.artifactId)
+        if (kind == null || id == null) return retireUndecodable(intent)
+
+        when (journal.claim(intent.artifactId, ArtifactRefCodec.encode(kind.refOf(id)), clock())) {
+            ArtifactClaimOutcome.CLAIMED, ArtifactClaimOutcome.ALREADY_RETIRED -> Unit
+            ArtifactClaimOutcome.OWNED -> {
+                // The owning write did land. Close the signal and leave file and ref exactly as they are.
+                journal.close(intent.intentId, intent.artifactId)
+                return true
+            }
+            // Some other state owns the row. Keep the file and the journal row; do not guess.
+            ArtifactClaimOutcome.STILL_LIVE -> return false
+        }
         if (!deleteArtifact(intent.storageKey, kind)) return false
-        if (!retire(intent.artifactId)) return false
         journal.close(intent.intentId, intent.artifactId)
         return true
     }
 
     /**
-     * A corrupt kind or id cannot name a directory, and no owner column can hold a ref that does not
-     * decode — so there is nothing to look up and nothing to delete. Retiring the reserved row is
-     * still worth doing, and closing the journal stops an unrecoverable row from retrying forever.
+     * The one path without a claim. A corrupt kind or id cannot be encoded into a ref, so no owner
+     * column can hold it and there is nothing to look up; it cannot name a directory either, so
+     * there is nothing to delete. Retiring the reserved row is still worth doing, and closing the
+     * journal stops an unrecoverable row from retrying forever.
      */
-    private suspend fun retireUnusable(intent: OpenCommitIntent): Boolean {
-        if (!retire(intent.artifactId)) return false
+    private suspend fun retireUndecodable(intent: OpenCommitIntent): Boolean {
+        when (journal.retireUndecodable(intent.artifactId, clock())) {
+            ArtifactRetireOutcome.RETIRED, ArtifactRetireOutcome.ALREADY_RETIRED -> Unit
+            ArtifactRetireOutcome.STILL_LIVE -> return false
+        }
         journal.close(intent.intentId, intent.artifactId)
         return true
     }
@@ -153,12 +160,6 @@ class ArtifactCommitJournalRecovery internal constructor(
         // The store swallows its own IO failure, so looking again is the only honest confirmation.
         return !documentStore.exists(path)
     }
-
-    private suspend fun retire(artifactId: String): Boolean =
-        when (journal.retire(artifactId, clock())) {
-            ArtifactRetireOutcome.RETIRED, ArtifactRetireOutcome.ALREADY_RETIRED -> true
-            ArtifactRetireOutcome.STILL_LIVE -> false
-        }
 
     companion object {
         /**
@@ -175,8 +176,16 @@ interface ArtifactCommitJournalStore {
     suspend fun due(dueBefore: Long, limit: Int): List<OpenCommitIntent>
     suspend fun deferredCount(dueBefore: Long): Int
     suspend fun openCount(): Int
-    suspend fun isReferencedByOwner(encodedRef: String): Boolean
-    suspend fun retire(artifactId: String, updatedAt: Long): ArtifactRetireOutcome
+
+    /**
+     * In one transaction: answers [ArtifactClaimOutcome.OWNED] when any owner column holds
+     * [encodedRef], whatever the ref's state; otherwise moves the ref `REGISTERED` -> `DELETED`.
+     */
+    suspend fun claim(artifactId: String, encodedRef: String, updatedAt: Long): ArtifactClaimOutcome
+
+    /** `REGISTERED` -> `DELETED` without an owner check, for a journal row whose ref cannot be encoded. */
+    suspend fun retireUndecodable(artifactId: String, updatedAt: Long): ArtifactRetireOutcome
+
     suspend fun close(intentId: String, artifactId: String)
 }
 
@@ -189,6 +198,20 @@ class OpenCommitIntent(
     val createdAt: Long
 ) {
     override fun toString(): String = "OpenCommitIntent(redacted)"
+}
+
+enum class ArtifactClaimOutcome {
+    /** No owner references the ref, and this claim moved it `REGISTERED` -> `DELETED`. */
+    CLAIMED,
+
+    /** No owner references the ref, and it is already gone or already `DELETED`. */
+    ALREADY_RETIRED,
+
+    /** An owner column holds the ref. The file and the ref stay as they are. */
+    OWNED,
+
+    /** Some other state owns the row. Recovery refuses to guess and leaves file and journal row. */
+    STILL_LIVE
 }
 
 enum class ArtifactRetireOutcome {

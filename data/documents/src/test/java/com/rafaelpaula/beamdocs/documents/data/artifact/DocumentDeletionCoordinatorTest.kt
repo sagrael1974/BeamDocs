@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactClaimOutcome
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRetireOutcome
@@ -487,9 +488,12 @@ class DocumentDeletionCoordinatorTest {
         override suspend fun due(dueBefore: Long, limit: Int) = emptyList<OpenCommitIntent>()
         override suspend fun deferredCount(dueBefore: Long) = 0
         override suspend fun openCount() = 0
-        override suspend fun isReferencedByOwner(encodedRef: String) = false
-        override suspend fun retire(artifactId: String, updatedAt: Long) =
-            ArtifactRetireOutcome.RETIRED
+        // The deleting transaction already moved every typed ref to `DELETED`.
+        override suspend fun claim(artifactId: String, encodedRef: String, updatedAt: Long) =
+            ArtifactClaimOutcome.ALREADY_RETIRED
+
+        override suspend fun retireUndecodable(artifactId: String, updatedAt: Long): ArtifactRetireOutcome =
+            throw AssertionError("Deletion journals only refs it decoded itself.")
 
         override suspend fun close(intentId: String, artifactId: String) = Unit
     }

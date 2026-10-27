@@ -78,9 +78,11 @@ class RoomArtifactCommitStore internal constructor(
      * can leave behind are the only two recovery knows how to read: the row exists and the journal
      * is empty, or neither happened.
      *
-     * The row count is checked rather than assumed. Closing fewer rows than this commit reserved
-     * means something else already swept them — and that something also deleted the files — so the
-     * document must not be written against artifacts that are gone.
+     * Both counts are checked rather than assumed. Fewer `REGISTERED` refs than this commit reserved
+     * means recovery claimed one ([ArtifactCommitJournalStore.claim]) and is about to delete its
+     * file; closing fewer journal rows means something already swept them. Either way the document
+     * must not be written against artifacts that are going or gone. The claim takes the other side
+     * of the same lock, so exactly one of the two wins.
      */
     override suspend fun <T : Any> commitRow(
         intentId: String,
@@ -88,6 +90,9 @@ class RoomArtifactCommitStore internal constructor(
         writeRow: suspend () -> T?
     ): T? = try {
         database.withTransaction {
+            check(journalDao.registeredCount(intentId) == artifacts) {
+                "A reserved artifact was claimed before the owning row was written."
+            }
             val written = writeRow() ?: throw RowDeclined
             check(journalDao.deleteIntent(intentId) == artifacts) {
                 "Commit journal was closed before the owning row was written."

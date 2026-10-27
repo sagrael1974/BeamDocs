@@ -134,6 +134,7 @@ class PendingScanDocumentRegistrarAndroidTest {
                 ),
                 recovery = ArtifactCommitJournalRecovery(
                     journal = RoomArtifactCommitJournalStore(
+                        database = database,
                         journalDao = database.artifactCommitJournalDao(),
                         registryDao = database.artifactRegistryDao(),
                         ownerReferences = database.artifactOwnerReferenceDao()
@@ -355,13 +356,9 @@ class PendingScanDocumentRegistrarAndroidTest {
             "the concurrent calls must never create a second canonical row",
             results.count { it is PendingScanDocumentResult.Created } == 1
         )
-        val owners = RoomArtifactCommitJournalStore(
-            journalDao = database.artifactCommitJournalDao(),
-            registryDao = database.artifactRegistryDao(),
-            ownerReferences = database.artifactOwnerReferenceDao()
-        )
-        assertTrue(owners.isReferencedByOwner(row.fileUri))
-        row.thumbnailUri?.let { thumbnail -> assertTrue(owners.isReferencedByOwner(thumbnail)) }
+        val owners = database.artifactOwnerReferenceDao()
+        assertTrue(owners.documentsReference(row.fileUri))
+        row.thumbnailUri?.let { thumbnail -> assertTrue(owners.documentsReference(thumbnail)) }
         Unit
     }
 
