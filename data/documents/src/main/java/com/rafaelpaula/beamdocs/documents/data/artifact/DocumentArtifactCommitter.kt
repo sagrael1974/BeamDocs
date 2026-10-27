@@ -13,6 +13,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -174,26 +175,47 @@ class DocumentArtifactCommitter internal constructor(
             return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.COPY_FAILED)
         }
 
-        val row = try {
-            // Room returns from a committed transaction through `withContext`, which reports a
-            // cancellation that arrived meanwhile as an exception. Taking the artifacts back then
-            // would delete what the written row owns, so the commit step finishes once started.
-            withContext(NonCancellable) { store.commitRow(intentId, reserved.size) { writeRow(refs) } }
-        } catch (cancellation: CancellationException) {
-            rollback(intentId, reserved)
-            throw cancellation
+        val row = commitRow(intentId, reserved) { writeRow(refs) }
+            ?: run {
+                rollback(intentId, reserved)
+                return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN)
+            }
+
+        deleteCommittedSources(sources.filterIsInstance<CommitArtifactSource.File>().map { it.path })
+        // A cancellation that arrived during the commit reaches the caller only after the committed
+        // document's cleanup.
+        ensureActive()
+        DocumentCommitResult.Committed(row)
+    }
+
+    /**
+     * Runs the committing transaction and returns the row it wrote, or `null` when [writeRow]
+     * declined it. A failure is rethrown only when no row was written, after the reserved artifacts
+     * have been taken back.
+     *
+     * Room can commit and still report the caller's cancellation on the way out. Treated as a
+     * failure, that cancellation would take back the artifacts the written row owns and leave the
+     * plaintext sources behind. `NonCancellable` keeps the transaction itself from seeing the
+     * cancellation, but not the hand back: Room's transaction coroutine is a child of this one and
+     * can finish after the result is delivered, and `withContext` then resumes a cancelled caller
+     * with the exception. So the row is captured inside the block, and the decision rests on whether
+     * it exists, never on whether an exception arrived. The caller rethrows the cancellation after
+     * the committed document's cleanup.
+     */
+    private suspend fun <T : Any> commitRow(
+        intentId: String,
+        reserved: List<ReservedArtifact>,
+        writeRow: suspend () -> T?
+    ): T? {
+        var row: T? = null
+        try {
+            withContext(NonCancellable) { row = store.commitRow(intentId, reserved.size, writeRow) }
         } catch (failure: Exception) {
+            row?.let { committed -> return committed }
             rollback(intentId, reserved)
             throw failure
         }
-
-        if (row == null) {
-            rollback(intentId, reserved)
-            return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN)
-        }
-
-        deleteCommittedSources(sources.filterIsInstance<CommitArtifactSource.File>().map { it.path })
-        DocumentCommitResult.Committed(row)
+        return row
     }
 
     private fun writeUnderStorageKey(

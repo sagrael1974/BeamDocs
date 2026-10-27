@@ -7,8 +7,10 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactClaimOutco
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRetireOutcome
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenCommitIntent
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 
 /**
  * Registry, commit journal and owner columns as one hand-built database.
@@ -21,7 +23,8 @@ import kotlinx.coroutines.ensureActive
  *
  * [commitRow] emulates the transaction it stands for: a declined or throwing row leaves the owner
  * columns and the journal exactly as it found them, and a caller cancelled during the commit still
- * sees the cancellation after the row is written, as it does through Room.
+ * sees the cancellation after the row is written, as it does through Room — even from inside
+ * `NonCancellable`, because Room's transaction coroutine is a child of the caller's.
  */
 internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW }) :
     ArtifactCommitStore, ArtifactCommitJournalStore {
@@ -31,6 +34,10 @@ internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW 
     private val journal = mutableListOf<OpenCommitIntent>()
     private var minted = 0
     var reserveFailure: Exception? = null
+
+    /** How many times anything tried to take an artifact back, owned or not. */
+    var claims = 0
+        private set
 
     fun states(): List<ArtifactState> = registry.values.toList()
 
@@ -86,6 +93,12 @@ internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW 
         artifacts: Int,
         writeRow: suspend () -> T?
     ): T? {
+        // Room 2.6 runs the transaction in a `runBlocking` that is a child of the calling coroutine
+        // and finishes just after it handed the result over. When the caller gets there first,
+        // `withContext` waits for that child and then resumes the caller cancellably, so a cancelled
+        // caller receives the exception instead of the result, `NonCancellable` or not. This child
+        // reproduces that order every time; on A065 it was about one run in eight.
+        CoroutineScope(currentCoroutineContext()).launch { }
         val ownIntent = journal.filter { it.intentId == intentId }
         check(ownIntent.count { registry[it.artifactId] == ArtifactState.REGISTERED } == artifacts) {
             "A reserved artifact was claimed before the owning row was written."
@@ -124,6 +137,7 @@ internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW 
         encodedRef: String,
         updatedAt: Long
     ): ArtifactClaimOutcome {
+        claims++
         if (encodedRef in ownerColumns) return ArtifactClaimOutcome.OWNED
         return when (registry[artifactId]) {
             ArtifactState.REGISTERED -> {

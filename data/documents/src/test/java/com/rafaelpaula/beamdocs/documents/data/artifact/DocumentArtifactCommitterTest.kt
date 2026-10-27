@@ -206,6 +206,33 @@ class DocumentArtifactCommitterTest {
             assertEquals(listOf(ArtifactState.REGISTERED, ArtifactState.REGISTERED), database.states())
             assertEquals(emptyList<String>(), database.openIntents())
             assertEquals(2, documentStore.storageKeyFilesLeft().size)
+            // The decision follows the row the transaction returned, not the exception that arrived
+            // with it: nothing is taken back, and the committed document's plaintext duplicates go.
+            assertEquals("a committed row's artifacts are never offered for take-back", 0, database.claims)
+            assertTrue(
+                "the plaintext sources are duplicates once the row owns the copies",
+                documentStore.deleted.containsAll(listOf(PDF_SOURCE, THUMBNAIL_SOURCE))
+            )
+        }
+
+    @Test
+    fun `cancellation that arrives with a declined row still takes the copies back`() =
+        runTest(dispatcher) {
+            lateinit var caller: Job
+            caller = launch {
+                committer.commit<Long>(PDF_SOURCE, THUMBNAIL_SOURCE) { _, _ ->
+                    caller.cancel()
+                    null
+                }
+            }
+            caller.join()
+
+            assertTrue(caller.isCancelled)
+            assertEquals(emptySet<String>(), database.ownerColumns)
+            assertEquals(listOf(ArtifactState.DELETED, ArtifactState.DELETED), database.states())
+            assertEquals(emptyList<String>(), database.openIntents())
+            assertEquals(emptyList<String>(), documentStore.storageKeyFilesLeft())
+            assertSourcesKept()
         }
 
     @Test
