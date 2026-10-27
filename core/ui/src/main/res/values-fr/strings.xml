@@ -489,6 +489,7 @@
     <string name="restore_auto_running">Restauration</string>
     <string name="restore_auto_finished">Restauration terminée.</string>
     <string name="restore_auto_finished_with_issues">Restauration terminée avec certains PDF ignorés ou échoués.</string>
+    <string name="restore_auto_follow_up_issues">Certains PDF restaurés n\'ont pas pu être replacés dans leur dossier ni mis en file pour l\'extraction du texte.</string>
     <string name="restore_auto_failed">La restauration a échoué. Vérifie l’accès au dossier et réessaie.</string>
     <string name="restore_auto_no_manifest">Aucune sauvegarde trouvée. Choisis le dossier principal, une session Manual ou un dossier mensuel Auto, pas seulement un dossier avec des PDF.</string>
     <string name="restore_auto_refresh_required">La sauvegarde a changé. Actualise l’aperçu avant de restaurer.</string>

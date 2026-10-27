@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.backup.data.usecase
 
+import com.rafaelpaula.beamdocs.backup.data.AutoRestoreFollowUp
+import com.rafaelpaula.beamdocs.backup.data.AutoRestoreValidEntry
 import com.rafaelpaula.beamdocs.backup.data.DataAutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupReader
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreErrorType
@@ -8,18 +10,17 @@ import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.core.file.PdfFileSizeLimitExceededException
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentCommitResult
-import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -38,17 +39,19 @@ import javax.inject.Inject
  * the user removed, not this one. `MISSING -> AVAILABLE` re-verification stays the rule for every
  * other path that makes an artifact come back.
  *
- * The counters are unchanged by the commit path: an unreadable or invalid PDF is `skipped`, a
- * failure to produce or commit it is `failed`, and every failing branch deletes exactly the sources
- * this class produced.
+ * Every entry lands in exactly one counter: an unreadable or invalid PDF is `skipped`, a failure to
+ * produce or commit it is `failed`, and a committed one is `restored` from the moment its commit
+ * returns. What happens after that — the folder and the OCR request ([AutoRestoreFollowUp]) — can
+ * only add the document to `followUpFailed`; it never takes it out of `restored` and never stops the
+ * batch. Every failing branch tries to delete exactly the sources this class produced.
  */
 class RunAutoRestoreUseCase @Inject constructor(
     private val reader: ExternalPdfBackupReader,
     private val documentsRepository: DocumentsRepository,
-    private val foldersRepository: FoldersRepository,
     private val documentStore: SecureDocumentStore,
     private val committer: DocumentArtifactCommitter,
-    private val ocrScheduler: OcrScheduler
+    private val followUp: AutoRestoreFollowUp,
+    private val privacyLogger: PrivacyLogger
 ) {
     suspend operator fun invoke(selectedRef: AutoRestoreSelectedRef): AutoRestoreResult =
         withContext(Dispatchers.IO) {
@@ -68,132 +71,134 @@ class RunAutoRestoreUseCase @Inject constructor(
                 )
             }
 
-            val folders = foldersRepository.getFolders().first()
-            val folderCache = mutableMapOf<String, Long?>()
-            var restored = 0
-            var skipped = 0
-            var failed = 0
-
-            dataRef.entries.forEach { entry ->
-                val document = entry.manifestDocument
-                val pdfUri = OperationalUri.from(entry.pdfUri)
-                val savedPath = try {
-                    documentStore.savePdf(pdfUri, document.backupFileName)
-                } catch (_: PdfFileSizeLimitExceededException) {
-                    skipped += 1
-                    return@forEach
-                } catch (cancellation: CancellationException) {
-                    throw cancellation
-                } catch (_: Exception) {
-                    null
-                }
-                if (savedPath == null) {
-                    failed += 1
-                    return@forEach
-                }
-
-                val validation = documentStore.validatePdf(savedPath)
-                if (validation !is PdfValidationResult.Valid) {
-                    documentStore.deleteArtifact(savedPath)
-                    skipped += 1
-                    return@forEach
-                }
-
-                val thumbnail = documentStore.generateThumbnail(savedPath)
-                val commit = try {
-                    committer.commit(
-                        pdfSourcePath = savedPath,
-                        thumbnailSourcePath = thumbnail
-                    ) { pdfRef, thumbnailRef ->
-                        documentsRepository.saveDocument(
-                            fileName = document.backupFileName,
-                            fileUri = pdfRef,
-                            thumbnailUri = thumbnailRef,
-                            pageCount = validation.pageCount,
-                            fileSizeBytes = validation.sizeBytes,
-                            requiresSignature = false,
-                            sourceType = SOURCE_TYPE_RESTORE,
-                            isPending = false
-                        )
-                    }
-                } catch (cancellation: CancellationException) {
-                    // A cancelled restore is not a failed entry: drop what this pass produced and
-                    // let the caller's scope die instead of reporting an outcome nobody asked for.
-                    discardSources(savedPath, thumbnail)
-                    throw cancellation
-                } catch (_: Exception) {
-                    discardSources(savedPath, thumbnail)
-                    failed += 1
-                    return@forEach
-                }
-                val documentId = when (commit) {
-                    is DocumentCommitResult.Committed -> commit.value
-                    is DocumentCommitResult.Failed -> {
-                        // The committer took back the refs and the copies it made; the sources it
-                        // was handed stay this class's to delete.
-                        discardSources(savedPath, thumbnail)
-                        failed += 1
-                        return@forEach
-                    }
-                }
-
-                val folderId = document.folderName
-                    ?.trim()
-                    ?.takeIf(String::isNotBlank)
-                    ?.let { folderName ->
-                        folderCache.getOrPut(folderName) {
-                            resolveRestoreFolderId(
-                                existingFolders = folders,
-                                folderName = folderName,
-                                restoreSource = dataRef.sourceLabel
-                            )
-                        }
-                    }
-                if (folderId != null) {
-                    documentsRepository.moveDocumentsToFolder(listOf(documentId), folderId)
-                }
-                ocrScheduler.enqueue(documentId)
-                restored += 1
-            }
-
-            AutoRestoreResult(restored = restored, skipped = skipped, failed = failed)
+            val run = followUp.startRun(dataRef.sourceLabel)
+            val tally = RestoreTally()
+            dataRef.entries.forEach { entry -> restoreEntry(entry, run, tally) }
+            tally.logIssues()
+            AutoRestoreResult(
+                restored = tally.restored,
+                skipped = tally.skipped,
+                failed = tally.failed,
+                followUpFailed = tally.followUpFailed
+            )
         }
 
-    /**
-     * The plaintext sources this class produced. A committed entry has already had them deleted by
-     * the committer, so this runs on the failing branches alone.
-     */
-    private fun discardSources(pdfPath: String, thumbnailPath: String?) {
-        documentStore.deleteArtifact(pdfPath)
-        thumbnailPath?.let(documentStore::deleteArtifact)
-    }
-
-    private suspend fun resolveRestoreFolderId(
-        existingFolders: List<FolderItem>,
-        folderName: String,
-        restoreSource: String
-    ): Long? {
-        val exactMatches = existingFolders.filter { it.name == folderName }
-        return when (exactMatches.size) {
-            0 -> createFolderOrNull(folderName)
-            1 -> exactMatches.single().id
-            else -> createAmbiguousRestoreFolder(folderName, restoreSource)
-        }
-    }
-
-    private suspend fun createAmbiguousRestoreFolder(folderName: String, restoreSource: String): Long? {
-        val baseName = "$folderName (Restored $restoreSource)"
-        createFolderOrNull(baseName)?.let { return it }
-        for (index in 2..99) {
-            createFolderOrNull("$folderName (Restored $restoreSource $index)")?.let { return it }
-        }
-        return null
-    }
-
-    private suspend fun createFolderOrNull(name: String): Long? =
-        try {
-            foldersRepository.createFolder(name)
-        } catch (_: FolderException) {
+    private suspend fun restoreEntry(
+        entry: AutoRestoreValidEntry,
+        run: AutoRestoreFollowUp.Run,
+        tally: RestoreTally
+    ) {
+        val document = entry.manifestDocument
+        val savedPath = try {
+            documentStore.savePdf(OperationalUri.from(entry.pdfUri), document.backupFileName)
+        } catch (_: PdfFileSizeLimitExceededException) {
+            tally.skipped += 1
+            return
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
             null
         }
+        if (savedPath == null) {
+            tally.failed += 1
+            return
+        }
+
+        var thumbnail: String? = null
+        val documentId = try {
+            val validation = documentStore.validatePdf(savedPath)
+            if (validation !is PdfValidationResult.Valid) {
+                tally.leftoverSources += discardSources(savedPath, null)
+                tally.skipped += 1
+                return
+            }
+            thumbnail = documentStore.generateThumbnail(savedPath)
+            val commit = committer.commit(
+                pdfSourcePath = savedPath,
+                thumbnailSourcePath = thumbnail
+            ) { pdfRef, thumbnailRef ->
+                documentsRepository.saveDocument(
+                    fileName = document.backupFileName,
+                    fileUri = pdfRef,
+                    thumbnailUri = thumbnailRef,
+                    pageCount = validation.pageCount,
+                    fileSizeBytes = validation.sizeBytes,
+                    requiresSignature = false,
+                    sourceType = SOURCE_TYPE_RESTORE,
+                    isPending = false
+                )
+            }
+            when (commit) {
+                is DocumentCommitResult.Committed -> commit.value
+                // The committer took back the refs and the copies it made; the sources it was
+                // handed stay this class's to delete.
+                is DocumentCommitResult.Failed -> null
+            }
+        } catch (cancellation: CancellationException) {
+            // A cancelled restore is not a failed entry: drop what this pass produced and let the
+            // caller's scope die instead of reporting an outcome nobody asked for.
+            discardSources(savedPath, thumbnail)
+            throw cancellation
+        } catch (_: Exception) {
+            null
+        }
+        if (documentId == null) {
+            tally.leftoverSources += discardSources(savedPath, thumbnail)
+            tally.failed += 1
+            return
+        }
+
+        tally.restored += 1
+        val outcome = run.afterCommit(documentId, document.folderName)
+        if (!outcome.filed) tally.unfiled += 1
+        if (!outcome.ocrQueued) tally.ocrNotQueued += 1
+        if (!outcome.complete) tally.followUpFailed += 1
+    }
+
+    /**
+     * Tries to delete the plaintext sources this class produced and returns how many are still on
+     * disk. A committed entry has already had them deleted by the committer, so this runs on the
+     * failing branches alone. It never throws: a cleanup failure must neither stop the batch nor
+     * replace a cancellation that is already on its way out. The store swallows some of its own IO
+     * failures, so looking again is the only honest confirmation.
+     */
+    private fun discardSources(pdfPath: String, thumbnailPath: String?): Int =
+        listOfNotNull(pdfPath, thumbnailPath).count { path ->
+            try {
+                documentStore.deleteArtifact(path)
+                documentStore.exists(path)
+            } catch (_: Exception) {
+                true
+            }
+        }
+
+    private inner class RestoreTally {
+        var restored = 0
+        var skipped = 0
+        var failed = 0
+        var followUpFailed = 0
+        var unfiled = 0
+        var ocrNotQueued = 0
+        var leftoverSources = 0
+
+        fun logIssues() {
+            if (followUpFailed > 0) {
+                privacyLogger.warn(
+                    code = SafeErrorCode.of("auto_restore_follow_up_failed"),
+                    metadata = PrivacyMetadata.of(
+                        "unfiledCount" to PrivacySafeString.safe(unfiled.toString()),
+                        "ocrNotQueuedCount" to PrivacySafeString.safe(ocrNotQueued.toString())
+                    )
+                )
+            }
+            if (leftoverSources > 0) {
+                privacyLogger.warn(
+                    code = SafeErrorCode.of("auto_restore_source_cleanup_failed"),
+                    metadata = PrivacyMetadata.of(
+                        "leftoverCount" to PrivacySafeString.safe(leftoverSources.toString())
+                    )
+                )
+            }
+        }
+    }
 }

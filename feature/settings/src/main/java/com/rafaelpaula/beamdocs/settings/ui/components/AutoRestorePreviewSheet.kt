@@ -101,6 +101,15 @@ internal fun AutoRestorePreviewSheet(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    // The counters cannot say that a restored PDF lost its folder or its OCR
+                    // request, so that stays visible for as long as the result is.
+                    if (result.followUpFailed > 0) {
+                        Text(
+                            text = stringResource(R.string.restore_auto_follow_up_issues),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
                 AutoRestoreActionButton(
                     state = state,

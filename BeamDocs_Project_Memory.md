@@ -1974,6 +1974,22 @@ Settings:
   folder and valid manifests are found, that folder is saved as the current
   backup folder so manual backup and auto-backup can use it without asking for
   another folder.
+- Restore V1.1 reports per entry, honestly (C0.5). An entry counts as restored
+  the moment its commit returns. Restoring its folder and queueing its OCR are
+  independent follow-ups: a failure in either, including a named folder that
+  cannot be recreated, keeps the document restored, counts it once in
+  `followUpFailed` and never stops the batch. A failure before the commit
+  (validation, thumbnail, row) fails only that entry and the batch continues;
+  source cleanup is attempted per file, confirmed by looking again, and never
+  throws. Cancellation propagates, and Settings then reports nothing, because
+  documents may already be committed. A finished run satisfies
+  `restored + skipped + failed == entries` and `followUpFailed <= restored`.
+  The sheet keeps its three counters and shows `restore_auto_follow_up_issues`
+  under them whenever `followUpFailed > 0`; the snackbar uses that key only
+  when nothing was skipped or failed. "Restore failed ... not changed" appears
+  only for a failure before the first commit. Logs carry counts only. A retry
+  still duplicates already restored documents (no dedupe; separate product
+  decision).
 - Enabling auto-backup now enqueues a catch-up backup for all existing committed
   documents after the backup folder is set and accessible. Work still runs in
   WorkManager and local save never depends on backup success.
