@@ -7,6 +7,8 @@ import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedLegacyDeletionIntentStore
 import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanTextArtifactStore
+import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentPrepareResult
+import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentStore
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionStorageLayout
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionTargetPolicy
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
@@ -21,17 +23,22 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDele
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecords
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenCommitIntent
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenLegacyDeletionIntent
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
+import java.security.KeyStoreException
+import java.security.ProviderException
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
 
@@ -58,27 +65,32 @@ class DocumentDeletionCoordinatorTest {
     private val documentStore = FakeDocumentStore()
     private val journalStore = FakeJournalStore()
     private val legacyRecords = FakeLegacyRecords()
+    private val preparing = SelectiveIntentStore()
+    private val readers = ArtifactReaderGate()
+    private val legacyRecovery = LegacyArtifactDeletionRecovery(
+        records = legacyRecords,
+        intentStore = intentStore,
+        targetPolicy = policy,
+        documentStore = documentStore,
+        orphanTextArtifacts = FileSystemOrphanTextArtifactStore(layout),
+        dispatchers = dispatchers(),
+        readers = readers
+    )
 
     private var mintedIds = 0
     private val coordinator = DocumentDeletionCoordinator(
         snapshots = snapshots,
         deletionStore = deletionStore,
-        intentStore = intentStore,
+        intentStore = preparing,
         journalRecovery = ArtifactCommitJournalRecovery(
             journal = journalStore,
             documentStore = documentStore,
             dispatchers = dispatchers()
         ),
-        legacyRecovery = LegacyArtifactDeletionRecovery(
-            records = legacyRecords,
-            intentStore = intentStore,
-            targetPolicy = policy,
-            documentStore = documentStore,
-            orphanTextArtifacts = FileSystemOrphanTextArtifactStore(layout),
-            dispatchers = dispatchers()
-        ),
+        legacyRecovery = legacyRecovery,
         documentStore = documentStore,
-        newIntentId = { "intent%010d".format(++mintedIds) }
+        newIntentId = { "intent%010d".format(++mintedIds) },
+        readers = readers
     )
 
     @Test
@@ -178,16 +190,218 @@ class DocumentDeletionCoordinatorTest {
             typed = listOf(TypedArtifactDeletion(PDF_REF, STORAGE_KEY)),
             ocr = listOf("inline text")
         )
-        // The caller's job dies the moment the transaction commits: everything after that point
-        // runs only because the tail is NonCancellable.
-        deletionStore.cancelAfterCommit = true
-
+        // The caller's job dies inside the transaction: everything after that point runs only
+        // because the commit and the tail are NonCancellable.
         val job = launch { coordinator.delete(DOCUMENT_ID) }
+        deletionStore.cancelCallerInTransaction = job
         job.join()
 
         assertTrue(job.isCancelled)
         assertFalse(pdf.exists())
         assertEquals(listOf("inline text"), documentStore.textDeleted)
+    }
+
+    @Test
+    fun `a cancellation inside the commit keeps the legacy payload until the tail sweeps it`() = runTest {
+        val pdf = pdf("legacy.pdf")
+        snapshots.snapshot = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, pdf.absolutePath, null))
+        )
+
+        val job = launch { coordinator.delete(DOCUMENT_ID) }
+        deletionStore.cancelCallerInTransaction = job
+        job.join()
+
+        // Asserted after the tail: its sweep read the payload, removed the file, then the payload.
+        assertTrue(job.isCancelled)
+        assertEquals(1, deletionStore.committed.size)
+        assertFalse(pdf.exists())
+        assertTrue("the sweep closed the intent", legacyRecords.open.isEmpty())
+        assertTrue(payloadDirIsEmpty())
+    }
+
+    @Test
+    fun `a cancellation inside the commit while a reader is inside leaves the work to recovery`() = runTest {
+        val pdf = pdf("legacy.pdf")
+        snapshots.snapshot = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, pdf.absolutePath, null))
+        )
+
+        val job = launch { readers.reading { coordinator.delete(DOCUMENT_ID) } }
+        deletionStore.cancelCallerInTransaction = job
+        job.join()
+
+        // Asserted before any recovery pass: the reader kept the file, so the payload must be there.
+        assertTrue(job.isCancelled)
+        assertTrue(pdf.exists())
+        assertEquals(1, legacyRecords.open.size)
+        assertFalse(payloadDirIsEmpty())
+
+        legacyRecovery.runPending()
+
+        assertFalse(pdf.exists())
+        assertTrue(legacyRecords.open.isEmpty())
+        assertTrue(payloadDirIsEmpty())
+    }
+
+    @Test
+    fun `a caller cancelled while planning commits nothing and takes its payloads back`() = runTest {
+        val pdf = pdf("legacy.pdf")
+        snapshots.snapshot = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, pdf.absolutePath, null))
+        )
+        lateinit var job: Job
+        // The reader returns normally after the cancellation, so only the check before the
+        // NonCancellable commit can still stop it.
+        snapshots.onSnapshot = { job.cancel() }
+
+        job = launch { coordinator.delete(DOCUMENT_ID) }
+        job.join()
+
+        assertTrue(job.isCancelled)
+        assertTrue(deletionStore.committed.isEmpty())
+        assertTrue(pdf.exists())
+        assertTrue(payloadDirIsEmpty())
+    }
+
+    @Test
+    fun `a cancellation inside a stale commit takes the payloads back and plans nothing again`() = runTest {
+        val pdf = pdf("legacy.pdf")
+        snapshots.snapshot = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, pdf.absolutePath, null))
+        )
+        deletionStore.staleBatches = 1
+
+        val job = launch { coordinator.delete(DOCUMENT_ID) }
+        deletionStore.cancelCallerInTransaction = job
+        job.join()
+
+        assertTrue(job.isCancelled)
+        assertEquals(1, deletionStore.batches)
+        assertTrue(deletionStore.committed.isEmpty())
+        assertTrue(pdf.exists())
+        assertTrue(payloadDirIsEmpty())
+    }
+
+    @Test
+    fun `a cancellation inside a skipped commit takes the payloads back`() = runTest {
+        val pdf = pdf("legacy.pdf")
+        snapshots.snapshot = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, pdf.absolutePath, null))
+        )
+        deletionStore.ineligible += DOCUMENT_ID
+
+        val job = launch { coordinator.deleteExpiredDraft(DOCUMENT_ID, CUTOFF) }
+        deletionStore.cancelCallerInTransaction = job
+        job.join()
+
+        assertTrue(job.isCancelled)
+        assertEquals(1, deletionStore.skipped.size)
+        assertTrue(pdf.exists())
+        assertTrue(payloadDirIsEmpty())
+    }
+
+    @Test
+    fun `a legacy intent that cannot be written stops the deletion and takes the others back`() = runTest {
+        val legacyPdf = pdf("legacy.pdf")
+        val legacyThumbnail = pdf("thumb.png")
+        snapshots.snapshot = snapshot(
+            legacy = listOf(
+                LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, legacyPdf.absolutePath, null),
+                LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, legacyThumbnail.absolutePath, null)
+            )
+        )
+        preparing.failing = brokenPayloadDirStore()
+        preparing.failingLocators += legacyThumbnail.absolutePath
+
+        val thrown = runCatching { coordinator.delete(DOCUMENT_ID) }.exceptionOrNull()
+
+        assertTrue(thrown is IOException)
+        assertEquals("the row is never asked to go", 0, deletionStore.batches)
+        assertTrue(legacyPdf.exists())
+        assertTrue(legacyThumbnail.exists())
+        assertTrue("the PDF's payload was prepared and taken back", payloadDirIsEmpty())
+    }
+
+    @Test
+    fun `a legacy intent that cannot be encrypted stops the deletion`() = runTest {
+        val legacyPdf = pdf("legacy.pdf")
+        snapshots.snapshot = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, legacyPdf.absolutePath, null))
+        )
+        preparing.failing = EncryptedLegacyDeletionIntentStore(layout, policy, DocumentEnvelopeCipher(LockedKey))
+        preparing.failingLocators += legacyPdf.absolutePath
+
+        val thrown = runCatching { coordinator.delete(DOCUMENT_ID) }.exceptionOrNull()
+
+        assertTrue(thrown is IOException)
+        assertEquals(0, deletionStore.batches)
+        assertTrue(legacyPdf.exists())
+        assertTrue(payloadDirIsEmpty())
+    }
+
+    @Test
+    fun `a batch stops when one document's legacy intent fails and every payload goes back`() = runTest {
+        val first = pdf("first.pdf")
+        val second = pdf("second.pdf")
+        snapshots.byId[1L] = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, first.absolutePath, null)),
+            documentId = 1L
+        )
+        snapshots.byId[2L] = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, second.absolutePath, null)),
+            documentId = 2L
+        )
+        preparing.failing = brokenPayloadDirStore()
+        preparing.failingLocators += second.absolutePath
+
+        val thrown = runCatching { coordinator.delete(listOf(1L, 2L)) }.exceptionOrNull()
+
+        assertTrue(thrown is IOException)
+        assertEquals(0, deletionStore.batches)
+        assertTrue(first.exists())
+        assertTrue(second.exists())
+        assertTrue("the first document's payload goes back too", payloadDirIsEmpty())
+    }
+
+    @Test
+    fun `an unexpected failure while preparing reaches the caller unchanged after the cleanup`() = runTest {
+        val first = pdf("first.pdf")
+        val second = pdf("second.pdf")
+        snapshots.byId[1L] = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, first.absolutePath, null)),
+            documentId = 1L
+        )
+        snapshots.byId[2L] = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, second.absolutePath, null)),
+            documentId = 2L
+        )
+        val keystore = ProviderException("keystore")
+        preparing.throwFor[second.absolutePath] = keystore
+
+        val thrown = runCatching { coordinator.delete(listOf(1L, 2L)) }.exceptionOrNull()
+
+        assertSame(keystore, thrown)
+        assertEquals(0, deletionStore.batches)
+        assertTrue(payloadDirIsEmpty())
+    }
+
+    @Test
+    fun `a snapshot that fails mid-batch takes the planned documents' payloads back`() = runTest {
+        val first = pdf("first.pdf")
+        snapshots.byId[1L] = snapshot(
+            legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, first.absolutePath, null)),
+            documentId = 1L
+        )
+        val failure = IllegalStateException("database closed")
+        snapshots.onSnapshot = { id -> if (id == 2L) throw failure }
+
+        val thrown = runCatching { coordinator.delete(listOf(1L, 2L)) }.exceptionOrNull()
+
+        assertSame(failure, thrown)
+        assertEquals(0, deletionStore.batches)
+        assertTrue(first.exists())
+        assertTrue(payloadDirIsEmpty())
     }
 
     @Test
@@ -369,6 +583,17 @@ class DocumentDeletionCoordinatorTest {
     private fun payloadDirIsEmpty(): Boolean =
         layout.payloadDir().listFiles().orEmpty().none { it.name.endsWith(".bdintent") }
 
+    /** The real store over a payload "directory" that is a regular file: every write fails with IO. */
+    private fun brokenPayloadDirStore(): LegacyDeletionIntentStore {
+        val notADirectory = File(root, "NotADirectory").also { it.writeText("") }
+        val broken = FakeLayout(listOf(documents), notADirectory)
+        return EncryptedLegacyDeletionIntentStore(
+            broken,
+            LegacyDeletionTargetPolicy(broken),
+            DocumentEnvelopeCipher(StaticKey)
+        )
+    }
+
     @Test
     fun `the same id twice is deleted once`() = runTest {
         snapshots.byId[1L] = snapshot(ocr = listOf("inline text"), documentId = 1L)
@@ -419,8 +644,12 @@ class DocumentDeletionCoordinatorTest {
                 if (value == null) byId.remove(DOCUMENT_ID) else byId[DOCUMENT_ID] = value
             }
 
+        /** Runs as each snapshot is read: a cancellation or a failure in the middle of planning. */
+        var onSnapshot: (Long) -> Unit = {}
+
         override suspend fun snapshot(documentId: Long): DocumentDeletionSnapshot? {
             order += "snapshot"
+            onSnapshot(documentId)
             return byId[documentId]
         }
     }
@@ -433,7 +662,8 @@ class DocumentDeletionCoordinatorTest {
             private set
         val order = mutableListOf<String>()
         var failWith: Throwable? = null
-        var cancelAfterCommit = false
+        /** A caller whose job dies inside the transaction, after its outcome is decided. */
+        var cancelCallerInTransaction: Job? = null
         var payloadExistedAtCommit = false
         /** Batches still to refuse as stale, and what changes in the library when one is refused. */
         var staleBatches = 0
@@ -443,11 +673,25 @@ class DocumentDeletionCoordinatorTest {
         val ineligible = mutableSetOf<Long>()
         val skipped = mutableListOf<DocumentDeletionCommit>()
 
+        /**
+         * Room enters and leaves `withTransaction` through `withContext`, so a caller cancelled before
+         * the transaction is refused at the door, and one cancelled inside it gets the exception only
+         * after every statement committed. Both checks are what Room does; under `NonCancellable`
+         * neither sees the caller's job, which is the point of running the commit there.
+         */
         override suspend fun commitDeletion(
             commits: List<DocumentDeletionCommit>
         ): DocumentDeletionOutcome {
+            currentCoroutineContext().ensureActive()
             order += "commit"
             batches++
+            val outcome = decide(commits)
+            cancelCallerInTransaction?.cancel()
+            currentCoroutineContext().ensureActive()
+            return outcome
+        }
+
+        private fun decide(commits: List<DocumentDeletionCommit>): DocumentDeletionOutcome {
             val intents = commits.flatMap { it.legacyIntents }
             payloadExistedAtCommit = intents.isNotEmpty() && intents.all { intent ->
                 File(layout.payloadDir(), "${intent.intentId}.bdintent").isFile
@@ -475,12 +719,31 @@ class DocumentDeletionCoordinatorTest {
                     createdAt = 0L
                 )
             }
-            if (cancelAfterCommit) currentCoroutineContext().cancel()
             return DocumentDeletionOutcome(
                 typedArtifactsRetired = commits.sumOf { it.typedArtifacts.size },
                 legacyIntentsOpened = intents.size,
                 unexpectedTransitions = 0
             )
+        }
+    }
+
+    /**
+     * The real store, except that [failingLocators] are prepared by [failing] instead: a store whose
+     * payload directory or key is broken, so the failure is the store's own IO or crypto path.
+     * [throwFor] stands for what the store does not catch, such as a Keystore `ProviderException`.
+     */
+    private inner class SelectiveIntentStore : LegacyDeletionIntentStore by intentStore {
+        var failing: LegacyDeletionIntentStore = intentStore
+        val failingLocators = mutableSetOf<String>()
+        val throwFor = mutableMapOf<String, Throwable>()
+
+        override fun prepare(intentId: String, locator: String): LegacyDeletionIntentPrepareResult {
+            throwFor[locator]?.let { throw it }
+            return if (locator in failingLocators) {
+                failing.prepare(intentId, locator)
+            } else {
+                intentStore.prepare(intentId, locator)
+            }
         }
     }
 
@@ -561,6 +824,11 @@ class DocumentDeletionCoordinatorTest {
     private object StaticKey : DocumentEncryptionKeyProvider {
         private val key = SecretKeySpec(ByteArray(32) { index -> index.toByte() }, "AES")
         override fun getOrCreateKey(): SecretKey = key
+    }
+
+    /** A Keystore that refuses its key: the store's encryption failure, not an IO one. */
+    private object LockedKey : DocumentEncryptionKeyProvider {
+        override fun getOrCreateKey(): SecretKey = throw KeyStoreException("locked")
     }
 
     private companion object {

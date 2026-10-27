@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJour
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenCommitIntent
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
+import java.io.IOException
 
 /**
  * Artifacts an owner stops referencing, prepared for the one transaction that drops the reference.
@@ -24,6 +25,13 @@ class ArtifactRetirementPlan(
 
     override fun toString(): String = "ArtifactRetirementPlan(redacted)"
 }
+
+/**
+ * A legacy file's deletion intent could not be written, so its owner must keep the reference. The
+ * store's own cause is not attached: it may name the payload path.
+ */
+internal class LegacyDeletionIntentUnavailableException :
+    IOException("A legacy deletion intent could not be prepared.")
 
 /** For owners whose tests have no background pass to hand deferred files to. */
 internal object NoArtifactMaterialization : ArtifactMaterializationScheduler {
@@ -47,26 +55,41 @@ internal class ArtifactRetirement(
      * A locator the target policy refuses is dropped here rather than journalled: an intent that can
      * never become `Readable` would sit in the table forever. The file is left untouched, which is
      * the safe half of a refusal — we do not delete what we cannot verify is ours.
+     *
+     * A payload that could not be written is the opposite case: the file is ours, and without the
+     * payload nothing would ever remove it once the reference is gone. So the plan fails with
+     * [LegacyDeletionIntentUnavailableException] and the owner keeps its reference. Whatever ends
+     * the plan early, the payloads it already wrote are taken back before the failure travels on.
      */
     fun plan(
         typedArtifacts: List<TypedArtifactDeletion>,
         legacyArtifacts: List<LegacyArtifactTarget>
-    ): ArtifactRetirementPlan = ArtifactRetirementPlan(
-        journalIntentId = newIntentId(),
-        typedArtifacts = typedArtifacts.distinctBy { it.ref },
-        legacyIntents = legacyArtifacts.mapNotNull { target ->
-            val intentId = newIntentId()
-            when (intentStore.prepare(intentId, target.locator)) {
-                LegacyDeletionIntentPrepareResult.Prepared -> LegacyArtifactDeleteIntent(
-                    intentId = intentId,
-                    kind = target.kind,
-                    artifactId = target.artifactId
-                )
-                LegacyDeletionIntentPrepareResult.Quarantined,
-                LegacyDeletionIntentPrepareResult.Failed -> null
+    ): ArtifactRetirementPlan {
+        val journalIntentId = newIntentId()
+        val legacyIntents = mutableListOf<LegacyArtifactDeleteIntent>()
+        try {
+            legacyArtifacts.forEach { target ->
+                val intentId = newIntentId()
+                when (intentStore.prepare(intentId, target.locator)) {
+                    LegacyDeletionIntentPrepareResult.Prepared -> legacyIntents += LegacyArtifactDeleteIntent(
+                        intentId = intentId,
+                        kind = target.kind,
+                        artifactId = target.artifactId
+                    )
+                    LegacyDeletionIntentPrepareResult.Quarantined -> Unit
+                    LegacyDeletionIntentPrepareResult.Failed -> throw LegacyDeletionIntentUnavailableException()
+                }
             }
+        } catch (failure: Throwable) {
+            legacyIntents.forEach { intentStore.discard(it.intentId) }
+            throw failure
         }
-    )
+        return ArtifactRetirementPlan(
+            journalIntentId = journalIntentId,
+            typedArtifacts = typedArtifacts.distinctBy { it.ref },
+            legacyIntents = legacyIntents
+        )
+    }
 
     /**
      * The transaction did not commit, so nothing may claim these artifacts. Takes every payload back
