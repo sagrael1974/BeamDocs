@@ -489,7 +489,7 @@
     <string name="restore_auto_running">Ripristino</string>
     <string name="restore_auto_finished">Ripristino completato.</string>
     <string name="restore_auto_finished_with_issues">Ripristino completato con alcuni PDF saltati o non riusciti.</string>
-    <string name="restore_auto_follow_up_issues">Alcuni PDF ripristinati non sono stati rimessi nella loro cartella o messi in coda per l\'estrazione del testo.</string>
+    <string name="restore_auto_follow_up_issues">Alcuni PDF ripristinati non sono stati rimessi nella loro cartella, oppure non è stato possibile mettere in coda l\'estrazione del testo.</string>
     <string name="restore_auto_failed">Ripristino non riuscito. Controlla l’accesso alla cartella e riprova.</string>
     <string name="restore_auto_no_manifest">Nessun backup trovato. Scegli la cartella principale, una sessione Manual o una cartella mensile Auto, non solo una cartella con PDF.</string>
     <string name="restore_auto_refresh_required">Il backup è cambiato. Aggiorna l’anteprima prima del ripristino.</string>

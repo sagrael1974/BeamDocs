@@ -1987,7 +1987,8 @@ Settings:
   The sheet keeps its three counters and shows `restore_auto_follow_up_issues`
   under them whenever `followUpFailed > 0`; the snackbar uses that key only
   when nothing was skipped or failed. "Restore failed ... not changed" appears
-  only for a failure before the first commit. Logs carry counts only. A retry
+  only for a failure before the first commit. Logs carry counts only and are
+  written also when the run is cancelled. A retry
   still duplicates already restored documents (no dedupe; separate product
   decision).
 - Enabling auto-backup now enqueues a catch-up backup for all existing committed

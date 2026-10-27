@@ -73,8 +73,12 @@ class RunAutoRestoreUseCase @Inject constructor(
 
             val run = followUp.startRun(dataRef.sourceLabel)
             val tally = RestoreTally()
-            dataRef.entries.forEach { entry -> restoreEntry(entry, run, tally) }
-            tally.logIssues()
+            try {
+                dataRef.entries.forEach { entry -> restoreEntry(entry, run, tally) }
+            } finally {
+                // Also on cancellation: a source left behind must not lose its diagnostic.
+                tally.logIssues()
+            }
             AutoRestoreResult(
                 restored = tally.restored,
                 skipped = tally.skipped,
@@ -137,7 +141,7 @@ class RunAutoRestoreUseCase @Inject constructor(
         } catch (cancellation: CancellationException) {
             // A cancelled restore is not a failed entry: drop what this pass produced and let the
             // caller's scope die instead of reporting an outcome nobody asked for.
-            discardSources(savedPath, thumbnail)
+            tally.leftoverSources += discardSources(savedPath, thumbnail)
             throw cancellation
         } catch (_: Exception) {
             null

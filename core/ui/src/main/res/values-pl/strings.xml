@@ -516,7 +516,7 @@
     <string name="restore_auto_running">Przywracanie</string>
     <string name="restore_auto_finished">Przywracanie zakończone.</string>
     <string name="restore_auto_finished_with_issues">Przywracanie zakończone z pominiętymi lub błędnymi PDF-ami.</string>
-    <string name="restore_auto_follow_up_issues">W części przywróconych PDF-ów nie udało się odtworzyć folderu lub zlecić wyodrębnienia tekstu.</string>
+    <string name="restore_auto_follow_up_issues">W części przywróconych PDF-ów nie udało się odtworzyć folderu lub nie udało się zlecić wyodrębnienia tekstu.</string>
     <string name="restore_auto_failed">Przywracanie nie powiodło się. Sprawdź dostęp do folderu i spróbuj ponownie. Obecna biblioteka nie została zmieniona.</string>
     <string name="restore_auto_no_manifest">Nie znaleziono kopii. Wybierz główny folder kopii, folder sesji Manual albo folder miesiąca Auto, nie folder z samymi PDF-ami.</string>
     <string name="restore_auto_refresh_required">Kopia się zmieniła. Odśwież podgląd przed przywróceniem.</string>

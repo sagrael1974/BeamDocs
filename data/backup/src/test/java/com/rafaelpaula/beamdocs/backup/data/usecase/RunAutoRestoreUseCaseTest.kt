@@ -17,6 +17,8 @@ import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
@@ -39,6 +41,7 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doThrow
+import org.mockito.Mockito.mockingDetails
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
@@ -58,6 +61,7 @@ class RunAutoRestoreUseCaseTest {
     private val documentStore = FakeRestoreDocumentStore()
     private val commitStore = FakeArtifactCommitStore()
     private val writtenColumns = mutableListOf<String>()
+    private val privacyLogger = mock<PrivacyLogger>()
 
     private val useCase = RunAutoRestoreUseCase(
         reader = reader,
@@ -78,7 +82,7 @@ class RunAutoRestoreUseCaseTest {
             documentsRepository = documentsRepository,
             ocrScheduler = ocrScheduler
         ),
-        privacyLogger = PrivacyLogger()
+        privacyLogger = privacyLogger
     )
 
     @Test
@@ -413,7 +417,42 @@ class RunAutoRestoreUseCaseTest {
             "the thumbnail is still tried after the PDF delete failed",
             "plain/document-1.pdf.thumb" !in documentStore.existing()
         )
+        assertEquals(
+            "the source left behind keeps its count-only diagnostic on cancellation",
+            listOf("auto_restore_source_cleanup_failed leftoverCount=1"),
+            loggedWarnings()
+        )
     }
+
+    @Test
+    fun `follow-up failures before a cancellation are still logged`() = runTest {
+        val selectedRef = restoreRef(entryCount = 2)
+        acceptManifest(selectedRef)
+        whenever(foldersRepository.createFolder("Receipts")).thenReturn(7L)
+        stubSave()
+        doThrow(IllegalStateException("queue refused"))
+            .doThrow(CancellationException("restore cancelled"))
+            .whenever(ocrScheduler).enqueue(any())
+
+        try {
+            useCase(selectedRef)
+            fail("Expected restore cancellation to propagate")
+        } catch (_: CancellationException) {
+        }
+        assertEquals(
+            listOf("auto_restore_follow_up_failed ocrNotQueuedCount=1,unfiledCount=0"),
+            loggedWarnings()
+        )
+    }
+
+    /**
+     * Warnings as `code metadata`. [SafeErrorCode] is a value class, so the mock receives its
+     * underlying string; reading the recorded invocations avoids matching on the mangled method.
+     */
+    private fun loggedWarnings(): List<String> =
+        mockingDetails(privacyLogger).invocations
+            .filter { it.method.name.startsWith("warn") }
+            .map { "${it.arguments[0]} ${(it.arguments[1] as PrivacyMetadata).asLogString()}" }
 
     @Test
     fun `cancellation while filing a committed document is propagated`() = runTest {

@@ -489,7 +489,7 @@
     <string name="restore_auto_running">Restaurando</string>
     <string name="restore_auto_finished">Restauração concluída.</string>
     <string name="restore_auto_finished_with_issues">Restauração concluída com alguns PDFs ignorados ou com falha.</string>
-    <string name="restore_auto_follow_up_issues">Não foi possível devolver alguns PDFs restaurados à pasta ou colocá-los na fila de extração de texto.</string>
+    <string name="restore_auto_follow_up_issues">Não foi possível devolver alguns PDFs restaurados à pasta, ou não foi possível colocar a extração do texto na fila.</string>
     <string name="restore_auto_failed">A restauração falhou. Verifique o acesso à pasta e tente novamente.</string>
     <string name="restore_auto_no_manifest">Nenhum backup encontrado. Escolha a pasta principal, uma sessão Manual ou uma pasta mensal Auto, não apenas uma pasta com PDFs.</string>
     <string name="restore_auto_refresh_required">O backup mudou. Atualize a prévia antes de restaurar.</string>
