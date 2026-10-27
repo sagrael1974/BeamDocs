@@ -6,6 +6,8 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJour
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.util.UUID
 import javax.inject.Inject
@@ -50,9 +52,11 @@ interface DocumentDeleter {
  *    old order existed at all.
  * 2. **Prepare the legacy payloads.** Encrypted, outside the database, before the transaction. A
  *    payload whose transaction never commits is discarded immediately; one that outlives an abrupt
- *    kill is swept later by the bounded orphan cleanup.
+ *    kill is swept later by the bounded orphan cleanup. A payload that cannot be written stops the
+ *    whole batch here, because its file would otherwise outlive the row with nothing to sweep it.
  * 3. **The transaction.** The journal rows, the registry transitions, the legacy intents and the
- *    document rows land together or not at all — for the whole batch, not per document.
+ *    document rows land together or not at all — for the whole batch, not per document. Once
+ *    started it is not cancellable: what it committed must reach the tail.
  * 4. **The tail.** Files, in `NonCancellable`. A cancelled caller must not leave half the artifacts
  *    behind, and the `CancellationException` still reaches it afterwards.
  *
@@ -120,29 +124,70 @@ class DocumentDeletionCoordinator internal constructor(
     /** Returns `true` when the rows were deleted, `false` when none was left or one was skipped. */
     private suspend fun deleteWhere(ids: List<Long>, precondition: DocumentDeletionPrecondition): Boolean {
         repeat(MAX_ATTEMPTS) {
-            val planned = ids.mapNotNull { id -> plan(id, precondition) }
+            val planned = planAll(ids, precondition)
             if (planned.isEmpty()) return false
 
-            val outcome = try {
-                deletionStore.commitDeletion(planned.map(PlannedDeletion::commit))
-            } catch (failure: Throwable) {
-                // The rows are still there, so nothing may claim their artifacts. Take every payload
-                // back before it can be mistaken for work left by a crash — including the payloads of
-                // the documents that would have succeeded, because none of them was written.
-                retirement.discard(planned.map(PlannedDeletion::retirement))
-                throw failure
-            }
+            val outcome = commit(planned)
+            // Each branch does the cleanup its outcome calls for first; a cancellation that arrived
+            // during the commit reaches the caller only after it.
             if (outcome.skippedDocumentIds.isNotEmpty()) {
                 retirement.discard(planned.map(PlannedDeletion::retirement))
+                currentCoroutineContext().ensureActive()
                 return false
             }
             if (outcome.staleDocumentIds.isEmpty()) {
                 runTail(planned)
+                currentCoroutineContext().ensureActive()
                 return true
             }
             retirement.discard(planned.map(PlannedDeletion::retirement))
+            currentCoroutineContext().ensureActive()
         }
         throw IllegalStateException("Documents kept changing during deletion.")
+    }
+
+    /**
+     * Runs the transaction and returns what it did. A failure is rethrown only when the transaction
+     * returned nothing, after every prepared payload has been taken back.
+     *
+     * Room can commit and still report the caller's cancellation on the way out. Treated as a
+     * failure, that cancellation would take back the payloads of intents the commit had just
+     * published, and recovery would close them as `Missing` with their files still on disk.
+     * `NonCancellable` keeps the transaction itself from seeing the cancellation, but not the hand
+     * back: Room's transaction coroutine is a child of this one and can finish after the result is
+     * delivered, and `withContext` then resumes a cancelled caller with the exception. So the outcome
+     * is captured inside the block, and the decision rests on whether it exists, never on whether
+     * an exception arrived. The caller rethrows the cancellation after the outcome's cleanup.
+     */
+    private suspend fun commit(planned: List<PlannedDeletion>): DocumentDeletionOutcome {
+        var outcome: DocumentDeletionOutcome? = null
+        try {
+            // The last point where a cancellation still stops the deletion.
+            currentCoroutineContext().ensureActive()
+            withContext(NonCancellable) {
+                outcome = deletionStore.commitDeletion(planned.map(PlannedDeletion::commit))
+            }
+        } catch (failure: Throwable) {
+            outcome?.let { committed -> return committed }
+            // The rows are still there, so nothing may claim their artifacts. Take every payload
+            // back before it can be mistaken for work left by a crash — including the payloads of
+            // the documents that would have succeeded, because none of them was written.
+            retirement.discard(planned.map(PlannedDeletion::retirement))
+            throw failure
+        }
+        return checkNotNull(outcome)
+    }
+
+    /** Plans every document or none: a failure part-way takes back what the earlier ones wrote. */
+    private suspend fun planAll(ids: List<Long>, precondition: DocumentDeletionPrecondition): List<PlannedDeletion> {
+        val planned = mutableListOf<PlannedDeletion>()
+        try {
+            ids.forEach { id -> plan(id, precondition)?.let(planned::add) }
+        } catch (failure: Throwable) {
+            retirement.discard(planned.map(PlannedDeletion::retirement))
+            throw failure
+        }
+        return planned
     }
 
     /** Reads what one document owns and writes its payloads, before anything is committed. */

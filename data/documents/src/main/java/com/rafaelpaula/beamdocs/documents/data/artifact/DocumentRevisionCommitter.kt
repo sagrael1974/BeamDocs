@@ -71,15 +71,23 @@ class DocumentRevisionCommitter internal constructor(
         if (keepsSignature && row.signatureRef == null) return DocumentRevisionOutcome.Stale
 
         val revision = row.revision + 1
-        val plan = retirement.plan(
-            typedArtifacts = listOfNotNull(
-                row.currentPdf,
-                row.payload,
-                row.signature.takeUnless { keepsSignature },
-                row.thumbnail
-            ),
-            legacyArtifacts = listOfNotNull(row.legacyThumbnail)
-        )
+        // A legacy thumbnail whose intent cannot be written would be left with nothing to sweep it,
+        // so the save fails and the previous revision keeps it. The plan took back its own payloads.
+        val plan = try {
+            retirement.plan(
+                typedArtifacts = listOfNotNull(
+                    row.currentPdf,
+                    row.payload,
+                    row.signature.takeUnless { keepsSignature },
+                    row.thumbnail
+                ),
+                legacyArtifacts = listOfNotNull(row.legacyThumbnail)
+            )
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            return DocumentRevisionOutcome.Failed
+        }
         val layout = SourceLayout(output, row, revision)
         var stale = false
         var published = false

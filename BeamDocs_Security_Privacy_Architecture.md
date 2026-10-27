@@ -207,6 +207,19 @@ Out of scope unless explicitly approved:
   validated `File` or a typed refusal, and its `toString()` is redacted. The
   intent id is checked against `[A-Za-z0-9_-]{8,64}` before any IO, so a
   malformed id cannot reach outside the payload directory.
+- A legacy file's reference goes only with its intent. When a required intent
+  payload cannot be prepared (IO or encryption failure), the owner keeps its
+  reference: the deletion or revision save fails before its transaction, and
+  the payloads already prepared for it are taken back. `Quarantined` is not
+  such a failure; it drops that locator and leaves its file alone.
+- A cancellation after the deletion commit has started never takes a payload
+  away from recovery. The commit runs to its end, the payloads are discarded
+  only when the transaction did not delete (it returned no outcome, or refused
+  the batch as stale or skipped) - decided from the outcome it returned, never
+  from whether an exception arrived - and the cancellation reaches the caller
+  after that cleanup. Room can report a cancellation after committing, and a payload
+  discarded then would let recovery close a published intent as `Missing` with
+  its file still on disk.
 - A failed decrypt is never consent to delete. `Corrupt` and `Quarantined`
   keep the intent and delete nothing; only `KeyUnavailable`, which is reserved
   for what the Keystore itself names, is treated as transient. GCM reports a

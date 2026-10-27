@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionReco
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import java.io.File
 import java.nio.file.Files
+import java.security.ProviderException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -307,6 +308,50 @@ class DocumentRevisionCommitterTest {
     }
 
     @Test
+    fun `a legacy thumbnail whose intent cannot be prepared keeps the previous revision`() = runTest(dispatcher) {
+        rows.legacyThumbnail = LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, "/legacy/thumb.png", null)
+        intents.result = LegacyDeletionIntentPrepareResult.Failed
+        documentStore.produce(CURRENT_PDF)
+
+        val outcome = committer.commit(edited(RevisionSignature.None) { _, _ -> ELEMENTS.copyOf() })
+
+        assertEquals(DocumentRevisionOutcome.Failed, outcome)
+        assertEquals(0L, rows.row.revision)
+        assertNull("nothing is published", rows.lastRetirement)
+        assertTrue("nothing is reserved", database.states().isEmpty())
+        assertTrue(payloads.isEmpty())
+    }
+
+    @Test
+    fun `an unexpected failure while preparing the retirement is a failed save`() = runTest(dispatcher) {
+        rows.legacyThumbnail = LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, "/legacy/thumb.png", null)
+        intents.throwOnPrepare = ProviderException("keystore")
+        documentStore.produce(CURRENT_PDF)
+
+        val outcome = committer.commit(edited(RevisionSignature.None) { _, _ -> ELEMENTS.copyOf() })
+
+        assertEquals(DocumentRevisionOutcome.Failed, outcome)
+        assertEquals(0L, rows.row.revision)
+        assertTrue(database.states().isEmpty())
+    }
+
+    @Test
+    fun `a cancellation while preparing the retirement reaches the caller unchanged`() = runTest(dispatcher) {
+        rows.legacyThumbnail = LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, "/legacy/thumb.png", null)
+        val cancellation = CancellationException("left the screen")
+        intents.throwOnPrepare = cancellation
+        documentStore.produce(CURRENT_PDF)
+
+        val thrown = runCatching {
+            committer.commit(edited(RevisionSignature.None) { _, _ -> ELEMENTS.copyOf() })
+        }.exceptionOrNull()
+
+        assertSame(cancellation, thrown)
+        assertEquals(0L, rows.row.revision)
+        assertTrue(database.states().isEmpty())
+    }
+
+    @Test
     fun `missing and malformed rows are refused before anything is reserved`() = runTest(dispatcher) {
         rows.valid = false
         assertEquals(DocumentRevisionOutcome.Failed, committer.commit(edited(RevisionSignature.None) { _, _ -> ELEMENTS }))
@@ -450,10 +495,13 @@ class DocumentRevisionCommitterTest {
     private class FakeIntentStore : LegacyDeletionIntentStore {
         val prepared = mutableListOf<String>()
         val discarded = mutableListOf<String>()
+        var result: LegacyDeletionIntentPrepareResult = LegacyDeletionIntentPrepareResult.Prepared
+        var throwOnPrepare: Throwable? = null
 
         override fun prepare(intentId: String, locator: String): LegacyDeletionIntentPrepareResult {
-            prepared += intentId
-            return LegacyDeletionIntentPrepareResult.Prepared
+            throwOnPrepare?.let { throw it }
+            if (result == LegacyDeletionIntentPrepareResult.Prepared) prepared += intentId
+            return result
         }
 
         override fun read(intentId: String): LegacyDeletionIntentReadResult =
