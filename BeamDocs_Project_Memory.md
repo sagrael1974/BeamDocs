@@ -2736,6 +2736,15 @@ Engineering rules:
   finished by `ArtifactCommitJournalRecovery`, pre-registry ones by
   `LegacyArtifactDeletionRecovery`. Both run at the start of
   `ArtifactMaterializationWorker`, before materialisation.
+- A new document's commit is decided from the row it returned (C0.7,
+  2026-10-27). `DocumentArtifactCommitter` runs the committing transaction
+  `NonCancellable` and captures the row inside the block: a written row keeps
+  its artifacts and deletes the plaintext sources, and only then does a
+  cancellation reach the caller; the reserved artifacts are taken back only
+  when no row was written (declined or failed). Room 2.6 runs the transaction
+  in a child coroutine, so a cancelled caller can receive the exception after
+  the row committed; deciding from that exception would offer the row's
+  artifacts for take-back and leave the plaintext sources behind.
 - A journalled registry artifact is taken back claim-first (C0.4, 2026-10-27).
   One Room transaction checks that no owner column references the ref and
   moves it `REGISTERED -> DELETED`; only then is the file deleted, and the
