@@ -2719,6 +2719,17 @@ Engineering rules:
   finished by `ArtifactCommitJournalRecovery`, pre-registry ones by
   `LegacyArtifactDeletionRecovery`. Both run at the start of
   `ArtifactMaterializationWorker`, before materialisation.
+- A journalled registry artifact is taken back claim-first (C0.4, 2026-10-27).
+  One Room transaction checks that no owner column references the ref and
+  moves it `REGISTERED -> DELETED`; only then is the file deleted, and the
+  journal row closes last. `RoomArtifactCommitStore.commitRow` refuses to
+  write a row unless every ref of its intent is still `REGISTERED`, so a
+  commit and a recovery claim can never both win. The recovery pass, the
+  committer's in-process rollback and the deletion file tail all go through
+  this claim; a ref that is owned keeps its file, and one in a state recovery
+  cannot explain keeps both file and journal row. The grace window only keeps
+  recovery out of the way of a commit in flight; correctness does not rest on
+  it.
 - Migration 29 -> 30 adds `legacy_artifact_delete_intents`. The row holds a
   random intent id, never a path; the locator itself is encrypted outside Room.
   See the artifact deletion boundary in

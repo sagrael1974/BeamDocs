@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactCommitStore
 import com.rafaelpaula.beamdocs.documents.data.artifact.ReservedArtifact
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactClaimOutcome
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRetireOutcome
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenCommitIntent
@@ -59,12 +60,17 @@ internal class FakeArtifactCommitStore : ArtifactCommitStore, ArtifactCommitJour
 
     override suspend fun openCount(): Int = open.values.sumOf { it.size }
 
-    override suspend fun isReferencedByOwner(encodedRef: String): Boolean = false
-
-    override suspend fun retire(artifactId: String, updatedAt: Long): ArtifactRetireOutcome {
+    override suspend fun claim(
+        artifactId: String,
+        encodedRef: String,
+        updatedAt: Long
+    ): ArtifactClaimOutcome {
         retired += artifactId
-        return ArtifactRetireOutcome.RETIRED
+        return ArtifactClaimOutcome.CLAIMED
     }
+
+    override suspend fun retireUndecodable(artifactId: String, updatedAt: Long): ArtifactRetireOutcome =
+        throw AssertionError("A restore journals only refs it minted itself.")
 
     override suspend fun close(intentId: String, artifactId: String) {
         val artifacts = open[intentId] ?: return

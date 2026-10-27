@@ -96,6 +96,63 @@ class RoomArtifactCommitStoreTest {
     }
 
     @Test
+    fun aRowWithoutNewArtifactsIsWritten() = runBlocking {
+        val documentId = store.commitRow(INTENT, 0) {
+            database.documentsDao().insert(document(FIXED_ID))
+        }
+
+        assertEquals(1L, documentId)
+        assertEquals(1, database.documentsDao().getCommittedCount())
+    }
+
+    /** The inner join must read a vanished registry row as missing, not as "no forbidden state". */
+    @Test
+    fun aReservedRefWhoseRegistryRowIsGoneRefusesTheRow() = runBlocking {
+        val reserved = store.reserve(INTENT, listOf(ArtifactKind.DOCUMENT_PDF))
+        database.openHelper.writableDatabase.execSQL(
+            "DELETE FROM artifact_registry WHERE artifactId = ?",
+            arrayOf(reserved.single().ref.id.value)
+        )
+
+        val failure = runCatching {
+            store.commitRow(INTENT, reserved.size) {
+                database.documentsDao().insert(document(reserved.single().ref.id.value))
+            }
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalStateException)
+        assertEquals(0, database.documentsDao().getCommittedCount())
+        assertEquals(1, database.artifactCommitJournalDao().openCount())
+    }
+
+    @Test
+    fun oneClaimedRefAmongSeveralRefusesTheRow() = runBlocking {
+        val reserved = store.reserve(
+            INTENT,
+            listOf(ArtifactKind.DOCUMENT_PDF, ArtifactKind.DOCUMENT_THUMBNAIL)
+        )
+        assertEquals(
+            1,
+            database.artifactRegistryDao().updateState(
+                artifactId = reserved.last().ref.id.value,
+                fromState = ArtifactState.REGISTERED.name,
+                toState = ArtifactState.DELETED.name,
+                updatedAt = NOW
+            )
+        )
+
+        val failure = runCatching {
+            store.commitRow(INTENT, reserved.size) {
+                database.documentsDao().insert(document(reserved.first().ref.id.value))
+            }
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalStateException)
+        assertEquals(0, database.documentsDao().getCommittedCount())
+        assertEquals(2, database.artifactCommitJournalDao().openCount())
+    }
+
+    @Test
     fun aDeclinedRowWithoutNewArtifactsStillRollsBackItsInsert() = runBlocking {
         val documentId = store.commitRow<Long>(INTENT, 0) {
             database.documentsDao().insert(document(FIXED_ID))

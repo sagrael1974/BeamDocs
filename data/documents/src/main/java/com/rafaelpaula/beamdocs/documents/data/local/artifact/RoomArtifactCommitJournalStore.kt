@@ -1,12 +1,15 @@
 package com.rafaelpaula.beamdocs.documents.data.local.artifact
 
+import androidx.room.withTransaction
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
+import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Room adapter for [ArtifactCommitJournalRecovery]. It holds no policy, only queries. */
 @Singleton
 class RoomArtifactCommitJournalStore @Inject constructor(
+    private val database: AppDatabase,
     private val journalDao: ArtifactCommitJournalDao,
     private val registryDao: ArtifactRegistryDao,
     private val ownerReferences: ArtifactOwnerReferenceDao
@@ -27,12 +30,37 @@ class RoomArtifactCommitJournalStore @Inject constructor(
 
     override suspend fun openCount(): Int = journalDao.openCount()
 
-    override suspend fun isReferencedByOwner(encodedRef: String): Boolean =
+    /**
+     * The owner check and the state change share one transaction, so no owning write can land
+     * between them. `RoomArtifactCommitStore.commitRow` checks the other side: a ref this claim moved
+     * to `DELETED` can no longer be committed.
+     */
+    override suspend fun claim(
+        artifactId: String,
+        encodedRef: String,
+        updatedAt: Long
+    ): ArtifactClaimOutcome = database.withTransaction {
+        if (isReferencedByOwner(encodedRef)) return@withTransaction ArtifactClaimOutcome.OWNED
+        when (retireRegistered(artifactId, updatedAt)) {
+            ArtifactRetireOutcome.RETIRED -> ArtifactClaimOutcome.CLAIMED
+            ArtifactRetireOutcome.ALREADY_RETIRED -> ArtifactClaimOutcome.ALREADY_RETIRED
+            ArtifactRetireOutcome.STILL_LIVE -> ArtifactClaimOutcome.STILL_LIVE
+        }
+    }
+
+    override suspend fun retireUndecodable(artifactId: String, updatedAt: Long): ArtifactRetireOutcome =
+        database.withTransaction { retireRegistered(artifactId, updatedAt) }
+
+    override suspend fun close(intentId: String, artifactId: String) {
+        journalDao.delete(intentId, artifactId)
+    }
+
+    private suspend fun isReferencedByOwner(encodedRef: String): Boolean =
         ownerReferences.documentsReference(encodedRef) ||
             ownerReferences.pendingScanSessionsReference(encodedRef) ||
             ownerReferences.ocrArtifactsReference(encodedRef)
 
-    override suspend fun retire(artifactId: String, updatedAt: Long): ArtifactRetireOutcome {
+    private suspend fun retireRegistered(artifactId: String, updatedAt: Long): ArtifactRetireOutcome {
         val applied = registryDao.updateState(
             artifactId = artifactId,
             fromState = ArtifactState.REGISTERED.name,
@@ -47,9 +75,5 @@ class RoomArtifactCommitJournalStore @Inject constructor(
         } else {
             ArtifactRetireOutcome.STILL_LIVE
         }
-    }
-
-    override suspend fun close(intentId: String, artifactId: String) {
-        journalDao.delete(intentId, artifactId)
     }
 }

@@ -40,6 +40,17 @@ interface ArtifactCommitJournalDao {
     )
     suspend fun delete(intentId: String, artifactId: String): Int
 
+    /**
+     * Journal rows of one commit whose registry row still exists and is still `REGISTERED`. An
+     * inner join, so a registry row that is gone counts as missing rather than as allowed.
+     */
+    @Query(
+        "SELECT COUNT(*) FROM artifact_commit_journal AS journal " +
+            "INNER JOIN artifact_registry AS registry ON registry.artifactId = journal.artifactId " +
+            "WHERE journal.intentId = :intentId AND registry.state = 'REGISTERED'"
+    )
+    suspend fun registeredCount(intentId: String): Int
+
     /** Closes every artifact of one commit at once, for the transaction that writes the owning row. */
     @Query("DELETE FROM artifact_commit_journal WHERE intentId = :intentId")
     suspend fun deleteIntent(intentId: String): Int

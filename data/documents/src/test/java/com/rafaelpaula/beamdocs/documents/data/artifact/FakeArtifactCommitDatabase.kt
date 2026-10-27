@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.data.artifact
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactClaimOutcome
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRetireOutcome
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenCommitIntent
@@ -85,6 +86,10 @@ internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW 
         artifacts: Int,
         writeRow: suspend () -> T?
     ): T? {
+        val ownIntent = journal.filter { it.intentId == intentId }
+        check(ownIntent.count { registry[it.artifactId] == ArtifactState.REGISTERED } == artifacts) {
+            "A reserved artifact was claimed before the owning row was written."
+        }
         val ownersBefore = ownerColumns.toSet()
         val written = try {
             writeRow()
@@ -114,18 +119,24 @@ internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW 
 
     override suspend fun openCount(): Int = journal.size
 
-    override suspend fun isReferencedByOwner(encodedRef: String): Boolean =
-        encodedRef in ownerColumns
-
-    override suspend fun retire(artifactId: String, updatedAt: Long): ArtifactRetireOutcome =
-        when (registry[artifactId]) {
+    override suspend fun claim(
+        artifactId: String,
+        encodedRef: String,
+        updatedAt: Long
+    ): ArtifactClaimOutcome {
+        if (encodedRef in ownerColumns) return ArtifactClaimOutcome.OWNED
+        return when (registry[artifactId]) {
             ArtifactState.REGISTERED -> {
                 registry[artifactId] = ArtifactState.DELETED
-                ArtifactRetireOutcome.RETIRED
+                ArtifactClaimOutcome.CLAIMED
             }
-            null, ArtifactState.DELETED -> ArtifactRetireOutcome.ALREADY_RETIRED
-            else -> ArtifactRetireOutcome.STILL_LIVE
+            null, ArtifactState.DELETED -> ArtifactClaimOutcome.ALREADY_RETIRED
+            else -> ArtifactClaimOutcome.STILL_LIVE
         }
+    }
+
+    override suspend fun retireUndecodable(artifactId: String, updatedAt: Long): ArtifactRetireOutcome =
+        throw AssertionError("A commit journals only refs it minted itself.")
 
     override suspend fun close(intentId: String, artifactId: String) {
         journal.removeAll { it.intentId == intentId && it.artifactId == artifactId }

@@ -288,6 +288,7 @@ class EncryptedBackupRestoreDeviceE2eTest {
             ),
             recovery = ArtifactCommitJournalRecovery(
                 journal = RoomArtifactCommitJournalStore(
+                    database = database,
                     journalDao = database.artifactCommitJournalDao(),
                     registryDao = database.artifactRegistryDao(),
                     ownerReferences = database.artifactOwnerReferenceDao()

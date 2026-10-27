@@ -187,6 +187,15 @@ Out of scope unless explicitly approved:
   takes the artifact registry to `DELETED` and removes the document row last,
   so a process death always leaves a durable record of unfinished work rather
   than a file nothing points at.
+- A registry artifact's file may be deleted only after a won claim: one Room
+  transaction finds no owner column referencing the ref and moves it
+  `REGISTERED -> DELETED` (or finds it already `DELETED`). An owned ref keeps
+  its file whatever its state; a ref in any other state keeps its file and its
+  journal row. The commit side refuses a ref that is no longer `REGISTERED`,
+  so a document is never written against a file that is about to go. The
+  journal row closes only after the file is confirmed gone. The one exception
+  is a journal row whose ref cannot be decoded: no owner column can hold it and
+  it names no file, so it is retired without a claim and nothing is deleted.
 - The locator of a pre-registry artifact may not be written to Room. A path in
   a database column is the plaintext leak this architecture exists to prevent,
   and it would end up in every database backup. Room keeps a random intent id

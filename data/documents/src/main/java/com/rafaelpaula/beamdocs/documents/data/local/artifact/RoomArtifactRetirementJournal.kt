@@ -11,9 +11,9 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.TypedArtifactDeletion
  * deletion and revision publication.
  *
  * The registry moves to `DELETED` **before** the owner's reference disappears. That is what makes the
- * existing journal recovery work unchanged — `retire()` performs a compare-and-set from
- * `REGISTERED`, so an artifact left `AVAILABLE` would come back as `STILL_LIVE` and the journal row
- * would be retried forever. Reaching `DELETED` inside the transaction means recovery meets
+ * existing journal recovery work unchanged — its `claim()` performs a compare-and-set from
+ * `REGISTERED`, so an artifact left `AVAILABLE` would come back as `STILL_LIVE`, keep its file and
+ * be retried forever. Reaching `DELETED` inside the transaction means recovery meets
  * `ALREADY_RETIRED` instead, which it already treats as done.
  *
  * The state change goes through [RoomArtifactRegistry], not through a query of its own: the
