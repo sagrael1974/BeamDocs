@@ -463,6 +463,22 @@ unique OCR work before file deletion when such work exists, and Home/list
 startup cleans pending drafts older than 24 hours so crash/process-death
 leftovers do not stay hidden forever.
 
+Expired-draft cleanup (C0.3, 2026-10-27; supersedes the repository-internal
+cleanup that deleted first and cancelled OCR afterwards): each draft is a
+separate call through `DeleteDocumentUseCase`, which cancels its OCR work
+first and deletes it only if, inside the deletion transaction, it is still
+`isPending` and older than the cutoff. A draft saved between selection and
+deletion is skipped and keeps its row, files, registry states, journal and
+intents; it is never re-planned for deletion. Because the cancel came first,
+any outcome but a deletion (a skip, a failure, or a cancellation inside or
+right after the deletion) re-enqueues OCR for a surviving row whose OCR is
+unfinished (`NONE`, `PENDING`, `PROCESSING`). That repair is
+non-cancellable; the failure or cancellation reaches the caller after it.
+`OcrScheduler.cancel` is a request, not a guarantee
+that a worker has stopped; a late worker on a deleted row finds no row to
+write. An ordinary failure leaves only that draft; a cancellation stops the
+cleanup. The user delete stays unconditional.
+
 PDF guard note from 2026-05-25, updated 2026-08-02: after any scan/import PDF
 is copied into app storage, BeamDocs validates that the file can be opened, has
 at least one page, is at most 50 MB and has at most 150 pages before creating

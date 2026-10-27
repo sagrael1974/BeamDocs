@@ -1,7 +1,12 @@
 package com.rafaelpaula.beamdocs.documents.domain.usecase
 
+import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -41,5 +46,56 @@ class DeleteDocumentUseCase @Inject constructor(
     suspend operator fun invoke(documentIds: Collection<Long>) {
         documentIds.forEach { ocrScheduler.cancel(it) }
         documentsRepository.deleteDocuments(documentIds)
+    }
+
+    /**
+     * Startup cleanup of one draft selected as older than [cutoffMillis]. Returns `true` when it was
+     * deleted.
+     *
+     * Cancellation still comes first, but here it can hit the wrong document: a Save that lands after
+     * the selection enqueues OCR for the now-saved row, the cancel stops it, and the deletion then
+     * skips the row because it is no longer a draft. A cancelled worker writes no status, and the
+     * post-scan enqueue policy will not start OCR again for `PENDING` or `PROCESSING`, so the saved
+     * document would never get OCR. A skipped row can only be saved or gone — `createdAt` never
+     * changes — so a surviving row with unfinished OCR is enqueued again. When the cancel hit no
+     * work, OCR runs twice and writes the same result.
+     *
+     * The repair runs for every outcome but a deletion: a skip, a failure, and a cancellation that
+     * lands inside the deletion or right after it. Startup cleanup runs in a scope that can be
+     * cancelled at any point, and a repair that a cancellation can interrupt leaves the same
+     * document without OCR — the next cleanup no longer selects it. So the repair is
+     * non-cancellable, and the cancellation or failure reaches the caller after it.
+     *
+     * `cancel` only asks WorkManager and does not wait, so it is no guarantee that a worker has
+     * stopped. For a deleted row that is safe because a late worker finds no row to write to.
+     */
+    suspend fun deleteExpiredDraft(documentId: Long, cutoffMillis: Long): Boolean {
+        ocrScheduler.cancel(documentId)
+        val deleted = try {
+            documentsRepository.deleteExpiredPendingDraft(documentId, cutoffMillis)
+        } catch (failure: Throwable) {
+            // The failure, a cancellation included, is rethrown; catching it here only lets the
+            // repair run first and keeps a failed repair from hiding it.
+            try {
+                restoreUnfinishedOcr(documentId)
+            } catch (repairFailure: Throwable) {
+                failure.addSuppressed(repairFailure)
+            }
+            throw failure
+        }
+        if (deleted) return true
+        restoreUnfinishedOcr(documentId)
+        currentCoroutineContext().ensureActive()
+        return false
+    }
+
+    /** Re-enqueues OCR for a surviving row whose OCR the cancel above may have stopped. */
+    private suspend fun restoreUnfinishedOcr(documentId: Long) = withContext(NonCancellable) {
+        val survivor = documentsRepository.getDocument(documentId) ?: return@withContext
+        if (survivor.ocrStatus in UNFINISHED_OCR) ocrScheduler.enqueue(documentId)
+    }
+
+    private companion object {
+        val UNFINISHED_OCR = setOf(OcrStatus.NONE, OcrStatus.PENDING, OcrStatus.PROCESSING)
     }
 }

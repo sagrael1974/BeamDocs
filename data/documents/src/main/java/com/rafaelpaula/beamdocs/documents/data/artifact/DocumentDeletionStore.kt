@@ -24,6 +24,10 @@ interface DocumentDeletionStore {
      * Every row is compared with [DocumentDeletionCommit.expectedFingerprint] before anything is
      * written. A row that is gone or changed — a revision saved since the snapshot — makes the
      * whole batch write nothing and come back in [DocumentDeletionOutcome.staleDocumentIds].
+     *
+     * Before that, every existing row is checked against [DocumentDeletionCommit.precondition]. A
+     * row that no longer meets it makes the whole batch write nothing and comes back in
+     * [DocumentDeletionOutcome.skippedDocumentIds]: it must be left alone, not planned again.
      */
     suspend fun commitDeletion(commits: List<DocumentDeletionCommit>): DocumentDeletionOutcome
 }
@@ -42,9 +46,27 @@ class DocumentDeletionCommit(
     val typedArtifacts: List<TypedArtifactDeletion>,
     val legacyIntents: List<LegacyArtifactDeleteIntent>,
     /** The snapshot's token of the row; see [DocumentDeletionStore.commitDeletion]. */
-    val expectedFingerprint: Any
+    val expectedFingerprint: Any,
+    /** What must still hold for the row inside the transaction; see [DocumentDeletionPrecondition]. */
+    val precondition: DocumentDeletionPrecondition = DocumentDeletionPrecondition.None
 ) {
     override fun toString(): String = "DocumentDeletionCommit(redacted)"
+}
+
+/**
+ * Why the row may be deleted, re-checked inside the deletion transaction.
+ *
+ * A fingerprint cannot carry this. The coordinator re-plans a changed row from a fresh snapshot, so
+ * a draft that was saved between selection and transaction arrives with the saved row's
+ * fingerprint and would simply be deleted. Only a check against the row as the transaction sees it
+ * can tell that it is no longer what the caller selected.
+ */
+sealed interface DocumentDeletionPrecondition {
+    /** A user delete: the row goes whatever it holds. */
+    data object None : DocumentDeletionPrecondition
+
+    /** Startup cleanup: the row must still be a draft (`isPending`) created before [cutoffMillis]. */
+    data class ExpiredDraft(val cutoffMillis: Long) : DocumentDeletionPrecondition
 }
 
 /**
@@ -83,9 +105,13 @@ class DocumentDeletionOutcome(
     val legacyIntentsOpened: Int,
     val unexpectedTransitions: Int,
     /** Rows that changed or vanished since their snapshot. Non-empty means nothing was written. */
-    val staleDocumentIds: List<Long> = emptyList()
+    val staleDocumentIds: List<Long> = emptyList(),
+    /** Rows that no longer meet their precondition. Non-empty means nothing was written. */
+    val skippedDocumentIds: List<Long> = emptyList()
 ) {
     companion object {
-        fun stale(documentIds: List<Long>) = DocumentDeletionOutcome(0, 0, 0, documentIds)
+        fun stale(documentIds: List<Long>) = DocumentDeletionOutcome(0, 0, 0, staleDocumentIds = documentIds)
+
+        fun skipped(documentIds: List<Long>) = DocumentDeletionOutcome(0, 0, 0, skippedDocumentIds = documentIds)
     }
 }

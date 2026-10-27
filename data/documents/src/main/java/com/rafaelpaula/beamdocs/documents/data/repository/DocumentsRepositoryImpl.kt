@@ -294,13 +294,22 @@ class DocumentsRepositoryImpl @Inject constructor(
         documentDeleter.delete(ids)
     }
 
-    override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> =
+    override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> =
+        dao.getPendingIdsOlderThan(cutoffMillis)
+
+    /**
+     * The eligibility is re-checked inside the deletion transaction, not here: a Save can land
+     * between [getExpiredPendingDraftIds] and this call, and a check outside the transaction would
+     * still lose to one that lands after it.
+     */
+    override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean =
         withContext(dispatchers.io) {
-            documentStore.cleanupExpiredCaches()
-            val pendingDrafts = dao.getPendingOlderThan(cutoffMillis)
-            pendingDrafts.forEach { entity -> documentDeleter.delete(entity.id) }
-            pendingDrafts.map { it.id }
+            documentDeleter.deleteExpiredDraft(id, cutoffMillis)
         }
+
+    override suspend fun cleanupExpiredCaches() = withContext(dispatchers.io) {
+        documentStore.cleanupExpiredCaches()
+    }
 
     override suspend fun commitPendingDocument(id: Long) {
         dao.markCommitted(id)

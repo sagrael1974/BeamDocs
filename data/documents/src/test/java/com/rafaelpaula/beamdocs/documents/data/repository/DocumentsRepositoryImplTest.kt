@@ -1154,28 +1154,30 @@ class DocumentsRepositoryImplTest {
 
 
     @Test
-    fun `cleanupPendingDocumentsOlderThan deletes pending files and returns ids`() = runTest {
-        val oldDraft = DocumentEntity(
-            id = 10L,
-            fileName = "draft.pdf",
-            fileUri = "path/to/draft.pdf",
-            thumbnailUri = "path/to/draft.jpg",
-            createdAt = 100L,
-            pageCount = 1,
-            isPending = true
-        )
-        whenever(dao.getPendingOlderThan(1_000L)).thenReturn(listOf(oldDraft))
+    fun `selecting expired drafts deletes nothing`() = runTest {
+        whenever(dao.getPendingIdsOlderThan(1_000L)).thenReturn(listOf(10L))
 
-        val deletedIds = repository.cleanupPendingDocumentsOlderThan(1_000L)
+        val ids = repository.getExpiredPendingDraftIds(1_000L)
 
-        verify(documentDeleter).delete(10L)
-        verify(documentStore).cleanupExpiredCaches()
-        verify(documentStore, never()).deleteArtifact(any())
-        org.junit.Assert.assertEquals(listOf(10L), deletedIds)
+        org.junit.Assert.assertEquals(listOf(10L), ids)
+        verifyNoInteractions(documentDeleter)
+        verify(documentStore, never()).cleanupExpiredCaches()
     }
 
     @Test
-    fun `cleanupPendingDocumentsOlderThan runs startup cache cleanup on io dispatcher`() = runTest {
+    fun `an expired draft is deleted conditionally, never through the unconditional delete`() = runTest {
+        whenever(documentDeleter.deleteExpiredDraft(10L, 1_000L)).thenReturn(false)
+
+        val deleted = repository.deleteExpiredPendingDraft(10L, 1_000L)
+
+        org.junit.Assert.assertFalse(deleted)
+        verify(documentDeleter).deleteExpiredDraft(10L, 1_000L)
+        verify(documentDeleter, never()).delete(any<Long>())
+        verify(documentStore, never()).deleteArtifact(any())
+    }
+
+    @Test
+    fun `expired cache cleanup runs on io dispatcher`() = runTest {
         val ioDispatcher = RecordingDispatcher()
         repository = DocumentsRepositoryImpl(
             dao = dao,
@@ -1187,9 +1189,7 @@ class DocumentsRepositoryImplTest {
             documentDeleter = documentDeleter,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
-        whenever(dao.getPendingOlderThan(1_000L)).thenReturn(emptyList())
-
-        repository.cleanupPendingDocumentsOlderThan(1_000L)
+        repository.cleanupExpiredCaches()
 
         org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
         verify(documentStore).cleanupExpiredCaches()

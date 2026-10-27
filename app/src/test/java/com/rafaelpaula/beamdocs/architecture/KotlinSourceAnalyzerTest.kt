@@ -384,6 +384,25 @@ class KotlinSourceAnalyzerTest {
     }
 
     @Test
+    fun aUsageKnowsTheNamedFunctionItSitsIn() {
+        val model = analyze(
+            """
+            class Subject(private val deleter: Deleter) {
+                suspend fun deleteOne(id: Long) = deleter.delete(id)
+
+                suspend fun cleanup(ids: List<Long>) {
+                    ids.forEach { id -> deleter.delete(id) }
+                    ids.forEach(deleter::delete)
+                }
+            }
+            """
+        )
+
+        val usages = model.memberUsages.filter { it.receiver == "deleter" }
+        assertEquals(listOf("deleteOne", "cleanup", "cleanup"), usages.sortedBy { it.line }.map { it.enclosingFunction })
+    }
+
+    @Test
     fun importsAreReportedByFullyQualifiedName() {
         val model = analyze(
             """

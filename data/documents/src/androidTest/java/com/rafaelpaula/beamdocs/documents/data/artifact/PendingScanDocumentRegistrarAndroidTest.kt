@@ -443,6 +443,8 @@ class PendingScanDocumentRegistrarAndroidTest {
             documentDeleter = object : DocumentDeleter {
                 override suspend fun delete(documentId: Long) = Unit
                 override suspend fun delete(documentIds: Collection<Long>) = Unit
+                override suspend fun deleteExpiredDraft(documentId: Long, cutoffMillis: Long) =
+                    error("registration never cleans up drafts")
             },
             dispatchers = dispatchers
         )

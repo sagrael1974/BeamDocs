@@ -50,7 +50,15 @@ interface DocumentsRepository {
     suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource)
     suspend fun deleteDocument(id: Long)
     suspend fun deleteDocuments(ids: Collection<Long>)
-    suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long>
+    /** Ids of drafts (`isPending`) created before [cutoffMillis]. A selection only; deletes nothing. */
+    suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long>
+    /**
+     * Deletes [id] only if it is still a draft created before [cutoffMillis] inside the deletion
+     * transaction. `false` means it was gone or no longer eligible, and was left untouched.
+     */
+    suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean
+    /** Removes readable caches whose lifetime has ended. Touches no document. */
+    suspend fun cleanupExpiredCaches()
     suspend fun commitPendingDocument(id: Long)
     suspend fun commitPendingDocumentWithinLimit(
         id: Long,

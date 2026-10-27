@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionCommit
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionPrecondition
 import com.rafaelpaula.beamdocs.documents.data.artifact.LegacyArtifactDeleteIntent
 import com.rafaelpaula.beamdocs.documents.data.artifact.TypedArtifactDeletion
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
@@ -94,6 +95,114 @@ class RoomDocumentDeletionStoreTest {
         assertEquals(0, database.artifactCommitJournalDao().openCount())
         assertEquals(ArtifactState.AVAILABLE.name, database.artifactRegistryDao().getById(PDF_ID)?.state)
     }
+
+    /**
+     * The review's probe: startup cleanup selected a draft that was older than its cutoff, and Save
+     * committed it before the deletion transaction ran. The coordinator re-plans a changed row from
+     * a fresh snapshot, so the fingerprint here is the saved row's, and only an eligibility check
+     * inside the transaction can still tell that the row is no longer an expired draft.
+     */
+    @Test
+    fun staleDraftSelectionMustNotDeleteAConcurrentSave() = runBlocking {
+        val ref = registerArtifact(PDF_ID, ArtifactState.AVAILABLE)
+        val documentId = insertDocument(ref, isPending = true)
+        database.documentsDao().markCommitted(documentId)
+
+        val outcome = commitExpiredDraftDeletion(documentId, ref, fingerprintOf(documentId))
+
+        assertEquals(listOf(documentId), outcome.skippedDocumentIds)
+        assertSkippedRowKeptEverything(documentId)
+    }
+
+    /**
+     * Save landed after the snapshot, so the fingerprint is stale too. The precondition must win:
+     * reported as stale, the coordinator would plan the saved row's deletion again.
+     */
+    @Test
+    fun aDraftSavedAfterItsSnapshotIsSkippedNotReportedStale() = runBlocking {
+        val ref = registerArtifact(PDF_ID, ArtifactState.AVAILABLE)
+        val documentId = insertDocument(ref, isPending = true)
+        val asSelected = fingerprintOf(documentId)
+        database.documentsDao().markCommitted(documentId)
+
+        val outcome = commitExpiredDraftDeletion(documentId, ref, asSelected)
+
+        assertEquals(listOf(documentId), outcome.skippedDocumentIds)
+        assertEquals(emptyList<Long>(), outcome.staleDocumentIds)
+        assertSkippedRowKeptEverything(documentId)
+    }
+
+    @Test
+    fun aDraftYoungerThanTheCutoffIsSkipped() = runBlocking {
+        val ref = registerArtifact(PDF_ID, ArtifactState.AVAILABLE)
+        val documentId = insertDocument(ref, isPending = true)
+
+        val outcome = commitExpiredDraftDeletion(documentId, ref, fingerprintOf(documentId), cutoffMillis = NOW)
+
+        assertEquals(listOf(documentId), outcome.skippedDocumentIds)
+        assertSkippedRowKeptEverything(documentId)
+    }
+
+    @Test
+    fun anExpiredDraftIsDeletedWithItsJournalAndIntents() = runBlocking {
+        val ref = registerArtifact(PDF_ID, ArtifactState.AVAILABLE)
+        val documentId = insertDocument(ref, isPending = true)
+
+        val outcome = commitExpiredDraftDeletion(documentId, ref, fingerprintOf(documentId))
+
+        assertEquals(emptyList<Long>(), outcome.skippedDocumentIds)
+        assertNull(database.documentsDao().getById(documentId))
+        assertEquals(1, database.artifactCommitJournalDao().openCount())
+        assertEquals(1, database.legacyArtifactDeleteIntentDao().openCount())
+        assertEquals(ArtifactState.DELETED.name, database.artifactRegistryDao().getById(PDF_ID)?.state)
+    }
+
+    /** The user delete keeps its unconditional semantics: a saved document goes when asked to. */
+    @Test
+    fun aUserDeleteOfASavedDocumentIsUnconditional() = runBlocking {
+        val ref = registerArtifact(PDF_ID, ArtifactState.AVAILABLE)
+        val documentId = insertDocument(ref, isPending = false)
+
+        val outcome = commitOneDeletion(
+            DocumentDeletionCommit(
+                documentId = documentId,
+                journalIntentId = INTENT,
+                typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
+                legacyIntents = emptyList(),
+                expectedFingerprint = fingerprintOf(documentId)
+            )
+        )
+
+        assertEquals(emptyList<Long>(), outcome.skippedDocumentIds)
+        assertNull(database.documentsDao().getById(documentId))
+    }
+
+    private suspend fun assertSkippedRowKeptEverything(documentId: Long) {
+        val row = requireNotNull(database.documentsDao().getById(documentId))
+        val ref = ArtifactKind.DOCUMENT_PDF.refOf(ArtifactId(PDF_ID))
+        assertEquals("the row still owns its PDF", "${ref.kind.token}:${ref.id.value}", row.fileUri)
+        assertEquals(0, database.artifactCommitJournalDao().openCount())
+        assertEquals(0, database.legacyArtifactDeleteIntentDao().openCount())
+        assertEquals(ArtifactState.AVAILABLE.name, database.artifactRegistryDao().getById(PDF_ID)?.state)
+    }
+
+    private suspend fun commitExpiredDraftDeletion(
+        documentId: Long,
+        ref: ArtifactRef,
+        fingerprint: Any,
+        cutoffMillis: Long = NOW + 1
+    ) = commitOneDeletion(
+        DocumentDeletionCommit(
+            documentId = documentId,
+            journalIntentId = INTENT,
+            typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
+            legacyIntents = listOf(
+                LegacyArtifactDeleteIntent(LEGACY_INTENT, ArtifactKind.DOCUMENT_THUMBNAIL, null)
+            ),
+            expectedFingerprint = fingerprint,
+            precondition = DocumentDeletionPrecondition.ExpiredDraft(cutoffMillis)
+        )
+    )
 
     @Test
     fun typedArtifactIsJournalledAndRetiredWhileTheRowDisappears() = runBlocking {
@@ -355,7 +464,7 @@ class RoomDocumentDeletionStoreTest {
         return ref
     }
 
-    private suspend fun insertDocument(ref: ArtifactRef): Long =
+    private suspend fun insertDocument(ref: ArtifactRef, isPending: Boolean = false): Long =
         database.documentsDao().insert(
             DocumentEntity(
                 fileName = "Invoice - A4.pdf",
@@ -363,7 +472,7 @@ class RoomDocumentDeletionStoreTest {
                 thumbnailUri = null,
                 createdAt = NOW,
                 pageCount = 1,
-                isPending = false
+                isPending = isPending
             )
         )
 

@@ -99,14 +99,14 @@ class DocumentsViewModelThumbnailTest {
         }
         val repository = FakeDocumentsRepository(
             initialDocuments = documents,
-            cleanupPendingDocumentsResult = blockedCleanup
+            expiredDraftIdsResult = blockedCleanup
         )
         val thumbnailRepairScheduler = FakeThumbnailRepairScheduler()
         val viewModel = createViewModel(repository, thumbnailRepairScheduler = thumbnailRepairScheduler)
 
         val state = viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
 
-        assertEquals(0, repository.cleanupPendingDocumentsCallCount)
+        assertEquals(0, repository.expiredDraftSelectionCallCount)
         assertEquals(0, thumbnailRepairScheduler.enqueueCallCount)
         assertFalse(blockedCleanup.isCompleted)
         assertEquals(0, repository.resolveCallCount)
@@ -119,7 +119,7 @@ class DocumentsViewModelThumbnailTest {
         advanceTimeBy(2_500L)
         runCurrent()
 
-        assertEquals(1, repository.cleanupPendingDocumentsCallCount)
+        assertEquals(1, repository.expiredDraftSelectionCallCount)
         assertEquals(0, thumbnailRepairScheduler.enqueueCallCount)
 
         blockedCleanup.complete(emptyList())
@@ -1002,7 +1002,7 @@ class DocumentsViewModelThumbnailTest {
             startupMaintenance = DocumentsStartupMaintenance(
                 repository = repository,
                 pendingScanSessionRepository = FakePendingScanSessionRepository(),
-                ocrScheduler = FakeOcrScheduler(),
+                deleteDocument = DeleteDocumentUseCase(repository, FakeOcrScheduler()),
                 thumbnailRepairScheduler = thumbnailRepairScheduler,
                 privacyLogger = PrivacyLogger(),
                 errorTracker = ErrorTracker(PrivacyLogger())
@@ -1034,7 +1034,7 @@ class DocumentsViewModelThumbnailTest {
 
 private class FakeDocumentsRepository(
     initialDocuments: List<DocumentItem>,
-    private val cleanupPendingDocumentsResult: CompletableDeferred<List<Long>>? = null,
+    private val expiredDraftIdsResult: CompletableDeferred<List<Long>>? = null,
     var recentDocumentsFailure: Throwable? = null
 ) : DocumentsRepository {
     val documents = MutableStateFlow(initialDocuments)
@@ -1045,7 +1045,7 @@ private class FakeDocumentsRepository(
     var resolveCallCount = 0
         private set
     val resolveRequests = mutableListOf<String>()
-    var cleanupPendingDocumentsCallCount = 0
+    var expiredDraftSelectionCallCount = 0
         private set
 
     override fun getDocuments(): Flow<List<DocumentItem>> {
@@ -1107,10 +1107,13 @@ private class FakeDocumentsRepository(
     override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource) = Unit
     override suspend fun deleteDocument(id: Long) = Unit
     override suspend fun deleteDocuments(ids: Collection<Long>) = Unit
-    override suspend fun cleanupPendingDocumentsOlderThan(cutoffMillis: Long): List<Long> {
-        cleanupPendingDocumentsCallCount += 1
-        return cleanupPendingDocumentsResult?.await() ?: emptyList()
+    override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> {
+        expiredDraftSelectionCallCount += 1
+        return expiredDraftIdsResult?.await() ?: emptyList()
     }
+    override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean =
+        throw UnsupportedOperationException("these tests select no expired draft")
+    override suspend fun cleanupExpiredCaches() = Unit
     override suspend fun commitPendingDocument(id: Long) = Unit
     override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) = Unit
     override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) {

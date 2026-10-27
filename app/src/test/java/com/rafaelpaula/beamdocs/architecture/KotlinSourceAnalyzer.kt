@@ -100,6 +100,7 @@ internal object KotlinSourceAnalyzer {
                     name = name,
                     receiver = receiverTextOf(call),
                     isCallableReference = false,
+                    enclosingFunction = enclosingFunctionOf(call),
                 )
             }
         val references =
@@ -111,10 +112,15 @@ internal object KotlinSourceAnalyzer {
                         name = reference.callableReference.getReferencedName(),
                         receiver = reference.receiverExpression?.text,
                         isCallableReference = true,
+                        enclosingFunction = enclosingFunctionOf(reference),
                     )
                 }
         return calls + references
     }
+
+    /** The innermost named function around [element]; a lambda belongs to the function it is in. */
+    private fun enclosingFunctionOf(element: PsiElement): String? =
+        PsiTreeUtil.getParentOfType(element, KtNamedFunction::class.java)?.name
 
     /** The `x` of `x.name(...)`, and nothing for a call with no explicit receiver. */
     private fun receiverTextOf(call: KtCallExpression): String? =
@@ -368,6 +374,8 @@ internal data class MemberUsage(
     val name: String,
     val receiver: String?,
     val isCallableReference: Boolean,
+    /** The named function the usage sits in, `null` at class or file level. */
+    val enclosingFunction: String? = null,
 )
 
 /**
