@@ -127,18 +127,7 @@ class DocumentDeletionCoordinator internal constructor(
             val planned = planAll(ids, precondition)
             if (planned.isEmpty()) return false
 
-            val outcome = try {
-                // The last point where a cancellation still stops the deletion: once started, the
-                // commit runs to its end.
-                currentCoroutineContext().ensureActive()
-                commit(planned)
-            } catch (failure: Throwable) {
-                // The rows are still there, so nothing may claim their artifacts. Take every payload
-                // back before it can be mistaken for work left by a crash — including the payloads of
-                // the documents that would have succeeded, because none of them was written.
-                retirement.discard(planned.map(PlannedDeletion::retirement))
-                throw failure
-            }
+            val outcome = commit(planned)
             // Each branch does the cleanup its outcome calls for first; a cancellation that arrived
             // during the commit reaches the caller only after it.
             if (outcome.skippedDocumentIds.isNotEmpty()) {
@@ -158,14 +147,36 @@ class DocumentDeletionCoordinator internal constructor(
     }
 
     /**
-     * Room can commit and still report the caller's cancellation on the way out of the transaction.
-     * Treated as a failure, that cancellation would take back the payloads of intents the commit had
-     * just published, and recovery would close them as `Missing` with their files still on disk. So
-     * the commit is not cancellable once it has started, the same rule `DocumentArtifactCommitter`
-     * follows for a new document's row.
+     * Runs the transaction and returns what it did. A failure is rethrown only when the transaction
+     * returned nothing, after every prepared payload has been taken back.
+     *
+     * Room can commit and still report the caller's cancellation on the way out. Treated as a
+     * failure, that cancellation would take back the payloads of intents the commit had just
+     * published, and recovery would close them as `Missing` with their files still on disk.
+     * `NonCancellable` keeps the transaction itself from seeing the cancellation, but not the hand
+     * back: Room's transaction coroutine is a child of this one and can finish after the result is
+     * delivered, and `withContext` then resumes a cancelled caller with the exception. So the outcome
+     * is captured inside the block, and the decision rests on whether it exists, never on whether
+     * an exception arrived. The caller rethrows the cancellation after the outcome's cleanup.
      */
-    private suspend fun commit(planned: List<PlannedDeletion>): DocumentDeletionOutcome =
-        withContext(NonCancellable) { deletionStore.commitDeletion(planned.map(PlannedDeletion::commit)) }
+    private suspend fun commit(planned: List<PlannedDeletion>): DocumentDeletionOutcome {
+        var outcome: DocumentDeletionOutcome? = null
+        try {
+            // The last point where a cancellation still stops the deletion.
+            currentCoroutineContext().ensureActive()
+            withContext(NonCancellable) {
+                outcome = deletionStore.commitDeletion(planned.map(PlannedDeletion::commit))
+            }
+        } catch (failure: Throwable) {
+            outcome?.let { committed -> return committed }
+            // The rows are still there, so nothing may claim their artifacts. Take every payload
+            // back before it can be mistaken for work left by a crash — including the payloads of
+            // the documents that would have succeeded, because none of them was written.
+            retirement.discard(planned.map(PlannedDeletion::retirement))
+            throw failure
+        }
+        return checkNotNull(outcome)
+    }
 
     /** Plans every document or none: a failure part-way takes back what the earlier ones wrote. */
     private suspend fun planAll(ids: List<Long>, precondition: DocumentDeletionPrecondition): List<PlannedDeletion> {

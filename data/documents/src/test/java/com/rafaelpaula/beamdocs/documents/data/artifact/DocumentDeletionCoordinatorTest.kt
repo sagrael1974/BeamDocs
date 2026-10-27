@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDele
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecords
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenCommitIntent
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenLegacyDeletionIntent
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -687,8 +688,14 @@ class DocumentDeletionCoordinatorTest {
         /**
          * Room enters and leaves `withTransaction` through `withContext`, so a caller cancelled before
          * the transaction is refused at the door, and one cancelled inside it gets the exception only
-         * after every statement committed. Both checks are what Room does; under `NonCancellable`
-         * neither sees the caller's job, which is the point of running the commit there.
+         * after every statement committed. Under `NonCancellable` neither check sees the caller's job.
+         *
+         * What `NonCancellable` does not stop is the last step: Room runs the transaction in a
+         * `runBlocking` that is a child of the calling coroutine and finishes just after it handed
+         * the result over. When the caller gets there first, `withContext` waits for that child and
+         * then resumes the caller cancellably, so a cancelled caller receives the exception instead
+         * of the outcome. The child launched here reproduces that order every time; on A065 it was
+         * about one run in eight.
          */
         override suspend fun commitDeletion(
             commits: List<DocumentDeletionCommit>
@@ -698,6 +705,7 @@ class DocumentDeletionCoordinatorTest {
             batches++
             val outcome = decide(commits)
             cancelCallerInTransaction?.cancel()
+            CoroutineScope(currentCoroutineContext()).launch { }
             currentCoroutineContext().ensureActive()
             return outcome
         }
