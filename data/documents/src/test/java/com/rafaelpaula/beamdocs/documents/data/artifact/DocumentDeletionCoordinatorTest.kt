@@ -208,12 +208,17 @@ class DocumentDeletionCoordinatorTest {
             legacy = listOf(LegacyArtifactTarget(ArtifactKind.DOCUMENT_PDF, pdf.absolutePath, null))
         )
 
-        val job = launch { coordinator.delete(DOCUMENT_ID) }
+        var returned = false
+        val job = launch {
+            coordinator.delete(DOCUMENT_ID)
+            returned = true
+        }
         deletionStore.cancelCallerInTransaction = job
         job.join()
 
         // Asserted after the tail: its sweep read the payload, removed the file, then the payload.
         assertTrue(job.isCancelled)
+        assertFalse("the cancellation is rethrown after the tail", returned)
         assertEquals(1, deletionStore.committed.size)
         assertFalse(pdf.exists())
         assertTrue("the sweep closed the intent", legacyRecords.open.isEmpty())
@@ -278,6 +283,7 @@ class DocumentDeletionCoordinatorTest {
 
         assertTrue(job.isCancelled)
         assertEquals(1, deletionStore.batches)
+        assertEquals("a cancelled caller is not planned again", listOf("snapshot"), snapshots.order)
         assertTrue(deletionStore.committed.isEmpty())
         assertTrue(pdf.exists())
         assertTrue(payloadDirIsEmpty())
@@ -291,11 +297,16 @@ class DocumentDeletionCoordinatorTest {
         )
         deletionStore.ineligible += DOCUMENT_ID
 
-        val job = launch { coordinator.deleteExpiredDraft(DOCUMENT_ID, CUTOFF) }
+        var returned = false
+        val job = launch {
+            coordinator.deleteExpiredDraft(DOCUMENT_ID, CUTOFF)
+            returned = true
+        }
         deletionStore.cancelCallerInTransaction = job
         job.join()
 
         assertTrue(job.isCancelled)
+        assertFalse("the cancellation is rethrown after the discard", returned)
         assertEquals(1, deletionStore.skipped.size)
         assertTrue(pdf.exists())
         assertTrue(payloadDirIsEmpty())

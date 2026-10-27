@@ -2730,6 +2730,18 @@ Engineering rules:
   cannot explain keeps both file and journal row. The grace window only keeps
   recovery out of the way of a commit in flight; correctness does not rest on
   it.
+- A legacy file loses its reference only together with its deletion intent
+  (C0.6, 2026-10-27). If `ArtifactRetirement.plan` cannot write an intent
+  payload (IO or encryption), it takes back the payloads it already wrote and
+  fails: a deletion keeps every selected row, and a revision save returns
+  `Failed` and keeps the previous revision. `Quarantined` still drops only that
+  locator and leaves its file. A batch plans all documents or none. The
+  deletion commit runs `NonCancellable` once started, because Room can commit
+  and still report the caller's cancellation; the coordinator checks for
+  cancellation right before the commit, runs the outcome's cleanup (tail, or
+  discard for stale and skipped), and only then rethrows. Discarding the
+  payload of a published intent would let recovery close it as `Missing` with
+  its file still on disk.
 - Migration 29 -> 30 adds `legacy_artifact_delete_intents`. The row holds a
   random intent id, never a path; the locator itself is encrypted outside Room.
   See the artifact deletion boundary in
