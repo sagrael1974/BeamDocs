@@ -464,6 +464,56 @@ class MigrateExistingDocumentStorageUseCaseTest {
         assertEquals(listOf(1L), store.preparedMigrations.map { it.documentId })
     }
 
+    @Test
+    fun aCommittedJournalWhoseRowStillNamesThePlaintextKeepsItAndTheEntry() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(document(id = 1L, fileUri = "plain/one.pdf", thumbnailUri = "plain/one.jpg"))
+        )
+        val journal = PreparedDocumentStorageMigration(
+            documentId = 1L,
+            plainPdfPath = "plain/one.pdf",
+            securePdfPath = "secure/one.bdpdf",
+            plainThumbnailPath = "plain/one.jpg",
+            secureThumbnailPath = "secure/one.bdthumb",
+            committed = true
+        )
+        val store = FakeMigrationStore(preparedMigrations = mutableListOf(journal))
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertNothingTheDatabaseNamesWasDeleted(repository, store)
+        assertEquals(DocumentStorageMigrationResult(migrated = 0, skipped = 0, failed = 1, plaintextLeftovers = 1), result)
+        assertEquals(emptyList<String>(), store.deletedPlaintext)
+        assertEquals(listOf(journal), store.preparedMigrations)
+    }
+
+    @Test
+    fun resumingAJournalWhoseRowMovedOnToAnotherEncryptedFileDropsThePlaintext() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(document(id = 1L, fileUri = "secure/other.bdpdf", thumbnailUri = "secure/other.bdthumb"))
+        )
+        val store = FakeMigrationStore(
+            securePaths = setOf("secure/other.bdpdf", "secure/other.bdthumb"),
+            preparedMigrations = mutableListOf(
+                PreparedDocumentStorageMigration(
+                    documentId = 1L,
+                    plainPdfPath = "plain/one.pdf",
+                    securePdfPath = "secure/one.bdpdf",
+                    plainThumbnailPath = "plain/one.jpg",
+                    secureThumbnailPath = "secure/one.bdthumb",
+                    committed = false
+                )
+            )
+        )
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertEquals(DocumentStorageMigrationResult(migrated = 0, skipped = 1, failed = 0, plaintextLeftovers = 0), result)
+        assertEquals(listOf("plain/one.pdf", "plain/one.jpg"), store.deletedPlaintext)
+        assertEquals(emptyList<String>(), store.deletedSecureCopies)
+        assertEquals(emptyList<PreparedDocumentStorageMigration>(), store.preparedMigrations)
+    }
+
     private suspend fun cancellationOf(block: suspend () -> Unit): CancellationException? =
         try {
             block()

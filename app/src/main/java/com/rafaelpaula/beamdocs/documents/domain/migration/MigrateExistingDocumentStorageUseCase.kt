@@ -102,7 +102,7 @@ class MigrateExistingDocumentStorageUseCase @Inject constructor(
                             migrated += 1
                             plaintextLeftovers += 1
                         }
-                        Settlement.ROLLED_BACK, Settlement.KEPT -> failed += 1
+                        Settlement.ROLLED_BACK -> failed += 1
                     }
                     return@forEach
                 }
@@ -181,7 +181,7 @@ class MigrateExistingDocumentStorageUseCase @Inject constructor(
             // resuming nor rolling it back may touch an artifact this migration no longer owns.
             if (current != null && current.isRegistryOwned) return@forEach
             when (settle(migration, current)) {
-                Settlement.COMMITTED_WITH_LEFTOVER, Settlement.KEPT -> plaintextLeftovers += 1
+                Settlement.COMMITTED_WITH_LEFTOVER -> plaintextLeftovers += 1
                 Settlement.COMMITTED, Settlement.ROLLED_BACK -> Unit
             }
         }
@@ -192,8 +192,8 @@ class MigrateExistingDocumentStorageUseCase @Inject constructor(
     /**
      * Settles a prepared migration from what the row names now, never from how a write ended: Room
      * reports a cancellation after the write committed. [current] is `null` when the row is gone, so
-     * neither side is named. Whichever way it goes, a file the row names is never deleted; a side
-     * the row still names keeps the journal entry instead.
+     * neither side is named. A file the row names is never deleted: rollback runs only when the row
+     * names neither copy, and a source the row still names stays, with its journal entry.
      */
     private fun settle(
         migration: PreparedDocumentStorageMigration,
@@ -205,7 +205,8 @@ class MigrateExistingDocumentStorageUseCase @Inject constructor(
             migrationStore.clearPreparedMigration(migration.documentId)
             return Settlement.COMMITTED
         }
-        return if (rollbackPreparedMigration(migration, current)) Settlement.ROLLED_BACK else Settlement.KEPT
+        rollbackPreparedMigration(migration)
+        return Settlement.ROLLED_BACK
     }
 
     /**
@@ -250,30 +251,18 @@ class MigrateExistingDocumentStorageUseCase @Inject constructor(
         return pdfDeleted && thumbnailDeleted
     }
 
-    /** Returns `false`, and keeps the journal entry, when the row still names a copy it would delete. */
-    private fun rollbackPreparedMigration(
-        migration: PreparedDocumentStorageMigration,
-        current: DocumentStorageLocation?
-    ): Boolean {
-        var kept = false
+    /** Only reached when the row names neither copy: [isLiveIn] is the confirmation. */
+    private fun rollbackPreparedMigration(migration: PreparedDocumentStorageMigration) {
         if (migration.movesPdf) {
-            if (current.names(migration.securePdfPath)) {
-                kept = true
-            } else {
-                migrationStore.deleteSecureMigrationCopy(migration.securePdfPath)
-            }
+            migrationStore.deleteSecureMigrationCopy(migration.securePdfPath)
         }
         migration.secureThumbnailPath
             ?.takeIf { it != migration.plainThumbnailPath }
-            ?.let { secure ->
-                if (current.names(secure)) kept = true else migrationStore.deleteSecureMigrationCopy(secure)
-            }
-        if (kept) return false
+            ?.let(migrationStore::deleteSecureMigrationCopy)
         migrationStore.clearPreparedMigration(migration.documentId)
-        return true
     }
 
-    private enum class Settlement { COMMITTED, COMMITTED_WITH_LEFTOVER, ROLLED_BACK, KEPT }
+    private enum class Settlement { COMMITTED, COMMITTED_WITH_LEFTOVER, ROLLED_BACK }
 }
 
 data class DocumentStorageMigrationResult(
