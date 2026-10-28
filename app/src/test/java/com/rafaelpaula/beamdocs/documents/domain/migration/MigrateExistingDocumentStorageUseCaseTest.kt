@@ -14,10 +14,12 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 
 class MigrateExistingDocumentStorageUseCaseTest {
@@ -307,6 +309,181 @@ class MigrateExistingDocumentStorageUseCaseTest {
         assertEquals(emptyList<StorageUpdate>(), repository.storageUpdates)
     }
 
+    @Test
+    fun aCancellationAfterTheStorageWriteLandedKeepsEveryCopyAndTheJournal() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(document(id = 1L, fileUri = "plain/one.pdf", thumbnailUri = "plain/one.jpg")),
+            cancelAfterCommitForIds = setOf(1L)
+        )
+        val store = migrationStoreForPlainDocument()
+
+        val cancellation = cancellationOf { MigrateExistingDocumentStorageUseCase(repository, store)() }
+
+        assertNothingTheDatabaseNamesWasDeleted(repository, store)
+        assertEquals(emptyList<String>(), store.deletedSecureCopies)
+        assertEquals(emptyList<String>(), store.deletedPlaintext)
+        assertEquals("the journal stays for the next run", listOf(1L), store.preparedMigrations.map { it.documentId })
+        assertNotNull("the cancellation reaches the worker", cancellation)
+    }
+
+    @Test
+    fun theNextRunFinishesAMigrationWhoseWriteLandedBeforeTheCancellation() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(document(id = 1L, fileUri = "plain/one.pdf", thumbnailUri = "plain/one.jpg")),
+            cancelAfterCommitForIds = setOf(1L)
+        )
+        val store = FakeMigrationStore(
+            securePaths = setOf("secure/one.bdpdf", "secure/one.bdthumb"),
+            copies = mapOf("plain/one.pdf" to SecureDocumentMigrationCopyResult.Created("plain/one.pdf", "secure/one.bdpdf")),
+            thumbnailCopies = mapOf("plain/one.jpg" to SecureDocumentMigrationCopyResult.Created("plain/one.jpg", "secure/one.bdthumb"))
+        )
+        cancellationOf { MigrateExistingDocumentStorageUseCase(repository, store)() }
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertNothingTheDatabaseNamesWasDeleted(repository, store)
+        assertEquals(DocumentStorageMigrationResult(migrated = 0, skipped = 1, failed = 0, plaintextLeftovers = 0), result)
+        assertEquals(emptyList<String>(), store.deletedSecureCopies)
+        assertEquals(listOf("plain/one.pdf", "plain/one.jpg"), store.deletedPlaintext)
+        assertEquals(emptyList<PreparedDocumentStorageMigration>(), store.preparedMigrations)
+    }
+
+    @Test
+    fun aCancelledThumbnailOnlyMigrationKeepsTheNewThumbnailAndTheNextRunFinishesIt() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(document(id = 1L, fileUri = "secure/one.bdpdf", thumbnailUri = "plain/one.jpg")),
+            cancelAfterCommitForIds = setOf(1L)
+        )
+        val store = FakeMigrationStore(
+            securePaths = setOf("secure/one.bdpdf", "secure/one.bdthumb"),
+            thumbnailCopies = mapOf("plain/one.jpg" to SecureDocumentMigrationCopyResult.Created("plain/one.jpg", "secure/one.bdthumb"))
+        )
+
+        val cancellation = cancellationOf { MigrateExistingDocumentStorageUseCase(repository, store)() }
+
+        assertNothingTheDatabaseNamesWasDeleted(repository, store)
+        assertEquals(emptyList<String>(), store.deletedSecureCopies)
+        assertEquals(listOf(1L), store.preparedMigrations.map { it.documentId })
+        assertNotNull(cancellation)
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertNothingTheDatabaseNamesWasDeleted(repository, store)
+        assertEquals(DocumentStorageMigrationResult(migrated = 0, skipped = 1, failed = 0, plaintextLeftovers = 0), result)
+        assertEquals(listOf("plain/one.jpg"), store.deletedPlaintext)
+        assertEquals(emptyList<PreparedDocumentStorageMigration>(), store.preparedMigrations)
+    }
+
+    @Test
+    fun resumingAnUncommittedV1MigrationKeepsTheV1FileTheRowStillNames() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(document(id = 3L, fileUri = "secure/legacy.bdpdf"))
+        )
+        val store = FakeMigrationStore(
+            legacyV1Paths = setOf("secure/legacy.bdpdf"),
+            preparedMigrations = mutableListOf(
+                PreparedDocumentStorageMigration(
+                    documentId = 3L,
+                    plainPdfPath = "secure/legacy.bdpdf",
+                    securePdfPath = "secure/legacy-v2.bdpdf",
+                    plainThumbnailPath = null,
+                    secureThumbnailPath = null,
+                    committed = false
+                )
+            )
+        )
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertNothingTheDatabaseNamesWasDeleted(repository, store)
+        assertEquals(DocumentStorageMigrationResult(migrated = 0, skipped = 0, failed = 1, plaintextLeftovers = 0), result)
+        assertEquals(emptyList<String>(), store.deletedPlaintext)
+        assertEquals(listOf("secure/legacy-v2.bdpdf"), store.deletedSecureCopies)
+        assertEquals(emptyList<PreparedDocumentStorageMigration>(), store.preparedMigrations)
+    }
+
+    @Test
+    fun resumingAnUncommittedThumbnailOnlyMigrationKeepsThePlainThumbnailTheRowStillNames() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(document(id = 1L, fileUri = "secure/one.bdpdf", thumbnailUri = "plain/one.jpg"))
+        )
+        val store = FakeMigrationStore(
+            securePaths = setOf("secure/one.bdpdf"),
+            preparedMigrations = mutableListOf(
+                PreparedDocumentStorageMigration(
+                    documentId = 1L,
+                    plainPdfPath = "secure/one.bdpdf",
+                    securePdfPath = "secure/one.bdpdf",
+                    plainThumbnailPath = "plain/one.jpg",
+                    secureThumbnailPath = "secure/orphan.bdthumb",
+                    committed = false
+                )
+            )
+        )
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertNothingTheDatabaseNamesWasDeleted(repository, store)
+        assertEquals(DocumentStorageMigrationResult(migrated = 0, skipped = 0, failed = 1, plaintextLeftovers = 0), result)
+        assertEquals(emptyList<String>(), store.deletedPlaintext)
+        assertEquals(listOf("secure/orphan.bdthumb"), store.deletedSecureCopies)
+        assertEquals(emptyList<PreparedDocumentStorageMigration>(), store.preparedMigrations)
+    }
+
+    @Test
+    fun aFailedStorageWriteThatLandedAnywayIsFinishedFromTheRowNotRolledBack() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(document(id = 1L, fileUri = "plain/one.pdf", thumbnailUri = "plain/one.jpg")),
+            failAfterCommitForIds = setOf(1L)
+        )
+        val store = migrationStoreForPlainDocument()
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertNothingTheDatabaseNamesWasDeleted(repository, store)
+        assertEquals(DocumentStorageMigrationResult(migrated = 1, skipped = 0, failed = 0, plaintextLeftovers = 0), result)
+        assertEquals(emptyList<String>(), store.deletedSecureCopies)
+        assertEquals(listOf("plain/one.pdf", "plain/one.jpg"), store.deletedPlaintext)
+        assertEquals(emptyList<PreparedDocumentStorageMigration>(), store.preparedMigrations)
+    }
+
+    @Test
+    fun aFailedStorageWriteWhoseRowCannotBeReadBackKeepsEveryCopyAndTheJournal() = runTest {
+        val repository = FakeDocumentsRepository(
+            documents = listOf(document(id = 1L, fileUri = "plain/one.pdf", thumbnailUri = "plain/one.jpg")),
+            failStorageUpdatesForIds = setOf(1L),
+            successfulLocationReads = 1
+        )
+        val store = migrationStoreForPlainDocument()
+
+        val result = MigrateExistingDocumentStorageUseCase(repository, store)()
+
+        assertEquals(DocumentStorageMigrationResult(migrated = 0, skipped = 0, failed = 1, plaintextLeftovers = 0), result)
+        assertEquals(emptyList<String>(), store.deletedSecureCopies)
+        assertEquals(emptyList<String>(), store.deletedPlaintext)
+        assertEquals(listOf(1L), store.preparedMigrations.map { it.documentId })
+    }
+
+    private suspend fun cancellationOf(block: suspend () -> Unit): CancellationException? =
+        try {
+            block()
+            null
+        } catch (cancellation: CancellationException) {
+            cancellation
+        }
+
+    private fun assertNothingTheDatabaseNamesWasDeleted(
+        repository: FakeDocumentsRepository,
+        store: FakeMigrationStore
+    ) {
+        val named = repository.namedPaths()
+        assertEquals(
+            "deleted although the database still names it",
+            emptyList<String>(),
+            (store.deletedPlaintext + store.deletedSecureCopies).filter { it in named }
+        )
+    }
+
     private fun migrationStoreForPlainDocument(): FakeMigrationStore = FakeMigrationStore(
         copies = mapOf(
             "plain/one.pdf" to SecureDocumentMigrationCopyResult.Created("plain/one.pdf", "secure/one.bdpdf")
@@ -353,7 +530,8 @@ class MigrateExistingDocumentStorageUseCaseTest {
         val deletedPlaintext = mutableListOf<String>()
         val deletedSecureCopies = mutableListOf<String>()
 
-        override fun isSecurePath(path: String): Boolean = path in securePaths
+        // As `DocumentEnvelopeCipher.isEncrypted`: a v1 envelope is encrypted too, only not yet v2.
+        override fun isSecurePath(path: String): Boolean = path in securePaths || path in legacyV1Paths
 
         override fun formatVersion(path: String): DocumentEnvelopeFormat = when {
             path in securePaths -> DocumentEnvelopeFormat.V2
@@ -409,13 +587,27 @@ class MigrateExistingDocumentStorageUseCaseTest {
                 isRegistryOwned = false
             )
         },
-        private val failStorageUpdatesForIds: Set<Long> = emptySet()
+        private val failStorageUpdatesForIds: Set<Long> = emptySet(),
+        /** The write lands, then the caller's cancellation is reported, as `withContext` can. */
+        private val cancelAfterCommitForIds: Set<Long> = emptySet(),
+        /** The write lands, then an ordinary failure is reported: the caller cannot know it landed. */
+        private val failAfterCommitForIds: Set<Long> = emptySet(),
+        /** Location reads after this many fail. */
+        private val successfulLocationReads: Int = Int.MAX_VALUE
     ) : DocumentsRepository {
         val storageUpdates = mutableListOf<StorageUpdate>()
+        private val rows = storedLocations.toMutableList()
+        private var locationReads = 0
+
+        /** What the database names now, after every write that landed. */
+        fun namedPaths(): Set<String> = rows.flatMap { listOfNotNull(it.pdfPath, it.thumbnailPath) }.toSet()
 
         override fun getDocuments(): Flow<List<DocumentItem>> = flowOf(documents)
-        override suspend fun getDocumentStorageLocations(): List<DocumentStorageLocation> =
-            storedLocations
+        override suspend fun getDocumentStorageLocations(): List<DocumentStorageLocation> {
+            locationReads += 1
+            if (locationReads > successfulLocationReads) error("location_read_failed")
+            return rows.toList()
+        }
         override suspend fun getDocument(id: Long): DocumentItem? = null
         override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = flowOf(null)
         override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
@@ -452,6 +644,11 @@ class MigrateExistingDocumentStorageUseCaseTest {
         override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?) {
             if (id in failStorageUpdatesForIds) error("update_failed")
             storageUpdates += StorageUpdate(id, fileUri, thumbnailUri)
+            rows.replaceAll { row ->
+                if (row.documentId == id) row.copy(pdfPath = fileUri, thumbnailPath = thumbnailUri) else row
+            }
+            if (id in cancelAfterCommitForIds) throw CancellationException("cancelled_after_commit")
+            if (id in failAfterCommitForIds) error("update_outcome_unknown")
         }
         override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = unsupported()
         override suspend fun getDocumentCountByFolder(folderId: Long): Int = unsupported()
