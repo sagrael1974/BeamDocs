@@ -48,12 +48,6 @@ the lesson once the owner document and an automated gate make it redundant.
 - The module layer gate classifies package names as well as Gradle modules.
   Check both ends before placing shared code; `:core:platform` is not a generic
   escape hatch for Android runtime types.
-- Any catch-all around suspend work must hand cancellation on after cleanup.
-  Use `suspendRunCatching` instead of `runCatching`; start a kept
-  `catch (e: Exception)` with `currentCoroutineContext().ensureActive()` rather
-  than swapping it for the helper, which widens it to `Throwable`. Owner:
-  Development Rules -> Error Handling; gate: `SuspendCatchAllCancellationTest`.
-  Test cancellation propagation and cleanup together.
 - A dual-read migration can create a registry row on first read. Any operation
   that consumes or deletes the legacy artifact must retire that row in the same
   ownership boundary; test the legacy branch, not only the typed-ref path.
