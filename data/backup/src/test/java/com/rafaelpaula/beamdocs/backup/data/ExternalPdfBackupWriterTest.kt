@@ -16,11 +16,16 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.mock
@@ -108,6 +113,58 @@ class ExternalPdfBackupWriterTest {
         assertEquals(emptyList<FakeBackupDocumentTree.CreatedDocument>(), tree.createdDocuments)
     }
 
+    /** A cancellation that is not the caller's, such as a provider call cancelled elsewhere. */
+    @Test
+    fun writeManualSnapshot_foreignCancellationWithAnActiveCallerIsAnIoFailure() = runTest {
+        val tree = FakeBackupDocumentTree(rootFailure = CancellationException("provider call cancelled"))
+        val writer = writer(tree, FakeSecureDocumentStore(emptyMap()))
+
+        val result = writer.writeManualSnapshot(tree.treeUri, manualSnapshot())
+
+        assertEquals(BackupResult(0, 1, 0, BackupErrorType.IO_FAILURE), result)
+    }
+
+    @Test
+    fun writeAutoDocument_foreignCancellationWithAnActiveCallerIsAnIoFailure() = runTest {
+        val tree = FakeBackupDocumentTree(rootFailure = CancellationException("provider call cancelled"))
+        val writer = writer(tree, FakeSecureDocumentStore(emptyMap()))
+
+        val result = writer.writeAutoDocument(tree.treeUri, autoDocument())
+
+        assertEquals(BackupResult(0, 1, 0, BackupErrorType.IO_FAILURE), result)
+    }
+
+    /** Guard: the caller's own cancellation reaches it even when the write failed for its own reason. */
+    @Test
+    fun writeAutoDocument_cancelledCallerGetsNoResult() = runTest {
+        lateinit var caller: Job
+        var result: BackupResult? = null
+        val tree = FakeBackupDocumentTree(rootFailure = IOException("provider gone"), beforeRoot = { caller.cancel() })
+        val writer = writer(tree, FakeSecureDocumentStore(emptyMap()))
+
+        caller = launch { result = writer.writeAutoDocument(tree.treeUri, autoDocument()) }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        assertNull(result)
+    }
+
+    private fun manualSnapshot() = BackupSnapshot(
+        sessionId = "20260707_100000_000",
+        backupType = "manual",
+        createdAt = 1000L,
+        appVersion = "1.0.0",
+        documents = listOf(document()),
+        folders = emptyList()
+    )
+
+    private fun autoDocument() = AutoBackupDocument(
+        document = document(),
+        folderName = null,
+        createdAt = 1000L,
+        appVersion = "1.0.0"
+    )
+
     private fun writer(
         tree: FakeBackupDocumentTree,
         store: SecureDocumentStore
@@ -175,7 +232,9 @@ class ExternalPdfBackupWriterTest {
 
     private class FakeBackupDocumentTree(
         private val hasWritePermission: Boolean = true,
-        private val querySizeOverride: Long? = null
+        private val querySizeOverride: Long? = null,
+        private val rootFailure: Exception? = null,
+        private val beforeRoot: () -> Unit = {}
     ) : BackupDocumentTree {
         val treeUri: Uri = mock()
         private val rootUri: Uri = mock()
@@ -186,7 +245,11 @@ class ExternalPdfBackupWriterTest {
         )
 
         override fun hasPersistedWritePermission(treeUri: Uri): Boolean = hasWritePermission
-        override fun rootDocumentUri(treeUri: Uri): Uri? = rootUri
+        override fun rootDocumentUri(treeUri: Uri): Uri? {
+            beforeRoot()
+            rootFailure?.let { throw it }
+            return rootUri
+        }
 
         override fun findChild(parentUri: Uri, displayName: String, mimeType: String): Uri? =
             nodes.entries.firstOrNull { (_, node) ->

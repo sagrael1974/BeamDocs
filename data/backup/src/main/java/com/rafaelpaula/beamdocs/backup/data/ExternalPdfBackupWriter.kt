@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import com.rafaelpaula.beamdocs.backup.domain.BackupErrorType
 import com.rafaelpaula.beamdocs.backup.domain.BackupResult
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
@@ -60,7 +61,7 @@ class ExternalPdfBackupWriter internal constructor(
                 return@withContext BackupResult(0, snapshot.documents.size, 0, BackupErrorType.ACCESS_LOST)
             }
 
-            runCatching {
+            suspendRunCatching {
                 val root = documentTree.rootDocumentUri(treeUri)
                     ?: return@withContext BackupResult(0, snapshot.documents.size, 0, BackupErrorType.ACCESS_LOST)
                 val beamDocsDir = findOrCreateDirectory(root, "BeamDocs")
@@ -72,7 +73,6 @@ class ExternalPdfBackupWriter internal constructor(
 
                 writeSnapshotFiles(sessionDir, snapshot)
             }.getOrElse {
-                if (it is kotlinx.coroutines.CancellationException) throw it
                 BackupResult(0, snapshot.documents.size, 0, BackupErrorType.IO_FAILURE)
             }
         }
@@ -86,7 +86,7 @@ class ExternalPdfBackupWriter internal constructor(
                 return@withContext BackupResult(0, 1, 0, BackupErrorType.ACCESS_LOST)
             }
 
-            runCatching {
+            suspendRunCatching {
                 val root = documentTree.rootDocumentUri(treeUri)
                     ?: return@withContext BackupResult(0, 1, 0, BackupErrorType.ACCESS_LOST)
                 val beamDocsDir = findOrCreateDirectory(root, "BeamDocs")
@@ -102,7 +102,6 @@ class ExternalPdfBackupWriter internal constructor(
                     backupDocument = backupDocument
                 )
             }.getOrElse {
-                if (it is kotlinx.coroutines.CancellationException) throw it
                 BackupResult(0, 1, 0, BackupErrorType.IO_FAILURE)
             }
         }

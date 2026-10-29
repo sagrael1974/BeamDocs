@@ -9,6 +9,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
@@ -23,7 +24,6 @@ import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldKeywords
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePagePreview
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -40,7 +40,7 @@ class PdfSigningRepository @Inject constructor(
     override suspend fun renderPage(documentId: Long, pageIndex: Int, targetWidth: Int): SignaturePagePreview? =
         withContext(Dispatchers.IO) {
             val startMs = SystemClock.elapsedRealtime()
-            runCatching {
+            suspendRunCatching {
                 val read = pdfAccess.withPdf(documentId, DocumentPdfPurpose.EDITOR) { pdfFile ->
                     if (!PdfProcessingPolicy.isWithinFileSizeLimit(pdfFile.length())) return@withPdf null
                     val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
@@ -59,7 +59,6 @@ class PdfSigningRepository @Inject constructor(
                 }
                 (read as? DocumentPdfReadResult.Read)?.value
             }.onFailure {
-                if (it is CancellationException) throw it
                 privacyLogger.error(SafeErrorCode.of("signature_pdf_preview_failed"))
             }
                 .getOrNull()

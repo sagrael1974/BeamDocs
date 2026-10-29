@@ -210,6 +210,27 @@ class DeleteDocumentUseCaseTest {
         assertEquals(listOf("read"), thrown?.suppressed?.map { it.message })
     }
 
+    /** Cancelled while the deletion fails: the repair's failure is kept, not replaced by the cancellation. */
+    @Test
+    fun `a failed repair under cancellation is kept with the deletion failure`() = runTest {
+        documentsRepository.stub {
+            onBlocking { deleteExpiredPendingDraft(7L, CUTOFF) } doSuspendableAnswer {
+                currentCoroutineContext().cancel()
+                throw IllegalStateException("delete")
+            }
+            onBlocking { getDocument(7L) } doThrow IllegalStateException("read")
+        }
+        var thrown: Throwable? = null
+
+        val job = launch {
+            thrown = runCatching { useCase.deleteExpiredDraft(7L, CUTOFF) }.exceptionOrNull()
+        }
+        job.join()
+
+        assertEquals("delete", thrown?.message)
+        assertEquals(listOf("read"), thrown?.suppressed?.map { it.message })
+    }
+
     private fun savedDocument(ocrStatus: OcrStatus) = DocumentItem(
         id = 7L,
         fileName = "scan.pdf",

@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
@@ -248,11 +249,8 @@ class DocumentArtifactCommitter internal constructor(
     private suspend fun rollback(intentId: String, reserved: List<ReservedArtifact>) {
         withContext(NonCancellable) {
             reserved.forEach { artifact ->
-                try {
-                    recovery.retireReserved(artifact.asOpenIntent(intentId))
-                } catch (_: Throwable) {
-                    // Deliberate: the journal row is the durable signal that survives this.
-                }
+                // Deliberate: the journal row is the durable signal that survives a failure here.
+                suspendRunCatching { recovery.retireReserved(artifact.asOpenIntent(intentId)) }
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
+import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
+import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -19,14 +21,17 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRep
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -293,6 +298,37 @@ class RestoredWorkspaceRepositoryImplTest {
         ).isEmpty())
     }
 
+    /** Cancelled while a folder is refused: the cancellation wins over the folder fallback. */
+    @Test
+    fun cancellationWhileAFolderIsRefusedStopsTheRestoreBeforeItsDocuments() = runBlocking {
+        lateinit var caller: Job
+        val refusing = object : FoldersRepository by foldersRepository {
+            override suspend fun createFolder(name: String): Long {
+                caller.cancel()
+                throw FolderException.FolderNameTooLong(MAX_FOLDER_NAME_LENGTH)
+            }
+        }
+        val restore = RestoredWorkspaceRepositoryImpl(
+            database = database,
+            documentsRepository = documentsRepository,
+            foldersRepository = refusing,
+            remindersRepository = remindersRepository,
+            dispatchers = testDispatchers()
+        )
+
+        caller = launch {
+            restore.saveRestoredWorkspaceAtomically(
+                folders = listOf(RestoredFolderWrite(archiveRef = "folder-1", name = "Umowy", isPinned = false)),
+                documents = listOf(restoredDocument(archiveRef = "document-1", fileName = "contract.pdf")),
+                reminders = emptyList()
+            )
+        }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        assertEquals("no document write after the cancellation", 0, documentsRepository.saveCalls)
+    }
+
     private fun testDispatchers() = CoroutineDispatchers(
         main = Dispatchers.Unconfined,
         io = Dispatchers.Unconfined,
@@ -313,24 +349,30 @@ class RestoredWorkspaceRepositoryImplTest {
         private val database: AppDatabase
     ) : DocumentsRepository {
 
+        var saveCalls = 0
+            private set
+
         override suspend fun saveRestoredDocumentsAtomically(
             documents: List<RestoredDocumentWrite>
-        ): List<Long> = database.documentsDao().insertAllAtomically(
-            documents.map { write ->
-                DocumentEntity(
-                    fileName = write.fileName,
-                    fileUri = write.fileRef,
-                    thumbnailUri = write.thumbnailRef,
-                    createdAt = write.createdAt,
-                    pageCount = write.pageCount,
-                    fileSizeBytes = write.fileSizeBytes,
-                    folderId = write.folderId,
-                    sourceType = write.sourceType,
-                    isFavorite = write.isFavorite,
-                    isPending = write.isPending
-                )
-            }
-        )
+        ): List<Long> {
+            saveCalls++
+            return database.documentsDao().insertAllAtomically(
+                documents.map { write ->
+                    DocumentEntity(
+                        fileName = write.fileName,
+                        fileUri = write.fileRef,
+                        thumbnailUri = write.thumbnailRef,
+                        createdAt = write.createdAt,
+                        pageCount = write.pageCount,
+                        fileSizeBytes = write.fileSizeBytes,
+                        folderId = write.folderId,
+                        sourceType = write.sourceType,
+                        isFavorite = write.isFavorite,
+                        isPending = write.isPending
+                    )
+                }
+            )
+        }
 
         override fun getDocuments(): Flow<List<DocumentItem>> = unsupported()
         override suspend fun getDocument(id: Long): DocumentItem? = unsupported()

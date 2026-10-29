@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.local.artifact
 
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
+import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -43,7 +44,7 @@ class ArtifactReadPathResolver @Inject constructor(
     suspend fun readPathOf(ref: ArtifactRef): String? {
         val legacy = locators.legacyValueOf(ref)
         if (legacy != null) {
-            runCatching { materialization.enqueue() }
+            runCatchingNonSuspending { materialization.enqueue() }
             return legacy
         }
         return materializedPaths.pathOf(ref)

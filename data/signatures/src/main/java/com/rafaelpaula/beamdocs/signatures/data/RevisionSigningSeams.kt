@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.signatures.data
 
 import android.os.SystemClock
+import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
@@ -126,7 +128,7 @@ class PdfRevisionRenderer @Inject constructor(
     }
 
     override suspend fun discard(paths: List<String>) = withContext(Dispatchers.IO) {
-        paths.forEach { path -> runCatching { documentStore.deleteArtifact(path) } }
+        paths.forEach { path -> runCatchingNonSuspending { documentStore.deleteArtifact(path) } }
     }
 
     private fun discardRendered(rendered: RenderedRevision) {
@@ -171,7 +173,7 @@ internal suspend fun <T> producedOn(
     try {
         return withContext(context) { produce().also { produced = it } }
     } catch (cancellation: CancellationException) {
-        produced?.let { output -> withContext(NonCancellable) { runCatching { discard(output) } } }
+        produced?.let { output -> withContext(NonCancellable) { suspendRunCatching { discard(output) } } }
         throw cancellation
     }
 }

@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.domain.usecase
 
+import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
@@ -75,7 +76,7 @@ class SavePostScanReviewUseCase @Inject constructor(
                 remindersRepository.commitPendingReminders(input.documentId)
                 remindersRepository.getDocumentReminders(input.documentId)
                     .filterNot(DocumentReminder::isPending)
-                    .forEach { reminder -> runCatching { reminderScheduler.schedule(reminder) } }
+                    .forEach { reminder -> runCatchingNonSuspending { reminderScheduler.schedule(reminder) } }
                 if (input.sourceType == SOURCE_TYPE_SCAN) {
                     settingsRepository.incrementScanCount()
                 }

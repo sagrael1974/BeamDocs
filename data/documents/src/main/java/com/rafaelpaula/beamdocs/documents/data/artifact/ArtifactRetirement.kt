@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.artifact
 
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentPrepareResult
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
@@ -112,7 +113,7 @@ internal class ArtifactRetirement(
         if (plan.typedArtifacts.isEmpty()) return
         if (!readers.isIdle) return deferToRecovery()
         plan.typedArtifacts.forEach { artifact ->
-            runCatching {
+            suspendRunCatching {
                 journalRecovery.retireReserved(
                     OpenCommitIntent(
                         intentId = plan.journalIntentId,
@@ -130,7 +131,7 @@ internal class ArtifactRetirement(
     suspend fun runPendingLegacy(plans: List<ArtifactRetirementPlan>) {
         if (plans.none { it.legacyIntents.isNotEmpty() }) return
         if (!readers.isIdle) return deferToRecovery()
-        runCatching { legacyRecovery.runPending() }
+        suspendRunCatching { legacyRecovery.runPending() }
     }
 
     private fun deferToRecovery() {

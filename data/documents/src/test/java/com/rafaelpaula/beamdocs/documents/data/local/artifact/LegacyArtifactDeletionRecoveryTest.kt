@@ -15,6 +15,8 @@ import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -416,13 +418,21 @@ class LegacyArtifactDeletionRecoveryTest {
 
         override suspend fun openCount() = open.size
 
-        override suspend fun allOpenIntentIds(): Set<String> = open.map { it.intentId }.toSet()
+        var beforeOpenIntentIds: () -> Unit = {}
+        var beforeExistingDocumentIds: () -> Unit = {}
+
+        override suspend fun allOpenIntentIds(): Set<String> {
+            beforeOpenIntentIds()
+            return open.map { it.intentId }.toSet()
+        }
 
         /** Ids the fake still has a row for. A test opts a document out by leaving it here. */
         val livingDocumentIds = mutableSetOf<Long>()
 
-        override suspend fun existingDocumentIds(candidates: Set<Long>): Set<Long> =
-            candidates intersect livingDocumentIds
+        override suspend fun existingDocumentIds(candidates: Set<Long>): Set<Long> {
+            beforeExistingDocumentIds()
+            return candidates intersect livingDocumentIds
+        }
 
         override suspend fun close(intentId: String): Boolean {
             attempts -= intentId
@@ -488,6 +498,43 @@ class LegacyArtifactDeletionRecoveryTest {
     private object StaticKeyProvider : DocumentEncryptionKeyProvider {
         private val key = SecretKeySpec(ByteArray(32) { index -> index.toByte() }, "AES")
         override fun getOrCreateKey(): SecretKey = key
+    }
+
+    /** Cancelled during the payload sweep: the pass stops there instead of sweeping on. */
+    @Test
+    fun `a pass cancelled during the payload sweep does not go on to the text sweep`() = runTest {
+        prepare(INTENT, pdf("scan.pdf"))
+        val artifact = textArtifact("document_7_ocr_layout.bdtxt")
+        now += GRACE_WINDOW * 2
+        lateinit var caller: Job
+        records.beforeOpenIntentIds = {
+            caller.cancel()
+            throw IllegalStateException("db closed")
+        }
+
+        caller = launch { recovery.runPending() }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        assertTrue("the text sweep must not run after the cancellation", artifact.exists())
+    }
+
+    /** Guard: a cancellation during the text sweep reaches the caller, with nothing deleted after it. */
+    @Test
+    fun `a pass cancelled during the text sweep reaches the caller`() = runTest {
+        val artifact = textArtifact("document_7_ocr_layout.bdtxt")
+        now += GRACE_WINDOW * 2
+        lateinit var caller: Job
+        records.beforeExistingDocumentIds = {
+            caller.cancel()
+            throw IllegalStateException("db closed")
+        }
+
+        caller = launch { recovery.runPending() }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        assertTrue(artifact.exists())
     }
 
     @Test

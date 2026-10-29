@@ -5,6 +5,9 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -12,10 +15,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
@@ -232,6 +237,72 @@ class FolderCommandsTest {
         whenever(documentsRepository.getDocumentCountByFolder(8L)).thenThrow(failure)
 
         assertEquals(FolderCountResult.Failed(failure), commands.documentCountIn(8L))
+    }
+
+    @Test
+    fun `a cancelled move is not reported as a failed one`() = runTest {
+        lateinit var caller: Job
+        var result: FolderMoveResult? = null
+        documentsRepository.stub {
+            onBlocking { getDocument(1L) } doSuspendableAnswer {
+                caller.cancel()
+                throw IllegalStateException("db closed")
+            }
+        }
+
+        caller = launch { result = commands.move(FolderMoveRequest(listOf(1L), targetFolderId = 8L)) }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        assertNull(result)
+    }
+
+    @Test
+    fun `a cancelled folder command is not reported as a failed one`() = runTest {
+        lateinit var caller: Job
+        var result: FolderCommandResult? = null
+        foldersRepository.stub {
+            onBlocking { renameFolder(8L, "Taxes") } doSuspendableAnswer {
+                caller.cancel()
+                throw IllegalStateException("db closed")
+            }
+        }
+
+        caller = launch { result = commands.rename(8L, "Taxes") }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        assertNull(result)
+    }
+
+    @Test
+    fun `a cancelled document count is not reported as a failed one`() = runTest {
+        lateinit var caller: Job
+        var result: FolderCountResult? = null
+        documentsRepository.stub {
+            onBlocking { getDocumentCountByFolder(8L) } doSuspendableAnswer {
+                caller.cancel()
+                throw IllegalStateException("db closed")
+            }
+        }
+
+        caller = launch { result = commands.documentCountIn(8L) }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        assertNull(result)
+    }
+
+    /** A cancellation that is not the caller's stays an ordinary failure while the caller runs. */
+    @Test
+    fun `a foreign cancellation in a move is reported as a failure`() = runTest {
+        val failure = CancellationException("someone else's")
+        stubDocuments(document(1L, folderId = null))
+        whenever(documentsRepository.moveDocumentsToFolder(any(), any())).thenThrow(failure)
+
+        val result = commands.move(FolderMoveRequest(listOf(1L), targetFolderId = 8L))
+
+        assertEquals(FolderMoveResult.Failed(failure), result)
     }
 
     private suspend fun stubDocuments(vararg documents: DocumentItem) {

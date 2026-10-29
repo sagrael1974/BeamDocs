@@ -58,9 +58,11 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -791,18 +793,67 @@ class OcrWorkProcessorTest {
     fun `cancellation during language detection is not treated as an unavailable detector`() = runTest {
         val repository = FakeDocumentsRepository()
         val analyzer = FakeAnalyzer()
+        lateinit var worker: Job
 
-        assertCancelled {
+        worker = launch {
             processor(
                 repository = repository,
                 extractor = FakeOcrTextExtractor(),
                 analyzer = analyzer,
-                languageDetector = FakeLanguageDetector(error = CancellationException("worker stopped"))
+                languageDetector = FakeLanguageDetector(
+                    error = CancellationException("worker stopped"),
+                    beforeDetect = { worker.cancel() }
+                )
             ).process(DOCUMENT_ID, runAttemptCount = 0)
         }
+        worker.join()
 
+        assertTrue(worker.isCancelled)
         assertStoppedWithoutOutcome(repository)
         assertNull(analyzer.receivedDocumentText)
+    }
+
+    /** The worker was stopped while the detector failed for its own reason: no fallback, no outcome. */
+    @Test
+    fun `a detector failure after the worker was stopped is not an unavailable detector`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val analyzer = FakeAnalyzer()
+        lateinit var worker: Job
+
+        worker = launch {
+            processor(
+                repository = repository,
+                extractor = FakeOcrTextExtractor(),
+                analyzer = analyzer,
+                languageDetector = FakeLanguageDetector(
+                    error = IllegalStateException("unavailable"),
+                    beforeDetect = { worker.cancel() }
+                )
+            ).process(DOCUMENT_ID, runAttemptCount = 0)
+        }
+        worker.join()
+
+        assertTrue(worker.isCancelled)
+        assertStoppedWithoutOutcome(repository)
+        assertNull(analyzer.receivedDocumentText)
+    }
+
+    /** A cancellation that is not the worker's own, such as a detector task cancelled elsewhere. */
+    @Test
+    fun `a foreign cancellation while the worker runs is an unavailable detector`() = runTest {
+        val repository = FakeDocumentsRepository()
+        val analyzer = FakeAnalyzer()
+
+        val outcome = processor(
+            repository = repository,
+            extractor = FakeOcrTextExtractor(),
+            analyzer = analyzer,
+            languageDetector = FakeLanguageDetector(error = CancellationException("detector task cancelled"))
+        ).process(DOCUMENT_ID, runAttemptCount = 0)
+
+        assertEquals(OcrWorkOutcome.SUCCESS, outcome)
+        assertNull(analyzer.receivedDetectedLanguage)
+        assertEquals(OcrFlowEvent.SUCCESS_WRITTEN, repository.flowObserver.events.last().event)
     }
 
     private suspend fun assertCancelled(block: suspend () -> Unit) {
@@ -1004,13 +1055,15 @@ class OcrWorkProcessorTest {
 
     private class FakeLanguageDetector(
         private val result: DetectedLanguage? = null,
-        private val error: Exception? = null
+        private val error: Exception? = null,
+        private val beforeDetect: () -> Unit = {}
     ) : DocumentLanguageDetector {
         var receivedText: OcrDocumentText? = null
             private set
 
         override suspend fun detect(text: OcrDocumentText): DetectedLanguage? {
             receivedText = text
+            beforeDetect()
             error?.let { throw it }
             return result
         }

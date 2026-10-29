@@ -18,7 +18,10 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,8 +32,10 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.io.File
@@ -263,6 +268,30 @@ class DocumentRowWritesTest {
         runCatching { repository.repairThumbnails() }
 
         verify(documentStore, never()).deleteArtifact(any())
+    }
+
+    /** The read-back after an unknown outcome runs to its end even when the caller is cancelled. */
+    @Test
+    fun `an unknown write outcome under cancellation still reads the row back and releases`() = runTest {
+        val pdf = tempFile("unknown-outcome-cancelled", ".pdf")
+        val row = RowBehindDao(committed().copy(fileUri = pdf.absolutePath, thumbnailUri = null))
+        row.install()
+        row.failNextThumbnailWrite(IllegalStateException("connection lost"), committedFirst = false)
+        whenever(documentStore.generateThumbnail(pdf.absolutePath)).thenReturn("thumbs/rendered.jpg")
+        lateinit var caller: Job
+        dao.stub {
+            onBlocking { storedThumbnailLocator(ID) } doSuspendableAnswer {
+                caller.cancel()
+                yield()
+                null
+            }
+        }
+
+        caller = launch { runCatching { repository.repairThumbnails() } }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        verify(documentStore).deleteArtifact("thumbs/rendered.jpg")
     }
 
     @Test

@@ -14,6 +14,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:common"))
     implementation(project(":core:privacy"))
     implementation(project(":core:settings"))
     implementation(project(":core:storage"))

@@ -6,6 +6,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
@@ -85,12 +86,11 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
         createdAtMillis: Long
     ): PreSaveHeaderRecognitionResult = withContext(Dispatchers.IO) {
         val startedAt = System.currentTimeMillis()
-        runCatching {
+        suspendRunCatching {
             val extraction = PreSaveHeaderPageReader.read(pdfFile, recognizer)
                 ?: return@withContext noSignal(startedAt, "empty")
             analyzeHeaderText(extraction, createdAtMillis, startedAt)
-        }.getOrElse { error ->
-            if (error is kotlinx.coroutines.CancellationException) throw error
+        }.getOrElse {
             privacyLogger.warn(
                 SafeErrorCode.of("presave_header_recognition_failed"),
                 PrivacyMetadata.of("status" to PrivacySafeString.safe("failed"))

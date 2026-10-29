@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Trace
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -309,7 +310,7 @@ internal class PdfFirstPagePreviewCacheDelegate(
             val cacheFile = cacheFile(identity)
             val metaFile = metadataFile(identity)
             val tempFile = File(cacheDir, "${cacheFile.nameWithoutExtension}-${clock()}.tmp")
-            val result = runCatching {
+            val result = runCatchingNonSuspending {
                 cacheDir.mkdirs()
                 traceCacheSection("FirstPagePreviewCache.Write.IO") {
                     tempFile.outputStream().use { out ->
