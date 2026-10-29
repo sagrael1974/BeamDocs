@@ -121,7 +121,7 @@ Rejected alternatives:
 |---|---|---|---|
 | DQ1 | Squash the Room schema in place to version 34 before the first release (migrations 1 → 33 removed, one kept `MIGRATION_33_34`), and delete the upgrade-only bridges once the drain is proven (phase D)? | Yes, before any other data-model work. C0.6 is done either way. | Keeping them means paying for legacy and registry and escrow in every data slice. After release, removing them costs two release cycles. |
 | DQ2 | Keep restore support for existing `.bdbak` archives (format v1-v3)? | Yes. It costs nothing: restore mints fresh refs and has no legacy-locator branch. | Raising the floor buys nothing and makes older archives on the backup folder unrestorable. |
-| DQ3 | Approve the cancellation ratchet as a counted baseline (48 → 0), so slices C1a-C1c can land one module family at a time? | Yes, as a number like `RawDimensionRatchetTest`, not a file list. | A zero gate would force all 28 files into one large slice. |
+| DQ3 | Approve the cancellation ratchet as a baseline that shrinks to 0, so slices C1a-C1c can land one module family at a time? | Yes, as an exact-match list of identifiable sites (file, declaration, kind, ordinal), not a count (changed 2026-10-28 after the C1 review: a count lets a fixed site hide a new one). Applied in C1.0: 84 sites. | A zero gate would force all 48 files into one large slice. |
 | DQ4 | Expired pending drafts: delete them through `DeleteDocumentUseCase` as one batch transaction (all-or-nothing), or one draft per call? | One per call: the same order rule, and a failure leaves only that draft. | A batch rolls back every draft when one fails, so stale drafts stay longer. |
 | DQ5 | Toolchain target: AGP 9.x and Kotlin 2.4.x now (phase T), or only what libraries force? | Full current stable before release. | Hilt 2.59+ already needs AGP 9, and every month on 8.x widens the jump. |
 | DQ6 | Supersede the "split only at the ninth dependency" rule for `DocumentsViewModel`, so Home and Folders can move into their reserved modules (phase F)? | Yes, for this one class, with the reason recorded. | Otherwise `:feature:home` and `:feature:folders` stay empty indefinitely. In that case F3 should delete them instead. |
@@ -137,7 +137,7 @@ Rejected alternatives:
 | FINALIZED pending sessions whose document is gone, kept forever with their staged PDF | every abandoned scan older than 24 h (deterministic) | 0 | C0 |
 | Cleanups whose eligibility check is separate from their deletion | 2: stale drafts (`cleanupPendingDocumentsOlderThan`), commit-journal recovery (`ArtifactCommitJournalRecovery.sweep`) | 0 | C0 |
 | Committed restore entries that a follow-up failure turns into "0 restored" | `RunAutoRestoreUseCase` (folder move, OCR enqueue after commit) | 0 | C0 |
-| Suspend functions with a catch-all and no `CancellationException` handling (heuristic, upper bound) | 48 in 28 files: `feature/document` 18, `data/documents` 7, `app` 6, `core/storage` 5, `data/backup` 4, `domain/folders` 3, `ui/document-contract` 3, `feature/settings` 2 | 0, gated | C |
+| Suspend functions with a catch-all and no `CancellationException` handling (heuristic, upper bound) | 48 in 28 files: `feature/document` 18, `data/documents` 7, `app` 6, `core/storage` 5, `data/backup` 4, `domain/folders` 3, `ui/document-contract` 3, `feature/settings` 2. Superseded by the PSI gate on `2ab512a5` (C1.0): 84 in 48 files | 0, gated | C |
 | Deletion paths that bypass `DeleteDocumentUseCase` | 1: expired pending drafts, `DocumentsRepositoryImpl.cleanupPendingDocumentsOlderThan`, with OCR cancelled after deletion in `DocumentsStartupMaintenance` | 0 | C |
 | Private copies of "enqueue OCR best effort" | 3 (`FinalizePendingScanSessionUseCase`, `CreateA4CopyUseCase`, `DocumentPostScanReviewCommands`). Two different policies: status write versus enqueue only. | 1 | C |
 | Room version / migrations / exported schemas | v33 / 32 / 17 (17-33) | v34 / 1 (`33 → 34`, kept) / 2 (`33.json` for its test, `34.json`) | D |
@@ -371,17 +371,39 @@ D2 exit check has shown that no legacy data is left.
 
 ### Phase C: Correctness
 
-**C1. Cancellation-safe catching.** Add
-`suspendRunCatching`/`catchNonCancellation` to `:core:common`. It rethrows
-`CancellationException` and keeps the `Result` shape that existing call sites
-use. Add the PSI gate `SuspendCatchAllCancellationTest`: a catch of
-`Exception`/`Throwable`, or a `runCatching`, inside a suspend function or a
-suspend lambda must rethrow cancellation or use the helper. The ratchet starts
-at the C1 count (DQ3) and fails in both directions.
-- C1a `core/storage` (5), `data/documents` (7), `data/backup` (4), `domain/folders` (3): 19 sites.
-- C1b `feature/document` (18), `feature/settings` (2), `ui/document-contract` (3): 23 sites.
-- C1c `:app` (6 sites; 48 in total); ratchet reaches 0, the counter becomes a zero gate, and
+**C1. Cancellation-safe catching.** Contract revised after the C1 review
+(2026-10-28); C1.0 lands it without fixing any site.
+- **C1.0 (contract, no site fixes).** `:core:common` gains
+  `suspendRunCatching` (catches `Throwable` like `runCatching`; after a failure
+  `ensureActive()` rethrows only this coroutine's cancellation, so an inner
+  `withTimeout` or a foreign cancelled job stays a failure and a
+  `NonCancellable` tail keeps its failures) and `runCatchingNonSuspending`
+  (non-inline, non-suspend lambda: a classification for blocks that cannot
+  suspend, the tool for cleanup loops). The PSI gate
+  `SuspendCatchAllCancellationTest` accepts only propagation shapes: a sibling
+  `catch (CancellationException)` before the catch-all whose last statement is
+  an unconditional `throw` of it, with no `return`/`break`/`continue`; a
+  catch-all starting with `ensureActive()`; a catch-all starting with
+  `if (e is CancellationException) throw e`; a catch-all ending in an
+  unconditional `throw e`. Baseline: exact-match list (DQ3), measured on
+  `2ab512a5`: **84 sites in 48 files** (54 `runCatching`, 27
+  `catch Exception`, 3 `catch Throwable`); 64 more sites already propagate.
+  Policy in Development Rules -> Error Handling -> Cancellation.
+- No mechanical `catch (Exception)` -> helper: it widens the catch to
+  `Throwable`. Keep the catch type and start it with
+  `currentCoroutineContext().ensureActive()`.
+- C1a `core/storage` (8), `data/documents` (12), `data/backup` (9),
+  `data/ocr` (5), `data/signatures` (4), `domain/folders` (4),
+  `domain/documents` (1): 43 sites. `data/backup`, `data/ocr` and
+  `data/signatures` do not depend on `:core:common` yet.
+- C1b `feature/document` (25), `feature/settings` (6), `feature/postscan` (1),
+  `ui/document-contract` (3): 35 sites.
+- C1c `:app` (6 sites); the list reaches 0, the gate becomes a zero gate, and
   the cancellation lesson leaves `AI_LESSONS.md` because the gate now owns it.
+- Gate limits (no type resolution): a Flow-operator block counts only inside a
+  suspend function (0 sites missed on `2ab512a5`); `catch (RuntimeException)`
+  and `catch (IllegalStateException)` also catch cancellation and are not
+  gated (5 such catches in production, none checked for suspend context yet).
 
 For each site: rethrow cancellation, and move cleanup that must survive
 cancellation into `withContext(NonCancellable)`. Send no UI event after
@@ -1046,6 +1068,7 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | C0.6 | merged #247 (`23d07034`) 2026-10-28 (slice `f10c655f`, docs `be07549a`, review round `3ddce2df` + `19c2fcec` + `9983f9b8`); approved with variant A (a failed legacy intent fails the revision save) and five review corrections; the review round fixed a device-test race and a production gap it exposed: `NonCancellable` alone still handed a cancelled caller `JobCancellationException` after commit (Room's transaction is a child coroutine), so the outcome is captured inside the block; gate green on the Performance plan | legacy files orphaned by a cancelled or intent-less deletion → 0; 10 JVM probes red before fix; A065 Room red 2/2 before fix, 20/20 runs green after; 13 JVM mutations killed |
 | C0.7 | merged #248 (`926a03cd`) 2026-10-28 (fix `02fce580`, docs + device test `b0b6b1ca`); the committer captures the written row inside the `NonCancellable` block and decides from it, not from the exception; a written row deletes its plaintext sources before the cancellation reaches the caller; gate green on the Performance plan | committed rows offered for take-back after cancellation → 0, plaintext sources left behind → 0; probe red before fix (2 claims, expected 0) once the fake models Room's child coroutine; A065 Room red 1/240 before fix, 201/201 runs green after; 4 JVM mutations killed, 1 equivalent kept |
 | C0.8 | merged #249 (`2ab512a5`) 2026-10-29 (fix + tests + device probe `1fc0adcc`, unreachable rollback guard removed `49f51253`, docs `a1d27af4`); one `settle` from the re-read row decides resume and a failed write, each moved artifact checked on its own; a cancelled write keeps both sides and the journal; gate green on the Slient plan | migration deletions of a file the row still names 3 paths → 0; 7 JVM probes red before fix; A065 Room mechanism (cancellation after the committed storage `UPDATE`) 50/50 via repository and 50/50 via DAO, deterministic; 22/22 JVM green after; 12 JVM mutations killed |
+| C1.0 | PR #250 open 2026-10-29 (head `9e5fa7d3`, base `2ab512a5`); helpers `suspendRunCatching` + `runCatchingNonSuspending` in `:core:common`, PSI gate `SuspendCatchAllCancellationTest` with an exact-match list, policy in Development Rules; no site fixed; gate green on the Slient plan | sites swallowing cancellation: 84 in 48 files pinned (heuristic said 76: +10 missed, −2 false); helpers 8/8, gate 7/7; 16 mutations killed (s4 after a test-snippet fix) |
 | Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall; rollback split into refused vs. successful migration after the third review round | — |
 | T1 Room 2.8.5 | paused, uncommitted (`codex/room-2-8`): Room 2.8.5 + KSP2 + Hilt 2.57.2; `:app` build not yet run | — |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
