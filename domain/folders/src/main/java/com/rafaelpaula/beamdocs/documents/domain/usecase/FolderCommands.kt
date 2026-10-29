@@ -4,6 +4,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
@@ -35,6 +37,7 @@ class FolderCommands @Inject constructor(
     suspend fun documentCountIn(folderId: Long): FolderCountResult = try {
         FolderCountResult.Counted(documentsRepository.getDocumentCountByFolder(folderId))
     } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
         FolderCountResult.Failed(e)
     }
 
@@ -104,6 +107,7 @@ class FolderCommands @Inject constructor(
                 ?: foldersRepository.getFolderById(request.targetFolderId ?: UNFILED_LOOKUP_ID)?.name
             FolderMoveResult.Moved(documents.size, folderName)
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             FolderMoveResult.Failed(e)
         }
     }
@@ -124,6 +128,7 @@ class FolderCommands @Inject constructor(
     } catch (e: FolderException.FolderNameTooLong) {
         FolderCommandResult.Rejected(FolderCommandRejection.NAME_TOO_LONG)
     } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
         FolderCommandResult.Failed(e)
     }
 

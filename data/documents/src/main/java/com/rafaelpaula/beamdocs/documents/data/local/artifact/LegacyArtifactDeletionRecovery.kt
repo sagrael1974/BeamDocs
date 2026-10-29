@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.data.local.artifact
 
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentReadResult
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentStore
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionTargetPolicy
@@ -164,7 +165,7 @@ class LegacyArtifactDeletionRecovery internal constructor(
      */
     private suspend fun sweepOrphanPayloads(): Int {
         val writtenBefore = clock() - graceWindowMillis
-        return runCatching {
+        return suspendRunCatching {
             intentStore.sweepOrphans(
                 liveIntentIds = { records.allOpenIntentIds() },
                 writtenBefore = writtenBefore
@@ -192,12 +193,12 @@ class LegacyArtifactDeletionRecovery internal constructor(
      * Failures are not retryable, exactly as for the payloads: housekeeping must never be the
      * reason the worker comes back.
      */
-    private suspend fun sweepOrphanTextArtifacts(limit: Int): Int = runCatching {
+    private suspend fun sweepOrphanTextArtifacts(limit: Int): Int = suspendRunCatching {
         val candidates = orphanTextArtifacts.candidates(
             writtenBefore = clock() - graceWindowMillis,
             limit = limit
         )
-        if (candidates.isEmpty()) return@runCatching 0
+        if (candidates.isEmpty()) return@suspendRunCatching 0
         val living = records.existingDocumentIds(candidates.map { it.documentId }.toSet())
         candidates.count { candidate ->
             candidate.documentId !in living && orphanTextArtifacts.delete(candidate)

@@ -14,6 +14,8 @@ import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
 import java.io.File
@@ -95,6 +97,7 @@ class RunEncryptedRestoreUseCase @Inject constructor(
                 error = EncryptedRestoreError.ARCHIVE_TOO_LARGE
             )
         } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
             EncryptedRestoreResult(
                 restored = 0,
                 failed = stagedCount,
