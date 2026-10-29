@@ -403,7 +403,18 @@ D2 exit check has shown that no legacy data is left.
 - Gate limits (no type resolution): a Flow-operator block counts only inside a
   suspend function (0 sites missed on `2ab512a5`); `catch (RuntimeException)`
   and `catch (IllegalStateException)` also catch cancellation and are not
-  gated (5 such catches in production, none checked for suspend context yet).
+  gated. Classified 2026-10-29 on `2ab512a5`: all 5 production catches sit in
+  non-suspend functions whose `try` body has no suspension point and nothing
+  that throws a `CancellationException` (no `runBlocking`, `Future.get`,
+  `await`), so none can receive cancellation and none is a C1 site:
+  `BeamDocsFileProvider.displayNameFor` (`RuntimeException`, store read on a
+  provider binder thread), `EncryptedLegacyDeletionIntentStore.read` and
+  `EncryptedShareDisplayNameStore.read` (`IllegalStateException` from the cipher's
+  `error("unsupported_document_envelope")` = corrupt envelope),
+  `EncryptedShareDisplayNameStore.write` (`IllegalStateException`, encrypt + file I/O),
+  `DocumentDueDateCandidateDetector.parseDate` (`RuntimeException` from
+  `LocalDate.of`). The limit stays: a new such catch in suspend code is not
+  caught by the gate.
 
 For each site: rethrow cancellation, and move cleanup that must survive
 cancellation into `withContext(NonCancellable)`. Send no UI event after
