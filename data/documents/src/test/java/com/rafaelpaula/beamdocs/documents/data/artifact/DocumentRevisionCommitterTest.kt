@@ -35,7 +35,10 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.stub
 
 /**
  * A revision save, proved without a device: the row keeps its id, owns exactly the artifacts of the
@@ -363,6 +366,22 @@ class DocumentRevisionCommitterTest {
         assertEquals(DocumentRevisionOutcome.Committed(1), outcome)
         assertEquals(intents.prepared, rows.lastRetirement!!.legacyIntents.map { it.intentId })
         assertTrue(intents.discarded.isEmpty())
+    }
+
+    /**
+     * The legacy pass is best effort and turns its own failures into a report; a cancellation that is
+     * not the caller's still escapes it, and must not turn a committed save into a thrown one.
+     */
+    @Test
+    fun `a legacy pass cancelled elsewhere leaves the committed save committed`() = runTest(dispatcher) {
+        rows.legacyThumbnail = LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, "/legacy/thumb.png", null)
+        documentStore.produce(CURRENT_PDF)
+        legacyRecords.stub { onBlocking { pending(any()) } doThrow CancellationException("legacy pass cancelled") }
+
+        val outcome = committer.commit(edited(RevisionSignature.None) { _, _ -> ELEMENTS.copyOf() })
+
+        assertEquals(DocumentRevisionOutcome.Committed(1), outcome)
+        assertEquals(1L, rows.row.revision)
     }
 
     @Test
