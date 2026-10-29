@@ -195,6 +195,7 @@ lands.
 | C0.5 | [7] Auto-restore reports "0 restored" after a follow-up failure | P2 | Committed documents stay. A retry duplicates them, because auto-restore has no dedupe. |
 | C0.6 | [4] Cancellation after a committed deletion discards legacy recovery data; [5] a failed legacy-intent prepare does not stop the deletion | P2 | Both damage only legacy (pre-registry) artifacts: `discard` touches only legacy intents, and typed artifacts are swept later by journal recovery. Legacy data exists on A065 today, so C0.6 is done regardless of DQ1. It is retired only when D3 lands after the verified drain (D2 exit check). A decision alone does not retire it. |
 | C0.7 | Cancellation after a new document's commit rolls back a written row (found while fixing [4]) | P2 | Same Room child-coroutine defect as C0.6, in `DocumentArtifactCommitter.commitSources`. The C0.4 owner check kept every file, but the plaintext sources of a committed document stayed on disk. Kept out of C0.6 on purpose. |
+| C0.8 | Envelope storage migration rolls back a landed write (found while analysing C1) | P1 by consequence | Same Room child-coroutine defect, in `MigrateExistingDocumentStorageUseCase`: a cancellation reported after `updateDocumentStorage` committed deleted the secure copies the row already named. Resume had two more deletions of a file the row still names (thumbnail-only migration, v1 source). Done before C1.0 because data safety outranks maintainability. |
 
 **C0.1. Targeted document writes (protected: scan/save semantics, OCR
 status).** Replace the 4 full-row read-modify-write sites in
@@ -976,7 +977,7 @@ C0.1, C0.3 and C0.4. *Measured:* concurrency fixes with a forced-order test.
 ## 8. Sequence
 
 ```text
-M1 → C0.1 → C0.1a → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → C0.6 → C0.7
+M1 → C0.1 → C0.1a → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → C0.6 → C0.7 → C0.8
    → C1a-c → C3 → (DQ1 approved) D0 → D1 → D2 (drain, proven) → D3 (bridges,
      then version 34 last) → D4 → D5
    → T0 → T1 (already started) → T2 → T3 → T4 → T5 → T6 → T8
@@ -1018,7 +1019,7 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 
 - Every slice: `git diff --check`; `codex_check.ps1 -Mode kotlin` before
   calling it done.
-- Data safety (C0.1-C0.7): plus the slice's adopted review probe as a JVM
+- Data safety (C0.1-C0.8): plus the slice's adopted review probe as a JVM
   regression test, which must fail without the fix, and a real-Room
   interleaving test in `:data:documents:connectedDebugAndroidTest` where the
   finding is a race. C0.5 also needs `:data:backup:testDebugUnitTest` and
@@ -1044,6 +1045,7 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | C0.5 | merged #246 (`f1b33974`) 2026-10-27 (slice `28e68f24`, review round `5c5a0592`: unambiguous "or" wording in 8 locales, diagnostics logged on cancellation); approved with six review corrections (independent folder/OCR handling, per-document `followUpFailed`, unresolvable named folder is a failure, non-throwing cleanup, sheet warning for mixed results, coordinator `finally`) and new key `restore_auto_follow_up_issues` (8 locales); gate green | committed entries lost from the count on a follow-up failure → 0; probes red before fix (2 use case, 1 coordinator); 12 JVM mutations killed; A065 sheet 16/16 at font scale 2.0 in 8 languages |
 | C0.6 | merged #247 (`23d07034`) 2026-10-28 (slice `f10c655f`, docs `be07549a`, review round `3ddce2df` + `19c2fcec` + `9983f9b8`); approved with variant A (a failed legacy intent fails the revision save) and five review corrections; the review round fixed a device-test race and a production gap it exposed: `NonCancellable` alone still handed a cancelled caller `JobCancellationException` after commit (Room's transaction is a child coroutine), so the outcome is captured inside the block; gate green on the Performance plan | legacy files orphaned by a cancelled or intent-less deletion → 0; 10 JVM probes red before fix; A065 Room red 2/2 before fix, 20/20 runs green after; 13 JVM mutations killed |
 | C0.7 | merged #248 (`926a03cd`) 2026-10-28 (fix `02fce580`, docs + device test `b0b6b1ca`); the committer captures the written row inside the `NonCancellable` block and decides from it, not from the exception; a written row deletes its plaintext sources before the cancellation reaches the caller; gate green on the Performance plan | committed rows offered for take-back after cancellation → 0, plaintext sources left behind → 0; probe red before fix (2 claims, expected 0) once the fake models Room's child coroutine; A065 Room red 1/240 before fix, 201/201 runs green after; 4 JVM mutations killed, 1 equivalent kept |
+| C0.8 | merged #249 (`2ab512a5`) 2026-10-29 (fix + tests + device probe `1fc0adcc`, unreachable rollback guard removed `49f51253`, docs `a1d27af4`); one `settle` from the re-read row decides resume and a failed write, each moved artifact checked on its own; a cancelled write keeps both sides and the journal; gate green on the Slient plan | migration deletions of a file the row still names 3 paths → 0; 7 JVM probes red before fix; A065 Room mechanism (cancellation after the committed storage `UPDATE`) 50/50 via repository and 50/50 via DAO, deterministic; 22/22 JVM green after; 12 JVM mutations killed |
 | Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall; rollback split into refused vs. successful migration after the third review round | — |
 | T1 Room 2.8.5 | paused, uncommitted (`codex/room-2-8`): Room 2.8.5 + KSP2 + Hilt 2.57.2; `:app` build not yet run | — |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
