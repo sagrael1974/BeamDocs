@@ -5,7 +5,9 @@ data-safety review and with two review rounds on the plan itself (phase D
 rewritten, decisions renamed DQ1-DQ8 so they cannot be confused with slices
 D0-D5). Updated 2026-10-26 with the planned phases K (module contracts) and
 SEC (security and lifecycle evidence), which grow with the C0 fixes and do not
-gate them. Nothing is implemented. T1 (Room 2.8.5) is paused,
+gate them. Updated 2026-10-30: DQ1 approved with a proven `run-as` snapshot
+as the A065 rollback (phase D, D0), and phase BK added as a release condition
+for complete `.bdbak` restore (three review rounds). Nothing is implemented. T1 (Room 2.8.5) is paused,
 uncommitted, in its own worktree. Every slice waits for Rafael.
 **Baseline:** `origin/main` 3887d89e, measured 2026-10-24. Re-measure before a
 slice starts; the numbers below go stale.
@@ -119,7 +121,7 @@ Rejected alternatives:
 
 | # | Question | Recommendation | Why the alternative is worse |
 |---|---|---|---|
-| DQ1 | Squash the Room schema in place to version 34 before the first release (migrations 1 → 33 removed, one kept `MIGRATION_33_34`), and delete the upgrade-only bridges once the drain is proven (phase D)? | Yes, before any other data-model work. C0.6 is done either way. | Keeping them means paying for legacy and registry and escrow in every data slice. After release, removing them costs two release cycles. |
+| DQ1 | Squash the Room schema in place to version 34 before the first release (migrations 1 → 33 removed, one kept `MIGRATION_33_34`), and delete the upgrade-only bridges once the drain is proven (phase D)? | **Approved 2026-10-30** with conditions: the A065 rollback is a full `run-as` snapshot of the app data on the same install (Keystore key kept), proven on an emulator with the target builds before v34 reaches A065 (D0); `.bdbak` is an additional fallback with known limits; accepting data loss is not a precondition; if the rollback proof fails, D3 stays blocked. Complete `.bdbak` restore is its own release condition (phase BK), not part of phase D. C0.6 is done either way. | Keeping them means paying for legacy and registry and escrow in every data slice. After release, removing them costs two release cycles. |
 | DQ2 | Keep restore support for existing `.bdbak` archives (format v1-v3)? | Yes. It costs nothing: restore mints fresh refs and has no legacy-locator branch. | Raising the floor buys nothing and makes older archives on the backup folder unrestorable. |
 | DQ3 | Approve the cancellation ratchet as a baseline that shrinks to 0, so slices C1a-C1c can land one module family at a time? | Yes, as an exact-match list of identifiable sites (file, declaration, kind, ordinal), not a count (changed 2026-10-28 after the C1 review: a count lets a fixed site hide a new one). Applied in C1.0: 84 sites. | A zero gate would force all 48 files into one large slice. |
 | DQ4 | Expired pending drafts: delete them through `DeleteDocumentUseCase` as one batch transaction (all-or-nothing), or one draft per call? | One per call: the same order rule, and a failure leaves only that draft. | A batch rolls back every draft when one fails, so stale drafts stay longer. |
@@ -128,6 +130,7 @@ Rejected alternatives:
 | DQ7 | `:feature:backup`: activate it, or delete the reservation? | Delete it. Backup UI lives in Settings, and no split is planned. | An empty module costs a gate entry and confuses the module map. |
 | DQ8 | New tooling: lint for every module with a baseline (Q1), Dependabot (T8), a screenshot-test plugin (Q4), coverage (Q5)? | Q1 and T8 yes. Q4 and Q5 as separate, later decisions. | Each adds a dependency or an external service, so each needs its own yes. |
 | DQ9 | Dependency vulnerability scanning (SEC4): GitHub Dependabot security alerts, an OSV-Scanner job in CI, or neither? | Dependabot security alerts, together with T8. | Without it a known CVE in a library is noticed only by chance. An extra scanner job adds CI minutes and a second report for the same data. |
+| DQ10 | Which data must a new `.bdbak` keep (phase BK)? | Everything the user decided by hand and every relation: titles with `nameSource`, folders, favourites, reminders, `requiresSignature`, the signed-copy link, manual corrections, correction-memory rules and folder preferences. OCR text and automatic analysis as a separate yes/no: not yet, because they are reproducible by re-running OCR and add sensitive content to the archive. Selected preferences only, never permissions, device keys, biometrics or purchase state. Pending scans and sessions excluded, and the restore says so. | Without a fixed list the BK criteria cannot be tested, and every later field becomes an ad-hoc format change. |
 
 ## 6. Measured Baseline (2026-10-24, `origin/main` 3887d89e)
 
@@ -571,9 +574,12 @@ database").
 document key is generated in Android Keystore
 (`AndroidKeystoreDocumentEncryptionKeyProvider`, StrongBox when available),
 and the system deletes app keys on uninstall. A file copy of the app's data
-(`run-as tar`) is therefore *not* a backup of encrypted documents, and
-reinstalling an old APK over such a copy does not make them readable again.
-The only backup independent of that key is `.bdbak`: its key comes from the
+(`run-as tar`) is therefore *not* a backup of encrypted documents across an
+uninstall, and reinstalling an old APK over such a copy does not make them
+readable again. Keys are not exportable, so the copy never contains the key.
+On the *same* install, with the key kept, such a copy is the planned A065
+rollback (D0); that it restores the full state is a hypothesis until D0 proves
+it. The only backup independent of that key is `.bdbak`: its key comes from the
 user's password through PBKDF2. `.bdbak` restore always mints fresh refs, so
 it does not depend on legacy locators either.
 
@@ -585,38 +591,78 @@ What it does **not** keep: OCR text and OCR artifacts, all analysis columns
 `nameSource`, `requiresSignature`, the signed-copy link
 (`signatureSourceDocumentId`), `sourceType`, folder preferences, correction
 preferences and correction-memory rules, pending drafts and sessions, and
-DataStore settings. OCR is re-run after a restore. The rest is lost if the
-in-place path fails and `.bdbak` is the fallback. Rafael has to accept that
-loss explicitly before D3 runs on A065.
+DataStore settings. OCR is re-run after a restore. The rest is lost if
+`.bdbak` ever has to be used. That is why `.bdbak` is only the second fallback
+in phase D, and why accepting that loss is **not** a precondition for D3
+(DQ1, 2026-10-30). Closing the gap itself is phase BK.
 
-**D0. Preconditions.**
+**D0. Preconditions** (DQ1 conditions, 2026-10-30).
 1. Rafael confirms again that no build with data to keep has reached another
-   device.
-2. On A065, export a `.bdbak` with the current build and keep the password.
-   This is the fallback, not the plan.
-3. On an emulator with synthetic data, prove both paths end to end:
-   - *in place:* old build → new build (33 → 34), then open, render and share
+   device (first confirmed 2026-09-02). That fact alone does not prove every
+   kept database is at 33: D0 records the schema version of every device and
+   emulator image that must still be supported.
+2. On A065, inventory with counts only: files under the external app
+   directory (`getExternalFilesDir()/Documents` is an allowed document root in
+   `ShareManager`, outside `/data/data/<package>`); that the installed build
+   is debuggable and `run-as` works (it requires a debuggable package); the
+   signing key and `versionCode` of both APKs, the current and the v34 one.
+3. On A065, export a `.bdbak` with the current build and keep the password.
+   This is the second fallback, with the limits listed above.
+4. **Snapshot procedure.** Defined once and used unchanged on the emulator
+   and on A065:
+   - *take:* `force-stop`, then copy the whole app data directory through
+     `run-as`: `databases/` with its `-wal` and `-shm` files (the WorkManager
+     database included), `files/`, `no_backup/`, `shared_prefs/` and
+     `datastore/`; plus the external app directory if step 2 found files;
+   - *restore:* with the app stopped, delete the current data first, then
+     extract the snapshot exactly. Never unpack it over files that v34 left;
+   - *keep:* outside the repository (also not in `tmp/`), encrypted, deleted
+     after the acceptance window (step 6). No names, paths or per-value hashes
+     in logs or reports.
+5. **Emulator proof** with synthetic data and the target builds, using the
+   step 4 procedure through `run-as`. Restoring an emulator snapshot proves
+   nothing, because it also rolls back system state.
+   - *in place:* old build → v34 build (33 → 34), then open, render and share
      every document;
-   - *fallback:* `.bdbak` export, real uninstall, install of the new build,
+   - *rollback:* snapshot → install v34, migrate, use it → stop → restore the
+     snapshot → `adb install -r` of the old build. Compare **with the app
+     stopped**, before it starts: row count and content hash per table (fixed
+     row order, one canonical encoding per value) and a hash per file. Only
+     then start the app, because WorkManager, OCR and maintenance may
+     legitimately change data on start, and check behaviour: documents open
+     and render, edits stay editable, drafts, OCR text, corrections,
+     preferences, the signed-copy link, and a reminder that is actually
+     delivered (not only a JobScheduler entry; `force-stop` cancels the jobs
+     and WorkManager reschedules them on the next start);
+   - *fallback:* `.bdbak` export, real uninstall, install of the v34 build,
      restore, then open every restored document. This proves the restore is
      independent of the deleted Keystore key.
-4. Recovery on A065 depends on whether the migration ran. These are two
-   different cases:
+
+   v34 is installed on A065 only after all three passed. If the rollback
+   proof fails, D3 stays blocked; the plan does not fall back to "accept the
+   loss".
+6. **Acceptance window on A065.** Take the snapshot right before installing
+   v34; between the snapshot and Rafael's "odbiór ok" there is no normal use,
+   so the window stays short. The comparison runs locally on the phone and the
+   report keeps only mismatch counts and the verdict. "Odbiór ok" ends the
+   controlled test; it does not prove that no defect shows up later.
+7. Recovery on A065 depends on what happened:
    - **The migration refused** (throws, rolls back): the database is still at
      33. The same signing key and `versionCode` allow `adb install -r` of the
-     previous build *without* uninstalling, and the Keystore keys stay. This
-     is the only case where going back to the old build works.
-   - **The migration succeeded and a defect shows up later:** the database is
-     at 34, and the old build cannot open it. No `adb install -r` helps, and
-     the plan writes no 34 → 33 downgrade migration (code that would never be
-     exercised for real). The way out is a fix-forward build that runs on 34.
-     If documents are damaged, the `.bdbak` from step 2 is restored *into*
-     that fixed v34 build: restore runs inside the installed app, so nothing
-     is uninstalled, and what `.bdbak` does not keep (listed above) is lost.
-
-   So the whole in-place path (step 3), with the final build, must pass on the
-   emulator before the v34 build is installed on A065. After a successful
-   migration on the phone there is no way back to the old build.
+     previous build *without* uninstalling, and the Keystore keys stay.
+   - **The migration succeeded and a defect shows up inside the window:**
+     restore the step 4 snapshot and `adb install -r` the old build. Anything
+     done after the snapshot is lost, which is why the window has no normal
+     use.
+   - **A defect shows up after the window:** the snapshot is gone or too old,
+     and the old build cannot open v34. The plan writes no 34 → 33 downgrade
+     migration (code that would never be exercised for real). The way out is
+     a fix-forward build that runs on 34. If documents are damaged, the
+     `.bdbak` from step 3 is restored *into* that fixed v34 build: restore
+     runs inside the installed app, so nothing is uninstalled, and what
+     `.bdbak` does not keep (listed above) is lost. Restore adds documents
+     as new (merge-as-new, unchanged), so restoring into a damaged library
+     leaves the damaged entries next to the restored ones.
 
 **D1. Inventory.** Classify every bridge class, table, column, worker, file
 store and test as one of:
@@ -702,6 +748,60 @@ Rules entries:
   exported schema and a test;
 - a migration is only removed once the oldest supported version is decided;
 - no procedure may require uninstalling a device with user data.
+
+### Phase BK: Complete backup restore (release condition; protected; DQ10)
+
+Phase D protects one migration on one phone. It does not give what Rafael
+requires of a backup: the whole library restored from `.bdbak` in a newer
+BeamDocs, or on a new phone. Phase BK is that requirement, as a **condition
+for the first release**, not a promise of a later plan. It is independent of
+phase D and may run before, between or after D slices, but not between D0 and
+D3 if it needs a schema change.
+
+**Release condition.** A newer BeamDocs restores every supported older
+`.bdbak` format (today v1-v3), also after an uninstall and on another device,
+with the backup password. A new archive keeps the agreed set of user data and
+the relations between them (DQ10). Every release runs compatibility tests on
+preserved archives written by older builds. An old archive cannot give back
+data it never stored; the restore says so instead of pretending.
+
+**Acceptance criteria**, each pinned by a test:
+- documents, editable revisions, embedded signatures, manual corrections,
+  organisation (folders, favourites, folder preferences) and reminders
+  survive export → restore, with their relations (signed-copy link,
+  `nameSource`, `requiresSignature`);
+- a document skipped while writing the archive is reported as a skip, never
+  as full success (the use case counts `skipped` and Settings shows it today;
+  BK adds the test that pins it);
+- an archive newer than the app is refused safely (`BdbakFormat` returns
+  `UNSUPPORTED_VERSION` today; BK pins it);
+- a wrong password, a damaged archive and an interrupted restore leave the
+  existing library unchanged;
+- merge-as-new stays the restore semantics (product behaviour, App Flow);
+  the limits of restoring into a damaged library are stated in the user
+  documentation, not changed.
+
+**Slices** (each waits for Rafael; scope table first, protected area):
+- **BK0. Data set.** Rafael decides DQ10. The list goes into App Flow and the
+  security architecture document before code, including what moves into the
+  encrypted workspace entry (never the plaintext manifest).
+- **BK1. Preserved archives.** Today the tests build archives in code
+  (`RevisionArchiveFixtures`); no archive written by an older build is kept.
+  BK1 adds synthetic `.bdbak` files from the current build (v3) and from
+  v1/v2 where a build can still write them, plus the restore suite that every
+  release runs. This also covers D4.
+- **BK2. Payload extension.** A new workspace payload version carries the
+  DQ10 fields; restore stops forcing `nameSource = USER` and
+  `requiresSignature = false` when the archive has the value, and keeps the
+  old behaviour for archives that do not.
+- **BK3. Failure safety.** Tests for wrong password, damage and an
+  interrupted restore against a populated library, and for the skip report.
+- **BK4. Device proof.** Export on one install, real uninstall (emulator, or
+  a second device), restore, compare documents, metadata, edits and relations.
+
+*Verify:* the kotlin and privacy gates, `:data:backup:testDebugUnitTest`,
+`:data:documents:testDebugUnitTest`, `:feature:settings:testDebugUnitTest`,
+and BK4 on a device.
 
 ### Phase T: Toolchain (DQ5)
 
@@ -1054,6 +1154,8 @@ S1-S3, Q1-Q3 and H1-H3 can be interleaved after T2; Q4-Q6 and T7 are optional.
 K and SEC grow with C0: each C0 slice adds its K2 contract and its SEC2/SEC3
 tests; the K1 gate lands once two protected decisions are registered, K3 with
 B1, SEC4 with T8.
+BK0-BK4 (DQ10) are a release condition, independent of D; a BK slice with a
+schema change does not land between D0 and D3.
 ```
 
 C0 starts by re-verifying each finding on the current `origin/main`; a finding
@@ -1072,7 +1174,8 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | An orphan check deletes a staged PDF that is still needed | C0.2 | Absence comes from a DAO existence query, never from a read that can fail. The active lease is respected. Synthetic device check before merge. |
 | The recovery claim blocks a legitimate commit | C0.4 | Tests for both orders. A commit that loses the claim rolls back cleanly, and the user sees the existing failure, not a missing document. |
 | Honest restore counts change user-facing messages | C0.5 | Any new message key goes through protected-scope approval; the existing messages stay for the existing outcomes. |
-| Rafael's own documents lost in the schema step | D3 | No uninstall: A065 migrates in place, and the Keystore key stays. *Refused migration* (throws, rolls back, stays at 33): `adb install -r` of the previous build. *Successful migration, defect found later* (database at 34, the old build cannot open it): a fix-forward build on 34; if data is damaged, restore the D0 `.bdbak` into that build, without an uninstall. No 34 → 33 downgrade migration. That is why the full in-place path must pass on the emulator with the final build first. What `.bdbak` does not keep is listed in phase D and accepted by Rafael first. |
+| Rafael's own documents lost in the schema step | D3 | No uninstall: A065 migrates in place, and the Keystore key stays. *Refused migration* (throws, rolls back, stays at 33): `adb install -r` of the previous build. *Successful migration, defect inside the acceptance window*: restore the D0 `run-as` snapshot and `adb install -r` the old build; work done after the snapshot is lost. *Defect after the window* (database at 34, the old build cannot open it): a fix-forward build on 34; if data is damaged, restore the D0 `.bdbak` into that build, without an uninstall, losing what `.bdbak` does not keep. No 34 → 33 downgrade migration. The in-place path and the snapshot rollback must both pass on the emulator with the target builds first; if the rollback proof fails, D3 stays blocked. |
+| The snapshot itself leaks sensitive data | D0 | The Room database is not encrypted and holds titles and folder names: the snapshot stays outside the repository, encrypted, and is deleted after the acceptance window; reports carry counts and verdicts only. |
 | A runtime safety mechanism removed as "legacy" | D3 | The D1 classification is reviewed before deletion; D2 proves each group's counters are zero; commit groups are revertable one by one; the deletion and backup suites run per group. |
 | Moving app workers breaks scheduled work | B4 | Worker classes keep their fully qualified names; only schedulers and use cases move. |
 | Compiler upgrade changes Compose stability or performance | T3, T4 | Composition-traced check and the release A/B per Development Rules → UI frame performance; revert the slice. |
@@ -1119,7 +1222,8 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | C1b | merged #253 (`b9f90d3d`) 2026-10-29 (head `fe6acb66`, base `fbc6484c`; G1/G4/G5 `0d517b71`, G2/G3 `290c6d23`, G6 `25457959`, review round `fe6acb66`); 35 sites in `feature/document`, `feature/settings`, `feature/postscan`, `ui/document-contract`: screen actions keep `catch (Exception)` + `ensureActive()`, best-effort steps to `suspendRunCatching`, never-suspending calls classified (`runCatchingNonSuspending`, plain functions); the backup password has one owner per step (coordinator owns only the typed characters, repository until the worker request is registered, use cases close it outside `withContext`), contract in the `BackupRepository` KDoc and the security architecture doc; progress flags reset once in a `finally` around the operation, reporting after it (review round, incl. the C0.5 auto-restore sibling); gate green on the Performance plan | cancellation baseline 41 → 6 (only `:app`, C1c); red before fix: 14 + 14 + 7 + 4 interleavings; 43/43 mutations as expected (G4 `discard` survives by design: `ensureActive()` is a no-op under `NonCancellable`); kept limits: a reminder write cancelled after its commit has no alarm until the next reschedule, a request WorkManager drops before it runs stays in the process-local registry |
 | C1c | merged #254 (`7d64647e`) 2026-10-29 (head `7581d816`, base `b9f90d3d`; sites + empty list `9c5fe8dc`, zero gate `7581d816`); the last 6 sites in `:app`: thumbnail repair worker and correction-memory boost to `suspendRunCatching`, `getState` (`Future.get`) classified with `runCatchingNonSuspending`, viewer share/open/print catch in non-suspend functions; `SuspendCatchAllCancellationBaseline.kt` deleted, `SuspendCatchAllCancellationTest` is a zero gate (zero detected sites, scanner limits stated); Development Rules -> Cancellation takes the testing advice, the cancellation lesson left `AI_LESSONS.md`; scope review accepted (empty list in commit 1, tests observe the call's own exit, analyzer foreign-cancellation guard, share/open/print smoke); gate green on Slient | cancellation baseline 6 → 0; red before fix: worker + analyzer cancelled-caller tests; 7/7 mutations; `ShareManagerTest` 28/28; A065 smoke share/open/print ok; kept limits: `getState` still blocks in `Future.get` and still reads a failed read as `Missing` |
 | C3 | merged #255 (`a0ff2b73`) 2026-10-29 (head `9658c664` = `main` with C1c merged in, base `b9f90d3d`; use case + callers `da312f27`, gate + App Flow `d776d091`, review round `ce3ad4d7`); six enqueue sites found, not three: `EnqueueDocumentOcrUseCase` (`:domain:documents`) with three named modes - `withoutStatus` (finalize, .bdbak restore, auto-restore; no status write, callers keep their own catch), `withStatus` (A4 copy; report before `FAILED`), `afterPostScanReview` (`PostScanOcrEnqueuePolicy`); `DeleteDocumentUseCase` repair stays a direct enqueue on purpose; `OcrEnqueueSiteTest` pins who may import `OcrScheduler` and call `enqueue` (by name); two scope reviews accepted (exception shapes per caller, report order, status write clears text and analysis, named modes, real use case in caller tests; gate receiver-agnostic, unused Discard import removed, App Flow wording); CI green on the combined C1c + C3 state; gate green on the Performance plan | 1 implementation site for OCR after a document write (+ the deletion repair); 14 policy-table tests; 12/12 mutations; no device test (adapter, WorkManager parameters and deletion boundary unchanged); found, not fixed: `REPLACE` restarts running OCR, `PENDING` written before `enqueue`, docs conflict on OCR at finalize (Development Rules + App Flow first-review paragraph vs. code) |
-| Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall; rollback split into refused vs. successful migration after the third review round | — |
+| Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall; rollback split into refused vs. successful migration after the third review round. DQ1 approved 2026-10-30 after three more review rounds: `run-as` snapshot of the same install as the A065 rollback, proven on the emulator first (compare with the app stopped, then behaviour incl. a delivered reminder), `.bdbak` second fallback, no "accept the loss" precondition; D0 next | — |
+| Phase BK | planned 2026-10-30 as a release condition (complete `.bdbak` restore after uninstall and on another device, preserved-archive compatibility suite); waits for DQ10 | — |
 | T1 Room 2.8.5 | paused, uncommitted (`codex/room-2-8`): Room 2.8.5 + KSP2 + Hilt 2.57.2; `:app` build not yet run | — |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
 | all others | waiting for Rafael | — |
