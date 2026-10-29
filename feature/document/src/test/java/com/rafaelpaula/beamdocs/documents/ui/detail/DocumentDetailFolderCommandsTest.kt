@@ -6,16 +6,22 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderLearningInput
 import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUseCase
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -141,6 +147,54 @@ class DocumentDetailFolderCommandsTest {
             commands.createAndMove("Bills", learningInput(selectedFolderId = null))
         )
         verify(documentsRepository, never()).moveDocumentsToFolder(any(), any())
+    }
+
+    @Test
+    fun `a cancelled move is not reported as a failed one`() = runTest {
+        lateinit var caller: Job
+        var result: DetailFolderCommandResult? = null
+        documentsRepository.stub {
+            onBlocking { moveDocumentsToFolder(listOf(DOCUMENT_ID), 9L) } doSuspendableAnswer {
+                caller.cancel()
+                throw IllegalStateException("db closed")
+            }
+        }
+
+        caller = launch { result = commands.move(learningInput(selectedFolderId = 9L)) }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        assertNull(result)
+    }
+
+    @Test
+    fun `a cancelled folder creation is not reported as a failed one`() = runTest {
+        lateinit var caller: Job
+        var result: DetailFolderCommandResult? = null
+        foldersRepository.stub {
+            onBlocking { createFolder("Bills") } doSuspendableAnswer {
+                caller.cancel()
+                throw IllegalStateException("db closed")
+            }
+        }
+
+        caller = launch { result = commands.create("Bills") }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        assertNull(result)
+    }
+
+    /** A cancellation that is not the caller's stays an ordinary failure while the caller runs. */
+    @Test
+    fun `a foreign cancellation in a move is reported as a failure`() = runTest {
+        val failure = CancellationException("someone else's")
+        whenever(documentsRepository.moveDocumentsToFolder(listOf(DOCUMENT_ID), 9L)).thenThrow(failure)
+
+        assertEquals(
+            DetailFolderCommandResult.Failed(failure),
+            commands.move(learningInput(selectedFolderId = 9L))
+        )
     }
 
     private fun learningInput(

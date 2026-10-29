@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
@@ -11,6 +12,8 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * The actions that change one opened document: its favorite flag, its name, its type, its A4 copy
@@ -38,6 +41,7 @@ class DocumentDetailDocumentActions @Inject constructor(
         try {
             repository.updateFavorite(doc.id, isFavorite)
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             errorTracker.logNonFatal(e, "detail_toggle_favorite_failed")
             events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
         }
@@ -53,6 +57,7 @@ class DocumentDetailDocumentActions @Inject constructor(
             repository.renameDocument(doc.id, storedName)
             smartOrganization.recordTitleCorrectionIfChanged(doc, storedName)
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             errorTracker.logNonFatal(e, "rename_document_failed")
             events.send(DocumentDetailEvent.ShowError(R.string.error_rename_failed))
         }
@@ -80,6 +85,7 @@ class DocumentDetailDocumentActions @Inject constructor(
             smartOrganization.recordDocumentTypeCorrectionIfAvailable(doc, documentType)
             events.send(DocumentDetailEvent.ShowMessage(R.string.document_type_picker_saved))
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             errorTracker.logNonFatal(e, "change_document_type_failed")
             events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
         }
@@ -98,6 +104,7 @@ class DocumentDetailDocumentActions @Inject constructor(
         val result = try {
             pdfCommands.createA4Copy(documentId)
         } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
             CreateA4CopyResult.Failure(CreateA4CopyError.SaveFailed)
         } finally {
             setProcessing(false)
@@ -133,6 +140,7 @@ class DocumentDetailDocumentActions @Inject constructor(
             deleteDocument(doc.id)
             events.send(DocumentDetailEvent.NavigateBack)
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             errorTracker.logNonFatal(e, "delete_document_failed")
             events.send(DocumentDetailEvent.ShowError(R.string.error_delete_failed))
         }
@@ -144,7 +152,7 @@ class DocumentDetailDocumentActions @Inject constructor(
      * not there, and leaving would be blocked otherwise.
      */
     suspend fun deleteOrphan(events: DocumentDetailEventEmitter, documentId: Long) {
-        runCatching { deleteDocument(documentId) }
+        suspendRunCatching { deleteDocument(documentId) }
         events.send(DocumentDetailEvent.NavigateBack)
     }
 }

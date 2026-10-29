@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyOutcome
@@ -46,11 +47,11 @@ class CreateA4CopyUseCase @Inject constructor(
     }
 
     private suspend fun enqueueOcrBestEffort(documentId: Long) {
-        runCatching {
+        suspendRunCatching {
             documentsRepository.updateOcrStatus(documentId, null, OcrStatus.PENDING)
             ocrScheduler.enqueue(documentId)
         }.onFailure {
-            runCatching {
+            suspendRunCatching {
                 documentsRepository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
             }
         }

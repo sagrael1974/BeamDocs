@@ -486,6 +486,17 @@ below only for the new revision-aware format. Legacy readers remain supported.
   deleted PDFs or thumbnails.
 - Wrong password, tamper, corruption or interrupted restore must leave existing
   data unchanged.
+- The backup password has exactly one owner at a time, and the owner closes it
+  on every exit, cancellation included. Settings owns only the typed characters
+  and wipes them on every exit, even when its coroutine never starts; it builds
+  the `WipeablePassword` in the call that hands it to the backup repository.
+  For a backup the repository owns it until the request is registered for the
+  worker, then the worker; a caller that stops waiting must not close it, and
+  a request the worker never took is discarded when the work finishes. For a
+  restore the restore use case owns it. Use cases close it outside their
+  `withContext`, because a cancelled caller never enters the block. Kept
+  limit: if WorkManager drops the work before it runs while nobody waits, the
+  request stays in the process-local registry until the process ends.
 - Backup UI consumes clean domain models plus the platform backup repository
   contract; SAF readers/writers, manifest refs, `.bdbak` staging and raw Android
   URI details remain inside `:data:backup`. Restore preview selected refs expose

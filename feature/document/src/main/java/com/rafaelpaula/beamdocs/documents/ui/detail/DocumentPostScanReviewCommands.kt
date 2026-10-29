@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
@@ -33,7 +34,7 @@ class DocumentPostScanReviewCommands @Inject constructor(
     private suspend fun enqueueOcrBestEffort(documentId: Long) {
         // OCR may have completed while the user reviewed. A fresh snapshot avoids resetting a
         // successful result to PENDING, while a read failure intentionally falls through to retry.
-        val snapshot = runCatching {
+        val snapshot = suspendRunCatching {
             documentsRepository.getDocumentSnapshot(documentId, resolveReadableThumbnail = false)
         }.getOrNull()
         val shouldEnqueue = snapshot == null || PostScanOcrEnqueuePolicy.shouldEnqueuePostScanOcr(
@@ -42,12 +43,12 @@ class DocumentPostScanReviewCommands @Inject constructor(
         )
         if (!shouldEnqueue) return
 
-        runCatching {
+        suspendRunCatching {
             documentsRepository.updateOcrStatus(documentId, null, OcrStatus.PENDING)
             ocrScheduler.enqueue(documentId)
         }.onFailure { error ->
             errorTracker.logNonFatal(error, "post_scan_review_ocr_enqueue_failed")
-            runCatching {
+            suspendRunCatching {
                 documentsRepository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
             }
         }

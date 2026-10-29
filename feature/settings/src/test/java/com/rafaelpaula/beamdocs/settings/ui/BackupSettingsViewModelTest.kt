@@ -15,23 +15,32 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -154,6 +163,93 @@ class BackupSettingsViewModelTest {
 
         verify(repository).saveBackupFolder(any<OperationalUri>(), any(), anyOrNull(), any())
         verify(backupRepository).runManualBackup(any<OperationalUri>())
+    }
+
+    @Test
+    fun `a cancelled folder save shows no error`() = runTestWithDispatcher {
+        repository.stub {
+            onBlocking { saveBackupFolder(any(), any(), anyOrNull(), any()) } doSuspendableAnswer {
+                currentCoroutineContext().job.cancel()
+                throw IllegalStateException("save failed")
+            }
+        }
+        val viewModel = createViewModel()
+        val events = collectEvents(viewModel)
+        val uri = OperationalUri.from(mock<android.net.Uri>())
+        grantFolderAccess(uri, displayName = "New")
+
+        viewModel.onBackupFolderPicked(
+            uri = uri,
+            pickerResultFlags = 3,
+            intent = BackupFolderSelectionIntent.ChangeFolder
+        )
+        advanceUntilIdle()
+
+        assertEquals(emptyList<BackupSettingsEvent>(), events)
+    }
+
+    /** Only the run is cancelled here; the ViewModel lives on and must not look busy afterwards. */
+    @Test
+    fun `a cancelled manual backup records nothing and stops running`() = runTestWithDispatcher {
+        backupRepository.stub {
+            onBlocking { runManualBackup(any()) } doSuspendableAnswer {
+                currentCoroutineContext().job.cancel()
+                throw IllegalStateException("folder unreadable")
+            }
+        }
+        val viewModel = createViewModel()
+        backgroundScope.launch { viewModel.backupSettingsState.collect() }
+        val events = collectEvents(viewModel)
+        val uri = OperationalUri.from(mock<android.net.Uri>())
+        grantFolderAccess(uri, displayName = "Manual")
+
+        viewModel.onBackupFolderPicked(
+            uri = uri,
+            pickerResultFlags = 3,
+            intent = BackupFolderSelectionIntent.ManualBackup
+        )
+        advanceUntilIdle()
+
+        verify(repository, never()).updateBackupOutcome(any(), any(), any(), any(), anyOrNull(), any())
+        assertEquals(
+            listOf(BackupSettingsEvent.ShowMessage(com.rafaelpaula.beamdocs.core.ui.R.string.backup_folder_saved_backup_started)),
+            events
+        )
+        assertFalse(viewModel.backupSettingsState.value.isBackupRunning)
+    }
+
+    /**
+     * The older run's reset must not land after the newer run has started. Nobody collects events
+     * here, so the older run's result message waits for room in the full event buffer.
+     */
+    @Test
+    fun `an older manual backup still reporting leaves a newer one running`() = runTestWithDispatcher {
+        mockStatic(android.net.Uri::class.java).use { uri ->
+            uri.`when`<android.net.Uri> { android.net.Uri.parse(any()) }.thenReturn(mock<android.net.Uri>())
+            backupSettingsFlow.value = availableSettings()
+            var calls = 0
+            backupRepository.stub {
+                onBlocking { runManualBackup(any()) } doSuspendableAnswer {
+                    calls++
+                    if (calls == 1) BackupResult(exported = 1, skipped = 0, failed = 0) else awaitCancellation()
+                }
+            }
+            val viewModel = createViewModel()
+            backgroundScope.launch { viewModel.backupSettings.collect() }
+            backgroundScope.launch { viewModel.backupSettingsState.collect() }
+            advanceUntilIdle()
+            repeat(EVENT_BUFFER_CAPACITY) { viewModel.requestChangeBackupFolder() }
+            advanceUntilIdle()
+
+            viewModel.runBackupNow()
+            advanceUntilIdle()
+            viewModel.runBackupNow()
+            advanceUntilIdle()
+            viewModel.events.first()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.backupSettingsState.value.isBackupRunning)
+        }
     }
 
     @Test
@@ -311,6 +407,12 @@ class BackupSettingsViewModelTest {
             )
     }
 
+    private fun TestScope.collectEvents(viewModel: BackupSettingsViewModel): List<BackupSettingsEvent> {
+        val events = mutableListOf<BackupSettingsEvent>()
+        backgroundScope.launch { viewModel.events.collect { events += it } }
+        return events
+    }
+
     private fun runTestWithDispatcher(block: suspend kotlinx.coroutines.test.TestScope.() -> Unit) =
         runTest(dispatcher, testBody = block)
 
@@ -327,6 +429,11 @@ class BackupSettingsViewModelTest {
             folderDisplayName = "BeamDocs",
             folderAccessState = BackupFolderAccessState.AVAILABLE
         )
+
+    private companion object {
+        /** `Channel.BUFFERED`, the capacity of the ViewModel's event channel. */
+        const val EVENT_BUFFER_CAPACITY = 64
+    }
 
     private data class TestAutoRestoreSelectedRef(
         override val sourceLabel: String,

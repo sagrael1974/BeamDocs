@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -14,7 +15,6 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSo
 import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionUiState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,15 +70,14 @@ class PreSaveHeaderRecognitionCoordinator @Inject constructor(
             PrivacyMetadata.of("source" to PrivacySafeString.safe(SOURCE_FINAL))
         )
         job = scope.launch {
-            val result = runCatching {
+            val result = suspendRunCatching {
                 val selected = pdfAccess.select(doc.id, DocumentPdfPurpose.SMART)
-                    ?: return@runCatching PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.FAILED)
+                    ?: return@suspendRunCatching PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.FAILED)
                 pdfCommands.recognizePreSaveHeader(
                     pdfRef = selected.ref,
                     createdAtMillis = System.currentTimeMillis()
                 )
             }.getOrElse { error ->
-                if (error is CancellationException) throw error
                 errorTracker.logNonFatal(error, "presave_header_recognition_failed")
                 PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.FAILED)
             }

@@ -61,19 +61,32 @@ class DataBackupRepository @Inject constructor(
      * Hands the operation to [EncryptedBackupWorker] and waits for its outcome. The wait is
      * cancellable; the work is not. If the caller's scope dies — the user leaves Settings — the
      * backup keeps writing, and only the result is no longer observed.
+     *
+     * [password] belongs to this call until its request is registered, and every exit before that
+     * closes it: a caller cancelled while another backup holds the lock, a backup that is already
+     * running. Once registered, it belongs to the worker — a caller that stops waiting must not
+     * close it — and a request the worker never took is discarded when its work finishes.
      */
     override suspend fun createEncryptedBackup(
         treeUri: OperationalUri,
         password: WipeablePassword,
         onProgress: (completed: Int, total: Int) -> Unit
-    ): EncryptedBackupResult = encryptedBackupMutex.withLock {
-        createEncryptedBackupLocked(treeUri, password, onProgress)
+    ): EncryptedBackupResult {
+        var registered = false
+        try {
+            return encryptedBackupMutex.withLock {
+                createEncryptedBackupLocked(treeUri, password, onProgress) { registered = true }
+            }
+        } finally {
+            if (!registered) password.close()
+        }
     }
 
     private suspend fun createEncryptedBackupLocked(
         treeUri: OperationalUri,
         password: WipeablePassword,
-        onProgress: (completed: Int, total: Int) -> Unit
+        onProgress: (completed: Int, total: Int) -> Unit,
+        onRegistered: () -> Unit
     ): EncryptedBackupResult {
         val existing = workManager.getWorkInfosForUniqueWorkFlow(
             EncryptedBackupWorker.UNIQUE_WORK_NAME
@@ -89,6 +102,7 @@ class DataBackupRepository @Inject constructor(
             .addTag(BackupWorkContracts.WRITE_TAG)
             .build()
         requestRegistry.register(work.id, EncryptedBackupRequest(treeUri, password))
+        onRegistered()
         val enqueued = runCatchingNonSuspending {
             workManager.enqueueUniqueWork(
                 EncryptedBackupWorker.UNIQUE_WORK_NAME,
@@ -110,6 +124,8 @@ class DataBackupRepository @Inject constructor(
                 }
             }
             .first { info -> info.state.isFinished }
+        // Work that ended before it ran never took its request; the password ends with it.
+        requestRegistry.discard(work.id)
 
         val output = finished.outputData
         val errorName = output.getString(EncryptedBackupWorker.KEY_ERROR)

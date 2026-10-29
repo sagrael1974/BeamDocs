@@ -6,6 +6,8 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderLearningInput
 import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUseCase
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
@@ -40,6 +42,7 @@ class DocumentDetailFolderCommands @Inject constructor(
         applyMove(input)
         DetailFolderCommandResult.Moved
     } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
         DetailFolderCommandResult.Failed(e)
     }
 
@@ -79,6 +82,7 @@ class DocumentDetailFolderCommands @Inject constructor(
     } catch (e: FolderException.FolderNameTooLong) {
         DetailFolderCommandResult.NameTooLong
     } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
         DetailFolderCommandResult.Failed(e)
     }
 }

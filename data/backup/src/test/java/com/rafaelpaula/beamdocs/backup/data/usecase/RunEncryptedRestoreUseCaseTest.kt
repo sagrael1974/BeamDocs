@@ -7,6 +7,8 @@ import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreResult
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -61,6 +63,21 @@ class RunEncryptedRestoreUseCaseTest {
         assertTrue(caller.isCancelled)
         assertNull(result)
         assertFalse("the decrypted staging must not outlive the restore", staging.exists())
+        assertTrue(password.isWiped())
+    }
+
+    /** `withContext` refuses a cancelled caller before its block, so the block's `finally` never runs. */
+    @Test
+    fun `a restore cancelled before it starts still wipes the password`() = runTest {
+        val password = WipeablePassword.from("password123".toCharArray())
+
+        val caller = launch {
+            currentCoroutineContext().job.cancel()
+            useCase(OperationalUri.from(mock<Uri>()), password)
+        }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
         assertTrue(password.isWiped())
     }
 }

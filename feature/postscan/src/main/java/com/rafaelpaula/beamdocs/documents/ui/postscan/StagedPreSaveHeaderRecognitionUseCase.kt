@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
@@ -15,7 +16,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import java.util.Locale
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
 
 interface StagedPreSaveHeaderRecognitionUseCase {
     /** [stagedPdfRef] is the session's staged artifact; `null` yields [PreSaveHeaderRecognitionStatus.NO_SIGNAL]. */
@@ -49,10 +49,9 @@ class DefaultStagedPreSaveHeaderRecognitionUseCase @Inject constructor(
             SafeErrorCode.of("presave_header_staged_started"),
             PrivacyMetadata.of("source" to PrivacySafeString.safe(SOURCE_STAGED))
         )
-        val result = runCatching {
+        val result = suspendRunCatching {
             recognizer.recognize(ref = stagedPdfRef, createdAtMillis = createdAtMillis)
-        }.getOrElse { error ->
-            if (error is CancellationException) throw error
+        }.getOrElse {
             PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.FAILED)
         }
         privacyLogger.debug(

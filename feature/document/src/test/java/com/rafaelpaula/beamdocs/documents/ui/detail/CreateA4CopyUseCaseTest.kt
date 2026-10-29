@@ -10,9 +10,13 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyRejection
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
@@ -122,6 +126,46 @@ class CreateA4CopyUseCaseTest {
         assertEquals(CreateA4CopyResult.Success(documentId = 42L), result)
         verify(repository).updateOcrStatus(42L, null, OcrStatus.PENDING)
         verify(repository).updateOcrStatus(42L, null, OcrStatus.FAILED)
+    }
+
+    /** The copy has committed; a cancelled caller gets its cancellation, not a FAILED OCR mark. */
+    @Test
+    fun `a copy cancelled while its OCR is marked pending hands the cancellation on`() = runTest {
+        givenEligibleSource()
+        whenever(a4CopyWriter.createA4Copy(any(), any())).thenReturn(A4CopyOutcome.Created(42L))
+        lateinit var caller: Job
+        var result: CreateA4CopyResult? = null
+        whenever(repository.updateOcrStatus(42L, null, OcrStatus.PENDING)).thenAnswer {
+            caller.cancel()
+            throw IllegalStateException("db closed")
+        }
+
+        caller = launch { result = useCase(7L) }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        assertNull(result)
+        verify(ocrScheduler, never()).enqueue(any())
+        verify(repository, never()).updateOcrStatus(42L, null, OcrStatus.FAILED)
+    }
+
+    @Test
+    fun `a copy cancelled while marking OCR failed hands the cancellation on`() = runTest {
+        givenEligibleSource()
+        whenever(a4CopyWriter.createA4Copy(any(), any())).thenReturn(A4CopyOutcome.Created(42L))
+        doThrow(IllegalStateException("worker unavailable")).whenever(ocrScheduler).enqueue(42L)
+        lateinit var caller: Job
+        var result: CreateA4CopyResult? = null
+        whenever(repository.updateOcrStatus(42L, null, OcrStatus.FAILED)).thenAnswer {
+            caller.cancel()
+            throw IllegalStateException("db closed")
+        }
+
+        caller = launch { result = useCase(7L) }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        assertNull(result)
     }
 
     @Test

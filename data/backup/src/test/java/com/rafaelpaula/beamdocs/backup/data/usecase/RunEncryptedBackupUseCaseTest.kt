@@ -36,6 +36,9 @@ import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionAssetReader
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -59,6 +62,27 @@ class RunEncryptedBackupUseCaseTest {
             useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from("password123".toCharArray()))
             org.junit.Assert.fail("Snapshot cancellation must reach caller")
         } catch (_: kotlinx.coroutines.CancellationException) { }
+        assertEquals(0, tree.createdCount)
+    }
+
+    /** `withContext` refuses a cancelled worker before its block, so the block's `finally` never runs. */
+    @Test fun aRunCancelledBeforeItStartsStillWipesThePassword() = runTest {
+        val root = Files.createTempDirectory("bdbak-cancel-before-start").toFile()
+        val tree = InMemoryDocumentTree()
+        val useCase = RunEncryptedBackupUseCase(mock<Context> { on { cacheDir }.thenReturn(root) },
+            object : BackupSnapshotRepository {
+                override suspend fun snapshot(): BackupWorkspaceSnapshot = error("never reached")
+            }, BdbakDestinationWriter(tree), FakeSecureDocumentStore(root), NoRevisionAssets)
+        val password = WipeablePassword.from("password123".toCharArray())
+
+        val worker = launch {
+            currentCoroutineContext().job.cancel()
+            useCase(OperationalUri.from(tree.treeUri), password)
+        }
+        worker.join()
+
+        assertTrue(worker.isCancelled)
+        assertTrue(password.isWiped())
         assertEquals(0, tree.createdCount)
     }
 

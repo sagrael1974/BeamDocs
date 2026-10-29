@@ -29,6 +29,11 @@ interface BackupRepository {
      * the result stops the waiting, not the backup. [onProgress] reports completed/total documents.
      *
      * [treeUri] is the remembered backup folder; the archive's own name is chosen inside.
+     *
+     * [password] passes to the implementation with the call, and the caller never closes it: the
+     * implementation closes it on every exit before the backup takes it over, and the backup
+     * closes it when it ends. A caller that stops waiting must not wipe a password the running
+     * backup still needs.
      */
     suspend fun createEncryptedBackup(
         treeUri: OperationalUri,
@@ -36,6 +41,7 @@ interface BackupRepository {
         onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> }
     ): EncryptedBackupResult
 
+    /** [password] passes to the implementation with the call and is closed on every exit, cancellation included. */
     suspend fun restoreEncryptedBackup(
         source: OperationalUri,
         password: WipeablePassword
