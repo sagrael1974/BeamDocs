@@ -134,7 +134,8 @@ class SuspendCatchAllCancellationTest {
             }
             suspend fun negatedGuard() {
                 try { work() } catch (error: Exception) {
-                    if (error !is CancellationException) report(error)
+                    if (error !is CancellationException) throw error
+                    report(error)
                 }
             }
             suspend fun guardWithElse() {
