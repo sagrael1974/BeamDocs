@@ -10,6 +10,7 @@ import androidx.annotation.RequiresApi
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutContract
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedPageGeometry
@@ -146,15 +147,14 @@ class OcrManager @Inject constructor(
             )
         }
 
-        return runCatching { extractNativePageTexts(renderer) }
+        return suspendRunCatching { extractNativePageTexts(renderer) }
             .map { pages ->
                 NativePageRead(
                     report = OcrSourceTriagePolicy.evaluateNativeText(pages.map { it.text }),
                     pages = pages
                 )
             }
-            .getOrElse { error ->
-                if (error is CancellationException) throw error
+            .getOrElse {
                 privacyLogger.debug(SafeErrorCode.of("ocr_native_pdf_text_unavailable"))
                 NativePageRead(
                     report = OcrSourceTriagePolicy.nativeExtractionFailed(renderer.pageCount),
@@ -304,7 +304,7 @@ class OcrManager @Inject constructor(
             return baselinePage
         }
 
-        val highResPage = runCatching {
+        val highResPage = suspendRunCatching {
             renderAndRecognizePage(
                 page = page,
                 pageIndex = pageIndex,
@@ -312,8 +312,7 @@ class OcrManager @Inject constructor(
                 size = highResSize,
                 observer = observer
             )
-        }.getOrElse { error ->
-            if (error is CancellationException) throw error
+        }.getOrElse {
             privacyLogger.debug(SafeErrorCode.of("ocr_high_res_retry_failed"))
             return baselinePage
         }

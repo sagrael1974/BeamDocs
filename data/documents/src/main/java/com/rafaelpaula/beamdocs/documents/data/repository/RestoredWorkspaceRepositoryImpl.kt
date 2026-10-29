@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.data.repository
 
 import androidx.room.withTransaction
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
@@ -111,7 +112,7 @@ class RestoredWorkspaceRepositoryImpl @Inject constructor(
             }
 
             val key = normalizedName.restoreFolderKey()
-            val folderId = existingByName[key]?.id ?: runCatching {
+            val folderId = existingByName[key]?.id ?: suspendRunCatching {
                 foldersRepository.createFolder(normalizedName).also { createdId ->
                     foldersRepository.setFolderPinned(createdId, archivedFolder.isPinned)
                 }

@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.ocr.data
 
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.languageid.LanguageIdentificationOptions
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
@@ -10,7 +11,6 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguage
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguageConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentLanguageDetector
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -32,7 +32,7 @@ class AndroidMlKitLanguageDetector @Inject constructor(
         val sample = languageSample(text)
         if (sample.isBlank()) return@withContext null
 
-        runCatching {
+        suspendRunCatching {
             languageIdentifier.identifyPossibleLanguages(sample).await()
                 .asSequence()
                 .filterNot { it.languageTag == UNDETERMINED_LANGUAGE }
@@ -44,8 +44,7 @@ class AndroidMlKitLanguageDetector @Inject constructor(
                         confidenceBand = confidenceBand(language.confidence)
                     )
                 }
-        }.getOrElse { error ->
-            if (error is CancellationException) throw error
+        }.getOrElse {
             privacyLogger.debug(
                 SafeErrorCode.of("language_id_unavailable"),
                 PrivacyMetadata.of("source" to PrivacySafeString.safe(text.source.name))
