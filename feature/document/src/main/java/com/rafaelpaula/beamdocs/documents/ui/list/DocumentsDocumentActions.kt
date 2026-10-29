@@ -6,6 +6,8 @@ import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminde
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import javax.inject.Inject
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * The single- and multi-document actions of the list, mapped onto screen events.
@@ -26,6 +28,7 @@ class DocumentsDocumentActions @Inject constructor(
         try {
             events.send(DocumentsEvent.NavigateToSignDocument(id, thumbnailUri))
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             errorTracker.logNonFatal(e, "sign_document_action_failed")
             events.send(DocumentsEvent.Error(R.string.signature_error_document))
         }
@@ -36,6 +39,7 @@ class DocumentsDocumentActions @Inject constructor(
             repository.updateFavorite(id, isFavorite)
             events.send(DocumentsEvent.FavoriteChanged(isFavorite))
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             errorTracker.logNonFatal(e, "toggle_favorite_failed")
             events.send(DocumentsEvent.Error(R.string.error_save_changes_failed))
         }
@@ -66,6 +70,7 @@ class DocumentsDocumentActions @Inject constructor(
                 }
             )
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             errorTracker.logNonFatal(e, "share_selected_failed")
             events.send(DocumentsEvent.Error(R.string.error_share_no_app))
         }
@@ -91,6 +96,7 @@ class DocumentsDocumentActions @Inject constructor(
             onDeleted(ids)
             events.send(DocumentsEvent.DocumentsDeleted(ids.size))
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             errorTracker.logNonFatal(e, "confirm_delete_document_failed")
             events.send(DocumentsEvent.Error(R.string.error_delete_failed))
         }
@@ -101,6 +107,7 @@ class DocumentsDocumentActions @Inject constructor(
             deleteDocumentReminder(reminderId)
             events.send(DocumentsEvent.ReminderDeleted)
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             errorTracker.logNonFatal(e, "delete_reminder_failed")
             events.send(DocumentsEvent.Error(R.string.error_delete_failed))
         }

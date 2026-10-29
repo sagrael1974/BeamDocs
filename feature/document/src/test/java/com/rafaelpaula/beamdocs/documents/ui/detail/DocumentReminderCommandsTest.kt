@@ -6,6 +6,9 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -15,8 +18,10 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -184,6 +189,52 @@ class DocumentReminderCommandsTest {
             .thenThrow(IllegalStateException("database closed"))
 
         assertTrue(commands.delete("reminder-1") is DocumentReminderCommandResult.Failed)
+    }
+
+    @Test
+    fun `a cancelled save is not reported as a failed one`() = runTest {
+        lateinit var caller: Job
+        var result: DocumentReminderCommandResult? = null
+        remindersRepository.stub {
+            onBlocking { upsertReminder(any()) } doSuspendableAnswer {
+                caller.cancel()
+                throw IllegalStateException("database closed")
+            }
+        }
+
+        caller = launch { result = commands.upsert(request(), nowMillis = NOW) }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        assertNull(result)
+        verify(reminderScheduler, never()).schedule(any())
+    }
+
+    @Test
+    fun `a cancelled delete is not reported as a failed one`() = runTest {
+        lateinit var caller: Job
+        var result: DocumentReminderCommandResult? = null
+        remindersRepository.stub {
+            onBlocking { deleteReminder("reminder-1") } doSuspendableAnswer {
+                caller.cancel()
+                throw IllegalStateException("database closed")
+            }
+        }
+
+        caller = launch { result = commands.delete("reminder-1") }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        assertNull(result)
+    }
+
+    /** A cancellation that is not the caller's stays an ordinary failure while the caller runs. */
+    @Test
+    fun `a foreign cancellation in a delete is reported as a failure`() = runTest {
+        val failure = CancellationException("someone else's")
+        whenever(remindersRepository.deleteReminder("reminder-1")).thenThrow(failure)
+
+        assertEquals(DocumentReminderCommandResult.Failed(failure), commands.delete("reminder-1"))
     }
 
     private suspend fun captureSaved(): DocumentReminder {

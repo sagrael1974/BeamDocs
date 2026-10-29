@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
 import android.print.PrintManager
 import android.widget.Toast
 import com.rafaelpaula.beamdocs.core.file.ShareManager
@@ -16,6 +17,9 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
  * The only real difference between the two former copies is [awaitPrepared] on
  * [handleShare]: Detail waits for the prepared file, Post-scan does not because
  * the scan has just been written. Every other difference was a naming one.
+ *
+ * Only preparing the intent suspends. Starting the activity is a plain call, so its failures are
+ * caught in a non-suspending function, where no cancellation can arrive.
  */
 suspend fun handleShare(
     context: Context,
@@ -27,16 +31,20 @@ suspend fun handleShare(
     val shareable = doc.toDomainForShare().toShareableDocument()
     val intent = shareable?.let { shareManager.buildShareIntent(it, awaitPrepared = awaitPrepared) }
     if (intent != null) {
-        try {
-            context.startActivity(Intent.createChooser(intent, null))
-            controller.onShareCompleted()
-        } catch (e: ActivityNotFoundException) {
-            controller.onShareFailed("no_share_app")
-        } catch (e: Exception) {
-            controller.onShareFailed("start_activity_failed")
-        }
+        startShareChooser(context, intent, controller)
     } else {
         controller.onShareFailed("no_app_or_file_missing")
+    }
+}
+
+private fun startShareChooser(context: Context, intent: Intent, controller: DocumentDetailController) {
+    try {
+        context.startActivity(Intent.createChooser(intent, null))
+        controller.onShareCompleted()
+    } catch (e: ActivityNotFoundException) {
+        controller.onShareFailed("no_share_app")
+    } catch (e: Exception) {
+        controller.onShareFailed("start_activity_failed")
     }
 }
 
@@ -52,6 +60,10 @@ suspend fun handleOpen(
         controller.onOpenFailed("file_missing_or_uri_failed")
         return
     }
+    startViewer(context, intent, controller)
+}
+
+private fun startViewer(context: Context, intent: Intent, controller: DocumentDetailController) {
     try {
         context.startActivity(intent)
     } catch (e: ActivityNotFoundException) {
@@ -73,10 +85,19 @@ suspend fun handlePrint(
         controller.onPrintFailed("file_missing_or_uri_failed")
         return
     }
+    startPrintJob(context, doc.displayName, adapter, controller)
+}
+
+private fun startPrintJob(
+    context: Context,
+    jobName: String,
+    adapter: PrintDocumentAdapter,
+    controller: DocumentDetailController
+) {
     try {
         val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
         printManager.print(
-            doc.displayName,
+            jobName,
             adapter,
             PrintAttributes.Builder()
                 .setMediaSize(PrintAttributes.MediaSize.ISO_A4)

@@ -8,6 +8,8 @@ import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * Reminder writes for the document detail screen, as commands.
@@ -63,6 +65,7 @@ class DocumentReminderCommands @Inject constructor(
         }
         DocumentReminderCommandResult.Saved
     } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
         DocumentReminderCommandResult.Failed(e)
     }
 
@@ -70,6 +73,7 @@ class DocumentReminderCommands @Inject constructor(
         deleteDocumentReminderUseCase(reminderId)
         DocumentReminderCommandResult.Deleted
     } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
         DocumentReminderCommandResult.Failed(e)
     }
 }

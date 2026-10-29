@@ -17,6 +17,8 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.SmartOutcome
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -93,6 +95,7 @@ class DocumentDetailPostScanActions @Inject constructor(
             try {
                 deleteDocument(doc.id)
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 errorTracker.logNonFatal(e, "discard_post_scan_cleanup_failed")
             }
         }
