@@ -42,7 +42,6 @@ internal val suspendCatchAllCancellationBaseline: List<String> = listOf(
     "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/artifact/LegacyArtifactDeletionRecovery.kt|LegacyArtifactDeletionRecovery.sweepOrphanPayloads|runCatching|#1",
     "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/artifact/LegacyArtifactDeletionRecovery.kt|LegacyArtifactDeletionRecovery.sweepOrphanTextArtifacts|runCatching|#1",
     "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/DocumentThumbnailRepair.kt|DocumentThumbnailRepair.releaseUnlessAdopted.stored|catch Exception|#1",
-    "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/DocumentsRepositoryImpl.kt|DocumentsRepositoryImpl.updateOcrSuccessWithArtifact|runCatching|#1",
     "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/RestoredWorkspaceRepositoryImpl.kt|RestoredWorkspaceRepositoryImpl.resolveFolderIds.folderId|runCatching|#1",
     "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/scan/cleanup/AndroidPdfScanEnhancer.kt|AndroidPdfScanEnhancer.enhanceScannedPdf|catch Exception|#1",
     "data/ocr/src/main/java/com/rafaelpaula/beamdocs/ocr/data/AndroidMlKitLanguageDetector.kt|AndroidMlKitLanguageDetector.detect|runCatching|#1",

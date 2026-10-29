@@ -36,6 +36,9 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -410,6 +413,14 @@ class DocumentsRepositoryImpl @Inject constructor(
         )
     }
 
+    /**
+     * The new text files are written first, the row second, and which files go is decided by whether
+     * the row was written, never by whether an exception arrived. Room can commit and still report
+     * the caller's cancellation on the way out; treated as a failure, that deleted the files the row
+     * had just been given and kept the earlier ones nobody names any more. So the write runs
+     * `NonCancellable` and records its own outcome inside the block, the files are settled from that,
+     * and the cancellation reaches the caller after them.
+     */
     override suspend fun updateOcrSuccessWithArtifact(
         id: Long,
         text: String,
@@ -434,36 +445,47 @@ class DocumentsRepositoryImpl @Inject constructor(
             documentStore.saveTextArtifact(id, kind, text)?.also { newArtifactRefs += it }
                 ?: error("Failed to secure OCR text artifact")
 
-        var artifactEntity: DocumentOcrArtifactEntity? = null
-        var derivedCacheEntity: DocumentOcrDerivedCacheEntity? = null
-        runCatching {
-            artifactEntity = artifact.toEntity(documentId = id, now = now, secureText = ::secureText)
-            derivedCacheEntity = derivedCache?.toEntity(documentId = id, now = now, secureText = ::secureText)
-            dao.updateOcrSuccessWithArtifact(
-                id = id,
-                text = text,
-                category = category,
-                suggestedName = suggestedName,
-                analysisType = analysisType,
-                analysisIssuer = analysisIssuer,
-                analysisDate = analysisDate,
-                analysisConfidence = analysisConfidence,
-                analysisSignalFingerprint = analysisSignalFingerprint,
-                namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
-                namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
-                suggestedNameBasis = suggestedNameBasis?.name,
-                artifact = requireNotNull(artifactEntity),
-                derivedCache = derivedCacheEntity
-            )
-        }.onSuccess {
-            deleteStoredOcrArtifactRefs(previousArtifact)
-            deleteStoredOcrDerivedCacheRefs(previousDerivedCache)
-        }.onFailure {
-            deleteStoredOcrArtifactRefs(artifactEntity)
-            deleteStoredOcrDerivedCacheRefs(derivedCacheEntity)
-            newArtifactRefs.forEach(documentStore::deleteTextArtifact)
-            throw it
+        var committed = false
+        suspend fun settleFiles() = withContext(NonCancellable) {
+            if (committed) {
+                deleteStoredOcrArtifactRefs(previousArtifact)
+                // Without a cache in the result the DAO keeps the stored cache row, and its files with it.
+                if (derivedCache != null) deleteStoredOcrDerivedCacheRefs(previousDerivedCache)
+            } else {
+                newArtifactRefs.forEach(documentStore::deleteTextArtifact)
+            }
         }
+
+        try {
+            val artifactEntity = artifact.toEntity(documentId = id, now = now, secureText = ::secureText)
+            val derivedCacheEntity = derivedCache?.toEntity(documentId = id, now = now, secureText = ::secureText)
+            // The last point where a cancellation still stops the write.
+            currentCoroutineContext().ensureActive()
+            withContext(NonCancellable) {
+                dao.updateOcrSuccessWithArtifact(
+                    id = id,
+                    text = text,
+                    category = category,
+                    suggestedName = suggestedName,
+                    analysisType = analysisType,
+                    analysisIssuer = analysisIssuer,
+                    analysisDate = analysisDate,
+                    analysisConfidence = analysisConfidence,
+                    analysisSignalFingerprint = analysisSignalFingerprint,
+                    namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
+                    namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
+                    suggestedNameBasis = suggestedNameBasis?.name,
+                    artifact = artifactEntity,
+                    derivedCache = derivedCacheEntity
+                )
+                committed = true
+            }
+        } catch (failure: Throwable) {
+            settleFiles()
+            throw failure
+        }
+        settleFiles()
+        currentCoroutineContext().ensureActive()
     }
 
     override suspend fun updateDocumentAnalysis(

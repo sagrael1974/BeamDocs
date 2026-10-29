@@ -2785,6 +2785,17 @@ Engineering rules:
   path, and a v1 source is encrypted too, so neither says the write landed),
   rollback runs only when the row names neither new copy, and the plaintext
   cleanup leaves a source the row still names, with its journal entry.
+- An OCR result's text files are settled from whether its row was written
+  (C0.9, 2026-10-29). `DocumentsRepositoryImpl.updateOcrSuccessWithArtifact`
+  writes the new files, then runs the `@Transaction` write `NonCancellable`
+  and records the outcome inside the block. A written row deletes the earlier
+  result's files, and only then does a cancellation reach the worker; an
+  unwritten one deletes the new files and the failure travels on. Before this,
+  Room's cancellation after the commit (A065, real Room: every run) deleted
+  the files the row had just been given and left the earlier ones to nobody;
+  `sweepOrphanTextArtifacts` never removes files of a living document. A
+  result without a derived cache keeps the stored cache row (the DAO writes
+  the cache only when there is one), so its files stay too.
 - Migration 29 -> 30 adds `legacy_artifact_delete_intents`. The row holds a
   random intent id, never a path; the locator itself is encrypted outside Room.
   See the artifact deletion boundary in
