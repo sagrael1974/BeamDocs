@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.data.local.artifact
 
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import kotlinx.coroutines.withContext
@@ -94,7 +95,7 @@ class ArtifactMaterializer @Inject constructor(
                 // an orphan legacy file; it must never turn a completed materialisation into loss.
                 val source = candidate.sourcePath
                 if (source != null && records.mayDeleteLegacySource(candidate)) {
-                    runCatching { documentStore.deleteArtifact(source) }
+                    runCatchingNonSuspending { documentStore.deleteArtifact(source) }
                 }
                 CandidateOutcome.MATERIALIZED
             }

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.Constants.DOCUMENTS_DIR
+import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -217,7 +218,7 @@ class ShareManager internal constructor(
                 return@synchronized existing to null
             }
             val created = preparationScope.async {
-                val prepared = runCatching {
+                val prepared = runCatchingNonSuspending {
                     createPreparedShare(document, ReadablePdfPurpose.SHARE).readyShare()
                         ?: error("share_prepare_unavailable")
                 }

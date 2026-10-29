@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakStagedRestoreEntry
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceReminder
 import com.rafaelpaula.beamdocs.backup.data.PreparedRestoreDocument
 import com.rafaelpaula.beamdocs.backup.data.RestoreFollowUpScheduler
+import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.file.EncryptedDocumentPayloadStore
 import com.rafaelpaula.beamdocs.core.file.EncryptedPayloadKind
 import com.rafaelpaula.beamdocs.core.file.FileNamingUtils
@@ -147,7 +148,7 @@ class CommitBdbakRestoreUseCase internal constructor(
                 // The staging directory is wiped by the caller as well; dropping each payload as
                 // soon as the commit is over keeps peak disk usage at one library, not two. A
                 // committed payload was already deleted by the committer, so this is idempotent.
-                stagedRestore.entries.forEach { entry -> runCatching { entry.plainFile.delete() } }
+                stagedRestore.entries.forEach { entry -> runCatchingNonSuspending { entry.plainFile.delete() } }
             }
         }
 

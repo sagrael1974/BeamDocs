@@ -16,6 +16,7 @@ import com.rafaelpaula.beamdocs.backup.data.usecase.RunAutoRestoreUseCase
 import com.rafaelpaula.beamdocs.backup.data.usecase.RunEncryptedRestoreUseCase
 import com.rafaelpaula.beamdocs.backup.data.usecase.RunManualBackupUseCase
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
+import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupFolderGrant
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupWorkContracts
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
@@ -88,7 +89,7 @@ class DataBackupRepository @Inject constructor(
             .addTag(BackupWorkContracts.WRITE_TAG)
             .build()
         requestRegistry.register(work.id, EncryptedBackupRequest(treeUri, password))
-        val enqueued = runCatching {
+        val enqueued = runCatchingNonSuspending {
             workManager.enqueueUniqueWork(
                 EncryptedBackupWorker.UNIQUE_WORK_NAME,
                 ExistingWorkPolicy.KEEP,
@@ -116,7 +117,7 @@ class DataBackupRepository @Inject constructor(
             exported = output.getInt(EncryptedBackupWorker.KEY_EXPORTED, 0),
             skipped = output.getInt(EncryptedBackupWorker.KEY_SKIPPED, 0),
             error = when {
-                errorName != null -> runCatching { EncryptedBackupError.valueOf(errorName) }
+                errorName != null -> runCatchingNonSuspending { EncryptedBackupError.valueOf(errorName) }
                     .getOrDefault(EncryptedBackupError.CREATE_FAILED)
                 finished.state == WorkInfo.State.SUCCEEDED -> null
                 else -> EncryptedBackupError.CREATE_FAILED

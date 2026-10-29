@@ -6,6 +6,7 @@ import android.graphics.pdf.PdfDocument
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
@@ -43,7 +44,7 @@ class PdfHandoffRenderCoordinator @Inject constructor(
     suspend fun prewarm() {
         if (prewarmed.get()) return
         withContext(dispatchers.io) {
-            runCatching {
+            runCatchingNonSuspending {
                 val warmupFile = File(context.cacheDir, WARMUP_FILE_NAME)
                 writeWarmupPdf(warmupFile)
                 ParcelFileDescriptor.open(warmupFile, ParcelFileDescriptor.MODE_READ_ONLY)
@@ -79,7 +80,7 @@ class PdfHandoffRenderCoordinator @Inject constructor(
      */
     suspend fun renderFirstPage(uri: OperationalUri, targetWidthPx: Int): Bitmap? =
         withContext(dispatchers.io) {
-            runCatching {
+            runCatchingNonSuspending {
                 context.contentResolver
                     .openFileDescriptor(uri.unwrapForOperation(), "r")
                     ?.use { descriptor ->

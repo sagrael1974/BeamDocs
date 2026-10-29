@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.core.file
 
+import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import java.io.File
 import java.io.IOException
 import java.security.GeneralSecurityException
@@ -186,7 +187,7 @@ class EncryptedLegacyDeletionIntentStore @Inject constructor(
         liveIntentIds: suspend () -> Set<String>,
         writtenBefore: Long
     ): LegacyDeletionOrphanSweep {
-        val files = runCatching { layout.payloadDir().listFiles() }.getOrNull()
+        val files = runCatchingNonSuspending { layout.payloadDir().listFiles() }.getOrNull()
             ?: return LegacyDeletionOrphanSweep.NONE
         // Read after the listing, never before: an intent published in the gap has to land in
         // this set, or its freshly written payload reads as an orphan.
@@ -198,9 +199,9 @@ class EncryptedLegacyDeletionIntentStore @Inject constructor(
             val intentId = intentIdOf(file.name) ?: return@forEach
             if (intentId in live) return@forEach
             // A file whose age cannot be read is left alone: an unknown age is not an old one.
-            val lastModified = runCatching { file.lastModified() }.getOrDefault(0L)
+            val lastModified = runCatchingNonSuspending { file.lastModified() }.getOrDefault(0L)
             if (lastModified == 0L || lastModified >= writtenBefore) return@forEach
-            if (runCatching { file.delete() }.getOrDefault(false)) removed++ else failed++
+            if (runCatchingNonSuspending { file.delete() }.getOrDefault(false)) removed++ else failed++
         }
         return LegacyDeletionOrphanSweep(removed = removed, failed = failed)
     }

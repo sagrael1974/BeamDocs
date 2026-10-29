@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupFolderGrant
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -32,7 +33,7 @@ class SafBackupFolderAccess internal constructor(
         withContext(Dispatchers.IO) {
             val uri = treeUri.unwrapForOperation()
             val flags = persistableFlags(pickerResultFlags)
-            val persisted = runCatching {
+            val persisted = runCatchingNonSuspending {
                 contentResolver.takePersistableUriPermission(uri, flags)
             }.isSuccess
             if (persisted) {

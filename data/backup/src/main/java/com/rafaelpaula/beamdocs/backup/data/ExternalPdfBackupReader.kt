@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestorePreview
 import com.rafaelpaula.beamdocs.backup.domain.RestoreBackupSourceType
+import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -24,7 +25,7 @@ class ExternalPdfBackupReader @Inject constructor(
 
     suspend fun previewAutoRestore(treeUri: Uri): List<AutoRestorePreview> = withContext(Dispatchers.IO) {
         if (!hasPersistedReadPermission(treeUri)) return@withContext emptyList()
-        runCatching {
+        runCatchingNonSuspending {
             findRestoreDirectories(treeUri).mapNotNull { sourceDir ->
                 buildPreview(sourceDir)
             }.sortedByDescending { it.selectedRef.backupUpdatedAt }
@@ -32,11 +33,11 @@ class ExternalPdfBackupReader @Inject constructor(
     }
 
     internal suspend fun isSameManifest(ref: DataAutoRestoreSelectedRef): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
+        runCatchingNonSuspending {
             val latest = when (ref.sourceType) {
                 RestoreBackupSourceType.AUTO -> manifestReader.readLatestCandidate(ref.sourceFolderUri, ref.sourceLabel)
                 RestoreBackupSourceType.MANUAL -> manualManifestReader.readCandidate(ref.sourceFolderUri)
-            } ?: return@runCatching false
+            } ?: return@runCatchingNonSuspending false
             latest.identity == ref.manifestIdentity &&
                 latest.manifestUri == ref.manifestUri &&
                 latest.updatedAt == ref.backupUpdatedAt

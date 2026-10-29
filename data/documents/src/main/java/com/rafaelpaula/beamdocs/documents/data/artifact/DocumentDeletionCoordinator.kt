@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.artifact
 
+import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
@@ -213,7 +214,7 @@ class DocumentDeletionCoordinator internal constructor(
             planned.forEach { deletion ->
                 retirement.retireTyped(deletion.retirement)
                 deletion.snapshot.ocrTextValues.forEach { value ->
-                    runCatching { documentStore.deleteTextArtifact(value) }
+                    runCatchingNonSuspending { documentStore.deleteTextArtifact(value) }
                 }
             }
             retirement.runPendingLegacy(planned.map(PlannedDeletion::retirement))

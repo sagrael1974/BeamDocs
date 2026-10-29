@@ -22,53 +22,60 @@ class AndroidPdfScanEnhancer @Inject constructor(
     private val renderer = PdfCleanupRenderer(policy)
 
     override suspend fun enhanceScannedPdf(inputPath: String): ScanCleanupResult =
-        withContext(Dispatchers.IO) {
-            val inputFile = File(inputPath)
-            if (!inputFile.exists()) return@withContext skipped(ScanCleanupReason.InputOpenFailed)
+        withContext(Dispatchers.IO) { enhance(inputPath) }
 
-            val outputFile = documentStore.createDocumentFile(
-                "${inputFile.nameWithoutExtension}_cleaned.pdf"
-            )
+    /**
+     * The blocking cleanup itself. It is not `suspend` on purpose: nothing in it can suspend, so the
+     * catch-all below cannot swallow the caller's cancellation, and a partial output is always
+     * cleaned up before the result is returned.
+     */
+    private fun enhance(inputPath: String): ScanCleanupResult {
+        val inputFile = File(inputPath)
+        if (!inputFile.exists()) return skipped(ScanCleanupReason.InputOpenFailed)
 
-            try {
-                ParcelFileDescriptor.open(inputFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                    PdfRenderer(pfd).usePdfRenderer { pdfRenderer ->
-                        if (pdfRenderer.pageCount <= 0) {
+        val outputFile = documentStore.createDocumentFile(
+            "${inputFile.nameWithoutExtension}_cleaned.pdf"
+        )
+
+        return try {
+            ParcelFileDescriptor.open(inputFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                PdfRenderer(pfd).usePdfRenderer { pdfRenderer ->
+                    if (pdfRenderer.pageCount <= 0) {
+                        cleanupPartial(outputFile)
+                        return skipped(ScanCleanupReason.NoPages)
+                    }
+
+                    when (val renderResult = renderer.renderCleanedPdf(pdfRenderer, outputFile)) {
+                        CleanupRenderResult.Success -> Unit
+                        is CleanupRenderResult.Skipped -> {
                             cleanupPartial(outputFile)
-                            return@withContext skipped(ScanCleanupReason.NoPages)
+                            return skipped(renderResult.reason)
                         }
-
-                        when (val renderResult = renderer.renderCleanedPdf(pdfRenderer, outputFile)) {
-                            CleanupRenderResult.Success -> Unit
-                            is CleanupRenderResult.Skipped -> {
-                                cleanupPartial(outputFile)
-                                return@withContext skipped(renderResult.reason)
-                            }
-                            is CleanupRenderResult.Failed -> {
-                                cleanupPartial(outputFile)
-                                return@withContext failed(renderResult.reason)
-                            }
+                        is CleanupRenderResult.Failed -> {
+                            cleanupPartial(outputFile)
+                            return failed(renderResult.reason)
                         }
                     }
                 }
-
-                val validation = validateCleanedOutput(outputFile, inputPath)
-                if (validation != null) {
-                    cleanupPartial(outputFile)
-                    return@withContext skipped(validation)
-                }
-
-                ScanCleanupResult.Enhanced(outputFile.absolutePath)
-            } catch (e: OutOfMemoryError) {
-                cleanupPartial(outputFile)
-                privacyLogger.error(cleanupCode("scan_cleanup_failed", ScanCleanupReason.OutOfMemory))
-                ScanCleanupResult.Failed(ScanCleanupReason.OutOfMemory)
-            } catch (e: Exception) {
-                cleanupPartial(outputFile)
-                privacyLogger.warn(cleanupCode("scan_cleanup_skipped", ScanCleanupReason.RenderFailed))
-                ScanCleanupResult.Skipped(ScanCleanupReason.RenderFailed)
             }
+
+            val validation = validateCleanedOutput(outputFile, inputPath)
+            if (validation != null) {
+                cleanupPartial(outputFile)
+                return skipped(validation)
+            }
+
+            ScanCleanupResult.Enhanced(outputFile.absolutePath)
+        } catch (e: OutOfMemoryError) {
+            cleanupPartial(outputFile)
+            privacyLogger.error(cleanupCode("scan_cleanup_failed", ScanCleanupReason.OutOfMemory))
+            ScanCleanupResult.Failed(ScanCleanupReason.OutOfMemory)
+        } catch (e: Exception) {
+            cleanupPartial(outputFile)
+            privacyLogger.warn(cleanupCode("scan_cleanup_skipped", ScanCleanupReason.RenderFailed))
+            ScanCleanupResult.Skipped(ScanCleanupReason.RenderFailed)
         }
+    }
 
     private fun validateCleanedOutput(outputFile: File, inputPath: String): ScanCleanupReason? {
         if (!outputFile.exists() || outputFile.length() <= policy.minOutputFileBytes) {
