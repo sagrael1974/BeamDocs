@@ -9,12 +9,13 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionRes
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import timber.log.Timber
@@ -103,18 +104,33 @@ class DefaultStagedPreSaveHeaderRecognitionUseCaseTest {
     }
 
     @Test
-    fun `cancellation propagates and reports no terminal event`() = runTest {
-        val recognizer = FakeRecognizer(error = CancellationException("cancelled"))
+    fun `the caller's cancellation propagates and reports no terminal event`() = runTest {
+        lateinit var caller: Job
+        val recognizer = FakeRecognizer(
+            error = CancellationException("cancelled"),
+            beforeFailure = { caller.cancel() }
+        )
 
-        try {
-            useCase(recognizer).invoke(SESSION_ID, STAGED_REF, createdAtMillis = 1L)
-            fail("expected the cancellation to propagate")
-        } catch (cancellation: CancellationException) {
-            assertEquals("cancelled", cancellation.message)
-        }
+        caller = launch { useCase(recognizer).invoke(SESSION_ID, STAGED_REF, createdAtMillis = 1L) }
+        caller.join()
 
+        assertTrue(caller.isCancelled)
         assertEquals(listOf("presave_header_staged_started"), logs.events)
         assertFalse(logs.events.any { it.endsWith("_failed") })
+    }
+
+    /** A cancellation that is not the caller's is a recognition that failed, not a stopped one. */
+    @Test
+    fun `a foreign cancellation is a failed recognition`() = runTest {
+        val recognizer = FakeRecognizer(error = CancellationException("someone else's"))
+
+        val result = useCase(recognizer).invoke(SESSION_ID, STAGED_REF, createdAtMillis = 1L)
+
+        assertEquals(PreSaveHeaderRecognitionStatus.FAILED, result.status)
+        assertEquals(
+            listOf("presave_header_staged_started", "presave_header_staged_failed"),
+            logs.events
+        )
     }
 
     private fun useCase(recognizer: PreSaveHeaderRecognizer) =
@@ -127,7 +143,8 @@ class DefaultStagedPreSaveHeaderRecognitionUseCaseTest {
         private val result: PreSaveHeaderRecognitionResult = PreSaveHeaderRecognitionResult(
             status = PreSaveHeaderRecognitionStatus.NO_SIGNAL
         ),
-        private val error: Throwable? = null
+        private val error: Throwable? = null,
+        private val beforeFailure: () -> Unit = {}
     ) : PreSaveHeaderRecognizer {
         val calls = mutableListOf<ArtifactRef>()
 
@@ -136,7 +153,10 @@ class DefaultStagedPreSaveHeaderRecognitionUseCaseTest {
             createdAtMillis: Long
         ): PreSaveHeaderRecognitionResult {
             calls += ref
-            error?.let { throw it }
+            error?.let {
+                beforeFailure()
+                throw it
+            }
             return result
         }
     }

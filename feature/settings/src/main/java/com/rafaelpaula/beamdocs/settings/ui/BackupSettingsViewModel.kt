@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.backup.domain.BackupErrorType
 import com.rafaelpaula.beamdocs.backup.domain.BackupResult
 import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupFolderGrant
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
@@ -126,7 +127,7 @@ class BackupSettingsViewModel @Inject constructor(
             autoRestore.previewNow(uri, flags, folderDisplayName)
             return
         }
-        val saveSucceeded = runCatching {
+        val saveSucceeded = suspendRunCatching {
             repository.saveBackupFolder(
                 uri = uri,
                 persistableFlags = flags,
@@ -259,37 +260,42 @@ class BackupSettingsViewModel @Inject constructor(
         if (_isBackupRunning.value) return
         viewModelScope.launch {
             _isBackupRunning.value = true
-            if (startedMessageRes != null) {
-                _events.send(BackupSettingsEvent.ShowMessage(startedMessageRes))
-            }
-            val result = runCatching { backupRepository.runManualBackup(treeUri) }
-                .getOrElse { BackupResult(0, 0, 0, BackupErrorType.IO_FAILURE) }
-            val outcome = when {
-                result.errorType != null && result.exported == 0 -> BackupLastOutcomeState.FAILED
-                result.hasIssues -> BackupLastOutcomeState.COMPLETED_WITH_ISSUES
-                else -> BackupLastOutcomeState.COMPLETED
-            }
-            if (result.errorType == BackupErrorType.ACCESS_LOST) {
-                repository.updateBackupFolderAccessState(BackupFolderAccessState.ACCESS_LOST)
-            }
-            repository.updateBackupOutcome(
-                outcome = outcome,
-                exportedCount = result.exported,
-                skippedCount = result.skipped,
-                failedCount = result.failed,
-                errorType = result.errorType?.name,
-                initialFullBackupCompleted = outcome != BackupLastOutcomeState.FAILED
-            )
-            _isBackupRunning.value = false
-            _events.send(
-                BackupSettingsEvent.ShowMessage(
-                    if (outcome == BackupLastOutcomeState.FAILED) {
-                        R.string.backup_failed
-                    } else {
-                        R.string.backup_finished
-                    }
+            try {
+                if (startedMessageRes != null) {
+                    _events.send(BackupSettingsEvent.ShowMessage(startedMessageRes))
+                }
+                val result = suspendRunCatching { backupRepository.runManualBackup(treeUri) }
+                    .getOrElse { BackupResult(0, 0, 0, BackupErrorType.IO_FAILURE) }
+                val outcome = when {
+                    result.errorType != null && result.exported == 0 -> BackupLastOutcomeState.FAILED
+                    result.hasIssues -> BackupLastOutcomeState.COMPLETED_WITH_ISSUES
+                    else -> BackupLastOutcomeState.COMPLETED
+                }
+                if (result.errorType == BackupErrorType.ACCESS_LOST) {
+                    repository.updateBackupFolderAccessState(BackupFolderAccessState.ACCESS_LOST)
+                }
+                repository.updateBackupOutcome(
+                    outcome = outcome,
+                    exportedCount = result.exported,
+                    skippedCount = result.skipped,
+                    failedCount = result.failed,
+                    errorType = result.errorType?.name,
+                    initialFullBackupCompleted = outcome != BackupLastOutcomeState.FAILED
                 )
-            )
+                _isBackupRunning.value = false
+                _events.send(
+                    BackupSettingsEvent.ShowMessage(
+                        if (outcome == BackupLastOutcomeState.FAILED) {
+                            R.string.backup_failed
+                        } else {
+                            R.string.backup_finished
+                        }
+                    )
+                )
+            } finally {
+                // A cancelled run records no outcome and says nothing; it only stops showing progress.
+                _isBackupRunning.value = false
+            }
         }
     }
 }

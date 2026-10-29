@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
@@ -143,7 +144,7 @@ class DocumentDetailPostScanActions @Inject constructor(
         shouldRecordFolderLearning: Boolean
     ) {
         scope.launch {
-            runCatching {
+            suspendRunCatching {
                 smartOrganization.recordPostScanSaveLearning(
                     doc = doc,
                     folderLearning = folderLearning,

@@ -97,6 +97,17 @@ class DocumentDetailDocumentActionsCancellationTest {
         assertCancelledSilently(received)
     }
 
+    /** A failure still leaves; a cancelled caller has no screen left to leave. */
+    @Test
+    fun `a cancelled orphan delete does not leave`() = runTest {
+        val received = collectEvents()
+
+        caller = launch { actions.deleteOrphan(events, DOCUMENT.id) }
+        caller.join()
+
+        assertCancelledSilently(received)
+    }
+
     @Test
     fun `a foreign cancellation in a favorite toggle is reported as a failure`() = runTest {
         val repository: DocumentsRepository = mock()

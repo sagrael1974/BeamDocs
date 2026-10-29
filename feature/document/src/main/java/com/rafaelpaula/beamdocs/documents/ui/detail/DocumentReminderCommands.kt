@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
@@ -28,6 +29,12 @@ import kotlinx.coroutines.ensureActive
  * **Scheduling semantics.** A pending document is not scheduled — its reminder is persisted and the
  * post-scan save schedules it once the document is committed. Scheduling failures on a committed
  * document stay best-effort and never fail the write, exactly as before this type existed.
+ *
+ * **Cancellation after the write.** Scheduling does not suspend, so the caller's cancellation can
+ * only arrive with the write itself — including after the write committed, when the repository
+ * reports it on return. The command then ends there: the stored reminder has no alarm until the next
+ * reschedule, which runs only on boot and on a time or time-zone change. That gap is older than this
+ * type and is kept.
  */
 class DocumentReminderCommands @Inject constructor(
     private val remindersRepository: DocumentRemindersRepository,
@@ -58,10 +65,10 @@ class DocumentReminderCommands @Inject constructor(
         )
         val displacedReminderIds = remindersRepository.upsertReminder(reminder)
         displacedReminderIds.forEach { displacedId ->
-            runCatching { reminderScheduler.cancel(displacedId) }
+            runCatchingNonSuspending { reminderScheduler.cancel(displacedId) }
         }
         if (!request.isPending) {
-            runCatching { reminderScheduler.schedule(reminder) }
+            runCatchingNonSuspending { reminderScheduler.schedule(reminder) }
         }
         DocumentReminderCommandResult.Saved
     } catch (e: Exception) {

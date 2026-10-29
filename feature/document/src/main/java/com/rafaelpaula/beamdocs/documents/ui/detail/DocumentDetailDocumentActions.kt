@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
@@ -151,7 +152,7 @@ class DocumentDetailDocumentActions @Inject constructor(
      * not there, and leaving would be blocked otherwise.
      */
     suspend fun deleteOrphan(events: DocumentDetailEventEmitter, documentId: Long) {
-        runCatching { deleteDocument(documentId) }
+        suspendRunCatching { deleteDocument(documentId) }
         events.send(DocumentDetailEvent.NavigateBack)
     }
 }

@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreErrorType
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestorePreview
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreResult
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
@@ -37,26 +38,40 @@ internal class AutoRestoreCoordinator(
 ) {
     private val _state = MutableStateFlow(AutoRestoreUiState())
     val state: StateFlow<AutoRestoreUiState> = _state.asStateFlow()
+    private var previewGeneration = 0
 
     fun preview(uri: OperationalUri, flags: Int, folderDisplayName: String? = null) {
         scope.launch { previewNow(uri, flags, folderDisplayName) }
     }
 
-    /** The folder-selection path is already inside a coroutine and must finish before it returns. */
+    /**
+     * The folder-selection path is already inside a coroutine and must finish before it returns.
+     *
+     * A cancelled preview shows nothing and only stops loading, and only while no newer preview has
+     * started since.
+     */
     suspend fun previewNow(uri: OperationalUri, flags: Int, folderDisplayName: String?) {
+        val generation = ++previewGeneration
         _state.value = AutoRestoreUiState(isLoading = true)
-        val previews = runCatching { backupRepository.previewAutoRestore(uri) }.getOrDefault(emptyList())
-        if (previews.isNotEmpty() && flags != 0) {
-            runCatching {
-                repository.saveBackupFolder(
-                    uri = uri,
-                    persistableFlags = flags,
-                    folderDisplayName = folderDisplayName,
-                    releasePreviousPermission = false
-                )
+        try {
+            val previews = suspendRunCatching { backupRepository.previewAutoRestore(uri) }
+                .getOrDefault(emptyList())
+            if (previews.isNotEmpty() && flags != 0) {
+                suspendRunCatching {
+                    repository.saveBackupFolder(
+                        uri = uri,
+                        persistableFlags = flags,
+                        folderDisplayName = folderDisplayName,
+                        releasePreviousPermission = false
+                    )
+                }
+            }
+            showPreview(previews)
+        } finally {
+            if (generation == previewGeneration && _state.value.isLoading) {
+                _state.value = AutoRestoreUiState()
             }
         }
-        showPreview(previews)
     }
 
     fun previewFromBackupFolder(settings: BackupSettings) {

@@ -1,22 +1,35 @@
 package com.rafaelpaula.beamdocs.settings.ui.backup
 
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreErrorType
+import com.rafaelpaula.beamdocs.backup.domain.AutoRestorePreview
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreResult
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.backup.domain.RestoreBackupSourceType
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
+import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.settings.ui.AutoRestoreUiState
 import com.rafaelpaula.beamdocs.settings.ui.BackupSettingsEvent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.whenever
 
 /**
@@ -90,6 +103,61 @@ class AutoRestoreCoordinatorTest {
         assertEquals(listOf(message(R.string.restore_auto_finished)), events)
     }
 
+    @Test
+    fun `a cancelled preview shows nothing and stops loading`() = runTest {
+        backupRepository.stub {
+            onBlocking { previewAutoRestore(any()) } doSuspendableAnswer {
+                currentCoroutineContext().job.cancel()
+                throw IllegalStateException("folder unreadable")
+            }
+        }
+        val coordinator = coordinator(this)
+
+        coordinator.preview(URI, flags = 0)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(emptyList<BackupSettingsEvent>(), events)
+        assertEquals(AutoRestoreUiState(), coordinator.state.value)
+    }
+
+    @Test
+    fun `a preview cancelled while adopting the folder shows nothing`() = runTest {
+        val found = preview()
+        whenever(backupRepository.previewAutoRestore(any())).thenReturn(listOf(found))
+        val settings = mock<SettingsRepository>()
+        settings.stub {
+            onBlocking { saveBackupFolder(any(), any(), anyOrNull(), any()) } doSuspendableAnswer {
+                currentCoroutineContext().job.cancel()
+                throw IllegalStateException("save failed")
+            }
+        }
+        val coordinator = coordinator(this, settings)
+
+        coordinator.preview(URI, flags = 3)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(emptyList<BackupSettingsEvent>(), events)
+        assertEquals(AutoRestoreUiState(), coordinator.state.value)
+    }
+
+    @Test
+    fun `a cancelled older preview leaves a newer one loading`() = runTest {
+        backupRepository.stub {
+            onBlocking { previewAutoRestore(any()) } doSuspendableAnswer { awaitCancellation() }
+        }
+        val coordinator = coordinator(this)
+        val older = launch { coordinator.previewNow(URI, flags = 0, folderDisplayName = null) }
+        testScheduler.runCurrent()
+        val newer = launch { coordinator.previewNow(URI, flags = 0, folderDisplayName = null) }
+        testScheduler.runCurrent()
+
+        older.cancel()
+        testScheduler.runCurrent()
+
+        assertTrue(coordinator.state.value.isLoading)
+        newer.cancel()
+    }
+
     private fun TestScope.runWith(entryCount: Int): AutoRestoreCoordinator {
         val coordinator = coordinator(this)
         coordinator.select(selectedRef(entryCount))
@@ -100,14 +168,23 @@ class AutoRestoreCoordinatorTest {
 
     private fun message(res: Int): BackupSettingsEvent = BackupSettingsEvent.ShowMessage(res)
 
-    private fun coordinator(scope: CoroutineScope) = AutoRestoreCoordinator(
+    private fun coordinator(
+        scope: CoroutineScope,
+        repository: SettingsRepository = mock()
+    ) = AutoRestoreCoordinator(
         scope = scope,
-        repository = mock(),
+        repository = repository,
         backupRepository = backupRepository,
         emitEvent = { events += it }
     )
 
     private fun selectedRef(entryCount: Int): AutoRestoreSelectedRef = TestSelectedRef(entryCount)
+
+    private fun preview(): AutoRestorePreview = mock { on { selectedRef } doReturn selectedRef(entryCount = 1) }
+
+    private companion object {
+        val URI: OperationalUri = OperationalUri.from(mock<android.net.Uri>())
+    }
 
     private data class TestSelectedRef(
         override val entryCount: Int,

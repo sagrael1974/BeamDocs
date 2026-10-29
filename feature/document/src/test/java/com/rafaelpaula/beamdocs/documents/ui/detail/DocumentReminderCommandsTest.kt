@@ -210,6 +210,31 @@ class DocumentReminderCommandsTest {
         verify(reminderScheduler, never()).schedule(any())
     }
 
+    /**
+     * Pins a kept limit rather than a fix: scheduling does not suspend, so the only cancellation the
+     * command can see after a write is the one the repository reports once that write committed.
+     * The reminder then stays stored without an alarm until the next reschedule.
+     */
+    @Test
+    fun `a save cancelled after its write committed leaves the reminder unscheduled`() = runTest {
+        lateinit var caller: Job
+        var result: DocumentReminderCommandResult? = null
+        remindersRepository.stub {
+            onBlocking { upsertReminder(any()) } doSuspendableAnswer {
+                caller.cancel()
+                throw CancellationException("reported after the commit")
+            }
+        }
+
+        caller = launch { result = commands.upsert(request(), nowMillis = NOW) }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        assertNull(result)
+        verify(remindersRepository).upsertReminder(any())
+        verify(reminderScheduler, never()).schedule(any())
+    }
+
     @Test
     fun `a cancelled delete is not reported as a failed one`() = runTest {
         lateinit var caller: Job
