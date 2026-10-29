@@ -16,6 +16,4 @@ internal val suspendCatchAllCancellationBaseline: List<String> = listOf(
     "app/src/main/java/com/rafaelpaula/beamdocs/navigation/PdfViewerRoutePlatform.kt|AndroidPdfViewerRoutePlatform.openExternally|catch Exception|#1",
     "app/src/main/java/com/rafaelpaula/beamdocs/navigation/PdfViewerRoutePlatform.kt|AndroidPdfViewerRoutePlatform.print|catch Exception|#1",
     "app/src/main/java/com/rafaelpaula/beamdocs/navigation/PdfViewerRoutePlatform.kt|AndroidPdfViewerRoutePlatform.share|catch Exception|#1",
-    "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/backup/EncryptedBackupCoordinator.kt|EncryptedBackupCoordinator.create.result|runCatching|#1",
-    "feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui/backup/EncryptedBackupCoordinator.kt|EncryptedBackupCoordinator.restore.result|runCatching|#1",
 )

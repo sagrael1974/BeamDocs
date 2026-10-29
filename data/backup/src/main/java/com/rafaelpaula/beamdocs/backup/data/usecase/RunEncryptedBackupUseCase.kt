@@ -57,13 +57,20 @@ class RunEncryptedBackupUseCase @Inject constructor(
 ) {
     private val planner = BdbakBackupPlanner(documentStore, revisionAssets)
 
+    /**
+     * [password] belongs to this call and is closed on every exit, including a worker cancelled
+     * before the run starts: `withContext` refuses such a caller before its block, so the close sits
+     * outside it.
+     */
     suspend operator fun invoke(
         treeUri: OperationalUri,
         password: WipeablePassword,
         onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> }
-    ): EncryptedBackupResult = withContext(Dispatchers.IO) {
-        // The whole run is one reader: the files named by the snapshot are read long after it.
-        readers.reading { createArchive(treeUri, password, onProgress) }
+    ): EncryptedBackupResult = password.use {
+        withContext(Dispatchers.IO) {
+            // The whole run is one reader: the files named by the snapshot are read long after it.
+            readers.reading { createArchive(treeUri, password, onProgress) }
+        }
     }
 
     private suspend fun createArchive(
@@ -134,8 +141,6 @@ class RunEncryptedBackupUseCase @Inject constructor(
                 skipped = 0,
                 error = EncryptedBackupError.CREATE_FAILED
             )
-        } finally {
-            password.close()
         }
     }
 

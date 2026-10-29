@@ -27,12 +27,21 @@ import javax.inject.Inject
  * The archive is read sequentially and each entry is decrypted straight to a staging file, so
  * neither the archive nor the decrypted library is ever held in memory. The staging directory is
  * wiped in `finally` on every path, including success and cancellation.
+ *
+ * [password] belongs to this call and is closed on every exit, including a caller cancelled before
+ * the restore starts: `withContext` refuses such a caller before its block, so the close sits
+ * outside it.
  */
 class RunEncryptedRestoreUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
     private val commitBdbakRestore: CommitBdbakRestoreUseCase
 ) {
     suspend operator fun invoke(
+        source: OperationalUri,
+        password: WipeablePassword
+    ): EncryptedRestoreResult = password.use { restore(source, password) }
+
+    private suspend fun restore(
         source: OperationalUri,
         password: WipeablePassword
     ): EncryptedRestoreResult = withContext(Dispatchers.IO) {
@@ -105,7 +114,6 @@ class RunEncryptedRestoreUseCase @Inject constructor(
             )
         } finally {
             stagingDir.wipe()
-            password.close()
         }
     }
 
