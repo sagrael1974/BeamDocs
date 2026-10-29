@@ -2,9 +2,9 @@ package com.rafaelpaula.beamdocs.backup.data
 
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -24,7 +24,7 @@ import javax.inject.Inject
 class AutoRestoreFollowUp @Inject constructor(
     private val foldersRepository: FoldersRepository,
     private val documentsRepository: DocumentsRepository,
-    private val ocrScheduler: OcrScheduler
+    private val enqueueDocumentOcr: EnqueueDocumentOcrUseCase
 ) {
     fun startRun(restoreSource: String): Run = Run(restoreSource)
 
@@ -54,7 +54,7 @@ class AutoRestoreFollowUp @Inject constructor(
 
         private fun enqueueOcr(documentId: Long): Boolean =
             try {
-                ocrScheduler.enqueue(documentId)
+                enqueueDocumentOcr.withoutStatus(documentId)
                 true
             } catch (cancellation: CancellationException) {
                 throw cancellation

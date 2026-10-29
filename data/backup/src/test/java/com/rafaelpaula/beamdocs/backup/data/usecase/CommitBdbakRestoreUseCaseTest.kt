@@ -58,6 +58,8 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceIds
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -334,10 +336,24 @@ class CommitBdbakRestoreUseCaseTest {
     }
 
     @Test
+    fun invoke_countsASchedulerCancellationThatIsNotTheRestoresAsAnEnqueueFailure() = runTest {
+        // The enqueue cannot suspend, so a CancellationException from it belongs to the scheduler.
+        // The .bdbak follow-up has always counted it with every other scheduler failure.
+        val repository = FakeDocumentsRepository()
+        val store = FakeSecureDocumentStore(tempDir)
+        val scheduler = FakeOcrScheduler(enqueueFailure = CancellationException("work request cancelled"))
+        val staged = stagedRestore(stagedEntry("doc_7_pdf", byteArrayOf(1, 2, 3)))
+
+        val result = restoreUseCase(repository, store, scheduler)(staged)
+
+        assertEquals(BdbakRestoreCommitResult(restored = 1, failed = 0), result)
+    }
+
+    @Test
     fun invoke_keepsCommittedArtifactsWhenOcrEnqueueFailsAfterAtomicSave() = runTest {
         val repository = FakeDocumentsRepository()
         val store = FakeSecureDocumentStore(tempDir)
-        val scheduler = FakeOcrScheduler(failOnEnqueue = true)
+        val scheduler = FakeOcrScheduler(enqueueFailure = IllegalStateException("enqueue_failed"))
         val staged = stagedRestore(stagedEntry("doc_7_pdf", byteArrayOf(1, 2, 3)))
 
         val result = restoreUseCase(repository, store, scheduler)(staged)
@@ -581,7 +597,7 @@ class CommitBdbakRestoreUseCaseTest {
                 dispatchers = testDispatchers()
             ),
             followUps = RestoreFollowUpScheduler(
-                ocrScheduler = scheduler,
+                enqueueDocumentOcr = EnqueueDocumentOcrUseCase(repository, scheduler),
                 reminderScheduler = reminderScheduler,
                 enqueueAutoBackupCatchUp = EnqueueAutoBackupCatchUpUseCase(
                     documentsRepository = repository,
@@ -891,11 +907,11 @@ class CommitBdbakRestoreUseCaseTest {
     }
 
     private class FakeOcrScheduler(
-        private val failOnEnqueue: Boolean = false
+        private val enqueueFailure: Throwable? = null
     ) : OcrScheduler {
         val enqueuedIds = mutableListOf<Long>()
         override fun enqueue(documentId: Long) {
-            if (failOnEnqueue) error("enqueue_failed")
+            enqueueFailure?.let { throw it }
             enqueuedIds += documentId
         }
 

@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyRejection
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
+import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -51,7 +52,7 @@ class CreateA4CopyUseCaseTest {
         useCase = CreateA4CopyUseCase(
             documentsRepository = repository,
             a4CopyWriter = a4CopyWriter,
-            ocrScheduler = ocrScheduler,
+            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(repository, ocrScheduler),
             checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
                 documentsRepository = repository,
                 proAccessManager = proAccessManager
