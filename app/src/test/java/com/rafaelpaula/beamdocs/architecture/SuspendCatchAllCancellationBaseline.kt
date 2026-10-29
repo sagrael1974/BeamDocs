@@ -9,11 +9,4 @@ package com.rafaelpaula.beamdocs.architecture
  * [SuspendCatchAllCancellationTest] fails when a fixed site is still listed. Never add an entry;
  * new code uses `suspendRunCatching`, `runCatchingNonSuspending` or one of the accepted catch shapes.
  */
-internal val suspendCatchAllCancellationBaseline: List<String> = listOf(
-    "app/src/main/java/com/rafaelpaula/beamdocs/documents/data/worker/DocumentThumbnailRepairWorker.kt|DocumentThumbnailRepairWorker.doWork|runCatching|#1",
-    "app/src/main/java/com/rafaelpaula/beamdocs/documents/data/worker/WorkManagerPendingScanSessionFinalizeScheduler.kt|WorkManagerPendingScanSessionFinalizeScheduler.getState.workInfos|runCatching|#1",
-    "app/src/main/java/com/rafaelpaula/beamdocs/documents/domain/intelligence/DocumentAnalyzer.kt|DocumentAnalyzer.resolveCorrectionMemoryBoost|runCatching|#1",
-    "app/src/main/java/com/rafaelpaula/beamdocs/navigation/PdfViewerRoutePlatform.kt|AndroidPdfViewerRoutePlatform.openExternally|catch Exception|#1",
-    "app/src/main/java/com/rafaelpaula/beamdocs/navigation/PdfViewerRoutePlatform.kt|AndroidPdfViewerRoutePlatform.print|catch Exception|#1",
-    "app/src/main/java/com/rafaelpaula/beamdocs/navigation/PdfViewerRoutePlatform.kt|AndroidPdfViewerRoutePlatform.share|catch Exception|#1",
-)
+internal val suspendCatchAllCancellationBaseline: List<String> = listOf()

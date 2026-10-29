@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.data.worker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeWorkMonitor
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeWorkState
@@ -42,7 +43,9 @@ class WorkManagerPendingScanSessionFinalizeScheduler @Inject constructor(
 
     override suspend fun getState(sessionId: String): PendingScanSessionFinalizeWorkState =
         withContext(Dispatchers.IO) {
-            val workInfos = runCatching {
+            // Blocks in Future.get, never suspends. A CancellationException from it belongs to the
+            // future, so it is a failed read; this coroutine's own cancellation lands at withContext.
+            val workInfos = runCatchingNonSuspending {
                 workManager
                     .getWorkInfosForUniqueWork(PendingScanSessionFinalizeScheduler.uniqueWorkName(sessionId))
                     .get()
