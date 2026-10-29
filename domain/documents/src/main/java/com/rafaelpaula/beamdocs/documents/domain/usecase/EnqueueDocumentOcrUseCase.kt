@@ -17,8 +17,8 @@ import javax.inject.Inject
  *
  * Writing a status is more than a label: `updateOcrStatus` with any status but `DONE` clears the
  * extracted text and every analysis field. [withoutStatus] therefore never writes one, on success
- * or failure. Finalize relies on that too: its row stays `NONE`, so the post-scan save still
- * enqueues OCR whose first request was lost.
+ * or failure. Finalize relies on that too: nothing here moves its new row off `NONE`, so if the
+ * request is lost before a worker runs, the post-scan save still enqueues OCR.
  *
  * Returning normally means the scheduler call returned. It does not mean WorkManager stored the
  * work: the adapter does not wait for the `Operation` it gets back.
