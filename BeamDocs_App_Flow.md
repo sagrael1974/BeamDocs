@@ -463,6 +463,19 @@ unique OCR work before file deletion when such work exists, and Home/list
 startup cleans pending drafts older than 24 hours so crash/process-death
 leftovers do not stay hidden forever.
 
+OCR requested after a document write goes through `EnqueueDocumentOcrUseCase`
+(C3, 2026-10-29), whose three modes keep the behaviours that differ on purpose:
+`withoutStatus` for finalize and both restores (scheduler only; the row stays
+`NONE`, and each caller keeps its own catch), `withStatus` for the A4 copy
+(`PENDING`, then `FAILED` on failure), and `afterPostScanReview` for a saved
+review (as `withStatus`, only when a fresh snapshot shows OCR not running and
+without text). A status write other than `DONE` clears the extracted text and
+the analysis fields, which is why `withoutStatus` never writes one. A failure
+is reported before `FAILED` is written. Returning means the scheduler call
+returned, not that WorkManager stored the work. The deletion repair below is
+the one other direct enqueue; `OcrEnqueueSiteTest` pins who may use
+`OcrScheduler`.
+
 Expired-draft cleanup (C0.3, 2026-10-27; supersedes the repository-internal
 cleanup that deleted first and cancelled OCR afterwards): each draft is a
 separate call through `DeleteDocumentUseCase`, which cancels its OCR work
