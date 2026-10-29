@@ -1,13 +1,11 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
-import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyOutcome
 import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyRejection
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
+import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import javax.inject.Inject
 
 /**
@@ -22,7 +20,7 @@ import javax.inject.Inject
 class CreateA4CopyUseCase @Inject constructor(
     private val documentsRepository: DocumentsRepository,
     private val a4CopyWriter: DocumentA4CopyWriter,
-    private val ocrScheduler: OcrScheduler,
+    private val enqueueDocumentOcr: EnqueueDocumentOcrUseCase,
     private val checkDocumentCreationCapacity: CheckDocumentCreationCapacityUseCase
 ) {
     suspend operator fun invoke(documentId: Long): CreateA4CopyResult {
@@ -38,22 +36,12 @@ class CreateA4CopyUseCase @Inject constructor(
 
         return when (val outcome = a4CopyWriter.createA4Copy(source, creationCapacity.limit)) {
             is A4CopyOutcome.Created -> {
-                enqueueOcrBestEffort(outcome.documentId)
+                // A failed enqueue only shows as FAILED OCR on the copy; nothing else reports it.
+                enqueueDocumentOcr.withStatus(outcome.documentId, onEnqueueFailed = {})
                 CreateA4CopyResult.Success(outcome.documentId)
             }
             is A4CopyOutcome.Rejected ->
                 CreateA4CopyResult.Failure(outcome.reason.toError())
-        }
-    }
-
-    private suspend fun enqueueOcrBestEffort(documentId: Long) {
-        suspendRunCatching {
-            documentsRepository.updateOcrStatus(documentId, null, OcrStatus.PENDING)
-            ocrScheduler.enqueue(documentId)
-        }.onFailure {
-            suspendRunCatching {
-                documentsRepository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
-            }
         }
     }
 

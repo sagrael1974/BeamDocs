@@ -53,6 +53,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
+import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUseCase
@@ -1703,7 +1704,7 @@ class DocumentDetailViewModelTest {
             createA4Copy = CreateA4CopyUseCase(
                 documentsRepository = documentsRepository,
                 a4CopyWriter = a4CopyWriter,
-                ocrScheduler = mock(),
+                enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, mock()),
                 checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
                     documentsRepository = documentsRepository,
                     proAccessManager = proAccessManager
@@ -1777,8 +1778,7 @@ class DocumentDetailViewModelTest {
                         recordFolderLearning = recordFolderLearning,
                         smartNamingShadowStatsRecorder = smartNamingShadowStatsRecorder
                     ),
-                    documentsRepository = documentsRepository,
-                    ocrScheduler = ocrScheduler,
+                    enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, ocrScheduler),
                     errorTracker = errorTracker
                 ),
                 smartOrganization = smartOrganization,

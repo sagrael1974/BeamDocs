@@ -8,9 +8,9 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
-import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceIds
+import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
@@ -30,7 +30,7 @@ import javax.inject.Inject
  * scheduling is the cohesive half that does not belong to the transaction.
  */
 class RestoreFollowUpScheduler @Inject constructor(
-    private val ocrScheduler: OcrScheduler,
+    private val enqueueDocumentOcr: EnqueueDocumentOcrUseCase,
     private val reminderScheduler: ReminderScheduler,
     private val enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase,
     private val settingsRepository: SettingsRepository,
@@ -47,7 +47,7 @@ class RestoreFollowUpScheduler @Inject constructor(
     private fun enqueueOcr(documentIds: List<Long>) {
         var failed = 0
         documentIds.forEach { id ->
-            runCatching { ocrScheduler.enqueue(id) }
+            runCatching { enqueueDocumentOcr.withoutStatus(id) }
                 .onFailure { failed++ }
         }
         if (failed > 0) {

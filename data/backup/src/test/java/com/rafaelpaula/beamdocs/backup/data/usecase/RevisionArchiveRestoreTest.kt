@@ -45,6 +45,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceIds
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElementsCodec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -207,10 +208,13 @@ class RevisionArchiveRestoreTest {
             dispatchers = dispatchers()
         ),
         followUps = RestoreFollowUpScheduler(
-            ocrScheduler = object : OcrScheduler {
-                override fun enqueue(documentId: Long) = Unit
-                override fun cancel(documentId: Long) = Unit
-            },
+            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(
+                documentsRepository = documents,
+                ocrScheduler = object : OcrScheduler {
+                    override fun enqueue(documentId: Long) = Unit
+                    override fun cancel(documentId: Long) = Unit
+                }
+            ),
             reminderScheduler = object : ReminderScheduler {
                 override fun schedule(reminder: DocumentReminder) = Unit
                 override fun cancel(reminderId: String) = Unit

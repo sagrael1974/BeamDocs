@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewInput
 import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewResult
 import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewSaved
@@ -19,6 +20,8 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -51,8 +54,7 @@ class DocumentPostScanReviewCommandsTest {
         errorTracker = mock()
         commands = DocumentPostScanReviewCommands(
             savePostScanReview = savePostScanReview,
-            documentsRepository = documentsRepository,
-            ocrScheduler = ocrScheduler,
+            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, ocrScheduler),
             errorTracker = errorTracker
         )
     }
@@ -99,6 +101,22 @@ class DocumentPostScanReviewCommandsTest {
         caller.join()
 
         assertCancelled()
+        // Reported before the FAILED write, so the cancellation that hit that write cannot lose it.
+        verify(errorTracker).logNonFatal(any(), eq("post_scan_review_ocr_enqueue_failed"))
+    }
+
+    @Test
+    fun `a failed OCR enqueue is reported before the document is marked failed`() = runTest {
+        val failure = IllegalStateException("worker unavailable")
+        doThrow(failure).whenever(ocrScheduler).enqueue(DOCUMENT_ID)
+
+        val saved = commands.save(pendingInput())
+
+        assertTrue(saved is PostScanReviewResult.Saved)
+        inOrder(errorTracker, documentsRepository) {
+            verify(errorTracker).logNonFatal(failure, "post_scan_review_ocr_enqueue_failed")
+            verify(documentsRepository).updateOcrStatus(DOCUMENT_ID, null, OcrStatus.FAILED)
+        }
     }
 
     private fun assertCancelled() {

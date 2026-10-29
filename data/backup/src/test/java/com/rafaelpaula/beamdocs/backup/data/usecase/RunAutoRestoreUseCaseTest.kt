@@ -27,6 +27,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
@@ -80,7 +81,7 @@ class RunAutoRestoreUseCaseTest {
         followUp = AutoRestoreFollowUp(
             foldersRepository = foldersRepository,
             documentsRepository = documentsRepository,
-            ocrScheduler = ocrScheduler
+            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, ocrScheduler)
         ),
         privacyLogger = privacyLogger
     )

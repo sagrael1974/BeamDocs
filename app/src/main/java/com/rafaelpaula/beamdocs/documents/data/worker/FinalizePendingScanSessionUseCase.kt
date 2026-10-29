@@ -7,10 +7,10 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
-import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FinalizedPendingScanDocumentVerifier
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
 class FinalizePendingScanSessionUseCase @Inject constructor(
     private val pendingScanSessionRepository: PendingScanSessionRepository,
     private val pendingScanDocumentWriter: PendingScanDocumentWriter,
-    private val ocrScheduler: OcrScheduler,
+    private val enqueueDocumentOcr: EnqueueDocumentOcrUseCase,
     private val finalizedDocumentVerifier: FinalizedPendingScanDocumentVerifier,
     private val privacyLogger: PrivacyLogger
 ) {
@@ -93,11 +93,12 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
      * instead of landing a second after they save.
      *
      * Best effort on purpose: a scheduler failure must not fail finalization.
-     * The save-time enqueue in `DocumentDetailViewModel` still covers a document
-     * left at [com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus.NONE].
+     * No status is written, so the row stays at
+     * [com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus.NONE] and the
+     * post-scan save still enqueues OCR whose request here was lost.
      */
     private fun enqueueOcrBestEffort(documentId: Long) {
-        runCatching { ocrScheduler.enqueue(documentId) }.onFailure {
+        runCatching { enqueueDocumentOcr.withoutStatus(documentId) }.onFailure {
             privacyLogger.warn(
                 SafeErrorCode.of("pending_session_ocr_enqueue_failed"),
                 documentMetadata(documentId)

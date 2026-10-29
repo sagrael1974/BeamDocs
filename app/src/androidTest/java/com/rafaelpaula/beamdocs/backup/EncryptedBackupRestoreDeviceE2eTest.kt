@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.backup
 
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector
+import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 
 import android.content.ContentResolver
 import android.content.Context
@@ -302,10 +303,13 @@ class EncryptedBackupRestoreDeviceE2eTest {
 
     private fun followUps(documents: DocumentsRepositoryImpl): RestoreFollowUpScheduler =
         RestoreFollowUpScheduler(
-            ocrScheduler = object : OcrScheduler {
-                override fun enqueue(documentId: Long) = Unit
-                override fun cancel(documentId: Long) = Unit
-            },
+            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(
+                documentsRepository = documents,
+                ocrScheduler = object : OcrScheduler {
+                    override fun enqueue(documentId: Long) = Unit
+                    override fun cancel(documentId: Long) = Unit
+                }
+            ),
             reminderScheduler = object : ReminderScheduler {
                 override fun schedule(reminder: com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder) = Unit
                 override fun cancel(reminderId: String) = Unit

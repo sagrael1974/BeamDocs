@@ -5,10 +5,13 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FinalizedPendingScanDocumentVerifier
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -19,6 +22,7 @@ import org.mockito.kotlin.isNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 
 /**
@@ -37,11 +41,14 @@ class FinalizePendingScanSessionUseCaseTest {
     private val sessionRepository: PendingScanSessionRepository = mock()
     private val documentWriter: PendingScanDocumentWriter = mock()
     private val ocrScheduler: OcrScheduler = mock()
+
+    /** Finalize writes no OCR status, so nothing may touch the document row through OCR. */
+    private val documentsRepository: DocumentsRepository = mock()
     private val existingDocumentIds = mutableSetOf<Long>()
     private val useCase = FinalizePendingScanSessionUseCase(
         pendingScanSessionRepository = sessionRepository,
         pendingScanDocumentWriter = documentWriter,
-        ocrScheduler = ocrScheduler,
+        enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, ocrScheduler),
         finalizedDocumentVerifier = object : FinalizedPendingScanDocumentVerifier {
             override suspend fun exists(documentId: Long): Boolean = documentId in existingDocumentIds
         },
@@ -71,6 +78,7 @@ class FinalizePendingScanSessionUseCaseTest {
         verify(ocrScheduler).enqueue(42L)
         // Queuing must not pre-write a status: updateOcrStatus wipes the nine
         // analysis columns for any status other than DONE.
+        verifyNoInteractions(documentsRepository)
     }
 
     @Test
@@ -85,6 +93,22 @@ class FinalizePendingScanSessionUseCaseTest {
         val result = useCase("session-1")
 
         assertEquals(FinalizePendingScanSessionResult.Finalized(42L), result)
+        verifyNoInteractions(documentsRepository)
+    }
+
+    @Test
+    fun `a scheduler cancellation that is not the caller's does not fail finalization`() = runTest {
+        // The enqueue cannot suspend, so a CancellationException from it belongs to the
+        // scheduler; finalize has always swallowed it with every other scheduler failure.
+        whenever(sessionRepository.getSession("session-1")).thenReturn(readySession())
+        whenever(documentWriter.savePendingDocument(any()))
+            .thenReturn(PendingScanDocumentResult.Created(42L))
+        whenever(ocrScheduler.enqueue(42L)).thenThrow(CancellationException("work request cancelled"))
+
+        val result = useCase("session-1")
+
+        assertEquals(FinalizePendingScanSessionResult.Finalized(42L), result)
+        verifyNoInteractions(documentsRepository)
     }
 
     @Test
