@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -57,6 +58,8 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
     private var storedCache: DocumentOcrDerivedCacheEntity? = null
     private var savedCount = 0
     private var caller: Job? = null
+    private var returned = false
+    private var cancelCallerWhileSaving = false
 
     private lateinit var dao: DocumentsDao
     private lateinit var repository: DocumentsRepositoryImpl
@@ -85,6 +88,7 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
 
         whenever(documentStore.saveTextArtifact(any(), any(), any())).thenAnswer { invocation ->
             val kind = invocation.arguments[1] as SecureTextArtifactKind
+            if (cancelCallerWhileSaving) checkNotNull(caller).cancel()
             "/files/text/new_${kind.name.lowercase()}_${++savedCount}.bdtxt".also { files += it }
         }
         whenever(documentStore.deleteTextArtifact(anyOrNull())).thenAnswer { invocation ->
@@ -123,6 +127,7 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
         val job = launchCaller { writeResult(withCache = true) }
 
         assertTrue("the cancellation reaches the caller", job.isCancelled)
+        assertFalse("the write does not return as if nothing happened", returned)
         assertEquals("every file the row names is still there", emptySet<String>(), missingFilesOfTheRow())
     }
 
@@ -137,6 +142,7 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
         val job = launchCaller { writeResult(withCache = true) }
 
         assertTrue("the cancellation reaches the caller", job.isCancelled)
+        assertFalse("the write does not return as if nothing happened", returned)
         assertEquals("only files the row names are left", namedByTheRow(), files.toSet())
     }
 
@@ -175,6 +181,22 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
         val job = launchCaller { writeResult(withCache = true) }
 
         assertTrue("the cancellation reaches the caller", job.isCancelled)
+        assertFalse("the write does not return as if nothing happened", returned)
+        assertEquals(earlierFiles, files.toSet())
+    }
+
+    @Test
+    fun aCancellationWhileTheFilesAreWrittenStopsBeforeTheRow() = runTest {
+        givenAnEarlierResult()
+        val earlierFiles = files.toSet()
+        cancelCallerWhileSaving = true
+        daoWrite { artifact, cache -> commit(artifact, cache) }
+
+        val job = launchCaller { writeResult(withCache = true) }
+
+        assertTrue("the cancellation reaches the caller", job.isCancelled)
+        assertFalse("the write does not return as if nothing happened", returned)
+        assertEquals("the row keeps the earlier result", OLD_LAYOUT, storedArtifact?.layoutJson)
         assertEquals(earlierFiles, files.toSet())
     }
 
@@ -217,7 +239,10 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
     }
 
     private suspend fun TestScope.launchCaller(block: suspend () -> Unit): Job =
-        launch(start = CoroutineStart.LAZY) { block() }.also { job ->
+        launch(start = CoroutineStart.LAZY) {
+            block()
+            returned = true
+        }.also { job ->
             caller = job
             job.join()
         }
