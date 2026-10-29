@@ -196,6 +196,7 @@ lands.
 | C0.6 | [4] Cancellation after a committed deletion discards legacy recovery data; [5] a failed legacy-intent prepare does not stop the deletion | P2 | Both damage only legacy (pre-registry) artifacts: `discard` touches only legacy intents, and typed artifacts are swept later by journal recovery. Legacy data exists on A065 today, so C0.6 is done regardless of DQ1. It is retired only when D3 lands after the verified drain (D2 exit check). A decision alone does not retire it. |
 | C0.7 | Cancellation after a new document's commit rolls back a written row (found while fixing [4]) | P2 | Same Room child-coroutine defect as C0.6, in `DocumentArtifactCommitter.commitSources`. The C0.4 owner check kept every file, but the plaintext sources of a committed document stayed on disk. Kept out of C0.6 on purpose. |
 | C0.8 | Envelope storage migration rolls back a landed write (found while analysing C1) | P1 by consequence | Same Room child-coroutine defect, in `MigrateExistingDocumentStorageUseCase`: a cancellation reported after `updateDocumentStorage` committed deleted the secure copies the row already named. Resume had two more deletions of a file the row still names (thumbnail-only migration, v1 source). Done before C1.0 because data safety outranks maintainability. |
+| C0.9 | OCR result write deletes files by exception, not by outcome (found while classifying C1a) | P1 by consequence | `DocumentsRepositoryImpl.updateOcrSuccessWithArtifact` deletes the new OCR text files on any failure of the `@Transaction` DAO write, so a cancellation Room reports after its commit would leave the row naming deleted files, and the old files are never removed. A second defect at the same write: a result with no derived cache keeps the old cache row while its files are deleted. Done before C1a because data safety outranks maintainability. |
 
 **C0.1. Targeted document writes (protected: scan/save semantics, OCR
 status).** Replace the 4 full-row read-modify-write sites in
@@ -369,6 +370,37 @@ Legacy artifacts exist on A065 today, and the app stays in use until D3, so
 the fix is needed whatever DQ1 decides. D3 deletes these lines only after the
 D2 exit check has shown that no legacy data is left.
 
+**C0.9. OCR result write decides cleanup by outcome (protected: OCR
+background behaviour, artifact lifecycle).** Found while classifying the C1a
+sites (2026-10-29), adjusted after a pasted review. Both defects are read
+from the code and confirmed by a red test before any fix.
+- The OCR text files of a result are written before the `@Transaction`
+  `DocumentsDao.updateOcrSuccessWithArtifact`. The repository decides
+  cleanup in `runCatching(...).onFailure`, so any exception deletes the new
+  files, including a cancellation Room reports after it committed (the
+  defect of C0.6-C0.8); the old files are then deleted by nobody, and
+  `sweepOrphanTextArtifacts` never removes files of a living document.
+- With no derived cache in the result (`OcrArtifactPersistence` builds one
+  only with a layout hash and a text snapshot), the DAO keeps the old cache
+  row, while the repository deletes that row's files after the write.
+
+Acceptance:
+- write fails before its commit: the old OCR data stays readable, the new
+  files are removed, the failure reaches the caller;
+- write commits, then the caller's cancellation arrives: the new data stays
+  readable, the old files are removed under `NonCancellable`, then the
+  cancellation reaches the caller;
+- the outcome cannot be established: no file the row may name is deleted
+  (a leaked file is the accepted cost);
+- a result without a derived cache never deletes files a stored cache row
+  still names;
+- JVM tests red before the fix, and a real-Room probe in
+  `:data:documents:connectedDebugAndroidTest` on A065 for the
+  commit-then-cancel order.
+
+The C1 baseline entry `DocumentsRepositoryImpl.updateOcrSuccessWithArtifact`
+leaves the list in this slice.
+
 ### Phase C: Correctness
 
 **C1. Cancellation-safe catching.** Contract revised after the C1 review
@@ -394,8 +426,10 @@ D2 exit check has shown that no legacy data is left.
   `currentCoroutineContext().ensureActive()`.
 - C1a `core/storage` (8), `data/documents` (12), `data/backup` (9),
   `data/ocr` (5), `data/signatures` (4), `domain/folders` (4),
-  `domain/documents` (1): 43 sites. `data/backup`, `data/ocr` and
-  `data/signatures` do not depend on `:core:common` yet.
+  `domain/documents` (1): 43 sites, 42 once C0.9 has taken
+  `updateOcrSuccessWithArtifact`. `data/backup`, `data/ocr` and
+  `data/signatures` see `:core:common` only through the `api` of
+  `:core:storage`; C1a declares it directly.
 - C1b `feature/document` (25), `feature/settings` (6), `feature/postscan` (1),
   `ui/document-contract` (3): 35 sites.
 - C1c `:app` (6 sites); the list reaches 0, the gate becomes a zero gate, and
@@ -1011,7 +1045,7 @@ C0.1, C0.3 and C0.4. *Measured:* concurrency fixes with a forced-order test.
 
 ```text
 M1 → C0.1 → C0.1a → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → C0.6 → C0.7 → C0.8
-   → C1a-c → C3 → (DQ1 approved) D0 → D1 → D2 (drain, proven) → D3 (bridges,
+   → C1.0 → C0.9 → C1a-c → C3 → (DQ1 approved) D0 → D1 → D2 (drain, proven) → D3 (bridges,
      then version 34 last) → D4 → D5
    → T0 → T1 (already started) → T2 → T3 → T4 → T5 → T6 → T8
    → B1 → B2 → B3 → B4 → B5 → (B6)
@@ -1052,7 +1086,7 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 
 - Every slice: `git diff --check`; `codex_check.ps1 -Mode kotlin` before
   calling it done.
-- Data safety (C0.1-C0.8): plus the slice's adopted review probe as a JVM
+- Data safety (C0.1-C0.9): plus the slice's adopted review probe as a JVM
   regression test, which must fail without the fix, and a real-Room
   interleaving test in `:data:documents:connectedDebugAndroidTest` where the
   finding is a race. C0.5 also needs `:data:backup:testDebugUnitTest` and
