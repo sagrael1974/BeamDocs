@@ -219,6 +219,42 @@ code.
 - Recoverable failures should offer retry, cancel or a clear settings/storage
   action.
 
+### Cancellation (C1.0, 2026-10-29)
+
+Suspend code must hand its own cancellation on. A catch of `Exception` or
+`Throwable`, or a `runCatching`, catches the `CancellationException` that
+cancellation arrives as; returning normally from it turns "the caller is gone"
+into "the work failed".
+
+- The policy is "rethrow only if this coroutine is cancelled", checked with
+  `ensureActive()`. A `CancellationException` that belongs to someone else (an
+  inner `withTimeout` that fired, an awaited job cancelled elsewhere) is an
+  ordinary failure while the caller is active. Under `withContext(NonCancellable)`
+  the caller counts as active, so a cleanup tail keeps its failures as values.
+- `suspendRunCatching` (`:core:common`) replaces `runCatching` in suspend code.
+  It catches `Throwable`, like `runCatching`.
+- Keep a narrower `catch` as it is and make its first statement
+  `currentCoroutineContext().ensureActive()`. Do not swap a
+  `catch (e: Exception)` for `suspendRunCatching`: that widens the catch to
+  `Throwable`.
+- `runCatchingNonSuspending` marks a block that cannot suspend (the lambda is
+  neither `suspend` nor inline, so a suspend call does not compile). It is a
+  classification, not a fix, and the right tool for per-item cleanup loops.
+- Also accepted: `catch (e: CancellationException) { ...; throw e }` before the
+  catch-all in the same `try`, with no `return`, `break` or `continue` in it;
+  a catch-all whose first statement is `if (e is CancellationException) throw e`;
+  a catch-all that ends in an unconditional `throw e` of the caught value.
+- Around a commit, decide cleanup or rollback from what the transaction
+  returned or wrote, never from whether an exception arrived: Room can report
+  cancellation after it committed (C0.6-C0.8).
+
+`SuspendCatchAllCancellationTest` (`:app`, architecture) enforces this with an
+exact-match list of the sites that still swallow cancellation. Slices C1a-C1c
+fix sites and delete their entries; a new site or a fixed site still listed
+fails. Without type resolution the gate reads "suspend context" from the
+nearest `suspend fun`, coroutine builder block or `suspend`-typed property;
+the limits are on `SuspendCatchAllScanner`.
+
 ---
 
 ## Logging And Privacy Rules
