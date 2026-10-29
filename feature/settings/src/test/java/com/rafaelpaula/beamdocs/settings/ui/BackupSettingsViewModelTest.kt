@@ -15,6 +15,7 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
@@ -30,8 +31,10 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doSuspendableAnswer
@@ -215,6 +218,40 @@ class BackupSettingsViewModelTest {
         assertFalse(viewModel.backupSettingsState.value.isBackupRunning)
     }
 
+    /**
+     * The older run's reset must not land after the newer run has started. Nobody collects events
+     * here, so the older run's result message waits for room in the full event buffer.
+     */
+    @Test
+    fun `an older manual backup still reporting leaves a newer one running`() = runTestWithDispatcher {
+        mockStatic(android.net.Uri::class.java).use { uri ->
+            uri.`when`<android.net.Uri> { android.net.Uri.parse(any()) }.thenReturn(mock<android.net.Uri>())
+            backupSettingsFlow.value = availableSettings()
+            var calls = 0
+            backupRepository.stub {
+                onBlocking { runManualBackup(any()) } doSuspendableAnswer {
+                    calls++
+                    if (calls == 1) BackupResult(exported = 1, skipped = 0, failed = 0) else awaitCancellation()
+                }
+            }
+            val viewModel = createViewModel()
+            backgroundScope.launch { viewModel.backupSettings.collect() }
+            backgroundScope.launch { viewModel.backupSettingsState.collect() }
+            advanceUntilIdle()
+            repeat(EVENT_BUFFER_CAPACITY) { viewModel.requestChangeBackupFolder() }
+            advanceUntilIdle()
+
+            viewModel.runBackupNow()
+            advanceUntilIdle()
+            viewModel.runBackupNow()
+            advanceUntilIdle()
+            viewModel.events.first()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.backupSettingsState.value.isBackupRunning)
+        }
+    }
+
     @Test
     fun `restore folder selection reuses shared folder and opens preview`() = runTestWithDispatcher {
         val viewModel = createViewModel()
@@ -392,6 +429,11 @@ class BackupSettingsViewModelTest {
             folderDisplayName = "BeamDocs",
             folderAccessState = BackupFolderAccessState.AVAILABLE
         )
+
+    private companion object {
+        /** `Channel.BUFFERED`, the capacity of the ViewModel's event channel. */
+        const val EVENT_BUFFER_CAPACITY = 64
+    }
 
     private data class TestAutoRestoreSelectedRef(
         override val sourceLabel: String,

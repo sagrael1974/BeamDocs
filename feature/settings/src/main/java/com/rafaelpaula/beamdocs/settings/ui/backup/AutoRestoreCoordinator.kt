@@ -100,15 +100,16 @@ internal class AutoRestoreCoordinator(
         if (_state.value.isRunning) return
         scope.launch {
             _state.value = _state.value.copy(isRunning = true)
-            try {
-                val result = runRestore(selected)
-                _state.value = _state.value.copy(isRunning = false, lastResult = result)
-                emitEvent(BackupSettingsEvent.ShowMessage(result.toMessageRes()))
+            val result = try {
+                runRestore(selected)
             } finally {
-                // A cancelled run may already have committed documents, so it reports neither
-                // success nor "nothing changed"; it only stops showing progress.
+                // The one reset, before reporting: once it runs a newer restore may start, and nothing
+                // of this run may touch the state after that. A cancelled run may already have
+                // committed documents, so it reports neither success nor "nothing changed".
                 _state.value = _state.value.copy(isRunning = false)
             }
+            _state.value = _state.value.copy(lastResult = result)
+            emitEvent(BackupSettingsEvent.ShowMessage(result.toMessageRes()))
         }
     }
 

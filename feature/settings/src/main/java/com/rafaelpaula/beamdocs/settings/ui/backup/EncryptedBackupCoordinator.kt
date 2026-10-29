@@ -90,8 +90,8 @@ internal class EncryptedBackupCoordinator(
                 completedDocuments = 0,
                 totalDocuments = 0
             )
-            try {
-                val result = suspendRunCatching {
+            val result = try {
+                suspendRunCatching {
                     backupRepository.createEncryptedBackup(
                         // Resolved first: a folder that fails to resolve never receives a password.
                         treeUri = treeUri.asOperationalUri(),
@@ -103,12 +103,12 @@ internal class EncryptedBackupCoordinator(
                         )
                     }
                 }.getOrNull()
-                stopCreating()
-                reportCreated(result)
             } finally {
-                // A cancelled run records and says nothing; it only stops showing progress.
+                // The one reset, before reporting: once it runs a newer backup may start, and nothing
+                // of this run may touch the state after that. A cancelled run ends here, unreported.
                 stopCreating()
             }
+            reportCreated(result)
         }.invokeOnCompletion { passwordChars.fill(Char(0)) }
     }
 
@@ -119,25 +119,25 @@ internal class EncryptedBackupCoordinator(
         }
         scope.launch {
             _state.value = _state.value.copy(isRestoring = true)
-            try {
-                val result = suspendRunCatching {
+            val result = try {
+                suspendRunCatching {
                     backupRepository.restoreEncryptedBackup(source = source, password = handOver(passwordChars))
                 }.getOrNull()
-                _state.value = _state.value.copy(isRestoring = false)
-                val error = result?.error
-                emitEvent(
-                    BackupSettingsEvent.ShowMessage(
-                        when {
-                            result == null -> R.string.encrypted_restore_failed
-                            error != null -> error.toMessageRes()
-                            result.hasIssues -> R.string.encrypted_restore_finished_with_issues
-                            else -> R.string.encrypted_restore_finished
-                        }
-                    )
-                )
             } finally {
+                // The one reset, before reporting; see create().
                 _state.value = _state.value.copy(isRestoring = false)
             }
+            val error = result?.error
+            emitEvent(
+                BackupSettingsEvent.ShowMessage(
+                    when {
+                        result == null -> R.string.encrypted_restore_failed
+                        error != null -> error.toMessageRes()
+                        result.hasIssues -> R.string.encrypted_restore_finished_with_issues
+                        else -> R.string.encrypted_restore_finished
+                    }
+                )
+            )
         }.invokeOnCompletion { passwordChars.fill(Char(0)) }
     }
 

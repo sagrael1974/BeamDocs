@@ -260,7 +260,7 @@ class BackupSettingsViewModel @Inject constructor(
         if (_isBackupRunning.value) return
         viewModelScope.launch {
             _isBackupRunning.value = true
-            try {
+            val outcome = try {
                 if (startedMessageRes != null) {
                     _events.send(BackupSettingsEvent.ShowMessage(startedMessageRes))
                 }
@@ -282,20 +282,21 @@ class BackupSettingsViewModel @Inject constructor(
                     errorType = result.errorType?.name,
                     initialFullBackupCompleted = outcome != BackupLastOutcomeState.FAILED
                 )
-                _isBackupRunning.value = false
-                _events.send(
-                    BackupSettingsEvent.ShowMessage(
-                        if (outcome == BackupLastOutcomeState.FAILED) {
-                            R.string.backup_failed
-                        } else {
-                            R.string.backup_finished
-                        }
-                    )
-                )
+                outcome
             } finally {
-                // A cancelled run records no outcome and says nothing; it only stops showing progress.
+                // The one reset, before the result message: once it runs a newer backup may start, and
+                // nothing of this run may touch the flag after that. A cancelled run ends here, silent.
                 _isBackupRunning.value = false
             }
+            _events.send(
+                BackupSettingsEvent.ShowMessage(
+                    if (outcome == BackupLastOutcomeState.FAILED) {
+                        R.string.backup_failed
+                    } else {
+                        R.string.backup_finished
+                    }
+                )
+            )
         }
     }
 }

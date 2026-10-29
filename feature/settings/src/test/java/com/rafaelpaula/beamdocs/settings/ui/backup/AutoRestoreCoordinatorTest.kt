@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.settings.ui.AutoRestoreUiState
 import com.rafaelpaula.beamdocs.settings.ui.BackupSettingsEvent
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
@@ -101,6 +102,35 @@ class AutoRestoreCoordinatorTest {
         runWith(entryCount = 3)
 
         assertEquals(listOf(message(R.string.restore_auto_finished)), events)
+    }
+
+    /** The older run's reset must not land after the newer run has started. */
+    @Test
+    fun `an older restore still reporting leaves a newer restore running`() = runTest {
+        var calls = 0
+        backupRepository.stub {
+            onBlocking { runAutoRestore(any()) } doSuspendableAnswer {
+                calls++
+                if (calls == 1) AutoRestoreResult(3, 0, 0) else awaitCancellation()
+            }
+        }
+        val reporting = CompletableDeferred<Unit>()
+        val coordinator = AutoRestoreCoordinator(
+            scope = backgroundScope,
+            repository = mock(),
+            backupRepository = backupRepository,
+            emitEvent = { reporting.await() }
+        )
+        coordinator.select(selectedRef(entryCount = 3))
+
+        coordinator.run()
+        testScheduler.runCurrent()
+        coordinator.run()
+        testScheduler.runCurrent()
+        reporting.complete(Unit)
+        testScheduler.runCurrent()
+
+        assertTrue(coordinator.state.value.isRunning)
     }
 
     @Test

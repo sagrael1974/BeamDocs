@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.settings.ui.backup
 
 import android.net.Uri
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreResult
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
@@ -10,6 +12,7 @@ import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
 import com.rafaelpaula.beamdocs.settings.ui.BackupSettingsEvent
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
@@ -106,6 +109,64 @@ class EncryptedBackupCoordinatorTest {
             verify(settings, never()).updateEncryptedBackupOutcome(any(), any(), any(), anyOrNull())
             assertFalse(coordinator.state.value.isCreating)
         }
+    }
+
+    /** The older run's reset must not land after the newer run has started showing progress. */
+    @Test
+    fun `an older backup still recording its result leaves a newer backup showing progress`() = runTest {
+        mockStatic(Uri::class.java).use { uri ->
+            uri.`when`<Uri> { Uri.parse(any()) }.thenReturn(mock<Uri>())
+            var calls = 0
+            backupRepository.stub {
+                onBlocking { createEncryptedBackup(any(), any(), any()) } doSuspendableAnswer {
+                    calls++
+                    if (calls == 1) EncryptedBackupResult(exported = 1, skipped = 0, error = null) else awaitCancellation()
+                }
+            }
+            val recording = CompletableDeferred<Unit>()
+            settings.stub {
+                onBlocking { updateEncryptedBackupOutcome(any(), any(), any(), anyOrNull()) } doSuspendableAnswer {
+                    recording.await()
+                }
+            }
+            val coordinator = coordinator(backgroundScope)
+
+            coordinator.create(AVAILABLE, "first".toCharArray())
+            runCurrent()
+            coordinator.create(AVAILABLE, "second".toCharArray())
+            runCurrent()
+            recording.complete(Unit)
+            runCurrent()
+
+            assertTrue(coordinator.state.value.isCreating)
+        }
+    }
+
+    @Test
+    fun `an older restore still reporting leaves a newer restore running`() = runTest {
+        var calls = 0
+        backupRepository.stub {
+            onBlocking { restoreEncryptedBackup(any(), any()) } doSuspendableAnswer {
+                calls++
+                if (calls == 1) EncryptedRestoreResult(restored = 1, failed = 0, error = null) else awaitCancellation()
+            }
+        }
+        val reporting = CompletableDeferred<Unit>()
+        val coordinator = EncryptedBackupCoordinator(
+            scope = backgroundScope,
+            repository = settings,
+            backupRepository = backupRepository,
+            emitEvent = { reporting.await() }
+        )
+
+        coordinator.restore(OperationalUri.from(mock<Uri>()), "first".toCharArray())
+        runCurrent()
+        coordinator.restore(OperationalUri.from(mock<Uri>()), "second".toCharArray())
+        runCurrent()
+        reporting.complete(Unit)
+        runCurrent()
+
+        assertTrue(coordinator.state.value.isRestoring)
     }
 
     @Test
