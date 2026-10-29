@@ -7,6 +7,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkerParameters
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
@@ -26,7 +27,7 @@ class DocumentThumbnailRepairWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         val startedAt = System.currentTimeMillis()
-        return runCatching {
+        return suspendRunCatching {
             val repairedCount = repairDocumentThumbnails()
             if (repairedCount > 0) {
                 privacyLogger.debug(

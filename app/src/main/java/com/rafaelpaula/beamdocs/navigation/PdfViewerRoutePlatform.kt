@@ -1,9 +1,9 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
 import android.print.PrintManager
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -39,11 +39,7 @@ private class AndroidPdfViewerRoutePlatform(
             snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
             return
         }
-        try {
-            context.startActivity(Intent.createChooser(intent, null))
-        } catch (_: ActivityNotFoundException) {
-            snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
-        } catch (_: Exception) {
+        if (!startActivityOrFalse(Intent.createChooser(intent, null))) {
             snackbarHostState.showSnackbar(context.getString(R.string.error_share_no_app))
         }
     }
@@ -54,11 +50,7 @@ private class AndroidPdfViewerRoutePlatform(
             snackbarHostState.showSnackbar(context.getString(R.string.error_open_no_app))
             return
         }
-        try {
-            context.startActivity(intent)
-        } catch (_: ActivityNotFoundException) {
-            snackbarHostState.showSnackbar(context.getString(R.string.error_open_no_app))
-        } catch (_: Exception) {
+        if (!startActivityOrFalse(intent)) {
             snackbarHostState.showSnackbar(context.getString(R.string.error_open_no_app))
         }
     }
@@ -69,13 +61,28 @@ private class AndroidPdfViewerRoutePlatform(
             snackbarHostState.showSnackbar(context.getString(R.string.error_print_failed))
             return
         }
-        try {
-            val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
-            printManager.print(jobName, adapter, PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setColorMode(PrintAttributes.COLOR_MODE_COLOR).build())
-        } catch (_: Exception) {
+        if (!startPrintJobOrFalse(jobName, adapter)) {
             snackbarHostState.showSnackbar(context.getString(R.string.error_print_failed))
         }
     }
+
+    // Not suspend: nothing in these try bodies can suspend, so their catch-all cannot swallow cancellation.
+    private fun startActivityOrFalse(intent: Intent): Boolean =
+        try {
+            context.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
+
+    private fun startPrintJobOrFalse(jobName: String, adapter: PrintDocumentAdapter): Boolean =
+        try {
+            val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
+            printManager.print(jobName, adapter, PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setColorMode(PrintAttributes.COLOR_MODE_COLOR).build())
+            true
+        } catch (_: Exception) {
+            false
+        }
 
     override fun prepareShare(document: DocumentItem) {
         launch { document.toShareableDocument()?.let { shareManager.prepareShare(it) } }

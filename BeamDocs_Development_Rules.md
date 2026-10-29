@@ -247,13 +247,20 @@ into "the work failed".
 - Around a commit, decide cleanup or rollback from what the transaction
   returned or wrote, never from whether an exception arrived: Room can report
   cancellation after it committed (C0.6-C0.8).
+- Test propagation and cleanup together, from inside a launched coroutine:
+  record whether the function returned and whether the
+  `CancellationException` left the call itself. A stub that cancels the
+  caller must also throw, or the catch is never reached. A hard-coded
+  `withContext` delivers the caller's cancellation at its boundary anyway, so
+  a cancelled-parent test behind one is a guard, not a red-before test.
 
-`SuspendCatchAllCancellationTest` (`:app`, architecture) enforces this with an
-exact-match list of the sites that still swallow cancellation. Slices C1a-C1c
-fix sites and delete their entries; a new site or a fixed site still listed
-fails. Without type resolution the gate reads "suspend context" from the
-nearest `suspend fun`, coroutine builder block or `suspend`-typed property;
-the limits are on `SuspendCatchAllScanner`.
+`SuspendCatchAllCancellationTest` (`:app`, architecture) enforces this as a
+zero gate (since C1c, 2026-10-29): every site it finds fails, with no list of
+exceptions. Zero means zero sites the scanner can see, not proof that all
+cancellation is handled. Without type resolution the gate reads "suspend
+context" from the nearest `suspend fun`, coroutine builder block or
+`suspend`-typed property, and does not gate `catch (RuntimeException)` or
+`catch (IllegalStateException)`; the limits are on `SuspendCatchAllScanner`.
 
 ---
 
