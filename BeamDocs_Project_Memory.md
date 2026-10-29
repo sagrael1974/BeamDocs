@@ -1442,9 +1442,10 @@ Current product decisions:
   `filesDir/SecureTextArtifacts`. Existing legacy PDF and thumbnail records are
   migrated by the storage migration worker into the secure store with an
   app-private prepared-migration journal under `filesDir/StorageMigrationJournal`
-  so interruption/crash can resume. Prepared-but-uncommitted secure copies are
-  rolled back on the next run; committed journal entries retry plaintext PDF and
-  thumbnail deletion until no plaintext leftovers remain. UI thumbnail display
+  so interruption/crash can resume. Whether a prepared entry committed is read
+  from the row on the next run (C0.8): secure copies the row does not name are
+  rolled back, and entries the row names retry plaintext PDF and thumbnail
+  deletion until no plaintext leftovers remain. UI thumbnail display
   may materialize a short-lived decrypted cache copy under
   `cacheDir/SecureThumbnailRead`, but Room keeps the secure ref.
 - Debug `adb run-as` can still inspect the app sandbox in debug/dev builds and
@@ -2773,6 +2774,17 @@ Engineering rules:
   instead of the outcome (seen on A065 about one run in eight). The outcome is
   therefore captured inside the block, and cleanup is decided from whether it
   exists, never from whether an exception arrived.
+- The envelope storage migration is settled from the row, never from how its
+  storage write ended (C0.8, 2026-10-28). Room reports a cancelled worker's
+  cancellation after `updateDocumentStorage` committed (A065, real Room: every
+  run, repository and DAO alike). A cancellation therefore keeps both sides and
+  the journal entry and reaches the worker; an ordinary failure reads the row
+  back and settles from it, and a row that cannot be read keeps everything.
+  Resume and that failure path share one settlement: each moved artifact is
+  checked against the row on its own (a thumbnail-only migration keeps its PDF
+  path, and a v1 source is encrypted too, so neither says the write landed),
+  rollback runs only when the row names neither new copy, and the plaintext
+  cleanup leaves a source the row still names, with its journal entry.
 - Migration 29 -> 30 adds `legacy_artifact_delete_intents`. The row holds a
   random intent id, never a path; the locator itself is encrypted outside Room.
   See the artifact deletion boundary in
