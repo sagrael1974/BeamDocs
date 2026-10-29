@@ -12,13 +12,14 @@ import org.junit.Test
  * "the caller is gone" into "the work failed". What counts as handing it on, and what "suspend
  * context" means without type resolution, is stated on [SuspendCatchAllScanner].
  *
- * Existing sites are pinned by [suspendCatchAllCancellationBaseline], matched exactly: a new site
- * fails, and so does a fixed site that is still listed.
+ * A zero gate since C1c: every site the scanner finds fails, and there is no list to add one to.
+ * Zero means zero sites this scanner can see, not proof that all cancellation is handled; the
+ * scanner's limits are stated on [SuspendCatchAllScanner].
  */
 class SuspendCatchAllCancellationTest {
 
     @Test
-    fun productionSitesMatchTheBaseline() {
+    fun productionCodeHasNoCatchAllThatSwallowsCancellation() {
         val files = ProductionSourceCorpus.files()
         assertTrue(
             "The corpus is nearly empty (${files.size} files); the gate is measuring nothing.",
@@ -31,33 +32,17 @@ class SuspendCatchAllCancellationTest {
             )
         }
         val violations = sites.filter { it.propagation == Propagation.NONE }
-        val actual = violations.associateBy { it.baselineKey }
-        val expected = suspendCatchAllCancellationBaseline.toSet()
-        val added = actual.keys - expected
-        val fixed = expected - actual.keys
 
         assertTrue(
             buildString {
-                appendLine("Suspend catch-all baseline changed (${violations.size} sites, baseline ${expected.size}).")
-                if (added.isNotEmpty()) {
-                    appendLine("New sites that swallow cancellation. Use suspendRunCatching, ")
-                    appendLine("runCatchingNonSuspending, or start the catch with ensureActive():")
-                    added.sorted().forEach { key -> appendLine("  ${actual.getValue(key).location()}  $key") }
-                }
-                if (fixed.isNotEmpty()) {
-                    appendLine("Fixed sites still listed; delete them from the baseline:")
-                    fixed.sorted().forEach { key -> appendLine("  $key") }
+                appendLine("${violations.size} suspend catch-all(s) swallow cancellation. Use suspendRunCatching,")
+                appendLine("runCatchingNonSuspending, or start the catch with ensureActive():")
+                violations.sortedBy { it.baselineKey }.forEach { site ->
+                    appendLine("  ${site.location()}  ${site.baselineKey}")
                 }
             },
-            added.isEmpty() && fixed.isEmpty(),
+            violations.isEmpty(),
         )
-    }
-
-    @Test
-    fun theBaselineListsEverySiteOnce() {
-        val duplicates = suspendCatchAllCancellationBaseline.groupingBy { it }.eachCount().filterValues { it > 1 }
-
-        assertEquals(emptyMap<String, Int>(), duplicates)
     }
 
     @Test

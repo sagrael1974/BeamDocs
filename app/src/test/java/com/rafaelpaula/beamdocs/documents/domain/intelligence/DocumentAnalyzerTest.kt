@@ -7,6 +7,11 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryFolderSuggestion
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryTitleSignal
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -171,6 +176,65 @@ class DocumentAnalyzerTest {
         assertEquals(boosted.analysisSignalFingerprint, correctionMemoryRepository.requests.single().signalFingerprint?.value)
     }
 
+    @Test
+    fun `a caller cancelled during the boost lookup is not analysed on without the boost`() = runTest {
+        val analyzer = createAnalyzer(
+            BoostingCorrectionMemoryRepository(beforeBoost = {
+                currentCoroutineContext().job.cancel()
+                throw IllegalStateException("store closed")
+            })
+        )
+        var result: DocumentAnalysisResult? = null
+        var escaped: Throwable? = null
+
+        launch {
+            try {
+                result = analyzer.analyzeWithCorrectionMemory(boostableRequest())
+            } catch (cancellation: CancellationException) {
+                escaped = cancellation
+                throw cancellation
+            }
+        }.join()
+
+        assertNull(result)
+        assertTrue(escaped is CancellationException)
+    }
+
+    @Test
+    fun `a failed boost lookup analyses without the boost`() = runTest {
+        val analyzer = createAnalyzer(
+            BoostingCorrectionMemoryRepository(beforeBoost = { throw IllegalStateException("store closed") })
+        )
+
+        val result = analyzer.analyzeWithCorrectionMemory(boostableRequest())
+
+        assertEquals(SuggestionStrength.MEDIUM, result.recognitionStrength)
+    }
+
+    @Test
+    fun `a cancellation that is not the caller's analyses without the boost`() = runTest {
+        val analyzer = createAnalyzer(
+            BoostingCorrectionMemoryRepository(beforeBoost = { throw CancellationException("lookup job cancelled elsewhere") })
+        )
+
+        val result = analyzer.analyzeWithCorrectionMemory(boostableRequest())
+
+        assertEquals(SuggestionStrength.MEDIUM, result.recognitionStrength)
+        assertTrue(currentCoroutineContext().isActive)
+    }
+
+    private fun boostableRequest(): DocumentAnalysisRequest =
+        DocumentAnalysisRequest(
+            ocrText = textCleaner.cleanToDocumentText(
+                """
+                    Faktura VAT
+                    NIP 5210000000
+                    Data wystawienia 14.05.2026
+                """.trimIndent()
+            ),
+            createdAtMillis = 0L
+        )
+
     private fun readFixture(name: String): String {
         return DocumentIntelligenceManifest.readFixture(javaClass, name)
     }
@@ -208,7 +272,9 @@ class DocumentAnalyzerTest {
         val confidence: Float?
     )
 
-    private class BoostingCorrectionMemoryRepository : CorrectionMemoryRepository {
+    private class BoostingCorrectionMemoryRepository(
+        private val beforeBoost: suspend () -> Unit = {}
+    ) : CorrectionMemoryRepository {
         val requests = mutableListOf<TypeBoostRequest>()
 
         override suspend fun recordCorrection(
@@ -263,6 +329,7 @@ class DocumentAnalyzerTest {
             candidateType: DocumentType?,
             confidence: Float?
         ): CorrectionMemoryTypeBoost? {
+            beforeBoost()
             requests += TypeBoostRequest(
                 analysisType = analysisType,
                 issuer = issuer,

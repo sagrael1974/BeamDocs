@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.domain.intelligence
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.DocumentCandidateExtractor
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityReader
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
@@ -102,7 +103,7 @@ class DocumentAnalyzer @Inject constructor(
     ): CorrectionMemoryTypeBoost? {
         val repository = correctionMemoryRepository ?: return null
         val selected = candidateSet.selected
-        return runCatching {
+        return suspendRunCatching {
             repository.getDocumentTypeBoost(
                 analysisType = selected.type.name,
                 issuer = selected.entities.issuer,
