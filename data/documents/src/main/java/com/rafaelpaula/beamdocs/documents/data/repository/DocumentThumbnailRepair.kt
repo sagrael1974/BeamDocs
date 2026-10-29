@@ -9,6 +9,8 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPa
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -91,6 +93,7 @@ internal class DocumentThumbnailRepair(
         val stored = try {
             dao.storedThumbnailLocator(id)
         } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
             privacyLogger.warn(SafeErrorCode.of("thumbnail_repair_outcome_unknown"))
             return
         }

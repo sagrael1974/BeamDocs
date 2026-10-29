@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.domain.usecase
 
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
@@ -75,12 +76,11 @@ class DeleteDocumentUseCase @Inject constructor(
             documentsRepository.deleteExpiredPendingDraft(documentId, cutoffMillis)
         } catch (failure: Throwable) {
             // The failure, a cancellation included, is rethrown; catching it here only lets the
-            // repair run first and keeps a failed repair from hiding it.
-            try {
-                restoreUnfinishedOcr(documentId)
-            } catch (repairFailure: Throwable) {
-                failure.addSuppressed(repairFailure)
-            }
+            // repair run first and keeps a failed repair from hiding it. The repair's own failure
+            // is caught inside NonCancellable, so it is kept even when the caller is cancelled.
+            withContext(NonCancellable) { suspendRunCatching { restoreUnfinishedOcr(documentId) } }
+                .exceptionOrNull()
+                ?.let(failure::addSuppressed)
             throw failure
         }
         if (deleted) return true

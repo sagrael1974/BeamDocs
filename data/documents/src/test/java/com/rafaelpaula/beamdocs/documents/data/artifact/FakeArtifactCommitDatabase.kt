@@ -39,6 +39,9 @@ internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW 
     var claims = 0
         private set
 
+    /** Runs at the start of every claim: a test can suspend there, or fail a claim. */
+    var beforeClaim: (suspend (artifactId: String) -> Unit)? = null
+
     fun states(): List<ArtifactState> = registry.values.toList()
 
     fun openIntents(): List<String> = journal.map { it.artifactId }
@@ -138,6 +141,7 @@ internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW 
         updatedAt: Long
     ): ArtifactClaimOutcome {
         claims++
+        beforeClaim?.invoke(artifactId)
         if (encodedRef in ownerColumns) return ArtifactClaimOutcome.OWNED
         return when (registry[artifactId]) {
             ArtifactState.REGISTERED -> {

@@ -19,6 +19,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDele
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecords
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.security.ProviderException
 import kotlinx.coroutines.CancellationException
@@ -26,6 +27,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -274,6 +276,62 @@ class DocumentRevisionCommitterTest {
         assertEquals(emptyList<String>(), database.openIntents())
     }
 
+    /**
+     * The retirement after a cancelled publication runs to its end: each step may suspend, and one
+     * failed step neither stops the next nor replaces the caller's cancellation.
+     */
+    @Test
+    fun `a failed retirement step after a cancelled publication does not stop the next one`() = runTest(dispatcher) {
+        documentStore.produce(CURRENT_PDF)
+        committer.commit(edited(RevisionSignature.New(PNG)) { _, _ -> ELEMENTS.copyOf() })
+        val first = rows.row
+        documentStore.produce(CURRENT_PDF)
+        lateinit var caller: Job
+        var thrown: Throwable? = null
+        rows.onPublished = {
+            caller.cancel()
+            database.beforeClaim = failingOnce(IOException("claim"))
+        }
+
+        caller = launch {
+            thrown = runCatching {
+                committer.commit(edited(RevisionSignature.Keep, expectedRevision = 1) { _, _ -> ELEMENTS.copyOf() })
+            }.exceptionOrNull()
+        }
+        caller.join()
+
+        assertTrue(thrown is CancellationException)
+        assertEquals(2L, rows.row.revision)
+        val previousFiles = listOf(first.currentPdf!!, first.payload!!)
+            .map { documentStore.artifactPath(storageKeyOf(it), it.kind) }
+        assertEquals("one step failed, the other still ran", 1, previousFiles.count(documentStore::exists))
+        assertEquals("the failed one stays journalled for recovery", 1, database.openIntents().size)
+    }
+
+    /** The rollback of a cancelled save takes back every reserved artifact it can, one failure aside. */
+    @Test
+    fun `a failed rollback step of a cancelled save does not stop the next one`() = runTest(dispatcher) {
+        documentStore.produce(CURRENT_PDF)
+        lateinit var caller: Job
+        rows.onPublish = {
+            caller.cancel()
+            database.beforeClaim = failingOnce(IOException("claim"))
+        }
+        rows.failPublishWith = IOException("publish")
+
+        caller = launch {
+            runCatching { committer.commit(edited(RevisionSignature.New(PNG)) { _, _ -> ELEMENTS.copyOf() }) }
+        }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        assertEquals(0L, rows.row.revision)
+        val states = database.states()
+        assertTrue("a save that reserves several artifacts", states.size > 1)
+        assertEquals("one step failed, the others still ran", listOf(ArtifactState.REGISTERED), states.filter { it != ArtifactState.DELETED })
+        assertEquals("the failed one stays journalled for recovery", 1, database.openIntents().size)
+    }
+
     @Test
     fun `a save while a reader is inside keeps the superseded files until the next pass`() = runTest(dispatcher) {
         val previousThumbnail = seedThumbnail()
@@ -418,6 +476,18 @@ class DocumentRevisionCommitterTest {
 
     private fun dispatchers() = CoroutineDispatchers(dispatcher, dispatcher, dispatcher)
 
+    /** Suspends at every claim, so a step that lost `NonCancellable` stops there; fails the first. */
+    private fun failingOnce(failure: Exception): suspend (String) -> Unit {
+        var failed = false
+        return {
+            yield()
+            if (!failed) {
+                failed = true
+                throw failure
+            }
+        }
+    }
+
     private fun storageKeyOf(ref: ArtifactRef) = "${ref.kind.token}-${ref.id.value}"
 
     private data class FakeRow(
@@ -442,6 +512,7 @@ class DocumentRevisionCommitterTest {
         var lastPublication: RevisionPublication? = null
         var lastRetirement: ArtifactRetirementPlan? = null
         var onPublished: (() -> Unit)? = null
+        var onPublish: (() -> Unit)? = null
         val everOwned = mutableSetOf<ArtifactRef>()
 
         override suspend fun read(documentId: Long): DocumentRevisionRow? {
@@ -466,6 +537,7 @@ class DocumentRevisionCommitterTest {
             publication: RevisionPublication,
             retirement: ArtifactRetirementPlan
         ): Boolean {
+            onPublish?.invoke()
             failPublishWith?.let { throw it }
             if (changeBeforePublish) row = row.copy(revision = row.revision)
             if (changeBeforePublish || expected.fingerprint != row) return false

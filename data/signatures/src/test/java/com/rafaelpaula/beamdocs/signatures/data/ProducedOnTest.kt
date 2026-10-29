@@ -5,6 +5,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -28,6 +29,33 @@ class ProducedOnTest {
         caller.join()
 
         assertTrue(caller.isCancelled)
+        assertEquals(listOf(OUTPUT), discarded)
+    }
+
+    @Test
+    fun `a discard that suspends and fails still runs and leaves the caller's cancellation`() = runTest(dispatcher) {
+        val discarded = mutableListOf<String>()
+        var thrown: Throwable? = null
+        lateinit var caller: Job
+
+        caller = launch {
+            thrown = runCatching {
+                producedOn<String>(
+                    dispatcher,
+                    discard = {
+                        yield()
+                        discarded.add(it)
+                        error("discard")
+                    }
+                ) {
+                    caller.cancel()
+                    OUTPUT
+                }
+            }.exceptionOrNull()
+        }
+        caller.join()
+
+        assertTrue(thrown is CancellationException)
         assertEquals(listOf(OUTPUT), discarded)
     }
 
