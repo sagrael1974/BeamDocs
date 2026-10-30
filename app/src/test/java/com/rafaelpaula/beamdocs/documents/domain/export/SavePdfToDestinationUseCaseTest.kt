@@ -168,7 +168,6 @@ class SavePdfToDestinationUseCaseTest {
         override suspend fun getDocument(id: Long): DocumentItem? = document
         override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = emptyFlow()
         override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
-        override suspend fun repairThumbnails(): Int = 0
         override suspend fun saveDocument(
             fileName: String,
             fileUri: String,

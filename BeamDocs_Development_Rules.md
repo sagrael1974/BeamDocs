@@ -188,6 +188,9 @@ code.
 - Do not add new raw public paths, raw SAF URIs, passwords or backup internals
   to Room.
 - Do not store document binaries or thumbnails as Room BLOBs by default.
+- The storage migration writes `fileUri` and `thumbnailUri` only by
+  compare-and-set against the values it checked, so a ref the materializer or
+  the thumbnail repair committed beside it survives.
 - New PDF, thumbnail and OCR artifact writes must go through
   `SecureDocumentStore`. Room should keep the returned refs; do not persist
   canonical OCR layout JSON, OCR text snapshots, OCR quality summaries or

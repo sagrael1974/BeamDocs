@@ -12,10 +12,10 @@ import java.io.IOException
 /**
  * Artifacts an owner stops referencing, prepared for the one transaction that drops the reference.
  *
- * Deletion and a revision save retire the same way: the typed refs are journalled under
- * [journalIntentId] and moved to `DELETED` inside the owner's transaction, each legacy locator has a
- * durable intent prepared before it, and the files go afterwards. A crash in between leaves work the
- * existing recovery passes finish.
+ * Deletion, a revision save and a thumbnail repair retire the same way: the typed refs are journalled
+ * under [journalIntentId] and moved to `DELETED` inside the owner's transaction, each legacy locator
+ * has a durable intent prepared before it, and the files go afterwards. A crash in between leaves
+ * work the existing recovery passes finish.
  */
 class ArtifactRetirementPlan(
     val journalIntentId: String,

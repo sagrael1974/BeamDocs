@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.A4CopyEligibilityInspect
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.*
+import com.rafaelpaula.beamdocs.documents.data.repository.DocumentThumbnailRepair
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.repository.*
@@ -50,7 +51,7 @@ class DocumentPdfConsumerIntegrationTest {
         assertEquals(listOf(f.currentFile.absolutePath), f.opened)
 
         whenever(f.dao.getAllSnapshot()).thenReturn(listOf(f.row))
-        f.repository.repairThumbnails()
+        f.thumbnailRepair.repairAll()
         verify(f.backing).generateThumbnail(f.currentFile.absolutePath)
         verify(f.backing, never()).generateThumbnail(f.sourceFile.absolutePath)
     }
@@ -64,7 +65,8 @@ class DocumentPdfConsumerIntegrationTest {
         val store: SecureDocumentStore,
         val opened: MutableList<String>,
         val selector: DocumentPdfSelector,
-        val repository: DocumentsRepositoryImpl
+        val repository: DocumentsRepositoryImpl,
+        val thumbnailRepair: DocumentThumbnailRepair
     )
 
     /** Validation reads (A4) are recorded but not run: PdfRenderer does not exist on the JVM. */
@@ -105,7 +107,8 @@ class DocumentPdfConsumerIntegrationTest {
         val paths = DocumentArtifactPaths(locators, ArtifactReadPathResolver(locators, ArtifactStoragePathResolver(registry, store), mock()))
         val selector = DocumentPdfSelector(dao, DocumentArtifactRefs(locators, registry), paths, store, dispatchers)
         val repository = DocumentsRepositoryImpl(dao, mock(), store, paths, selector, mock(), mock(), dispatchers)
-        return Fixture(sourceFile, currentFile, entity, dao, backing, store, opened, selector, repository)
+        val thumbnailRepair = DocumentThumbnailRepair(dao, store, paths, selector, mock(), dispatchers)
+        return Fixture(sourceFile, currentFile, entity, dao, backing, store, opened, selector, repository, thumbnailRepair)
     }
 
     private fun id(value: Int) = ArtifactId("00000000-0000-4000-8000-%012d".format(value))

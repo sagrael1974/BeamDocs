@@ -661,7 +661,6 @@ class MigrateExistingDocumentStorageUseCaseTest {
         override suspend fun getDocument(id: Long): DocumentItem? = null
         override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = flowOf(null)
         override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
-        override suspend fun repairThumbnails(): Int = unsupported()
         override suspend fun saveDocument(
             fileName: String,
             fileUri: String,

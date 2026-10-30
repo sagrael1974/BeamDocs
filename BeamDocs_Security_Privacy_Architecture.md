@@ -212,6 +212,14 @@ Out of scope unless explicitly approved:
   reference: the deletion or revision save fails before its transaction, and
   the payloads already prepared for it are taken back. `Quarantined` is not
   such a failure; it drops that locator and leaves its file alone.
+- A thumbnail repair retires the file it replaces the same way, because an old
+  path may name a readable image in `filesDir/Thumbnails`. It moves a
+  path-shaped `documents.thumbnailUri` onto a ref through
+  `DocumentThumbnailReplacer`: the compare-and-set and the intent land in one
+  transaction, a lost compare-and-set or a failed copy takes back the
+  reservation, the payload and the render, and recovery removes the file only
+  after its last owner. A row whose PDF is still a path is not converted,
+  because a ref in either column takes the row out of the storage migration.
 - A cancellation after the deletion commit has started never takes a payload
   away from recovery. The commit runs to its end, the payloads are discarded
   only when the transaction did not delete (it returned no outcome, or refused

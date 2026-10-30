@@ -10,7 +10,7 @@ import androidx.work.WorkerParameters
 import androidx.work.impl.utils.taskexecutor.SerialExecutor
 import androidx.work.impl.utils.taskexecutor.TaskExecutor
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairer
 import com.rafaelpaula.beamdocs.documents.domain.usecase.RepairDocumentThumbnailsUseCase
 import java.util.UUID
 import java.util.concurrent.Executor
@@ -24,7 +24,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 
 class DocumentThumbnailRepairWorkerTest {
@@ -67,8 +66,8 @@ class DocumentThumbnailRepairWorkerTest {
     }
 
     private fun worker(repair: suspend () -> Int): DocumentThumbnailRepairWorker {
-        val repository = mock<DocumentsRepository> {
-            onBlocking { repairThumbnails() } doSuspendableAnswer { repair() }
+        val repairer = object : DocumentThumbnailRepairer {
+            override suspend fun repairAll(): Int = repair()
         }
         val serialExecutor = mock<SerialExecutor>()
         val taskExecutor = mock<TaskExecutor> {
@@ -90,7 +89,7 @@ class DocumentThumbnailRepairWorkerTest {
         return DocumentThumbnailRepairWorker(
             context = mock<Context>(),
             params = parameters,
-            repairDocumentThumbnails = RepairDocumentThumbnailsUseCase(repository),
+            repairDocumentThumbnails = RepairDocumentThumbnailsUseCase(repairer),
             privacyLogger = mock<PrivacyLogger>()
         )
     }

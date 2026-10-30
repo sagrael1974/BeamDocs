@@ -1,10 +1,9 @@
 package com.rafaelpaula.beamdocs.documents.domain.usecase
 
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import javax.inject.Inject
 
 class RepairDocumentThumbnailsUseCase @Inject constructor(
-    private val repository: DocumentsRepository
+    private val repairer: DocumentThumbnailRepairer
 ) {
-    suspend operator fun invoke(): Int = repository.repairThumbnails()
+    suspend operator fun invoke(): Int = repairer.repairAll()
 }
