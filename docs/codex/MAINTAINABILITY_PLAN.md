@@ -730,6 +730,131 @@ Record the table in this plan before D2. It also decides
 `document_ocr_derived_caches` (follow-up item 1) and fixes the **final entity
 set** that version 34 is generated from.
 
+**Result 2026-10-30** (read only, against `main` `67ca4112`; no device, no app
+code). The classification below holds, but the code contradicts the plan in
+seven places. Findings F1-F3 make the D2 exit conditions and the
+`MIGRATION_33_34` refusal unreachable as written. How many rows are affected on
+A065 is unknown until the D2 report. **The corrections marked "proposed" wait
+for Rafael; D2 does not start before that decision.**
+
+- **F1. The OCR columns are not legacy, they are the live format.** Every
+  successful OCR writes `SecureTextArtifactFiles.save`'s absolute path into
+  `document_ocr_artifacts` (3 columns) and `document_ocr_derived_caches` (2),
+  through `DocumentsRepositoryImpl.updateOcrSuccessWithArtifact`. Nothing writes
+  a ref there except the 26 -> 27 upgrade. "No OCR column holds a path" can
+  therefore never be true, and the refusal would stop every database that has
+  one OCR result.
+- **F2. Thumbnail repair still writes paths.** `DocumentThumbnailRepair.adopt`
+  stores the `generateThumbnail` path in `documents.thumbnailUri`. Scan, A4 copy,
+  auto-restore and revisions all commit refs; this is the only other runtime
+  path writer.
+- **F3. A path in `thumbnailUri` never drains.** Lazy minting covers only
+  `DOCUMENT_PDF` and `PENDING_SCAN_PDF` (`DocumentArtifactRefs`), and
+  `RoomArtifactMaterializationStore.ownerColumnLocatorOf` reads only
+  `DOCUMENT_PDF`. Such a row has no registry entry, so the existing drain never
+  sees it.
+- **F4. `LegacyArtifactDeletionRecovery` holds one runtime job.**
+  `sweepOrphanTextArtifacts` removes OCR files of deleted documents; those files
+  are journalled nowhere (F1). Deleting the class as listed in (a) would lose
+  that sweep. It moves out before group 2, and the worker keeps calling it.
+- **F5. `ArtifactMaterializer` is (a), not (b).** The plan's reason for keeping
+  it was the `PENDING_SCAN_*` staging drain, but new sessions are born
+  `REGISTERED` (`RegistryPendingScanArtifactAccess.register`). Only the migration
+  and a legacy column mint `MIGRATION_PENDING`, so with F2 fixed and D2 at zero
+  nothing feeds it. `ArtifactMaterializationWorker` stays for commit recovery and
+  the F4 sweep (name unchanged).
+- **F6. `LegacySecureDocumentStore` is already dead.** No production reference
+  outside its own file, so no drain condition applies.
+- **F7. `fileUri` paths drain only after a read.** A legacy row gets its pending
+  ref from `DocumentPdfSelector.select`, not from the worker. The list does not
+  select; a detail read or `BackupSnapshotRepositoryImpl` does. The D2 report
+  has to count such rows separately, and one full backup mints them.
+
+| Item | Verdict | Removal condition, D3 group | Evidence |
+|---|---|---|---|
+| `pending_artifact_locators`, `ArtifactEscrowDao`, `PendingArtifactLocatorResolver` | (a) | rows 0, group 1 | one writer, `MIGRATION_26_27` |
+| `ArtifactMaterializer`, `RoomArtifactMaterializationStore`, `ArtifactMaterializationStore` | (a), changed (F5) | `MIGRATION_PENDING` 0, group 1 | no runtime mint after F2 |
+| `LegacyArtifactLocatorResolver`, `ArtifactReadPathResolver` legacy branch, `DocumentArtifactRefs` mint | (a) | paths in `fileUri`, `thumbnailUri`, session columns 0, group 1 | dual-read only |
+| `DocumentArtifactPaths.pdfPath`, `stagedPdfPath`, `thumbnailPath` legacy branches | (a) | same, group 1 | a ref path stays |
+| `DocumentArtifactPaths.ocrTextValue` | **(b), changed (F1)** | stays, path, inline text and ref all remain valid | live OCR read and delete |
+| `legacy_artifact_delete_intents`, its DAO and entity, `RoomLegacyDeletionRecords` | (a) | rows 0, group 2 | intents only for path columns |
+| `LegacyDeletionIntentStore`, `filesDir/LegacyDeletionIntents/`, `LegacyDeletionTargetPolicy` | (a) | payloads 0, group 2 | also a dependency of the materializer store |
+| `LegacyArtifactDeletionRecovery` intent sweep and payload sweep | (a) | group 2 | |
+| `LegacyArtifactDeletionRecovery.sweepOrphanTextArtifacts`, `OrphanTextArtifactStore` | **(b), changed (F4)** | moves to its own class first | OCR files have no journal |
+| `ArtifactRetirement` legacy half, `DocumentDeletionCoordinator` legacy tail | (a) | group 2 | typed half and `deleteTextArtifact` stay |
+| `MigrateExistingDocumentStorageUseCase`, `DocumentStorageMigrationWorker`, its scheduler and `MainActivity` enqueue, `SecureDocumentMigrationStore`, `updateDocumentStorage`, `DocumentStorageLocation` | (a) | journal empty, plaintext 0, group 3 | one-time unique work |
+| `PreparedMigrationJournal`, `filesDir/StorageMigrationJournal/prepared.tsv` | (a) | no open line, group 3 | |
+| `updateLegacyRename` and the path branch of the document rename in `DocumentsRepositoryImpl` | (a) | group 1 | legacy rows only |
+| `LegacySecureDocumentStore` | (a), dead (F6) | none, group 3 | no reference |
+| `PendingSmartSummaryCleanup*`, `SmartSummaryCleanup`, `pending_smart_summary_cleanup` | (a) | rows 0, group 4 | one writer, `MIGRATION_26_27` |
+| `MIGRATION_1_2` ... `MIGRATION_32_33`, `ArtifactRegistryMigration`, `EditableRevisionMigration`, older exports | (a) | none beyond v34, group 5 | migrations only |
+| `ArtifactCommitJournalRecovery`, `artifact_commit_journal`, `ArtifactReaderGate`, typed deletion journal | (b) | stays | ref-first commits and backups use them |
+| `DocumentEnvelopeCipher` v1 read | (b) | stays | the storage migration skips registered artifacts, so a v1 file can stay |
+| `ArtifactMaterializationWorker` | (b), narrowed | keeps commit recovery and the F4 sweep | name stays |
+| `DocumentThumbnailRepair`, `DocumentThumbnailRepairWorker` | (b) | writes refs after D1a | F2 |
+
+**Final entity set for version 34: 10 of 14 tables.** Kept: `documents`,
+`document_ocr_artifacts`, `document_reminders`, `folders`, `folder_preferences`,
+`document_correction_preferences`, `document_correction_memory_rules`,
+`pending_scan_sessions`, `artifact_registry`, `artifact_commit_journal`. Dropped:
+`pending_artifact_locators`, `pending_smart_summary_cleanup`,
+`legacy_artifact_delete_intents`, and `document_ocr_derived_caches` if D1b is
+approved.
+
+`MIGRATION_33_34` only drops tables and changes no kept column. These columns
+stay, because removing them means rebuilding the table on minSdk 29 for no
+behaviour: `documents.signatureSourceDocumentId` (retired, so
+`SignedCopyColumnRetiredTest` stays useful and only loses its migration owners),
+`documents.sourceThumbnailRef` (reserved, never written),
+`artifact_registry.ownerType` and `ownerId` (empty after the drain).
+
+**`document_ocr_derived_caches`: proposed removal.** No code reads the stored
+values: the only reads of the row are the deletion snapshot and the previous-row
+cleanup, while Smart analysis, the due-date detector and the OCR viewer compute
+entities and segments again in memory. The content is typed metadata without raw
+values, so this is a cost argument, not a privacy one: one table and two files
+per OCR result that nothing uses. Dropping the table alone would orphan the
+`document_<id>_ocr_derived_*.bdtxt` files, because `sweepOrphanTextArtifacts`
+spares living documents; the follow-up asks to preserve that cleanup.
+
+**Proposed corrections:**
+- **D1a (protected, before D2).** The repair commits through `commitThumbnail`
+  and treats a path-shaped column as due for replacement: render, commit the ref,
+  delete the old file. That fixes F2 and F3 without new materializer branches,
+  because a thumbnail can be rendered again. A row whose PDF is missing keeps its
+  path and shows up in the D2 count.
+- **D1b (protected, before D2).** Stop writing the derived cache, and delete its
+  files and rows on v33 with a bounded pass in the worker. D2 gains two counters:
+  rows and files of the derived kinds.
+- **OCR exception (F1).** The OCR text columns stay "path, inline text or ref" in
+  version 34. The D2 counter for them becomes "no `MIGRATION_PENDING` row of an
+  `OCR` owner type", and `MIGRATION_33_34` no longer checks them. Moving OCR to
+  ref-first writes was rejected as the recommendation: it would replace the
+  file-name orphan sweep with a journal and reopen the C0.9 write path, for a
+  column that is only ever read through one function.
+- **D3.** Group 2 starts by moving the F4 sweep; F5 moves the materializer into
+  group 1; the "(a)/(b)" list above replaces the one at the top of D1.
+
+Tests follow their group: group 1 retires or rewrites `ArtifactMaterializerTest`,
+`ArtifactMaterializerUpgradeAndroidTest`, `LazyPendingRefMaterializationAndroidTest`,
+`LegacyArtifactLocatorResolverTest`, `RoomDocumentArtifactStoreDualReadTest`,
+`ArtifactReadPathResolverTest` and `EscrowLocatorWriteSiteTest`; group 2
+`LegacyArtifactDeletionRecoveryTest` (the sweep's cases move),
+`EncryptedLegacyDeletionIntentStoreTest`, `LegacyDeletionTargetPolicyTest`, and
+trims `DocumentDeletionCoordinatorTest`, `DocumentRevisionCommitterTest`,
+`DocumentDeletionCancellationAndroidTest`; group 3
+`MigrateExistingDocumentStorageUseCaseTest`,
+`DocumentStorageMigrationWorkerResultPolicyTest`,
+`WorkManagerDocumentStorageMigrationSchedulerTest`,
+`DocumentStorageUpdateCancellationAndroidTest`, `PreparedMigrationJournalTest`,
+`LegacySecureDocumentStoreTest`; group 4 `SmartSummaryCleanupTest`; group 5
+`MigrationLadderTest`, `ArtifactRegistryMigrationTest`,
+`EditableRevisionMigrationTest`, with `AppDatabaseMigrationTest` and
+`DatabaseMigrationCoverageTest` rewritten as listed in D3.
+`RegistryPendingScanArtifactAccessTest`, `DocumentRowWritesTest`,
+`ModuleDependencyDirectionTest`, `SecureDocumentStoreBoundaryTest` and
+`PrivacyLoggingStaticTest` are edited, not removed.
+
 **D2. Drain and prove.** Still on version 33, run the existing drain
 (`ArtifactMaterializationWorker`: commit recovery, legacy deletion recovery,
 materialization, smart-summary cleanup) until a debug-only report, counts
@@ -1269,7 +1394,7 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | C1b | merged #253 (`b9f90d3d`) 2026-10-29 (head `fe6acb66`, base `fbc6484c`; G1/G4/G5 `0d517b71`, G2/G3 `290c6d23`, G6 `25457959`, review round `fe6acb66`); 35 sites in `feature/document`, `feature/settings`, `feature/postscan`, `ui/document-contract`: screen actions keep `catch (Exception)` + `ensureActive()`, best-effort steps to `suspendRunCatching`, never-suspending calls classified (`runCatchingNonSuspending`, plain functions); the backup password has one owner per step (coordinator owns only the typed characters, repository until the worker request is registered, use cases close it outside `withContext`), contract in the `BackupRepository` KDoc and the security architecture doc; progress flags reset once in a `finally` around the operation, reporting after it (review round, incl. the C0.5 auto-restore sibling); gate green on the Performance plan | cancellation baseline 41 → 6 (only `:app`, C1c); red before fix: 14 + 14 + 7 + 4 interleavings; 43/43 mutations as expected (G4 `discard` survives by design: `ensureActive()` is a no-op under `NonCancellable`); kept limits: a reminder write cancelled after its commit has no alarm until the next reschedule, a request WorkManager drops before it runs stays in the process-local registry |
 | C1c | merged #254 (`7d64647e`) 2026-10-29 (head `7581d816`, base `b9f90d3d`; sites + empty list `9c5fe8dc`, zero gate `7581d816`); the last 6 sites in `:app`: thumbnail repair worker and correction-memory boost to `suspendRunCatching`, `getState` (`Future.get`) classified with `runCatchingNonSuspending`, viewer share/open/print catch in non-suspend functions; `SuspendCatchAllCancellationBaseline.kt` deleted, `SuspendCatchAllCancellationTest` is a zero gate (zero detected sites, scanner limits stated); Development Rules -> Cancellation takes the testing advice, the cancellation lesson left `AI_LESSONS.md`; scope review accepted (empty list in commit 1, tests observe the call's own exit, analyzer foreign-cancellation guard, share/open/print smoke); gate green on Slient | cancellation baseline 6 → 0; red before fix: worker + analyzer cancelled-caller tests; 7/7 mutations; `ShareManagerTest` 28/28; A065 smoke share/open/print ok; kept limits: `getState` still blocks in `Future.get` and still reads a failed read as `Missing` |
 | C3 | merged #255 (`a0ff2b73`) 2026-10-29 (head `9658c664` = `main` with C1c merged in, base `b9f90d3d`; use case + callers `da312f27`, gate + App Flow `d776d091`, review round `ce3ad4d7`); six enqueue sites found, not three: `EnqueueDocumentOcrUseCase` (`:domain:documents`) with three named modes - `withoutStatus` (finalize, .bdbak restore, auto-restore; no status write, callers keep their own catch), `withStatus` (A4 copy; report before `FAILED`), `afterPostScanReview` (`PostScanOcrEnqueuePolicy`); `DeleteDocumentUseCase` repair stays a direct enqueue on purpose; `OcrEnqueueSiteTest` pins who may import `OcrScheduler` and call `enqueue` (by name); two scope reviews accepted (exception shapes per caller, report order, status write clears text and analysis, named modes, real use case in caller tests; gate receiver-agnostic, unused Discard import removed, App Flow wording); CI green on the combined C1c + C3 state; gate green on the Performance plan | 1 implementation site for OCR after a document write (+ the deletion repair); 14 policy-table tests; 12/12 mutations; no device test (adapter, WorkManager parameters and deletion boundary unchanged); found, not fixed: `REPLACE` restarts running OCR, `PENDING` written before `enqueue`, docs conflict on OCR at finalize (Development Rules + App Flow first-review paragraph vs. code) |
-| Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall; rollback split into refused vs. successful migration after the third review round. DQ1 approved 2026-10-30 after three more review rounds: `run-as` snapshot of the same install as the A065 rollback, proven on the emulator first (compare with the app stopped, then behaviour incl. a delivered reminder), `.bdbak` second fallback, no "accept the loss" precondition. D0 procedure and emulator proof done 2026-10-30 (probe build, all three paths passed, `scripts/app_data_snapshot.sh`, #256 merged as 67ca4112); step 1 confirmed, first `.bdbak` of step 3 exported; D0 closed except for the second export and steps 6-7, which run at the end of D3; D1 next | — |
+| Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall; rollback split into refused vs. successful migration after the third review round. DQ1 approved 2026-10-30 after three more review rounds: `run-as` snapshot of the same install as the A065 rollback, proven on the emulator first (compare with the app stopped, then behaviour incl. a delivered reminder), `.bdbak` second fallback, no "accept the loss" precondition. D0 procedure and emulator proof done 2026-10-30 (probe build, all three paths passed, `scripts/app_data_snapshot.sh`, #256 merged as 67ca4112); step 1 confirmed, first `.bdbak` of step 3 exported; D0 closed except for the second export and steps 6-7, which run at the end of D3. D1 inventory recorded 2026-10-30 against `67ca4112`: seven findings, 10 of 14 tables stay; D1a, D1b and the OCR exception are proposed and wait for Rafael, D2 blocked until then | — |
 | Phase BK | planned 2026-10-30 as a release condition (complete `.bdbak` restore after uninstall and on another device, preserved-archive compatibility suite); waits for DQ10 | — |
 | T1 Room 2.8.5 | paused, uncommitted (`codex/room-2-8`): Room 2.8.5 + KSP2 + Hilt 2.57.2; `:app` build not yet run | — |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
