@@ -72,9 +72,11 @@ class DocumentThumbnailReplacer internal constructor(
     suspend fun replace(row: DocumentEntity, rendered: String): Boolean {
         val plan = try {
             retirement.plan(typedArtifacts = emptyList(), legacyArtifacts = listOfNotNull(rows.legacyThumbnailOf(row)))
+        } catch (_: LegacyDeletionIntentUnavailableException) {
+            release(rendered)
+            return false
         } catch (failure: Throwable) {
             release(rendered)
-            if (failure is LegacyDeletionIntentUnavailableException) return false
             throw failure
         }
 

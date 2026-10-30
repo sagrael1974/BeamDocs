@@ -44,7 +44,7 @@ class DocumentThumbnailRepair @Inject constructor(
 
     private suspend fun repair(entity: DocumentEntity): Boolean {
         if (artifactPaths.isThumbnailRegistered(entity.thumbnailUri)) return false
-        if (!artifactPaths.isPdfRegistered(entity.fileUri)) {
+        if (!artifactPaths.isPdfRegistered(pdfSelector.storedPdf(entity, DocumentPdfPurpose.ORIGINAL_PREVIEW))) {
             pdfSelector.select(entity, DocumentPdfPurpose.ORIGINAL_PREVIEW)
             return false
         }
