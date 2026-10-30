@@ -855,6 +855,39 @@ trims `DocumentDeletionCoordinatorTest`, `DocumentRevisionCommitterTest`,
 `ModuleDependencyDirectionTest`, `SecureDocumentStoreBoundaryTest` and
 `PrivacyLoggingStaticTest` are edited, not removed.
 
+**D1a. Thumbnail repair writes refs** (protected; scope approved by Rafael
+2026-10-30 after a scope review; base `67ca4112`, branch
+`codex/d1a-thumbnail-refs`). `DocumentThumbnailRepair` leaves
+`DocumentsRepositoryImpl` for its own injected class behind a domain interface,
+so the repository keeps 8 dependencies and loses `repairThumbnails`; the class
+owns `dispatchers.io`. Conditions, each pinned by a test:
+1. The write goes through `commitThumbnail`, with the compare-and-set inside the
+   callback; `replaceThumbnail == 0` returns `null`, because any non-null value
+   means commit.
+2. The old file goes through `ArtifactRetirement`: payload before the
+   transaction, intent inside it, `discard` only when the write did not land. An
+   old path may be a readable image in `Thumbnails/`, so a best-effort delete is
+   not enough. `ArtifactRetirement` becomes injectable, keeping the repair at 8
+   dependencies.
+3. The rendered file stays the repair's on a lost compare-and-set, a failed copy
+   and a cancellation before the commit: column, registry and file are checked in
+   each case. `storedThumbnailLocator` goes; that ownership does not.
+4. The write runs in `NonCancellable` with its outcome captured inside the block.
+   `commitSources` calls `ensureActive()` after the commit, and treating that as
+   a failure would discard the payload of a published intent (the C0.6 trap).
+5. `updateDocumentStorage` checks and writes atomically, so a committed ref
+   survives a storage migration that read the row earlier. Forced-order Room test.
+6. A row whose `fileUri` is still a path is not converted: `isRegistryOwned` is
+   "either column", so a thumbnail ref would take that row out of the storage
+   migration. The repair mints the PDF ref through `select` instead, and the
+   thumbnail follows on a later run. A forced-order Room test proves that recovery
+   deletes a readable thumbnail after its last owner and keeps a file another
+   document names through a `file://` alias.
+
+F2 closes only when the D2 count of `thumbnailUri` paths reaches zero, because
+the rows of condition 6 keep their path until then. A row without a thumbnail and
+with a path in `fileUri` gets its thumbnail later than today, on a later run.
+
 **D2. Drain and prove.** After D1a and D1b, still on version 33, run the existing drain
 (`ArtifactMaterializationWorker`: commit recovery, legacy deletion recovery,
 materialization, smart-summary cleanup) until a debug-only report, counts
