@@ -21,7 +21,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorResolver
@@ -142,25 +141,6 @@ class PendingScanDocumentRegistrarTest {
             RENDERED_THUMBNAIL in documentStore.deleted
         )
     }
-
-    @Test
-    fun `a legacy session renders from the promoted copy its own promotion consumed`() =
-        runTest(dispatcher) {
-            // `securePdf` encrypts the staged plaintext and deletes it, so by the time the render
-            // happens the staged artifact is gone and only the promoted copy holds the bytes. The
-            // locator it produced is a file path — and it never leaves this layer.
-            givenSession()
-            artifacts.promotesTo(LEGACY_PROMOTED_PATH)
-            artifactStore.missing(STAGED_REF)
-            documentStore.produce(LEGACY_PROMOTED_PATH)
-            documentStore.rendersThumbnail(LEGACY_PROMOTED_PATH, RENDERED_THUMBNAIL)
-            val written = captureWrittenEntity()
-
-            assertCreated(registrar.savePendingDocument(SESSION_ID))
-
-            assertTrue(ArtifactRefCodec.looksLikeRef(written().thumbnailUri))
-            assertEquals(LEGACY_PROMOTED_PATH, written().fileUri)
-        }
 
     @Test
     fun `no thumbnail still saves the document and reserves nothing`() = runTest(dispatcher) {
@@ -310,16 +290,10 @@ class PendingScanDocumentRegistrarTest {
      */
     private fun documentArtifactPaths(): DocumentArtifactPaths {
         val registry: ArtifactRegistry = mock()
-        val locators = LegacyArtifactLocatorResolver(registry = registry)
+        val locators = LegacyArtifactLocatorResolver()
         return DocumentArtifactPaths(
             locators,
-            ArtifactReadPathResolver(
-                locators = locators,
-                materializedPaths = ArtifactStoragePathResolver(registry, documentStore),
-                materialization = object : ArtifactMaterializationScheduler {
-                    override fun enqueue() = Unit
-                }
-            )
+            ArtifactStoragePathResolver(registry, documentStore)
         )
     }
 
@@ -407,7 +381,6 @@ class PendingScanDocumentRegistrarTest {
         const val NOW = 1_000L
         const val DOCUMENT_ID = 42L
         const val PROMOTED_PDF = "dpdf:33333333-3333-4333-8333-333333333333"
-        const val LEGACY_PROMOTED_PATH = "/secure/legacy-promoted.pdf"
         const val STAGED_READABLE = "/plain/staged-readable.pdf"
         const val RENDERED_THUMBNAIL = "/plain/staged-thumb.jpg"
         val STAGED_REF = StagedPdfRef(ArtifactId("11111111-1111-1111-1111-111111111111"))

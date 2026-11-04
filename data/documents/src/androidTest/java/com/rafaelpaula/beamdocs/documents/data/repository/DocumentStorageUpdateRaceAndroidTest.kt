@@ -18,7 +18,6 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
@@ -87,7 +86,14 @@ class DocumentStorageUpdateRaceAndroidTest {
     fun aPdfRefCommittedAfterTheCheckSurvivesTheStorageWrite() = runBlocking {
         val id = insertLegacyDocument()
         val ref = encodedRef(ArtifactKind.DOCUMENT_PDF)
-        afterRead = { database.documentsDao().adoptPdfRef(it, LEGACY_PDF, ref) }
+        // Any writer that moves the PDF column on between the check and the write; since D3 group 1
+        // no runtime writer is left, so the move is simulated directly.
+        afterRead = {
+            database.openHelper.writableDatabase.execSQL(
+                "UPDATE documents SET fileUri = ? WHERE id = ? AND fileUri = ?",
+                arrayOf(ref, it, LEGACY_PDF)
+            )
+        }
 
         val refused = runCatching { repository.updateDocumentStorage(id, SECURE_PDF, SECURE_THUMBNAIL) }
 
@@ -155,16 +161,10 @@ class DocumentStorageUpdateRaceAndroidTest {
             cipher = DocumentEnvelopeCipher(StaticKey)
         )
         val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
-        val locators = LegacyArtifactLocatorResolver(registry)
+        val locators = LegacyArtifactLocatorResolver()
         val paths = DocumentArtifactPaths(
             locators = locators,
-            readPaths = ArtifactReadPathResolver(
-                locators = locators,
-                materializedPaths = ArtifactStoragePathResolver(registry, store),
-                materialization = object : ArtifactMaterializationScheduler {
-                    override fun enqueue() = Unit
-                }
-            )
+            storagePaths = ArtifactStoragePathResolver(registry, store)
         )
         return DocumentsRepositoryImpl(
             dao = racingDao(),
@@ -173,7 +173,7 @@ class DocumentStorageUpdateRaceAndroidTest {
             artifactPaths = paths,
             pdfSelector = DocumentPdfSelector(
                 database.documentsDao(),
-                DocumentArtifactRefs(locators, registry),
+                DocumentArtifactRefs(locators),
                 paths,
                 store,
                 dispatchers

@@ -31,9 +31,9 @@ class RevisionBackupSnapshotTest {
                 createdAt = 1, pageCount = 1, revisionNumber = 3, currentPdfRef = ArtifactRefCodec.encode(current),
                 editingPayloadRef = ArtifactRefCodec.encode(payload), signatureSnapshotRef = ArtifactRefCodec.encode(signature)
             ))
-            val locators = LegacyArtifactLocatorResolver(registry)
-            val paths = DocumentArtifactPaths(locators, ArtifactReadPathResolver(locators, ArtifactStoragePathResolver(registry, store), noMaterialization))
-            val selector = DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators, registry), paths, store, dispatchers)
+            val locators = LegacyArtifactLocatorResolver()
+            val paths = DocumentArtifactPaths(locators, ArtifactStoragePathResolver(registry, store))
+            val selector = DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators), paths, store, dispatchers)
             val snapshot = BackupSnapshotRepositoryImpl(database, database.documentsDao(), database.folderDao(),
                 database.documentReminderDao(), selector, paths, dispatchers).snapshot()
             val revision = requireNotNull(snapshot.documentRevisions[7])

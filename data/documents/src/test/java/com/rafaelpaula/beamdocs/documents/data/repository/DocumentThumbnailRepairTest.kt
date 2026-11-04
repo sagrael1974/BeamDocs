@@ -2,8 +2,6 @@ package com.rafaelpaula.beamdocs.documents.data.repository
 
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwner
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwnerType
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRecord
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
@@ -16,7 +14,6 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentThumbnailReplace
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactEscrowDao
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
@@ -36,6 +33,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyBlocking
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import kotlin.coroutines.CoroutineContext
 
@@ -98,30 +96,30 @@ class DocumentThumbnailRepairTest {
     }
 
     @Test
-    fun `a row whose PDF is still a path keeps its thumbnail and gets its PDF ref minted`() = runTest {
+    fun `a row whose PDF is still a path is skipped and nothing is minted`() = runTest {
         val row = row(pdfColumn = "/files/Documents/plain.pdf", thumbnail = "/files/Thumbnails/old.jpg")
         whenever(dao.getAllSnapshot()).thenReturn(listOf(row))
-        whenever(registry.mintPendingMigration(any())).thenReturn(PDF_REF)
 
         assertEquals(0, repair.repairAll())
 
-        verifyBlocking(registry) { mintPendingMigration(ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, ID)) }
+        verifyNoInteractions(registry)
         verify(documentStore, never()).generateThumbnail(any())
         verifyBlocking(replacer, never()) { replace(any(), any()) }
     }
 
     @Test
-    fun `a revised row whose source is a path mints the source, not the current PDF`() = runTest {
+    fun `a revised row whose source is a path is skipped although its current PDF is a ref`() = runTest {
         val row = row(pdfColumn = "/files/Documents/plain.pdf", thumbnail = null).copy(
             revisionNumber = 1L,
             currentPdfRef = ArtifactRefCodec.encode(PDF_REF)
         )
         whenever(dao.getAllSnapshot()).thenReturn(listOf(row))
-        whenever(registry.mintPendingMigration(any())).thenReturn(PDF_REF)
 
-        repair.repairAll()
+        assertEquals(0, repair.repairAll())
 
-        verifyBlocking(registry) { mintPendingMigration(ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, ID)) }
+        verifyNoInteractions(registry)
+        verify(documentStore, never()).generateThumbnail(any())
+        verifyBlocking(replacer, never()) { replace(any(), any()) }
     }
 
     @Test
@@ -168,16 +166,12 @@ class DocumentThumbnailRepairTest {
     }
 
     private fun repair(dispatchers: CoroutineDispatchers): DocumentThumbnailRepair {
-        val locators = LegacyArtifactLocatorResolver(registry = registry, escrowDao = mock<ArtifactEscrowDao>())
+        val locators = LegacyArtifactLocatorResolver()
         val paths = DocumentArtifactPaths(
             locators,
-            ArtifactReadPathResolver(
-                locators = locators,
-                materializedPaths = ArtifactStoragePathResolver(registry, documentStore),
-                materialization = mock()
-            )
+            ArtifactStoragePathResolver(registry, documentStore)
         )
-        val selector = DocumentPdfSelector(dao, DocumentArtifactRefs(locators, registry), paths, documentStore, dispatchers)
+        val selector = DocumentPdfSelector(dao, DocumentArtifactRefs(locators), paths, documentStore, dispatchers)
         return DocumentThumbnailRepair(dao, documentStore, paths, selector, replacer, dispatchers)
     }
 

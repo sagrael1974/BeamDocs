@@ -16,7 +16,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
@@ -252,23 +251,17 @@ class OcrResultWriteCancellationAndroidTest {
             cipher = DocumentEnvelopeCipher(StaticKey)
         )
         val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
-        val locators = LegacyArtifactLocatorResolver(registry)
+        val locators = LegacyArtifactLocatorResolver()
         val paths = DocumentArtifactPaths(
             locators = locators,
-            readPaths = ArtifactReadPathResolver(
-                locators = locators,
-                materializedPaths = ArtifactStoragePathResolver(registry, store),
-                materialization = object : ArtifactMaterializationScheduler {
-                    override fun enqueue() = Unit
-                }
-            )
+            storagePaths = ArtifactStoragePathResolver(registry, store)
         )
         return DocumentsRepositoryImpl(
             dao = database.documentsDao(),
             artifactDao = database.documentOcrArtifactDao(),
             documentStore = store,
             artifactPaths = paths,
-            pdfSelector = DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators, registry), paths, store, dispatchers),
+            pdfSelector = DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators), paths, store, dispatchers),
             autoBackupScheduler = object : AutoBackupScheduler {
                 override fun enqueueNewPdf(documentId: Long) = Unit
             },

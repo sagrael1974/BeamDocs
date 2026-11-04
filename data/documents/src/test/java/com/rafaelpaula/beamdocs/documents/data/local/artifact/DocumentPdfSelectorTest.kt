@@ -31,11 +31,9 @@ class DocumentPdfSelectorTest {
         readers: ArtifactReaderGate = ArtifactReaderGate()
     ): DocumentPdfSelector {
         val dispatcher = StandardTestDispatcher(scheduler)
-        val locators = LegacyArtifactLocatorResolver(registry)
-        val paths = DocumentArtifactPaths(locators, ArtifactReadPathResolver(
-            locators, ArtifactStoragePathResolver(registry, store), mock()
-        ))
-        return DocumentPdfSelector(dao, DocumentArtifactRefs(locators, registry), paths, store,
+        val locators = LegacyArtifactLocatorResolver()
+        val paths = DocumentArtifactPaths(locators, ArtifactStoragePathResolver(registry, store))
+        return DocumentPdfSelector(dao, DocumentArtifactRefs(locators), paths, store,
             CoroutineDispatchers(dispatcher, dispatcher, dispatcher), readers)
     }
 
@@ -120,17 +118,26 @@ class DocumentPdfSelectorTest {
         assertNull(subject.pdfPath(7, DocumentPdfPurpose.ORIGINAL_PREVIEW))
     }
 
-    @Test fun `legacy source reads through the existing secure boundary and cancellation propagates`() = runTest {
+    /** D3 group 1: a legacy source path is unavailable and never reaches the secure store. */
+    @Test fun `a legacy source is unavailable and never reaches the store`() = runTest {
         whenever(dao.getById(7)).thenReturn(edited().copy(fileUri = "/legacy", revisionNumber = 0,
             currentPdfRef = null, editingPayloadRef = null, signatureSnapshotRef = null))
-        whenever(store.withReadablePdfSuspending<DocumentPdfReadResult<String>>(eq("/legacy"), any(), any()))
-            .thenReturn(DocumentPdfReadResult.Read("legacy"))
         val subject = subject(testScheduler)
-        assertEquals(DocumentPdfReadResult.Read("legacy"), subject.withPdf(7, DocumentPdfPurpose.OCR) { "unused" })
-        whenever(store.withReadablePdfSuspending<DocumentPdfReadResult<String>>(eq("/legacy"), any(), any()))
+
+        assertEquals(DocumentPdfReadResult.Unavailable, subject.withPdf(7, DocumentPdfPurpose.OCR) { "unused" })
+        assertNull(subject.select(7, DocumentPdfPurpose.OCR))
+        assertNull(subject.pdfPath(7, DocumentPdfPurpose.ORIGINAL_PREVIEW))
+        verify(store, never()).withReadablePdfSuspending<Any?>(any(), any(), any())
+    }
+
+    @Test fun `cancellation of a source read reaches the caller`() = runTest {
+        whenever(dao.getById(7)).thenReturn(edited().copy(revisionNumber = 0,
+            currentPdfRef = null, editingPayloadRef = null, signatureSnapshotRef = null))
+        readable(source, "/secure/source.bdpdf")
+        whenever(store.withReadablePdfSuspending<DocumentPdfReadResult<String>>(eq("/secure/source.bdpdf"), any(), any()))
             .thenThrow(CancellationException("cancel"))
         try {
-            subject.withPdf(7, DocumentPdfPurpose.EDITOR) { "unused" }
+            subject(testScheduler).withPdf(7, DocumentPdfPurpose.EDITOR) { "unused" }
             fail("Cancellation must reach caller")
         } catch (_: CancellationException) { }
     }

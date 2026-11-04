@@ -5,11 +5,12 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwner
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwnerType
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
+import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
@@ -20,7 +21,7 @@ import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionEntity
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathResolver
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
@@ -29,7 +30,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifac
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RegistryPendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifactStore
-import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import java.io.File
@@ -48,8 +48,8 @@ import org.junit.runner.RunWith
  * What only real storage can show about session retention: that the claim's SQL compares what it
  * should on a real Room table, that a claimed session cannot be reopened, that an orphan's
  * encrypted staged file is really gone with its ref retired, that a living document's PDF and
- * thumbnail survive the release of its session, and that a legacy file behind a pending ref that
- * survives deletion stays findable for the next pass.
+ * thumbnail survive the release of its session, and how a pending ref and a legacy path behave since
+ * D3 group 1.
  */
 @RunWith(AndroidJUnit4::class)
 class PendingScanSessionCleanupAndroidTest {
@@ -84,24 +84,16 @@ class PendingScanSessionCleanupAndroidTest {
         }
         val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
         registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
-        val locators = LegacyArtifactLocatorResolver(registry, database.artifactEscrowDao())
+        val locators = LegacyArtifactLocatorResolver()
         val storagePaths = ArtifactStoragePathResolver(registry, store)
-        val readPaths = ArtifactReadPathResolver(
-            locators = locators,
-            materializedPaths = storagePaths,
-            materialization = object : ArtifactMaterializationScheduler {
-                override fun enqueue() = Unit
-            }
-        )
         val artifacts = RegistryPendingScanArtifactAccess(
             registry = registry,
             locators = locators,
-            artifactPaths = DocumentArtifactPaths(locators, readPaths),
-            artifactRefs = DocumentArtifactRefs(locators = locators, registry = registry),
+            artifactPaths = DocumentArtifactPaths(locators, storagePaths),
+            artifactRefs = DocumentArtifactRefs(locators = locators),
             artifactStore = RoomDocumentArtifactStore(
                 registry = registry,
                 paths = storagePaths,
-                readPaths = readPaths,
                 documentStore = store,
                 dispatchers = dispatchers
             ),
@@ -174,39 +166,57 @@ class PendingScanSessionCleanupAndroidTest {
     }
 
     /**
-     * A ref minted for a pre-registry staged path resolves to that path only while it is
-     * MIGRATION_PENDING. If the file survives deletion the ref must stay pending, or the next pass
-     * would find no path, call the file gone and drop the last row naming it.
+     * D3 group 1: the 26 -> 27 escrow is no longer read. A staged ref whose registry row is still
+     * MIGRATION_PENDING has no storage key, so cleanup names no file for it: it retires the ref and
+     * drops the session, and the file only the escrow named stays where it is (an orphan, never a
+     * deletion through a value nothing reads any more).
      */
     @Test
-    fun aLegacyFileThatSurvivesDeletionKeepsItsPendingRefForTheNextPass() = runBlocking {
-        val legacy = File(context.filesDir, "cleanup-legacy-staged.pdf")
-        legacy.writeBytes(ByteArray(64) { it.toByte() })
-        val ref = registry.mintPendingMigration(ArtifactOwner(ArtifactOwnerType.PENDING_SCAN_PDF, SESSION_ID))
+    fun aPendingStagedRefIsRetiredWithoutTouchingTheFileOnlyItsEscrowNamed() = runBlocking {
+        val escrowed = File(context.filesDir, "cleanup-escrowed-staged.pdf")
+        escrowed.writeBytes(ByteArray(64) { it.toByte() })
+        val ref = StagedPdfRef(ArtifactId("6c2b9e1a-4f3d-4b8a-9e7c-1d2f3a4b5c6e"))
+        database.artifactRegistryDao().insert(
+            ArtifactRegistryEntity(
+                artifactId = ref.id.value,
+                kind = ArtifactKind.STAGED_PDF.token,
+                state = ArtifactState.MIGRATION_PENDING.name,
+                ownerType = ArtifactOwnerType.PENDING_SCAN_PDF.name,
+                ownerId = SESSION_ID,
+                updatedAt = NOW
+            )
+        )
         database.openHelper.writableDatabase.execSQL(
             "INSERT INTO pending_artifact_locators (artifactId, locator) VALUES (?, ?)",
-            arrayOf(ref.id.value, legacy.absolutePath)
+            arrayOf(ref.id.value, escrowed.absolutePath)
         )
         val dao = database.pendingScanSessionDao()
         dao.upsert(
             session(SESSION_ID, ArtifactRefCodec.encode(ref), PendingScanSessionStatus.FINALIZED, documentId = 404L)
         )
-        undeletable += legacy.absolutePath
 
-        assertEquals(0, repository.cleanupExpiredSessions(NOW).deletedSessionCount)
-        assertTrue("the legacy file survived", legacy.exists())
-        assertEquals(ArtifactState.MIGRATION_PENDING, registry.recordOf(ref)?.state)
-        assertEquals(PendingScanSessionStatus.DISCARDED, dao.getById(SESSION_ID)?.status)
+        assertEquals(1, repository.cleanupExpiredSessions(NOW).deletedSessionCount)
 
-        undeletable.clear()
-        assertEquals(1, repository.cleanupExpiredSessions(NOW + 1L).deletedSessionCount)
-        assertFalse("the next pass found and deleted it", legacy.exists())
-        // Read raw: a retired legacy row keeps its owner without a storage key, which the
-        // record mapper reads as absent.
+        assertTrue("the escrowed file is not deleted through the escrow", escrowed.exists())
         assertEquals(
             ArtifactState.DELETED.name,
             database.artifactRegistryDao().getById(ref.id.value)?.state
         )
+        assertNull(dao.getById(SESSION_ID))
+        escrowed.delete()
+    }
+
+    /** Deleting a legacy path is unchanged until D3 group 2: cleanup still removes the file. */
+    @Test
+    fun aLegacyStagedPathIsStillDeletedByCleanup() = runBlocking {
+        val legacy = File(context.filesDir, "cleanup-legacy-staged.pdf")
+        legacy.writeBytes(ByteArray(64) { it.toByte() })
+        val dao = database.pendingScanSessionDao()
+        dao.upsert(session(SESSION_ID, legacy.absolutePath, PendingScanSessionStatus.FINALIZED, documentId = 404L))
+
+        assertEquals(1, repository.cleanupExpiredSessions(NOW).deletedSessionCount)
+
+        assertFalse("the legacy staged file is deleted", legacy.exists())
         assertNull(dao.getById(SESSION_ID))
     }
 

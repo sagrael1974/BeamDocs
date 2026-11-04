@@ -101,13 +101,6 @@ interface DocumentsDao {
     suspend fun updateFileName(id: Long, fileName: String, nameSource: DocumentNameSource)
 
     /**
-     * Renames a legacy-path document after its file moved to [fileUri]. Only the name and the PDF
-     * column change; a Save, a folder move or OCR that landed since the caller's read stays.
-     */
-    @Query("UPDATE documents SET fileName = :fileName, nameSource = :nameSource, fileUri = :fileUri WHERE id = :id")
-    suspend fun updateLegacyRename(id: Long, fileName: String, nameSource: DocumentNameSource, fileUri: String)
-
-    /**
      * Compare-and-set of both storage columns from the values the storage migration checked. `0`
      * means a ref landed since that check, and a path must not go back over it.
      */
@@ -175,17 +168,6 @@ interface DocumentsDao {
         thumbnailUri: String?,
         clearsSignatureRequest: Boolean
     )
-
-    /** The raw PDF column of [id], for the materialiser of a lazily minted pending ref only. */
-    @Query("SELECT fileUri FROM documents WHERE id = :id")
-    suspend fun storedPdfLocator(id: Long): String?
-
-    /**
-     * Compare-and-set of the PDF column from the legacy value the materialiser copied to the ref it
-     * committed. `0` means the row moved on, and the caller's transaction must not commit.
-     */
-    @Query("UPDATE documents SET fileUri = :encodedRef WHERE id = :id AND fileUri = :legacyLocator")
-    suspend fun adoptPdfRef(id: Long, legacyLocator: String, encodedRef: String): Int
 
     @Query("SELECT * FROM documents WHERE isPending = 0 AND folderId = :folderId ORDER BY createdAt DESC")
     fun getByFolderId(folderId: Long): Flow<List<DocumentEntity>>

@@ -14,7 +14,7 @@ class RevisionDeletionSnapshotTest {
     private val ocr = mock<DocumentOcrArtifactDao>()
     private val registry = mock<ArtifactRegistryDao>()
     private val subject = RoomDocumentDeletionSnapshotReader(
-        documents, ocr, LegacyArtifactLocatorResolver(mock()), registry
+        documents, ocr, LegacyArtifactLocatorResolver(), registry
     )
     private val refs = listOf(
         ArtifactKind.DOCUMENT_PDF, ArtifactKind.DOCUMENT_THUMBNAIL, ArtifactKind.DOCUMENT_PDF,

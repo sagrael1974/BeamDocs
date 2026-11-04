@@ -23,7 +23,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactEscrowDao
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
@@ -75,19 +74,12 @@ class DocumentsRepositoryImplTest {
         registry = mock()
         escrowDao = mock()
         val materializationScheduler: ArtifactMaterializationScheduler = mock()
-        val locators = LegacyArtifactLocatorResolver(
-            registry = registry,
-            escrowDao = escrowDao
-        )
+        val locators = LegacyArtifactLocatorResolver()
         artifactPaths = DocumentArtifactPaths(
             locators,
-            ArtifactReadPathResolver(
-                locators = locators,
-                materializedPaths = ArtifactStoragePathResolver(registry, documentStore),
-                materialization = materializationScheduler
-            )
+            ArtifactStoragePathResolver(registry, documentStore)
         )
-        artifactRefs = DocumentArtifactRefs(locators = locators, registry = registry)
+        artifactRefs = DocumentArtifactRefs(locators = locators)
         autoBackupScheduler = mock()
         documentDeleter = mock()
         whenever(documentStore.exists(any())).thenAnswer { invocation ->
@@ -294,13 +286,13 @@ class DocumentsRepositoryImplTest {
         val entity = DocumentEntity(
             id = 5L,
             fileName = "observed.pdf",
-            fileUri = "path/to/observed.pdf",
+            fileUri = readablePdf("33333333-3333-4333-8333-333333333301", "secure/observed.bdpdf"),
             thumbnailUri = null,
             createdAt = 10L,
             pageCount = 1
         )
         whenever(dao.observeById(5L)).thenReturn(flowOf(entity))
-        whenever(documentStore.exists(entity.fileUri)).thenReturn(true)
+        whenever(documentStore.exists("secure/observed.bdpdf")).thenReturn(true)
 
         val observed = repository.getDocumentFlow(5L).first()
 
@@ -399,25 +391,48 @@ class DocumentsRepositoryImplTest {
 
     @Test
     fun `getDocument resolves readable thumbnail and keeps stored thumbnail ref`() = runTest {
+        val thumbnailRef = readableThumbnail("33333333-3333-4333-8333-333333333303", "secure/detail.bdthumb")
         val entity = DocumentEntity(
             id = 1L,
             fileName = "Detail.pdf",
-            fileUri = "secure/detail.bdpdf",
+            fileUri = readablePdf("33333333-3333-4333-8333-333333333302", "secure/detail.bdpdf"),
+            thumbnailUri = thumbnailRef,
+            createdAt = 0L,
+            pageCount = 1
+        )
+        whenever(dao.getById(1L)).thenReturn(entity)
+        whenever(documentStore.exists("secure/detail.bdpdf")).thenReturn(true)
+        whenever(documentStore.readableThumbnailPath("secure/detail.bdthumb")).thenReturn("cache/detail.jpg")
+
+        val result = repository.getDocument(1L)
+
+        org.junit.Assert.assertEquals(thumbnailRef, result?.thumbnailRef)
+        org.junit.Assert.assertEquals("cache/detail.jpg", result?.thumbnailUri)
+        org.junit.Assert.assertTrue(result?.isFileAvailable == true)
+        verify(documentStore).exists("secure/detail.bdpdf")
+        verify(documentStore).readableThumbnailPath("secure/detail.bdthumb")
+    }
+
+    /** D3 group 1: a legacy thumbnail path is no longer read; the document itself still works. */
+    @Test
+    fun `getDocument shows no thumbnail for a legacy thumbnail path but keeps its readable pdf`() = runTest {
+        val entity = DocumentEntity(
+            id = 1L,
+            fileName = "Detail.pdf",
+            fileUri = readablePdf("33333333-3333-4333-8333-333333333304", "secure/detail.bdpdf"),
             thumbnailUri = "secure/detail.bdthumb",
             createdAt = 0L,
             pageCount = 1
         )
         whenever(dao.getById(1L)).thenReturn(entity)
-        whenever(documentStore.exists(entity.fileUri)).thenReturn(true)
-        whenever(documentStore.readableThumbnailPath("secure/detail.bdthumb")).thenReturn("cache/detail.jpg")
+        whenever(documentStore.exists("secure/detail.bdpdf")).thenReturn(true)
 
         val result = repository.getDocument(1L)
 
-        org.junit.Assert.assertEquals("secure/detail.bdthumb", result?.thumbnailRef)
-        org.junit.Assert.assertEquals("cache/detail.jpg", result?.thumbnailUri)
         org.junit.Assert.assertTrue(result?.isFileAvailable == true)
-        verify(documentStore).exists(entity.fileUri)
-        verify(documentStore).readableThumbnailPath("secure/detail.bdthumb")
+        org.junit.Assert.assertEquals("secure/detail.bdpdf", result?.currentPdfPath)
+        org.junit.Assert.assertNull(result?.thumbnailUri)
+        verify(documentStore, never()).readableThumbnailPath(any())
     }
 
     @Test
@@ -445,39 +460,41 @@ class DocumentsRepositoryImplTest {
 
     @Test
     fun `getDocumentFlow resolves readable thumbnail and keeps stored thumbnail ref`() = runTest {
+        val thumbnailRef = readableThumbnail("33333333-3333-4333-8333-333333333306", "secure/detail-flow.bdthumb")
         val entity = DocumentEntity(
             id = 1L,
             fileName = "Detail flow.pdf",
-            fileUri = "secure/detail-flow.bdpdf",
-            thumbnailUri = "secure/detail-flow.bdthumb",
+            fileUri = readablePdf("33333333-3333-4333-8333-333333333305", "secure/detail-flow.bdpdf"),
+            thumbnailUri = thumbnailRef,
             createdAt = 0L,
             pageCount = 1
         )
         whenever(dao.observeById(1L)).thenReturn(flowOf(entity))
-        whenever(documentStore.exists(entity.fileUri)).thenReturn(true)
+        whenever(documentStore.exists("secure/detail-flow.bdpdf")).thenReturn(true)
         whenever(documentStore.readableThumbnailPath("secure/detail-flow.bdthumb")).thenReturn("cache/detail-flow.jpg")
 
         val result = repository.getDocumentFlow(1L).first()
 
-        org.junit.Assert.assertEquals("secure/detail-flow.bdthumb", result?.thumbnailRef)
+        org.junit.Assert.assertEquals(thumbnailRef, result?.thumbnailRef)
         org.junit.Assert.assertEquals("cache/detail-flow.jpg", result?.thumbnailUri)
         org.junit.Assert.assertTrue(result?.isFileAvailable == true)
-        verify(documentStore).exists(entity.fileUri)
+        verify(documentStore).exists("secure/detail-flow.bdpdf")
         verify(documentStore).readableThumbnailPath("secure/detail-flow.bdthumb")
     }
 
     @Test
     fun `getDocumentFlow can skip readable thumbnail resolution for preview-first detail`() = runTest {
+        val thumbnailRef = readableThumbnail("33333333-3333-4333-8333-333333333308", "secure/detail-flow.bdthumb")
         val entity = DocumentEntity(
             id = 1L,
             fileName = "Detail flow.pdf",
-            fileUri = "secure/detail-flow.bdpdf",
-            thumbnailUri = "secure/detail-flow.bdthumb",
+            fileUri = readablePdf("33333333-3333-4333-8333-333333333307", "secure/detail-flow.bdpdf"),
+            thumbnailUri = thumbnailRef,
             createdAt = 0L,
             pageCount = 1
         )
         whenever(dao.observeById(1L)).thenReturn(flowOf(entity))
-        whenever(documentStore.exists(entity.fileUri)).thenReturn(true)
+        whenever(documentStore.exists("secure/detail-flow.bdpdf")).thenReturn(true)
         whenever(documentStore.readableThumbnailPath("secure/detail-flow.bdthumb")).thenReturn("cache/detail-flow.jpg")
 
         val result = repository.getDocumentFlow(
@@ -485,10 +502,10 @@ class DocumentsRepositoryImplTest {
             resolveReadableThumbnail = false
         ).first()
 
-        org.junit.Assert.assertEquals("secure/detail-flow.bdthumb", result?.thumbnailRef)
+        org.junit.Assert.assertEquals(thumbnailRef, result?.thumbnailRef)
         org.junit.Assert.assertNull(result?.thumbnailUri)
         org.junit.Assert.assertTrue(result?.isFileAvailable == true)
-        verify(documentStore).exists(entity.fileUri)
+        verify(documentStore).exists("secure/detail-flow.bdpdf")
         verify(documentStore, never()).readableThumbnailPath(any())
     }
 
@@ -497,20 +514,20 @@ class DocumentsRepositoryImplTest {
         val entity = DocumentEntity(
             id = 1L,
             fileName = "Missing detail.pdf",
-            fileUri = "secure/missing-detail.bdpdf",
-            thumbnailUri = "secure/missing-detail.bdthumb",
+            fileUri = readablePdf("33333333-3333-4333-8333-333333333309", "secure/missing-detail.bdpdf"),
+            thumbnailUri = readableThumbnail("33333333-3333-4333-8333-333333333310", "secure/missing-detail.bdthumb"),
             createdAt = 0L,
             pageCount = 1
         )
         whenever(dao.observeById(1L)).thenReturn(flowOf(entity))
-        whenever(documentStore.exists(entity.fileUri)).thenReturn(false)
+        whenever(documentStore.exists("secure/missing-detail.bdpdf")).thenReturn(false)
 
         val result = repository.getDocumentFlow(1L).first()
 
         org.junit.Assert.assertFalse(result?.isFileAvailable == true)
-        org.junit.Assert.assertEquals("secure/missing-detail.bdthumb", result?.thumbnailRef)
+        org.junit.Assert.assertEquals(entity.thumbnailUri, result?.thumbnailRef)
         org.junit.Assert.assertNull(result?.thumbnailUri)
-        verify(documentStore).exists(entity.fileUri)
+        verify(documentStore).exists("secure/missing-detail.bdpdf")
         verify(documentStore, never()).readableThumbnailPath(any())
     }
 
@@ -538,9 +555,10 @@ class DocumentsRepositoryImplTest {
             documentDeleter = documentDeleter,
             dispatchers = testDispatchers(io = ioDispatcher)
         )
+        val thumbnailRef = readableThumbnail("33333333-3333-4333-8333-333333333311", "secure/first.bdthumb")
         whenever(documentStore.readableThumbnailPath("secure/first.bdthumb")).thenReturn("cache/readable-first.jpg")
 
-        val result = repository.resolveReadableThumbnail("secure/first.bdthumb")
+        val result = repository.resolveReadableThumbnail(thumbnailRef)
 
         org.junit.Assert.assertEquals("cache/readable-first.jpg", result)
         org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
@@ -551,9 +569,10 @@ class DocumentsRepositoryImplTest {
 
     @Test
     fun `resolveReadableThumbnail returns null when store read fails`() = runTest {
+        val thumbnailRef = readableThumbnail("33333333-3333-4333-8333-333333333312", "secure/broken.bdthumb")
         whenever(documentStore.readableThumbnailPath("secure/broken.bdthumb")).thenThrow(IllegalStateException("boom"))
 
-        val result = repository.resolveReadableThumbnail("secure/broken.bdthumb")
+        val result = repository.resolveReadableThumbnail(thumbnailRef)
 
         org.junit.Assert.assertNull(result)
         verify(documentStore).readableThumbnailPath("secure/broken.bdthumb")
@@ -562,7 +581,7 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
-    fun `getDocument resolves a pdf ref to the same path as the legacy column`() = runTest {
+    fun `getDocument reads a pending pdf ref as unavailable although its escrow names a file`() = runTest {
         val ref = DocumentPdfRef(ArtifactId("11111111-1111-4111-8111-111111111111"))
         val entity = DocumentEntity(
             id = 1L,
@@ -580,9 +599,12 @@ class DocumentsRepositoryImplTest {
 
         val result = repository.getDocument(1L)
 
-        org.junit.Assert.assertTrue(result?.isFileAvailable == true)
-        org.junit.Assert.assertEquals("cache/detail.jpg", result?.thumbnailUri)
-        verify(documentStore).exists("secure/detail.bdpdf")
+        // D3 group 1: the escrow is not read, and a legacy thumbnail path is not read either.
+        org.junit.Assert.assertFalse(result?.isFileAvailable == true)
+        org.junit.Assert.assertNull(result?.thumbnailUri)
+        verify(documentStore, never()).exists("secure/detail.bdpdf")
+        verify(documentStore, never()).readableThumbnailPath(any())
+        verifyNoInteractions(escrowDao)
     }
 
     @Test
@@ -610,7 +632,7 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
-    fun `getDocument exposes the same pdfPath for a ref column and its legacy twin`() = runTest {
+    fun `getDocument exposes no pdfPath for a pending ref nor for its legacy twin`() = runTest {
         val ref = DocumentPdfRef(ArtifactId("66666666-6666-4666-8666-666666666666"))
         val legacyPath = "secure/viewer.bdpdf"
         val refEntity = DocumentEntity(
@@ -634,11 +656,11 @@ class DocumentsRepositoryImplTest {
 
         val throughLegacyColumn = repository.getDocument(2L)
 
-        org.junit.Assert.assertEquals(legacyPath, throughRef?.currentPdfPath)
-        org.junit.Assert.assertEquals(throughLegacyColumn?.currentPdfPath, throughRef?.currentPdfPath)
-        org.junit.Assert.assertEquals(throughLegacyColumn?.isFileAvailable, throughRef?.isFileAvailable)
-        // The column value itself is untouched — only the resolved path is new.
-        org.junit.Assert.assertEquals(ArtifactRefCodec.encode(ref), dao.getById(1L)?.fileUri)
+        org.junit.Assert.assertNull(throughRef?.currentPdfPath)
+        org.junit.Assert.assertNull(throughLegacyColumn?.currentPdfPath)
+        org.junit.Assert.assertFalse(throughRef?.isFileAvailable == true)
+        org.junit.Assert.assertFalse(throughLegacyColumn?.isFileAvailable == true)
+        verify(documentStore, never()).exists(legacyPath)
     }
 
     @Test
@@ -702,16 +724,14 @@ class DocumentsRepositoryImplTest {
         val result = repository.getDocument(1L)
 
         org.junit.Assert.assertEquals(ref, result?.currentPdfArtifact)
-        verify(registry, never()).mintPendingMigration(any())
     }
 
     /**
-     * A document saved after the 23 -> 24 migration has no registry row, so without the lazy mint a
-     * ref-taking contract could never be given this document at all.
+     * D3 group 1: a legacy path in `fileUri` is not read and identifies nothing. Nothing is minted,
+     * and the path never reaches the document as its readable PDF.
      */
     @Test
-    fun `getDocument mints the ref a legacy column has none for`() = runTest {
-        val minted = DocumentPdfRef(ArtifactId("99999999-9999-4999-8999-999999999999"))
+    fun `getDocument names no artifact and no path for a legacy column`() = runTest {
         val legacyPath = "secure/fresh.bdpdf"
         whenever(dao.getById(1L)).thenReturn(
             DocumentEntity(
@@ -723,16 +743,14 @@ class DocumentsRepositoryImplTest {
                 pageCount = 1
             )
         )
-        whenever(registry.mintPendingMigration(ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, 1L)))
-            .thenReturn(minted)
         whenever(documentStore.exists(legacyPath)).thenReturn(true)
 
         val result = repository.getDocument(1L)
 
-        org.junit.Assert.assertEquals(minted, result?.currentPdfArtifact)
-        // The column itself is untouched: rewriting it is the materialiser's job, not a read's.
-        org.junit.Assert.assertEquals(legacyPath, dao.getById(1L)?.fileUri)
-        org.junit.Assert.assertEquals(legacyPath, result?.currentPdfPath)
+        org.junit.Assert.assertNull(result?.currentPdfArtifact)
+        org.junit.Assert.assertNull(result?.currentPdfPath)
+        verify(registry, never()).mint(any())
+        verify(documentStore, never()).exists(legacyPath)
     }
 
     @Test
@@ -749,7 +767,6 @@ class DocumentsRepositoryImplTest {
         )
 
         org.junit.Assert.assertNull(repository.getDocument(1L)?.currentPdfArtifact)
-        verify(registry, never()).mintPendingMigration(any())
     }
 
     /**
@@ -768,26 +785,21 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
-    fun `renameDocument updates both file and database with user source`() = runTest {
+    fun `renaming a legacy-path document changes only the name columns`() = runTest {
         val id = 1L
         val oldPath = "old/path.pdf"
-        val newName = "New Name"
-        val newPath = "old/New Name.pdf"
-        val oldThumbnail = "thumbs/Old Name.jpg"
-        val entity = DocumentEntity(id, "Old Name", oldPath, oldThumbnail, 0L, 1)
-
+        val entity = DocumentEntity(id, "Old Name", oldPath, "thumbs/Old Name.jpg", 0L, 1)
         whenever(dao.getById(id)).thenReturn(entity)
-        whenever(documentStore.renamePdf(oldPath, newName)).thenReturn(newPath)
 
-        repository.renameDocument(id, newName)
+        repository.renameDocument(id, "New Name")
 
-        verify(documentStore).renamePdf(oldPath, newName)
+        verify(documentStore, never()).renamePdf(any(), any())
         verify(documentStore, never()).generateThumbnail(any())
-        verify(dao).updateLegacyRename(id, "New Name.pdf", DocumentNameSource.USER, newPath)
+        verify(dao).updateFileName(id, "New Name.pdf", DocumentNameSource.USER)
     }
 
     @Test
-    fun `renameDocumentWithNameSource updates file and database with smart applied source`() = runTest {
+    fun `renameDocumentWithNameSource writes the smart applied source without moving a legacy file`() = runTest {
         val entity = DocumentEntity(
             id = 1L,
             fileName = "Old Name.pdf",
@@ -797,7 +809,6 @@ class DocumentsRepositoryImplTest {
             pageCount = 1
         )
         whenever(dao.getById(1L)).thenReturn(entity)
-        whenever(documentStore.renamePdf("secure/old.bdpdf", "Smart Name")).thenReturn("secure/Smart Name.pdf")
 
         repository.renameDocumentWithNameSource(
             id = 1L,
@@ -805,8 +816,8 @@ class DocumentsRepositoryImplTest {
             nameSource = DocumentNameSource.SMART_APPLIED
         )
 
-        verify(documentStore).renamePdf("secure/old.bdpdf", "Smart Name")
-        verify(dao).updateLegacyRename(1L, "Smart Name.pdf", DocumentNameSource.SMART_APPLIED, "secure/Smart Name.pdf")
+        verify(documentStore, never()).renamePdf(any(), any())
+        verify(dao).updateFileName(1L, "Smart Name.pdf", DocumentNameSource.SMART_APPLIED)
         verify(dao, never()).updateNameSource(any(), any())
     }
 
@@ -833,14 +844,12 @@ class DocumentsRepositoryImplTest {
         repository.renameDocumentWithNameSource(1L, "New Name", DocumentNameSource.USER)
 
         verify(documentStore, never()).renamePdf(any(), any())
-        verify(dao, never()).updateLegacyRename(any(), any(), any(), any())
         verify(dao).updateFileName(1L, "New Name.pdf", DocumentNameSource.USER)
         verify(registry, never()).updateState(any(), any())
-        verify(registry, never()).markMaterialized(any(), any())
     }
 
     @Test
-    fun `renaming a migration-pending pdf ref leaves the escrowed legacy file in place`() = runTest {
+    fun `renaming a migration-pending pdf ref changes only the name columns`() = runTest {
         val ref = DocumentPdfRef(ArtifactId("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"))
         val entity = DocumentEntity(
             id = 1L,
@@ -852,18 +861,15 @@ class DocumentsRepositoryImplTest {
         )
         whenever(dao.getById(1L)).thenReturn(entity)
         whenever(registry.recordOf(ref)).thenReturn(pendingRecord(ref, ArtifactOwnerType.DOCUMENT_PDF, "1"))
-        whenever(escrowDao.pendingLocator(ref.id.value)).thenReturn("secure/old.bdpdf")
-        whenever(documentStore.renamePdf("secure/old.bdpdf", "New Name")).thenReturn("secure/New Name.bdpdf")
 
         repository.renameDocumentWithNameSource(1L, "New Name.pdf", DocumentNameSource.SMART_APPLIED)
 
         verify(documentStore, never()).renamePdf(any(), any())
-        verify(dao, never()).updateLegacyRename(any(), any(), any(), any())
         verify(dao).updateFileName(1L, "New Name.pdf", DocumentNameSource.SMART_APPLIED)
     }
 
     @Test
-    fun `renameDocument keeps thumbnail and runs storage rename on io dispatcher`() = runTest {
+    fun `renameDocument keeps thumbnail and runs on the io dispatcher`() = runTest {
         val ioDispatcher = RecordingDispatcher()
         repository = DocumentsRepositoryImpl(
             dao = dao,
@@ -884,32 +890,21 @@ class DocumentsRepositoryImplTest {
             pageCount = 1
         )
         whenever(dao.getById(1L)).thenReturn(entity)
-        whenever(documentStore.renamePdf("secure/old.bdpdf", "New Name")).thenReturn("secure/new.bdpdf")
 
         repository.renameDocument(1L, "New Name")
 
         org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
         verify(documentStore, never()).generateThumbnail(any())
-        verify(dao).updateLegacyRename(1L, "new.bdpdf", DocumentNameSource.USER, "secure/new.bdpdf")
+        verify(dao).updateFileName(1L, "New Name.pdf", DocumentNameSource.USER)
     }
 
     @Test
-    fun `renameDocument keeps current storage when physical rename fails`() = runTest {
-        val entity = DocumentEntity(
-            id = 1L,
-            fileName = "Old Name.pdf",
-            fileUri = "secure/old.bdpdf",
-            thumbnailUri = "secure/old.bdthumb",
-            createdAt = 0L,
-            pageCount = 1
-        )
-        whenever(dao.getById(1L)).thenReturn(entity)
-        whenever(documentStore.renamePdf("secure/old.bdpdf", "New Name")).thenReturn(null)
+    fun `renaming a missing document writes nothing`() = runTest {
+        whenever(dao.getById(1L)).thenReturn(null)
 
         repository.renameDocument(1L, "New Name")
 
-        verify(documentStore, never()).generateThumbnail(any())
-        verify(dao).updateLegacyRename(1L, "New Name.pdf", DocumentNameSource.USER, "secure/old.bdpdf")
+        verify(dao, never()).updateFileName(any(), any(), any())
     }
 
     @Test
@@ -993,7 +988,7 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
-    fun `getDocumentStorageLocations resolves a pending ref to its legacy path`() = runTest {
+    fun `getDocumentStorageLocations keeps legacy paths and resolves no pending ref`() = runTest {
         val pdfRef = DocumentPdfRef(ArtifactId("77777777-7777-4777-8777-777777777777"))
         val thumbnailRef = DocumentThumbnailRef(ArtifactId("88888888-8888-4888-8888-888888888888"))
         whenever(dao.getAllSnapshot()).thenReturn(
@@ -1025,11 +1020,14 @@ class DocumentsRepositoryImplTest {
 
         val locations = repository.getDocumentStorageLocations()
 
+        // The storage migration compares and deletes by path until D3 group 3, so a legacy row
+        // must keep naming its files, or a plaintext file it names would look like nobody's.
         org.junit.Assert.assertEquals("path/to/file.pdf", locations[0].pdfPath)
         org.junit.Assert.assertEquals("path/to/thumb.jpg", locations[0].thumbnailPath)
         org.junit.Assert.assertFalse(locations[0].isRegistryOwned)
-        org.junit.Assert.assertEquals(locations[0].pdfPath, locations[1].pdfPath)
-        org.junit.Assert.assertEquals(locations[0].thumbnailPath, locations[1].thumbnailPath)
+        // D3 group 1: a pending ref has no storage key, and the escrow is not read.
+        org.junit.Assert.assertNull(locations[1].pdfPath)
+        org.junit.Assert.assertNull(locations[1].thumbnailPath)
         org.junit.Assert.assertTrue(locations[1].isRegistryOwned)
     }
 
@@ -1272,7 +1270,7 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
-    fun `getReadyOcrLayoutJson reads the same layout through a ref column as through a path`() = runTest {
+    fun `getReadyOcrLayoutJson reads a path but not a pending layout ref through its escrow`() = runTest {
         val layoutRef = DocumentTextArtifactRef(ArtifactId("88888888-8888-4888-8888-888888888888"))
         whenever(artifactDao.getByDocumentId(7L)).thenReturn(
             readyArtifact(layoutJson = "secure-layout-ref")
@@ -1287,7 +1285,8 @@ class DocumentsRepositoryImplTest {
         whenever(escrowDao.pendingLocator(layoutRef.id.value)).thenReturn("secure-layout-ref")
 
         org.junit.Assert.assertEquals("secure-layout-ref", throughLegacyColumn)
-        org.junit.Assert.assertEquals(throughLegacyColumn, repository.getReadyOcrLayoutJson(7L))
+        org.junit.Assert.assertNull(repository.getReadyOcrLayoutJson(7L))
+        verifyNoInteractions(escrowDao)
     }
 
     @Test
@@ -1303,6 +1302,23 @@ class DocumentsRepositoryImplTest {
         org.junit.Assert.assertNull(repository.getReadyOcrLayoutJson(7L))
         // The ref itself must never reach the store: it would come back as if it were inline text.
         verify(documentStore, never()).readTextArtifact(anyOrNull())
+    }
+
+    /** A registered PDF ref whose storage key resolves to [path]; returns the encoded column value. */
+    private suspend fun readablePdf(id: String, path: String): String =
+        readable(DocumentPdfRef(ArtifactId(id)), path)
+
+    /** A registered thumbnail ref whose storage key resolves to [path]; returns the column value. */
+    private suspend fun readableThumbnail(id: String, path: String): String =
+        readable(DocumentThumbnailRef(ArtifactId(id)), path)
+
+    private suspend fun readable(ref: com.rafaelpaula.beamdocs.core.artifact.ArtifactRef, path: String): String {
+        val key = "key-${ref.id.value}"
+        whenever(registry.recordOf(ref)).thenReturn(
+            ArtifactRecord(ref = ref, state = ArtifactState.REGISTERED, storageKey = key, updatedAtMillis = 1L)
+        )
+        whenever(documentStore.artifactPath(key, ref.kind)).thenReturn(path)
+        return ArtifactRefCodec.encode(ref)
     }
 
     private fun readyArtifact(layoutJson: String) = DocumentOcrArtifactEntity(

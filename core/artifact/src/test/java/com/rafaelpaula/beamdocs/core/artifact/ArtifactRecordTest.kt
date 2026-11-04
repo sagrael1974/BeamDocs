@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ArtifactRecordTest {
@@ -21,7 +20,7 @@ class ArtifactRecordTest {
             updatedAtMillis = 1_000L
         )
 
-        assertTrue(record.isPendingMigration)
+        assertEquals(ArtifactState.MIGRATION_PENDING, record.state)
         assertEquals("42", record.legacyOwner?.id)
     }
 
@@ -74,25 +73,6 @@ class ArtifactRecordTest {
             ArtifactRecord(pdfRef, ArtifactState.EXPIRED, updatedAtMillis = 1L)
         }
         ArtifactRecord(StagedPdfRef(id), ArtifactState.EXPIRED, updatedAtMillis = 1L)
-    }
-
-    @Test
-    fun `materialising drops the back reference in the same step`() {
-        val pending = ArtifactRecord(
-            ref = pdfRef,
-            state = ArtifactState.MIGRATION_PENDING,
-            legacyOwner = ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, rowId = 42L),
-            updatedAtMillis = 1_000L
-        )
-
-        val materialised = pending.materialized(storageKey = "dpdf-test", atMillis = 2_000L)
-
-        assertEquals(ArtifactState.REGISTERED, materialised.state)
-        assertNull(materialised.legacyOwner)
-        assertEquals("dpdf-test", materialised.storageKey)
-        assertFalse(materialised.isPendingMigration)
-        assertEquals(pending.ref, materialised.ref)
-        assertEquals(2_000L, materialised.updatedAtMillis)
     }
 
     @Test

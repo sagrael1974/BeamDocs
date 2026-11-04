@@ -26,7 +26,6 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
@@ -38,7 +37,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegist
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifactStore
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.PendingScanSessionRepositoryImpl
-import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
@@ -98,20 +96,12 @@ class PendingScanDocumentRegistrarAndroidTest {
         )
         val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
         registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
-        val locators = LegacyArtifactLocatorResolver(registry = registry)
+        val locators = LegacyArtifactLocatorResolver()
         val storagePaths = ArtifactStoragePathResolver(registry, documentStore)
-        val readPaths = ArtifactReadPathResolver(
-            locators = locators,
-            materializedPaths = storagePaths,
-            materialization = object : ArtifactMaterializationScheduler {
-                override fun enqueue() = Unit
-            }
-        )
-        val artifactPaths = DocumentArtifactPaths(locators, readPaths)
+        val artifactPaths = DocumentArtifactPaths(locators, storagePaths)
         val artifactStore = RoomDocumentArtifactStore(
             registry = registry,
             paths = storagePaths,
-            readPaths = readPaths,
             documentStore = documentStore,
             dispatchers = dispatchers
         )
@@ -119,7 +109,7 @@ class PendingScanDocumentRegistrarAndroidTest {
             registry = registry,
             locators = locators,
             artifactPaths = artifactPaths,
-            artifactRefs = DocumentArtifactRefs(locators = locators, registry = registry),
+            artifactRefs = DocumentArtifactRefs(locators = locators),
             artifactStore = artifactStore,
             documentStore = documentStore,
             dispatchers = dispatchers
@@ -200,33 +190,49 @@ class PendingScanDocumentRegistrarAndroidTest {
         )
     }
 
+    /**
+     * D3 group 1: a legacy staged path is not promoted any more. The save fails before it writes
+     * anything, so there is no partial document, no registry row and no journal row, and the
+     * session and its staged file are exactly as they were.
+     */
     @Test
-    fun aLegacyStagedScanKeepsItsPreviewAlthoughPromotionConsumedTheSource() = runBlocking {
-        // The pre-registry shape: the column holds a plaintext path, and promoting it encrypts that
-        // file in place and deletes the original. The preview has to come from the promoted copy.
+    fun aLegacyStagedPathSavesNothingAndLeavesTheSessionAsItWas() = runBlocking {
         val legacyStaged = File(pdfFileManager.documentsDir, "legacy-staged.pdf")
         writeOnePagePdf(legacyStaged)
+        val bytesBefore = legacyStaged.readBytes()
         givenSession(stagedLocator = legacyStaged.absolutePath)
 
         val saved = registrar.savePendingDocument(SESSION_ID)
 
-        val result = assertCreated(saved)
-        val row = requireNotNull(database.documentsDao().getById(result.documentId))
-        val thumbnail = requireNotNull(
-            ArtifactRefCodec.decodeOrNull(row.thumbnailUri, ArtifactKind.DOCUMENT_THUMBNAIL)
-                as? com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
-        ) {
-            "a legacy session must not lose its preview to its own promotion"
-        }
-        assertFalse("promotion consumes the staged plaintext", legacyStaged.exists())
-        assertEquals(ArtifactRefCodec.encode(thumbnail), row.thumbnailUri)
-        assertCommittedBytesExist(thumbnail)
+        assertEquals(PendingScanDocumentResult.PdfUnavailable, saved)
+        assertNull(database.documentsDao().getPendingBySessionId(SESSION_ID))
+        assertEquals(0, countRows("documents"))
+        assertEquals(0, countRows("artifact_registry"))
         assertEquals(0, database.artifactCommitJournalDao().openCount())
-        assertEquals(
-            "the ref minted for the consumed staged path must not outlive it",
-            0,
-            database.artifactRegistryDao().stagingPendingCount()
+        val session = requireNotNull(database.pendingScanSessionDao().getById(SESSION_ID))
+        assertEquals(PendingScanSessionStatus.FINALIZING, session.status)
+        assertEquals(legacyStaged.absolutePath, session.stagedPdfRef)
+        assertTrue("the staged file is untouched", legacyStaged.readBytes().contentEquals(bytesBefore))
+        legacyStaged.delete()
+    }
+
+    /**
+     * The save renders its thumbnail from the staged PDF and never reads the session's own
+     * thumbnail column, so a legacy path there does not stop a valid PDF from being saved.
+     */
+    @Test
+    fun aLegacySessionThumbnailDoesNotBlockSavingAValidStagedPdf() = runBlocking {
+        val staged = registeredStagedPdf()
+        givenSession(
+            stagedLocator = ArtifactRefCodec.encode(staged),
+            thumbnailLocator = File(pdfFileManager.thumbnailsDir, "legacy-session-thumb.jpg").absolutePath
         )
+
+        val result = assertCreated(registrar.savePendingDocument(SESSION_ID))
+
+        val row = requireNotNull(database.documentsDao().getById(result.documentId))
+        assertTrue(ArtifactRefCodec.looksLikeRef(row.fileUri))
+        assertTrue(ArtifactRefCodec.looksLikeRef(row.thumbnailUri))
     }
 
     @Test
@@ -243,11 +249,9 @@ class PendingScanDocumentRegistrarAndroidTest {
         assertEquals(0, database.artifactCommitJournalDao().openCount())
     }
 
+    /** Deleting a legacy path is unchanged until D3 group 2; reading the session mints nothing. */
     @Test
-    fun aDiscardedLegacySessionLeavesNoPendingRowBehind() = runBlocking {
-        // The other way a legacy staged file is consumed: the session is thrown away instead
-        // of finalized. Reading the session first is what mints the pending row, exactly as
-        // PostScan does before the user discards.
+    fun aDiscardedLegacySessionStillDeletesItsStagedFileAndMintsNoRow() = runBlocking {
         val legacyStaged = File(pdfFileManager.documentsDir, "legacy-discarded.pdf")
         writeOnePagePdf(legacyStaged)
         givenSession(stagedLocator = legacyStaged.absolutePath)
@@ -257,20 +261,12 @@ class PendingScanDocumentRegistrarAndroidTest {
             artifacts = artifacts
         )
         assertNotNull(sessions.getSession(SESSION_ID))
-        assertEquals(
-            "reading the session is what mints the row this test is about",
-            1,
-            database.artifactRegistryDao().stagingPendingCount()
-        )
+        assertEquals("reading the session mints nothing", 0, countRows("artifact_registry"))
 
         sessions.deleteSession(SESSION_ID)
 
         assertFalse("the staged file goes with the session", legacyStaged.exists())
-        assertEquals(
-            "and so does the row that named it",
-            0,
-            database.artifactRegistryDao().stagingPendingCount()
-        )
+        assertEquals(0, countRows("artifact_registry"))
     }
 
     @Test
@@ -400,12 +396,19 @@ class PendingScanDocumentRegistrarAndroidTest {
         return ref
     }
 
-    private suspend fun givenSession(stagedLocator: String) {
+    private fun countRows(table: String): Int =
+        database.openHelper.readableDatabase.query("SELECT COUNT(*) FROM $table").use { cursor ->
+            cursor.moveToFirst()
+            cursor.getInt(0)
+        }
+
+    private suspend fun givenSession(stagedLocator: String, thumbnailLocator: String? = null) {
         database.pendingScanSessionDao().upsert(
             PendingScanSessionEntity(
                 sessionId = SESSION_ID,
                 sourceType = PendingScanSessionSourceType.SCAN,
                 stagedPdfRef = stagedLocator,
+                thumbnailRef = thumbnailLocator,
                 displayName = "Scan.pdf",
                 pageCount = 1,
                 fileSizeBytes = 1_024L,
@@ -420,20 +423,14 @@ class PendingScanDocumentRegistrarAndroidTest {
     /** The real repository rather than a stand-in, for the A4 copy that writes through it. */
     private fun documentsRepository(): DocumentsRepositoryImpl {
         val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
-        val locators = LegacyArtifactLocatorResolver(registry = registry)
-        val readPaths = ArtifactReadPathResolver(
-            locators = locators,
-            materializedPaths = ArtifactStoragePathResolver(registry, documentStore),
-            materialization = object : ArtifactMaterializationScheduler {
-                override fun enqueue() = Unit
-            }
-        )
+        val locators = LegacyArtifactLocatorResolver()
+        val storagePaths = ArtifactStoragePathResolver(registry, documentStore)
         return DocumentsRepositoryImpl(
             dao = database.documentsDao(),
             artifactDao = database.documentOcrArtifactDao(),
             documentStore = documentStore,
-            artifactPaths = DocumentArtifactPaths(locators, readPaths),
-            pdfSelector = com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators, registry), DocumentArtifactPaths(locators, readPaths), documentStore, dispatchers),
+            artifactPaths = DocumentArtifactPaths(locators, storagePaths),
+            pdfSelector = com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators), DocumentArtifactPaths(locators, storagePaths), documentStore, dispatchers),
             autoBackupScheduler = object : AutoBackupScheduler {
                 override fun enqueueNewPdf(documentId: Long) = Unit
             },

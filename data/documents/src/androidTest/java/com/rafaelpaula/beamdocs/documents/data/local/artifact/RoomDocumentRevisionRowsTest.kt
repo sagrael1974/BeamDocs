@@ -32,14 +32,14 @@ class RoomDocumentRevisionRowsTest {
     private val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
     private val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
     private val store = pathOnlyStore()
-    private val locators = LegacyArtifactLocatorResolver(registry)
+    private val locators = LegacyArtifactLocatorResolver()
     private val paths = DocumentArtifactPaths(
         locators,
-        ArtifactReadPathResolver(locators, ArtifactStoragePathResolver(registry, store), noMaterialization)
+        ArtifactStoragePathResolver(registry, store)
     )
     private val rows = RoomDocumentRevisionRows(
         dao = database.documentsDao(),
-        selector = DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators, registry), paths, store, dispatchers),
+        selector = DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators), paths, store, dispatchers),
         artifacts = RoomDocumentDeletionSnapshotReader(
             database.documentsDao(), database.documentOcrArtifactDao(), locators, database.artifactRegistryDao()
         ),

@@ -22,12 +22,6 @@ interface ArtifactRegistry {
      */
     suspend fun mint(kind: ArtifactKind): ArtifactRef
 
-    /**
-     * Mints a ref for an existing legacy artifact in state [ArtifactState.MIGRATION_PENDING],
-     * carrying [owner] as its only way back to the legacy locator (ADR-3).
-     */
-    suspend fun mintPendingMigration(owner: ArtifactOwner): ArtifactRef
-
     suspend fun recordOf(ref: ArtifactRef): ArtifactRecord?
 
     suspend fun stateOf(ref: ArtifactRef): ArtifactState?
@@ -37,21 +31,7 @@ interface ArtifactRegistry {
      */
     suspend fun updateState(ref: ArtifactRef, to: ArtifactState): ArtifactTransitionResult
 
-    /**
-     * Materialisation step of slice 4E: flips one [ArtifactState.MIGRATION_PENDING] row to
-     * [ArtifactState.REGISTERED] and drops its back-reference atomically. An interrupted pass
-     * therefore leaves a mix of materialised and pending rows, both of which resolve under
-     * dual-read.
-     */
-    suspend fun markMaterialized(ref: ArtifactRef, storageKey: String): ArtifactTransitionResult
-
     suspend fun refsIn(state: ArtifactState, kind: ArtifactKind? = null, limit: Int): List<ArtifactRef>
-
-    /**
-     * Completion signal slice 4F waits on: no rows remain in [ArtifactState.MIGRATION_PENDING].
-     * Elapsed time is not a substitute.
-     */
-    suspend fun hasPendingMigrations(): Boolean
 
     /**
      * Prunes [ArtifactState.DELETED] and [ArtifactState.EXPIRED] rows older than the retention

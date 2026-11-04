@@ -27,6 +27,7 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 
 /**
@@ -44,26 +45,21 @@ class RegistryPendingScanArtifactAccessTest {
     private val stagedOwner = ArtifactOwner(ArtifactOwnerType.PENDING_SCAN_PDF, SESSION_ID)
 
     private val registry: ArtifactRegistry = mock()
-    private val escrowDao: ArtifactEscrowDao = mock()
     private val artifactStore: DocumentArtifactStore = mock()
     private val documentStore: SecureDocumentStore = mock()
 
     private fun access(scheduler: TestCoroutineScheduler): RegistryPendingScanArtifactAccess {
         val dispatcher = StandardTestDispatcher(scheduler)
         val dispatchers = CoroutineDispatchers(main = dispatcher, io = dispatcher, default = dispatcher)
-        val locators = LegacyArtifactLocatorResolver(registry, escrowDao)
+        val locators = LegacyArtifactLocatorResolver()
         return RegistryPendingScanArtifactAccess(
             registry = registry,
             locators = locators,
             artifactPaths = DocumentArtifactPaths(
                 locators = locators,
-                readPaths = ArtifactReadPathResolver(
-                    locators = locators,
-                    materializedPaths = ArtifactStoragePathResolver(registry, documentStore),
-                    materialization = mock()
-                )
+                storagePaths = ArtifactStoragePathResolver(registry, documentStore)
             ),
-            artifactRefs = DocumentArtifactRefs(locators = locators, registry = registry),
+            artifactRefs = DocumentArtifactRefs(locators = locators),
             artifactStore = artifactStore,
             documentStore = documentStore,
             dispatchers = dispatchers
@@ -121,87 +117,12 @@ class RegistryPendingScanArtifactAccessTest {
         assertNull(access(testScheduler).promoteToDocumentPdf(SESSION_ID, stagedLocator))
     }
 
-    /** A session created before this slice still holds a path, and keeps the pre-slice behaviour. */
-    @Test
-    fun `a legacy staged path is still encrypted in place`() = runTest {
-        whenever(documentStore.securePdf("staged.pdf")).thenReturn("secure.bdpdf")
-        whenever(registry.mintPendingMigration(stagedOwner)).thenReturn(stagedRef)
-
-        assertEquals(
-            "secure.bdpdf",
-            access(testScheduler).promoteToDocumentPdf(SESSION_ID, "staged.pdf")
-        )
-        verify(artifactStore, never()).promoteStaged(any(), any())
-    }
-
-    /**
-     * `securePdf` deletes the plaintext it encrypted, so the pending row minted for that path
-     * would otherwise survive as a migration the materialiser can never finish - and
-     * `stagingPendingCount()`, which slice 4F waits on, would never reach zero.
-     */
-    @Test
-    fun `promoting a legacy staged path retires the ref that named it`() = runTest {
-        whenever(documentStore.securePdf("staged.pdf")).thenReturn("secure.bdpdf")
-        whenever(registry.mintPendingMigration(stagedOwner)).thenReturn(stagedRef)
-
-        access(testScheduler).promoteToDocumentPdf(SESSION_ID, "staged.pdf")
-
-        verify(registry).updateState(stagedRef, ArtifactState.DELETED)
-    }
-
-    /** A promotion that produced nothing consumed nothing: the staged artifact stays. */
-    @Test
-    fun `a legacy staged path that cannot be secured keeps its ref`() = runTest {
-        whenever(documentStore.securePdf("staged.pdf")).thenReturn(null)
-
-        assertNull(access(testScheduler).promoteToDocumentPdf(SESSION_ID, "staged.pdf"))
-
-        verify(registry, never()).updateState(any(), eq(ArtifactState.DELETED))
-    }
-
-    /**
-     * The discard path of a session that never finalized. Deleting the plaintext is only half
-     * of it: the pending row minted for that path has to go too, or it stays in
-     * `stagingPendingCount()` forever pointing at a file nobody can produce again.
-     */
-    @Test
-    fun `removing the staged pdf of a session retires its pending ref too`() = runTest {
-        whenever(registry.mintPendingMigration(stagedOwner)).thenReturn(stagedRef)
-
-        access(testScheduler).removeStagedPdf(SESSION_ID, "staged.pdf")
-
-        verify(documentStore).deleteArtifact("staged.pdf")
-        verify(registry).updateState(stagedRef, ArtifactState.DELETED)
-    }
-
     @Test
     fun `removing a legacy value deletes the file it names`() = runTest {
         access(testScheduler).remove("staged.pdf", ArtifactKind.STAGED_PDF)
 
         verify(documentStore).deleteArtifact("staged.pdf")
         verify(artifactStore, never()).delete(any())
-    }
-
-    /**
-     * A ref that has not materialised yet still points at a legacy file. Flipping the row to
-     * `DELETED` without removing that file would orphan it for good.
-     */
-    @Test
-    fun `removing a pending ref deletes the legacy file it still points at`() = runTest {
-        whenever(registry.recordOf(stagedRef)).thenReturn(
-            ArtifactRecord(
-                ref = stagedRef,
-                state = ArtifactState.MIGRATION_PENDING,
-                legacyOwner = ArtifactOwner(ArtifactOwnerType.PENDING_SCAN_PDF, id = "session-1"),
-                updatedAtMillis = 1L
-            )
-        )
-        whenever(escrowDao.pendingLocator(stagedId.value)).thenReturn("staged.pdf")
-
-        access(testScheduler).remove(stagedLocator, ArtifactKind.STAGED_PDF)
-
-        verify(documentStore).deleteArtifact("staged.pdf")
-        verify(artifactStore).delete(stagedRef)
     }
 
     @Test
@@ -225,9 +146,6 @@ class RegistryPendingScanArtifactAccessTest {
     }
 
     /**
-     * The three shapes the preview source has to tell apart are the three branches promotion
-     * itself takes, so they are pinned against the same fixtures.
-     *
      * A materialized ref is promoted by copy and the staged file is left in place - a preview may
      * keep reading it while finalization runs.
      */
@@ -243,44 +161,75 @@ class RegistryPendingScanArtifactAccessTest {
         )
     }
 
-    /** `securePdf` encrypts a legacy path in place and deletes the original, so it is consumable. */
-    @Test
-    fun `a legacy staged path is a consumable preview source`() = runTest {
-        assertEquals(
-            StagedPreviewSource.Consumable("staged.pdf"),
-            access(testScheduler).stagedPreviewSource("staged.pdf")
-        )
-    }
-
-    /**
-     * The trap: a ref that still carries a legacy value looks materialized but takes the legacy
-     * promotion branch, because `materializedStagedRef` rejects it. Reporting it stable would let
-     * a preview read exactly the file `securePdf` is about to delete.
-     */
-    @Test
-    fun `a ref that still resolves to a legacy value is consumable, not stable`() = runTest {
-        whenever(registry.recordOf(stagedRef)).thenReturn(
-            ArtifactRecord(
-                ref = stagedRef,
-                state = ArtifactState.MIGRATION_PENDING,
-                legacyOwner = stagedOwner,
-                updatedAtMillis = 1L
-            )
-        )
-        whenever(escrowDao.pendingLocator(stagedId.value)).thenReturn("staged.pdf")
-
-        assertEquals(
-            StagedPreviewSource.Consumable("staged.pdf"),
-            access(testScheduler).stagedPreviewSource(stagedLocator)
-        )
-    }
-
     @Test
     fun `nothing staged is no preview source at all`() = runTest {
         assertEquals(
             StagedPreviewSource.Unavailable,
             access(testScheduler).stagedPreviewSource(null)
         )
+    }
+
+    private fun pendingStaged() = ArtifactRecord(
+        ref = stagedRef,
+        state = ArtifactState.MIGRATION_PENDING,
+        legacyOwner = stagedOwner,
+        updatedAtMillis = 1L
+    )
+
+    /**
+     * D3 group 1: a legacy staged path is never promoted. Nothing is encrypted, copied, minted or
+     * retired, so the save fails before it writes anything and the session keeps its file.
+     */
+    @Test
+    fun `a legacy staged path is not promoted and touches nothing`() = runTest {
+        assertNull(access(testScheduler).promoteToDocumentPdf(SESSION_ID, "staged.pdf"))
+
+        verifyNoInteractions(documentStore)
+        verify(artifactStore, never()).promoteStaged(any(), any())
+        verify(registry, never()).mint(any())
+        verify(registry, never()).updateState(any(), any())
+    }
+
+    @Test
+    fun `a legacy staged path identifies no ref and no preview`() = runTest {
+        val access = access(testScheduler)
+
+        assertNull(access.stagedPdfRef(SESSION_ID, "staged.pdf"))
+        assertNull(access.stagedPdfPath("staged.pdf"))
+        assertEquals(StagedPreviewSource.Unavailable, access.stagedPreviewSource("staged.pdf"))
+        verify(registry, never()).mint(any())
+    }
+
+    /** The escrow is no longer read: a pending ref has no storage key and resolves to nothing. */
+    @Test
+    fun `a pending staged ref resolves to no path and no preview`() = runTest {
+        whenever(registry.recordOf(stagedRef)).thenReturn(pendingStaged())
+        val access = access(testScheduler)
+
+        assertNull(access.stagedPdfPath(stagedLocator))
+        assertEquals(StagedPreviewSource.Unavailable, access.stagedPreviewSource(stagedLocator))
+        verify(documentStore, never()).artifactPath(any(), any())
+    }
+
+    /** Removing a pending ref retires it; the file only its escrow named is not deleted. */
+    @Test
+    fun `removing a pending staged ref retires it without deleting any file`() = runTest {
+        whenever(registry.recordOf(stagedRef)).thenReturn(pendingStaged())
+
+        access(testScheduler).remove(stagedLocator, ArtifactKind.STAGED_PDF)
+
+        verify(artifactStore).delete(stagedRef)
+        verify(documentStore, never()).deleteArtifact(any())
+    }
+
+    /** Deleting a legacy path is unchanged until D3 group 2; it mints and retires nothing. */
+    @Test
+    fun `removing the legacy staged pdf of a session deletes the file and writes no registry state`() = runTest {
+        access(testScheduler).removeStagedPdf(SESSION_ID, "staged.pdf")
+
+        verify(documentStore).deleteArtifact("staged.pdf")
+        verify(registry, never()).updateState(any(), any())
+        verify(artifactStore, never()).delete(any())
     }
 
     private companion object {

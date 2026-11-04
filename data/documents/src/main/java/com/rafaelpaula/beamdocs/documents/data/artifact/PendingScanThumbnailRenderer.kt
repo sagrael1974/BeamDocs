@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.artifact
 
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.ArtifactReadResult
 import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
@@ -24,10 +23,9 @@ import kotlinx.coroutines.withContext
  * the other's dependencies.
  *
  * **Two sources, one order.** The staged artifact is the source, read through
- * [DocumentArtifactStore] rather than as a path. A session that still holds a legacy staged locator
- * has had that file consumed by its own promotion - `securePdf` encrypts and deletes the plaintext -
- * so for those the identical bytes are taken from the promoted copy instead. Both locators are
- * resolved here; neither shape ever leaves the data layer.
+ * [DocumentArtifactStore] rather than as a path. When it is no longer readable the identical bytes
+ * are taken from the promoted document-PDF ref instead. Both are refs (D3 group 1: a legacy staged
+ * path is never promoted); neither ever leaves the data layer as a path.
  *
  * **A failed render is not an error.** Every branch that cannot produce a preview returns `null`,
  * and the save carries on without one.
@@ -79,11 +77,7 @@ class PendingScanThumbnailRenderer @Inject constructor(
     }
 
     private suspend fun fromPromotedCopy(documentPdfLocator: String): String? {
-        // A pre-ref pending session can still yield the encrypted path returned by `securePdf`.
-        // `DocumentArtifactPaths` intentionally refuses legacy document-PDF columns, so accept a
-        // non-ref locator only in this private compatibility fallback; it never crosses the layer.
         val promoted = artifactPaths.pdfPath(documentPdfLocator)
-            ?: documentPdfLocator.takeUnless(ArtifactRefCodec::looksLikeRef)
             ?: return null.also { warnRenderFailed() }
         return withContext(dispatchers.io) { documentStore.generateThumbnail(promoted) }
             ?: null.also { warnRenderFailed() }

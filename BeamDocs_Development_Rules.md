@@ -189,8 +189,15 @@ code.
   to Room.
 - Do not store document binaries or thumbnails as Room BLOBs by default.
 - The storage migration writes `fileUri` and `thumbnailUri` only by
-  compare-and-set against the values it checked, so a ref the materializer or
-  the thumbnail repair committed beside it survives.
+  compare-and-set against the values it checked, so a ref the thumbnail repair
+  committed beside it survives.
+- Since D3 group 1 (2026-11-04) a PDF, thumbnail or staged locator column is
+  read only as a ref with a storage key: a legacy path and a
+  `MIGRATION_PENDING` ref resolve to nothing, and the 26 -> 27 escrow is not
+  read. Until D3 group 2 a legacy path is still deleted by the legacy deletion
+  paths, and until D3 group 3 the storage migration still sees it
+  (`DocumentArtifactPaths.storageMigration*Path`). The OCR text columns keep
+  paths and inline text (D1 F1).
 - New PDF, thumbnail and OCR artifact writes must go through
   `SecureDocumentStore`. Room should keep the returned refs; do not persist
   canonical OCR layout JSON, OCR text snapshots, OCR quality summaries or

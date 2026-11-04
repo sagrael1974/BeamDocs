@@ -3,14 +3,10 @@ package com.rafaelpaula.beamdocs.documents.data.local.artifact
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * What a legacy locator column currently holds. Both shapes coexist for the whole dual-read window,
- * so every reader has to be able to take either.
- */
+/** What a locator column currently holds. */
 sealed interface ArtifactLocator {
 
     /** The column already holds an encoded ref. */
@@ -27,21 +23,17 @@ sealed interface ArtifactLocator {
 }
 
 /**
- * The dual-read adapter (slice 4B).
+ * Tells the shapes of a locator column apart: a ref, a legacy path, or nothing.
  *
- * Two directions, both confined to the data layer:
- * - [classify] tells a ref column value apart from a legacy path on read, which is what lets a build
- *   with refs and a build rolled back to legacy paths read the same database.
- * - [legacyValueOf] reads the private 26 → 27 escrow entry of a `MIGRATION_PENDING` row.
+ * Since D3 group 1 nothing *reads* through a legacy path of a PDF, thumbnail or staged column, and
+ * the 26 → 27 escrow is no longer consulted. The shape is still needed by the readers that keep a
+ * path on purpose: the OCR text columns (path, inline text or ref, D1 F1), and until D3 group 2 the
+ * deletion of a legacy file.
  *
- * **Dispatcher.** [classify] is pure string work and does no IO; [legacyValueOf] delegates its
- * single query to Room, which moves it off the caller's thread itself.
+ * **Dispatcher.** [classify] is pure string work and does no IO.
  */
 @Singleton
-class LegacyArtifactLocatorResolver @Inject constructor(
-    private val registry: ArtifactRegistry,
-    private val escrowDao: ArtifactEscrowDao? = null
-) {
+class LegacyArtifactLocatorResolver @Inject constructor() {
 
     /**
      * A well-formed ref of another kind is [ArtifactLocator.Absent], not a legacy path: a value that
@@ -52,15 +44,5 @@ class LegacyArtifactLocatorResolver @Inject constructor(
         val value = raw?.takeIf { it.isNotBlank() } ?: return ArtifactLocator.Absent
         val ref = ArtifactRefCodec.decodeOrNull(value, expectedKind) ?: return ArtifactLocator.Absent
         return ArtifactLocator.Ref(ref)
-    }
-
-    /**
-     * The pending escrow locator of [ref], or `null` after it has materialised or when the upgrade
-     * did not create an escrow entry. It deliberately never reads an owner column.
-     */
-    suspend fun legacyValueOf(ref: ArtifactRef): String? {
-        if (registry.recordOf(ref)?.isPendingMigration != true) return null
-        return escrowDao?.pendingLocator(ref.id.value)
-            ?.takeIf { it.isNotBlank() && !ArtifactRefCodec.looksLikeRef(it) }
     }
 }

@@ -46,7 +46,6 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
@@ -233,34 +232,26 @@ class EncryptedBackupRestoreDeviceE2eTest {
 
     private fun pdfAccess(database: AppDatabase, store: EncryptedSecureDocumentStore): Pair<DocumentPdfSelector, DocumentArtifactPaths> {
         val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
-        val locators = LegacyArtifactLocatorResolver(registry)
-        val paths = DocumentArtifactPaths(locators, ArtifactReadPathResolver(locators, ArtifactStoragePathResolver(registry, store), object : ArtifactMaterializationScheduler {
-            override fun enqueue() = Unit
-        }))
-        return DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators, registry), paths, store, dispatchers) to paths
+        val locators = LegacyArtifactLocatorResolver()
+        val paths = DocumentArtifactPaths(locators, ArtifactStoragePathResolver(registry, store))
+        return DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators), paths, store, dispatchers) to paths
     }
     private fun documentsRepository(
         database: AppDatabase,
         documentStore: EncryptedSecureDocumentStore
     ): DocumentsRepositoryImpl {
         val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
-        val locators = LegacyArtifactLocatorResolver(registry)
+        val locators = LegacyArtifactLocatorResolver()
         val paths = DocumentArtifactPaths(
             locators = locators,
-            readPaths = ArtifactReadPathResolver(
-                locators = locators,
-                materializedPaths = ArtifactStoragePathResolver(registry, documentStore),
-                materialization = object : ArtifactMaterializationScheduler {
-                    override fun enqueue() = Unit
-                }
-            )
+            storagePaths = ArtifactStoragePathResolver(registry, documentStore)
         )
         return DocumentsRepositoryImpl(
             dao = database.documentsDao(),
             artifactDao = database.documentOcrArtifactDao(),
             documentStore = documentStore,
             artifactPaths = paths,
-            pdfSelector = DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators, registry), paths, documentStore, dispatchers),
+            pdfSelector = DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators), paths, documentStore, dispatchers),
             autoBackupScheduler = object : AutoBackupScheduler {
                 override fun enqueueNewPdf(documentId: Long) = Unit
             },

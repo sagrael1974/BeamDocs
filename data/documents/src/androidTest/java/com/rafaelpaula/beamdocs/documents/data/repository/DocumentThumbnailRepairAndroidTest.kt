@@ -29,7 +29,6 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentThumbnailReplace
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
@@ -115,21 +114,17 @@ class DocumentThumbnailRepairAndroidTest {
 
     private fun wire(cipher: DocumentEnvelopeCipher) {
         val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
-        val locators = LegacyArtifactLocatorResolver(registry)
+        val locators = LegacyArtifactLocatorResolver()
         val materialization = object : ArtifactMaterializationScheduler {
             override fun enqueue() = Unit
         }
         val paths = DocumentArtifactPaths(
             locators = locators,
-            readPaths = ArtifactReadPathResolver(
-                locators = locators,
-                materializedPaths = ArtifactStoragePathResolver(registry, store),
-                materialization = materialization
-            )
+            storagePaths = ArtifactStoragePathResolver(registry, store)
         )
         val selector = DocumentPdfSelector(
             database.documentsDao(),
-            DocumentArtifactRefs(locators, registry),
+            DocumentArtifactRefs(locators),
             paths,
             store,
             dispatchers

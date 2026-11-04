@@ -8,7 +8,6 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactEscrowDao
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
@@ -56,14 +55,10 @@ class DocumentRowWritesTest {
 
     @Before
     fun setup() {
-        val locators = LegacyArtifactLocatorResolver(registry = registry, escrowDao = mock<ArtifactEscrowDao>())
+        val locators = LegacyArtifactLocatorResolver()
         val paths = DocumentArtifactPaths(
             locators,
-            ArtifactReadPathResolver(
-                locators = locators,
-                materializedPaths = ArtifactStoragePathResolver(registry, documentStore),
-                materialization = mock()
-            )
+            ArtifactStoragePathResolver(registry, documentStore)
         )
         val dispatchers = CoroutineDispatchers(Dispatchers.Unconfined, Dispatchers.Unconfined, Dispatchers.Unconfined)
         whenever(documentStore.exists(any())).thenAnswer { File(it.arguments[0] as String).exists() }
@@ -72,7 +67,7 @@ class DocumentRowWritesTest {
             artifactDao = mock(),
             documentStore = documentStore,
             artifactPaths = paths,
-            pdfSelector = DocumentPdfSelector(dao, DocumentArtifactRefs(locators, registry), paths, documentStore, dispatchers),
+            pdfSelector = DocumentPdfSelector(dao, DocumentArtifactRefs(locators), paths, documentStore, dispatchers),
             autoBackupScheduler = mock<AutoBackupScheduler>(),
             documentDeleter = mock<DocumentDeleter>(),
             dispatchers = dispatchers
@@ -120,18 +115,19 @@ class DocumentRowWritesTest {
     }
 
     @Test
-    fun `a legacy rename leaves a folder move and OCR result that landed after its read in place`() = runTest {
+    fun `a legacy rename changes only the name and leaves a folder move and OCR result in place`() = runTest {
         val legacy = tempFile("legacy", ".pdf")
         val row = RowBehindDao(committed().copy(fileUri = legacy.absolutePath))
         row.install()
         row.concurrently { it.copy(folderId = 4L, ocrStatus = OcrStatus.DONE, extractedText = "text", isFavorite = true) }
-        whenever(documentStore.renamePdf(legacy.absolutePath, "New Name")).thenReturn("secure/New Name.bdpdf")
 
         repository.renameDocument(ID, "New Name")
 
         val stored = row.current
-        assertEquals("New Name.bdpdf", stored.fileName)
-        assertEquals("secure/New Name.bdpdf", stored.fileUri)
+        // D3 group 1: a legacy path is no longer moved; only the name columns change.
+        verify(documentStore, never()).renamePdf(any(), any())
+        assertEquals("New Name.pdf", stored.fileName)
+        assertEquals(legacy.absolutePath, stored.fileUri)
         assertEquals(DocumentNameSource.USER, stored.nameSource)
         assertEquals(4L, stored.folderId)
         assertEquals(OcrStatus.DONE, stored.ocrStatus)
@@ -198,6 +194,14 @@ class DocumentRowWritesTest {
                 land()
                 snapshot
             }
+            whenever(dao.updateFileName(any(), any(), any())).thenAnswer { invocation ->
+                write(invocation.arguments[0] as Long) { row ->
+                    row.copy(
+                        fileName = invocation.arguments[1] as String,
+                        nameSource = invocation.arguments[2] as DocumentNameSource
+                    )
+                }
+            }
             whenever(dao.updateOcrStatus(any(), anyOrNull(), any(), any())).thenAnswer { invocation ->
                 val clear = invocation.arguments[3] as Boolean
                 write(invocation.arguments[0] as Long) { row ->
@@ -213,15 +217,6 @@ class DocumentRowWritesTest {
                         analysisSignalFingerprint = row.analysisSignalFingerprint.takeUnless { clear },
                         namingFinalPrivacyBand = row.namingFinalPrivacyBand.takeUnless { clear },
                         namingSuppressedFieldCount = if (clear) 0 else row.namingSuppressedFieldCount
-                    )
-                }
-            }
-            whenever(dao.updateLegacyRename(any(), any(), any(), any())).thenAnswer { invocation ->
-                write(invocation.arguments[0] as Long) { row ->
-                    row.copy(
-                        fileName = invocation.arguments[1] as String,
-                        nameSource = invocation.arguments[2] as DocumentNameSource,
-                        fileUri = invocation.arguments[3] as String
                     )
                 }
             }

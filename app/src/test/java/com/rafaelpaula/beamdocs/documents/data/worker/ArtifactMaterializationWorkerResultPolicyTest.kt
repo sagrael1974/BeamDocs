@@ -2,18 +2,19 @@ package com.rafaelpaula.beamdocs.documents.data.worker
 
 import androidx.work.ListenableWorker
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitRecoveryResult
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializationResult
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecoveryReport
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OcrDerivedCacheCleanupResult
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.SmartSummaryCleanupResult
 import com.rafaelpaula.beamdocs.worker.ArtifactMaterializationWorker
 import com.rafaelpaula.beamdocs.worker.ArtifactMaterializationWorkerResultPolicy
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The journal is a second, independent reason to come back: a library with nothing left to
- * materialise must not report success while an interrupted commit is still open.
+ * Each remaining pass is its own reason to come back: commit recovery, deletion recovery and the
+ * two retirement cleanups. The pass must not report success while an interrupted commit is open.
  */
 class ArtifactMaterializationWorkerResultPolicyTest {
 
@@ -21,22 +22,23 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     fun toWorkResult_succeedsWhenNeitherTheJournalNorTheQueueHasWorkLeft() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(recovered = 2),
-            legacyDeletions = legacyDeletions(),
-            materialization = materialization()
+            legacyDeletions = legacyDeletions()
         )
 
         assertTrue(result is ListenableWorker.Result.Success)
         assertEquals(2, result.outputData.getInt(ArtifactMaterializationWorker.KEY_COMMITS_RECOVERED, -1))
         assertEquals(0, result.outputData.getInt(ArtifactMaterializationWorker.KEY_COMMIT_JOURNAL_OPEN, -1))
-        assertEquals(3, result.outputData.getInt(ArtifactMaterializationWorker.KEY_MATERIALIZED, -1))
+        // D3 group 1: the pass no longer materialises, so its five counters are gone.
+        listOf("materialized", "missing", "failed", "processable_pending", "staging_pending").forEach { key ->
+            assertFalse(key, result.outputData.keyValueMap.containsKey(key))
+        }
     }
 
     @Test
     fun toWorkResult_retriesWhenRecoveryFailedAndNothingIsPending() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(failed = 1, remaining = 1),
-            legacyDeletions = legacyDeletions(),
-            materialization = materialization()
+            legacyDeletions = legacyDeletions()
         )
 
         assertTrue(result is ListenableWorker.Result.Retry)
@@ -46,19 +48,7 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     fun toWorkResult_retriesWhenTheOnlyJournalWorkIsDeferredByTheGraceWindow() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(deferred = 1, remaining = 1),
-            legacyDeletions = legacyDeletions(),
-            materialization = materialization()
-        )
-
-        assertTrue(result is ListenableWorker.Result.Retry)
-    }
-
-    @Test
-    fun toWorkResult_retriesWhenMaterializationStillHasPendingRows() {
-        val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
-            recovery = recovery(),
-            legacyDeletions = legacyDeletions(),
-            materialization = materialization(processablePending = 4)
+            legacyDeletions = legacyDeletions()
         )
 
         assertTrue(result is ListenableWorker.Result.Retry)
@@ -68,8 +58,7 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     fun toWorkResult_reportsTheLegacyDeletionSweepAlongsideTheJournal() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(),
-            legacyDeletions = legacyDeletions(deleted = 2, alreadyGone = 1, quarantined = 3),
-            materialization = materialization()
+            legacyDeletions = legacyDeletions(deleted = 2, alreadyGone = 1, quarantined = 3)
         )
 
         assertTrue(result is ListenableWorker.Result.Success)
@@ -87,8 +76,7 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     fun toWorkResult_retriesWhenADeletionIntentFailedTransiently() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(),
-            legacyDeletions = legacyDeletions(retryable = 1),
-            materialization = materialization()
+            legacyDeletions = legacyDeletions(retryable = 1)
         )
 
         assertTrue(result is ListenableWorker.Result.Retry)
@@ -98,8 +86,7 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     fun toWorkResult_retriesWhenTheDeletionBacklogOutranTheBatchLimit() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(),
-            legacyDeletions = legacyDeletions(deleted = 1, remaining = 5),
-            materialization = materialization()
+            legacyDeletions = legacyDeletions(deleted = 1, remaining = 5)
         )
 
         assertTrue(result is ListenableWorker.Result.Retry)
@@ -110,8 +97,7 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     fun toWorkResult_succeedsWhenTheOnlyOpenIntentsAreQuarantined() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(),
-            legacyDeletions = legacyDeletions(quarantined = 2, remaining = 2),
-            materialization = materialization()
+            legacyDeletions = legacyDeletions(quarantined = 2, remaining = 2)
         )
 
         assertTrue(result is ListenableWorker.Result.Success)
@@ -129,7 +115,6 @@ class ArtifactMaterializationWorkerResultPolicyTest {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(),
             legacyDeletions = legacyDeletions(),
-            materialization = materialization(),
             derivedCacheCleanup = OcrDerivedCacheCleanupResult(
                 filesRemoved = 4,
                 filesFailed = 1,
@@ -149,7 +134,6 @@ class ArtifactMaterializationWorkerResultPolicyTest {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(),
             legacyDeletions = legacyDeletions(),
-            materialization = materialization(),
             derivedCacheCleanup = OcrDerivedCacheCleanupResult(
                 filesRemoved = 64,
                 filesFailed = 0,
@@ -159,6 +143,35 @@ class ArtifactMaterializationWorkerResultPolicyTest {
         )
 
         assertTrue(result is ListenableWorker.Result.Retry)
+    }
+
+    @Test
+    fun toWorkResult_retriesWhenASmartSummaryCleanupFailed() {
+        val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
+            recovery = recovery(),
+            legacyDeletions = legacyDeletions(),
+            smartSummaryCleanup = SmartSummaryCleanupResult(deleted = 1, failed = 1)
+        )
+
+        assertTrue(result is ListenableWorker.Result.Retry)
+    }
+
+    @Test
+    fun toWorkResult_succeedsWhenEveryRemainingPassIsDone() {
+        val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
+            recovery = recovery(recovered = 1),
+            legacyDeletions = legacyDeletions(deleted = 1),
+            smartSummaryCleanup = SmartSummaryCleanupResult(deleted = 2, failed = 0),
+            derivedCacheCleanup = OcrDerivedCacheCleanupResult(
+                filesRemoved = 1,
+                filesFailed = 0,
+                rowsDeleted = 1,
+                needsRetry = false
+            )
+        )
+
+        assertTrue(result is ListenableWorker.Result.Success)
+        assertEquals(2, result.outputData.getInt(ArtifactMaterializationWorker.KEY_SMART_SUMMARIES_DELETED, -1))
     }
 
     private fun legacyDeletions(
@@ -187,13 +200,5 @@ class ArtifactMaterializationWorkerResultPolicyTest {
         deferred = deferred,
         failed = failed,
         remaining = remaining
-    )
-
-    private fun materialization(processablePending: Int = 0) = ArtifactMaterializationResult(
-        materialized = 3,
-        missing = 0,
-        failed = 0,
-        processablePending = processablePending,
-        stagingPending = 0
     )
 }
