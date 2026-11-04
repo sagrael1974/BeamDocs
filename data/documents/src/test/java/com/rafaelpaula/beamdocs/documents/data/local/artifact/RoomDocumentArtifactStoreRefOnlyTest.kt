@@ -58,6 +58,10 @@ class RoomDocumentArtifactStoreRefOnlyTest {
                 updatedAtMillis = 1L
             )
         )
+        // Any file would be readable: only the missing storage key keeps a pending ref unread.
+        whenever(documentStore.exists(any())).thenReturn(true)
+        whenever(documentStore.withReadablePdfSuspending<String>(any(), any(), any())).thenReturn("opened")
+        whenever(documentStore.plaintextSizeOf(any())).thenReturn(42L)
     }
 
     private suspend fun registered() {

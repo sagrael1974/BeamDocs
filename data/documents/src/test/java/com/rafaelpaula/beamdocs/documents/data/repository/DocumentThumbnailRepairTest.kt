@@ -109,9 +109,15 @@ class DocumentThumbnailRepairTest {
 
     @Test
     fun `a revised row whose source is a path is skipped although its current PDF is a ref`() = runTest {
+        // A valid revision whose current PDF is readable: only the source guard keeps it out.
         val row = row(pdfColumn = "/files/Documents/plain.pdf", thumbnail = null).copy(
             revisionNumber = 1L,
-            currentPdfRef = ArtifactRefCodec.encode(PDF_REF)
+            currentPdfRef = ArtifactRefCodec.encode(PDF_REF),
+            editingPayloadRef = ArtifactRefCodec.encode(
+                com.rafaelpaula.beamdocs.core.artifact.DocumentTextArtifactRef(
+                    ArtifactId("77777777-7777-4777-8777-777777777777")
+                )
+            )
         )
         whenever(dao.getAllSnapshot()).thenReturn(listOf(row))
 
