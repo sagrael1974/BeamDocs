@@ -984,7 +984,9 @@ adds the report, and the report only reads.
 6. **Procedure.** Emulator `BeamDocs_D0` first, then A065 with `adb install -r`
    of the merged debug build (never an uninstall), several app starts, the
    report. If the F7 counter is not zero, Rafael exports one full `.bdbak`,
-   which mints those rows, and the report runs again.
+   which mints those rows, and the report runs again. Rafael chose on
+   2026-11-04 to keep the 2026-10-30 `.bdbak` as the backup for the A065 run,
+   with no fresh export first.
 
 **D3. Remove the bridges and land version 34**, one cohesive group per
 commit, the version bump last:
