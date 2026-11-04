@@ -98,8 +98,7 @@ interface DocumentsRepository {
         namingFinalPrivacyBand: PrivacySafetyBand? = null,
         namingSuppressedFieldCount: Int = 0,
         suggestedNameBasis: SuggestedNameBasis? = null,
-        artifact: OcrArtifactWrite,
-        derivedCache: OcrDerivedCacheWrite? = null
+        artifact: OcrArtifactWrite
     )
     suspend fun updateDocumentAnalysis(
         id: Long,

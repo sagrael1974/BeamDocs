@@ -10,7 +10,6 @@ import com.rafaelpaula.beamdocs.core.ocr.OcrQualityScorer
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionSuggestionStatus
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.SuggestionStrength
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrDerivedEntityCacheBuilder
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
@@ -21,8 +20,6 @@ class OcrArtifactPersistence @Inject constructor(
     private val repository: DocumentsRepository,
     private val smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder
 ) {
-    private val derivedEntityCacheBuilder = OcrDerivedEntityCacheBuilder.default()
-
     suspend fun persistSuccess(
         documentId: Long,
         normalizedText: String,
@@ -31,15 +28,6 @@ class OcrArtifactPersistence @Inject constructor(
     ) {
         val analysis = payload.analysis
         val artifactWrite = extraction.toReadyArtifact(payload.layout)
-        val derivedCache = artifactWrite.layoutHash?.let { layoutHash ->
-            artifactWrite.extractedTextSnapshot?.let { snapshot ->
-                derivedEntityCacheBuilder.build(
-                    extractedTextSnapshot = snapshot,
-                    sourceLayoutHash = layoutHash,
-                    layout = payload.layout
-                )
-            }
-        }
         val userFacingType = analysis.recognitionSuggestedType.takeIf {
             analysis.recognitionStatus == RecognitionSuggestionStatus.SUGGESTION &&
                 analysis.recognitionStrength != SuggestionStrength.LOW
@@ -68,8 +56,7 @@ class OcrArtifactPersistence @Inject constructor(
             namingFinalPrivacyBand = analysis.nameDecision.suppression.finalPrivacyBand,
             namingSuppressedFieldCount = analysis.nameDecision.suppression.suppressedFieldCount(),
             suggestedNameBasis = analysis.nameDecision.basis.takeIf { storedName != null },
-            artifact = artifactWrite,
-            derivedCache = derivedCache
+            artifact = artifactWrite
         )
     }
 

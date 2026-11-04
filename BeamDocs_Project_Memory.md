@@ -2169,8 +2169,9 @@ Current Smart/OCR baseline:
     `OcrWorkProcessor`, which builds the canonical layout JSON/hash data from
     `OcrExtractionResult`, through
     `DocumentsRepository.updateOcrSuccessWithArtifact`:
-    one Room transaction writes the `documents.extractedText`/Smart snapshot,
-    the artifact row and the derived cache row. `documents.extractedText`
+    one Room transaction writes the `documents.extractedText`/Smart snapshot
+    and the artifact row (the derived cache row too, until D1b below).
+    `documents.extractedText`
     stays the normalized snapshot; the artifact keeps the layout-preserving
     extracted text snapshot. Result statuses without full success: Slice 16c
     below. A local debug bundle remains a future slice.
@@ -2197,6 +2198,13 @@ Current Smart/OCR baseline:
     `TABLE_LIKE`, `BODY`, `FOOTER`; type, page/block ranges, offsets,
     confidence and reason only), both `containsRawValues=false`, with
     `segmenterVersion=1`; the Smart/intelligence cache version stays at `0`.
+    **Superseded by D1b (2026-11-04, Rafael):** nothing ever read the stored
+    values back, so the OCR write no longer builds or stores the cache, and
+    `OcrDerivedCacheCleanup` in `ArtifactMaterializationWorker` deletes the
+    remaining `document_<id>_ocr_derived_*.bdtxt` files by name and the rows in
+    bounded batches; the table itself goes in version 34. Smart analysis, the
+    due-date detector and the OCR viewer compute entities and segments in memory
+    as before.
   - Smart use (Slice 08): entities and segments enter
     `DocumentUnderstandingEngine` as low-weight, typed-only evidence behind
     defensive guards. They cannot create a selected document type the
@@ -2793,9 +2801,9 @@ Engineering rules:
   unwritten one deletes the new files and the failure travels on. Before this,
   Room's cancellation after the commit (A065, real Room: every run) deleted
   the files the row had just been given and left the earlier ones to nobody;
-  `sweepOrphanTextArtifacts` never removes files of a living document. A
-  result without a derived cache keeps the stored cache row (the DAO writes
-  the cache only when there is one), so its files stay too.
+  `sweepOrphanTextArtifacts` never removes files of a living document. Since
+  D1b the write carries no derived cache; a cache row left from before, and
+  its files, are the D1b cleanup's.
 - Migration 29 -> 30 adds `legacy_artifact_delete_intents`. The row holds a
   random intent id, never a path; the locator itself is encrypted outside Room.
   See the artifact deletion boundary in

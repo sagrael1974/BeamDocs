@@ -11,7 +11,6 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
-import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrDerivedCacheEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
@@ -33,7 +32,6 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentStorageLocation
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
-import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -439,12 +437,10 @@ class DocumentsRepositoryImpl @Inject constructor(
         namingFinalPrivacyBand: PrivacySafetyBand?,
         namingSuppressedFieldCount: Int,
         suggestedNameBasis: SuggestedNameBasis?,
-        artifact: OcrArtifactWrite,
-        derivedCache: OcrDerivedCacheWrite?
+        artifact: OcrArtifactWrite
     ) {
         val now = System.currentTimeMillis()
         val previousArtifact = artifactDao.getByDocumentId(id)
-        val previousDerivedCache = dao.getOcrDerivedCacheByDocumentId(id)
         val newArtifactRefs = mutableListOf<String>()
         fun secureText(kind: SecureTextArtifactKind, text: String): String =
             documentStore.saveTextArtifact(id, kind, text)?.also { newArtifactRefs += it }
@@ -454,8 +450,6 @@ class DocumentsRepositoryImpl @Inject constructor(
         suspend fun settleFiles() = withContext(NonCancellable) {
             if (committed) {
                 deleteStoredOcrArtifactRefs(previousArtifact)
-                // Without a cache in the result the DAO keeps the stored cache row, and its files with it.
-                if (derivedCache != null) deleteStoredOcrDerivedCacheRefs(previousDerivedCache)
             } else {
                 newArtifactRefs.forEach(documentStore::deleteTextArtifact)
             }
@@ -463,7 +457,6 @@ class DocumentsRepositoryImpl @Inject constructor(
 
         try {
             val artifactEntity = artifact.toEntity(documentId = id, now = now, secureText = ::secureText)
-            val derivedCacheEntity = derivedCache?.toEntity(documentId = id, now = now, secureText = ::secureText)
             // The last point where a cancellation still stops the write.
             currentCoroutineContext().ensureActive()
             withContext(NonCancellable) {
@@ -480,8 +473,7 @@ class DocumentsRepositoryImpl @Inject constructor(
                     namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
                     namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
                     suggestedNameBasis = suggestedNameBasis?.name,
-                    artifact = artifactEntity,
-                    derivedCache = derivedCacheEntity
+                    artifact = artifactEntity
                 )
                 committed = true
             }
@@ -545,25 +537,6 @@ class DocumentsRepositoryImpl @Inject constructor(
                 ?.let { secureText(SecureTextArtifactKind.OCR_LAYOUT, it) },
             extractedTextSnapshot = extractedTextSnapshot?.takeIf { it.isNotBlank() }
                 ?.let { secureText(SecureTextArtifactKind.OCR_TEXT_SNAPSHOT, it) },
-            createdAt = now,
-            updatedAt = now
-        )
-
-    private fun OcrDerivedCacheWrite.toEntity(
-        documentId: Long,
-        now: Long,
-        secureText: (SecureTextArtifactKind, String) -> String
-    ): DocumentOcrDerivedCacheEntity =
-        DocumentOcrDerivedCacheEntity(
-            documentId = documentId,
-            sourceLayoutHash = sourceLayoutHash,
-            entityExtractorVersion = entityExtractorVersion,
-            segmenterVersion = segmenterVersion,
-            intelligenceVersion = intelligenceVersion,
-            entitiesJson = entitiesJson?.takeIf { it.isNotBlank() }
-                ?.let { secureText(SecureTextArtifactKind.OCR_DERIVED_ENTITIES, it) },
-            segmentsJson = segmentsJson?.takeIf { it.isNotBlank() }
-                ?.let { secureText(SecureTextArtifactKind.OCR_DERIVED_SEGMENTS, it) },
             createdAt = now,
             updatedAt = now
         )
@@ -641,11 +614,5 @@ class DocumentsRepositoryImpl @Inject constructor(
         documentStore.deleteTextArtifact(artifactPaths.ocrTextValue(entity?.qualitySummaryJson))
         documentStore.deleteTextArtifact(artifactPaths.ocrTextValue(entity?.layoutJson))
         documentStore.deleteTextArtifact(artifactPaths.ocrTextValue(entity?.extractedTextSnapshot))
-    }
-
-    /** Derived caches carry no refs (slice 4B left them out), so their columns need no resolution. */
-    private fun deleteStoredOcrDerivedCacheRefs(entity: DocumentOcrDerivedCacheEntity?) {
-        documentStore.deleteTextArtifact(entity?.entitiesJson)
-        documentStore.deleteTextArtifact(entity?.segmentsJson)
     }
 }

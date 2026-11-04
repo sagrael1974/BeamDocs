@@ -30,7 +30,6 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderCommands
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
-import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionCleanupResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
@@ -1166,8 +1165,7 @@ private class FakeDocumentsRepository(
         namingFinalPrivacyBand: PrivacySafetyBand?,
         namingSuppressedFieldCount: Int,
         suggestedNameBasis: SuggestedNameBasis?,
-        artifact: OcrArtifactWrite,
-        derivedCache: OcrDerivedCacheWrite?
+        artifact: OcrArtifactWrite
     ) = Unit
 
     override suspend fun updateDocumentAnalysis(

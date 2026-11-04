@@ -19,6 +19,8 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializ
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializer
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecoveryReport
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.OcrDerivedCacheCleanup
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.OcrDerivedCacheCleanupResult
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.SmartSummaryCleanup
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.SmartSummaryCleanupResult
 import dagger.assisted.Assisted
@@ -35,6 +37,7 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
     private val legacyDeletionRecovery: LegacyArtifactDeletionRecovery,
     private val materializer: ArtifactMaterializer,
     private val smartSummaryCleanup: SmartSummaryCleanup,
+    private val derivedCacheCleanup: OcrDerivedCacheCleanup,
     private val workManager: WorkManager
 ) : CoroutineWorker(context, params) {
 
@@ -55,7 +58,8 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
             recovery = recovery,
             legacyDeletions = legacyDeletions,
             materialization = materializer.materializeBatch(),
-            smartSummaryCleanup = smartSummaryCleanup.runBatch()
+            smartSummaryCleanup = smartSummaryCleanup.runBatch(),
+            derivedCacheCleanup = derivedCacheCleanup.runBatch()
         )
     }
 
@@ -75,6 +79,9 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
         const val KEY_LEGACY_ORPHAN_TEXT_ARTIFACTS_REMOVED = "legacy_orphan_text_artifacts_removed"
         const val KEY_SMART_SUMMARIES_DELETED = "smart_summaries_deleted"
         const val KEY_SMART_SUMMARIES_FAILED = "smart_summaries_failed"
+        const val KEY_DERIVED_CACHE_FILES_REMOVED = "derived_cache_files_removed"
+        const val KEY_DERIVED_CACHE_FILES_FAILED = "derived_cache_files_failed"
+        const val KEY_DERIVED_CACHE_ROWS_DELETED = "derived_cache_rows_deleted"
         private const val BACKOFF_SECONDS = 30L
 
         fun createRequest(): OneTimeWorkRequest =
@@ -89,7 +96,9 @@ internal object ArtifactMaterializationWorkerResultPolicy {
         recovery: ArtifactCommitRecoveryResult,
         legacyDeletions: LegacyDeletionRecoveryReport,
         materialization: ArtifactMaterializationResult,
-        smartSummaryCleanup: SmartSummaryCleanupResult = SmartSummaryCleanupResult(deleted = 0, failed = 0)
+        smartSummaryCleanup: SmartSummaryCleanupResult = SmartSummaryCleanupResult(deleted = 0, failed = 0),
+        derivedCacheCleanup: OcrDerivedCacheCleanupResult =
+            OcrDerivedCacheCleanupResult(filesRemoved = 0, filesFailed = 0, rowsDeleted = 0, needsRetry = false)
     ): ListenableWorker.Result {
         val output: Data = workDataOf(
             ArtifactMaterializationWorker.KEY_MATERIALIZED to materialization.materialized,
@@ -107,7 +116,10 @@ internal object ArtifactMaterializationWorkerResultPolicy {
             ArtifactMaterializationWorker.KEY_LEGACY_ORPHAN_TEXT_ARTIFACTS_REMOVED to
                 legacyDeletions.orphanTextArtifactsRemoved,
             ArtifactMaterializationWorker.KEY_SMART_SUMMARIES_DELETED to smartSummaryCleanup.deleted,
-            ArtifactMaterializationWorker.KEY_SMART_SUMMARIES_FAILED to smartSummaryCleanup.failed
+            ArtifactMaterializationWorker.KEY_SMART_SUMMARIES_FAILED to smartSummaryCleanup.failed,
+            ArtifactMaterializationWorker.KEY_DERIVED_CACHE_FILES_REMOVED to derivedCacheCleanup.filesRemoved,
+            ArtifactMaterializationWorker.KEY_DERIVED_CACHE_FILES_FAILED to derivedCacheCleanup.filesFailed,
+            ArtifactMaterializationWorker.KEY_DERIVED_CACHE_ROWS_DELETED to derivedCacheCleanup.rowsDeleted
         )
         // An open journal retries on its own account. A library with no MIGRATION_PENDING rows must
         // not report success while an interrupted commit is still waiting out its grace window.
@@ -115,7 +127,8 @@ internal object ArtifactMaterializationWorkerResultPolicy {
             recovery.needsRetry ||
             legacyDeletions.needsRetry ||
             materialization.needsRetry ||
-            smartSummaryCleanup.needsRetry
+            smartSummaryCleanup.needsRetry ||
+            derivedCacheCleanup.needsRetry
         ) {
             ListenableWorker.Result.retry()
         } else {

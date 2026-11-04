@@ -22,7 +22,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
-import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrDerivedCacheEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactEscrowDao
@@ -42,7 +41,6 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimi
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
-import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -1232,78 +1230,6 @@ class DocumentsRepositoryImplTest {
                     extractedTextHash == "text-hash" &&
                     layoutJson == secureRef(SecureTextArtifactKind.OCR_LAYOUT, """{"layoutVersion":1}""") &&
                     extractedTextSnapshot == secureRef(SecureTextArtifactKind.OCR_TEXT_SNAPSHOT, "recognized\ntext") &&
-                    createdAt > 0L &&
-                    updatedAt == createdAt
-            },
-            derivedCache = isNull()
-        )
-    }
-
-    @Test
-    fun `updateOcrSuccessWithArtifact can include derived cache in the same dao call`() = runTest {
-        repository.updateOcrSuccessWithArtifact(
-            id = 7L,
-            text = "recognized text",
-            category = "bank",
-            suggestedName = null,
-            analysisType = "BANK",
-            analysisIssuer = null,
-            analysisDate = null,
-            analysisConfidence = 0.7f,
-            analysisSignalFingerprint = "fingerprint-v2",
-            artifact = OcrArtifactWrite(
-                status = DocumentOcrArtifactStatus.READY,
-                errorCode = null,
-                needsReprocess = false,
-                lastProcessedAt = 456L,
-                sourceKind = "OCR",
-                engine = "ML_KIT_TEXT_RECOGNITION_LATIN",
-                engineVersion = "bundled-latin-v1",
-                artifactVersion = 1,
-                layoutVersion = 1,
-                readingOrderVersion = 1,
-                derivedTextVersion = 1,
-                layoutHash = "layout-hash",
-                extractedTextHash = "text-hash",
-                qualitySummaryJson = null,
-                layoutJson = "{}",
-                extractedTextSnapshot = "recognized text"
-            ),
-            derivedCache = OcrDerivedCacheWrite(
-                sourceLayoutHash = "layout-hash",
-                entityExtractorVersion = 1,
-                segmenterVersion = 0,
-                intelligenceVersion = 0,
-                entitiesJson = """{"containsRawValues":false}""",
-                segmentsJson = null,
-                smartSummaryJson = null
-            )
-        )
-
-        verify(dao).updateOcrSuccessWithArtifact(
-            id = eq(7L),
-            text = eq("recognized text"),
-            category = eq("bank"),
-            suggestedName = isNull(),
-            analysisType = eq("BANK"),
-            analysisIssuer = isNull(),
-            analysisDate = isNull(),
-            analysisConfidence = eq(0.7f),
-            analysisSignalFingerprint = eq("fingerprint-v2"),
-            namingFinalPrivacyBand = isNull(),
-            namingSuppressedFieldCount = eq(0),
-            suggestedNameBasis = isNull(),
-            artifact = any(),
-            derivedCache = argThat {
-                documentId == 7L &&
-                    sourceLayoutHash == "layout-hash" &&
-                    entityExtractorVersion == 1 &&
-                    segmenterVersion == 0 &&
-                    intelligenceVersion == 0 &&
-                    entitiesJson == secureRef(
-                        SecureTextArtifactKind.OCR_DERIVED_ENTITIES,
-                        """{"containsRawValues":false}"""
-                    ) &&
                     createdAt > 0L &&
                     updatedAt == createdAt
             }

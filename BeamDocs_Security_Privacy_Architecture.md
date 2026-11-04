@@ -261,6 +261,17 @@ Out of scope unless explicitly approved:
   bounded per pass and reports counts alone. A missing ref is never evidence -
   a living document may hold its OCR text inline or in a file no column points
   at, and while the row exists the file is out of this sweep's scope.
+- The retired derived OCR cache (D1b, 2026-11-04) is the one narrow exception,
+  and it is a separate pass with its own rule; the orphan sweep keeps every
+  limit above. Nothing writes the `OCR_DERIVED_*` kinds any more and nothing
+  ever read their values, so `OcrDerivedCacheCleanup` deletes every regular
+  file directly in `filesDir/SecureTextArtifacts` whose name parses exactly and
+  whose kind is `ocr_derived_*` (uniqueness suffixes included), whether or not
+  its document lives or a row still names it. The canonical kinds (layout, text
+  snapshot, quality summary) never match. There is no grace window, because no
+  write of these kinds can be in flight. The cache rows go in their own bounded
+  batches; both steps report counts only, and another run is asked for only
+  after progress.
 - `pending_artifact_locators.locator` and `pending_smart_summary_cleanup.locator`
   are the only remaining columns that can hold a raw path, and they are not
   encrypted on purpose. Both are written by exactly one thing, `MIGRATION_26_27`,

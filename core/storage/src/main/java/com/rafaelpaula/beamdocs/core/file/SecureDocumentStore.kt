@@ -156,7 +156,19 @@ object SecureTextArtifactNaming {
         return idText.toLongOrNull()
     }
 
+    /**
+     * Whether a text artifact holds a retired derived OCR cache (D1b): a name [documentIdOf]
+     * accepts whose kind is one of the `OCR_DERIVED_*` kinds, uniqueness suffix and all. The
+     * canonical OCR kinds never match, so this cannot reach the layout, snapshot or quality summary
+     * of a living document.
+     */
+    fun isOcrDerivedCache(fileName: String): Boolean {
+        if (documentIdOf(fileName) == null) return false
+        return fileName.substring(PREFIX.length).substringAfter('_').startsWith(OCR_DERIVED_KIND_PREFIX)
+    }
+
     private const val MAX_ID_DIGITS = 19
+    private const val OCR_DERIVED_KIND_PREFIX = "ocr_derived_"
 }
 
 /**

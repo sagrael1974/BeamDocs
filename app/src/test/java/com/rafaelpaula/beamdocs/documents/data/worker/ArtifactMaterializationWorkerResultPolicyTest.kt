@@ -4,6 +4,7 @@ import androidx.work.ListenableWorker
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitRecoveryResult
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializationResult
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecoveryReport
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.OcrDerivedCacheCleanupResult
 import com.rafaelpaula.beamdocs.worker.ArtifactMaterializationWorker
 import com.rafaelpaula.beamdocs.worker.ArtifactMaterializationWorkerResultPolicy
 import org.junit.Assert.assertEquals
@@ -121,6 +122,43 @@ class ArtifactMaterializationWorkerResultPolicyTest {
                 -1
             )
         )
+    }
+
+    @Test
+    fun toWorkResult_reportsTheDerivedCacheRetirementAsCounts() {
+        val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
+            recovery = recovery(),
+            legacyDeletions = legacyDeletions(),
+            materialization = materialization(),
+            derivedCacheCleanup = OcrDerivedCacheCleanupResult(
+                filesRemoved = 4,
+                filesFailed = 1,
+                rowsDeleted = 2,
+                needsRetry = false
+            )
+        )
+
+        assertTrue(result is ListenableWorker.Result.Success)
+        assertEquals(4, result.outputData.getInt(ArtifactMaterializationWorker.KEY_DERIVED_CACHE_FILES_REMOVED, -1))
+        assertEquals(1, result.outputData.getInt(ArtifactMaterializationWorker.KEY_DERIVED_CACHE_FILES_FAILED, -1))
+        assertEquals(2, result.outputData.getInt(ArtifactMaterializationWorker.KEY_DERIVED_CACHE_ROWS_DELETED, -1))
+    }
+
+    @Test
+    fun toWorkResult_retriesWhenTheDerivedCacheRetirementMadeProgressWithMoreLeft() {
+        val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
+            recovery = recovery(),
+            legacyDeletions = legacyDeletions(),
+            materialization = materialization(),
+            derivedCacheCleanup = OcrDerivedCacheCleanupResult(
+                filesRemoved = 64,
+                filesFailed = 0,
+                rowsDeleted = 0,
+                needsRetry = true
+            )
+        )
+
+        assertTrue(result is ListenableWorker.Result.Retry)
     }
 
     private fun legacyDeletions(

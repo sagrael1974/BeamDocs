@@ -52,7 +52,6 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
-import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
@@ -740,8 +739,7 @@ class CommitBdbakRestoreUseCaseTest {
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int,
             suggestedNameBasis: SuggestedNameBasis?,
-            artifact: OcrArtifactWrite,
-            derivedCache: OcrDerivedCacheWrite?
+            artifact: OcrArtifactWrite
         ): Unit = unsupported()
         override suspend fun updateDocumentAnalysis(
             id: Long,

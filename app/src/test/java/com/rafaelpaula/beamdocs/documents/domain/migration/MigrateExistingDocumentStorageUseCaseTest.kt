@@ -12,7 +12,6 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentStorageLocation
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
-import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -729,8 +728,7 @@ class MigrateExistingDocumentStorageUseCaseTest {
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int,
             suggestedNameBasis: SuggestedNameBasis?,
-            artifact: OcrArtifactWrite,
-            derivedCache: OcrDerivedCacheWrite?
+            artifact: OcrArtifactWrite
         ): Unit = unsupported()
         override suspend fun updateDocumentAnalysis(
             id: Long,
