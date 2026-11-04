@@ -958,14 +958,17 @@ adds the report, and the report only reads.
    `document_ocr_derived_caches`, `pending_artifact_locators`,
    `pending_smart_summary_cleanup` and `legacy_artifact_delete_intents`;
    `artifact_commit_journal` rows older than the recovery grace window. A path
-   is a non-empty value that `ArtifactRefCodec.decode` does not decode as a ref
-   of the column's kind. The OCR text columns are not counted (F1).
+   is `ArtifactRefCodec.isLegacyLocator`: a non-blank value not shaped like a
+   ref. The dual-read `classify` uses the same function, so the census and the
+   readers cannot disagree; a value shaped like a ref that does not decode is
+   unreadable before and after D3, so it is not a path. The OCR text columns
+   are not counted (F1).
 2. **Trigger.** A receiver in `app/src/debug` only, guarded by
    `android:permission="android.permission.DUMP"` so only `adb shell` can call
    it. It returns `key=count` lines and a verdict through `setResultData`;
    nothing goes to logcat, and the release build has no receiver.
-3. **File counts.** A host script (`scripts/drain_file_census.sh`) counts on the
-   device through `run-as ... | wc -l`: `document_*_ocr_derived_*` files (a
+3. **File counts.** The host script `scripts/drain_report.sh` calls the receiver
+   and counts files on the device through `run-as ... | wc -l`: `document_*_ocr_derived_*` files (a
    superset of the D1b rule, so zero is conclusive), payloads in
    `LegacyDeletionIntents/`, lines in `StorageMigrationJournal/prepared.tsv`.
    No file name leaves the device. A065 has no `sqlite3`, which is why the
