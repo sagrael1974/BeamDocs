@@ -48,7 +48,11 @@ class DeviceFileCountTest(unittest.TestCase):
         stub = self.root / "stub"
         stub.mkdir(exist_ok=True)
         for name in failing:
-            (stub / name).write_text("#!/bin/sh\nexit 1\n", newline="\n")
+            # A real failure names the path on stderr; the device must keep it to itself.
+            (stub / name).write_text(
+                "#!/bin/sh\necho \"$0: files/document_42_secret: Permission denied\" >&2\nexit 1\n",
+                newline="\n",
+            )
             (stub / name).chmod(0o755)
         done = bash(
             # $PWD, not "$2": a drive letter's colon would split PATH.
@@ -151,6 +155,11 @@ class EvaluateTest(unittest.TestCase):
         done = self.evaluate(CENSUS_ZERO, "files.derived_ocr_cache=0\n")
 
         self.assertIncomplete(done, "files.legacy_deletion_payloads_missing")
+
+    def test_a_key_differing_only_where_the_dot_is_does_not_count(self):
+        done = self.evaluate(CENSUS_ZERO, FILES_ZERO.replace("files.derived_ocr_cache=0", "filesXderived_ocr_cache=0"))
+
+        self.assertIncomplete(done, "files.derived_ocr_cache_missing")
 
     def test_a_duplicated_or_garbled_file_counter_is_incomplete(self):
         self.assertIncomplete(

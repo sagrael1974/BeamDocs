@@ -28,6 +28,8 @@ FILE_KEYS="files.derived_ocr_cache files.legacy_deletion_payloads files.storage_
 # Device-side script, run by the device sh inside single quotes: no single
 # quotes in it. A missing directory or file is a real zero; anything that
 # exists but cannot be listed or read prints "error" instead of a count.
+# stderr goes to /dev/null on the device, because a find or cat message names
+# the path; no pipe follows, so the exit status still decides.
 # The derived-cache name test is a superset of
 # SecureTextArtifactNaming.isOcrDerivedCache, so zero here is conclusive.
 FILES_SCRIPT='
@@ -35,13 +37,13 @@ count_files() {
   dir=$1; shift
   if [ ! -e "$dir" ]; then echo 0; return; fi
   if [ ! -d "$dir" ]; then echo error; return; fi
-  out=$(find "$dir" "$@") || { echo error; return; }
+  out=$(find "$dir" "$@" 2>/dev/null) || { echo error; return; }
   printf "%s" "$out" | grep -c . || true
 }
 count_lines() {
   if [ ! -e "$1" ]; then echo 0; return; fi
   if [ ! -f "$1" ]; then echo error; return; fi
-  out=$(cat "$1") || { echo error; return; }
+  out=$(cat "$1" 2>/dev/null) || { echo error; return; }
   printf "%s" "$out" | grep -c . || true
 }
 echo "files.derived_ocr_cache=$(count_files files/SecureTextArtifacts -maxdepth 1 -type f -name "document_*_ocr_derived_*")"
@@ -79,7 +81,7 @@ evaluate() {
   done <<< "$census_lines"
 
   for key in $FILE_KEYS; do
-    value=$(printf '%s\n' "$files" | tr -d '\r' | sed -n "s/^$key=//p")
+    value=$(printf '%s\n' "$files" | tr -d '\r' | sed -n "s/^${key//./\\.}=//p")
     if [ -z "$value" ]; then
       problems="$problems ${key}_missing"
     elif [ "$value" = "error" ]; then
