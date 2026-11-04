@@ -106,16 +106,24 @@ class TransitionalStateCensusTest {
     fun aFileUriPathWithItsPendingRowIsMinted() = runBlocking {
         insertDocument(id = 7L, fileUri = PATH)
         insertRegistry(state = "MIGRATION_PENDING", ownerType = "DOCUMENT_PDF", ownerId = "7")
-        // Neither another document's row nor a row of another owner type with this id mints it.
-        insertDocument(id = 8L, fileUri = PATH)
-        insertRegistry(state = "MIGRATION_PENDING", ownerType = "DOCUMENT_THUMBNAIL", ownerId = "8")
 
         val counts = census().counters
         assertEquals(1, counts.getValue("paths.documents.fileUri.minted"))
-        assertEquals(1, counts.getValue("paths.documents.fileUri.unminted"))
         assertEquals(1, counts.getValue("migration_pending.document_pdf"))
+        assertEquals(2, counts.values.sum())
+    }
+
+    @Test
+    fun neitherAnotherDocumentsRowNorAnotherOwnerTypeMintsAFileUriPath() = runBlocking {
+        insertDocument(id = 8L, fileUri = PATH)
+        insertRegistry(state = "MIGRATION_PENDING", ownerType = "DOCUMENT_THUMBNAIL", ownerId = "8")
+        insertRegistry(state = "MIGRATION_PENDING", ownerType = "DOCUMENT_PDF", ownerId = "9")
+
+        val counts = census().counters
+        assertEquals(1, counts.getValue("paths.documents.fileUri.unminted"))
         assertEquals(1, counts.getValue("migration_pending.document_thumbnail"))
-        assertEquals(4, counts.values.sum())
+        assertEquals(1, counts.getValue("migration_pending.document_pdf"))
+        assertEquals(3, counts.values.sum())
     }
 
     @Test
