@@ -28,6 +28,8 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeleti
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentRevisionRows
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentThumbnailRows
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomLegacyDeletionRecords
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.OcrDerivedCacheRows
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomOcrDerivedCacheRows
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomSmartSummaryCleanupStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.SmartSummaryCleanupStore
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentThumbnailRepair
@@ -95,6 +97,12 @@ abstract class ArtifactModule {
     abstract fun bindSmartSummaryCleanupStore(
         impl: RoomSmartSummaryCleanupStore
     ): SmartSummaryCleanupStore
+
+    @Binds
+    @Singleton
+    abstract fun bindOcrDerivedCacheRows(
+        impl: RoomOcrDerivedCacheRows
+    ): OcrDerivedCacheRows
 
     @Binds
     @Singleton

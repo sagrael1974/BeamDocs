@@ -23,7 +23,6 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
-import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
@@ -438,8 +437,7 @@ class RestoredWorkspaceRepositoryImplTest {
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int,
             suggestedNameBasis: SuggestedNameBasis?,
-            artifact: OcrArtifactWrite,
-            derivedCache: OcrDerivedCacheWrite?
+            artifact: OcrArtifactWrite
         ): Unit = unsupported()
         override suspend fun updateDocumentAnalysis(
             id: Long,

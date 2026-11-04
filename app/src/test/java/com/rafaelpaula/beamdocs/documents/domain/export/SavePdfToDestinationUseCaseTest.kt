@@ -17,7 +17,6 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
-import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -231,8 +230,7 @@ class SavePdfToDestinationUseCaseTest {
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int,
             suggestedNameBasis: SuggestedNameBasis?,
-            artifact: OcrArtifactWrite,
-            derivedCache: OcrDerivedCacheWrite?
+            artifact: OcrArtifactWrite
         ) = Unit
         override suspend fun updateDocumentAnalysis(
             id: Long,

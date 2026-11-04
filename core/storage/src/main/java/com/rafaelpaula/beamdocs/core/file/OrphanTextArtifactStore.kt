@@ -62,9 +62,7 @@ class FileSystemOrphanTextArtifactStore @Inject constructor(
 
     override fun candidates(writtenBefore: Long, limit: Int): List<OrphanTextArtifact> {
         if (limit <= 0) return emptyList()
-        val files = runCatching { layout.textArtifactDir().listFiles() }.getOrNull() ?: return emptyList()
-        return files.asSequence()
-            .filter { file -> runCatching { file.isFile }.getOrDefault(false) }
+        return TextArtifactDirectory.regularFiles(layout)
             .mapNotNull { file ->
                 val documentId = SecureTextArtifactNaming.documentIdOf(file.name) ?: return@mapNotNull null
                 // A file whose age cannot be read is left alone: an unknown age is not an old one.
@@ -77,5 +75,5 @@ class FileSystemOrphanTextArtifactStore @Inject constructor(
     }
 
     override fun delete(artifact: OrphanTextArtifact): Boolean =
-        runCatching { artifact.file.delete() || !artifact.file.exists() }.getOrDefault(false)
+        TextArtifactDirectory.delete(artifact.file)
 }

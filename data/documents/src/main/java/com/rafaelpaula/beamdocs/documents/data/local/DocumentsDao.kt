@@ -259,11 +259,15 @@ interface DocumentsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertOcrArtifact(entity: DocumentOcrArtifactEntity)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsertOcrDerivedCache(entity: DocumentOcrDerivedCacheEntity)
-
     @Query("SELECT * FROM document_ocr_derived_caches WHERE documentId = :documentId")
     suspend fun getOcrDerivedCacheByDocumentId(documentId: Long): DocumentOcrDerivedCacheEntity?
+
+    /** D1b retirement: nothing writes this table any more, so a batch needs no compare-and-set. */
+    @Query(
+        "DELETE FROM document_ocr_derived_caches WHERE documentId IN " +
+            "(SELECT documentId FROM document_ocr_derived_caches LIMIT :limit)"
+    )
+    suspend fun deleteOcrDerivedCacheBatch(limit: Int): Int
 
     @Transaction
     suspend fun updateOcrSuccessWithArtifact(
@@ -279,8 +283,7 @@ interface DocumentsDao {
         namingFinalPrivacyBand: String?,
         namingSuppressedFieldCount: Int,
         suggestedNameBasis: String?,
-        artifact: DocumentOcrArtifactEntity,
-        derivedCache: DocumentOcrDerivedCacheEntity?
+        artifact: DocumentOcrArtifactEntity
     ) {
         updateOcrSuccessWithAnalysis(
             id = id,
@@ -297,9 +300,6 @@ interface DocumentsDao {
             suggestedNameBasis = suggestedNameBasis
         )
         upsertOcrArtifact(artifact)
-        if (derivedCache != null) {
-            upsertOcrDerivedCache(derivedCache)
-        }
     }
 
     @Query("""

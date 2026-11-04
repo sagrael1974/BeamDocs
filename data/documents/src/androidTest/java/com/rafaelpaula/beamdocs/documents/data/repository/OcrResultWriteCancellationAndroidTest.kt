@@ -25,7 +25,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLoca
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
-import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.Executor
@@ -117,8 +116,7 @@ class OcrResultWriteCancellationAndroidTest {
                         layoutHash = "layout-$run",
                         createdAt = NOW,
                         updatedAt = NOW
-                    ),
-                    derivedCache = null
+                    )
                 )
             }
             val rowChanged = database.documentOcrArtifactDao().getByDocumentId(id)?.layoutHash == "layout-$run"
@@ -145,14 +143,22 @@ class OcrResultWriteCancellationAndroidTest {
                 rowChanged = database.documentOcrArtifactDao().getByDocumentId(id)?.layoutHash == "layout new $run",
                 namedFilesPresent = named.isNotEmpty() && named.all(File::exists),
                 earlierFilesRemoved = earlierFiles.none(File::exists),
-                cancelled = ended.cancelled
+                cancelled = ended.cancelled,
+                // D1b: the write no longer builds a derived cache, so it leaves no row of it.
+                derivedCacheRow = database.documentsDao().getOcrDerivedCacheByDocumentId(id) != null
             )
         }
 
         assertEquals(
             "every run: the new row's files are on disk, the earlier ones are gone, the caller was cancelled",
             List(RUNS) {
-                FileOutcome(rowChanged = true, namedFilesPresent = true, earlierFilesRemoved = true, cancelled = true)
+                FileOutcome(
+                    rowChanged = true,
+                    namedFilesPresent = true,
+                    earlierFilesRemoved = true,
+                    cancelled = true,
+                    derivedCacheRow = false
+                )
             },
             outcomes
         )
@@ -164,7 +170,8 @@ class OcrResultWriteCancellationAndroidTest {
         val rowChanged: Boolean,
         val namedFilesPresent: Boolean,
         val earlierFilesRemoved: Boolean,
-        val cancelled: Boolean
+        val cancelled: Boolean,
+        val derivedCacheRow: Boolean
     )
 
     private data class Ended(val returned: Boolean, val cancelled: Boolean)
@@ -198,13 +205,10 @@ class OcrResultWriteCancellationAndroidTest {
 
     private suspend fun filesNamedBy(id: Long): List<File> {
         val artifact = database.documentOcrArtifactDao().getByDocumentId(id)
-        val cache = database.documentsDao().getOcrDerivedCacheByDocumentId(id)
         return listOfNotNull(
             artifact?.layoutJson,
             artifact?.extractedTextSnapshot,
-            artifact?.qualitySummaryJson,
-            cache?.entitiesJson,
-            cache?.segmentsJson
+            artifact?.qualitySummaryJson
         ).map(::File)
     }
 
@@ -218,8 +222,7 @@ class OcrResultWriteCancellationAndroidTest {
             analysisIssuer = null,
             analysisDate = null,
             analysisConfidence = null,
-            artifact = result(text),
-            derivedCache = cache(text)
+            artifact = result(text)
         )
     }
 
@@ -240,16 +243,6 @@ class OcrResultWriteCancellationAndroidTest {
         qualitySummaryJson = null,
         layoutJson = """{"layout":"$text"}""",
         extractedTextSnapshot = text
-    )
-
-    private fun cache(text: String) = OcrDerivedCacheWrite(
-        sourceLayoutHash = "layout $text",
-        entityExtractorVersion = 1,
-        segmenterVersion = 0,
-        intelligenceVersion = 0,
-        entitiesJson = """{"entities":"$text"}""",
-        segmentsJson = null,
-        smartSummaryJson = null
     )
 
     private fun documentsRepository(context: Context): DocumentsRepositoryImpl {

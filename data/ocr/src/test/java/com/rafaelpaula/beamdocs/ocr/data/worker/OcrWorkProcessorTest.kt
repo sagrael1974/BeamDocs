@@ -55,7 +55,6 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuppressionPolicyResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
-import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
@@ -130,8 +129,7 @@ class OcrWorkProcessorTest {
                 namingFinalPrivacyBand = PrivacySafetyBand.HIGH,
                 namingSuppressedFieldCount = 0,
                 suggestedNameBasis = SuggestedNameBasis.ISSUER,
-                artifact = repository.successUpdate?.artifact,
-                derivedCache = repository.successUpdate?.derivedCache
+                artifact = repository.successUpdate?.artifact
             ),
             repository.successUpdate
         )
@@ -154,20 +152,6 @@ class OcrWorkProcessorTest {
             CanonicalOcrLayoutCodec.decode(requireNotNull(artifact.layoutJson)).extractedTextSnapshot
         )
         assertEquals(true, artifact.qualitySummaryJson?.contains("\"overallBand\""))
-        val derivedCache = repository.successUpdate?.derivedCache
-        requireNotNull(derivedCache)
-        assertEquals(artifact.layoutHash, derivedCache.sourceLayoutHash)
-        assertEquals(1, derivedCache.entityExtractorVersion)
-        assertEquals(0, derivedCache.intelligenceVersion)
-        assertNull(derivedCache.smartSummaryJson)
-        assertEquals(true, derivedCache.entitiesJson?.contains("\"containsRawValues\":false"))
-        assertEquals(false, derivedCache.entitiesJson?.contains("Invoice") == true)
-        assertEquals(false, derivedCache.entitiesJson?.contains("123 PLN") == true)
-        assertEquals(1, derivedCache.segmenterVersion)
-        assertEquals(true, derivedCache.segmentsJson?.contains("\"containsRawValues\":false"))
-        assertEquals(true, derivedCache.segmentsJson?.contains("\"type\":\"BODY\""))
-        assertEquals(false, derivedCache.segmentsJson?.contains("Invoice") == true)
-        assertEquals(false, derivedCache.segmentsJson?.contains("123 PLN") == true)
         assertEquals("Invoice\n\nTotal 123 PLN", analyzer.receivedText)
         assertEquals(
             listOf(
@@ -1185,8 +1169,7 @@ class OcrWorkProcessorTest {
             namingFinalPrivacyBand: PrivacySafetyBand?,
             namingSuppressedFieldCount: Int,
             suggestedNameBasis: SuggestedNameBasis?,
-            artifact: OcrArtifactWrite,
-            derivedCache: OcrDerivedCacheWrite?
+            artifact: OcrArtifactWrite
         ) {
             successUpdate = SuccessUpdate(
                 id = id,
@@ -1201,8 +1184,7 @@ class OcrWorkProcessorTest {
                 namingFinalPrivacyBand = namingFinalPrivacyBand,
                 namingSuppressedFieldCount = namingSuppressedFieldCount,
                 suggestedNameBasis = suggestedNameBasis,
-                artifact = artifact,
-                derivedCache = derivedCache
+                artifact = artifact
             )
         }
 
@@ -1276,8 +1258,7 @@ class OcrWorkProcessorTest {
         val namingFinalPrivacyBand: PrivacySafetyBand? = null,
         val namingSuppressedFieldCount: Int = 0,
         val suggestedNameBasis: SuggestedNameBasis? = null,
-        val artifact: OcrArtifactWrite? = null,
-        val derivedCache: OcrDerivedCacheWrite? = null
+        val artifact: OcrArtifactWrite? = null
     )
 
     private class FakeOcrFlowObserver : OcrFlowObserver {

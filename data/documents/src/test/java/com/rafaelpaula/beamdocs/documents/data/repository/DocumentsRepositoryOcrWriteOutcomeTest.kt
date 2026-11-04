@@ -8,7 +8,6 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
-import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrDerivedCacheEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactEscrowDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathResolver
@@ -20,7 +19,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLoca
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
-import com.rafaelpaula.beamdocs.documents.domain.repository.OcrDerivedCacheWrite
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -47,15 +45,14 @@ import kotlin.coroutines.cancellation.CancellationException
  * whether an exception arrived. Room can commit `updateOcrSuccessWithArtifact` and still report the
  * caller's cancellation afterwards (seen on A065 in C0.6-C0.8), so the fake DAO does exactly that.
  *
- * The files are a set: a path is "on disk" while it is in [files]. The row is [storedArtifact] and
- * [storedCache]; the fake DAO writes them the way the real `@Transaction` does, including keeping
- * the cache row when the result carries no cache.
+ * The files are a set: a path is "on disk" while it is in [files]. The row is [storedArtifact]; the
+ * fake DAO writes it the way the real `@Transaction` does. Since D1b the write has no derived cache
+ * at all, and a retired cache file on disk is the cleanup pass's, not this write's.
  */
 class DocumentsRepositoryOcrWriteOutcomeTest {
 
     private val files = mutableSetOf<String>()
     private var storedArtifact: DocumentOcrArtifactEntity? = null
-    private var storedCache: DocumentOcrDerivedCacheEntity? = null
     private var savedCount = 0
     private var caller: Job? = null
     private var returned = false
@@ -96,7 +93,6 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
             Unit
         }
         artifactDao.stub { onBlocking { getByDocumentId(DOCUMENT_ID) } doSuspendableAnswer { storedArtifact } }
-        dao.stub { onBlocking { getOcrDerivedCacheByDocumentId(DOCUMENT_ID) } doSuspendableAnswer { storedCache } }
 
         repository = DocumentsRepositoryImpl(
             dao = dao,
@@ -119,12 +115,12 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
     @Test
     fun aCancellationReportedAfterTheCommitKeepsTheFilesTheRowNowNames() = runTest {
         givenAnEarlierResult()
-        daoWrite { artifact, cache ->
-            commit(artifact, cache)
+        daoWrite { artifact ->
+            commit(artifact)
             cancelCallerAfterCommit()
         }
 
-        val job = launchCaller { writeResult(withCache = true) }
+        val job = launchCaller { writeResult() }
 
         assertTrue("the cancellation reaches the caller", job.isCancelled)
         assertFalse("the write does not return as if nothing happened", returned)
@@ -134,35 +130,40 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
     @Test
     fun aCancellationReportedAfterTheCommitRemovesTheFilesTheRowNoLongerNames() = runTest {
         givenAnEarlierResult()
-        daoWrite { artifact, cache ->
-            commit(artifact, cache)
+        daoWrite { artifact ->
+            commit(artifact)
             cancelCallerAfterCommit()
         }
 
-        val job = launchCaller { writeResult(withCache = true) }
+        val job = launchCaller { writeResult() }
 
         assertTrue("the cancellation reaches the caller", job.isCancelled)
         assertFalse("the write does not return as if nothing happened", returned)
-        assertEquals("only files the row names are left", namedByTheRow(), files.toSet())
+        assertEquals("only files the row names are left", namedByTheRow() + RETIRED_CACHE, files.toSet())
     }
 
+    /** D1b: the write neither builds a cache nor settles a retired one; the cleanup pass owns it. */
     @Test
-    fun aResultWithoutADerivedCacheKeepsTheFilesOfTheStoredCache() = runTest {
+    fun aCommittedWriteLeavesARetiredCacheFileToItsCleanup() = runTest {
         givenAnEarlierResult()
-        daoWrite { artifact, cache -> commit(artifact, cache) }
+        daoWrite { artifact -> commit(artifact) }
 
-        writeResult(withCache = false)
+        writeResult()
 
-        assertEquals("every file the row names is still there", emptySet<String>(), missingFilesOfTheRow())
+        assertTrue(RETIRED_CACHE in files)
+        assertTrue(
+            "no derived kind is written",
+            files.none { it.contains("ocr_derived") && it != RETIRED_CACHE }
+        )
     }
 
     @Test
     fun aFailureBeforeTheCommitKeepsTheEarlierResultAndRemovesTheNewFiles() = runTest {
         givenAnEarlierResult()
         val earlierFiles = files.toSet()
-        daoWrite { _, _ -> throw IllegalStateException("write") }
+        daoWrite { throw IllegalStateException("write") }
 
-        val thrown = runCatching { writeResult(withCache = true) }.exceptionOrNull()
+        val thrown = runCatching { writeResult() }.exceptionOrNull()
 
         assertEquals("write", thrown?.message)
         assertEquals(earlierFiles, files.toSet())
@@ -173,12 +174,12 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
     fun aCancellationBeforeTheCommitKeepsTheEarlierResultAndRemovesTheNewFiles() = runTest {
         givenAnEarlierResult()
         val earlierFiles = files.toSet()
-        daoWrite { _, _ ->
+        daoWrite {
             checkNotNull(caller).cancel()
             throw CancellationException("cancelled_before_commit")
         }
 
-        val job = launchCaller { writeResult(withCache = true) }
+        val job = launchCaller { writeResult() }
 
         assertTrue("the cancellation reaches the caller", job.isCancelled)
         assertFalse("the write does not return as if nothing happened", returned)
@@ -190,9 +191,9 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
         givenAnEarlierResult()
         val earlierFiles = files.toSet()
         cancelCallerWhileSaving = true
-        daoWrite { artifact, cache -> commit(artifact, cache) }
+        daoWrite { artifact -> commit(artifact) }
 
-        val job = launchCaller { writeResult(withCache = true) }
+        val job = launchCaller { writeResult() }
 
         assertTrue("the cancellation reaches the caller", job.isCancelled)
         assertFalse("the write does not return as if nothing happened", returned)
@@ -203,12 +204,12 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
     @Test
     fun aCommittedWriteKeepsTheNewFilesAndRemovesTheEarlierOnes() = runTest {
         givenAnEarlierResult()
-        daoWrite { artifact, cache -> commit(artifact, cache) }
+        daoWrite { artifact -> commit(artifact) }
 
-        writeResult(withCache = true)
+        writeResult()
 
         assertEquals(emptySet<String>(), missingFilesOfTheRow())
-        assertEquals("only files the row names are left", namedByTheRow(), files.toSet())
+        assertEquals("only files the row names are left", namedByTheRow() + RETIRED_CACHE, files.toSet())
     }
 
     private fun givenAnEarlierResult() {
@@ -224,18 +225,7 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
             createdAt = 1L,
             updatedAt = 1L
         )
-        storedCache = DocumentOcrDerivedCacheEntity(
-            documentId = DOCUMENT_ID,
-            sourceLayoutHash = "old-layout-hash",
-            entityExtractorVersion = 1,
-            segmenterVersion = 0,
-            intelligenceVersion = 0,
-            entitiesJson = OLD_ENTITIES,
-            segmentsJson = null,
-            createdAt = 1L,
-            updatedAt = 1L
-        )
-        files += setOf(OLD_LAYOUT, OLD_SNAPSHOT, OLD_ENTITIES)
+        files += setOf(OLD_LAYOUT, OLD_SNAPSHOT, RETIRED_CACHE)
     }
 
     private suspend fun TestScope.launchCaller(block: suspend () -> Unit): Job =
@@ -257,31 +247,24 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
         currentCoroutineContext().ensureActive()
     }
 
-    /** The real DAO writes the cache only when the result carries one; the old row stays otherwise. */
-    private fun commit(artifact: DocumentOcrArtifactEntity, cache: DocumentOcrDerivedCacheEntity?) {
+    private fun commit(artifact: DocumentOcrArtifactEntity) {
         storedArtifact = artifact
-        if (cache != null) storedCache = cache
     }
 
-    private fun daoWrite(
-        write: suspend (DocumentOcrArtifactEntity, DocumentOcrDerivedCacheEntity?) -> Unit
-    ) {
+    private fun daoWrite(write: suspend (DocumentOcrArtifactEntity) -> Unit) {
         dao.stub {
             onBlocking {
                 updateOcrSuccessWithArtifact(
                     any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(),
-                    anyOrNull(), anyOrNull(), anyOrNull(), any(), anyOrNull(), any(), anyOrNull()
+                    anyOrNull(), anyOrNull(), anyOrNull(), any(), anyOrNull(), any()
                 )
             } doSuspendableAnswer { invocation ->
-                write(
-                    invocation.getArgument(ARTIFACT_ARGUMENT),
-                    invocation.getArgument(DERIVED_CACHE_ARGUMENT)
-                )
+                write(invocation.getArgument(ARTIFACT_ARGUMENT))
             }
         }
     }
 
-    private suspend fun writeResult(withCache: Boolean) {
+    private suspend fun writeResult() {
         repository.updateOcrSuccessWithArtifact(
             id = DOCUMENT_ID,
             text = "new text",
@@ -309,29 +292,14 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
                 qualitySummaryJson = null,
                 layoutJson = """{"layoutVersion":1}""",
                 extractedTextSnapshot = "new text"
-            ),
-            derivedCache = if (withCache) {
-                OcrDerivedCacheWrite(
-                    sourceLayoutHash = "new-layout-hash",
-                    entityExtractorVersion = 1,
-                    segmenterVersion = 0,
-                    intelligenceVersion = 0,
-                    entitiesJson = """{"containsRawValues":false}""",
-                    segmentsJson = null,
-                    smartSummaryJson = null
-                )
-            } else {
-                null
-            }
+            )
         )
     }
 
     private fun namedByTheRow(): Set<String> = setOfNotNull(
         storedArtifact?.layoutJson,
         storedArtifact?.extractedTextSnapshot,
-        storedArtifact?.qualitySummaryJson,
-        storedCache?.entitiesJson,
-        storedCache?.segmentsJson
+        storedArtifact?.qualitySummaryJson
     )
 
     private fun missingFilesOfTheRow(): Set<String> = namedByTheRow() - files
@@ -339,9 +307,8 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
     private companion object {
         const val DOCUMENT_ID = 7L
         const val ARTIFACT_ARGUMENT = 12
-        const val DERIVED_CACHE_ARGUMENT = 13
         const val OLD_LAYOUT = "/files/text/old_layout.bdtxt"
         const val OLD_SNAPSHOT = "/files/text/old_snapshot.bdtxt"
-        const val OLD_ENTITIES = "/files/text/old_entities.bdtxt"
+        const val RETIRED_CACHE = "/files/text/document_7_ocr_derived_entities.bdtxt"
     }
 }
