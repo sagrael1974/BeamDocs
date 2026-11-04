@@ -694,6 +694,14 @@ change archives the prior aggregate and keeps at most five archived periods. Deb
 only these closed labels, periods and counters. It must never accept free-form notes or expose
 document names, OCR text, issuer/title/entity values, paths or URIs.
 
+adb diagnostics (D2 drain report, 2026-11-04): a component that answers `adb` exists only in the
+debug source set, so the release manifest has none, and is guarded by `android.permission.DUMP`,
+which only the shell and the system hold. It only reads, answers through the broadcast result
+rather than logcat, and returns counts under fixed keys; a failure names the exception class,
+never its message. File counts for the same report run as `wc -l` on the device through
+`run-as`, so no file name leaves it. `DrainReportReceiver` and `scripts/drain_report.sh` are the
+only such component today.
+
 Privacy Types And Logger baseline:
 
 - Production code logs through `PrivacyLogger`; direct `Timber` usage is
