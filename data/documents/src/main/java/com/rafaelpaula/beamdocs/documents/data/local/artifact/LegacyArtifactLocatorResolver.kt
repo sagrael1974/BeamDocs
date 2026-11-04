@@ -48,8 +48,8 @@ class LegacyArtifactLocatorResolver @Inject constructor(
      * decodes as a ref is never a file name, so falling back would resolve the wrong artifact.
      */
     fun classify(raw: String?, expectedKind: ArtifactKind): ArtifactLocator {
+        if (ArtifactRefCodec.isLegacyLocator(raw)) return ArtifactLocator.Legacy(requireNotNull(raw))
         val value = raw?.takeIf { it.isNotBlank() } ?: return ArtifactLocator.Absent
-        if (!ArtifactRefCodec.looksLikeRef(value)) return ArtifactLocator.Legacy(value)
         val ref = ArtifactRefCodec.decodeOrNull(value, expectedKind) ?: return ArtifactLocator.Absent
         return ArtifactLocator.Ref(ref)
     }

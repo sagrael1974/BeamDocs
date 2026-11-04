@@ -103,6 +103,19 @@ class ArtifactRefCodecTest {
     }
 
     @Test
+    fun `isLegacyLocator is a non-blank value that is not shaped like a ref`() {
+        assertTrue(ArtifactRefCodec.isLegacyLocator("/data/user/0/app/files/Documents/a.pdf"))
+        assertTrue(ArtifactRefCodec.isLegacyLocator("file:///data/user/0/app/files/Thumbnails/a.jpg"))
+        assertTrue(ArtifactRefCodec.isLegacyLocator("content://com.android.providers.media/1"))
+        assertFalse(ArtifactRefCodec.isLegacyLocator(ArtifactRefCodec.encode(DocumentPdfRef(id))))
+        // Shaped like a ref but not decodable: unreadable either way, so never a legacy path.
+        assertFalse(ArtifactRefCodec.isLegacyLocator("dpdf:not-a-uuid"))
+        assertFalse(ArtifactRefCodec.isLegacyLocator(null))
+        assertFalse(ArtifactRefCodec.isLegacyLocator(""))
+        assertFalse(ArtifactRefCodec.isLegacyLocator("   "))
+    }
+
+    @Test
     fun `identities are redacted in string form`() {
         assertFalse(id.toString().contains(id.value))
         assertFalse(DocumentPdfRef(id).toString().contains(id.value))

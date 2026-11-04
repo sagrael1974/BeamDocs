@@ -57,6 +57,13 @@ object ArtifactRefCodec {
         val separatorIndex = raw?.indexOf(SEPARATOR) ?: return false
         return separatorIndex > 0 && ArtifactKind.fromToken(raw.substring(0, separatorIndex)) != null
     }
+
+    /**
+     * True when a locator column holds a legacy path or SAF URI rather than a ref: a non-blank value
+     * that is not shaped like one. The single rule for that shape: the dual-read falls back on it, and
+     * the version 34 drain census counts it, so the two can never disagree about a column.
+     */
+    fun isLegacyLocator(raw: String?): Boolean = !raw.isNullOrBlank() && !looksLikeRef(raw)
 }
 
 sealed interface ArtifactRefDecodeResult {

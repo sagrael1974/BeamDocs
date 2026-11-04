@@ -65,6 +65,8 @@ class DocumentPdfSelectionBoundaryTest {
         root + "local/artifact/DocumentArtifactFingerprint.kt",
         root + "local/artifact/ArtifactOwnerReferenceDao.kt",
         root + "local/artifact/ArtifactRegistryMigration.kt",
+        // Counts the shape of each locator column for the D2 drain proof; never selects a PDF.
+        root + "local/artifact/TransitionalStateCensus.kt",
         root + "local/DocumentsDao.kt",
         root + "local/AppDatabase.kt",
         root + "local/EditableRevisionMigration.kt"
