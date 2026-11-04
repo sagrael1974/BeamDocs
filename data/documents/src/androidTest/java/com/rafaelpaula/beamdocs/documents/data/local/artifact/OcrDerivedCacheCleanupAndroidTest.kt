@@ -161,7 +161,7 @@ class OcrDerivedCacheCleanupAndroidTest {
         return RoomDocumentDeletionSnapshotReader(
             dao = database.documentsDao(),
             artifactDao = database.documentOcrArtifactDao(),
-            locators = LegacyArtifactLocatorResolver(registry),
+            locators = LegacyArtifactLocatorResolver(),
             registryDao = database.artifactRegistryDao()
         )
     }

@@ -3,8 +3,6 @@ package com.rafaelpaula.beamdocs.documents.data.local.artifact
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactIdFactory
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwner
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwnerType
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactTransitionRejection
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactTransitionResult
@@ -14,9 +12,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
@@ -54,36 +50,6 @@ class RoomArtifactRegistryTest {
                 updatedAt = NOW
             )
         )
-    }
-
-    @Test
-    fun `minting for a legacy owner stores the back reference`() = runTest {
-        val owner = ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, rowId = 42L)
-
-        val ref = registry(testScheduler).mintPendingMigration(owner)
-
-        assertEquals(pdfRef, ref)
-        verify(dao).insert(
-            ArtifactRegistryEntity(
-                artifactId = id.value,
-                kind = "dpdf",
-                state = "MIGRATION_PENDING",
-                ownerType = "DOCUMENT_PDF",
-                ownerId = "42",
-                updatedAt = NOW
-            )
-        )
-    }
-
-    @Test
-    fun `minting twice for one owner returns the existing ref`() = runTest {
-        val owner = ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, rowId = 42L)
-        whenever(dao.getByOwner("DOCUMENT_PDF", "42")).thenReturn(pendingEntity())
-
-        val ref = registry(testScheduler).mintPendingMigration(owner)
-
-        assertEquals(pdfRef, ref)
-        verify(dao, never()).insert(any())
     }
 
     @Test
@@ -134,27 +100,6 @@ class RoomArtifactRegistryTest {
             ArtifactTransitionResult.Rejected(ArtifactTransitionRejection.NOT_ALLOWED),
             result
         )
-    }
-
-    @Test
-    fun `materialising flips the state and drops the back reference in one statement`() = runTest {
-        whenever(dao.getById(id.value)).thenReturn(pendingEntity())
-        whenever(dao.markMaterialized(id.value, "MIGRATION_PENDING", "REGISTERED", "dpdf-test", NOW))
-            .thenReturn(1)
-
-        val result = registry(testScheduler).markMaterialized(pdfRef, "dpdf-test")
-
-        assertEquals(ArtifactTransitionResult.Applied(ArtifactState.REGISTERED), result)
-        verify(dao, never()).updateState(any(), any(), any(), any())
-    }
-
-    @Test
-    fun `pending migrations are the completion signal`() = runTest {
-        whenever(dao.existsInState("MIGRATION_PENDING")).thenReturn(true)
-        assertTrue(registry(testScheduler).hasPendingMigrations())
-
-        whenever(dao.existsInState("MIGRATION_PENDING")).thenReturn(false)
-        assertFalse(registry(testScheduler).hasPendingMigrations())
     }
 
     @Test

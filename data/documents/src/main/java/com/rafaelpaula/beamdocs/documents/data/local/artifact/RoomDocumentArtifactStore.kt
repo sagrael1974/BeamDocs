@@ -20,12 +20,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.withContext
 
-/** Ref-first storage facade. The materializer is the only writer of legacy records (4E-2). */
+/** Ref-first storage facade. A ref resolves only through its storage key (D3 group 1). */
 @Singleton
 class RoomDocumentArtifactStore @Inject constructor(
     private val registry: ArtifactRegistry,
     private val paths: ArtifactStoragePathResolver,
-    private val readPaths: ArtifactReadPathResolver,
     private val documentStore: SecureDocumentStore,
     private val dispatchers: CoroutineDispatchers
 ) : DocumentArtifactStore {
@@ -43,7 +42,7 @@ class RoomDocumentArtifactStore @Inject constructor(
     }
 
     override suspend fun plaintextSizeOf(ref: ArtifactRef): Long? = withContext(dispatchers.io) {
-        readPaths.readPathOf(ref)?.let(documentStore::plaintextSizeOf)
+        paths.pathOf(ref)?.let(documentStore::plaintextSizeOf)
     }
 
     override suspend fun <T> withReadableArtifact(
@@ -51,7 +50,7 @@ class RoomDocumentArtifactStore @Inject constructor(
         purpose: ReadablePdfPurpose,
         block: suspend (File) -> T
     ): ArtifactReadResult<T> = withContext(dispatchers.io) {
-        val path = readPaths.readPathOf(ref) ?: return@withContext ArtifactReadResult.Missing
+        val path = paths.pathOf(ref) ?: return@withContext ArtifactReadResult.Missing
         if (!documentStore.exists(path)) return@withContext ArtifactReadResult.Missing
         if (ref !is DocumentPdfRef && ref !is StagedPdfRef) {
             return@withContext ArtifactReadResult.Failed(ArtifactFailure.UNREADABLE)

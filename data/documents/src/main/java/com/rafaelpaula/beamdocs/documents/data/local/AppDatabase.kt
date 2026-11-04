@@ -440,8 +440,8 @@ abstract class AppDatabase : RoomDatabase() {
 
         /**
          * 4F: retain only unresolved locators in private escrow before callers stop relying on
-         * owner columns. This migration deliberately performs SQL only; filesystem copying stays
-         * with [ArtifactMaterializer].
+         * owner columns. This migration deliberately performs SQL only; filesystem copying stayed
+         * with the materializer, removed in D3 group 1; the escrow is no longer read.
          */
         val MIGRATION_26_27 = object : Migration(26, 27) {
             override fun migrate(db: SupportSQLiteDatabase) {

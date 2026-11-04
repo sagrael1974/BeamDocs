@@ -23,9 +23,10 @@ import javax.inject.Singleton
  * document, remove it — goes through here, so PostScan, the finalize worker and the retention
  * cleanup all take a resolved value or a ref and never classify a column themselves.
  *
- * **Dual read.** A session created before this slice still holds a legacy path in its column, and a
- * `MIGRATION_PENDING` registry row still resolves through its back-reference. Both shapes stay
- * readable for the whole dual-read window; only [register] mints the ref shape.
+ * **Refs only for reads and promotion** (D3 group 1). A session column that still holds a legacy
+ * path, or a ref whose registry row is still `MIGRATION_PENDING`, resolves to nothing: no preview,
+ * no ref, no promotion. The D2 drain proved neither is left. Removing a legacy path is unchanged
+ * until D3 group 2, so session cleanup still deletes the file such a column names.
  *
  * **Dispatcher.** Blocking store calls run on the repository-owned IO dispatcher here. Callers do
  * not pick one.
@@ -38,17 +39,17 @@ interface PendingScanArtifactAccess {
     /**
      * The readable staged PDF *and* whether promotion leaves it alone.
      *
-     * [promoteToDocumentPdf] splits by locator shape, and only one of the two branches consumes
-     * the file it promotes. A caller that wants to keep reading the staged PDF while finalization
-     * runs needs that distinction, and it is the owner's to make: classifying the column above
-     * this boundary is exactly the leak the artifact seam exists to prevent.
+     * Promotion copies a staged ref and leaves it readable. Until D3 group 1 a legacy staged path
+     * was consumed by its promotion, which is what [StagedPreviewSource.Consumable] reported; a
+     * legacy path now resolves to [StagedPreviewSource.Unavailable] instead. The distinction stays
+     * the owner's to make: classifying the column above this boundary is exactly the leak the
+     * artifact seam exists to prevent.
      */
     suspend fun stagedPreviewSource(stored: String?): StagedPreviewSource
 
     /**
-     * The artifact a session column value identifies, or `null` when there is none. A session row
-     * that predates the ref shape has its pending ref minted here, lazily and idempotently, so a
-     * ref-taking contract can serve it before the materialiser has moved the bytes.
+     * The artifact a session column value identifies, or `null` when there is none. A legacy path
+     * identifies nothing; nothing is minted.
      */
     suspend fun stagedPdfRef(sessionId: String, stored: String?): StagedPdfRef?
 
@@ -56,28 +57,22 @@ interface PendingScanArtifactAccess {
     suspend fun register(stagedPath: String): String?
 
     /**
-     * Turns the staged locator of [sessionId] into the document-PDF locator a finalized row
-     * points at.
-     *
-     * The session is named because promotion can *consume* the staged artifact: the legacy
-     * shape is encrypted in place, which deletes the plaintext the session column and its
-     * pending registry row both point at. Retiring that row is part of the promotion, and it
-     * needs the owner to find it.
+     * Copies the staged artifact of [sessionId] into a document PDF and returns the ref locator a
+     * finalized row points at, or `null` when the staged column holds no readable ref. A legacy
+     * path is never promoted: the save fails before it writes anything, and the session and its
+     * staged file stay as they are.
      */
     suspend fun promoteToDocumentPdf(sessionId: String, stored: String?): String?
 
-    /** Removes whatever [stored] points at, in either shape. */
+    /**
+     * Removes whatever [stored] points at, in either shape: a legacy path is deleted as a file
+     * (unchanged until D3 group 2), a ref is deleted through its storage key and retired.
+     */
     suspend fun remove(stored: String?, kind: ArtifactKind)
 
     /**
-     * Removes the staged PDF of [sessionId] and retires the ref that named it.
-     *
-     * The staged artifact is the one an owner column can lose *without* the registry hearing
-     * about it: a legacy locator is a plain path, so deleting the file leaves the
-     * `MIGRATION_PENDING` row that names it pointing at nothing. That row can never
-     * materialise and nothing else collects it. Staged removal therefore has its own
-     * operation rather than sharing the generic [remove], which serves thumbnails whose rows
-     * belong to a document that outlives the session.
+     * Removes the staged PDF of [sessionId] and retires the ref that named it. The session is
+     * named for the callers' contract; the column value alone decides what goes.
      */
     suspend fun removeStagedPdf(sessionId: String, stored: String?)
 
@@ -85,9 +80,8 @@ interface PendingScanArtifactAccess {
      * [removeStagedPdf], answering whether no file it named is left on disk.
      *
      * Removal confirms nothing, so a caller that drops the only row naming a file asks this
-     * instead. The files are found and deleted *before* any ref is retired, and the refs are
-     * retired only once no file is left: retiring a pending ref drops its legacy back-reference,
-     * so a survivor would be read as gone afterwards and no later attempt could find it again.
+     * instead. The files are found and deleted *before* any ref is retired, and the ref is retired
+     * only once no file is left, so a survivor keeps a ref a later attempt can find again.
      */
     suspend fun releaseStagedPdf(sessionId: String, stored: String?): Boolean
 
@@ -112,20 +106,15 @@ class RegistryPendingScanArtifactAccess @Inject constructor(
     override suspend fun stagedPdfPath(stored: String?): String? = artifactPaths.stagedPdfPath(stored)
 
     /**
-     * Stability is decided by the same predicate promotion branches on, [materializedStagedRef],
-     * so the two can never disagree: a ref that still carries a legacy value is rejected there and
-     * reported [StagedPreviewSource.Consumable] here, despite looking like a ref.
+     * Only a staged ref with a storage key resolves to a path, and promotion copies such a ref
+     * without consuming it, so every readable staged PDF is [StagedPreviewSource.Stable].
      *
      * Nothing is minted or adopted on this path - it answers a read.
      */
-    override suspend fun stagedPreviewSource(stored: String?): StagedPreviewSource {
-        val path = artifactPaths.stagedPdfPath(stored) ?: return StagedPreviewSource.Unavailable
-        return if (materializedStagedRef(stored) != null) {
-            StagedPreviewSource.Stable(path)
-        } else {
-            StagedPreviewSource.Consumable(path)
-        }
-    }
+    override suspend fun stagedPreviewSource(stored: String?): StagedPreviewSource =
+        artifactPaths.stagedPdfPath(stored)
+            ?.let { path -> StagedPreviewSource.Stable(path) }
+            ?: StagedPreviewSource.Unavailable
 
     override suspend fun stagedPdfRef(sessionId: String, stored: String?): StagedPdfRef? =
         artifactRefs.stagedPdfRef(sessionId, stored)
@@ -164,13 +153,11 @@ class RegistryPendingScanArtifactAccess @Inject constructor(
      * file before the row exists, and the staged copy stays readable until the session is deleted,
      * so a crash between the two leaves the scan recoverable instead of gone.
      *
-     * A session still holding a legacy staged path keeps the pre-slice behaviour: the plaintext
-     * file is encrypted in place by [SecureDocumentStore.securePdf] — and is *gone* afterwards,
-     * which is why that branch retires the ref that named it.
+     * A legacy staged path is not promoted (D3 group 1): it returns `null` before anything is
+     * written, so the session and its staged file stay as they are.
      */
     override suspend fun promoteToDocumentPdf(sessionId: String, stored: String?): String? {
-        val ref = materializedStagedRef(stored)
-            ?: return promoteLegacyStagedPdf(sessionId, stored)
+        val ref = stagedRefOf(stored) ?: return null
         return when (val result = artifactStore.promoteStaged(ref, ArtifactKind.DOCUMENT_PDF)) {
             is ArtifactWriteResult.Written -> ArtifactRefCodec.encode(result.ref)
             is ArtifactWriteResult.Failed -> null
@@ -178,63 +165,22 @@ class RegistryPendingScanArtifactAccess @Inject constructor(
     }
 
     /**
-     * `securePdf` encrypts the staged plaintext *in place* and deletes the original, so the
-     * artifact this session staged no longer exists once it returns. Whatever named it — the
-     * `MIGRATION_PENDING` row minted for the legacy locator, whether by this call or by the
-     * first read of the session — is retired in the same step.
-     *
-     * Without that, every legacy finalization left a pending row pointing at a deleted file:
-     * unmaterialisable, uncollected by session cleanup (which only deletes the file), and
-     * counted forever by `stagingPendingCount()` — the signal slice 4F waits on.
-     */
-    private suspend fun promoteLegacyStagedPdf(sessionId: String, stored: String?): String? {
-        val secured = withContext(dispatchers.io) {
-            artifactPaths.stagedPdfPath(stored)?.let(documentStore::securePdf)
-        } ?: return null
-        retireConsumedStagedRef(sessionId, stored)
-        return secured
-    }
-
-    /**
-     * Resolving the ref here adopts the pending row rather than minting a second one:
-     * `mintPendingMigration` is idempotent by owner and adopts regardless of state, so a
-     * later read of the same session gets this retired ref back instead of a fresh pending
-     * one.
-     */
-    private suspend fun retireConsumedStagedRef(sessionId: String, stored: String?) {
-        val ref = artifactRefs.stagedPdfRef(sessionId, stored) ?: return
-        registry.updateState(ref, ArtifactState.DELETED)
-    }
-
-    /**
-     * Removes whatever [stored] points at, in either shape. A ref that has not materialised yet is
-     * dereferenced first, so the legacy file is removed instead of being orphaned by a registry row
-     * flipped to [ArtifactState.DELETED].
+     * Removes whatever [stored] points at. A legacy path is deleted as a file, unchanged until D3
+     * group 2. A ref is deleted through its storage key and retired; a `MIGRATION_PENDING` ref has
+     * no storage key, so only its retirement remains.
      */
     override suspend fun remove(stored: String?, kind: ArtifactKind) {
         when (val locator = locators.classify(stored, kind)) {
             is ArtifactLocator.Legacy -> withContext(dispatchers.io) {
                 documentStore.deleteArtifact(locator.value)
             }
-            is ArtifactLocator.Ref -> {
-                locators.legacyValueOf(locator.ref)?.let { legacy ->
-                    withContext(dispatchers.io) { documentStore.deleteArtifact(legacy) }
-                }
-                artifactStore.delete(locator.ref)
-            }
+            is ArtifactLocator.Ref -> artifactStore.delete(locator.ref)
             ArtifactLocator.Absent -> Unit
         }
     }
 
-    /**
-     * Deletion first, retirement second, and both unconditional: the file may be gone already
-     * — a finalized session hands its staged plaintext to `securePdf` — while the row that
-     * named it is still pending. A ref-shaped column is already retired by [remove], and the
-     * second transition is rejected without changing the row.
-     */
     override suspend fun removeStagedPdf(sessionId: String, stored: String?) {
         remove(stored, ArtifactKind.STAGED_PDF)
-        retireConsumedStagedRef(sessionId, stored)
     }
 
     override suspend fun releaseStagedPdf(sessionId: String, stored: String?): Boolean {
@@ -259,23 +205,19 @@ class RegistryPendingScanArtifactAccess @Inject constructor(
     }
 
     /**
-     * Every file [stored] can name right now: a legacy path, or for a ref both the legacy value
-     * it may still carry and its storage-key file. Read without enqueueing materialisation, which
-     * a read path would do.
+     * Every file [stored] can name right now: a legacy path (unchanged until D3 group 2), or the
+     * storage-key file of a ref.
      */
     private suspend fun filesNamedBy(stored: String?, kind: ArtifactKind): List<String> =
         when (val locator = locators.classify(stored, kind)) {
             is ArtifactLocator.Legacy -> listOf(locator.value)
             is ArtifactLocator.Ref -> listOfNotNull(
-                locators.legacyValueOf(locator.ref),
                 registry.recordOf(locator.ref)?.storageKey
                     ?.let { key -> documentStore.artifactPath(key, locator.ref.kind) }
             )
             ArtifactLocator.Absent -> emptyList()
         }
 
-    private suspend fun materializedStagedRef(stored: String?): StagedPdfRef? {
-        val ref = (locators.classify(stored, ArtifactKind.STAGED_PDF) as? ArtifactLocator.Ref)?.ref
-        return (ref as? StagedPdfRef)?.takeIf { locators.legacyValueOf(it) == null }
-    }
+    private fun stagedRefOf(stored: String?): StagedPdfRef? =
+        (locators.classify(stored, ArtifactKind.STAGED_PDF) as? ArtifactLocator.Ref)?.ref as? StagedPdfRef
 }

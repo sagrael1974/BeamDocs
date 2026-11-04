@@ -46,11 +46,6 @@ class RoomDocumentArtifactStorePromotionTest {
         return RoomDocumentArtifactStore(
             registry = registry,
             paths = ArtifactStoragePathResolver(registry, documentStore),
-            readPaths = ArtifactReadPathResolver(
-                locators = LegacyArtifactLocatorResolver(registry),
-                materializedPaths = ArtifactStoragePathResolver(registry, documentStore),
-                materialization = mock()
-            ),
             documentStore = documentStore,
             dispatchers = dispatchers
         )

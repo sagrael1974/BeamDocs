@@ -29,7 +29,6 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentThumbnailReplace
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
@@ -115,21 +114,17 @@ class DocumentThumbnailRepairAndroidTest {
 
     private fun wire(cipher: DocumentEnvelopeCipher) {
         val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
-        val locators = LegacyArtifactLocatorResolver(registry)
+        val locators = LegacyArtifactLocatorResolver()
         val materialization = object : ArtifactMaterializationScheduler {
             override fun enqueue() = Unit
         }
         val paths = DocumentArtifactPaths(
             locators = locators,
-            readPaths = ArtifactReadPathResolver(
-                locators = locators,
-                materializedPaths = ArtifactStoragePathResolver(registry, store),
-                materialization = materialization
-            )
+            storagePaths = ArtifactStoragePathResolver(registry, store)
         )
         val selector = DocumentPdfSelector(
             database.documentsDao(),
-            DocumentArtifactRefs(locators, registry),
+            DocumentArtifactRefs(locators),
             paths,
             store,
             dispatchers
@@ -343,7 +338,7 @@ class DocumentThumbnailRepairAndroidTest {
     }
 
     @Test
-    fun aRowWhosePdfIsStillAPathKeepsItsThumbnailAndGetsItsPdfRefMinted() = runBlocking {
+    fun aRowWhosePdfIsStillAPathKeepsItsThumbnailAndMintsNothing() = runBlocking {
         val plain = readableThumbnail()
         val pdf = File(pdfFiles.documentsDir, "legacy-${UUID.randomUUID()}.pdf").also(::writeOnePagePdf)
         val id = database.documentsDao().insert(
@@ -361,8 +356,8 @@ class DocumentThumbnailRepairAndroidTest {
         val row = requireNotNull(database.documentsDao().getById(id))
         assertEquals("the storage migration still owns this row", plain.absolutePath, row.thumbnailUri)
         assertEquals(pdf.absolutePath, row.fileUri)
-        val pending = database.artifactRegistryDao().getByOwner(ArtifactOwnerType.DOCUMENT_PDF.name, id.toString())
-        assertEquals(ArtifactState.MIGRATION_PENDING.name, pending?.state)
+        // D3 group 1: nothing mints a pending ref for a legacy PDF column any more.
+        assertNull(database.artifactRegistryDao().getByOwner(ArtifactOwnerType.DOCUMENT_PDF.name, id.toString()))
         assertEquals(0, openIntents())
     }
 

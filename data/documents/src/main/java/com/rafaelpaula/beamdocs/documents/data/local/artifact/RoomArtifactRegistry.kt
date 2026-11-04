@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.documents.data.local.artifact
 
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactIdFactory
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwner
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRecord
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
@@ -51,26 +50,6 @@ class RoomArtifactRegistry internal constructor(
         record.ref
     }
 
-    /**
-     * Idempotent by owner: the unique index on `(ownerType, ownerId)` allows exactly one pending
-     * ref per legacy locator, so a re-run of the migration returns the ref that already exists
-     * instead of minting a second one.
-     */
-    override suspend fun mintPendingMigration(owner: ArtifactOwner): ArtifactRef =
-        withContext(dispatchers.io) {
-            dao.getByOwner(owner.type.name, owner.id)?.toRecordOrNull()?.ref
-                ?: run {
-                    val record = ArtifactRecord(
-                        ref = owner.type.kind.refOf(idFactory.newId()),
-                        state = ArtifactState.MIGRATION_PENDING,
-                        legacyOwner = owner,
-                        updatedAtMillis = clock()
-                    )
-                    dao.insert(record.toEntity())
-                    record.ref
-                }
-        }
-
     override suspend fun recordOf(ref: ArtifactRef): ArtifactRecord? = withContext(dispatchers.io) {
         dao.getById(ref.id.value)?.toRecordOrNull()?.takeIf { it.ref.kind == ref.kind }
     }
@@ -110,19 +89,6 @@ class RoomArtifactRegistry internal constructor(
         )
     }
 
-    override suspend fun markMaterialized(ref: ArtifactRef, storageKey: String): ArtifactTransitionResult =
-        withContext(dispatchers.io) {
-            applyTransition(ref, ArtifactState.REGISTERED) { record, target, now ->
-                dao.markMaterialized(
-                artifactId = ref.id.value,
-                fromState = record.state.name,
-                toState = target.name,
-                storageKey = storageKey,
-                updatedAt = now
-                )
-            }
-        }
-
     override suspend fun refsIn(
         state: ArtifactState,
         kind: ArtifactKind?,
@@ -131,10 +97,6 @@ class RoomArtifactRegistry internal constructor(
         if (limit <= 0) return@withContext emptyList()
         dao.inState(state = state.name, kind = kind?.token, limit = limit)
             .mapNotNull { it.toRecordOrNull()?.ref }
-    }
-
-    override suspend fun hasPendingMigrations(): Boolean = withContext(dispatchers.io) {
-        dao.existsInState(ArtifactState.MIGRATION_PENDING.name)
     }
 
     override suspend fun pruneRetired(olderThanMillis: Long): Int = withContext(dispatchers.io) {

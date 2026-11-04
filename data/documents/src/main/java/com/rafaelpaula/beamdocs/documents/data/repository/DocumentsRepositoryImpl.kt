@@ -40,7 +40,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import java.io.File
 import javax.inject.Inject
 
 class DocumentsRepositoryImpl @Inject constructor(
@@ -88,8 +87,10 @@ class DocumentsRepositoryImpl @Inject constructor(
             dao.getAllSnapshot().map { entity ->
                 DocumentStorageLocation(
                     documentId = entity.id,
-                    pdfPath = artifactPaths.pdfPath(entity.fileUri),
-                    thumbnailPath = artifactPaths.thumbnailPath(entity.thumbnailUri),
+                    // The storage migration compares and deletes by path, so a legacy path stays
+                    // visible to it until D3 group 3.
+                    pdfPath = artifactPaths.storageMigrationPdfPath(entity.fileUri),
+                    thumbnailPath = artifactPaths.storageMigrationThumbnailPath(entity.thumbnailUri),
                     isRegistryOwned = entity.isRegistryOwned()
                 )
             }
@@ -256,18 +257,11 @@ class DocumentsRepositoryImpl @Inject constructor(
         newName: String,
         nameSource: DocumentNameSource
     ) = withContext(dispatchers.io) {
-        val entity = dao.getById(id) ?: return@withContext
-        // A registry-owned PDF is stored under its storage key (or, while migration is pending,
-        // under the escrowed legacy path). Moving that file would orphan the ref, so a rename only
-        // changes the name columns.
-        if (artifactPaths.isPdfRegistered(entity.fileUri)) {
-            dao.updateFileName(id, pdfFileName(newName), nameSource)
-            return@withContext
-        }
-        val renamedFile = artifactPaths.pdfPath(entity.fileUri)
-            ?.let { documentStore.renamePdf(it, newName) }
-        val storedFileName = renamedFile?.let { File(it).name } ?: pdfFileName(newName)
-        dao.updateLegacyRename(id, storedFileName, nameSource, renamedFile ?: entity.fileUri)
+        if (dao.getById(id) == null) return@withContext
+        // A PDF lives under its storage key, which a name never touches, so a rename only changes
+        // the name columns. Since D3 group 1 a legacy path in `fileUri` is not moved either: it is
+        // no longer read, and the D2 drain proved none is left.
+        dao.updateFileName(id, pdfFileName(newName), nameSource)
     }
 
     /**

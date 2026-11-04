@@ -14,13 +14,11 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentThumbnailRows
 import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionAssetReader
 import com.rafaelpaula.beamdocs.documents.data.artifact.PendingScanDocumentRegistrar
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalStore
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactMaterializationStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecords
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RegistryPendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitStore
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactMaterializationStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifactStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeletionSnapshotReader
@@ -85,12 +83,6 @@ abstract class ArtifactModule {
     abstract fun bindPendingScanArtifactAccess(
         impl: RegistryPendingScanArtifactAccess
     ): PendingScanArtifactAccess
-
-    @Binds
-    @Singleton
-    abstract fun bindArtifactMaterializationStore(
-        impl: RoomArtifactMaterializationStore
-    ): ArtifactMaterializationStore
 
     @Binds
     @Singleton

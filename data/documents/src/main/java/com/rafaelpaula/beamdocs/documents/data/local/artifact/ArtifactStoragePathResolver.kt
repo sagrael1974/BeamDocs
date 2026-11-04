@@ -6,7 +6,10 @@ import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Resolves only materialised refs. Legacy locators remain owned by [LegacyArtifactLocatorResolver]. */
+/**
+ * Resolves a ref to the file under its storage key. Since D3 group 1 this is the only way a ref is
+ * read: a `MIGRATION_PENDING` row has no storage key and resolves to `null`.
+ */
 @Singleton
 class ArtifactStoragePathResolver @Inject constructor(
     private val registry: ArtifactRegistry,

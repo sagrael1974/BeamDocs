@@ -1,12 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.data.local.artifact
 
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwner
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwnerType
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
-import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -19,83 +15,40 @@ import javax.inject.Singleton
  * the platform-boundary gate stop matching those call sites.
  *
  * Both classes read the same column through the same [LegacyArtifactLocatorResolver.classify], so
- * they cannot disagree about which shape a column holds, and slice 4F deletes both together with
- * the columns.
+ * they cannot disagree about which shape a column holds.
  *
- * **A column that still holds a legacy path gets its ref minted here, lazily.** The 23 -> 24
- * migration minted a `MIGRATION_PENDING` row per legacy locator, but every row created after that
- * migration still has none, and a ref-taking contract cannot serve those rows without one.
- * [ArtifactRegistry.mintPendingMigration] is idempotent by `(ownerType, ownerId)`, so a row that
- * already has its ref gets that ref back and a second read mints nothing.
+ * **A column holding a legacy path identifies nothing** (D3 group 1). Until then a path got a
+ * `MIGRATION_PENDING` ref minted here on its first read; the D2 drain proved no such column is
+ * left, so a read now writes nothing at all.
  *
- * `MIGRATION_PENDING` is the truthful state for such a row: the bytes really are still under a
- * legacy path, and [ArtifactMaterializer] moves them on its own schedule. This is *not* the shape a
- * newly created document should be born in — that is the ref-first commit of S0-c1, which mints
- * `REGISTERED` after the bytes land under a storage key.
- *
- * **Reading a minted ref.** The ref this returns resolves through [ArtifactReadPathResolver], the
- * same dual-read every other ref reader uses, so a pending ref is readable from the moment it
- * exists. Minting is the only write a read performs here, and it writes registry identity only:
- * no file is copied, moved or deleted, and no owner column is rewritten.
- *
- * **Dispatcher.** [LegacyArtifactLocatorResolver.classify] is pure string work and
- * [ArtifactRegistry] owns the repository IO dispatcher for the mint; this class adds no IO of its
- * own.
+ * **Dispatcher.** Classification is pure string work; this class does no IO. The members stay
+ * `suspend` so their callers' contract does not change.
  */
 @Singleton
 class DocumentArtifactRefs @Inject constructor(
-    private val locators: LegacyArtifactLocatorResolver,
-    private val registry: ArtifactRegistry
+    private val locators: LegacyArtifactLocatorResolver
 ) {
 
     /**
      * The artifact `documents.fileUri` identifies for the document with [documentId], or `null`
-     * when the column is empty or holds a value of another kind.
+     * when the column is empty, holds a legacy path or holds a value of another kind.
      */
+    @Suppress("RedundantSuspendModifier")
     suspend fun pdfRef(documentId: Long, stored: String?): DocumentPdfRef? {
         if (documentId <= 0L) return null
-        val owner = ArtifactOwner(ArtifactOwnerType.DOCUMENT_PDF, documentId)
-        return refOf(stored, owner) as? DocumentPdfRef
+        return refOf(stored, ArtifactKind.DOCUMENT_PDF) as? DocumentPdfRef
     }
 
     /**
      * The artifact `pending_scan_sessions.stagedPdfRef` identifies for [sessionId], or `null` when
-     * the column is empty or holds a value of another kind.
+     * the column is empty, holds a legacy path or holds a value of another kind.
      */
+    @Suppress("RedundantSuspendModifier")
     suspend fun stagedPdfRef(sessionId: String, stored: String?): StagedPdfRef? {
         if (sessionId.isBlank()) return null
-        val owner = ArtifactOwner(ArtifactOwnerType.PENDING_SCAN_PDF, sessionId)
-        return refOf(stored, owner) as? StagedPdfRef
+        return refOf(stored, ArtifactKind.STAGED_PDF) as? StagedPdfRef
     }
 
-    private suspend fun refOf(stored: String?, owner: ArtifactOwner): ArtifactRef? =
-        when (val locator = locators.classify(stored, owner.type.kind)) {
-            is ArtifactLocator.Ref -> locator.ref
-            is ArtifactLocator.Legacy -> mintOrAdopt(owner)
-            ArtifactLocator.Absent -> null
-        }
-
-    /**
-     * Mints the pending ref for [owner], or adopts the one a concurrent read minted first.
-     *
-     * The detail screen reads the same row twice — a snapshot and a flow — and PostScan does the
-     * same with a session, so two mints for one owner can be in flight at once. The unique
-     * `(ownerType, ownerId)` index rejects the loser's insert, and that rejection must not reach
-     * the caller: minting identity is maintenance, and maintenance never fails the read it hangs
-     * off. The retry re-reads by owner and returns the winner's ref; if even that fails the
-     * document is simply unnamed for this read and stays fully readable through its path.
-     *
-     * Nothing is logged: the throwable can carry the rejected row, and the next read retries.
-     */
-    private suspend fun mintOrAdopt(owner: ArtifactOwner): ArtifactRef? =
-        mintOrNull(owner) ?: mintOrNull(owner)
-
-    private suspend fun mintOrNull(owner: ArtifactOwner): ArtifactRef? =
-        try {
-            registry.mintPendingMigration(owner)
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (rejected: Exception) {
-            null
-        }
+    private fun refOf(stored: String?, kind: ArtifactKind) =
+        (locators.classify(stored, kind) as? ArtifactLocator.Ref)?.ref
 }

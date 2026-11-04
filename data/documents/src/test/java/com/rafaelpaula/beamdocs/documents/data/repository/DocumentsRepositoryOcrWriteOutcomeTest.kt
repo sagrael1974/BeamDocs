@@ -10,7 +10,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactEscrowDao
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactReadPathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
@@ -68,14 +67,10 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
         val documentStore: SecureDocumentStore = mock()
         val registry: ArtifactRegistry = mock()
         val escrowDao: ArtifactEscrowDao = mock()
-        val locators = LegacyArtifactLocatorResolver(registry = registry, escrowDao = escrowDao)
+        val locators = LegacyArtifactLocatorResolver()
         val artifactPaths = DocumentArtifactPaths(
             locators,
-            ArtifactReadPathResolver(
-                locators = locators,
-                materializedPaths = ArtifactStoragePathResolver(registry, documentStore),
-                materialization = mock<ArtifactMaterializationScheduler>()
-            )
+            ArtifactStoragePathResolver(registry, documentStore)
         )
         val dispatchers = CoroutineDispatchers(
             main = Dispatchers.Unconfined,
@@ -101,7 +96,7 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
             artifactPaths = artifactPaths,
             pdfSelector = DocumentPdfSelector(
                 dao,
-                DocumentArtifactRefs(locators = locators, registry = registry),
+                DocumentArtifactRefs(locators = locators),
                 artifactPaths,
                 documentStore,
                 dispatchers

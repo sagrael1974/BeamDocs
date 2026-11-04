@@ -73,23 +73,6 @@ class DocumentsDaoTargetedWritesTest {
     }
 
     @Test
-    fun aLegacyRenameChangesOnlyNameSourceAndFile() = runBlocking {
-        dao.insert(analysedRow())
-        val before = requireNotNull(dao.getById(ID))
-
-        dao.updateLegacyRename(ID, "Renamed.pdf", DocumentNameSource.SMART_APPLIED, "secure/Renamed.bdpdf")
-
-        assertEquals(
-            before.copy(
-                fileName = "Renamed.pdf",
-                nameSource = DocumentNameSource.SMART_APPLIED,
-                fileUri = "secure/Renamed.bdpdf"
-            ),
-            dao.getById(ID)
-        )
-    }
-
-    @Test
     fun aThumbnailCompareAndSetWinsOnlyAgainstTheValueItRead() = runBlocking {
         dao.insert(analysedRow().copy(thumbnailUri = null))
         val before = requireNotNull(dao.getById(ID))

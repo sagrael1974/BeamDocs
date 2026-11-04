@@ -82,17 +82,4 @@ data class ArtifactRecord(
             "Only staging artifacts expire."
         }
     }
-
-    val isPendingMigration: Boolean get() = state == ArtifactState.MIGRATION_PENDING
-
-    /**
-     * The record after materialisation (slice 4E): state flips to
-     * [ArtifactState.REGISTERED] and the back-reference is dropped in the same step.
-     */
-    fun materialized(storageKey: String, atMillis: Long): ArtifactRecord = copy(
-        state = ArtifactState.REGISTERED,
-        storageKey = storageKey,
-        legacyOwner = null,
-        updatedAtMillis = atMillis
-    )
 }

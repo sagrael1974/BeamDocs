@@ -23,9 +23,10 @@ import kotlinx.coroutines.withContext
  * This is the ref-first write path for newly created documents (S0-c). It generalises the two
  * primitives that already existed rather than adding a third: `RoomDocumentArtifactStore.promoteStaged`
  * for "mint, copy under the storage key, retire the ref if the copy fails", and
- * `RoomArtifactMaterializationStore.commit` for "registry row and owner column, atomically".
+ * the former materializer's commit (removed in D3 group 1) for "registry row and owner column,
+ * atomically".
  *
- * The order is the materialiser's, and each step exists because of the crash it survives:
+ * The order was the materialiser's, and each step exists because of the crash it survives:
  *
  * 1. **Reserve** — one transaction mints the `REGISTERED` refs *and* journals them, before any byte
  *    is written. Minting first would leave a window in which an interrupted commit has artifacts
