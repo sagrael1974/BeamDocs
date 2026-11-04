@@ -204,6 +204,7 @@ class PendingScanSessionCleanupAndroidTest {
         )
         assertNull(dao.getById(SESSION_ID))
         escrowed.delete()
+        Unit
     }
 
     /** Deleting a legacy path is unchanged until D3 group 2: cleanup still removes the file. */

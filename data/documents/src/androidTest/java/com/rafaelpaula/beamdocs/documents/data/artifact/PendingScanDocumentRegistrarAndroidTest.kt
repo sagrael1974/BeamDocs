@@ -66,9 +66,9 @@ import org.junit.runner.RunWith
  *
  * `PendingScanDocumentRegistrarTest` pins the policy against fakes. What it cannot show is that the
  * encrypted staged copy decrypts, renders, gets adopted and leaves nothing readable behind — nor
- * that the *legacy* session, whose promotion consumes its own staged plaintext, still ends up with a
- * preview. Both shapes therefore run here against a real Room database, the real envelope cipher and
- * the real renderer, and are then asked what survived.
+ * that a legacy staged path (D3 group 1) saves nothing and leaves its session as it was. Both run
+ * here against a real Room database, the real envelope cipher and the real renderer, and are then
+ * asked what survived.
  */
 @RunWith(AndroidJUnit4::class)
 class PendingScanDocumentRegistrarAndroidTest {
@@ -214,6 +214,7 @@ class PendingScanDocumentRegistrarAndroidTest {
         assertEquals(legacyStaged.absolutePath, session.stagedPdfRef)
         assertTrue("the staged file is untouched", legacyStaged.readBytes().contentEquals(bytesBefore))
         legacyStaged.delete()
+        Unit
     }
 
     /**
