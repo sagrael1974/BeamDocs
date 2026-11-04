@@ -1033,6 +1033,79 @@ refusal on a non-empty transitional table", and point
 `:data:documents:connectedDebugAndroidTest` (migration and refusal on real
 Room); the D0 emulator paths again with the final build; then A065 in place.
 
+**D3 delivery.** One branch and one PR per group, merged in order. A065 gets
+no intermediate build, only the final v34 build after group 5 (D0 steps 6-7).
+
+**D3 group 1 scope: escrow and locator** (protected; approved by Rafael
+2026-11-04 after a scope review; base `e8ab83de`, branch
+`codex/d3-g1-escrow-locator`). Group 1 changes **reads and minting only**. It
+removes the materializer, the escrow read, the dual-read resolver and lazy
+minting:
+- `ArtifactMaterializer`, `RoomArtifactMaterializationStore` and
+  `ArtifactMaterializationStore` go; the worker stops calling
+  `materializeBatch`, and its output loses `materialized`, `missing`,
+  `failed`, `processable_pending` and `staging_pending`. The worker keeps its
+  name and the retry policy of its other passes;
+- `PendingArtifactLocatorResolver` goes (already without a production caller);
+- `ArtifactReadPathResolver` goes; its readers call
+  `ArtifactStoragePathResolver` directly, and a read no longer enqueues the
+  worker;
+- `LegacyArtifactLocatorResolver.legacyValueOf` and its escrow dependency go.
+  `classify` stays: the OCR columns (F1) and the deletion snapshot (group 2)
+  still need the path shape;
+- `DocumentArtifactPaths.pdfPath`, `stagedPdfPath` and `thumbnailPath` return
+  `null` for a path; `DocumentArtifactRefs` returns `null` instead of minting;
+- `ArtifactRegistry.mintPendingMigration`, `markMaterialized`,
+  `hasPendingMigrations`, the registry DAO's `processablePending*` and
+  `stagingPendingCount`, `DocumentsDao.adoptPdfRef`, `storedPdfLocator` and
+  `updateLegacyRename` go, with the path branch of the document rename;
+- `promoteLegacyStagedPdf` and the non-ref fallback in
+  `PendingScanThumbnailRenderer` go (not in the D1 table);
+- the D1a condition 6 mint through `select` in `DocumentThumbnailRepair`
+  becomes dead and goes.
+
+**Approved behaviour of the transitional state**, each pinned by a test:
+
+| Column holding a path | After group 1 |
+|---|---|
+| `documents.fileUri` | PDF unavailable (`Unavailable`, `select` is `null`), nothing minted; a rename changes only the name columns |
+| `documents.thumbnailUri` | no thumbnail; the document and its PDF still work, and `DocumentThumbnailRepair` replaces it as a missing thumbnail (the D1a path) |
+| `pending_scan_sessions.stagedPdfRef` | the save returns `PdfUnavailable` before any write: no document row, no registry row, session and staged file unchanged |
+| `pending_scan_sessions.thumbnailRef` | no session preview; saving a valid PDF still works, because the save renders its thumbnail from the staged PDF and never reads this column |
+
+A ref whose registry row is `MIGRATION_PENDING` has no storage key and was
+readable only through the escrow. After group 1 it is unreadable too, OCR
+included: `ocrTextValue` keeps paths, inline text and refs with a storage key,
+and loses the escrow read. D2 justifies this (`migration_pending` 0 for all
+seven owner types on A065 and the emulator).
+
+**Deletion of paths is unchanged until group 2**: the deletion snapshot's
+legacy target, the `Legacy` branches of `PendingScanArtifactAccess.remove` and
+`filesNamedBy` (session cleanup; added to group 2, missing from the D1 table)
+and the legacy half of `ArtifactRetirement`. Group 1 removes only their
+`legacyValueOf` call. The storage migration keeps reading and writing paths
+until group 3.
+
+**Stays until group 5:** the `pending_artifact_locators` table and entity,
+`MIGRATION_26_27`, and `EscrowLocatorWriteSiteTest`, because the table and its
+one writer exist until then (a correction: the D1 test list put the gate in
+group 1). `ArtifactEscrowDao` stays with `deletePendingLocator` (group 2) and
+its smart-summary queries (group 4).
+
+**Tests.** Removed: `ArtifactMaterializerTest`,
+`ArtifactMaterializerUpgradeAndroidTest`,
+`LazyPendingRefMaterializationAndroidTest`,
+`RoomArtifactMaterializationStoreCancellationTest` (missing from the D1 list),
+`ArtifactReadPathResolverTest`, `RoomDocumentArtifactStoreDualReadTest`; the
+others are edited. New: the four column rows above; a `MIGRATION_PENDING` ref
+with an escrow row reads as `null` for PDF, staged and OCR and enqueues
+nothing; refs with a storage key still resolve after the resolvers are
+simplified (PDF, staged, thumbnail, OCR); OCR paths and inline text pass
+through; the worker's retry policy for its remaining passes is unchanged; a
+failed save leaves no partial document. Mutations on the new behaviour.
+*Verify:* kotlin and ui gates, `:data:documents:connectedDebugAndroidTest` on
+`BeamDocs_D0`; nothing on A065.
+
 **D4. Backup compatibility (DQ2).** No format change. Old `.bdbak` archives stay
 restorable, because restore mints fresh refs and the archive has no
 legacy-locator branch. `BDBAK_MIN_SUPPORTED_FORMAT_VERSION` stays where it
