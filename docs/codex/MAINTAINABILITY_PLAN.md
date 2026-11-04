@@ -888,6 +888,40 @@ F2 closes only when the D2 count of `thumbnailUri` paths reaches zero, because
 the rows of condition 6 keep their path until then. A row without a thumbnail and
 with a path in `fileUri` gets its thumbnail later than today, on a later run.
 
+**D1b. Retire the derived OCR cache** (protected; scope approved by Rafael
+2026-11-04 after a scope review; base `389a875c`, branch
+`codex/d1b-derived-cache`). The OCR write stops building and storing the cache:
+`OcrDerivedEntityCacheBuilder`, `OcrDerivedCacheWrite`, `upsertOcrDerivedCache`
+and the `derivedCache` parameter of the OCR success write go. What that saves is
+the one extra entity-reader and segmenter call per OCR write that only fed the
+cache; Smart analysis, the due-date detector and the OCR viewer keep their own
+calls. A new `OcrDerivedCacheCleanup` pass in `ArtifactMaterializationWorker`
+deletes what is left. Conditions, each pinned by a test:
+1. Deletion rule: only regular files directly in `SecureTextArtifacts` whose name
+   passes `SecureTextArtifactNaming.documentIdOf` and whose kind is
+   `ocr_derived_*`, uniqueness suffixes and old smart summaries included. A
+   living document, or a row that still names the file, does not protect it. No
+   grace window, because after D1b no code writes these kinds.
+   `OCR_LAYOUT`, `OCR_TEXT_SNAPSHOT` and `OCR_QUALITY_SUMMARY` are never touched.
+2. Listing is shared with the orphan sweep, qualification is not: the derived
+   filter runs before the batch limit, so canonical OCR files cannot fill a
+   batch, and the orphan sweep keeps its own rules.
+3. Cache rows are deleted on their own, in bounded batches, independent of the
+   files: an interruption between the two leaves work the next pass finishes.
+4. Retry needs progress. Files: the pass asks for another run only when it
+   removed at least one file and there were more candidates than it tried.
+   Rows: only after a full batch was deleted. A full batch whose deletions all
+   fail asks for no retry. Candidates are tried in random order (injected), so
+   a file that cannot be deleted does not hide the others for good.
+5. Cancellation propagates; a document deleted in parallel stays consistent
+   (its tail may delete a file the pass already removed).
+6. Reports are counts only. The table, its entity, `MIGRATION_33_34`, the
+   deletion snapshot's read of the row and the `OCR_DERIVED_*` enum entries stay
+   until D3. `LegacyArtifactDeletionRecovery` is not touched (F4 stays in D3).
+
+The security architecture gains a narrow rule for this retirement next to the
+orphan sweep, whose own limits do not change.
+
 **D2. Drain and prove.** After D1a and D1b, still on version 33, run the existing drain
 (`ArtifactMaterializationWorker`: commit recovery, legacy deletion recovery,
 materialization, smart-summary cleanup) until a debug-only report, counts
