@@ -8,7 +8,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.TypedArtifactDeletion
 
 /**
  * The in-transaction half of retiring artifacts an owner stops referencing, shared by document
- * deletion and revision publication.
+ * deletion, revision publication and thumbnail repair.
  *
  * The registry moves to `DELETED` **before** the owner's reference disappears. That is what makes the
  * existing journal recovery work unchanged — its `claim()` performs a compare-and-set from

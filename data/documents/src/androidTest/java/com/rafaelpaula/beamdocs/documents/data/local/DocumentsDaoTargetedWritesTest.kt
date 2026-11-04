@@ -96,14 +96,14 @@ class DocumentsDaoTargetedWritesTest {
 
         assertEquals("a NULL column matches a NULL expectation", 1, dao.replaceThumbnail(ID, null, "thumbs/first.bdthumb"))
         assertEquals(before.copy(thumbnailUri = "thumbs/first.bdthumb"), dao.getById(ID))
-        assertEquals("thumbs/first.bdthumb", dao.storedThumbnailLocator(ID))
+        assertEquals("thumbs/first.bdthumb", dao.getById(ID)?.thumbnailUri)
 
         assertEquals("a stale expectation loses", 0, dao.replaceThumbnail(ID, null, "thumbs/second.bdthumb"))
         assertEquals(0, dao.replaceThumbnail(ID, "thumbs/other.bdthumb", "thumbs/second.bdthumb"))
-        assertEquals("thumbs/first.bdthumb", dao.storedThumbnailLocator(ID))
+        assertEquals("thumbs/first.bdthumb", dao.getById(ID)?.thumbnailUri)
 
         assertEquals(1, dao.replaceThumbnail(ID, "thumbs/first.bdthumb", "thumbs/second.bdthumb"))
-        assertEquals("thumbs/second.bdthumb", dao.storedThumbnailLocator(ID))
+        assertEquals("thumbs/second.bdthumb", dao.getById(ID)?.thumbnailUri)
         assertEquals("a missing row is a lost compare-and-set", 0, dao.replaceThumbnail(404L, null, "thumbs/x.bdthumb"))
     }
 

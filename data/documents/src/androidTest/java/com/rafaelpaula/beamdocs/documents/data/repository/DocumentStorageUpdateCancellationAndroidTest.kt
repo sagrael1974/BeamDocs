@@ -100,7 +100,15 @@ class DocumentStorageUpdateCancellationAndroidTest {
     @Test
     fun theDaoAloneAlsoReportsTheCancellationAfterTheRowChanged() = runBlocking {
         val outcomes = (1..RUNS).map { run ->
-            measure(run) { id, pdf, thumbnail -> database.documentsDao().updateDocumentStorage(id, pdf, thumbnail) }
+            measure(run) { id, pdf, thumbnail ->
+                database.documentsDao().updateDocumentStorage(
+                    id = id,
+                    expectedFileUri = "/legacy/plain-$run.pdf",
+                    expectedThumbnailUri = "/legacy/plain-$run.jpg",
+                    fileUri = pdf,
+                    thumbnailUri = thumbnail
+                )
+            }
         }
 
         assertEquals(

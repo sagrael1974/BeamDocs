@@ -56,8 +56,6 @@ class DocumentsRepositoryImpl @Inject constructor(
     private val dispatchers: CoroutineDispatchers
 ) : DocumentsRepository {
     private val privacyLogger: PrivacyLogger = PrivacyLogger()
-    private val thumbnailRepair =
-        DocumentThumbnailRepair(dao, documentStore, artifactPaths, pdfSelector, privacyLogger)
 
     override fun getDocuments(): Flow<List<DocumentItem>> =
         dao.getAll().map { list ->
@@ -181,10 +179,6 @@ class DocumentsRepositoryImpl @Inject constructor(
             ?.let { artifactPaths.ocrTextValue(it) }
             ?.let(documentStore::readTextArtifact)
             ?.takeIf { it.isNotBlank() }
-    }
-
-    override suspend fun repairThumbnails(): Int = withContext(dispatchers.io) {
-        thumbnailRepair.repairAll()
     }
 
     override suspend fun saveDocument(
@@ -359,11 +353,22 @@ class DocumentsRepositoryImpl @Inject constructor(
      * writing a path back over a ref drops the artifact's identity, and a registered artifact is
      * moved by the materializer of slice 4E, not by the envelope migration. The caller sees the
      * failure and rolls its prepared copies back instead of deleting the source it never replaced.
+     *
+     * The write compares against the row this check read, because the materializer and the
+     * thumbnail repair run beside the migration: a ref committed in between must not be overwritten.
      */
     override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?) {
         withContext(dispatchers.io) {
-            check(dao.getById(id)?.isRegistryOwned() != true) { "document_storage_update_rejected" }
-            dao.updateDocumentStorage(id, fileUri, thumbnailUri)
+            val row = dao.getById(id) ?: return@withContext
+            check(!row.isRegistryOwned()) { "document_storage_update_rejected" }
+            val written = dao.updateDocumentStorage(
+                id = id,
+                expectedFileUri = row.fileUri,
+                expectedThumbnailUri = row.thumbnailUri,
+                fileUri = fileUri,
+                thumbnailUri = thumbnailUri
+            )
+            check(written == 1) { "document_storage_update_rejected" }
         }
     }
 

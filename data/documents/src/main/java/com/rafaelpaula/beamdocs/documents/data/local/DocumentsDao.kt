@@ -107,20 +107,28 @@ interface DocumentsDao {
     @Query("UPDATE documents SET fileName = :fileName, nameSource = :nameSource, fileUri = :fileUri WHERE id = :id")
     suspend fun updateLegacyRename(id: Long, fileName: String, nameSource: DocumentNameSource, fileUri: String)
 
-    @Query("UPDATE documents SET fileUri = :fileUri, thumbnailUri = :thumbnailUri WHERE id = :id")
-    suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?)
+    /**
+     * Compare-and-set of both storage columns from the values the storage migration checked. `0`
+     * means a ref landed since that check, and a path must not go back over it.
+     */
+    @Query(
+        "UPDATE documents SET fileUri = :fileUri, thumbnailUri = :thumbnailUri " +
+            "WHERE id = :id AND fileUri = :expectedFileUri AND thumbnailUri IS :expectedThumbnailUri"
+    )
+    suspend fun updateDocumentStorage(
+        id: Long,
+        expectedFileUri: String,
+        expectedThumbnailUri: String?,
+        fileUri: String,
+        thumbnailUri: String?
+    ): Int
 
     /**
-     * Compare-and-set of the thumbnail column from the value a repair read to the file it rendered.
-     * `0` means the column moved on while the repair ran, and the rendered file is the caller's to
-     * release.
+     * Compare-and-set of the thumbnail column from the value a repair read to the ref it committed.
+     * `0` means the column moved on while the repair ran.
      */
     @Query("UPDATE documents SET thumbnailUri = :thumbnailUri WHERE id = :id AND thumbnailUri IS :expected")
     suspend fun replaceThumbnail(id: Long, expected: String?, thumbnailUri: String): Int
-
-    /** The thumbnail column of [id] alone, for a repair that must know whether its file was adopted. */
-    @Query("SELECT thumbnailUri FROM documents WHERE id = :id")
-    suspend fun storedThumbnailLocator(id: Long): String?
 
     /**
      * The OCR state of [id] and nothing else: the save state, name, folder and file columns stay as

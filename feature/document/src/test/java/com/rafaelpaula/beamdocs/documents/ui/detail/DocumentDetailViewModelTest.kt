@@ -1879,7 +1879,6 @@ private class FakeDocumentsRepository(
         readyOcrLayoutJsonRequests += 1
         return readyOcrLayoutJson?.await()
     }
-    override suspend fun repairThumbnails(): Int = 0
     override suspend fun saveDocument(
         fileName: String,
         fileUri: String,

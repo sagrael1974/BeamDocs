@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionSnapshot
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionStore
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionReader
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionRows
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentThumbnailRows
 import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionAssetReader
 import com.rafaelpaula.beamdocs.documents.data.artifact.PendingScanDocumentRegistrar
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalStore
@@ -25,11 +26,14 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifa
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeletionSnapshotReader
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeletionStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentRevisionRows
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentThumbnailRows
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomLegacyDeletionRecords
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomSmartSummaryCleanupStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.SmartSummaryCleanupStore
+import com.rafaelpaula.beamdocs.documents.data.repository.DocumentThumbnailRepair
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentWriter
+import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairer
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -133,4 +137,16 @@ abstract class ArtifactModule {
     abstract fun bindDocumentRevisionRows(
         impl: RoomDocumentRevisionRows
     ): DocumentRevisionRows
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentThumbnailRows(
+        impl: RoomDocumentThumbnailRows
+    ): DocumentThumbnailRows
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentThumbnailRepairer(
+        impl: DocumentThumbnailRepair
+    ): DocumentThumbnailRepairer
 }

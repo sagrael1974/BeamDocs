@@ -1140,7 +1140,6 @@ class OcrWorkProcessorTest {
 
         override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = unsupported()
         override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
-        override suspend fun repairThumbnails(): Int = unsupported()
 
         override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) {
             statusUpdates += StatusUpdate(id, text, status)

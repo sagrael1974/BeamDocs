@@ -1,119 +1,58 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
-import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
-import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentThumbnailReplacer
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
+import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairer
 import kotlinx.coroutines.withContext
-import java.io.File
+import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
- * Re-renders missing and shared thumbnails of committed documents.
+ * Moves every thumbnail that is missing or still named by a path onto a fresh ref.
  *
- * A repair reads the row, renders for as long as rendering takes, and only then writes. Its write is
- * therefore a compare-and-set of the thumbnail column alone: a Save, rename or folder move that
- * landed meanwhile stays, and a thumbnail that changed meanwhile wins over the repair.
+ * A thumbnail can always be rendered again, so a path-shaped column is treated like a missing one:
+ * that is what lets `documents.thumbnailUri` drain, because nothing else ever mints a thumbnail ref.
+ * A column that already holds a ref is left alone, even when its file is gone: the artifact is the
+ * registry's. [DocumentThumbnailReplacer] owns the write, the old file and the rendered file.
  *
- * The rendered file is the repair's until the row holds it. It is released when the row is known not
- * to hold it: a lost compare-and-set, or a failed or cancelled write after which the column reads
- * back as something else. When the outcome cannot be read back, the file is kept: an orphan costs
- * storage, a deleted file the row adopted costs the thumbnail. [SecureDocumentStore.deleteArtifact]
- * reports nothing, so a release is checked afterwards and a file that survived it is logged. Nothing
- * sweeps such a file later.
+ * **A row whose PDF is still a path is not converted.** `isRegistryOwned` is true for either column,
+ * so a thumbnail ref would take the row out of the storage migration while its PDF may still be
+ * plaintext. Selecting the source mints the PDF's pending ref instead, the materializer moves the
+ * PDF, and a later run converts the thumbnail.
+ *
+ * **Dispatcher:** [CoroutineDispatchers.io] for the render and the file checks.
  */
-internal class DocumentThumbnailRepair(
+@Singleton
+class DocumentThumbnailRepair @Inject constructor(
     private val dao: DocumentsDao,
     private val documentStore: SecureDocumentStore,
     private val artifactPaths: DocumentArtifactPaths,
     private val pdfSelector: DocumentPdfSelector,
-    private val privacyLogger: PrivacyLogger
-) {
+    private val replacer: DocumentThumbnailReplacer,
+    private val dispatchers: CoroutineDispatchers
+) : DocumentThumbnailRepairer {
 
-    suspend fun repairAll(): Int {
-        var repairCount = 0
-        val repairedMissing = dao.getAllSnapshot().map { entity ->
-            val repaired = repairMissing(entity)
-            if (repaired !== entity) repairCount += 1
-            repaired
-        }
-        repairCount += repairDuplicates(repairedMissing)
-        return repairCount
+    override suspend fun repairAll(): Int = withContext(dispatchers.io) {
+        dao.getAllSnapshot().count { entity -> repair(entity) }
     }
 
-    private suspend fun repairMissing(entity: DocumentEntity): DocumentEntity {
-        val thumbnailPath = artifactPaths.thumbnailPath(entity.thumbnailUri)
-        if (!thumbnailPath.isNullOrBlank() && File(thumbnailPath).exists()) {
-            return entity
+    private suspend fun repair(entity: DocumentEntity): Boolean {
+        if (artifactPaths.isThumbnailRegistered(entity.thumbnailUri)) return false
+        if (!artifactPaths.isPdfRegistered(pdfSelector.storedPdf(entity, DocumentPdfPurpose.ORIGINAL_PREVIEW))) {
+            pdfSelector.select(entity, DocumentPdfPurpose.ORIGINAL_PREVIEW)
+            return false
         }
-        val regenerated = regenerate(entity) ?: return entity
-        return if (adopt(entity, regenerated)) entity.copy(thumbnailUri = regenerated) else entity
+        val rendered = render(entity) ?: return false
+        return replacer.replace(entity, rendered)
     }
 
-    private suspend fun repairDuplicates(entities: List<DocumentEntity>): Int {
-        val duplicateThumbnailUris = entities
-            .mapNotNull { it.thumbnailUri?.takeIf { thumbnailUri -> thumbnailUri.isNotBlank() } }
-            .groupingBy { it }
-            .eachCount()
-            .filterValues { count -> count > 1 }
-            .keys
-
-        if (duplicateThumbnailUris.isEmpty()) return 0
-
-        var repairCount = 0
-        entities.forEach { entity ->
-            if (entity.thumbnailUri in duplicateThumbnailUris) {
-                val refreshed = regenerate(entity) ?: return@forEach
-                if (adopt(entity, refreshed)) repairCount += 1
-            }
-        }
-        return repairCount
-    }
-
-    /** Writes [rendered] over the column value [entity] was read with; `false` when the row moved on. */
-    private suspend fun adopt(entity: DocumentEntity, rendered: String): Boolean {
-        val won = try {
-            dao.replaceThumbnail(entity.id, expected = entity.thumbnailUri, thumbnailUri = rendered) == 1
-        } catch (failure: Throwable) {
-            withContext(NonCancellable) { releaseUnlessAdopted(entity.id, rendered) }
-            throw failure
-        }
-        if (!won) release(rendered)
-        return won
-    }
-
-    /** After a write whose outcome is unknown: releases [rendered] only if the row reads back without it. */
-    private suspend fun releaseUnlessAdopted(id: Long, rendered: String) {
-        val stored = try {
-            dao.storedThumbnailLocator(id)
-        } catch (_: Exception) {
-            currentCoroutineContext().ensureActive()
-            privacyLogger.warn(SafeErrorCode.of("thumbnail_repair_outcome_unknown"))
-            return
-        }
-        if (stored != rendered) release(rendered)
-    }
-
-    private fun release(rendered: String) {
-        documentStore.deleteArtifact(rendered)
-        if (documentStore.exists(rendered)) {
-            privacyLogger.error(SafeErrorCode.of("thumbnail_repair_release_failed"))
-        }
-    }
-
-    /**
-     * Regenerates the thumbnail of [entity] and returns the value its column should hold, or `null`
-     * when nothing may be written. A column that already holds a ref is left alone: the artifact is
-     * the materialiser's (slice 4E), and writing a path back would drop its identity.
-     */
-    private suspend fun regenerate(entity: DocumentEntity): String? {
-        if (artifactPaths.isThumbnailRegistered(entity.thumbnailUri)) return null
+    private suspend fun render(entity: DocumentEntity): String? {
         val pdfPath = artifactPaths.pdfPath(pdfSelector.storedPdf(entity, DocumentPdfPurpose.THUMBNAIL)) ?: return null
         if (!documentStore.exists(pdfPath)) return null
         return documentStore.generateThumbnail(pdfPath)

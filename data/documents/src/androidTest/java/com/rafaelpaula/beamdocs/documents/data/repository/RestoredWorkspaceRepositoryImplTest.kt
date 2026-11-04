@@ -378,7 +378,6 @@ class RestoredWorkspaceRepositoryImplTest {
         override suspend fun getDocument(id: Long): DocumentItem? = unsupported()
         override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = unsupported()
         override suspend fun getReadyOcrLayoutJson(id: Long): String? = unsupported()
-        override suspend fun repairThumbnails(): Int = unsupported()
         override suspend fun saveDocument(
             fileName: String,
             fileUri: String,

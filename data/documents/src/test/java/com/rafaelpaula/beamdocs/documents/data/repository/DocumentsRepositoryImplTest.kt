@@ -770,123 +770,6 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
-    fun `repairThumbnails leaves a thumbnail column that already holds a ref alone`() = runTest {
-        val pdf = File.createTempFile("beamdocs-registered-thumb", ".pdf")
-        val thumbnailRef = DocumentThumbnailRef(ArtifactId("55555555-5555-4555-8555-555555555555"))
-        val entity = DocumentEntity(
-            id = 3L,
-            fileName = "Registered thumbnail.pdf",
-            fileUri = pdf.absolutePath,
-            thumbnailUri = ArtifactRefCodec.encode(thumbnailRef),
-            createdAt = 2L,
-            pageCount = 1
-        )
-
-        try {
-            whenever(dao.getAllSnapshot()).thenReturn(listOf(entity))
-            whenever(registry.recordOf(thumbnailRef)).thenReturn(
-                ArtifactRecord(
-                    ref = thumbnailRef,
-                    state = ArtifactState.REGISTERED,
-                    updatedAtMillis = 1L
-                )
-            )
-
-            val repairCount = repository.repairThumbnails()
-
-            org.junit.Assert.assertEquals(0, repairCount)
-            verify(dao, never()).replaceThumbnail(any(), anyOrNull(), any())
-            verify(documentStore, never()).generateThumbnail(any())
-        } finally {
-            pdf.delete()
-        }
-    }
-
-    @Test
-    fun `repairThumbnails repairs duplicate thumbnail paths`() = runTest {
-        val firstPdf = File.createTempFile("beamdocs-first", ".pdf")
-        val secondPdf = File.createTempFile("beamdocs-second", ".pdf")
-        val duplicateThumbnail = File.createTempFile("beamdocs-duplicate-thumb", ".jpg")
-        val firstEntity = DocumentEntity(
-            id = 1L,
-            fileName = "First.pdf",
-            fileUri = firstPdf.absolutePath,
-            thumbnailUri = duplicateThumbnail.absolutePath,
-            createdAt = 0L,
-            pageCount = 1
-        )
-        val secondEntity = DocumentEntity(
-            id = 2L,
-            fileName = "Second.pdf",
-            fileUri = secondPdf.absolutePath,
-            thumbnailUri = duplicateThumbnail.absolutePath,
-            createdAt = 1L,
-            pageCount = 1
-        )
-
-        try {
-            whenever(dao.getAllSnapshot()).thenReturn(listOf(firstEntity, secondEntity))
-            whenever(documentStore.generateThumbnail(firstPdf.absolutePath)).thenReturn("thumbs/First.jpg")
-            whenever(documentStore.generateThumbnail(secondPdf.absolutePath)).thenReturn("thumbs/Second.jpg")
-
-            val repairCount = repository.repairThumbnails()
-
-            org.junit.Assert.assertEquals(2, repairCount)
-            verifyBlocking(dao) { replaceThumbnail(1L, duplicateThumbnail.absolutePath, "thumbs/First.jpg") }
-            verifyBlocking(dao) { replaceThumbnail(2L, duplicateThumbnail.absolutePath, "thumbs/Second.jpg") }
-        } finally {
-            firstPdf.delete()
-            secondPdf.delete()
-            duplicateThumbnail.delete()
-        }
-    }
-
-    @Test
-    fun `repairThumbnails regenerates missing thumbnail`() = runTest {
-        val pdf = File.createTempFile("beamdocs-missing-thumb", ".pdf")
-        val entity = DocumentEntity(
-            id = 3L,
-            fileName = "Missing thumbnail.pdf",
-            fileUri = pdf.absolutePath,
-            thumbnailUri = null,
-            createdAt = 2L,
-            pageCount = 1
-        )
-
-        try {
-            whenever(dao.getAllSnapshot()).thenReturn(listOf(entity))
-            whenever(documentStore.generateThumbnail(pdf.absolutePath)).thenReturn("thumbs/Missing thumbnail.jpg")
-
-            val repairCount = repository.repairThumbnails()
-
-            org.junit.Assert.assertEquals(1, repairCount)
-            verifyBlocking(dao) { replaceThumbnail(3L, null, "thumbs/Missing thumbnail.jpg") }
-        } finally {
-            pdf.delete()
-        }
-    }
-
-    @Test
-    fun `repairThumbnails runs storage and database work on io dispatcher`() = runTest {
-        val ioDispatcher = RecordingDispatcher()
-        repository = DocumentsRepositoryImpl(
-            dao = dao,
-            artifactDao = artifactDao,
-            documentStore = documentStore,
-            artifactPaths = artifactPaths,
-            pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
-            autoBackupScheduler = autoBackupScheduler,
-            documentDeleter = documentDeleter,
-            dispatchers = testDispatchers(io = ioDispatcher)
-        )
-        whenever(dao.getAllSnapshot()).thenReturn(emptyList())
-
-        repository.repairThumbnails()
-
-        org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
-    }
-
-    @Test
     fun `renameDocument updates both file and database with user source`() = runTest {
         val id = 1L
         val oldPath = "old/path.pdf"
@@ -1032,7 +915,10 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
-    fun `updateDocumentStorage delegates storage path update to dao`() = runTest {
+    fun `updateDocumentStorage compares against the row it checked`() = runTest {
+        whenever(dao.getById(7L)).thenReturn(legacyStorageRow())
+        whenever(dao.updateDocumentStorage(any(), any(), anyOrNull(), any(), anyOrNull())).thenReturn(1)
+
         repository.updateDocumentStorage(
             id = 7L,
             fileUri = "secure/Document.bdpdf",
@@ -1041,11 +927,47 @@ class DocumentsRepositoryImplTest {
 
         verify(dao).updateDocumentStorage(
             id = 7L,
+            expectedFileUri = "plain/Document.pdf",
+            expectedThumbnailUri = "plain/Document.jpg",
             fileUri = "secure/Document.bdpdf",
             thumbnailUri = "thumbs/Document.jpg"
         )
         verify(documentStore, never()).deleteArtifact(any())
     }
+
+    @Test
+    fun `updateDocumentStorage is refused when the row moved on after the check`() = runTest {
+        whenever(dao.getById(7L)).thenReturn(legacyStorageRow())
+        whenever(dao.updateDocumentStorage(any(), any(), anyOrNull(), any(), anyOrNull())).thenReturn(0)
+
+        val refused = runCatching {
+            repository.updateDocumentStorage(
+                id = 7L,
+                fileUri = "secure/Document.bdpdf",
+                thumbnailUri = "thumbs/Document.jpg"
+            )
+        }
+
+        org.junit.Assert.assertTrue(refused.exceptionOrNull() is IllegalStateException)
+    }
+
+    @Test
+    fun `updateDocumentStorage of a row that is gone writes nothing`() = runTest {
+        whenever(dao.getById(7L)).thenReturn(null)
+
+        repository.updateDocumentStorage(id = 7L, fileUri = "secure/Document.bdpdf", thumbnailUri = null)
+
+        verify(dao, never()).updateDocumentStorage(any(), any(), anyOrNull(), any(), anyOrNull())
+    }
+
+    private fun legacyStorageRow() = DocumentEntity(
+        id = 7L,
+        fileName = "Document.pdf",
+        fileUri = "plain/Document.pdf",
+        thumbnailUri = "plain/Document.jpg",
+        createdAt = 0L,
+        pageCount = 1
+    )
 
     @Test
     fun `updateDocumentStorage refuses to write a path over a registered column`() = runTest {
@@ -1069,7 +991,7 @@ class DocumentsRepositoryImplTest {
             )
         }
 
-        verify(dao, never()).updateDocumentStorage(any(), any(), anyOrNull())
+        verify(dao, never()).updateDocumentStorage(any(), any(), anyOrNull(), any(), anyOrNull())
     }
 
     @Test

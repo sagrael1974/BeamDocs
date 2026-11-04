@@ -27,7 +27,6 @@ interface DocumentsRepository {
     ): Flow<DocumentItem?> = getDocumentFlow(id)
     suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = null
     suspend fun getReadyOcrLayoutJson(id: Long): String?
-    suspend fun repairThumbnails(): Int
     suspend fun saveDocument(
         fileName: String,
         fileUri: String,
