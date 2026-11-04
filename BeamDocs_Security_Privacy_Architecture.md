@@ -698,8 +698,8 @@ adb diagnostics (D2 drain report, 2026-11-04): a component that answers `adb` ex
 debug source set, so the release manifest has none, and is guarded by `android.permission.DUMP`,
 which only the shell and the system hold. It only reads, answers through the broadcast result
 rather than logcat, and returns counts under fixed keys; a failure names the exception class,
-never its message. File counts for the same report run as `wc -l` on the device through
-`run-as`, so no file name leaves it. `DrainReportReceiver` and `scripts/drain_report.sh` are the
+never its message. File counts for the same report are made on the device through `run-as`, so
+no file name leaves it; a listing or read that fails reports `error`, never zero. `DrainReportReceiver` and `scripts/drain_report.sh` are the
 only such component today.
 
 Privacy Types And Logger baseline:
