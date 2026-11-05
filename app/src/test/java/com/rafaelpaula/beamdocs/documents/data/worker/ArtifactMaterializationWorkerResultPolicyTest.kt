@@ -94,7 +94,6 @@ class ArtifactMaterializationWorkerResultPolicyTest {
             derivedCacheCleanup = OcrDerivedCacheCleanupResult(
                 filesRemoved = 4,
                 filesFailed = 1,
-                rowsDeleted = 2,
                 needsRetry = false
             )
         )
@@ -102,7 +101,6 @@ class ArtifactMaterializationWorkerResultPolicyTest {
         assertTrue(result is ListenableWorker.Result.Success)
         assertEquals(4, result.outputData.getInt(ArtifactMaterializationWorker.KEY_DERIVED_CACHE_FILES_REMOVED, -1))
         assertEquals(1, result.outputData.getInt(ArtifactMaterializationWorker.KEY_DERIVED_CACHE_FILES_FAILED, -1))
-        assertEquals(2, result.outputData.getInt(ArtifactMaterializationWorker.KEY_DERIVED_CACHE_ROWS_DELETED, -1))
     }
 
     @Test
@@ -113,7 +111,6 @@ class ArtifactMaterializationWorkerResultPolicyTest {
             derivedCacheCleanup = OcrDerivedCacheCleanupResult(
                 filesRemoved = 64,
                 filesFailed = 0,
-                rowsDeleted = 0,
                 needsRetry = true
             )
         )
@@ -129,14 +126,14 @@ class ArtifactMaterializationWorkerResultPolicyTest {
             derivedCacheCleanup = OcrDerivedCacheCleanupResult(
                 filesRemoved = 1,
                 filesFailed = 0,
-                rowsDeleted = 1,
                 needsRetry = false
             )
         )
 
         assertTrue(result is ListenableWorker.Result.Success)
-        // D3 group 4: the smart-summary cleanup is gone, so its two counters are gone.
-        listOf("smart_summaries_deleted", "smart_summaries_failed").forEach { key ->
+        // D3 group 4 removed the smart-summary cleanup, group 5 the derived-cache rows: their
+        // counters are gone.
+        listOf("smart_summaries_deleted", "smart_summaries_failed", "derived_cache_rows_deleted").forEach { key ->
             assertFalse(key, result.outputData.keyValueMap.containsKey(key))
         }
     }

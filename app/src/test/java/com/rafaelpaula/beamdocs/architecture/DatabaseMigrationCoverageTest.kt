@@ -23,11 +23,10 @@ import org.junit.Test
  * So the coverage itself is derived here instead of written down. The declared `@Database` version
  * and the exported schemas say which migrations exist; the `runMigrationsAndValidate` calls in
  * every `androidTest` source say which ones are exercised. What is asserted is the difference,
- * and it is pinned at the one target that predates this gate. A bump with no case makes that
- * difference grow, and the gate goes red on the version that has no proof.
+ * and it is empty. A bump with no case makes that difference grow, and the gate goes red on the
+ * version that has no proof.
  *
- * The pinned hole is not a licence to add a second. Closing it means deleting it from
- * [UNPROVEN_TARGETS], never adding to it.
+ * [UNPROVEN_TARGETS] stays empty: a hole is closed with a case, never by listing it.
  */
 class DatabaseMigrationCoverageTest {
 
@@ -43,7 +42,7 @@ class DatabaseMigrationCoverageTest {
     }
 
     @Test
-    fun everyMigrationTargetIsExercisedExceptTheOneThatPredatesThisGate() {
+    fun everyMigrationTargetIsExercised() {
         val exported = exportedVersions()
         val declared = declaredDatabaseVersion()
 
@@ -54,8 +53,7 @@ class DatabaseMigrationCoverageTest {
 
         assertEquals(
             "A migration target with no runMigrationsAndValidate case anywhere in androidTest. " +
-                "Add the case next to the migration, or close a listed hole by removing it from " +
-                "UNPROVEN_TARGETS.",
+                "Add the case next to the migration.",
             UNPROVEN_TARGETS.sorted(),
             unproven,
         )
@@ -150,10 +148,9 @@ class DatabaseMigrationCoverageTest {
             "data/documents/schemas/com.rafaelpaula.beamdocs.documents.data.local.AppDatabase"
 
         /**
-         * The one target that was already unproven when this gate was written: the 26 -> 27 escrow
-         * upgrade. `EscrowLocatorWriteSiteTest` pins its write site, and nothing validates the
-         * schema that upgrade produces, which is why it does not count as coverage here.
+         * Empty since D3 group 5: the 26 -> 27 escrow upgrade, the one hole this gate started with,
+         * went with the migrations 1 -> 33, and 33 -> 34 is validated.
          */
-        val UNPROVEN_TARGETS = setOf(27)
+        val UNPROVEN_TARGETS = emptySet<Int>()
     }
 }

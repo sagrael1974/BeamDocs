@@ -21,11 +21,7 @@ import java.util.UUID
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
 import kotlin.random.Random
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -35,9 +31,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * D1b against real Room and real encrypted files: the derived-cache retirement drains its files and
- * rows, keeps every canonical OCR file of a living document readable, and stays consistent with a
- * document deletion on either side of it.
+ * D1b against real Room and real encrypted files: the derived-cache retirement drains its files,
+ * keeps every canonical OCR file of a living document readable, and stays consistent with a
+ * document deletion on either side of it. The cache table went with `MIGRATION_33_34`.
  */
 @RunWith(AndroidJUnit4::class)
 class OcrDerivedCacheCleanupAndroidTest {
@@ -82,14 +78,12 @@ class OcrDerivedCacheCleanupAndroidTest {
 
         val results = mutableListOf<OcrDerivedCacheCleanupResult>()
         do {
-            results += cleanup(RoomOcrDerivedCacheRows(database.documentsDao())).runBatch(limit = 2)
+            results += cleanup().runBatch(limit = 2)
         } while (results.last().needsRetry && results.size < MAX_PASSES)
 
-        assertEquals("a pass deletes one batch of rows, not the table", 2, results.first().rowsDeleted)
         assertEquals("a pass tries one batch of files", 2, results.first().filesRemoved)
         assertTrue("the drain ended on its own", results.size < MAX_PASSES)
         assertEquals("no derived file is left", emptyList<String>(), derivedFileNames())
-        assertEquals("no cache row is left", 0, cacheRowCount())
         assertEquals("every document is still there", 3, documentCount())
         canonical.values.flatten().forEach { (path, text) ->
             assertEquals("a canonical OCR file still reads back", text, store.readTextArtifact(path))
@@ -97,60 +91,35 @@ class OcrDerivedCacheCleanupAndroidTest {
     }
 
     @Test
-    fun aDeletionThatReadTheCacheRowBeforeThePassStillCompletes() = runBlocking {
+    fun aDeletionThatReadItsSnapshotBeforeThePassStillCompletes() = runBlocking {
         val id = insertDocument(1)
         givenACachedResult(id, 1)
         val snapshot = checkNotNull(snapshotReader().snapshot(id))
-        assertEquals("the snapshot names both cache files", 2, snapshot.ocrTextValues.size)
+        assertEquals("the snapshot reads no derived-cache value", emptyList<String>(), snapshot.ocrTextValues)
 
-        cleanup(RoomOcrDerivedCacheRows(database.documentsDao())).runBatch(limit = 10)
-        // The deletion's tail, on files the pass already removed.
+        cleanup().runBatch(limit = 10)
+        // The deletion's tail, beside a pass that already removed the derived files.
         snapshot.ocrTextValues.forEach(store::deleteTextArtifact)
         database.documentsDao().deleteByIds(listOf(id))
 
         assertEquals(0, documentCount())
         assertEquals(emptyList<String>(), derivedFileNames())
-        assertEquals(0, cacheRowCount())
     }
 
     @Test
     fun aDeletionBeforeThePassLeavesItsCacheFilesToThePass() = runBlocking {
         val id = insertDocument(1)
         givenACachedResult(id, 1)
-        // The row and its cascaded cache row go; a process death takes the tail with it.
+        // The row goes; a process death takes the tail with it.
         database.documentsDao().deleteByIds(listOf(id))
-        assertEquals(0, cacheRowCount())
         assertTrue(derivedFileNames().isNotEmpty())
 
-        cleanup(RoomOcrDerivedCacheRows(database.documentsDao())).runBatch(limit = 10)
+        cleanup().runBatch(limit = 10)
 
         assertEquals(emptyList<String>(), derivedFileNames())
     }
 
-    @Test
-    fun aPassStoppedBetweenFilesAndRowsIsFinishedByTheNext() = runBlocking {
-        (1..2).forEach { run -> givenACachedResult(insertDocument(run), run) }
-        val dying = object : OcrDerivedCacheRows {
-            override suspend fun deleteBatch(limit: Int): Int = throw CancellationException("process_gone")
-        }
-
-        // The cancellation ends only this child; the scope itself completes.
-        coroutineScope {
-            launch(Dispatchers.Default, start = CoroutineStart.UNDISPATCHED) {
-                cleanup(dying).runBatch(limit = 10)
-            }
-        }
-        assertEquals("the files went before the stop", emptyList<String>(), derivedFileNames())
-        assertEquals("the rows are still there", 2, cacheRowCount())
-
-        val result = cleanup(RoomOcrDerivedCacheRows(database.documentsDao())).runBatch(limit = 10)
-
-        assertEquals(2, result.rowsDeleted)
-        assertEquals(0, cacheRowCount())
-    }
-
-    private fun cleanup(rows: OcrDerivedCacheRows) = OcrDerivedCacheCleanup(
-        rows = rows,
+    private fun cleanup() = OcrDerivedCacheCleanup(
         files = files,
         dispatchers = dispatchers,
         random = Random(SEED)
@@ -166,18 +135,12 @@ class OcrDerivedCacheCleanupAndroidTest {
         )
     }
 
-    /** A cache row as the retired write left it, two named files, plus a smart summary and a suffixed copy. */
+    /** The files the retired cache write left: two named ones, a smart summary and a suffixed copy. */
     private fun givenACachedResult(id: Long, run: Int) {
-        val entities = checkNotNull(store.saveTextArtifact(id, SecureTextArtifactKind.OCR_DERIVED_ENTITIES, "e$run"))
-        val segments = checkNotNull(store.saveTextArtifact(id, SecureTextArtifactKind.OCR_DERIVED_SEGMENTS, "s$run"))
+        checkNotNull(store.saveTextArtifact(id, SecureTextArtifactKind.OCR_DERIVED_ENTITIES, "e$run"))
+        checkNotNull(store.saveTextArtifact(id, SecureTextArtifactKind.OCR_DERIVED_SEGMENTS, "s$run"))
         store.saveTextArtifact(id, SecureTextArtifactKind.OCR_DERIVED_SMART_SUMMARY, "m$run")
         store.saveTextArtifact(id, SecureTextArtifactKind.OCR_DERIVED_ENTITIES, "e$run again")
-        database.openHelper.writableDatabase.execSQL(
-            "INSERT INTO document_ocr_derived_caches (documentId, sourceLayoutHash, entityExtractorVersion, " +
-                "segmenterVersion, intelligenceVersion, entitiesJson, segmentsJson, createdAt, updatedAt) " +
-                "VALUES (?, ?, 1, 1, 0, ?, ?, ?, ?)",
-            arrayOf<Any>(id, "layout-$run", entities, segments, NOW, NOW)
-        )
     }
 
     private fun canonicalFiles(id: Long, run: Int): List<Pair<String, String>> = listOf(
@@ -191,8 +154,6 @@ class OcrDerivedCacheCleanupAndroidTest {
 
     private fun derivedFileNames(): List<String> =
         textArtifacts.listFiles().orEmpty().map(File::getName).filter(SecureTextArtifactNaming::isOcrDerivedCache)
-
-    private fun cacheRowCount(): Int = count("SELECT COUNT(*) FROM document_ocr_derived_caches")
 
     private fun documentCount(): Int = count("SELECT COUNT(*) FROM documents")
 

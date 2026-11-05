@@ -167,7 +167,6 @@ class DocumentDeletionCancellationAndroidTest {
         assertTrue("the PDF file stays", legacyPdf.exists())
         assertTrue("the thumbnail file stays", legacyThumbnail.exists())
         assertEquals("nothing was journalled", 0, database.artifactCommitJournalDao().openCount())
-        assertEquals("no deletion intent was opened", 0, legacyIntentRows())
     }
 
     /**
@@ -183,15 +182,6 @@ class DocumentDeletionCancellationAndroidTest {
     }
 
     private fun artifactFile(): File = File(documents, "typed.bdpdf").apply { writeText("pdf") }
-
-    /** The schema-33 intent table stays until D3 group 5; nothing may write it any more. */
-    private fun legacyIntentRows(): Int =
-        database.openHelper.readableDatabase
-            .query("SELECT COUNT(*) FROM legacy_artifact_delete_intents")
-            .use { cursor ->
-                cursor.moveToFirst()
-                cursor.getInt(0)
-            }
 
     private suspend fun insertTypedDocument(): Long {
         val ref = ArtifactKind.DOCUMENT_PDF.refOf(ArtifactId(PDF_ID))

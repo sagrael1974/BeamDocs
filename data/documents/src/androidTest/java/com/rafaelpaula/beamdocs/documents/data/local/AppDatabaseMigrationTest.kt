@@ -1,17 +1,29 @@
 package com.rafaelpaula.beamdocs.documents.data.local
 
+import android.database.sqlite.SQLiteDatabase
+import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.TransitionalStateCensus
+import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * D3 group 5: `MIGRATION_33_34`, the only migration left, on real SQLite.
+ *
+ * A populated v33 database keeps every row of every kept table and loses the four bridge tables. A
+ * database that still carries transitional state is refused before anything is dropped: each case
+ * asserts its refusal code, because a rollback after any other failure would also leave
+ * `user_version` 33 and the rows intact. An overdue commit-journal row alone is not a refusal.
+ */
 @RunWith(AndroidJUnit4::class)
 class AppDatabaseMigrationTest {
     @get:Rule
@@ -20,814 +32,209 @@ class AppDatabaseMigrationTest {
         AppDatabase::class.java
     )
 
-    // Schemas 15 and 16 were never exported to data/documents/schemas, so no
-    // MigrationTestHelper case can open a database at those versions. Rafael
-    // confirmed on 2026-09-02 that no build with a database below 17 ever
-    // reached another device, so there is nothing left for a 15 -> 16 or
-    // 16 -> 17 proof to protect and the two cases were removed rather than
-    // reconstructed. MIGRATION_15_16 and MIGRATION_16_17 themselves stay
-    // registered in AppModule; removing them is a separate decision.
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @After
+    fun tearDown() {
+        context.deleteDatabase(TEST_DB)
+    }
 
     @Test
-    fun migrate17To18CreatesPendingScanSessions() {
-        helper.createDatabase(TEST_DB, 17).apply {
-            close()
-        }
+    fun migrate33To34KeepsEveryKeptRowAndDropsTheBridgeTables() {
+        val before = givenAVersion33Database { db -> populateKeptTables(db) }
 
-        val db = helper.runMigrationsAndValidate(
-            TEST_DB,
-            18,
-            true,
-            AppDatabase.MIGRATION_17_18
+        val db = helper.runMigrationsAndValidate(TEST_DB, 34, true, AppDatabase.MIGRATION_33_34)
+
+        assertEquals(34, db.version)
+        val after = Version33Rows.contents { sql -> db.query(sql) }
+        assertEquals(
+            "the bridge tables are gone",
+            before.keys - TransitionalStateCensus.DROPPED_TABLES.toSet(),
+            after.keys
         )
-
-        db.query("PRAGMA table_info(`pending_scan_sessions`)").use { cursor ->
-            val nameIndex = cursor.getColumnIndex("name")
-            val columns = mutableSetOf<String>()
-            while (cursor.moveToNext()) {
-                columns += cursor.getString(nameIndex)
-            }
-            assertTrue(columns.containsAll(PENDING_SCAN_SESSION_COLUMNS))
+        after.forEach { (table, rows) ->
+            assertEquals("$table keeps its rows", before.getValue(table), rows)
         }
+        assertEquals(KEPT_TABLES, after.filterValues { it.isNotEmpty() }.keys)
+    }
 
-        db.query("PRAGMA index_list(`pending_scan_sessions`)").use { cursor ->
-            val nameIndex = cursor.getColumnIndex("name")
-            val indexes = mutableSetOf<String>()
-            while (cursor.moveToNext()) {
-                indexes += cursor.getString(nameIndex)
-            }
-            assertTrue(indexes.contains("index_pending_scan_sessions_status"))
-            assertTrue(indexes.contains("index_pending_scan_sessions_documentId"))
-            assertTrue(indexes.contains("index_pending_scan_sessions_activeLeaseUntil"))
-        }
+    @Test
+    fun aMigratedDatabaseOpensInRoomAndReadsItsRows() = runBlocking {
+        givenAVersion33Database { db -> populateKeptTables(db) }
+        helper.runMigrationsAndValidate(TEST_DB, 34, true, AppDatabase.MIGRATION_33_34).close()
 
-        db.execSQL("""
-            INSERT INTO pending_scan_sessions (
-                sessionId,
-                sourceType,
-                stagedPdfRef,
-                displayName,
-                pageCount,
-                requiresSignature,
-                status,
-                documentId,
-                thumbnailRef,
-                errorCode,
-                createdAt,
-                updatedAt,
-                lastOpenedAt,
-                activeLeaseUntil
-            ) VALUES (
-                'session-1',
-                'SCAN',
-                'staged/session-1.pdf',
-                'Scan 2026.pdf',
-                2,
-                1,
-                'READY_FOR_REVIEW',
-                NULL,
-                NULL,
-                NULL,
-                100,
-                110,
-                120,
-                180
-            )
-        """.trimIndent())
-
-        db.query("""
-            SELECT sourceType, status, pageCount, requiresSignature, activeLeaseUntil
-            FROM pending_scan_sessions
-            WHERE sessionId = 'session-1'
-        """.trimIndent()).use { cursor ->
-            assertTrue(cursor.moveToFirst())
-            assertEquals("SCAN", cursor.getString(0))
-            assertEquals("READY_FOR_REVIEW", cursor.getString(1))
-            assertEquals(2, cursor.getInt(2))
-            assertEquals(1, cursor.getInt(3))
-            assertEquals(180L, cursor.getLong(4))
+        val room = Room.databaseBuilder(context, AppDatabase::class.java, TEST_DB)
+            .addMigrations(*AppDatabase.ALL_MIGRATIONS)
+            .build()
+        try {
+            assertNotNull(room.documentsDao().getById(1L))
+            assertNotNull(room.documentOcrArtifactDao().getByDocumentId(1L))
+        } finally {
+            room.close()
         }
     }
 
     @Test
-    fun migrate18To19AddsPendingSessionIdToDocuments() {
-        helper.createDatabase(TEST_DB, 18).apply {
-            close()
+    fun anOverdueCommitJournalRowAloneDoesNotRefuseAndKeepsItsContent() {
+        val before = givenAVersion33Database { db ->
+            Version33Rows.document(db, id = 1L)
+            Version33Rows.journal(db, intentId = "overdue", createdAt = 0L)
         }
 
-        val db = helper.runMigrationsAndValidate(
-            TEST_DB,
-            19,
-            true,
-            AppDatabase.MIGRATION_18_19
-        )
+        val db = helper.runMigrationsAndValidate(TEST_DB, 34, true, AppDatabase.MIGRATION_33_34)
 
-        db.query("PRAGMA table_info(`documents`)").use { cursor ->
-            val nameIndex = cursor.getColumnIndex("name")
-            val columns = mutableSetOf<String>()
-            while (cursor.moveToNext()) {
-                columns += cursor.getString(nameIndex)
-            }
-            assertTrue(columns.contains("pendingSessionId"))
-        }
-
-        db.query("PRAGMA index_list(`documents`)").use { cursor ->
-            val nameIndex = cursor.getColumnIndex("name")
-            val indexes = mutableSetOf<String>()
-            while (cursor.moveToNext()) {
-                indexes += cursor.getString(nameIndex)
-            }
-            assertTrue(indexes.contains("index_documents_pendingSessionId"))
-        }
+        val after = Version33Rows.contents { sql -> db.query(sql) }
+        assertEquals(before.getValue("artifact_commit_journal"), after.getValue("artifact_commit_journal"))
+        assertEquals(1, after.getValue("artifact_commit_journal").size)
     }
 
     @Test
-    fun migrate19To20AddsIsFavoriteWithDefaultZero() {
-        helper.createDatabase(TEST_DB, 17).apply {
-            execSQL("""
-                INSERT INTO documents (
-                    id,
-                    fileName,
-                    fileUri,
-                    createdAt,
-                    pageCount,
-                    ocrStatus,
-                    requiresSignature,
-                    sourceType,
-                    namingSuppressedFieldCount,
-                    isPending
-                ) VALUES (
-                    1,
-                    'scan.pdf',
-                    'secure-ref',
-                    100,
-                    1,
-                    'NONE',
-                    0,
-                    'scan',
-                    0,
-                    0
-                )
-            """.trimIndent())
-            close()
-        }
-
-        helper.runMigrationsAndValidate(
-            TEST_DB,
-            19,
-            true,
-            AppDatabase.MIGRATION_17_18,
-            AppDatabase.MIGRATION_18_19
-        ).close()
-
-        val db = helper.runMigrationsAndValidate(
-            TEST_DB,
-            20,
-            true,
-            AppDatabase.MIGRATION_19_20
-        )
-
-        db.query("PRAGMA table_info(`documents`)").use { cursor ->
-            val nameIndex = cursor.getColumnIndex("name")
-            val columns = mutableSetOf<String>()
-            while (cursor.moveToNext()) {
-                columns += cursor.getString(nameIndex)
-            }
-            assertTrue(columns.contains("isFavorite"))
-        }
-
-        db.query("SELECT isFavorite FROM documents WHERE id = 1").use { cursor ->
-            assertTrue(cursor.moveToFirst())
-            assertEquals(0, cursor.getInt(0))
-        }
-    }
-
-    @Test
-    fun migrate20To21AddsNameSourceWithDefaultUserForExistingDocuments() {
-        helper.createDatabase(TEST_DB, 17).apply {
-            execSQL("""
-                INSERT INTO documents (
-                    id,
-                    fileName,
-                    fileUri,
-                    createdAt,
-                    pageCount,
-                    ocrStatus,
-                    requiresSignature,
-                    sourceType,
-                    namingSuppressedFieldCount,
-                    isPending
-                ) VALUES (
-                    1,
-                    'manual-name.pdf',
-                    'secure-ref',
-                    100,
-                    1,
-                    'DONE',
-                    0,
-                    'scan',
-                    0,
-                    0
-                )
-            """.trimIndent())
-            close()
-        }
-
-        helper.runMigrationsAndValidate(
-            TEST_DB,
-            20,
-            true,
-            AppDatabase.MIGRATION_17_18,
-            AppDatabase.MIGRATION_18_19,
-            AppDatabase.MIGRATION_19_20
-        ).close()
-
-        val db = helper.runMigrationsAndValidate(
-            TEST_DB,
-            21,
-            true,
-            AppDatabase.MIGRATION_20_21
-        )
-
-        db.query("PRAGMA table_info(`documents`)").use { cursor ->
-            val nameIndex = cursor.getColumnIndex("name")
-            val columns = mutableSetOf<String>()
-            while (cursor.moveToNext()) {
-                columns += cursor.getString(nameIndex)
-            }
-            assertTrue(columns.contains("nameSource"))
-        }
-
-        db.query("""
-            SELECT fileName, nameSource
-            FROM documents
-            WHERE id = 1
-        """.trimIndent()).use { cursor ->
-            assertTrue(cursor.moveToFirst())
-            assertEquals("manual-name.pdf", cursor.getString(0))
-            assertEquals("USER", cursor.getString(1))
-        }
-    }
-
-    @Test
-    fun migrate21To22AddsNullableAnalysisSignalFingerprintAndAllowsNewWrites() {
-        helper.createDatabase(TEST_DB, 21).apply {
-            execSQL("""
-                INSERT INTO documents (
-                    id,
-                    fileName,
-                    fileUri,
-                    createdAt,
-                    pageCount,
-                    ocrStatus,
-                    requiresSignature,
-                    sourceType,
-                    analysisType,
-                    analysisIssuer,
-                    analysisConfidence,
-                    namingSuppressedFieldCount,
-                    isFavorite,
-                    isPending,
-                    nameSource
-                ) VALUES (
-                    1,
-                    'recognized.pdf',
-                    'secure-ref',
-                    100,
-                    1,
-                    'DONE',
-                    0,
-                    'scan',
-                    'BANK',
-                    'issuer-key',
-                    0.72,
-                    0,
-                    0,
-                    0,
-                    'GENERATED'
-                )
-            """.trimIndent())
-            close()
-        }
-
-        val db = helper.runMigrationsAndValidate(
-            TEST_DB,
-            22,
-            true,
-            AppDatabase.MIGRATION_21_22
-        )
-
-        db.query("PRAGMA table_info(`documents`)").use { cursor ->
-            val nameIndex = cursor.getColumnIndex("name")
-            val columns = mutableSetOf<String>()
-            while (cursor.moveToNext()) {
-                columns += cursor.getString(nameIndex)
-            }
-            assertTrue(columns.contains("analysisSignalFingerprint"))
-        }
-
-        db.query("""
-            SELECT analysisType, analysisIssuer, analysisSignalFingerprint
-            FROM documents
-            WHERE id = 1
-        """.trimIndent()).use { cursor ->
-            assertTrue(cursor.moveToFirst())
-            assertEquals("BANK", cursor.getString(0))
-            assertEquals("issuer-key", cursor.getString(1))
-            assertNull(cursor.getString(2))
-        }
-
-        db.execSQL("""
-            INSERT INTO documents (
-                id,
-                fileName,
-                fileUri,
-                createdAt,
-                pageCount,
-                ocrStatus,
-                requiresSignature,
-                sourceType,
-                analysisType,
-                analysisIssuer,
-                analysisConfidence,
-                analysisSignalFingerprint,
-                namingSuppressedFieldCount,
-                isFavorite,
-                isPending,
-                nameSource
-            ) VALUES (
-                2,
-                'new-recognized.pdf',
-                'secure-ref-2',
-                200,
-                1,
-                'DONE',
-                0,
-                'scan',
-                'INSURANCE',
-                'issuer-key',
-                0.81,
-                'TYPE=INSURANCE|EVIDENCE=KEYWORD:2|ENTITY=NONE|STRUCTURE=NONE|PACK=1|CONFLICT=NONE',
-                0,
-                0,
-                0,
-                'GENERATED'
-            )
-        """.trimIndent())
-
-        db.query("""
-            SELECT analysisSignalFingerprint
-            FROM documents
-            WHERE id = 2
-        """.trimIndent()).use { cursor ->
-            assertTrue(cursor.moveToFirst())
-            assertEquals(
-                "TYPE=INSURANCE|EVIDENCE=KEYWORD:2|ENTITY=NONE|STRUCTURE=NONE|PACK=1|CONFLICT=NONE",
-                cursor.getString(0)
-            )
-        }
-    }
-
-    @Test
-    fun migrate22To23AddsNullableFileSizeBytesToDocumentsAndPendingSessions() {
-        helper.createDatabase(TEST_DB, 22).apply {
-            execSQL("""
-                INSERT INTO documents (
-                    id,
-                    fileName,
-                    fileUri,
-                    createdAt,
-                    pageCount,
-                    ocrStatus,
-                    requiresSignature,
-                    sourceType,
-                    namingSuppressedFieldCount,
-                    isFavorite,
-                    isPending,
-                    nameSource
-                ) VALUES (
-                    1,
-                    'scan.pdf',
-                    'secure-ref',
-                    100,
-                    2,
-                    'NONE',
-                    0,
-                    'scan',
-                    0,
-                    0,
-                    0,
-                    'GENERATED'
-                )
-            """.trimIndent())
-            execSQL("""
-                INSERT INTO pending_scan_sessions (
-                    sessionId,
-                    sourceType,
-                    stagedPdfRef,
-                    displayName,
-                    pageCount,
-                    requiresSignature,
-                    status,
-                    createdAt,
-                    updatedAt
-                ) VALUES (
-                    'session-1',
-                    'IMPORT',
-                    'staged/import.pdf',
-                    'Import.pdf',
-                    3,
-                    0,
-                    'READY_FOR_REVIEW',
-                    200,
-                    210
-                )
-            """.trimIndent())
-            close()
-        }
-
-        val db = helper.runMigrationsAndValidate(
-            TEST_DB,
-            23,
-            true,
-            AppDatabase.MIGRATION_22_23
-        )
-
-        assertTableHasColumn(db, "documents", "fileSizeBytes")
-        assertTableHasColumn(db, "pending_scan_sessions", "fileSizeBytes")
-
-        db.query("SELECT fileSizeBytes FROM documents WHERE id = 1").use { cursor ->
-            assertTrue(cursor.moveToFirst())
-            assertNull(cursor.getString(0))
-        }
-        db.query("SELECT fileSizeBytes FROM pending_scan_sessions WHERE sessionId = 'session-1'").use { cursor ->
-            assertTrue(cursor.moveToFirst())
-            assertNull(cursor.getString(0))
-        }
-
-        db.execSQL("""
-            INSERT INTO documents (
-                id,
-                fileName,
-                fileUri,
-                createdAt,
-                pageCount,
-                fileSizeBytes,
-                ocrStatus,
-                requiresSignature,
-                sourceType,
-                namingSuppressedFieldCount,
-                isFavorite,
-                isPending,
-                nameSource
-            ) VALUES (
-                2,
-                'sized.pdf',
-                'secure-ref-2',
-                300,
-                1,
-                1536000,
-                'NONE',
-                0,
-                'scan',
-                0,
-                0,
-                0,
-                'GENERATED'
-            )
-        """.trimIndent())
-        db.execSQL("""
-            INSERT INTO pending_scan_sessions (
-                sessionId,
-                sourceType,
-                stagedPdfRef,
-                displayName,
-                pageCount,
-                fileSizeBytes,
-                requiresSignature,
-                status,
-                createdAt,
-                updatedAt
-            ) VALUES (
-                'session-2',
-                'SCAN',
-                'staged/scan.pdf',
-                'Scan.pdf',
-                1,
-                2048,
-                0,
-                'READY_FOR_REVIEW',
-                400,
-                410
-            )
-        """.trimIndent())
-
-        db.query("SELECT fileSizeBytes FROM documents WHERE id = 2").use { cursor ->
-            assertTrue(cursor.moveToFirst())
-            assertEquals(1536000L, cursor.getLong(0))
-        }
-        db.query("SELECT fileSizeBytes FROM pending_scan_sessions WHERE sessionId = 'session-2'").use { cursor ->
-            assertTrue(cursor.moveToFirst())
-            assertEquals(2048L, cursor.getLong(0))
-        }
-    }
-
-
-    private fun assertTableHasColumn(
-        db: SupportSQLiteDatabase,
-        tableName: String,
-        columnName: String
-    ) {
-        db.query("PRAGMA table_info(`$tableName`)").use { cursor ->
-            val nameIndex = cursor.getColumnIndex("name")
-            while (cursor.moveToNext()) {
-                if (cursor.getString(nameIndex) == columnName) {
-                    return
-                }
+    fun aRowInAnyDroppedTableRefuses() {
+        TransitionalStateCensus.DROPPED_TABLES.forEach { table ->
+            assertRefused(table, Migration33To34.TRANSITIONAL_ROWS) { db ->
+                Version33Rows.document(db, id = 1L)
+                Version33Rows.droppedTableRow(db, table, documentId = 1L)
             }
         }
-        throw AssertionError("Expected $tableName to contain $columnName")
     }
 
     @Test
-    fun migrate27To28KeepsOneReminderPerDocumentAndMakesTheIndexUnique() {
-        helper.createDatabase(TEST_DB, 27).apply {
-            insertReminderMigrationDocument(id = 1, fileName = "Invoice.pdf")
-            insertReminderMigrationDocument(id = 2, fileName = "Contract.pdf")
-            // Document 1 keeps the earliest due date; document 2 ties on due date and is settled
-            // by createdAt, exactly as the migration's ORDER BY promises.
-            insertVersion27Reminder("late", documentId = 1, dueDate = "2026-07-01", createdAt = 10)
-            insertVersion27Reminder("early", documentId = 1, dueDate = "2026-06-01", createdAt = 90)
-            insertVersion27Reminder("newer", documentId = 2, dueDate = "2026-08-01", createdAt = 200)
-            insertVersion27Reminder("older", documentId = 2, dueDate = "2026-08-01", createdAt = 100)
-            close()
+    fun aPathInADocumentLocatorColumnRefuses() {
+        assertRefused("fileUri", Migration33To34.DOCUMENT_PATHS) { db ->
+            Version33Rows.document(db, id = 1L, fileUri = Version33Rows.PATH)
         }
-
-        val db = helper.runMigrationsAndValidate(
-            TEST_DB,
-            28,
-            true,
-            AppDatabase.MIGRATION_27_28
-        )
-
-        db.query("SELECT documentId, reminderId FROM document_reminders ORDER BY documentId").use { cursor ->
-            assertEquals(2, cursor.count)
-            assertTrue(cursor.moveToFirst())
-            assertEquals(1L, cursor.getLong(0))
-            assertEquals("early", cursor.getString(1))
-            assertTrue(cursor.moveToNext())
-            assertEquals(2L, cursor.getLong(0))
-            assertEquals("older", cursor.getString(1))
-        }
-
-        db.query("PRAGMA index_info(`index_document_reminders_documentId`)").use { cursor ->
-            assertTrue(cursor.moveToFirst())
-        }
-        db.query("PRAGMA index_list(`document_reminders`)").use { cursor ->
-            val nameIndex = cursor.getColumnIndex("name")
-            val uniqueIndex = cursor.getColumnIndex("unique")
-            var isUnique = false
-            while (cursor.moveToNext()) {
-                if (cursor.getString(nameIndex) == "index_document_reminders_documentId") {
-                    isUnique = cursor.getInt(uniqueIndex) == 1
-                }
-            }
-            assertTrue(isUnique)
+        assertRefused("thumbnailUri", Migration33To34.DOCUMENT_PATHS) { db ->
+            Version33Rows.document(db, id = 1L, thumbnailUri = Version33Rows.PATH)
         }
     }
 
     @Test
-    fun migrate27To28LeavesASingleReminderPerDocumentUntouched() {
-        helper.createDatabase(TEST_DB, 27).apply {
-            insertReminderMigrationDocument(id = 1, fileName = "Invoice.pdf")
-            insertVersion27Reminder("only", documentId = 1, dueDate = "2026-06-01", createdAt = 10)
-            close()
+    fun aPathInASessionLocatorColumnRefuses() {
+        assertRefused("stagedPdfRef", Migration33To34.SESSION_PATHS) { db ->
+            Version33Rows.session(db, stagedPdfRef = Version33Rows.PATH)
         }
-
-        val db = helper.runMigrationsAndValidate(
-            TEST_DB,
-            28,
-            true,
-            AppDatabase.MIGRATION_27_28
-        )
-
-        db.query("SELECT reminderId FROM document_reminders").use { cursor ->
-            assertEquals(1, cursor.count)
-            assertTrue(cursor.moveToFirst())
-            assertEquals("only", cursor.getString(0))
-        }
-    }
-
-    private fun SupportSQLiteDatabase.insertReminderMigrationDocument(id: Long, fileName: String) {
-        execSQL(
-            """
-            INSERT INTO documents (
-                id, fileName, fileUri, createdAt, pageCount, ocrStatus, requiresSignature,
-                sourceType, namingSuppressedFieldCount, isFavorite, isPending, nameSource
-            ) VALUES ($id, '$fileName', 'dpdf:$id', 100, 1, 'NONE', 0, 'SCAN', 0, 0, 0, 'USER')
-            """.trimIndent()
-        )
-    }
-
-    @Test
-    fun migrate28To29AddsNullableReminderTimeAndKeepsExistingRows() {
-        helper.createDatabase(TEST_DB, 28).apply {
-            insertReminderMigrationDocument(id = 1, fileName = "Invoice.pdf")
-            insertVersion27Reminder("only", documentId = 1, dueDate = "2026-06-01", createdAt = 10)
-            close()
-        }
-
-        val db = helper.runMigrationsAndValidate(
-            TEST_DB,
-            29,
-            true,
-            AppDatabase.MIGRATION_28_29
-        )
-
-        assertTableHasColumn(db, "document_reminders", "reminderTime")
-        // A migrated row carries no time, which the policy reads as the default 09:00.
-        db.query("SELECT reminderId, reminderTime FROM document_reminders").use { cursor ->
-            assertEquals(1, cursor.count)
-            assertTrue(cursor.moveToFirst())
-            assertEquals("only", cursor.getString(0))
-            assertTrue(cursor.isNull(1))
+        assertRefused("thumbnailRef", Migration33To34.SESSION_PATHS) { db ->
+            Version33Rows.session(db, thumbnailRef = Version33Rows.PATH)
         }
     }
 
     @Test
-    fun migrate29To30CreatesLegacyDeleteIntentsWithNoLocatorColumn() {
-        helper.createDatabase(TEST_DB, 29).apply {
-            close()
+    fun aMigrationPendingRowRefusesWhetherItsOwnerIsKnownOrNot() {
+        assertRefused("known owner", Migration33To34.MIGRATION_PENDING) { db ->
+            Version33Rows.registry(db, state = "MIGRATION_PENDING", ownerType = "DOCUMENT_THUMBNAIL", ownerId = "1")
         }
+        assertRefused("unknown owner", Migration33To34.MIGRATION_PENDING) { db ->
+            Version33Rows.registry(db, state = "MIGRATION_PENDING", ownerType = "NOT_AN_OWNER", ownerId = "1")
+        }
+        assertRefused("no owner", Migration33To34.MIGRATION_PENDING) { db ->
+            Version33Rows.registry(db, state = "MIGRATION_PENDING", ownerType = null, ownerId = null)
+        }
+    }
 
-        val db = helper.runMigrationsAndValidate(
-            TEST_DB,
-            30,
-            true,
-            AppDatabase.MIGRATION_29_30
-        )
-
-        val columns = mutableSetOf<String>()
-        db.query("PRAGMA table_info(`legacy_artifact_delete_intents`)").use { cursor ->
-            val nameIndex = cursor.getColumnIndex("name")
-            while (cursor.moveToNext()) {
-                columns += cursor.getString(nameIndex)
+    @Test
+    fun aVersion33DatabaseWithoutADroppedTableRefuses() {
+        TransitionalStateCensus.DROPPED_TABLES.forEach { table ->
+            assertRefused("without $table", Migration33To34.TABLE_MISSING) { db ->
+                Version33Rows.document(db, id = 1L)
+                db.execSQL("DROP TABLE `$table`")
             }
         }
-        assertEquals(setOf("intentId", "kind", "artifactId", "createdAt"), columns)
-
-        db.query("PRAGMA index_list(`legacy_artifact_delete_intents`)").use { cursor ->
-            val nameIndex = cursor.getColumnIndex("name")
-            val indexes = mutableSetOf<String>()
-            while (cursor.moveToNext()) {
-                indexes += cursor.getString(nameIndex)
-            }
-            assertTrue(indexes.contains("index_legacy_artifact_delete_intents_createdAt"))
-        }
     }
 
     @Test
-    fun legacyDeleteIntentRowHoldsNoPlaintextLocator() {
-        helper.createDatabase(TEST_DB, 29).apply {
-            close()
+    fun theRefusalMessageNamesCodesOnly() {
+        givenAVersion33Database { db ->
+            Version33Rows.document(db, id = 41L, fileUri = SECRET_PATH, thumbnailUri = SECRET_PATH)
+            Version33Rows.registry(db, state = "MIGRATION_PENDING", ownerType = "Secret Title", ownerId = "41")
         }
-        val db = helper.runMigrationsAndValidate(
-            TEST_DB,
-            30,
-            true,
-            AppDatabase.MIGRATION_29_30
-        )
 
-        // The row a deletion writes: a random id, a kind token, nothing that names a file.
-        db.execSQL(
-            """
-            INSERT INTO legacy_artifact_delete_intents (intentId, kind, artifactId, createdAt)
-            VALUES ('0123456789abcdef', 'dpdf', NULL, 42)
-            """.trimIndent()
-        )
+        val refusal = refusalOf { helper.runMigrationsAndValidate(TEST_DB, 34, true, AppDatabase.MIGRATION_33_34) }
 
-        // Every value the table can hold, concatenated: no path, no extension, no directory.
-        db.query(
-            "SELECT intentId || '|' || kind || '|' || IFNULL(artifactId, '') " +
-                "FROM legacy_artifact_delete_intents"
-        ).use { cursor ->
-            assertTrue(cursor.moveToFirst())
-            val stored = cursor.getString(0)
-            assertFalse(stored.contains("/"))
-            assertFalse(stored.contains(".pdf"))
-            assertFalse(stored.contains("Documents"))
+        assertEquals(
+            "MIGRATION_33_34 refused: ${Migration33To34.DOCUMENT_PATHS},${Migration33To34.MIGRATION_PENDING}",
+            refusal.message
+        )
+        assertFalse(refusal.message.orEmpty().contains("Secret", ignoreCase = true))
+        assertFalse(refusal.message.orEmpty().contains("41"))
+    }
+
+    /** Fresh v33 database per case: its content, the refusal code, version 33 and unchanged rows. */
+    private fun assertRefused(case: String, code: String, seed: (SupportSQLiteDatabase) -> Unit) {
+        context.deleteDatabase(TEST_DB)
+        val before = givenAVersion33Database(seed)
+
+        val refusal = refusalOf { helper.runMigrationsAndValidate(TEST_DB, 34, true, AppDatabase.MIGRATION_33_34) }
+
+        assertEquals(case, setOf(code), refusal.codes)
+        val file = SQLiteDatabase.openDatabase(
+            context.getDatabasePath(TEST_DB).path,
+            null,
+            SQLiteDatabase.OPEN_READONLY
+        )
+        try {
+            assertEquals("$case: the database stays at 33", 33, file.version)
+            assertEquals("$case: no row changed", before, Version33Rows.contents { sql -> file.rawQuery(sql, null) })
+        } finally {
+            file.close()
         }
     }
 
-    @Test
-    fun migrate30To31MarksExistingIntentsUnattemptedAndReordersTheIndex() {
-        helper.createDatabase(TEST_DB, 30).apply {
-            execSQL(
-                """
-                INSERT INTO legacy_artifact_delete_intents (intentId, kind, artifactId, createdAt)
-                VALUES ('0123456789abcdef', 'dpdf', NULL, 42)
-                """.trimIndent()
-            )
-            close()
-        }
-
-        val db = helper.runMigrationsAndValidate(
-            TEST_DB,
-            31,
-            true,
-            AppDatabase.MIGRATION_30_31
-        )
-
-        // An intent written before the column existed has never been attempted, which is exactly
-        // the order it was already in: ahead of anything a pass has already looked at.
-        db.query(
-            "SELECT lastAttemptAt FROM legacy_artifact_delete_intents WHERE intentId = " +
-                "'0123456789abcdef'"
-        ).use { cursor ->
-            assertTrue(cursor.moveToFirst())
-            assertEquals(0L, cursor.getLong(0))
-        }
-
-        val indexes = mutableSetOf<String>()
-        db.query("PRAGMA index_list(`legacy_artifact_delete_intents`)").use { cursor ->
-            val nameIndex = cursor.getColumnIndex("name")
-            while (cursor.moveToNext()) {
-                indexes += cursor.getString(nameIndex)
-            }
-        }
-        assertTrue(
-            indexes.contains(
-                "index_legacy_artifact_delete_intents_lastAttemptAt_createdAt"
-            )
-        )
-        // The old index served an order nothing reads any more; leaving it would be dead weight.
-        assertFalse(indexes.contains("index_legacy_artifact_delete_intents_createdAt"))
+    private fun refusalOf(block: () -> Unit): Schema34MigrationRefusedException {
+        val thrown = runCatching(block).exceptionOrNull()
+            ?: throw AssertionError("the migration did not refuse")
+        return generateSequence(thrown) { it.cause }
+            .filterIsInstance<Schema34MigrationRefusedException>()
+            .firstOrNull()
+            ?: throw AssertionError("expected a refusal, got ${thrown.javaClass.name}", thrown)
     }
 
-    @Test
-    fun migrate31To32LeavesTheOriginOfExistingSuggestionsUnknown() {
-        helper.createDatabase(TEST_DB, 31).apply {
-            insertReminderMigrationDocument(id = 1, fileName = "Scan.pdf")
-            // A name without a type, as an older build might have stored it.
-            execSQL(
-                "UPDATE documents SET ocrStatus = 'DONE', suggestedName = 'Umowa najmu', " +
-                    "namingFinalPrivacyBand = 'HIGH' WHERE id = 1"
-            )
-            close()
-        }
-
-        val db = helper.runMigrationsAndValidate(
-            TEST_DB,
-            32,
-            true,
-            AppDatabase.MIGRATION_31_32
-        )
-
-        assertTableHasColumn(db, "documents", "suggestedNameBasis")
-        // An unknown origin never qualifies as a stand-alone title suggestion.
-        db.query("SELECT suggestedName, suggestedNameBasis FROM documents WHERE id = 1").use { cursor ->
-            assertTrue(cursor.moveToFirst())
-            assertEquals("Umowa najmu", cursor.getString(0))
-            assertTrue(cursor.isNull(1))
+    private fun givenAVersion33Database(seed: (SupportSQLiteDatabase) -> Unit): Map<String, List<String>> {
+        val db = helper.createDatabase(TEST_DB, 33)
+        try {
+            seed(db)
+            return Version33Rows.contents { sql -> db.query(sql) }
+        } finally {
+            db.close()
         }
     }
 
-    private fun SupportSQLiteDatabase.insertVersion27Reminder(
-        reminderId: String,
-        documentId: Long,
-        dueDate: String,
-        createdAt: Long
-    ) {
-        execSQL(
-            """
-            INSERT INTO document_reminders (
-                reminderId, documentId, title, dueDate, reminderOption, source, isPending,
-                createdAt, updatedAt
-            ) VALUES (
-                '$reminderId', $documentId, 'Due', '$dueDate', 'ONE_DAY', 'MANUAL', 0,
-                $createdAt, $createdAt
-            )
-            """.trimIndent()
+    /** One row of every kept table, with refs in every locator column and no transitional state. */
+    private fun populateKeptTables(db: SupportSQLiteDatabase) {
+        Version33Rows.folder(db, id = 3L, name = "Bills")
+        Version33Rows.document(
+            db,
+            id = 1L,
+            thumbnailUri = Version33Rows.thumbRef(),
+            currentPdfRef = Version33Rows.pdfRef(),
+            editingPayloadRef = Version33Rows.textRef(),
+            signatureSnapshotRef = Version33Rows.thumbRef(),
+            folderId = 3L
         )
+        Version33Rows.ocrArtifact(db, documentId = 1L, layoutJson = "/legacy/ocr-layout.bdtxt")
+        Version33Rows.reminder(db, reminderId = "r1", documentId = 1L)
+        Version33Rows.folderPreference(db, folderId = 3L)
+        Version33Rows.correctionPreference(db, folderId = 3L)
+        Version33Rows.correctionMemoryRule(db, ruleId = "rule-1")
+        Version33Rows.session(db, sessionId = "s1", thumbnailRef = Version33Rows.thumbRef())
+        Version33Rows.registry(db, state = "REGISTERED", ownerType = "DOCUMENT_PDF", ownerId = "1", storageKey = "k")
+        Version33Rows.journal(db, intentId = "fresh", createdAt = System.currentTimeMillis())
     }
 
     private companion object {
-        const val TEST_DB = "beamdocs-migration-test"
-        val PENDING_SCAN_SESSION_COLUMNS = setOf(
-            "sessionId",
-            "sourceType",
-            "stagedPdfRef",
-            "displayName",
-            "pageCount",
-            "requiresSignature",
-            "status",
-            "documentId",
-            "thumbnailRef",
-            "errorCode",
-            "createdAt",
-            "updatedAt",
-            "lastOpenedAt",
-            "activeLeaseUntil"
+        const val TEST_DB = "migration-test"
+        const val SECRET_PATH = "/data/user/0/app/files/Documents/Secret Title.pdf"
+
+        val KEPT_TABLES = setOf(
+            "documents",
+            "document_ocr_artifacts",
+            "document_reminders",
+            "folders",
+            "folder_preferences",
+            "document_correction_preferences",
+            "document_correction_memory_rules",
+            "pending_scan_sessions",
+            "artifact_registry",
+            "artifact_commit_journal"
         )
     }
 }

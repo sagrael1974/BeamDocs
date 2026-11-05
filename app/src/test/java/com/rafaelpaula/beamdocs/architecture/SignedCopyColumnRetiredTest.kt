@@ -11,12 +11,13 @@ import org.junit.Test
 
 /**
  * Signed copies are retired (Fill and Sign Lite R4g): the editor saves revisions of the same
- * document. `signatureSourceDocumentId` stays as a column only so the schema history, the 32->33
- * migration that clears it and old databases keep working; nothing at runtime may read it again or
- * derive a signed-copy state from it. Syntax gate, no type resolution.
+ * document. `signatureSourceDocumentId` stays as a column only because removing it would rebuild the
+ * table (D1, final entity set); since D3 group 5 removed the 32->33 migration that cleared it, the
+ * entity is the only source that names it. Nothing at runtime may read it again or derive a
+ * signed-copy state from it. Syntax gate, no type resolution.
  */
 class SignedCopyColumnRetiredTest {
-    @Test fun onlyTheEntityAndItsMigrationsNameTheRetiredColumn() {
+    @Test fun onlyTheEntityNamesTheRetiredColumn() {
         val failures = ProductionSourceCorpus.files().flatMap { source ->
             violations(source.relativeTo(ProductionSourceCorpus.rootDir).invariantSeparatorsPath, source.readText())
         }
@@ -52,5 +53,5 @@ class SignedCopyColumnRetiredTest {
     private val retiredNames = setOf("signatureSourceDocumentId", "isSignedCopy")
     private val root = "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/"
     private val entity = root + "DocumentEntity.kt"
-    private val owners = setOf(entity, root + "AppDatabase.kt", root + "EditableRevisionMigration.kt")
+    private val owners = setOf(entity)
 }

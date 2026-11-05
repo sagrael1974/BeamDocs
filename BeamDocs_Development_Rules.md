@@ -190,8 +190,8 @@ code.
 - Do not store document binaries or thumbnails as Room BLOBs by default.
 - Since D3 group 1 (2026-11-04) a PDF, thumbnail or staged locator column is
   read only as a ref with a storage key: a legacy path and a
-  `MIGRATION_PENDING` ref resolve to nothing, and the 26 -> 27 escrow is not
-  read. Since D3 group 2 (2026-11-05) the same holds for removal: deleting a
+  `MIGRATION_PENDING` ref resolve to nothing; the 26 -> 27 escrow, unread
+  since then, was dropped with schema 34 (D3 group 5). Since D3 group 2 (2026-11-05) the same holds for removal: deleting a
   document, publishing a revision, repairing a thumbnail or releasing a scan
   session drops a legacy path without deleting the file it names, and no code
   deletes a file by a path read from a column. Since D3 group 3 no code reads
@@ -663,7 +663,7 @@ context" from the nearest `suspend fun`, coroutine builder block or
 | String resources | `:app:testDebugUnitTest --tests "*localization*"` covers both halves of the gate: completeness/orphans per module and cross-module duplicates. Add device QA when visible text changes. |
 | Privacy/security | Leak checks for raw URI/path/password/OCR/entity values where practical. |
 | UI frame performance (2026-10-08, Rafael) | Before changing code, confirm the mechanism with one composition-traced block. Run one interleaved release A/B series (≥ 4 rounds × 25) at the end of the whole work package, not after every slice; per slice, the instrumented tests and the profile are enough. Judge motion by eye on release builds only. Background: `docs/codex/DETAIL_ENTRY_SMOOTHNESS_PLAN.md` sections 9–11. |
-| Document deletion / artifact lifecycle | `:data:documents:testDebugUnitTest` plus `:app:testDebugUnitTest` (both static gates live in `:app`: `ModuleDependencyDirectionTest` for the single entry point, `EscrowLocatorWriteSiteTest` for the escrow write site — the latter reads SQL through `KotlinSourceAnalyzer`, so a new write is caught however the statement is spelled), and `:data:documents:connectedDebugAndroidTest` on a phone when a migration or transaction boundary changed. |
+| Document deletion / artifact lifecycle | `:data:documents:testDebugUnitTest` plus `:app:testDebugUnitTest` (the static gate `ModuleDependencyDirectionTest` for the single entry point lives in `:app`), and `:data:documents:connectedDebugAndroidTest` on a phone when a migration or transaction boundary changed. |
 | Release/store-production candidate | Verify fake Pro entitlements and hidden toggles are removed/gated, debug-only screenshot/Pro QA toggles are release-invisible, debug-only model/runtime assets are excluded, release permissions/dependencies match Data Safety, and run the scoped release build/checks. |
 | Pre-RC release-first slice | Run the slice-specific gate, inspect scoped diff, keep unrelated parked changes untouched, commit only real slice changes, and push after each completed slice when requested. |
 

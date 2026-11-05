@@ -14,12 +14,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Reads the seven values a document's deletion depends on, from the three tables that hold them.
+ * Reads the values a document's deletion depends on, from the two tables that hold them.
  *
  * The PDF and thumbnail columns are classified through [LegacyArtifactLocatorResolver], the same
  * adapter every other reader uses, so a ref and a legacy path are told apart in exactly one place.
  * A legacy path owns nothing a deletion removes (D3 group 2): its file is left where it is. The
- * five OCR and cache columns are not classified at all: they are always text values and always go
+ * three OCR columns are not classified at all: they are always text values and always go
  * to `deleteTextArtifact`.
  */
 @Singleton
@@ -81,13 +81,10 @@ class RoomDocumentDeletionSnapshotReader @Inject constructor(
 
     private suspend fun ocrTextValuesOf(entity: DocumentEntity): List<String> {
         val ocr = artifactDao.getByDocumentId(entity.id)
-        val cache = dao.getOcrDerivedCacheByDocumentId(entity.id)
         return listOfNotNull(
             ocr?.layoutJson,
             ocr?.extractedTextSnapshot,
-            ocr?.qualitySummaryJson,
-            cache?.entitiesJson,
-            cache?.segmentsJson
+            ocr?.qualitySummaryJson
         ).filter { it.isNotBlank() }
     }
 }

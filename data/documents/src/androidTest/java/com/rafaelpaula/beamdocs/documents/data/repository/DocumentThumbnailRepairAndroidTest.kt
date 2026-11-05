@@ -168,7 +168,6 @@ class DocumentThumbnailRepairAndroidTest {
         assertTrue("the thumbnail now lives under its storage key", stored.exists())
         assertFalse("the bytes must not stay readable", stored.readBytes().contentEquals(READABLE_IMAGE))
         assertTrue("a legacy path names nothing, so its file stays", plain.exists())
-        assertEquals("no deletion intent is opened", 0, legacyIntentRows())
         assertEquals("the repair is done with this row", 0, repair.repairAll())
     }
 
@@ -193,7 +192,6 @@ class DocumentThumbnailRepairAndroidTest {
             assertTrue(isRef(database.documentsDao().getById(id)?.thumbnailUri))
             assertTrue("a legacy path names nothing, so its file stays", plain.exists())
             assertFalse("the committer took the render", File(source).exists())
-            assertEquals(0, legacyIntentRows())
         }
     }
 
@@ -211,7 +209,6 @@ class DocumentThumbnailRepairAndroidTest {
         assertEquals(newer, database.documentsDao().getById(id)?.thumbnailUri)
         assertFalse("the render is released", File(source).exists())
         assertTrue("nobody asked to delete the old file", plain.exists())
-        assertEquals(0, legacyIntentRows())
         assertEquals("the reserved ref is retired", 0, thumbnailRecordsIn(ArtifactState.REGISTERED))
     }
 
@@ -226,7 +223,6 @@ class DocumentThumbnailRepairAndroidTest {
 
         assertEquals(plain.absolutePath, database.documentsDao().getById(id)?.thumbnailUri)
         assertTrue(plain.exists())
-        assertEquals(0, legacyIntentRows())
         assertEquals(0, thumbnailRecordsIn(ArtifactState.REGISTERED))
     }
 
@@ -312,15 +308,6 @@ class DocumentThumbnailRepairAndroidTest {
 
     private fun isRef(value: String?): Boolean =
         ArtifactRefCodec.decodeOrNull(value, ArtifactKind.DOCUMENT_THUMBNAIL) != null
-
-    /** The schema-33 intent table stays until D3 group 5; nothing may write it any more. */
-    private fun legacyIntentRows(): Int =
-        database.openHelper.readableDatabase
-            .query("SELECT COUNT(*) FROM legacy_artifact_delete_intents")
-            .use { cursor ->
-                cursor.moveToFirst()
-                cursor.getInt(0)
-            }
 
     private suspend fun thumbnailRecordsIn(state: ArtifactState): Int =
         database.artifactRegistryDao().inState(state.name, ArtifactKind.DOCUMENT_THUMBNAIL.token, limit = 100).size

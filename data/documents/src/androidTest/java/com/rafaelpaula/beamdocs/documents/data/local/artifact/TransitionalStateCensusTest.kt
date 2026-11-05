@@ -1,111 +1,168 @@
 package com.rafaelpaula.beamdocs.documents.data.local.artifact
 
 import androidx.room.Room
+import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
-import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
-import com.rafaelpaula.beamdocs.core.artifact.DocumentTextArtifactRef
-import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
-import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
-import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
-import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionEntity
-import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
-import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
-import java.util.UUID
-import kotlinx.coroutines.runBlocking
+import com.rafaelpaula.beamdocs.documents.data.local.Version33Rows
+import com.rafaelpaula.beamdocs.documents.data.local.Version33Rows.PATH
+import com.rafaelpaula.beamdocs.documents.data.local.Version33Rows.pdfRef
+import com.rafaelpaula.beamdocs.documents.data.local.Version33Rows.stagedRef
+import com.rafaelpaula.beamdocs.documents.data.local.Version33Rows.textRef
+import com.rafaelpaula.beamdocs.documents.data.local.Version33Rows.thumbRef
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * D2 against real Room: every counter of the drain census starts at zero, rises by exactly one for
- * the state it names and stays at zero for refs, blanks and refs it cannot decode.
+ * D2 and D3 group 5 against real SQLite. On a version-33 database (the only one that still has the
+ * bridge tables, opened through [MigrationTestHelper]) every counter starts at zero, rises by
+ * exactly one for the state it names and stays at zero for refs, blanks and refs it cannot decode.
+ * On version 34 the key set loses the four `rows.*` keys. A database whose tables do not match its
+ * version is refused instead of answered.
  */
 @RunWith(AndroidJUnit4::class)
 class TransitionalStateCensusTest {
 
-    private lateinit var database: AppDatabase
+    @get:Rule
+    val helper = MigrationTestHelper(
+        InstrumentationRegistry.getInstrumentation(),
+        AppDatabase::class.java
+    )
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var db: SupportSQLiteDatabase
 
     @Before
     fun setUp() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
-        db = database.openHelper.writableDatabase
+        context.deleteDatabase(TEST_DB)
+        db = helper.createDatabase(TEST_DB, 33)
     }
 
     @After
     fun tearDown() {
-        database.close()
+        db.close()
+        context.deleteDatabase(TEST_DB)
     }
 
     @Test
-    fun anEmptyDatabaseIsDrainedUnderTheFixedKeySet() {
+    fun anEmptyVersion33DatabaseIsDrainedUnderTheFixedKeySet() {
         val counts = census()
 
-        assertEquals(ALL_KEYS, counts.counters.keys.toList())
+        assertEquals(33, db.version)
+        assertEquals(V33_KEYS, counts.counters.keys.toList())
         assertTrue(counts.isDrained)
         assertEquals("verdict=drained", counts.reportLines().last())
     }
 
     @Test
-    fun refsInEveryLocatorColumnCountNothing() = runBlocking {
+    fun anEmptyVersion34DatabaseIsDrainedUnderTheKeySetWithoutTheDroppedTables() {
+        val room = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val v34 = room.openHelper.writableDatabase
+            val counts = TransitionalStateCensus.count(v34, NOW)
+
+            assertEquals(34, v34.version)
+            assertEquals(V34_KEYS, counts.counters.keys.toList())
+            assertTrue(counts.isDrained)
+        } finally {
+            room.close()
+        }
+    }
+
+    @Test
+    fun aVersion33DatabaseWithoutADroppedTableIsRefused() {
+        db.execSQL("DROP TABLE `pending_smart_summary_cleanup`")
+
+        val mismatch = assertThrows(TransitionalCensusMismatchException::class.java) { census() }
+
+        assertEquals(TransitionalCensusMismatchException.TABLE_MISSING, mismatch.code)
+    }
+
+    @Test
+    fun aVersion34DatabaseWithADroppedTableIsRefused() {
+        val room = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val v34 = room.openHelper.writableDatabase
+            v34.execSQL("CREATE TABLE `pending_artifact_locators` (`artifactId` TEXT NOT NULL PRIMARY KEY)")
+
+            val mismatch = assertThrows(TransitionalCensusMismatchException::class.java) {
+                TransitionalStateCensus.count(v34, NOW)
+            }
+
+            assertEquals(TransitionalCensusMismatchException.TABLE_PRESENT, mismatch.code)
+        } finally {
+            room.close()
+        }
+    }
+
+    @Test
+    fun aVersionTheCensusDoesNotKnowIsRefused() {
+        val mismatch = assertThrows(TransitionalCensusMismatchException::class.java) {
+            TransitionalStateCensus.count(db, NOW, schema = 32)
+        }
+
+        assertEquals(TransitionalCensusMismatchException.UNKNOWN_SCHEMA, mismatch.code)
+    }
+
+    @Test
+    fun refsInEveryLocatorColumnCountNothing() {
         insertDocument(id = 1L, fileUri = pdfRef(), thumbnailUri = thumbRef(), allRevisionRefs = true)
-        insertSession(stagedPdfRef = stagedRef(), thumbnailRef = thumbRef())
-        insertRegistry(state = "REGISTERED", ownerType = null, ownerId = null)
+        Version33Rows.session(db, stagedPdfRef = stagedRef(), thumbnailRef = thumbRef())
+        Version33Rows.registry(db, state = "REGISTERED", ownerType = null, ownerId = null)
 
         assertTrue(census().isDrained)
     }
 
     @Test
-    fun blankValuesAndUndecodableRefsAreNotPaths() = runBlocking {
+    fun blankValuesAndUndecodableRefsAreNotPaths() {
         insertDocument(id = 1L, fileUri = "dpdf:not-a-uuid", thumbnailUri = "   ")
-        insertSession(stagedPdfRef = "", thumbnailRef = "dthumb:broken")
+        Version33Rows.session(db, stagedPdfRef = "", thumbnailRef = "dthumb:broken")
 
         assertTrue(census().isDrained)
     }
 
     @Test
     fun aMigrationPendingRowCountsUnderItsOwnerType() {
-        insertRegistry(state = "MIGRATION_PENDING", ownerType = "PENDING_SCAN_THUMBNAIL", ownerId = "s")
+        Version33Rows.registry(db, state = "MIGRATION_PENDING", ownerType = "PENDING_SCAN_THUMBNAIL", ownerId = "s")
 
         assertOnly("migration_pending.pending_scan_thumbnail")
     }
 
     @Test
     fun aMigrationPendingRowWithAnUnknownOrMissingOwnerCountsAsUnknown() {
-        insertRegistry(state = "MIGRATION_PENDING", ownerType = "NOT_AN_OWNER", ownerId = "1")
-        insertRegistry(state = "MIGRATION_PENDING", ownerType = null, ownerId = null)
+        Version33Rows.registry(db, state = "MIGRATION_PENDING", ownerType = "NOT_AN_OWNER", ownerId = "1")
+        Version33Rows.registry(db, state = "MIGRATION_PENDING", ownerType = null, ownerId = null)
 
         assertOnly("migration_pending.unknown", expected = 2)
     }
 
     @Test
     fun aRegistryRowInAnotherStateIsNotPending() {
-        insertRegistry(state = "REGISTERED", ownerType = "DOCUMENT_THUMBNAIL", ownerId = "1")
+        Version33Rows.registry(db, state = "REGISTERED", ownerType = "DOCUMENT_THUMBNAIL", ownerId = "1")
 
         assertTrue(census().isDrained)
     }
 
     @Test
-    fun aFileUriPathWithoutARegistryRowIsUnminted() = runBlocking {
+    fun aFileUriPathWithoutARegistryRowIsUnminted() {
         insertDocument(id = 7L, fileUri = PATH)
 
         assertOnly("paths.documents.fileUri.unminted")
     }
 
     @Test
-    fun aFileUriPathWithItsPendingRowIsMinted() = runBlocking {
+    fun aFileUriPathWithItsPendingRowIsMinted() {
         insertDocument(id = 7L, fileUri = PATH)
-        insertRegistry(state = "MIGRATION_PENDING", ownerType = "DOCUMENT_PDF", ownerId = "7")
+        Version33Rows.registry(db, state = "MIGRATION_PENDING", ownerType = "DOCUMENT_PDF", ownerId = "7")
 
         val counts = census().counters
         assertEquals(1, counts.getValue("paths.documents.fileUri.minted"))
@@ -114,10 +171,10 @@ class TransitionalStateCensusTest {
     }
 
     @Test
-    fun neitherAnotherDocumentsRowNorAnotherOwnerTypeMintsAFileUriPath() = runBlocking {
+    fun neitherAnotherDocumentsRowNorAnotherOwnerTypeMintsAFileUriPath() {
         insertDocument(id = 8L, fileUri = PATH)
-        insertRegistry(state = "MIGRATION_PENDING", ownerType = "DOCUMENT_THUMBNAIL", ownerId = "8")
-        insertRegistry(state = "MIGRATION_PENDING", ownerType = "DOCUMENT_PDF", ownerId = "9")
+        Version33Rows.registry(db, state = "MIGRATION_PENDING", ownerType = "DOCUMENT_THUMBNAIL", ownerId = "8")
+        Version33Rows.registry(db, state = "MIGRATION_PENDING", ownerType = "DOCUMENT_PDF", ownerId = "9")
 
         val counts = census().counters
         assertEquals(1, counts.getValue("paths.documents.fileUri.unminted"))
@@ -127,7 +184,7 @@ class TransitionalStateCensusTest {
     }
 
     @Test
-    fun eachDocumentLocatorColumnCountsItsOwnPath() = runBlocking {
+    fun eachDocumentLocatorColumnCountsItsOwnPath() {
         val columns = listOf(
             "thumbnailUri",
             "currentPdfRef",
@@ -144,56 +201,40 @@ class TransitionalStateCensusTest {
     }
 
     @Test
-    fun eachSessionLocatorColumnCountsItsOwnPath() = runBlocking {
-        insertSession(stagedPdfRef = PATH, thumbnailRef = thumbRef())
+    fun eachSessionLocatorColumnCountsItsOwnPath() {
+        Version33Rows.session(db, stagedPdfRef = PATH, thumbnailRef = thumbRef())
         assertOnly("paths.pending_scan_sessions.stagedPdfRef")
 
         db.execSQL("DELETE FROM pending_scan_sessions")
-        insertSession(stagedPdfRef = stagedRef(), thumbnailRef = PATH)
+        Version33Rows.session(db, stagedPdfRef = stagedRef(), thumbnailRef = PATH)
         assertOnly("paths.pending_scan_sessions.thumbnailRef")
     }
 
     @Test
-    fun eachTransitionalTableCountsItsRows() = runBlocking {
+    fun eachTransitionalTableCountsItsRows() {
         insertDocument(id = 1L, fileUri = pdfRef())
-        db.execSQL(
-            "INSERT INTO document_ocr_derived_caches (documentId, sourceLayoutHash, " +
-                "entityExtractorVersion, segmenterVersion, intelligenceVersion, entitiesJson, " +
-                "segmentsJson, createdAt, updatedAt) VALUES (1, 'h', 1, 1, 1, NULL, NULL, 0, 0)"
-        )
-        assertOnly("rows.document_ocr_derived_caches")
-        db.execSQL("DELETE FROM document_ocr_derived_caches")
-
-        db.execSQL("INSERT INTO pending_artifact_locators (artifactId, locator) VALUES ('a', '$PATH')")
-        assertOnly("rows.pending_artifact_locators")
-        db.execSQL("DELETE FROM pending_artifact_locators")
-
-        db.execSQL("INSERT INTO pending_smart_summary_cleanup (documentId, locator) VALUES (1, '$PATH')")
-        assertOnly("rows.pending_smart_summary_cleanup")
-        db.execSQL("DELETE FROM pending_smart_summary_cleanup")
-
-        db.execSQL(
-            "INSERT INTO legacy_artifact_delete_intents (intentId, kind, artifactId, createdAt, " +
-                "lastAttemptAt) VALUES ('i', 'dpdf', NULL, 0, 0)"
-        )
-        assertOnly("rows.legacy_artifact_delete_intents")
+        TransitionalStateCensus.DROPPED_TABLES.forEach { table ->
+            Version33Rows.droppedTableRow(db, table, documentId = 1L)
+            assertOnly("rows.$table")
+            db.execSQL("DELETE FROM `$table`")
+        }
     }
 
     @Test
     fun aCommitJournalRowCountsOnlyOnceItIsPastTheGraceWindow() {
         val dueBefore = NOW - ArtifactCommitJournalRecovery.DEFAULT_GRACE_WINDOW_MILLIS
-        insertJournal(intentId = "fresh", createdAt = dueBefore + 1)
+        Version33Rows.journal(db, intentId = "fresh", createdAt = dueBefore + 1)
         assertTrue(census().isDrained)
 
-        insertJournal(intentId = "due", createdAt = dueBefore)
+        Version33Rows.journal(db, intentId = "due", createdAt = dueBefore)
         assertOnly("commit_journal.overdue")
     }
 
     @Test
-    fun theReportCarriesNoStoredValue() = runBlocking {
+    fun theReportCarriesNoStoredValue() {
         val secret = "/data/user/0/app/files/Documents/Secret Title.pdf"
         insertDocument(id = 41L, fileUri = secret, thumbnailUri = secret)
-        insertRegistry(state = "MIGRATION_PENDING", ownerType = "Secret Title", ownerId = "41")
+        Version33Rows.registry(db, state = "MIGRATION_PENDING", ownerType = "Secret Title", ownerId = "41")
 
         val counts = census()
         val printed = counts.reportLines() + counts.toString()
@@ -215,7 +256,7 @@ class TransitionalStateCensusTest {
         assertEquals("$key alone: $counters", expected, counters.values.sum())
     }
 
-    private suspend fun insertDocument(
+    private fun insertDocument(
         id: Long,
         fileUri: String,
         thumbnailUri: String? = null,
@@ -224,66 +265,23 @@ class TransitionalStateCensusTest {
     ) {
         fun column(name: String, ref: () -> String?): String? =
             if (pathIn == name) PATH else if (allRevisionRefs) ref() else null
-        database.documentsDao().insert(
-            DocumentEntity(
-                id = id,
-                fileName = "Document.pdf",
-                fileUri = fileUri,
-                thumbnailUri = if (pathIn == "thumbnailUri") PATH else thumbnailUri,
-                createdAt = 0L,
-                pageCount = 1,
-                currentPdfRef = column("currentPdfRef", ::pdfRef),
-                editingPayloadRef = column("editingPayloadRef", ::textRef),
-                signatureSnapshotRef = column("signatureSnapshotRef", ::thumbRef),
-                sourceThumbnailRef = column("sourceThumbnailRef", ::thumbRef)
-            )
+        Version33Rows.document(
+            db,
+            id = id,
+            fileUri = fileUri,
+            thumbnailUri = if (pathIn == "thumbnailUri") PATH else thumbnailUri,
+            currentPdfRef = column("currentPdfRef", ::pdfRef),
+            editingPayloadRef = column("editingPayloadRef", ::textRef),
+            signatureSnapshotRef = column("signatureSnapshotRef", ::thumbRef),
+            sourceThumbnailRef = column("sourceThumbnailRef", ::thumbRef)
         )
     }
-
-    private suspend fun insertSession(stagedPdfRef: String, thumbnailRef: String?) {
-        database.pendingScanSessionDao().upsert(
-            PendingScanSessionEntity(
-                sessionId = UUID.randomUUID().toString(),
-                sourceType = PendingScanSessionSourceType.SCAN,
-                stagedPdfRef = stagedPdfRef,
-                displayName = "Scan",
-                pageCount = 1,
-                requiresSignature = false,
-                status = PendingScanSessionStatus.READY_FOR_REVIEW,
-                thumbnailRef = thumbnailRef,
-                createdAt = 0L,
-                updatedAt = 0L
-            )
-        )
-    }
-
-    private fun insertRegistry(state: String, ownerType: String?, ownerId: String?) {
-        db.execSQL(
-            "INSERT INTO artifact_registry (artifactId, kind, state, storageKey, ownerType, ownerId, " +
-                "updatedAt) VALUES (?, 'dpdf', ?, NULL, ?, ?, 0)",
-            arrayOf<Any?>(newId().value, state, ownerType, ownerId)
-        )
-    }
-
-    private fun insertJournal(intentId: String, createdAt: Long) {
-        db.execSQL(
-            "INSERT INTO artifact_commit_journal (intentId, artifactId, kind, storageKey, createdAt) " +
-                "VALUES (?, ?, 'dpdf', 'k', ?)",
-            arrayOf<Any?>(intentId, newId().value, createdAt)
-        )
-    }
-
-    private fun newId() = ArtifactId(UUID.randomUUID().toString())
-    private fun pdfRef() = ArtifactRefCodec.encode(DocumentPdfRef(newId()))
-    private fun thumbRef() = ArtifactRefCodec.encode(DocumentThumbnailRef(newId()))
-    private fun textRef() = ArtifactRefCodec.encode(DocumentTextArtifactRef(newId()))
-    private fun stagedRef() = ArtifactRefCodec.encode(StagedPdfRef(newId()))
 
     private companion object {
+        const val TEST_DB = "census-test"
         const val NOW = 1_800_000_000_000L
-        const val PATH = "/data/user/0/com.rafaelpaula.beamdocs/files/Documents/a.pdf"
 
-        val ALL_KEYS = listOf(
+        val V34_KEYS = listOf(
             "migration_pending.document_pdf",
             "migration_pending.document_thumbnail",
             "migration_pending.pending_scan_pdf",
@@ -301,6 +299,10 @@ class TransitionalStateCensusTest {
             "paths.documents.sourceThumbnailRef",
             "paths.pending_scan_sessions.stagedPdfRef",
             "paths.pending_scan_sessions.thumbnailRef",
+            "commit_journal.overdue"
+        )
+
+        val V33_KEYS = V34_KEYS.dropLast(1) + listOf(
             "rows.document_ocr_derived_caches",
             "rows.pending_artifact_locators",
             "rows.pending_smart_summary_cleanup",
