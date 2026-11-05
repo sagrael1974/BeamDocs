@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJour
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRetireOutcome
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.OrphanTextArtifactSweep
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecords
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenCommitIntent
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenLegacyDeletionIntent
@@ -73,7 +74,15 @@ class DocumentDeletionCoordinatorTest {
         intentStore = intentStore,
         targetPolicy = policy,
         documentStore = documentStore,
-        orphanTextArtifacts = FileSystemOrphanTextArtifactStore(layout),
+        orphanTextSweep = OrphanTextArtifactSweep(
+            store = FileSystemOrphanTextArtifactStore(layout),
+            // Every document counts as living: these tests never exercise the OCR sweep.
+            existingDocumentIds = { candidates -> candidates },
+            dispatchers = dispatchers(),
+            clock = System::currentTimeMillis,
+            graceWindowMillis = OrphanTextArtifactSweep.DEFAULT_GRACE_WINDOW_MILLIS,
+            readers = readers
+        ),
         dispatchers = dispatchers(),
         readers = readers
     )
@@ -787,7 +796,6 @@ class DocumentDeletionCoordinatorTest {
         override suspend fun openCount() = open.size
         override suspend fun allOpenIntentIds() = open.map { it.intentId }.toSet()
 
-        override suspend fun existingDocumentIds(candidates: Set<Long>): Set<Long> = candidates
         override suspend fun close(intentId: String) = open.removeAll { it.intentId == intentId }
         override suspend fun locatorsNaming(fileName: String) = emptyList<String>()
         override suspend fun retireMigrationPending(artifactId: String, kind: ArtifactKind) = true

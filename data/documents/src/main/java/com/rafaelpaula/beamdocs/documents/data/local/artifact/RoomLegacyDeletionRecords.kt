@@ -6,7 +6,6 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactTransitionRejection
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactTransitionResult
-import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -17,7 +16,6 @@ import javax.inject.Singleton
 @Singleton
 class RoomLegacyDeletionRecords @Inject constructor(
     private val intentDao: LegacyArtifactDeleteIntentDao,
-    private val documentsDao: DocumentsDao,
     private val ownerReferenceDao: ArtifactOwnerReferenceDao,
     private val escrowDao: ArtifactEscrowDao,
     private val registry: ArtifactRegistry
@@ -41,9 +39,6 @@ class RoomLegacyDeletionRecords @Inject constructor(
     override suspend fun openCount(): Int = intentDao.openCount()
 
     override suspend fun allOpenIntentIds(): Set<String> = intentDao.allOpenIntentIds().toSet()
-
-    override suspend fun existingDocumentIds(candidates: Set<Long>): Set<Long> =
-        if (candidates.isEmpty()) emptySet() else documentsDao.existingIds(candidates.toList()).toSet()
 
     override suspend fun close(intentId: String): Boolean = intentDao.delete(intentId) > 0
 

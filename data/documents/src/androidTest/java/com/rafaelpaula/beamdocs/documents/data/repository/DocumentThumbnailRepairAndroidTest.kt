@@ -34,6 +34,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPa
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.OrphanTextArtifactSweep
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitStore
@@ -147,7 +148,6 @@ class DocumentThumbnailRepairAndroidTest {
         recovery = LegacyArtifactDeletionRecovery(
             records = RoomLegacyDeletionRecords(
                 intentDao = database.legacyArtifactDeleteIntentDao(),
-                documentsDao = database.documentsDao(),
                 ownerReferenceDao = database.artifactOwnerReferenceDao(),
                 escrowDao = database.artifactEscrowDao(),
                 registry = registry
@@ -155,7 +155,12 @@ class DocumentThumbnailRepairAndroidTest {
             intentStore = intents,
             targetPolicy = policy,
             documentStore = store,
-            orphanTextArtifacts = FileSystemOrphanTextArtifactStore(layout),
+            orphanTextSweep = OrphanTextArtifactSweep(
+                store = FileSystemOrphanTextArtifactStore(layout),
+                documentsDao = database.documentsDao(),
+                dispatchers = dispatchers,
+                readers = readers
+            ),
             dispatchers = dispatchers,
             readers = readers
         )

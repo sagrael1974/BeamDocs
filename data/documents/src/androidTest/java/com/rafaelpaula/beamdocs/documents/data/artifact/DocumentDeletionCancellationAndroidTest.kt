@@ -15,6 +15,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.OrphanTextArtifactSweep
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
@@ -125,7 +126,6 @@ class DocumentDeletionCancellationAndroidTest {
             legacyRecovery = LegacyArtifactDeletionRecovery(
                 records = RoomLegacyDeletionRecords(
                     intentDao = database.legacyArtifactDeleteIntentDao(),
-                    documentsDao = database.documentsDao(),
                     ownerReferenceDao = database.artifactOwnerReferenceDao(),
                     escrowDao = database.artifactEscrowDao(),
                     registry = registry
@@ -133,7 +133,12 @@ class DocumentDeletionCancellationAndroidTest {
                 intentStore = intentStore,
                 targetPolicy = policy,
                 documentStore = files,
-                orphanTextArtifacts = FileSystemOrphanTextArtifactStore(layout),
+                orphanTextSweep = OrphanTextArtifactSweep(
+                    store = FileSystemOrphanTextArtifactStore(layout),
+                    documentsDao = database.documentsDao(),
+                    dispatchers = dispatchers,
+                    readers = ArtifactReaderGate()
+                ),
                 dispatchers = dispatchers
             ),
             documentStore = files,

@@ -50,19 +50,28 @@ class LegacyArtifactDeletionRecoveryTest {
     private val cipher = DocumentEnvelopeCipher(StaticKeyProvider)
     private val intentStore = EncryptedLegacyDeletionIntentStore(layout, policy, cipher)
     private val records = FakeRecords()
-    private val orphanTextArtifacts = FileSystemOrphanTextArtifactStore(layout)
     private val documentStore = FakeDocumentStore()
 
     /** Real time to start with: the sweep compares against a real file's `lastModified`. */
     private var now = System.currentTimeMillis()
 
     private val readers = ArtifactReaderGate()
+
+    /** The OCR sweep's own cases live in `OrphanTextArtifactSweepTest`; no document is living here. */
+    private val orphanTextSweep = OrphanTextArtifactSweep(
+        store = FileSystemOrphanTextArtifactStore(layout),
+        existingDocumentIds = { emptySet() },
+        dispatchers = testDispatchers(),
+        clock = { now },
+        graceWindowMillis = GRACE_WINDOW,
+        readers = readers
+    )
     private val recovery = LegacyArtifactDeletionRecovery(
         records = records,
         intentStore = intentStore,
         targetPolicy = policy,
         documentStore = documentStore,
-        orphanTextArtifacts = orphanTextArtifacts,
+        orphanTextSweep = orphanTextSweep,
         dispatchers = testDispatchers(),
         clock = { now },
         graceWindowMillis = GRACE_WINDOW,
@@ -419,19 +428,10 @@ class LegacyArtifactDeletionRecoveryTest {
         override suspend fun openCount() = open.size
 
         var beforeOpenIntentIds: () -> Unit = {}
-        var beforeExistingDocumentIds: () -> Unit = {}
 
         override suspend fun allOpenIntentIds(): Set<String> {
             beforeOpenIntentIds()
             return open.map { it.intentId }.toSet()
-        }
-
-        /** Ids the fake still has a row for. A test opts a document out by leaving it here. */
-        val livingDocumentIds = mutableSetOf<Long>()
-
-        override suspend fun existingDocumentIds(candidates: Set<Long>): Set<Long> {
-            beforeExistingDocumentIds()
-            return candidates intersect livingDocumentIds
         }
 
         override suspend fun close(intentId: String): Boolean {
@@ -519,26 +519,9 @@ class LegacyArtifactDeletionRecoveryTest {
         assertTrue("the text sweep must not run after the cancellation", artifact.exists())
     }
 
-    /** Guard: a cancellation during the text sweep reaches the caller, with nothing deleted after it. */
+    /** The pass still runs the OCR sweep, which moved to its own class (D1 F4). */
     @Test
-    fun `a pass cancelled during the text sweep reaches the caller`() = runTest {
-        val artifact = textArtifact("document_7_ocr_layout.bdtxt")
-        now += GRACE_WINDOW * 2
-        lateinit var caller: Job
-        records.beforeExistingDocumentIds = {
-            caller.cancel()
-            throw IllegalStateException("db closed")
-        }
-
-        caller = launch { recovery.runPending() }
-        caller.join()
-
-        assertTrue(caller.isCancelled)
-        assertTrue(artifact.exists())
-    }
-
-    @Test
-    fun `an OCR text artifact whose document is gone is swept`() = runTest {
+    fun `an OCR text artifact whose document is gone is swept by the pass`() = runTest {
         val artifact = textArtifact("document_7_ocr_layout.bdtxt")
         now += GRACE_WINDOW * 2
 
@@ -546,46 +529,6 @@ class LegacyArtifactDeletionRecoveryTest {
 
         assertEquals(1, report.orphanTextArtifactsRemoved)
         assertFalse(artifact.exists())
-    }
-
-    /**
-     * The rule that keeps this sweep off live data. A document may hold its OCR text inline, or
-     * in a file no column points at any more; neither makes the file collectable. Only the
-     * absence of the row does.
-     */
-    @Test
-    fun `an OCR text artifact of a living document is never touched`() = runTest {
-        val artifact = textArtifact("document_7_ocr_layout.bdtxt")
-        records.livingDocumentIds += 7L
-        now += GRACE_WINDOW * 2
-
-        val report = recovery.runPending()
-
-        assertEquals(0, report.orphanTextArtifactsRemoved)
-        assertTrue(artifact.exists())
-    }
-
-    /** The window between writing an artifact and the transaction that creates its document. */
-    @Test
-    fun `an OCR text artifact younger than the grace window is never touched`() = runTest {
-        val artifact = textArtifact("document_7_ocr_layout.bdtxt")
-
-        val report = recovery.runPending()
-
-        assertEquals(0, report.orphanTextArtifactsRemoved)
-        assertTrue(artifact.exists())
-    }
-
-    /** Housekeeping must never be the reason the worker comes back. */
-    @Test
-    fun `a swept text artifact does not make the pass retryable`() = runTest {
-        textArtifact("document_7_ocr_layout.bdtxt")
-        now += GRACE_WINDOW * 2
-
-        val report = recovery.runPending()
-
-        assertEquals(1, report.orphanTextArtifactsRemoved)
-        assertFalse(report.needsRetry)
     }
 
     private fun textArtifact(name: String): File =

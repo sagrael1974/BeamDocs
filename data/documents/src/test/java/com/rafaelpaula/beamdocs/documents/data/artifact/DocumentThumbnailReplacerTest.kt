@@ -14,6 +14,7 @@ import com.rafaelpaula.beamdocs.core.file.LegacyDeletionTargetPolicy
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.OrphanTextArtifactSweep
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecords
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import java.io.File
@@ -81,7 +82,15 @@ class DocumentThumbnailReplacerTest {
                 intentStore = intents,
                 targetPolicy = LegacyDeletionTargetPolicy(layout),
                 documentStore = documentStore,
-                orphanTextArtifacts = FileSystemOrphanTextArtifactStore(layout),
+                orphanTextSweep = OrphanTextArtifactSweep(
+                    store = FileSystemOrphanTextArtifactStore(layout),
+                    // Every document counts as living: these tests never exercise the OCR sweep.
+                    existingDocumentIds = { candidates -> candidates },
+                    dispatchers = dispatchers,
+                    clock = System::currentTimeMillis,
+                    graceWindowMillis = OrphanTextArtifactSweep.DEFAULT_GRACE_WINDOW_MILLIS,
+                    readers = readers
+                ),
                 dispatchers = dispatchers,
                 readers = readers
             ),
