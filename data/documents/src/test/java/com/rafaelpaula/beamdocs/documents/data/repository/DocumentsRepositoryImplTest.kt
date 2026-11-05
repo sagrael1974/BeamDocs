@@ -23,7 +23,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactEscrowDao
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
@@ -59,7 +58,6 @@ class DocumentsRepositoryImplTest {
     private lateinit var artifactDao: DocumentOcrArtifactDao
     private lateinit var documentStore: SecureDocumentStore
     private lateinit var registry: ArtifactRegistry
-    private lateinit var escrowDao: ArtifactEscrowDao
     private lateinit var artifactPaths: DocumentArtifactPaths
     private lateinit var artifactRefs: DocumentArtifactRefs
     private lateinit var autoBackupScheduler: AutoBackupScheduler
@@ -72,7 +70,6 @@ class DocumentsRepositoryImplTest {
         artifactDao = mock()
         documentStore = mock()
         registry = mock()
-        escrowDao = mock()
         val materializationScheduler: ArtifactMaterializationScheduler = mock()
         val locators = LegacyArtifactLocatorResolver()
         artifactPaths = DocumentArtifactPaths(
@@ -598,12 +595,11 @@ class DocumentsRepositoryImplTest {
 
         val result = repository.getDocument(1L)
 
-        // D3 group 1: the escrow is not read, and a legacy thumbnail path is not read either.
+        // D3 group 1: neither the legacy pdf path nor the legacy thumbnail path is read.
         org.junit.Assert.assertFalse(result?.isFileAvailable == true)
         org.junit.Assert.assertNull(result?.thumbnailUri)
         verify(documentStore, never()).exists("secure/detail.bdpdf")
         verify(documentStore, never()).readableThumbnailPath(any())
-        verifyNoInteractions(escrowDao)
     }
 
     @Test
@@ -1159,7 +1155,6 @@ class DocumentsRepositoryImplTest {
 
         org.junit.Assert.assertEquals("secure-layout-ref", throughLegacyColumn)
         org.junit.Assert.assertNull(repository.getReadyOcrLayoutJson(7L))
-        verifyNoInteractions(escrowDao)
     }
 
     @Test

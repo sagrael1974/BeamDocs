@@ -19,8 +19,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.OcrDerivedCacheCle
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OcrDerivedCacheCleanupResult
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OrphanTextArtifactSweep
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OrphanTextArtifactSweepResult
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.SmartSummaryCleanup
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.SmartSummaryCleanupResult
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
@@ -32,8 +30,8 @@ import java.util.concurrent.TimeUnit
  *
  * The name is historical and stays, because WorkManager persists worker class names: since D3
  * group 1 the pass no longer materialises legacy artifacts, and since group 2 there is no legacy
- * deletion left to recover. It keeps commit recovery, the OCR orphan sweep and the two retirement
- * cleanups.
+ * deletion left to recover. It keeps commit recovery, the OCR orphan sweep and one retirement
+ * cleanup, the OCR derived cache.
  */
 @HiltWorker
 class ArtifactMaterializationWorker @AssistedInject constructor(
@@ -41,7 +39,6 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val commitRecovery: ArtifactCommitJournalRecovery,
     private val orphanTextSweep: OrphanTextArtifactSweep,
-    private val smartSummaryCleanup: SmartSummaryCleanup,
     private val derivedCacheCleanup: OcrDerivedCacheCleanup,
     private val workManager: WorkManager
 ) : CoroutineWorker(context, params) {
@@ -60,7 +57,6 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
         return ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery,
             orphanText = orphanText,
-            smartSummaryCleanup = smartSummaryCleanup.runBatch(),
             derivedCacheCleanup = derivedCacheCleanup.runBatch()
         )
     }
@@ -70,8 +66,6 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
         const val KEY_COMMITS_RECOVERED = "commits_recovered"
         const val KEY_COMMIT_JOURNAL_OPEN = "commit_journal_open"
         const val KEY_ORPHAN_TEXT_ARTIFACTS_REMOVED = "orphan_text_artifacts_removed"
-        const val KEY_SMART_SUMMARIES_DELETED = "smart_summaries_deleted"
-        const val KEY_SMART_SUMMARIES_FAILED = "smart_summaries_failed"
         const val KEY_DERIVED_CACHE_FILES_REMOVED = "derived_cache_files_removed"
         const val KEY_DERIVED_CACHE_FILES_FAILED = "derived_cache_files_failed"
         const val KEY_DERIVED_CACHE_ROWS_DELETED = "derived_cache_rows_deleted"
@@ -88,7 +82,6 @@ internal object ArtifactMaterializationWorkerResultPolicy {
     fun toWorkResult(
         recovery: ArtifactCommitRecoveryResult,
         orphanText: OrphanTextArtifactSweepResult,
-        smartSummaryCleanup: SmartSummaryCleanupResult = SmartSummaryCleanupResult(deleted = 0, failed = 0),
         derivedCacheCleanup: OcrDerivedCacheCleanupResult =
             OcrDerivedCacheCleanupResult(filesRemoved = 0, filesFailed = 0, rowsDeleted = 0, needsRetry = false)
     ): ListenableWorker.Result {
@@ -96,20 +89,13 @@ internal object ArtifactMaterializationWorkerResultPolicy {
             ArtifactMaterializationWorker.KEY_COMMITS_RECOVERED to recovery.recovered,
             ArtifactMaterializationWorker.KEY_COMMIT_JOURNAL_OPEN to recovery.remaining,
             ArtifactMaterializationWorker.KEY_ORPHAN_TEXT_ARTIFACTS_REMOVED to orphanText.removed,
-            ArtifactMaterializationWorker.KEY_SMART_SUMMARIES_DELETED to smartSummaryCleanup.deleted,
-            ArtifactMaterializationWorker.KEY_SMART_SUMMARIES_FAILED to smartSummaryCleanup.failed,
             ArtifactMaterializationWorker.KEY_DERIVED_CACHE_FILES_REMOVED to derivedCacheCleanup.filesRemoved,
             ArtifactMaterializationWorker.KEY_DERIVED_CACHE_FILES_FAILED to derivedCacheCleanup.filesFailed,
             ArtifactMaterializationWorker.KEY_DERIVED_CACHE_ROWS_DELETED to derivedCacheCleanup.rowsDeleted
         )
         // An open journal retries on its own account: the pass must not report success while an
         // interrupted commit is still waiting out its grace window.
-        return if (
-            recovery.needsRetry ||
-            orphanText.needsRetry ||
-            smartSummaryCleanup.needsRetry ||
-            derivedCacheCleanup.needsRetry
-        ) {
+        return if (recovery.needsRetry || orphanText.needsRetry || derivedCacheCleanup.needsRetry) {
             ListenableWorker.Result.retry()
         } else {
             ListenableWorker.Result.success(output)

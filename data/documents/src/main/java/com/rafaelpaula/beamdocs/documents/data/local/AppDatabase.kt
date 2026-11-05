@@ -14,7 +14,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryDa
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryMigration
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeleteIntentEntity
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactEscrowDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingArtifactLocatorEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingSmartSummaryCleanupEntity
 
@@ -50,7 +49,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun artifactRegistryDao(): ArtifactRegistryDao
     abstract fun artifactCommitJournalDao(): ArtifactCommitJournalDao
     abstract fun artifactOwnerReferenceDao(): ArtifactOwnerReferenceDao
-    abstract fun artifactEscrowDao(): ArtifactEscrowDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
