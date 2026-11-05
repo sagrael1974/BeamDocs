@@ -9,7 +9,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactEscrowDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
@@ -66,7 +65,6 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
         val artifactDao: DocumentOcrArtifactDao = mock()
         val documentStore: SecureDocumentStore = mock()
         val registry: ArtifactRegistry = mock()
-        val escrowDao: ArtifactEscrowDao = mock()
         val locators = LegacyArtifactLocatorResolver()
         val artifactPaths = DocumentArtifactPaths(
             locators,

@@ -11,7 +11,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalDao
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactEscrowDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactOwnerReferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryDao
 import dagger.Module
@@ -74,7 +73,4 @@ object DatabaseModule {
     @Provides
     fun provideArtifactOwnerReferenceDao(db: AppDatabase): ArtifactOwnerReferenceDao =
         db.artifactOwnerReferenceDao()
-
-    @Provides
-    fun provideArtifactEscrowDao(db: AppDatabase): ArtifactEscrowDao = db.artifactEscrowDao()
 }

@@ -4,7 +4,6 @@ import androidx.work.ListenableWorker
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitRecoveryResult
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OcrDerivedCacheCleanupResult
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OrphanTextArtifactSweepResult
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.SmartSummaryCleanupResult
 import com.rafaelpaula.beamdocs.worker.ArtifactMaterializationWorker
 import com.rafaelpaula.beamdocs.worker.ArtifactMaterializationWorkerResultPolicy
 import org.junit.Assert.assertEquals
@@ -14,7 +13,8 @@ import org.junit.Test
 
 /**
  * Each remaining pass is its own reason to come back: commit recovery, the OCR orphan sweep and
- * the two retirement cleanups. The pass must not report success while an interrupted commit is open.
+ * the OCR derived-cache retirement. The pass must not report success while an interrupted commit is
+ * open.
  */
 class ArtifactMaterializationWorkerResultPolicyTest {
 
@@ -122,22 +122,10 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     }
 
     @Test
-    fun toWorkResult_retriesWhenASmartSummaryCleanupFailed() {
-        val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
-            recovery = recovery(),
-            orphanText = orphanText(),
-            smartSummaryCleanup = SmartSummaryCleanupResult(deleted = 1, failed = 1)
-        )
-
-        assertTrue(result is ListenableWorker.Result.Retry)
-    }
-
-    @Test
     fun toWorkResult_succeedsWhenEveryRemainingPassIsDone() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(recovered = 1),
             orphanText = orphanText(removed = 1),
-            smartSummaryCleanup = SmartSummaryCleanupResult(deleted = 2, failed = 0),
             derivedCacheCleanup = OcrDerivedCacheCleanupResult(
                 filesRemoved = 1,
                 filesFailed = 0,
@@ -147,7 +135,10 @@ class ArtifactMaterializationWorkerResultPolicyTest {
         )
 
         assertTrue(result is ListenableWorker.Result.Success)
-        assertEquals(2, result.outputData.getInt(ArtifactMaterializationWorker.KEY_SMART_SUMMARIES_DELETED, -1))
+        // D3 group 4: the smart-summary cleanup is gone, so its two counters are gone.
+        listOf("smart_summaries_deleted", "smart_summaries_failed").forEach { key ->
+            assertFalse(key, result.outputData.keyValueMap.containsKey(key))
+        }
     }
 
     private fun orphanText(removed: Int = 0) = OrphanTextArtifactSweepResult(removed = removed, readerBusy = false)
