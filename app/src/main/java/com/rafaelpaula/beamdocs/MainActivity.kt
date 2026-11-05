@@ -92,12 +92,12 @@ class MainActivity : AppCompatActivity() {
             submitReminderDeepLinkRequest(intent)
         }
         enableEdgeToEdge()
-        val migrationEnqueueStartedAt = System.currentTimeMillis()
+        val materializationEnqueueStartedAt = System.currentTimeMillis()
         artifactMaterializationScheduler.enqueue()
         privacyLogger.debug(
-            SafeErrorCode.of("storage_migration_enqueue_timing"),
+            SafeErrorCode.of("artifact_materialization_enqueue_timing"),
             PrivacyMetadata.of(
-                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - migrationEnqueueStartedAt)
+                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - materializationEnqueueStartedAt)
             )
         )
 
