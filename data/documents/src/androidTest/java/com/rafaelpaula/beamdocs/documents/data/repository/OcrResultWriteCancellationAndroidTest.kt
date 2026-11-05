@@ -142,9 +142,7 @@ class OcrResultWriteCancellationAndroidTest {
                 rowChanged = database.documentOcrArtifactDao().getByDocumentId(id)?.layoutHash == "layout new $run",
                 namedFilesPresent = named.isNotEmpty() && named.all(File::exists),
                 earlierFilesRemoved = earlierFiles.none(File::exists),
-                cancelled = ended.cancelled,
-                // D1b: the write no longer builds a derived cache, so it leaves no row of it.
-                derivedCacheRow = database.documentsDao().getOcrDerivedCacheByDocumentId(id) != null
+                cancelled = ended.cancelled
             )
         }
 
@@ -155,8 +153,7 @@ class OcrResultWriteCancellationAndroidTest {
                     rowChanged = true,
                     namedFilesPresent = true,
                     earlierFilesRemoved = true,
-                    cancelled = true,
-                    derivedCacheRow = false
+                    cancelled = true
                 )
             },
             outcomes
@@ -169,8 +166,7 @@ class OcrResultWriteCancellationAndroidTest {
         val rowChanged: Boolean,
         val namedFilesPresent: Boolean,
         val earlierFilesRemoved: Boolean,
-        val cancelled: Boolean,
-        val derivedCacheRow: Boolean
+        val cancelled: Boolean
     )
 
     private data class Ended(val returned: Boolean, val cancelled: Boolean)

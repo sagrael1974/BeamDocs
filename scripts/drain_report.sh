@@ -7,6 +7,12 @@
 # Exit code: 0 drained, 1 not drained, 2 incomplete or failed. Only 0 is a
 # proof; a counter that could not be read never counts as zero.
 #
+# The database keys depend on the reported schema (D3 group 5): at 33 the
+# census also counts the four bridge tables, at 34 they are gone. The answer
+# must carry exactly the key set of its schema; a missing or unknown key, or a
+# schema without a key set, is incomplete whatever the census verdict says.
+# These lists and TransitionalStateCensus must agree; a drift fails closed.
+#
 # Run it from Git Bash. It needs a debug build: the database census is the
 # debug-only DrainReportReceiver (guarded by DUMP, so only adb shell can call
 # it), and the file counts use run-as. It only reads; it never stops, clears
@@ -24,6 +30,27 @@ PKG="com.rafaelpaula.beamdocs"
 RECEIVER="$PKG/com.rafaelpaula.beamdocs.debug.DrainReportReceiver"
 ADB="${ADB:-${LOCALAPPDATA:-}/Android/Sdk/platform-tools/adb.exe}"
 FILE_KEYS="files.derived_ocr_cache files.legacy_deletion_payloads files.storage_migration_journal_lines"
+V34_DB_KEYS="migration_pending.document_pdf migration_pending.document_thumbnail
+migration_pending.pending_scan_pdf migration_pending.pending_scan_thumbnail
+migration_pending.document_ocr_layout migration_pending.document_ocr_text_snapshot
+migration_pending.document_ocr_quality_summary migration_pending.unknown
+paths.documents.fileUri.minted paths.documents.fileUri.unminted
+paths.documents.thumbnailUri paths.documents.currentPdfRef
+paths.documents.editingPayloadRef paths.documents.signatureSnapshotRef
+paths.documents.sourceThumbnailRef paths.pending_scan_sessions.stagedPdfRef
+paths.pending_scan_sessions.thumbnailRef commit_journal.overdue"
+V33_DB_KEYS="$V34_DB_KEYS rows.document_ocr_derived_caches
+rows.pending_artifact_locators rows.pending_smart_summary_cleanup
+rows.legacy_artifact_delete_intents"
+
+# db_keys_for <schema>: the database keys that schema must report, one per
+# line and sorted; nothing for a schema without a key set.
+db_keys_for() {
+  case "$1" in
+    33) printf '%s\n' $V33_DB_KEYS | sort ;;
+    34) printf '%s\n' $V34_DB_KEYS | sort ;;
+  esac
+}
 
 # Device-side script, run by the device sh inside single quotes: no single
 # quotes in it. A missing directory or file is a real zero; anything that
@@ -68,17 +95,35 @@ evaluate() {
   printf '%s\n' "$census_lines" | grep -qx 'schema=[0-9][0-9]*' || problems="$problems census_schema_missing"
   printf '%s\n' "$census_lines" | grep -qx 'verdict=\(drained\|not_drained\)' || problems="$problems census_incomplete"
 
-  local counters=""
+  local counters="" db_keys=""
   while IFS= read -r line; do
     case "$line" in
       ''|schema=*|verdict=*) continue ;;
     esac
     if [[ "$line" =~ ^[a-z_]+(\.[A-Za-z_]+)+=[0-9]+$ ]]; then
       counters="$counters$line"$'\n'
+      db_keys="$db_keys${line%%=*}"$'\n'
     else
       problems="$problems census_malformed"
     fi
   done <<< "$census_lines"
+
+  # The database keys must be exactly the reported schema's key set: a missing
+  # key is not a zero, and an unknown one means the census and the lists above
+  # drifted apart.
+  local schema expected reported
+  schema=$(printf '%s\n' "$census_lines" | sed -n 's/^schema=\([0-9][0-9]*\)$/\1/p' | head -n 1)
+  expected=$(db_keys_for "$schema")
+  reported=$(printf '%s' "$db_keys" | sort)
+  if [ -n "$schema" ] && [ -z "$expected" ]; then
+    problems="$problems census_schema_unsupported"
+  elif [ -n "$expected" ]; then
+    [ -z "$(printf '%s\n' "$reported" | uniq -d)" ] || problems="$problems census_key_duplicated"
+    [ -z "$(comm -23 <(printf '%s\n' "$expected") <(printf '%s\n' "$reported" | uniq))" ] ||
+      problems="$problems census_key_missing"
+    [ -z "$(comm -13 <(printf '%s\n' "$expected") <(printf '%s\n' "$reported" | uniq))" ] ||
+      problems="$problems census_key_unknown"
+  fi
 
   for key in $FILE_KEYS; do
     value=$(printf '%s\n' "$files" | tr -d '\r' | sed -n "s/^${key//./\\.}=//p")

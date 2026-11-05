@@ -19,8 +19,8 @@ class DocumentDeletionSnapshot(
     /** Registry-backed PDF and thumbnail: journal, then retire through the state machine. */
     val typedArtifacts: List<TypedArtifactDeletion>,
     /**
-     * Five columns — three in `document_ocr_artifacts`, two in `document_ocr_derived_caches`. All
-     * go to `deleteTextArtifact`, never to `deleteArtifact`, and none of them is journalled.
+     * The three `document_ocr_artifacts` columns. All go to `deleteTextArtifact`, never to
+     * `deleteArtifact`, and none of them is journalled.
      */
     val ocrTextValues: List<String>,
     /** Opaque token of the row as read; the deletion refuses a row that changed since. */

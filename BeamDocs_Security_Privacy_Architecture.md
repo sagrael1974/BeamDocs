@@ -207,8 +207,8 @@ Out of scope unless explicitly approved:
   no deletion intent, no encrypted locator payload and no path-based recovery
   any more. This is safe only together with the D2 drain (no such column on
   A065 or the emulator) and with D1a (no writer of paths is left).
-  `legacy_artifact_delete_intents` stays in schema 33, unwritten, until the
-  D3 group 5 schema step checks that it is empty and drops it.
+  Schema 34 (D3 group 5) dropped `legacy_artifact_delete_intents`; its
+  migration refuses a database in which the table still holds a row.
 - That guarantee covers state still visible in the database. A file no row
   names - one a build between D3 groups 2 and 5 left behind by dropping a path,
   or an older orphan in `filesDir/Documents` or `filesDir/Thumbnails` - is
@@ -225,7 +225,7 @@ Out of scope unless explicitly approved:
   outcome the transaction returned - never from whether an exception arrived -
   and the cancellation reaches the caller after the tail. Room can report a
   cancellation after committing.
-- The five OCR text columns are journalled nowhere, so a process death between
+- The three OCR text columns are journalled nowhere, so a process death between
   the deleting transaction and the tail that removes their files would leave
   encrypted OCR text of a deleted document on disk with nothing naming it.
   `OrphanTextArtifactSweep`, run by the background artifact pass, therefore
@@ -248,17 +248,22 @@ Out of scope unless explicitly approved:
   whose kind is `ocr_derived_*` (uniqueness suffixes included), whether or not
   its document lives or a row still names it. The canonical kinds (layout, text
   snapshot, quality summary) never match. There is no grace window, because no
-  write of these kinds can be in flight. The cache rows go in their own bounded
-  batches; both steps report counts only, and another run is asked for only
-  after progress.
-- `pending_artifact_locators.locator` and `pending_smart_summary_cleanup.locator`
-  are the only remaining columns that can hold a raw path, and they are not
-  encrypted on purpose. Both are written by exactly one thing, `MIGRATION_26_27`,
-  during an upgrade from a pre-registry database; there is no runtime write path,
-  so a database created at the current version never puts a row in either.
-  `EscrowLocatorWriteSiteTest` is the gate that keeps it that way. If a runtime
-  writer is ever needed, encrypt the column first and rewrite the gate after -
-  not the other way round.
+  write of these kinds can be in flight. The cache table went with schema 34
+  (D3 group 5); the pass reports counts only, and another run is asked for
+  only after progress.
+- Schema 34 (D3 group 5, 2026-11-05) has no column an upgrade fills with a raw
+  path. `pending_artifact_locators` and `pending_smart_summary_cleanup`, the
+  plaintext escrow `MIGRATION_26_27` wrote, are dropped together with every
+  migration below 33, and so are `legacy_artifact_delete_intents` and
+  `document_ocr_derived_caches`. `MIGRATION_33_34` runs the transitional census
+  inside its own transaction first and refuses before the first `DROP TABLE`
+  while a dropped table holds a row, a `documents` or `pending_scan_sessions`
+  locator column holds a path, a registry row is `MIGRATION_PENDING` (an
+  unknown owner included), or a dropped table is missing. An overdue
+  commit-journal row alone does not refuse, because version 34 keeps the
+  journal and its recovery. The refusal message is built from fixed codes,
+  never a count, path, ref or title; the rollback leaves the database at 33.
+  There is no destructive fallback.
 
 ### OCR And Smart Boundary
 
@@ -678,8 +683,10 @@ debug source set, so the release manifest has none, and is guarded by `android.p
 which only the shell and the system hold. It only reads, answers through the broadcast result
 rather than logcat, and returns counts under fixed keys; a failure names the exception class,
 never its message. File counts for the same report are made on the device through `run-as`, so
-no file name leaves it; a listing or read that fails reports `error`, never zero. `DrainReportReceiver` and `scripts/drain_report.sh` are the
-only such component today.
+no file name leaves it; a listing or read that fails reports `error`, never zero. Since D3 group 5
+the database key set follows the reported schema (22 keys at 33, the 18 without the four `rows.*`
+keys at 34), and the script requires exactly that set: a missing or unknown key is `incomplete`,
+never a zero. `DrainReportReceiver` and `scripts/drain_report.sh` are the only such component today.
 
 Privacy Types And Logger baseline:
 

@@ -15,7 +15,42 @@ SCRIPT = Path(__file__).resolve().parent / "drain_report.sh"
 GIT_BASH = Path(r"C:\Program Files\Git\bin\bash.exe")
 BASH = os.environ.get("DRAIN_TEST_BASH") or (str(GIT_BASH) if GIT_BASH.exists() else "bash")
 
-CENSUS_ZERO = "schema=33 migration_pending.document_pdf=0 paths.documents.fileUri.unminted=0 verdict=drained"
+V34_DB_KEYS = [
+    "migration_pending.document_pdf",
+    "migration_pending.document_thumbnail",
+    "migration_pending.pending_scan_pdf",
+    "migration_pending.pending_scan_thumbnail",
+    "migration_pending.document_ocr_layout",
+    "migration_pending.document_ocr_text_snapshot",
+    "migration_pending.document_ocr_quality_summary",
+    "migration_pending.unknown",
+    "paths.documents.fileUri.minted",
+    "paths.documents.fileUri.unminted",
+    "paths.documents.thumbnailUri",
+    "paths.documents.currentPdfRef",
+    "paths.documents.editingPayloadRef",
+    "paths.documents.signatureSnapshotRef",
+    "paths.documents.sourceThumbnailRef",
+    "paths.pending_scan_sessions.stagedPdfRef",
+    "paths.pending_scan_sessions.thumbnailRef",
+    "commit_journal.overdue",
+]
+V33_DB_KEYS = V34_DB_KEYS[:-1] + [
+    "rows.document_ocr_derived_caches",
+    "rows.pending_artifact_locators",
+    "rows.pending_smart_summary_cleanup",
+    "rows.legacy_artifact_delete_intents",
+    "commit_journal.overdue",
+]
+
+
+def census(schema, keys, verdict="drained"):
+    """A census answer as the receiver sends it: schema, counters in order, verdict."""
+    return " ".join([f"schema={schema}"] + [f"{key}=0" for key in keys] + [f"verdict={verdict}"])
+
+
+CENSUS_ZERO = census(33, V33_DB_KEYS)
+CENSUS_V34_ZERO = census(34, V34_DB_KEYS)
 FILES_ZERO = (
     "files.derived_ocr_cache=0\n"
     "files.legacy_deletion_payloads=0\n"
@@ -183,6 +218,63 @@ class EvaluateTest(unittest.TestCase):
         self.assertIncomplete(
             self.evaluate(CENSUS_ZERO.replace("unminted=0", "unminted="), FILES_ZERO), "census_malformed"
         )
+
+    def test_the_full_v33_answer_is_drained(self):
+        self.assertEqual(22, len(V33_DB_KEYS))
+        done = self.evaluate(CENSUS_ZERO, FILES_ZERO)
+
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertEqual("verdict=drained", done.stdout.strip().splitlines()[-1])
+        for key in V33_DB_KEYS:
+            self.assertIn(f"{key}=0", done.stdout)
+
+    def test_the_full_v34_answer_is_drained(self):
+        self.assertEqual(18, len(V34_DB_KEYS))
+        done = self.evaluate(CENSUS_V34_ZERO, FILES_ZERO)
+
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertIn("schema=34", done.stdout)
+        self.assertEqual("verdict=drained", done.stdout.strip().splitlines()[-1])
+
+    def test_a_required_key_removed_is_incomplete_although_the_census_says_drained(self):
+        for schema, keys in ((33, V33_DB_KEYS), (34, V34_DB_KEYS)):
+            for missing in keys:
+                with self.subTest(schema=schema, missing=missing):
+                    answer = census(schema, [key for key in keys if key != missing])
+                    self.assertIn("verdict=drained", answer)
+                    self.assertIncomplete(self.evaluate(answer, FILES_ZERO), "census_key_missing")
+
+    def test_a_v34_answer_still_reporting_a_dropped_table_is_incomplete(self):
+        self.assertIncomplete(
+            self.evaluate(census(34, V33_DB_KEYS), FILES_ZERO), "census_key_unknown"
+        )
+
+    def test_a_v33_answer_without_the_dropped_tables_is_incomplete(self):
+        self.assertIncomplete(
+            self.evaluate(census(33, V34_DB_KEYS), FILES_ZERO), "census_key_missing"
+        )
+
+    def test_an_unknown_key_is_incomplete(self):
+        answer = census(33, V33_DB_KEYS + ["paths.documents.newColumn"])
+
+        self.assertIncomplete(self.evaluate(answer, FILES_ZERO), "census_key_unknown")
+
+    def test_a_duplicated_key_is_incomplete(self):
+        answer = census(34, V34_DB_KEYS + ["migration_pending.unknown"])
+
+        self.assertIncomplete(self.evaluate(answer, FILES_ZERO), "census_key_duplicated")
+
+    def test_a_schema_without_a_key_set_is_incomplete(self):
+        self.assertIncomplete(
+            self.evaluate(census(35, V34_DB_KEYS), FILES_ZERO), "census_schema_unsupported"
+        )
+
+    def test_an_overdue_journal_row_on_v34_is_still_not_drained(self):
+        answer = CENSUS_V34_ZERO.replace("commit_journal.overdue=0", "commit_journal.overdue=1")
+        done = self.evaluate(answer.replace("verdict=drained", "verdict=not_drained"), FILES_ZERO)
+
+        self.assertEqual(1, done.returncode, done.stdout + done.stderr)
+        self.assertIn("verdict=not_drained (1 counters above zero)", done.stdout)
 
 
 if __name__ == "__main__":

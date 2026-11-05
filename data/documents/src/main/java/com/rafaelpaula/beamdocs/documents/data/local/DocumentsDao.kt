@@ -225,16 +225,6 @@ interface DocumentsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertOcrArtifact(entity: DocumentOcrArtifactEntity)
 
-    @Query("SELECT * FROM document_ocr_derived_caches WHERE documentId = :documentId")
-    suspend fun getOcrDerivedCacheByDocumentId(documentId: Long): DocumentOcrDerivedCacheEntity?
-
-    /** D1b retirement: nothing writes this table any more, so a batch needs no compare-and-set. */
-    @Query(
-        "DELETE FROM document_ocr_derived_caches WHERE documentId IN " +
-            "(SELECT documentId FROM document_ocr_derived_caches LIMIT :limit)"
-    )
-    suspend fun deleteOcrDerivedCacheBatch(limit: Int): Int
-
     @Transaction
     suspend fun updateOcrSuccessWithArtifact(
         id: Long,

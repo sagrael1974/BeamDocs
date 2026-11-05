@@ -68,7 +68,6 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
         const val KEY_ORPHAN_TEXT_ARTIFACTS_REMOVED = "orphan_text_artifacts_removed"
         const val KEY_DERIVED_CACHE_FILES_REMOVED = "derived_cache_files_removed"
         const val KEY_DERIVED_CACHE_FILES_FAILED = "derived_cache_files_failed"
-        const val KEY_DERIVED_CACHE_ROWS_DELETED = "derived_cache_rows_deleted"
         private const val BACKOFF_SECONDS = 30L
 
         fun createRequest(): OneTimeWorkRequest =
@@ -83,15 +82,14 @@ internal object ArtifactMaterializationWorkerResultPolicy {
         recovery: ArtifactCommitRecoveryResult,
         orphanText: OrphanTextArtifactSweepResult,
         derivedCacheCleanup: OcrDerivedCacheCleanupResult =
-            OcrDerivedCacheCleanupResult(filesRemoved = 0, filesFailed = 0, rowsDeleted = 0, needsRetry = false)
+            OcrDerivedCacheCleanupResult(filesRemoved = 0, filesFailed = 0, needsRetry = false)
     ): ListenableWorker.Result {
         val output: Data = workDataOf(
             ArtifactMaterializationWorker.KEY_COMMITS_RECOVERED to recovery.recovered,
             ArtifactMaterializationWorker.KEY_COMMIT_JOURNAL_OPEN to recovery.remaining,
             ArtifactMaterializationWorker.KEY_ORPHAN_TEXT_ARTIFACTS_REMOVED to orphanText.removed,
             ArtifactMaterializationWorker.KEY_DERIVED_CACHE_FILES_REMOVED to derivedCacheCleanup.filesRemoved,
-            ArtifactMaterializationWorker.KEY_DERIVED_CACHE_FILES_FAILED to derivedCacheCleanup.filesFailed,
-            ArtifactMaterializationWorker.KEY_DERIVED_CACHE_ROWS_DELETED to derivedCacheCleanup.rowsDeleted
+            ArtifactMaterializationWorker.KEY_DERIVED_CACHE_FILES_FAILED to derivedCacheCleanup.filesFailed
         )
         // An open journal retries on its own account: the pass must not report success while an
         // interrupted commit is still waiting out its grace window.

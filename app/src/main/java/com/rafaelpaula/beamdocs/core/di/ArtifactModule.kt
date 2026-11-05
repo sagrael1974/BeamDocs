@@ -24,8 +24,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeleti
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeletionStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentRevisionRows
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentThumbnailRows
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.OcrDerivedCacheRows
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomOcrDerivedCacheRows
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentThumbnailRepair
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentWriter
@@ -79,12 +77,6 @@ abstract class ArtifactModule {
     abstract fun bindPendingScanArtifactAccess(
         impl: RegistryPendingScanArtifactAccess
     ): PendingScanArtifactAccess
-
-    @Binds
-    @Singleton
-    abstract fun bindOcrDerivedCacheRows(
-        impl: RoomOcrDerivedCacheRows
-    ): OcrDerivedCacheRows
 
     @Binds
     @Singleton

@@ -166,13 +166,13 @@ class PendingScanSessionCleanupAndroidTest {
     }
 
     /**
-     * D3 group 1: the 26 -> 27 escrow is no longer read. A staged ref whose registry row is still
-     * MIGRATION_PENDING has no storage key, so cleanup names no file for it: it retires the ref and
-     * drops the session, and the file only the escrow named stays where it is (an orphan, never a
-     * deletion through a value nothing reads any more).
+     * D3 group 1: a staged ref whose registry row is still MIGRATION_PENDING has no storage key, so
+     * cleanup names no file for it: it retires the ref and drops the session, and a file at the
+     * place the 26 -> 27 escrow used to name stays where it is. Since group 5 the escrow table is
+     * gone, so nothing could name that file any more.
      */
     @Test
-    fun aPendingStagedRefIsRetiredWithoutTouchingTheFileOnlyItsEscrowNamed() = runBlocking {
+    fun aPendingStagedRefIsRetiredWithoutTouchingAnyFile() = runBlocking {
         val escrowed = File(context.filesDir, "cleanup-escrowed-staged.pdf")
         escrowed.writeBytes(ByteArray(64) { it.toByte() })
         val ref = StagedPdfRef(ArtifactId("6c2b9e1a-4f3d-4b8a-9e7c-1d2f3a4b5c6e"))
@@ -186,10 +186,6 @@ class PendingScanSessionCleanupAndroidTest {
                 updatedAt = NOW
             )
         )
-        database.openHelper.writableDatabase.execSQL(
-            "INSERT INTO pending_artifact_locators (artifactId, locator) VALUES (?, ?)",
-            arrayOf(ref.id.value, escrowed.absolutePath)
-        )
         val dao = database.pendingScanSessionDao()
         dao.upsert(
             session(SESSION_ID, ArtifactRefCodec.encode(ref), PendingScanSessionStatus.FINALIZED, documentId = 404L)
@@ -197,7 +193,7 @@ class PendingScanSessionCleanupAndroidTest {
 
         assertEquals(1, repository.cleanupExpiredSessions(NOW).deletedSessionCount)
 
-        assertTrue("the escrowed file is not deleted through the escrow", escrowed.exists())
+        assertTrue("a file no ref names is not deleted", escrowed.exists())
         assertEquals(
             ArtifactState.DELETED.name,
             database.artifactRegistryDao().getById(ref.id.value)?.state

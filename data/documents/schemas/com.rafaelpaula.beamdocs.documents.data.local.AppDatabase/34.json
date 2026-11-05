@@ -1,12 +1,12 @@
 {
   "formatVersion": 1,
   "database": {
-    "version": 25,
-    "identityHash": "4ba0e60efa97de8bbe598e95dfa46740",
+    "version": 34,
+    "identityHash": "5a889d3a66879fd7fa7e95bbddf3414b",
     "entities": [
       {
         "tableName": "documents",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `fileName` TEXT NOT NULL, `fileUri` TEXT NOT NULL, `thumbnailUri` TEXT, `createdAt` INTEGER NOT NULL, `pageCount` INTEGER NOT NULL, `fileSizeBytes` INTEGER, `extractedText` TEXT, `ocrStatus` TEXT NOT NULL, `folderId` INTEGER, `category` TEXT, `suggestedName` TEXT, `requiresSignature` INTEGER NOT NULL, `signatureSourceDocumentId` INTEGER, `sourceType` TEXT NOT NULL, `analysisType` TEXT, `analysisIssuer` TEXT, `analysisDate` TEXT, `analysisConfidence` REAL, `analysisSignalFingerprint` TEXT, `namingFinalPrivacyBand` TEXT, `namingSuppressedFieldCount` INTEGER NOT NULL, `isFavorite` INTEGER NOT NULL, `isPending` INTEGER NOT NULL, `pendingSessionId` TEXT, `nameSource` TEXT NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `fileName` TEXT NOT NULL, `fileUri` TEXT NOT NULL, `thumbnailUri` TEXT, `createdAt` INTEGER NOT NULL, `pageCount` INTEGER NOT NULL, `fileSizeBytes` INTEGER, `extractedText` TEXT, `ocrStatus` TEXT NOT NULL, `folderId` INTEGER, `category` TEXT, `suggestedName` TEXT, `requiresSignature` INTEGER NOT NULL, `signatureSourceDocumentId` INTEGER, `sourceType` TEXT NOT NULL, `analysisType` TEXT, `analysisIssuer` TEXT, `analysisDate` TEXT, `analysisConfidence` REAL, `analysisSignalFingerprint` TEXT, `namingFinalPrivacyBand` TEXT, `namingSuppressedFieldCount` INTEGER NOT NULL, `suggestedNameBasis` TEXT, `isFavorite` INTEGER NOT NULL, `isPending` INTEGER NOT NULL, `pendingSessionId` TEXT, `nameSource` TEXT NOT NULL, `revisionNumber` INTEGER NOT NULL, `currentPdfRef` TEXT, `editingPayloadRef` TEXT, `signatureSnapshotRef` TEXT, `sourceThumbnailRef` TEXT)",
         "fields": [
           {
             "fieldPath": "id",
@@ -141,6 +141,12 @@
             "notNull": true
           },
           {
+            "fieldPath": "suggestedNameBasis",
+            "columnName": "suggestedNameBasis",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
             "fieldPath": "isFavorite",
             "columnName": "isFavorite",
             "affinity": "INTEGER",
@@ -163,6 +169,36 @@
             "columnName": "nameSource",
             "affinity": "TEXT",
             "notNull": true
+          },
+          {
+            "fieldPath": "revisionNumber",
+            "columnName": "revisionNumber",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currentPdfRef",
+            "columnName": "currentPdfRef",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "editingPayloadRef",
+            "columnName": "editingPayloadRef",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "signatureSnapshotRef",
+            "columnName": "signatureSnapshotRef",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "sourceThumbnailRef",
+            "columnName": "sourceThumbnailRef",
+            "affinity": "TEXT",
+            "notNull": false
           }
         ],
         "primaryKey": {
@@ -353,113 +389,8 @@
         ]
       },
       {
-        "tableName": "document_ocr_derived_caches",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`documentId` INTEGER NOT NULL, `sourceLayoutHash` TEXT NOT NULL, `entityExtractorVersion` INTEGER NOT NULL, `segmenterVersion` INTEGER NOT NULL, `intelligenceVersion` INTEGER NOT NULL, `entitiesJson` TEXT, `segmentsJson` TEXT, `smartSummaryJson` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`documentId`), FOREIGN KEY(`documentId`) REFERENCES `documents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
-        "fields": [
-          {
-            "fieldPath": "documentId",
-            "columnName": "documentId",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "sourceLayoutHash",
-            "columnName": "sourceLayoutHash",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "entityExtractorVersion",
-            "columnName": "entityExtractorVersion",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "segmenterVersion",
-            "columnName": "segmenterVersion",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "intelligenceVersion",
-            "columnName": "intelligenceVersion",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "entitiesJson",
-            "columnName": "entitiesJson",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "segmentsJson",
-            "columnName": "segmentsJson",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "smartSummaryJson",
-            "columnName": "smartSummaryJson",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "createdAt",
-            "columnName": "createdAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "documentId"
-          ]
-        },
-        "indices": [
-          {
-            "name": "index_document_ocr_derived_caches_documentId",
-            "unique": false,
-            "columnNames": [
-              "documentId"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_document_ocr_derived_caches_documentId` ON `${TABLE_NAME}` (`documentId`)"
-          },
-          {
-            "name": "index_document_ocr_derived_caches_sourceLayoutHash",
-            "unique": false,
-            "columnNames": [
-              "sourceLayoutHash"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_document_ocr_derived_caches_sourceLayoutHash` ON `${TABLE_NAME}` (`sourceLayoutHash`)"
-          }
-        ],
-        "foreignKeys": [
-          {
-            "table": "documents",
-            "onDelete": "CASCADE",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "documentId"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
-          }
-        ]
-      },
-      {
         "tableName": "document_reminders",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`reminderId` TEXT NOT NULL, `documentId` INTEGER NOT NULL, `title` TEXT NOT NULL, `dueDate` TEXT NOT NULL, `reminderOption` TEXT NOT NULL, `source` TEXT NOT NULL, `isPending` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`reminderId`), FOREIGN KEY(`documentId`) REFERENCES `documents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`reminderId` TEXT NOT NULL, `documentId` INTEGER NOT NULL, `title` TEXT NOT NULL, `dueDate` TEXT NOT NULL, `reminderTime` TEXT, `reminderOption` TEXT NOT NULL, `source` TEXT NOT NULL, `isPending` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`reminderId`), FOREIGN KEY(`documentId`) REFERENCES `documents`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "reminderId",
@@ -484,6 +415,12 @@
             "columnName": "dueDate",
             "affinity": "TEXT",
             "notNull": true
+          },
+          {
+            "fieldPath": "reminderTime",
+            "columnName": "reminderTime",
+            "affinity": "TEXT",
+            "notNull": false
           },
           {
             "fieldPath": "reminderOption",
@@ -525,12 +462,12 @@
         "indices": [
           {
             "name": "index_document_reminders_documentId",
-            "unique": false,
+            "unique": true,
             "columnNames": [
               "documentId"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_document_reminders_documentId` ON `${TABLE_NAME}` (`documentId`)"
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_document_reminders_documentId` ON `${TABLE_NAME}` (`documentId`)"
           },
           {
             "name": "index_document_reminders_dueDate",
@@ -1105,12 +1042,57 @@
           }
         ],
         "foreignKeys": []
+      },
+      {
+        "tableName": "artifact_commit_journal",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`intentId` TEXT NOT NULL, `artifactId` TEXT NOT NULL, `kind` TEXT NOT NULL, `storageKey` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`intentId`, `artifactId`))",
+        "fields": [
+          {
+            "fieldPath": "intentId",
+            "columnName": "intentId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "artifactId",
+            "columnName": "artifactId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "storageKey",
+            "columnName": "storageKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "intentId",
+            "artifactId"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
       }
     ],
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4ba0e60efa97de8bbe598e95dfa46740')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5a889d3a66879fd7fa7e95bbddf3414b')"
     ]
   }
 }
