@@ -1446,6 +1446,105 @@ with `--rerun`. A grep over all modules leaves the table named only by the
 entity, `MIGRATION_26_27`, the census and `EscrowLocatorWriteSiteTest`. No
 change beyond the scope list; nothing on A065.
 
+**D3 group 5 scope: the schema step** (protected; approved by Rafael
+2026-11-05 after an external scope review that added the refusal rule and the
+per-schema report criteria; base `0a27d11f`, worktree created from that SHA,
+branch `codex/d3-g5-schema-34`). One PR.
+
+Removed:
+- `MIGRATION_1_2` ... `MIGRATION_32_33` and the companion helpers only they use
+  (`requiredOwners`, `allOwners`, `tableHasColumn`); `ArtifactRegistryMigration`
+  and `EditableRevisionMigration`. `ALL_MIGRATIONS` holds `MIGRATION_33_34`
+  only, so `DatabaseModule` keeps its single `addMigrations` call;
+- the four bridge entities: `PendingArtifactLocatorEntity`,
+  `PendingSmartSummaryCleanupEntity`, `LegacyArtifactDeleteIntentEntity`,
+  `DocumentOcrDerivedCacheEntity`;
+- the row half of the derived-cache retirement (D1b): `DocumentsDao`'s
+  `getOcrDerivedCacheByDocumentId` and `deleteOcrDerivedCacheBatch`,
+  `OcrDerivedCacheRows` with `RoomOcrDerivedCacheRows` and its `ArtifactModule`
+  binding, the result's `rowsDeleted` and its retry branch, and the worker key
+  `derived_cache_rows_deleted`. `OcrDerivedCacheCleanup` keeps its file pass. The
+  deletion snapshot reads the three `document_ocr_artifacts` columns only;
+- the exported schemas `17.json` ... `32.json`. `33.json` stays, `34.json` is
+  added.
+
+`version = 34` with the 10 entities of the final entity set (D1). The new
+`MIGRATION_33_34` lives in its own file next to `AppDatabase`.
+
+**A. The refusal.** `MIGRATION_33_34` runs the census first and refuses before
+its first `DROP TABLE` when any of these is above zero: a row in one of the four
+dropped tables, a path in a census column of `documents` or
+`pending_scan_sessions`, or any `migration_pending.*` counter, `unknown`
+included. A missing dropped table at v33 is a refusal too. `commit_journal.overdue`
+alone does not refuse: version 34 keeps the journal and its recovery. Because
+`TransitionalStateCounts.isDrained` covers every counter, the migration gets its
+own refusal rule instead of reusing it. The thrown message is built from fixed
+keys only: no count, path, ref or title. The throw rolls the transaction back,
+so the database stays at 33 (D0 step 7, "the migration refused").
+
+**B. The drain report, checked per schema version.** Today `drain_report.sh`
+requires `schema=`, a census verdict and the three file keys, but no database
+key: `schema=33 verdict=drained` with zero file counters exits 0. Group 5
+closes that gap instead of making it permanent:
+- at v33 the census requires all four dropped tables and reports their four
+  `rows.*` keys; the script requires exactly the 22 v33 database keys;
+- at v34 exactly those four tables must be absent; the census reports the 18
+  remaining keys (path columns, `migration_pending.*`,
+  `commit_journal.overdue`) and the script requires exactly those. The file
+  counters stay required on both versions;
+- a missing or unknown key exits 2 (incomplete), whatever the census verdict
+  says. A positive `commit_journal.overdue` still exits 1 in the report,
+  although the migration itself may pass;
+- the key list now lives in the census and in the script; any drift between
+  them fails closed (exit 2), never as a false zero.
+
+`DrainReportReceiver`, `scripts/drain_report.sh`, its test and the reporting
+code go in D5, after D0 steps 6-7. The checks the permanent `MIGRATION_33_34`
+needs stay.
+
+**Stays:** the columns `documents.signatureSourceDocumentId`,
+`documents.sourceThumbnailRef`, `artifact_registry.ownerType` and `ownerId` (no
+table rebuild on minSdk 29); `OCR_DERIVED_*`; `artifact_commit_journal` and its
+recovery. *Never* `fallbackToDestructiveMigration`.
+
+**Tests.** Removed: `MigrationLadderTest`, `ArtifactRegistryMigrationTest`,
+`EditableRevisionMigrationTest`, `EscrowLocatorWriteSiteTest`. Rewritten:
+`AppDatabaseMigrationTest` as 33 -> 34 on a populated v33 database (every kept
+table's rows survive, the four tables are gone, `34.json` validates); one
+refusal case per refusing group (dropped-table row, document path, session
+path, `migration_pending` including `unknown`, a missing dropped table), each
+asserting the expected refusal code, `user_version` 33 and unchanged rows; a
+positive case where an overdue journal row alone lets the migration pass and
+the row keeps its content. Edited: `DatabaseMigrationCoverageTest` (target 34,
+`UNPROVEN_TARGETS` empty), `SignedCopyColumnRetiredTest` (only the entity owns
+the name), `PrivacyLoggingStaticTest` path list; `TransitionalStateCensusTest`
+moves to a v33 database through `MigrationTestHelper.createDatabase(33)` and
+gains the v34 key set; `OcrDerivedCacheCleanupAndroidTest`,
+`OcrResultWriteCancellationAndroidTest`,
+`DocumentDeletionCancellationAndroidTest`, `DocumentThumbnailRepairAndroidTest`
+and `PendingScanSessionCleanupAndroidTest` lose their assertions on the dropped
+tables; `test_drain_report.py` gains a full v33 answer, a full v34 answer, a
+required key removed while `verdict=drained` stays, and an unknown key.
+
+**Mutations:** dropping one refusing group from the rule; `DROP` before the
+census, which must fail on the asserted refusal code, because a rollback after
+a plain "no such table" error would also leave `user_version` 33 and the rows
+intact; letting `commit_journal.overdue` refuse; removing one required key from
+the script's v33 or v34 list.
+
+**Docs in the same PR:** `BeamDocs_Security_Privacy_Architecture.md` (the
+escrow write rule, "stays in schema 33", the drain report paragraph) and
+`BeamDocs_Development_Rules.md` (the 26 -> 27 escrow sentence).
+
+*Verify:* kotlin and privacy gates; the deletion and backup suites;
+`:data:documents:connectedDebugAndroidTest` on `BeamDocs_D0`
+(`ANDROID_SERIAL=emulator-5554`); then the D0 emulator paths with the final
+build (in place, rollback, fallback). Before D0 step 6, the separate read-only
+file count in `filesDir/Documents` and `filesDir/Thumbnails` on A065 and
+`BeamDocs_D0` (group 3 scope, "Files in the legacy roots"): the database report
+does not see orphaned files there. A065 only after all of that, in place, as D0
+steps 6-7.
+
 **D4. Backup compatibility (DQ2).** No format change. Old `.bdbak` archives stay
 restorable, because restore mints fresh refs and the archive has no
 legacy-locator branch. `BDBAK_MIN_SUPPORTED_FORMAT_VERSION` stays where it
@@ -1935,7 +2034,7 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | C1b | merged #253 (`b9f90d3d`) 2026-10-29 (head `fe6acb66`, base `fbc6484c`; G1/G4/G5 `0d517b71`, G2/G3 `290c6d23`, G6 `25457959`, review round `fe6acb66`); 35 sites in `feature/document`, `feature/settings`, `feature/postscan`, `ui/document-contract`: screen actions keep `catch (Exception)` + `ensureActive()`, best-effort steps to `suspendRunCatching`, never-suspending calls classified (`runCatchingNonSuspending`, plain functions); the backup password has one owner per step (coordinator owns only the typed characters, repository until the worker request is registered, use cases close it outside `withContext`), contract in the `BackupRepository` KDoc and the security architecture doc; progress flags reset once in a `finally` around the operation, reporting after it (review round, incl. the C0.5 auto-restore sibling); gate green on the Performance plan | cancellation baseline 41 → 6 (only `:app`, C1c); red before fix: 14 + 14 + 7 + 4 interleavings; 43/43 mutations as expected (G4 `discard` survives by design: `ensureActive()` is a no-op under `NonCancellable`); kept limits: a reminder write cancelled after its commit has no alarm until the next reschedule, a request WorkManager drops before it runs stays in the process-local registry |
 | C1c | merged #254 (`7d64647e`) 2026-10-29 (head `7581d816`, base `b9f90d3d`; sites + empty list `9c5fe8dc`, zero gate `7581d816`); the last 6 sites in `:app`: thumbnail repair worker and correction-memory boost to `suspendRunCatching`, `getState` (`Future.get`) classified with `runCatchingNonSuspending`, viewer share/open/print catch in non-suspend functions; `SuspendCatchAllCancellationBaseline.kt` deleted, `SuspendCatchAllCancellationTest` is a zero gate (zero detected sites, scanner limits stated); Development Rules -> Cancellation takes the testing advice, the cancellation lesson left `AI_LESSONS.md`; scope review accepted (empty list in commit 1, tests observe the call's own exit, analyzer foreign-cancellation guard, share/open/print smoke); gate green on Slient | cancellation baseline 6 → 0; red before fix: worker + analyzer cancelled-caller tests; 7/7 mutations; `ShareManagerTest` 28/28; A065 smoke share/open/print ok; kept limits: `getState` still blocks in `Future.get` and still reads a failed read as `Missing` |
 | C3 | merged #255 (`a0ff2b73`) 2026-10-29 (head `9658c664` = `main` with C1c merged in, base `b9f90d3d`; use case + callers `da312f27`, gate + App Flow `d776d091`, review round `ce3ad4d7`); six enqueue sites found, not three: `EnqueueDocumentOcrUseCase` (`:domain:documents`) with three named modes - `withoutStatus` (finalize, .bdbak restore, auto-restore; no status write, callers keep their own catch), `withStatus` (A4 copy; report before `FAILED`), `afterPostScanReview` (`PostScanOcrEnqueuePolicy`); `DeleteDocumentUseCase` repair stays a direct enqueue on purpose; `OcrEnqueueSiteTest` pins who may import `OcrScheduler` and call `enqueue` (by name); two scope reviews accepted (exception shapes per caller, report order, status write clears text and analysis, named modes, real use case in caller tests; gate receiver-agnostic, unused Discard import removed, App Flow wording); CI green on the combined C1c + C3 state; gate green on the Performance plan | 1 implementation site for OCR after a document write (+ the deletion repair); 14 policy-table tests; 12/12 mutations; no device test (adapter, WorkManager parameters and deletion boundary unchanged); found, not fixed: `REPLACE` restarts running OCR, `PENDING` written before `enqueue`, docs conflict on OCR at finalize (Development Rules + App Flow first-review paragraph vs. code) |
-| Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall; rollback split into refused vs. successful migration after the third review round. DQ1 approved 2026-10-30 after three more review rounds: `run-as` snapshot of the same install as the A065 rollback, proven on the emulator first (compare with the app stopped, then behaviour incl. a delivered reminder), `.bdbak` second fallback, no "accept the loss" precondition. D0 procedure and emulator proof done 2026-10-30 (probe build, all three paths passed, `scripts/app_data_snapshot.sh`, #256 merged as 67ca4112); step 1 confirmed, first `.bdbak` of step 3 exported; D0 closed except for the second export and steps 6-7, which run at the end of D3. D1 inventory recorded 2026-10-30 against `67ca4112`: seven findings, 10 of 14 tables stay; D1a, D1b and the OCR exception approved 2026-10-30. D1a built on `codex/d1a-thumbnail-refs` (`ad5af562`, `f0f584f7`, base `67ca4112`), merged 2026-11-04 as #257 (`389a875c`): kotlin and ui gates green, CI green, 21/21 mutations, `:data:documents` device suite 118/118 on `BeamDocs_D0`, nothing on A065; `DocumentThumbnailRepairWorker` not run on a device. D1b built on `codex/d1b-derived-cache` (`4a0c2452`, base `389a875c`), merged 2026-11-04 as #258 (`41449bef`), CI green: kotlin and ui gates green (first kotlin run red only on the Smart corpus p95 under the "Slient" power plan with an emulator running), 17/17 mutations plus one surviving guard, `:data:documents` device suite 122/122 on `BeamDocs_D0`, nothing on A065. D2 scope approved 2026-11-04 (DB census in `:data:documents` shared with D3, debug-only `DUMP`-guarded receiver, file counts through `run-as`); merged 2026-11-04 as #259 (`e8ab83de`, head `e0137875`), CI green: kotlin and ui gates green, `:data:documents` device suite 136/136 on `BeamDocs_D0`, 13/13 Kotlin mutations, script tests 14/14 after the fail-closed review fix; D2 closed 2026-11-04: drain report on the merged build `drained` (exit 0, all 25 counters 0) on A065 and on `BeamDocs_D0`, no `.bdbak` export needed; D3 delivered one PR per group: group 1 (escrow and locator) merged 2026-11-04 as #260 (`0e6b4d77`), CI and gates green, 132/132 device suite on `BeamDocs_D0`, 14/14 mutations, nothing on A065; group 2 (legacy deletion) scope approved 2026-11-05 after an external review (variant A: a path names nothing on deletion either); merged 2026-11-05 as #261 (`a12b6a04`), CI green, 130/130 device suite on `BeamDocs_D0`, 10/10 mutations, nothing on A065; group 3 (storage migration) scope approved 2026-11-05 after an external review (four corrections: the guarantee limited to the installs D2 measured, a WorkManager proof by work ID, v1 coverage moved to `copyArtifactToStorageKey`, mutations matched to the gates); merged 2026-11-05 as #262 (`765574ad`), CI green, 124/124 device suite on `BeamDocs_D0`, 4/4 mutations, WorkManager proof by work ID passed, nothing on A065; group 4 (smart-summary cleanup) scope approved 2026-11-05 after an external review (three clarifications: the D2 proof bounded to A065 and `BeamDocs_D0`, the worker test asserts the retired keys are gone, no WorkManager proof because the class and request stay); merged 2026-11-05 as #264 (`c3627552`), CI green, 124/124 device suite on `BeamDocs_D0`, mutation killed, nothing on A065; the four group 3 follow-ups fixed in #263 (`0a27d11f`) | — |
+| Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall; rollback split into refused vs. successful migration after the third review round. DQ1 approved 2026-10-30 after three more review rounds: `run-as` snapshot of the same install as the A065 rollback, proven on the emulator first (compare with the app stopped, then behaviour incl. a delivered reminder), `.bdbak` second fallback, no "accept the loss" precondition. D0 procedure and emulator proof done 2026-10-30 (probe build, all three paths passed, `scripts/app_data_snapshot.sh`, #256 merged as 67ca4112); step 1 confirmed, first `.bdbak` of step 3 exported; D0 closed except for the second export and steps 6-7, which run at the end of D3. D1 inventory recorded 2026-10-30 against `67ca4112`: seven findings, 10 of 14 tables stay; D1a, D1b and the OCR exception approved 2026-10-30. D1a built on `codex/d1a-thumbnail-refs` (`ad5af562`, `f0f584f7`, base `67ca4112`), merged 2026-11-04 as #257 (`389a875c`): kotlin and ui gates green, CI green, 21/21 mutations, `:data:documents` device suite 118/118 on `BeamDocs_D0`, nothing on A065; `DocumentThumbnailRepairWorker` not run on a device. D1b built on `codex/d1b-derived-cache` (`4a0c2452`, base `389a875c`), merged 2026-11-04 as #258 (`41449bef`), CI green: kotlin and ui gates green (first kotlin run red only on the Smart corpus p95 under the "Slient" power plan with an emulator running), 17/17 mutations plus one surviving guard, `:data:documents` device suite 122/122 on `BeamDocs_D0`, nothing on A065. D2 scope approved 2026-11-04 (DB census in `:data:documents` shared with D3, debug-only `DUMP`-guarded receiver, file counts through `run-as`); merged 2026-11-04 as #259 (`e8ab83de`, head `e0137875`), CI green: kotlin and ui gates green, `:data:documents` device suite 136/136 on `BeamDocs_D0`, 13/13 Kotlin mutations, script tests 14/14 after the fail-closed review fix; D2 closed 2026-11-04: drain report on the merged build `drained` (exit 0, all 25 counters 0) on A065 and on `BeamDocs_D0`, no `.bdbak` export needed; D3 delivered one PR per group: group 1 (escrow and locator) merged 2026-11-04 as #260 (`0e6b4d77`), CI and gates green, 132/132 device suite on `BeamDocs_D0`, 14/14 mutations, nothing on A065; group 2 (legacy deletion) scope approved 2026-11-05 after an external review (variant A: a path names nothing on deletion either); merged 2026-11-05 as #261 (`a12b6a04`), CI green, 130/130 device suite on `BeamDocs_D0`, 10/10 mutations, nothing on A065; group 3 (storage migration) scope approved 2026-11-05 after an external review (four corrections: the guarantee limited to the installs D2 measured, a WorkManager proof by work ID, v1 coverage moved to `copyArtifactToStorageKey`, mutations matched to the gates); merged 2026-11-05 as #262 (`765574ad`), CI green, 124/124 device suite on `BeamDocs_D0`, 4/4 mutations, WorkManager proof by work ID passed, nothing on A065; group 4 (smart-summary cleanup) scope approved 2026-11-05 after an external review (three clarifications: the D2 proof bounded to A065 and `BeamDocs_D0`, the worker test asserts the retired keys are gone, no WorkManager proof because the class and request stay); merged 2026-11-05 as #264 (`c3627552`), CI green, 124/124 device suite on `BeamDocs_D0`, mutation killed, nothing on A065; the four group 3 follow-ups fixed in #263 (`0a27d11f`); group 5 (schema 34) scope approved 2026-11-05 after an external review (own refusal rule without `commit_journal.overdue`, the drain report's key set checked per schema version, the DROP-first mutation asserts the refusal code) | — |
 | Phase BK | planned 2026-10-30 as a release condition (complete `.bdbak` restore after uninstall and on another device, preserved-archive compatibility suite); waits for DQ10 | — |
 | T1 Room 2.8.5 | paused, uncommitted (`codex/room-2-8`): Room 2.8.5 + KSP2 + Hilt 2.57.2; `:app` build not yet run | — |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
