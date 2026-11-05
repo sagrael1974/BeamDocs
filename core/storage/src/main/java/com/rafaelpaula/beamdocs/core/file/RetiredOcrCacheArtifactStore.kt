@@ -40,7 +40,7 @@ class RetiredOcrCacheArtifact internal constructor(
 
 @Singleton
 class FileSystemRetiredOcrCacheArtifactStore @Inject constructor(
-    private val layout: LegacyDeletionStorageLayout
+    private val layout: TextArtifactStorageLayout
 ) : RetiredOcrCacheArtifactStore {
 
     override fun candidates(): List<RetiredOcrCacheArtifact> =

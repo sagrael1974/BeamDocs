@@ -2,8 +2,8 @@ package com.rafaelpaula.beamdocs.documents.data.worker
 
 import androidx.work.ListenableWorker
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitRecoveryResult
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecoveryReport
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OcrDerivedCacheCleanupResult
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.OrphanTextArtifactSweepResult
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.SmartSummaryCleanupResult
 import com.rafaelpaula.beamdocs.worker.ArtifactMaterializationWorker
 import com.rafaelpaula.beamdocs.worker.ArtifactMaterializationWorkerResultPolicy
@@ -13,8 +13,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Each remaining pass is its own reason to come back: commit recovery, deletion recovery and the
- * two retirement cleanups. The pass must not report success while an interrupted commit is open.
+ * Each remaining pass is its own reason to come back: commit recovery, the OCR orphan sweep and
+ * the two retirement cleanups. The pass must not report success while an interrupted commit is open.
  */
 class ArtifactMaterializationWorkerResultPolicyTest {
 
@@ -22,7 +22,7 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     fun toWorkResult_succeedsWhenNeitherTheJournalNorTheQueueHasWorkLeft() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(recovered = 2),
-            legacyDeletions = legacyDeletions()
+            orphanText = orphanText()
         )
 
         assertTrue(result is ListenableWorker.Result.Success)
@@ -38,7 +38,7 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     fun toWorkResult_retriesWhenRecoveryFailedAndNothingIsPending() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(failed = 1, remaining = 1),
-            legacyDeletions = legacyDeletions()
+            orphanText = orphanText()
         )
 
         assertTrue(result is ListenableWorker.Result.Retry)
@@ -48,73 +48,49 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     fun toWorkResult_retriesWhenTheOnlyJournalWorkIsDeferredByTheGraceWindow() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(deferred = 1, remaining = 1),
-            legacyDeletions = legacyDeletions()
+            orphanText = orphanText()
         )
 
         assertTrue(result is ListenableWorker.Result.Retry)
     }
 
     @Test
-    fun toWorkResult_reportsTheLegacyDeletionSweepAlongsideTheJournal() {
+    fun toWorkResult_reportsTheOrphanTextSweepAndDropsTheLegacyDeletionCounters() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(),
-            legacyDeletions = legacyDeletions(deleted = 2, alreadyGone = 1, quarantined = 3)
+            orphanText = orphanText(removed = 3)
         )
 
         assertTrue(result is ListenableWorker.Result.Success)
-        assertEquals(
-            3,
-            result.outputData.getInt(ArtifactMaterializationWorker.KEY_LEGACY_DELETIONS_CLOSED, -1)
-        )
-        assertEquals(
-            3,
-            result.outputData.getInt(ArtifactMaterializationWorker.KEY_LEGACY_DELETIONS_QUARANTINED, -1)
-        )
+        assertEquals(3, result.outputData.getInt(ArtifactMaterializationWorker.KEY_ORPHAN_TEXT_ARTIFACTS_REMOVED, -1))
+        // D3 group 2: no legacy deletion is left to recover, so its counters are gone.
+        listOf(
+            "legacy_deletions_closed",
+            "legacy_deletions_quarantined",
+            "legacy_deletion_intents_open",
+            "legacy_orphan_payloads_removed",
+            "legacy_orphan_text_artifacts_removed"
+        ).forEach { key ->
+            assertFalse(key, result.outputData.keyValueMap.containsKey(key))
+        }
     }
 
+    /** A reader inside the gate skipped the sweep, so the pass has to come back for it. */
     @Test
-    fun toWorkResult_retriesWhenADeletionIntentFailedTransiently() {
+    fun toWorkResult_retriesWhenTheOrphanTextSweepFoundAReaderInside() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(),
-            legacyDeletions = legacyDeletions(retryable = 1)
+            orphanText = OrphanTextArtifactSweepResult.READER_BUSY
         )
 
         assertTrue(result is ListenableWorker.Result.Retry)
-    }
-
-    @Test
-    fun toWorkResult_retriesWhenTheDeletionBacklogOutranTheBatchLimit() {
-        val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
-            recovery = recovery(),
-            legacyDeletions = legacyDeletions(deleted = 1, remaining = 5)
-        )
-
-        assertTrue(result is ListenableWorker.Result.Retry)
-    }
-
-    /** A refused payload stays open on purpose; coming back for it would never end. */
-    @Test
-    fun toWorkResult_succeedsWhenTheOnlyOpenIntentsAreQuarantined() {
-        val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
-            recovery = recovery(),
-            legacyDeletions = legacyDeletions(quarantined = 2, remaining = 2)
-        )
-
-        assertTrue(result is ListenableWorker.Result.Success)
-        assertEquals(
-            2,
-            result.outputData.getInt(
-                ArtifactMaterializationWorker.KEY_LEGACY_DELETION_INTENTS_OPEN,
-                -1
-            )
-        )
     }
 
     @Test
     fun toWorkResult_reportsTheDerivedCacheRetirementAsCounts() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(),
-            legacyDeletions = legacyDeletions(),
+            orphanText = orphanText(),
             derivedCacheCleanup = OcrDerivedCacheCleanupResult(
                 filesRemoved = 4,
                 filesFailed = 1,
@@ -133,7 +109,7 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     fun toWorkResult_retriesWhenTheDerivedCacheRetirementMadeProgressWithMoreLeft() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(),
-            legacyDeletions = legacyDeletions(),
+            orphanText = orphanText(),
             derivedCacheCleanup = OcrDerivedCacheCleanupResult(
                 filesRemoved = 64,
                 filesFailed = 0,
@@ -149,7 +125,7 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     fun toWorkResult_retriesWhenASmartSummaryCleanupFailed() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(),
-            legacyDeletions = legacyDeletions(),
+            orphanText = orphanText(),
             smartSummaryCleanup = SmartSummaryCleanupResult(deleted = 1, failed = 1)
         )
 
@@ -160,7 +136,7 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     fun toWorkResult_succeedsWhenEveryRemainingPassIsDone() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(recovered = 1),
-            legacyDeletions = legacyDeletions(deleted = 1),
+            orphanText = orphanText(removed = 1),
             smartSummaryCleanup = SmartSummaryCleanupResult(deleted = 2, failed = 0),
             derivedCacheCleanup = OcrDerivedCacheCleanupResult(
                 filesRemoved = 1,
@@ -174,21 +150,7 @@ class ArtifactMaterializationWorkerResultPolicyTest {
         assertEquals(2, result.outputData.getInt(ArtifactMaterializationWorker.KEY_SMART_SUMMARIES_DELETED, -1))
     }
 
-    private fun legacyDeletions(
-        deleted: Int = 0,
-        shared: Int = 0,
-        alreadyGone: Int = 0,
-        quarantined: Int = 0,
-        retryable: Int = 0,
-        remaining: Int = 0
-    ) = LegacyDeletionRecoveryReport(
-        deleted = deleted,
-        shared = shared,
-        alreadyGone = alreadyGone,
-        quarantined = quarantined,
-        retryable = retryable,
-        remaining = remaining
-    )
+    private fun orphanText(removed: Int = 0) = OrphanTextArtifactSweepResult(removed = removed, readerBusy = false)
 
     private fun recovery(
         recovered: Int = 0,

@@ -194,8 +194,11 @@ code.
 - Since D3 group 1 (2026-11-04) a PDF, thumbnail or staged locator column is
   read only as a ref with a storage key: a legacy path and a
   `MIGRATION_PENDING` ref resolve to nothing, and the 26 -> 27 escrow is not
-  read. Until D3 group 2 a legacy path is still deleted by the legacy deletion
-  paths, and until D3 group 3 the storage migration still sees it
+  read. Since D3 group 2 (2026-11-05) the same holds for removal: deleting a
+  document, publishing a revision, repairing a thumbnail or releasing a scan
+  session drops a legacy path without deleting the file it names, and no code
+  deletes a file by a path read from a column. Until D3 group 3 the storage
+  migration still sees such a path
   (`DocumentArtifactPaths.storageMigration*Path`). The OCR text columns keep
   paths and inline text (D1 F1).
 - New PDF, thumbnail and OCR artifact writes must go through

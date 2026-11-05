@@ -7,21 +7,11 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.EncryptedPayloadKind
-import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanTextArtifactStore
-import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentPrepareResult
-import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentReadResult
-import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentStore
-import com.rafaelpaula.beamdocs.core.file.LegacyDeletionOrphanSweep
-import com.rafaelpaula.beamdocs.core.file.LegacyDeletionStorageLayout
-import com.rafaelpaula.beamdocs.core.file.LegacyDeletionTargetPolicy
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecords
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
-import java.security.ProviderException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -48,17 +38,9 @@ import org.mockito.kotlin.stub
 class DocumentRevisionCommitterTest {
 
     private val dispatcher = StandardTestDispatcher()
-    private val layout = object : LegacyDeletionStorageLayout {
-        private val root = Files.createTempDirectory("beamdocs-revision").toFile()
-        override fun legacyRoots(): List<File> = listOf(File(root, "Documents"))
-        override fun payloadDir(): File = File(root, "Intents")
-        override fun textArtifactDir(): File = File(root, "Text")
-    }
-
     private val database = FakeArtifactCommitDatabase(clock = { NOW })
     private val documentStore = FakeSecureDocumentStore()
     private val rows = FakeRevisionRows()
-    private val intents = FakeIntentStore()
     private val payloads = mutableMapOf<String, Pair<EncryptedPayloadKind, ByteArray>>()
     private var payloadWrites = true
     private var minted = 0
@@ -80,14 +62,11 @@ class DocumentRevisionCommitterTest {
         dispatchers = dispatchers(),
         intentIds = { "commit-${++minted}" }
     )
-    private val legacyRecords = mock<LegacyDeletionRecords>()
     private val committer = DocumentRevisionCommitter(
         artifacts = artifacts,
         rows = rows,
         retirement = ArtifactRetirement(
-            intents,
             recovery,
-            legacyRecovery(),
             readers,
             object : ArtifactMaterializationScheduler {
                 override fun enqueue() {
@@ -241,8 +220,7 @@ class DocumentRevisionCommitterTest {
     }
 
     @Test
-    fun `cancellation inside the transaction propagates and takes the legacy intent back`() = runTest(dispatcher) {
-        rows.legacyThumbnail = LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, "/legacy/thumb.png", null)
+    fun `cancellation inside the transaction propagates and publishes nothing`() = runTest(dispatcher) {
         rows.failPublishWith = CancellationException("left the screen")
         documentStore.produce(CURRENT_PDF)
 
@@ -252,8 +230,6 @@ class DocumentRevisionCommitterTest {
         } catch (_: CancellationException) {
         }
 
-        assertEquals(1, intents.prepared.size)
-        assertEquals(intents.prepared, intents.discarded)
         assertEquals(0L, rows.row.revision)
         assertTrue(database.states().all { it == ArtifactState.DELETED })
         assertEquals(emptyList<String>(), database.openIntents())
@@ -262,7 +238,6 @@ class DocumentRevisionCommitterTest {
     @Test
     fun `cancellation after the publication committed still finishes the retirement`() = runTest(dispatcher) {
         val previousThumbnail = seedThumbnail()
-        rows.legacyThumbnail = LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, "/legacy/thumb.png", null)
         documentStore.produce(CURRENT_PDF)
         lateinit var caller: Job
         rows.onPublished = { caller.cancel() }
@@ -274,7 +249,6 @@ class DocumentRevisionCommitterTest {
 
         assertTrue(caller.isCancelled)
         assertEquals(1L, rows.row.revision)
-        assertTrue("a committed intent must not lose its payload", intents.discarded.isEmpty())
         assertRetired(previousThumbnail)
         assertEquals(emptyList<String>(), database.openIntents())
     }
@@ -357,78 +331,6 @@ class DocumentRevisionCommitterTest {
     }
 
     @Test
-    fun `a legacy thumbnail is journalled with the publication and not discarded`() = runTest(dispatcher) {
-        rows.legacyThumbnail = LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, "/legacy/thumb.png", null)
-        documentStore.produce(CURRENT_PDF)
-
-        val outcome = committer.commit(edited(RevisionSignature.None) { _, _ -> ELEMENTS.copyOf() })
-
-        assertEquals(DocumentRevisionOutcome.Committed(1), outcome)
-        assertEquals(intents.prepared, rows.lastRetirement!!.legacyIntents.map { it.intentId })
-        assertTrue(intents.discarded.isEmpty())
-    }
-
-    /**
-     * The legacy pass is best effort and turns its own failures into a report; a cancellation that is
-     * not the caller's still escapes it, and must not turn a committed save into a thrown one.
-     */
-    @Test
-    fun `a legacy pass cancelled elsewhere leaves the committed save committed`() = runTest(dispatcher) {
-        rows.legacyThumbnail = LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, "/legacy/thumb.png", null)
-        documentStore.produce(CURRENT_PDF)
-        legacyRecords.stub { onBlocking { pending(any()) } doThrow CancellationException("legacy pass cancelled") }
-
-        val outcome = committer.commit(edited(RevisionSignature.None) { _, _ -> ELEMENTS.copyOf() })
-
-        assertEquals(DocumentRevisionOutcome.Committed(1), outcome)
-        assertEquals(1L, rows.row.revision)
-    }
-
-    @Test
-    fun `a legacy thumbnail whose intent cannot be prepared keeps the previous revision`() = runTest(dispatcher) {
-        rows.legacyThumbnail = LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, "/legacy/thumb.png", null)
-        intents.result = LegacyDeletionIntentPrepareResult.Failed
-        documentStore.produce(CURRENT_PDF)
-
-        val outcome = committer.commit(edited(RevisionSignature.None) { _, _ -> ELEMENTS.copyOf() })
-
-        assertEquals(DocumentRevisionOutcome.Failed, outcome)
-        assertEquals(0L, rows.row.revision)
-        assertNull("nothing is published", rows.lastRetirement)
-        assertTrue("nothing is reserved", database.states().isEmpty())
-        assertTrue(payloads.isEmpty())
-    }
-
-    @Test
-    fun `an unexpected failure while preparing the retirement is a failed save`() = runTest(dispatcher) {
-        rows.legacyThumbnail = LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, "/legacy/thumb.png", null)
-        intents.throwOnPrepare = ProviderException("keystore")
-        documentStore.produce(CURRENT_PDF)
-
-        val outcome = committer.commit(edited(RevisionSignature.None) { _, _ -> ELEMENTS.copyOf() })
-
-        assertEquals(DocumentRevisionOutcome.Failed, outcome)
-        assertEquals(0L, rows.row.revision)
-        assertTrue(database.states().isEmpty())
-    }
-
-    @Test
-    fun `a cancellation while preparing the retirement reaches the caller unchanged`() = runTest(dispatcher) {
-        rows.legacyThumbnail = LegacyArtifactTarget(ArtifactKind.DOCUMENT_THUMBNAIL, "/legacy/thumb.png", null)
-        val cancellation = CancellationException("left the screen")
-        intents.throwOnPrepare = cancellation
-        documentStore.produce(CURRENT_PDF)
-
-        val thrown = runCatching {
-            committer.commit(edited(RevisionSignature.None) { _, _ -> ELEMENTS.copyOf() })
-        }.exceptionOrNull()
-
-        assertSame(cancellation, thrown)
-        assertEquals(0L, rows.row.revision)
-        assertTrue(database.states().isEmpty())
-    }
-
-    @Test
     fun `missing and malformed rows are refused before anything is reserved`() = runTest(dispatcher) {
         rows.valid = false
         assertEquals(DocumentRevisionOutcome.Failed, committer.commit(edited(RevisionSignature.None) { _, _ -> ELEMENTS }))
@@ -483,16 +385,6 @@ class DocumentRevisionCommitterTest {
         .filter { stateOf(it.id.value) == ArtifactState.DELETED }
         .toSet()
 
-    private fun legacyRecovery() = LegacyArtifactDeletionRecovery(
-        records = legacyRecords,
-        intentStore = intents,
-        targetPolicy = LegacyDeletionTargetPolicy(layout),
-        documentStore = documentStore,
-        orphanTextArtifacts = FileSystemOrphanTextArtifactStore(layout),
-        dispatchers = dispatchers(),
-        readers = readers
-    )
-
     private fun dispatchers() = CoroutineDispatchers(dispatcher, dispatcher, dispatcher)
 
     /** Suspends at every claim, so a step that lost `NonCancellable` stops there; fails the first. */
@@ -525,7 +417,6 @@ class DocumentRevisionCommitterTest {
         var row = FakeRow()
         var exists = true
         var valid = true
-        var legacyThumbnail: LegacyArtifactTarget? = null
         var changeBeforePublish = false
         var failPublishWith: Exception? = null
         var lastPublication: RevisionPublication? = null
@@ -546,7 +437,6 @@ class DocumentRevisionCommitterTest {
                 payload = current.payload?.let(::typed),
                 signature = current.signature?.let(::typed),
                 thumbnail = current.thumbnail?.let(::typed),
-                legacyThumbnail = legacyThumbnail,
                 fingerprint = current
             )
         }
@@ -581,31 +471,6 @@ class DocumentRevisionCommitterTest {
         }
 
         private fun typed(ref: ArtifactRef) = TypedArtifactDeletion(ref, storageKeyOf(ref))
-    }
-
-    private class FakeIntentStore : LegacyDeletionIntentStore {
-        val prepared = mutableListOf<String>()
-        val discarded = mutableListOf<String>()
-        var result: LegacyDeletionIntentPrepareResult = LegacyDeletionIntentPrepareResult.Prepared
-        var throwOnPrepare: Throwable? = null
-
-        override fun prepare(intentId: String, locator: String): LegacyDeletionIntentPrepareResult {
-            throwOnPrepare?.let { throw it }
-            if (result == LegacyDeletionIntentPrepareResult.Prepared) prepared += intentId
-            return result
-        }
-
-        override fun read(intentId: String): LegacyDeletionIntentReadResult =
-            LegacyDeletionIntentReadResult.Missing
-
-        override fun discard(intentId: String) {
-            discarded += intentId
-        }
-
-        override suspend fun sweepOrphans(
-            liveIntentIds: suspend () -> Set<String>,
-            writtenBefore: Long
-        ): LegacyDeletionOrphanSweep = LegacyDeletionOrphanSweep.NONE
     }
 
     private companion object {

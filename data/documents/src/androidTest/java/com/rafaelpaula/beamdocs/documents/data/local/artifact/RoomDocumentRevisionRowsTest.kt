@@ -44,8 +44,7 @@ class RoomDocumentRevisionRowsTest {
             database.documentsDao(), database.documentOcrArtifactDao(), locators, database.artifactRegistryDao()
         ),
         registry = registry,
-        journalDao = database.artifactCommitJournalDao(),
-        intentDao = database.legacyArtifactDeleteIntentDao()
+        journalDao = database.artifactCommitJournalDao()
     )
 
     private val source = DocumentPdfRef(id(1))
@@ -73,7 +72,7 @@ class RoomDocumentRevisionRowsTest {
         )
 
         val published = database.withTransaction {
-            rows.publishWithinTransaction(row, next, ArtifactRetirementPlan("retire-intent", retired, emptyList()))
+            rows.publishWithinTransaction(row, next, ArtifactRetirementPlan("retire-intent", retired))
         }
 
         assertTrue(published)
@@ -98,7 +97,7 @@ class RoomDocumentRevisionRowsTest {
         val reset = RevisionPublication(2, null, null, null, null, clearsSignatureRequest = false)
 
         val published = database.withTransaction {
-            rows.publishWithinTransaction(row, reset, ArtifactRetirementPlan("retire-intent", listOfNotNull(row.currentPdf), emptyList()))
+            rows.publishWithinTransaction(row, reset, ArtifactRetirementPlan("retire-intent", listOfNotNull(row.currentPdf)))
         }
 
         assertFalse(published)
@@ -150,7 +149,7 @@ class RoomDocumentRevisionRowsTest {
         )
 
         val published = database.withTransaction {
-            rows.publishWithinTransaction(row, next, ArtifactRetirementPlan("retire-intent", emptyList(), emptyList()))
+            rows.publishWithinTransaction(row, next, ArtifactRetirementPlan("retire-intent", emptyList()))
         }
 
         assertTrue(published)
@@ -177,7 +176,7 @@ class RoomDocumentRevisionRowsTest {
                 rows.publishWithinTransaction(
                     row,
                     RevisionPublication(1, null, null, null, null, clearsSignatureRequest = clears),
-                    ArtifactRetirementPlan("retire-$index", emptyList(), emptyList())
+                    ArtifactRetirementPlan("retire-$index", emptyList())
                 )
             }
             assertTrue(published)

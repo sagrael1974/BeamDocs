@@ -16,11 +16,7 @@ class FileSystemRetiredOcrCacheArtifactStoreTest {
 
     private val root = Files.createTempDirectory("beamdocs-retired-cache").toFile()
     private val textArtifacts = File(root, "SecureTextArtifacts").also { it.mkdirs() }
-    private val layout = FakeLayout(
-        legacyRoots = listOf(File(root, "Documents").also { it.mkdirs() }),
-        payloadDir = File(root, "LegacyDeletionIntents"),
-        textArtifactDir = textArtifacts
-    )
+    private val layout = FakeLayout(textArtifactDir = textArtifacts)
     private val store = FileSystemRetiredOcrCacheArtifactStore(layout)
 
     @Test
@@ -97,7 +93,7 @@ class FileSystemRetiredOcrCacheArtifactStoreTest {
     @Test
     fun `a directory or a file elsewhere is never a candidate`() {
         File(textArtifacts, "document_7_ocr_derived_entities.bdtxt").mkdirs()
-        File(root, "Documents/document_8_ocr_derived_entities.bdtxt").writeText("x")
+        File(root, "Documents/document_8_ocr_derived_entities.bdtxt").also { it.parentFile.mkdirs() }.writeText("x")
 
         assertTrue(store.candidates().isEmpty())
     }

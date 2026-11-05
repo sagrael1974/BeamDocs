@@ -16,11 +16,7 @@ class FileSystemOrphanTextArtifactStoreTest {
 
     private val root = Files.createTempDirectory("beamdocs-text-artifacts").toFile()
     private val textArtifacts = File(root, "SecureTextArtifacts").also { it.mkdirs() }
-    private val layout = FakeLayout(
-        legacyRoots = listOf(File(root, "Documents").also { it.mkdirs() }),
-        payloadDir = File(root, "LegacyDeletionIntents"),
-        textArtifactDir = textArtifacts
-    )
+    private val layout = FakeLayout(textArtifactDir = textArtifacts)
     private val store = FileSystemOrphanTextArtifactStore(layout)
 
     @Test
@@ -51,7 +47,7 @@ class FileSystemOrphanTextArtifactStoreTest {
 
     @Test
     fun `nothing outside the text artifact directory is seen at all`() {
-        val elsewhere = File(root, "Documents")
+        val elsewhere = File(root, "Documents").also { it.mkdirs() }
         File(elsewhere, "document_7_ocr_layout.bdtxt").also {
             it.writeText("x")
             it.setLastModified(CUTOFF - 1_000L)

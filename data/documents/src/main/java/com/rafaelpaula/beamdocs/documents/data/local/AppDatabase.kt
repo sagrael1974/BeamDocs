@@ -13,7 +13,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactOwnerRefer
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryMigration
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeleteIntentDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeleteIntentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactEscrowDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingArtifactLocatorEntity
@@ -52,7 +51,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun artifactCommitJournalDao(): ArtifactCommitJournalDao
     abstract fun artifactOwnerReferenceDao(): ArtifactOwnerReferenceDao
     abstract fun artifactEscrowDao(): ArtifactEscrowDao
-    abstract fun legacyArtifactDeleteIntentDao(): LegacyArtifactDeleteIntentDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {

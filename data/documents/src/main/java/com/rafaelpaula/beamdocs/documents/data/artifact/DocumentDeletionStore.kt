@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.data.artifact
 
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
 
 /**
@@ -36,15 +35,12 @@ interface DocumentDeletionStore {
  * Everything one deletion writes.
  *
  * [journalIntentId] groups this deletion's [typedArtifacts] in `artifact_commit_journal`, exactly
- * as a commit does — the existing recovery then sweeps them with no change of its own. Each entry
- * of [legacyIntents] carries its own id, because the encrypted locator behind it is addressed by
- * that id alone.
+ * as a commit does — the existing recovery then sweeps them with no change of its own.
  */
 class DocumentDeletionCommit(
     val documentId: Long,
     val journalIntentId: String,
     val typedArtifacts: List<TypedArtifactDeletion>,
-    val legacyIntents: List<LegacyArtifactDeleteIntent>,
     /** The snapshot's token of the row; see [DocumentDeletionStore.commitDeletion]. */
     val expectedFingerprint: Any,
     /** What must still hold for the row inside the transaction; see [DocumentDeletionPrecondition]. */
@@ -81,19 +77,6 @@ class TypedArtifactDeletion(
 )
 
 /**
- * A pre-registry artifact of the document being deleted, named only by [intentId].
- *
- * [artifactId] is set when the document also had a `MIGRATION_PENDING` registry record, which
- * recovery carries to `DELETED` once the file is confirmed gone. The locator itself is not here and
- * never will be: it lives encrypted in `LegacyDeletionIntentStore` under [intentId].
- */
-class LegacyArtifactDeleteIntent(
-    val intentId: String,
-    val kind: ArtifactKind,
-    val artifactId: String?
-)
-
-/**
  * What the transaction did.
  *
  * [unexpectedTransitions] counts only the case worth reporting: a typed ref whose registry record
@@ -102,7 +85,6 @@ class LegacyArtifactDeleteIntent(
  */
 class DocumentDeletionOutcome(
     val typedArtifactsRetired: Int,
-    val legacyIntentsOpened: Int,
     val unexpectedTransitions: Int,
     /** Rows that changed or vanished since their snapshot. Non-empty means nothing was written. */
     val staleDocumentIds: List<Long> = emptyList(),
@@ -110,8 +92,8 @@ class DocumentDeletionOutcome(
     val skippedDocumentIds: List<Long> = emptyList()
 ) {
     companion object {
-        fun stale(documentIds: List<Long>) = DocumentDeletionOutcome(0, 0, 0, staleDocumentIds = documentIds)
+        fun stale(documentIds: List<Long>) = DocumentDeletionOutcome(0, 0, staleDocumentIds = documentIds)
 
-        fun skipped(documentIds: List<Long>) = DocumentDeletionOutcome(0, 0, 0, skippedDocumentIds = documentIds)
+        fun skipped(documentIds: List<Long>) = DocumentDeletionOutcome(0, 0, skippedDocumentIds = documentIds)
     }
 }

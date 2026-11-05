@@ -250,9 +250,12 @@ class PendingScanDocumentRegistrarAndroidTest {
         assertEquals(0, database.artifactCommitJournalDao().openCount())
     }
 
-    /** Deleting a legacy path is unchanged until D3 group 2; reading the session mints nothing. */
+    /**
+     * D3 group 2: a legacy staged path names nothing. Discarding the session drops its row and leaves
+     * the file it named where it is; reading the session mints nothing.
+     */
     @Test
-    fun aDiscardedLegacySessionStillDeletesItsStagedFileAndMintsNoRow() = runBlocking {
+    fun aDiscardedLegacySessionGoesAndLeavesItsStagedFileAndMintsNoRow() = runBlocking {
         val legacyStaged = File(pdfFileManager.documentsDir, "legacy-discarded.pdf")
         writeOnePagePdf(legacyStaged)
         givenSession(stagedLocator = legacyStaged.absolutePath)
@@ -266,8 +269,11 @@ class PendingScanDocumentRegistrarAndroidTest {
 
         sessions.deleteSession(SESSION_ID)
 
-        assertFalse("the staged file goes with the session", legacyStaged.exists())
+        assertNull("the session row goes", database.pendingScanSessionDao().getById(SESSION_ID))
+        assertTrue("a legacy path names nothing, so its file stays", legacyStaged.exists())
         assertEquals(0, countRows("artifact_registry"))
+        legacyStaged.delete()
+        Unit
     }
 
     @Test

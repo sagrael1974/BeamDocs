@@ -7,9 +7,7 @@ import com.rafaelpaula.beamdocs.core.artifact.DocumentTextArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.file.EncryptedDocumentPayloadStore
 import com.rafaelpaula.beamdocs.core.file.EncryptedPayloadKind
-import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import java.util.UUID
 import javax.inject.Inject
@@ -48,15 +46,13 @@ class DocumentRevisionCommitter internal constructor(
         artifacts: DocumentArtifactCommitter,
         rows: DocumentRevisionRows,
         payloads: EncryptedDocumentPayloadStore,
-        intentStore: LegacyDeletionIntentStore,
         journalRecovery: ArtifactCommitJournalRecovery,
-        legacyRecovery: LegacyArtifactDeletionRecovery,
         readers: ArtifactReaderGate,
         materialization: ArtifactMaterializationScheduler
     ) : this(
         artifacts = artifacts,
         rows = rows,
-        retirement = ArtifactRetirement(intentStore, journalRecovery, legacyRecovery, readers, materialization) {
+        retirement = ArtifactRetirement(journalRecovery, readers, materialization) {
             UUID.randomUUID().toString()
         },
         writePayload = payloads::write
@@ -71,23 +67,15 @@ class DocumentRevisionCommitter internal constructor(
         if (keepsSignature && row.signatureRef == null) return DocumentRevisionOutcome.Stale
 
         val revision = row.revision + 1
-        // A legacy thumbnail whose intent cannot be written would be left with nothing to sweep it,
-        // so the save fails and the previous revision keeps it. The plan took back its own payloads.
-        val plan = try {
-            retirement.plan(
-                typedArtifacts = listOfNotNull(
-                    row.currentPdf,
-                    row.payload,
-                    row.signature.takeUnless { keepsSignature },
-                    row.thumbnail
-                ),
-                legacyArtifacts = listOfNotNull(row.legacyThumbnail)
+        // A thumbnail column that still holds a legacy path retires nothing (D3 group 2).
+        val plan = retirement.plan(
+            typedArtifacts = listOfNotNull(
+                row.currentPdf,
+                row.payload,
+                row.signature.takeUnless { keepsSignature },
+                row.thumbnail
             )
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (_: Exception) {
-            return DocumentRevisionOutcome.Failed
-        }
+        )
         val layout = SourceLayout(output, row, revision)
         var stale = false
         var published = false
@@ -106,10 +94,9 @@ class DocumentRevisionCommitter internal constructor(
         } catch (cancellation: CancellationException) {
             // The commit step is not cancellable once started, so a publication that ran and a
             // cancellation that still arrives mean the revision committed on the way out.
-            if (published) finishRetirement(plan) else retirement.discard(listOf(plan))
+            if (published) finishRetirement(plan)
             throw cancellation
         } catch (_: Exception) {
-            retirement.discard(listOf(plan))
             return DocumentRevisionOutcome.Failed
         }
 
@@ -118,16 +105,13 @@ class DocumentRevisionCommitter internal constructor(
                 finishRetirement(plan)
                 DocumentRevisionOutcome.Committed(result.value)
             }
-            is DocumentCommitResult.Failed -> {
-                retirement.discard(listOf(plan))
+            is DocumentCommitResult.Failed ->
                 if (stale) DocumentRevisionOutcome.Stale else DocumentRevisionOutcome.Failed
-            }
         }
     }
 
     private suspend fun finishRetirement(plan: ArtifactRetirementPlan) = withContext(NonCancellable) {
         retirement.retireTyped(plan)
-        retirement.runPendingLegacy(listOf(plan))
     }
 
     /** Which source sits at which ref index, so the row gets each ref in its own column. */
@@ -263,7 +247,6 @@ class DocumentRevisionRow(
     val payload: TypedArtifactDeletion?,
     val signature: TypedArtifactDeletion?,
     val thumbnail: TypedArtifactDeletion?,
-    val legacyThumbnail: LegacyArtifactTarget?,
     /** Opaque equality token of the persisted columns; only the row store reads it. */
     internal val fingerprint: Any
 ) {
