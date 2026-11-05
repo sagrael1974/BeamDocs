@@ -11,7 +11,6 @@ import com.rafaelpaula.beamdocs.core.file.OrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionGateway
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionManager
 import com.rafaelpaula.beamdocs.core.file.RetiredOcrCacheArtifactStore
-import com.rafaelpaula.beamdocs.core.file.SecureDocumentMigrationStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.TextArtifactStorageLayout
 import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleaner
@@ -37,12 +36,6 @@ abstract class SecureStorageModule {
     abstract fun bindSecureDocumentStore(
         impl: EncryptedSecureDocumentStore
     ): SecureDocumentStore
-
-    @Binds
-    @Singleton
-    abstract fun bindSecureDocumentMigrationStore(
-        impl: EncryptedSecureDocumentStore
-    ): SecureDocumentMigrationStore
 
     @Binds
     @Singleton

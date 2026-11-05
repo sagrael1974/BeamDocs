@@ -21,10 +21,9 @@ import javax.inject.Singleton
  * A column that already holds a ref is left alone, even when its file is gone: the artifact is the
  * registry's. [DocumentThumbnailReplacer] owns the write, the old file and the rendered file.
  *
- * **A row whose PDF is still a path is not converted.** `isRegistryOwned` is true for either column,
- * so a thumbnail ref would take the row out of the storage migration while its PDF may still be
- * plaintext. Since D3 group 1 nothing mints a ref for such a PDF any more, so the row is skipped;
- * the D2 drain proved none is left.
+ * **A row whose PDF is still a path is not converted.** Since D3 group 1 such a PDF resolves to
+ * nothing and nothing mints a ref for it, so a thumbnail rendered for it would have no readable
+ * source behind it; the row is skipped. The D2 drain proved none is left.
  *
  * **Dispatcher:** [CoroutineDispatchers.io] for the render and the file checks.
  */

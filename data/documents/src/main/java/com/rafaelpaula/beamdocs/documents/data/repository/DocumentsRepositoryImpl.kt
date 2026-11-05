@@ -30,7 +30,6 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimi
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentStorageLocation
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import kotlinx.coroutines.CancellationException
@@ -81,20 +80,6 @@ class DocumentsRepositoryImpl @Inject constructor(
         }
 
     override fun getDocumentCount(): Flow<Int> = dao.observeCommittedCount()
-
-    override suspend fun getDocumentStorageLocations(): List<DocumentStorageLocation> =
-        withContext(dispatchers.io) {
-            dao.getAllSnapshot().map { entity ->
-                DocumentStorageLocation(
-                    documentId = entity.id,
-                    // The storage migration compares and deletes by path, so a legacy path stays
-                    // visible to it until D3 group 3.
-                    pdfPath = artifactPaths.storageMigrationPdfPath(entity.fileUri),
-                    thumbnailPath = artifactPaths.storageMigrationThumbnailPath(entity.thumbnailUri),
-                    isRegistryOwned = entity.isRegistryOwned()
-                )
-            }
-        }
 
     override suspend fun getDocument(id: Long): DocumentItem? =
         getDocumentSnapshot(id, resolveReadableThumbnail = true)
@@ -340,30 +325,6 @@ class DocumentsRepositoryImpl @Inject constructor(
         dao.updateNameSource(id, nameSource)
     }
 
-    /**
-     * Rewrites the storage columns of [id]. Refuses a document whose columns already hold refs:
-     * writing a path back over a ref drops the artifact's identity, and a registered artifact is
-     * moved by the materializer of slice 4E, not by the envelope migration. The caller sees the
-     * failure and rolls its prepared copies back instead of deleting the source it never replaced.
-     *
-     * The write compares against the row this check read, because the materializer and the
-     * thumbnail repair run beside the migration: a ref committed in between must not be overwritten.
-     */
-    override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?) {
-        withContext(dispatchers.io) {
-            val row = dao.getById(id) ?: return@withContext
-            check(!row.isRegistryOwned()) { "document_storage_update_rejected" }
-            val written = dao.updateDocumentStorage(
-                id = id,
-                expectedFileUri = row.fileUri,
-                expectedThumbnailUri = row.thumbnailUri,
-                fileUri = fileUri,
-                thumbnailUri = thumbnailUri
-            )
-            check(written == 1) { "document_storage_update_rejected" }
-        }
-    }
-
     override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> {
         val flow = if (folderId == null) {
             dao.getUnfiled()
@@ -537,10 +498,6 @@ class DocumentsRepositoryImpl @Inject constructor(
 
     private fun pdfFileName(name: String): String =
         if (name.endsWith(".pdf", ignoreCase = true)) name else "$name.pdf"
-
-    /** Whether either storage column of this row has already been rewritten to an artifact ref. */
-    private fun DocumentEntity.isRegistryOwned(): Boolean =
-        artifactPaths.isPdfRegistered(fileUri) || artifactPaths.isThumbnailRegistered(thumbnailUri)
 
     private fun DocumentEntity.toDomainForList(): DocumentItem =
         toDomain().copy(

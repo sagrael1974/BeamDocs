@@ -13,8 +13,6 @@ interface DocumentsRepository {
     fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> =
         getDocuments().map { documents -> documents.take(limit.coerceAtLeast(0)) }
     fun getDocumentCount(): Flow<Int> = getDocuments().map { documents -> documents.size }
-    /** Resolved on-disk locations of every committed document, for the envelope storage migration. */
-    suspend fun getDocumentStorageLocations(): List<DocumentStorageLocation> = emptyList()
     suspend fun getDocument(id: Long): DocumentItem?
     suspend fun getDocumentSnapshot(
         id: Long,
@@ -67,7 +65,6 @@ interface DocumentsRepository {
     suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?)
     suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean)
     suspend fun updateFavorite(id: Long, isFavorite: Boolean)
-    suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?)
     fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>>
     suspend fun getDocumentCountByFolder(folderId: Long): Int
     suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?)

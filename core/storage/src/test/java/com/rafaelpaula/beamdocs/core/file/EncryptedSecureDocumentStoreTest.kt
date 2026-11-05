@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.core.file
 
 import android.content.Context
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -150,48 +151,21 @@ class EncryptedSecureDocumentStoreTest {
     }
 
     @Test
-    fun `createSecureMigrationCopy upgrades a legacy v1 document to v2 preserving content`() {
-        val root = Files.createTempDirectory("beamdocs-migrate-v1").toFile()
+    fun `copyArtifactToStorageKey upgrades a legacy v1 source to v2 preserving content`() {
+        val root = Files.createTempDirectory("beamdocs-copy-v1").toFile()
         val cipher = DocumentEnvelopeCipher(StaticKeyProvider)
         val store = storeFor(root, cipher)
         val plainBytes = ByteArray(300) { it.toByte() }
         val plain = root.resolve("plain.pdf").also { it.writeBytes(plainBytes) }
         val legacy = root.resolve("files").resolve("legacy.bdpdf").also { cipher.encryptV1(plain, it) }
 
-        val result = store.createSecureMigrationCopy(legacy.absolutePath)
+        val result = store.copyArtifactToStorageKey(legacy.absolutePath, "v1-source", ArtifactKind.DOCUMENT_PDF)
 
-        assertTrue(result is SecureDocumentMigrationCopyResult.Created)
-        val v2Path = (result as SecureDocumentMigrationCopyResult.Created).securePdfPath
+        assertEquals(SecureArtifactCopyResult.Created, result)
+        val v2Path = requireNotNull(store.artifactPath("v1-source", ArtifactKind.DOCUMENT_PDF))
         assertEquals(DocumentEnvelopeFormat.V2, cipher.formatVersion(File(v2Path)))
         val readableBytes = store.withReadablePdf(v2Path, ReadablePdfPurpose.VALIDATION) { it.readBytes() }
         assertArrayEquals(plainBytes, readableBytes)
-    }
-
-    @Test
-    fun `createSecureMigrationCopy leaves an already-v2 document in place`() {
-        val root = Files.createTempDirectory("beamdocs-migrate-v2").toFile()
-        val cipher = DocumentEnvelopeCipher(StaticKeyProvider)
-        val store = storeFor(root, cipher)
-        val plain = root.resolve("plain.pdf").also { it.writeBytes(ByteArray(64) { it.toByte() }) }
-        val v2 = root.resolve("files").resolve("secure.bdpdf").also { cipher.encrypt(plain, it) }
-
-        assertTrue(store.createSecureMigrationCopy(v2.absolutePath) is SecureDocumentMigrationCopyResult.AlreadySecure)
-    }
-
-    @Test
-    fun `deleteMigratedPlaintext removes a v1 original but never a v2 file`() {
-        val root = Files.createTempDirectory("beamdocs-delete-migrated").toFile()
-        val cipher = DocumentEnvelopeCipher(StaticKeyProvider)
-        val store = storeFor(root, cipher)
-        val plain = root.resolve("plain.pdf").also { it.writeBytes(ByteArray(64) { it.toByte() }) }
-        val v1 = root.resolve("files").resolve("legacy.bdpdf").also { cipher.encryptV1(plain, it) }
-        val v2 = root.resolve("files").resolve("secure.bdpdf").also { cipher.encrypt(plain, it) }
-
-        assertTrue(store.deleteMigratedPlaintext(v1.absolutePath))
-        assertFalse(v1.exists())
-
-        assertTrue(store.deleteMigratedPlaintext(v2.absolutePath))
-        assertTrue(v2.exists())
     }
 
     @Test
@@ -771,38 +745,6 @@ class EncryptedSecureDocumentStoreTest {
         store.deleteTextArtifact(ref)
 
         assertFalse(File(ref).exists())
-    }
-
-    @Test
-    fun `migration journal persists committed state and clears finished entries`() {
-        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
-        val context = mock<Context> {
-            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
-            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
-        }
-        whenever(context.applicationContext).thenReturn(context)
-        val store = EncryptedSecureDocumentStore(
-            context = context,
-            pdfFileManager = mock(),
-            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
-        )
-        val migration = PreparedDocumentStorageMigration(
-            documentId = 7L,
-            plainPdfPath = """C:\legacy\one.pdf""",
-            securePdfPath = """C:\secure\one.bdpdf""",
-            plainThumbnailPath = """C:\legacy\one-thumb.jpg""",
-            secureThumbnailPath = """C:\secure\one.bdthumb""",
-            committed = false
-        )
-
-        store.savePreparedMigration(migration)
-        store.markMigrationCommitted(7L)
-
-        assertEquals(listOf(migration.copy(committed = true)), store.loadPreparedMigrations())
-
-        store.clearPreparedMigration(7L)
-
-        assertEquals(emptyList<PreparedDocumentStorageMigration>(), store.loadPreparedMigrations())
     }
 
     private fun storeFor(root: File, cipher: DocumentEnvelopeCipher): EncryptedSecureDocumentStore {

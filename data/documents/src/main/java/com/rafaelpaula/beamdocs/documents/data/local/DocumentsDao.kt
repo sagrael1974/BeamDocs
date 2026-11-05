@@ -101,22 +101,6 @@ interface DocumentsDao {
     suspend fun updateFileName(id: Long, fileName: String, nameSource: DocumentNameSource)
 
     /**
-     * Compare-and-set of both storage columns from the values the storage migration checked. `0`
-     * means a ref landed since that check, and a path must not go back over it.
-     */
-    @Query(
-        "UPDATE documents SET fileUri = :fileUri, thumbnailUri = :thumbnailUri " +
-            "WHERE id = :id AND fileUri = :expectedFileUri AND thumbnailUri IS :expectedThumbnailUri"
-    )
-    suspend fun updateDocumentStorage(
-        id: Long,
-        expectedFileUri: String,
-        expectedThumbnailUri: String?,
-        fileUri: String,
-        thumbnailUri: String?
-    ): Int
-
-    /**
      * Compare-and-set of the thumbnail column from the value a repair read to the ref it committed.
      * `0` means the column moved on while the repair ran.
      */

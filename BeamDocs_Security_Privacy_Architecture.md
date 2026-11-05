@@ -146,14 +146,15 @@ Out of scope unless explicitly approved:
   cleared when the app backgrounds into App Lock, not only by TTL cleanup. ML
   Kit scanner cache cleanup is skipped while a scanner flow is active so the
   external scan activity is not disrupted.
-- Existing legacy PDF and thumbnail records are migrated by
-  `DocumentStorageMigrationWorker` through `SecureDocumentMigrationStore`.
-  Migration uses an app-private prepared-entry journal so process interruption
-  can resume without adding raw legacy paths to Room or DataStore. Before the
-  Room storage ref update, prepared secure copies can be rolled back; after the
-  update, the journal is marked committed and later runs retry deletion of
-  plaintext PDF/thumbnail leftovers. Plaintext leftovers for migrated records
-  are treated as security issues and reported through safe counts only.
+- There is no storage migration any more (D3 group 3). The plaintext/v1
+  migration worker, its prepared-entry journal and its migration store were
+  removed after the D2 drain report showed, on the only two installs, no
+  document row naming a path and an empty journal. An empty
+  `filesDir/StorageMigrationJournal/` directory left on a device holds no data.
+  A `document_storage_migration` work item an older build left enqueued fails
+  permanently once its worker class is gone; this was proved on the emulator,
+  and no cleanup code exists for it. A v1 envelope is still read, and
+  `copyArtifactToStorageKey` writes a v1 source it copies as v2.
 - Read paths such as `getDocuments()`, `getDocument()` and
   `getDocumentFlow()` must not repair metadata or write Room rows. They may
   resolve an encrypted thumbnail ref into a short-lived readable cache path for
@@ -217,8 +218,8 @@ Out of scope unless explicitly approved:
   path) onto a ref through `DocumentThumbnailReplacer` and retires nothing: a
   compare-and-set of the column inside the commit's transaction, and a lost
   compare-and-set or a failed copy takes back the reservation and the render.
-  A row whose PDF is still a path is not converted, because a ref in either
-  column takes the row out of the storage migration.
+  A row whose PDF is still a path is not converted: since D3 group 1 such a
+  PDF resolves to nothing, so there is no source to render from.
 - A cancellation after the deletion commit has started never skips the tail.
   The commit runs to its end, and whether the tail runs is decided from the
   outcome the transaction returned - never from whether an exception arrived -

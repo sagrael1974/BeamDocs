@@ -73,7 +73,7 @@ class DocumentPdfSelectionBoundaryTest {
     )
     private val persistenceFunctions = setOf(
         "saveDocument", "createDocumentWithinLimit",
-        "updateDocumentStorage", "renameDocumentWithNameSource", "getDocumentStorageLocations", "isRegistryOwned"
+        "renameDocumentWithNameSource"
     )
     private val protectedColumns = setOf("fileUri", "currentPdfRef", "editingPayloadRef", "signatureSnapshotRef", "sourceThumbnailRef")
     private val protectedNames = protectedColumns + protectedColumns.map { "get" + it.replaceFirstChar(Char::uppercaseChar) }

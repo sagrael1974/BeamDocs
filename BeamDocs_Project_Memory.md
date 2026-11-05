@@ -1439,13 +1439,11 @@ Current product decisions:
   payloads are routed through `SecureDocumentStore`. The encrypted store writes
   new local PDFs to `filesDir/SecureDocuments`, thumbnails to
   `filesDir/SecureThumbnails`, and OCR artifact refs to
-  `filesDir/SecureTextArtifacts`. Existing legacy PDF and thumbnail records are
-  migrated by the storage migration worker into the secure store with an
-  app-private prepared-migration journal under `filesDir/StorageMigrationJournal`
-  so interruption/crash can resume. Whether a prepared entry committed is read
-  from the row on the next run (C0.8): secure copies the row does not name are
-  rolled back, and entries the row names retry plaintext PDF and thumbnail
-  deletion until no plaintext leftovers remain. UI thumbnail display
+  `filesDir/SecureTextArtifacts`. The storage migration that moved legacy PDF
+  and thumbnail records into the secure store, with its prepared-migration
+  journal under `filesDir/StorageMigrationJournal`, was removed in D3 group 3
+  after the D2 drain report showed nothing left to migrate; an empty journal
+  directory on a device holds no data and stays. UI thumbnail display
   may materialize a short-lived decrypted cache copy under
   `cacheDir/SecureThumbnailRead`, but Room keeps the secure ref.
 - Debug `adb run-as` can still inspect the app sandbox in debug/dev builds and
@@ -1467,7 +1465,8 @@ Current product decisions:
   privacy-safe logging/types, operational URI boundaries, hardened SAF export
   and FileProvider sharing, `SecureDocumentStore`, encrypted local storage for
   new documents/artifacts, `.bdbak` encrypted backup, staged merge-as-new
-  restore, existing-storage migration, readable cache cleanup and App Lock.
+  restore, existing-storage migration (removed in D3 group 3 once drained),
+  readable cache cleanup and App Lock.
   Preserve this baseline and extend it only through small compiling slices; do
   not combine backup format changes, storage encryption, migration, App Lock,
   billing or release hardening in one PR unless Rafael explicitly scopes it.
@@ -2669,8 +2668,8 @@ Engineering rules:
     backup result, restore preview, selected-ref, encrypted backup/restore
     result and wipeable password models), `:domain:signatures` (signature
     models, PDF signing contracts, preview/outcome and placement models).
-    Android/storage/privacy-bound use cases such as export, storage migration
-    and the privacy-logging `DocumentAnalyzer` remain in `:app`.
+    Android/storage/privacy-bound use cases such as export and the
+    privacy-logging `DocumentAnalyzer` remain in `:app`.
   - Data: `:data:documents` owns `AppDatabase`, entities, DAOs, migrations,
     mappers and repository implementations for documents, folders, reminders
     and correction memory; `:app` stays the composition root for
@@ -2778,17 +2777,6 @@ Engineering rules:
   instead of the outcome (seen on A065 about one run in eight). The outcome is
   therefore captured inside the block, and the tail is decided from whether it
   exists, never from whether an exception arrived.
-- The envelope storage migration is settled from the row, never from how its
-  storage write ended (C0.8, 2026-10-28). Room reports a cancelled worker's
-  cancellation after `updateDocumentStorage` committed (A065, real Room: every
-  run, repository and DAO alike). A cancellation therefore keeps both sides and
-  the journal entry and reaches the worker; an ordinary failure reads the row
-  back and settles from it, and a row that cannot be read keeps everything.
-  Resume and that failure path share one settlement: each moved artifact is
-  checked against the row on its own (a thumbnail-only migration keeps its PDF
-  path, and a v1 source is encrypted too, so neither says the write landed),
-  rollback runs only when the row names neither new copy, and the plaintext
-  cleanup leaves a source the row still names, with its journal entry.
 - An OCR result's text files are settled from whether its row was written
   (C0.9, 2026-10-29). `DocumentsRepositoryImpl.updateOcrSuccessWithArtifact`
   writes the new files, then runs the `@Transaction` write `NonCancellable`

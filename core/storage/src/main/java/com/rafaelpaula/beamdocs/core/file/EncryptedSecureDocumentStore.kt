@@ -17,8 +17,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
     private val pdfFileManager: PdfFileManager,
     private val cipher: DocumentEnvelopeCipher,
     private val privacyLogger: PrivacyLogger = PrivacyLogger()
-) : SecureDocumentStore, SecureDocumentMigrationStore {
-    private val migrationJournal = PreparedMigrationJournal(context.filesDir)
+) : SecureDocumentStore {
     private val thumbnailCache = ReadableThumbnailCache(
         cacheDir = context.cacheDir,
         cipher = cipher,
@@ -115,58 +114,11 @@ class EncryptedSecureDocumentStore @Inject constructor(
     override fun isSecurePath(path: String): Boolean =
         cipher.isEncrypted(File(path))
 
-    override fun formatVersion(path: String): DocumentEnvelopeFormat = cipher.formatVersion(File(path))
-
-    override fun createSecureMigrationCopy(plainPdfPath: String): SecureDocumentMigrationCopyResult =
-        createSecureUpgradeCopy(plainPdfPath, ::createSecureDocumentFile, "secure_migration_copy_failed")
-
-    override fun createSecureThumbnailMigrationCopy(plainThumbnailPath: String): SecureDocumentMigrationCopyResult =
-        createSecureUpgradeCopy(plainThumbnailPath, ::createSecureThumbnailFile, "secure_thumbnail_migration_copy_failed")
-
     /**
-     * Produces a fresh v2-encrypted copy of [sourcePath], whether the source is plaintext or a
-     * legacy v1 envelope. A v1 source is decrypted to a short-lived readable temp file (in the
-     * lock-wiped readable cache dir) and re-encrypted to v2; the temp is always deleted. Already-v2
-     * sources are left in place.
+     * Writes a v2 envelope of the legacy v1 [v1File] to [destinationV2File]. The v1 source is
+     * decrypted to a short-lived readable temp file (in the lock-wiped readable cache dir); the
+     * temp is always deleted.
      */
-    private fun createSecureUpgradeCopy(
-        sourcePath: String,
-        destinationFactory: (String) -> File,
-        errorCode: String
-    ): SecureDocumentMigrationCopyResult {
-        val sourceFile = File(sourcePath)
-        if (!sourceFile.exists() || !sourceFile.isFile || !sourceFile.canRead()) {
-            return SecureDocumentMigrationCopyResult.SourceMissing
-        }
-        return when (cipher.formatVersion(sourceFile)) {
-            DocumentEnvelopeFormat.V2 -> SecureDocumentMigrationCopyResult.AlreadySecure
-            DocumentEnvelopeFormat.UNKNOWN -> SecureDocumentMigrationCopyResult.Failed
-            DocumentEnvelopeFormat.PLAINTEXT ->
-                writeV2Copy(sourceFile, destinationFactory, errorCode) { dest -> cipher.encrypt(sourceFile, dest) }
-            DocumentEnvelopeFormat.V1 ->
-                writeV2Copy(sourceFile, destinationFactory, errorCode) { dest -> reEncryptV1ToV2(sourceFile, dest) }
-        }
-    }
-
-    private fun writeV2Copy(
-        sourceFile: File,
-        destinationFactory: (String) -> File,
-        errorCode: String,
-        write: (File) -> Unit
-    ): SecureDocumentMigrationCopyResult {
-        val encryptedFile = destinationFactory(sourceFile.nameWithoutExtension)
-        return runCatching {
-            write(encryptedFile)
-            SecureDocumentMigrationCopyResult.Created(
-                plainPdfPath = sourceFile.absolutePath,
-                securePdfPath = encryptedFile.absolutePath
-            )
-        }.onFailure {
-            encryptedFile.delete()
-            privacyLogger.error(SafeErrorCode.of(errorCode))
-        }.getOrDefault(SecureDocumentMigrationCopyResult.Failed)
-    }
-
     private fun reEncryptV1ToV2(v1File: File, destinationV2File: File) {
         val tempPlain = pdfCache.newTempFileFor(v1File)
         try {
@@ -175,37 +127,6 @@ class EncryptedSecureDocumentStore @Inject constructor(
         } finally {
             tempPlain.delete()
         }
-    }
-
-    override fun deleteMigratedPlaintext(plainPdfPath: String): Boolean {
-        val plainFile = File(plainPdfPath)
-        if (!plainFile.exists()) return true
-        // The migrated-away original is either plaintext or a legacy v1 envelope; both are safe to
-        // remove once their v2 replacement committed. Never delete a v2 file here — it may be the
-        // live secured copy.
-        if (cipher.formatVersion(plainFile) == DocumentEnvelopeFormat.V2) return true
-        return runCatching { plainFile.delete() }
-            .onFailure { privacyLogger.error(SafeErrorCode.of("migrated_plaintext_delete_failed")) }
-            .getOrDefault(false)
-    }
-
-    override fun deleteSecureMigrationCopy(securePdfPath: String) {
-        deleteArtifact(securePdfPath)
-    }
-
-    override fun loadPreparedMigrations(): List<PreparedDocumentStorageMigration> =
-        migrationJournal.load()
-
-    override fun savePreparedMigration(migration: PreparedDocumentStorageMigration) {
-        migrationJournal.save(migration)
-    }
-
-    override fun markMigrationCommitted(documentId: Long) {
-        migrationJournal.markCommitted(documentId)
-    }
-
-    override fun clearPreparedMigration(documentId: Long) {
-        migrationJournal.clear(documentId)
     }
 
     override fun exists(path: String): Boolean =
