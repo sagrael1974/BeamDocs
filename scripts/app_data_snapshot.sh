@@ -99,8 +99,11 @@ encrypt() {
   openssl enc -aes-256-cbc -pbkdf2 -iter "$PBKDF2_ITERATIONS" -salt -pass env:BEAMDOCS_SNAPSHOT_PASSWORD
 }
 
+# Bash opens the file, not openssl: with MSYS_NO_PATHCONV=1 a native openssl
+# cannot open a /c/... path, so "-in" made a correct password look wrong and
+# every take refuse with "archive holds 0 files".
 decrypt() {
-  openssl enc -d -aes-256-cbc -pbkdf2 -iter "$PBKDF2_ITERATIONS" -pass env:BEAMDOCS_SNAPSHOT_PASSWORD -in "$1"
+  openssl enc -d -aes-256-cbc -pbkdf2 -iter "$PBKDF2_ITERATIONS" -pass env:BEAMDOCS_SNAPSHOT_PASSWORD <"$1"
 }
 
 archived_file_count() {
@@ -187,26 +190,33 @@ compare() {
   fi
 }
 
-case "${1:-}" in
-  take)
-    [ $# -eq 3 ] || die "usage: take <serial> <file>"
-    SERIAL="$2"
-    take "$3"
-    ;;
-  restore)
-    [ $# -eq 5 ] && [ "$4" = "--confirm-wipe" ] && [ "$5" = "$2" ] ||
-      die "usage: restore <serial> <file> --confirm-wipe <serial>"
-    SERIAL="$2"
-    restore "$3"
-    ;;
-  fingerprint)
-    [ $# -eq 2 ] || die "usage: fingerprint <serial>"
-    SERIAL="$2"
-    check_device
-    stop_app
-    device_run "$FINGERPRINT_SCRIPT"
-    ;;
-  *)
-    die "usage: take | restore | fingerprint"
-    ;;
-esac
+main() {
+  case "${1:-}" in
+    take)
+      [ $# -eq 3 ] || die "usage: take <serial> <file>"
+      SERIAL="$2"
+      take "$3"
+      ;;
+    restore)
+      [ $# -eq 5 ] && [ "$4" = "--confirm-wipe" ] && [ "$5" = "$2" ] ||
+        die "usage: restore <serial> <file> --confirm-wipe <serial>"
+      SERIAL="$2"
+      restore "$3"
+      ;;
+    fingerprint)
+      [ $# -eq 2 ] || die "usage: fingerprint <serial>"
+      SERIAL="$2"
+      check_device
+      stop_app
+      device_run "$FINGERPRINT_SCRIPT"
+      ;;
+    *)
+      die "usage: take | restore | fingerprint"
+      ;;
+  esac
+}
+
+# Sourced by scripts/test_app_data_snapshot.py, which calls the functions.
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  main "$@"
+fi
