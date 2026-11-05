@@ -1,6 +1,7 @@
 plugins {
     id("beamdocs.android.compose.library")
     id("beamdocs.android.hilt")
+    id("beamdocs.repository.scanning.tests")
 }
 
 android {

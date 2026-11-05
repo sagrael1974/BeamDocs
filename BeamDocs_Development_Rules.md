@@ -288,6 +288,11 @@ context" from the nearest `suspend fun`, coroutine builder block or
 - Privacy static tests must scan current production module source roots instead
   of hard-coded monolith paths, and failures should identify module, relative
   file and named pattern so boundary regressions are actionable.
+- A module whose unit tests read another module's sources from disk applies
+  `beamdocs.repository.scanning.tests`, which declares every module's shipped
+  source sets as test inputs; without it Gradle reports the task UP-TO-DATE
+  after an edit to a scanned file and the guard never runs. Not checked
+  automatically.
 - Debug/QA exports must be redacted and local.
 - Do not add analytics, crash SDKs or telemetry without explicit product
   approval and documentation updates.

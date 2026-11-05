@@ -15,8 +15,9 @@ import javax.inject.Singleton
  * **A PDF, thumbnail or staged column resolves only a ref with a storage key** (D3 group 1). A
  * legacy path in one of them is treated as nothing stored: it is not read, and the D2 drain proved
  * none is left. A ref whose registry row is still `MIGRATION_PENDING` has no storage key and
- * resolves to `null` as well; the 26 → 27 escrow that once served it is no longer read. Deleting a
- * legacy file is not this class's business and is unchanged until D3 group 2.
+ * resolves to `null` as well; the 26 → 27 escrow that once served it is no longer read. A legacy
+ * path names nothing on deletion either (D3 group 2): removing the row drops the reference and
+ * leaves any file at that path where it is.
  *
  * **Dispatcher.** Resolution is `suspend` because the registry lookup reads the database;
  * [ArtifactStoragePathResolver]'s registry owns the IO dispatcher for it. Classification alone is
