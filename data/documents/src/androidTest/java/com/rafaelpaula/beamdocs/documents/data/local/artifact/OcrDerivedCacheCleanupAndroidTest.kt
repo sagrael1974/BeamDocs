@@ -6,7 +6,7 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
-import com.rafaelpaula.beamdocs.core.file.AndroidLegacyDeletionStorageLayout
+import com.rafaelpaula.beamdocs.core.file.AndroidTextArtifactStorageLayout
 import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
@@ -59,7 +59,7 @@ class OcrDerivedCacheCleanupAndroidTest {
             pdfFileManager = PdfFileManager(context),
             cipher = DocumentEnvelopeCipher(StaticKey)
         )
-        val layout = AndroidLegacyDeletionStorageLayout(context)
+        val layout = AndroidTextArtifactStorageLayout(context)
         textArtifacts = layout.textArtifactDir()
         files = FileSystemRetiredOcrCacheArtifactStore(layout)
     }

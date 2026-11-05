@@ -1,10 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.data.artifact
 
 import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
-import com.rafaelpaula.beamdocs.core.file.LegacyDeletionIntentStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -33,7 +31,7 @@ interface DocumentDeleter {
      * Deletes [documentId] only if, inside the deletion transaction, it is still a draft created
      * before [cutoffMillis]. Returns `true` when it was deleted, and `false` when it was already gone
      * or no longer eligible — a draft saved since it was selected. An ineligible row keeps its row,
-     * files, registry states, journal and intents exactly as they were.
+     * files, registry states and journal exactly as they were.
      */
     suspend fun deleteExpiredDraft(documentId: Long, cutoffMillis: Long): Boolean
 }
@@ -46,20 +44,19 @@ interface DocumentDeleter {
  * the opposite: the row disappears together with a durable record of what still has to be swept,
  * and the files go afterwards.
  *
- * Four steps, and each one exists because of what a crash between it and the next would leave:
+ * Three steps, and each one exists because of what a crash between it and the next would leave:
  *
  * 1. **Snapshot.** After `DELETE FROM documents` the source columns are gone and CASCADE has taken
  *    the OCR rows, so everything is read first. This is not an optimisation — it is the reason the
  *    old order existed at all.
- * 2. **Prepare the legacy payloads.** Encrypted, outside the database, before the transaction. A
- *    payload whose transaction never commits is discarded immediately; one that outlives an abrupt
- *    kill is swept later by the bounded orphan cleanup. A payload that cannot be written stops the
- *    whole batch here, because its file would otherwise outlive the row with nothing to sweep it.
- * 3. **The transaction.** The journal rows, the registry transitions, the legacy intents and the
- *    document rows land together or not at all — for the whole batch, not per document. Once
- *    started it is not cancellable: what it committed must reach the tail.
- * 4. **The tail.** Files, in `NonCancellable`. A cancelled caller must not leave half the artifacts
+ * 2. **The transaction.** The journal rows, the registry transitions and the document rows land
+ *    together or not at all — for the whole batch, not per document. Once started it is not
+ *    cancellable: what it committed must reach the tail.
+ * 3. **The tail.** Files, in `NonCancellable`. A cancelled caller must not leave half the artifacts
  *    behind, and the `CancellationException` still reaches it afterwards.
+ *
+ * A PDF or thumbnail column that still holds a legacy path retires nothing (D3 group 2): the row
+ * goes and the file it names is left where it is. The D2 drain proved no such row is left.
  *
  * OCR text values are never journalled and never reach `deleteArtifact`: those columns hold either
  * a stored artifact's locator or the text inline, and `deleteTextArtifact` is the one member that
@@ -69,34 +66,27 @@ interface DocumentDeleter {
 class DocumentDeletionCoordinator internal constructor(
     private val snapshots: DocumentDeletionSnapshotReader,
     private val deletionStore: DocumentDeletionStore,
-    intentStore: LegacyDeletionIntentStore,
     journalRecovery: ArtifactCommitJournalRecovery,
-    legacyRecovery: LegacyArtifactDeletionRecovery,
     private val documentStore: SecureDocumentStore,
     newIntentId: () -> String,
     readers: ArtifactReaderGate = ArtifactReaderGate(),
     materialization: ArtifactMaterializationScheduler = NoArtifactMaterialization
 ) : DocumentDeleter {
 
-    private val retirement =
-        ArtifactRetirement(intentStore, journalRecovery, legacyRecovery, readers, materialization, newIntentId)
+    private val retirement = ArtifactRetirement(journalRecovery, readers, materialization, newIntentId)
 
     @Inject
     constructor(
         snapshots: DocumentDeletionSnapshotReader,
         deletionStore: DocumentDeletionStore,
-        intentStore: LegacyDeletionIntentStore,
         journalRecovery: ArtifactCommitJournalRecovery,
-        legacyRecovery: LegacyArtifactDeletionRecovery,
         documentStore: SecureDocumentStore,
         readers: ArtifactReaderGate,
         materialization: ArtifactMaterializationScheduler
     ) : this(
         snapshots = snapshots,
         deletionStore = deletionStore,
-        intentStore = intentStore,
         journalRecovery = journalRecovery,
-        legacyRecovery = legacyRecovery,
         documentStore = documentStore,
         newIntentId = { UUID.randomUUID().toString() },
         readers = readers,
@@ -129,10 +119,9 @@ class DocumentDeletionCoordinator internal constructor(
             if (planned.isEmpty()) return false
 
             val outcome = commit(planned)
-            // Each branch does the cleanup its outcome calls for first; a cancellation that arrived
-            // during the commit reaches the caller only after it.
+            // A committed batch runs its tail first; a cancellation that arrived during the commit
+            // reaches the caller only after it.
             if (outcome.skippedDocumentIds.isNotEmpty()) {
-                retirement.discard(planned.map(PlannedDeletion::retirement))
                 currentCoroutineContext().ensureActive()
                 return false
             }
@@ -141,7 +130,6 @@ class DocumentDeletionCoordinator internal constructor(
                 currentCoroutineContext().ensureActive()
                 return true
             }
-            retirement.discard(planned.map(PlannedDeletion::retirement))
             currentCoroutineContext().ensureActive()
         }
         throw IllegalStateException("Documents kept changing during deletion.")
@@ -149,11 +137,11 @@ class DocumentDeletionCoordinator internal constructor(
 
     /**
      * Runs the transaction and returns what it did. A failure is rethrown only when the transaction
-     * returned nothing, after every prepared payload has been taken back.
+     * returned nothing.
      *
      * Room can commit and still report the caller's cancellation on the way out. Treated as a
-     * failure, that cancellation would take back the payloads of intents the commit had just
-     * published, and recovery would close them as `Missing` with their files still on disk.
+     * failure, that cancellation would skip the tail of rows that are already gone, and their files
+     * would wait for the background recovery instead of going now.
      * `NonCancellable` keeps the transaction itself from seeing the cancellation, but not the hand
      * back: Room's transaction coroutine is a child of this one and can finish after the result is
      * delivered, and `withContext` then resumes a cancelled caller with the exception. So the outcome
@@ -170,44 +158,26 @@ class DocumentDeletionCoordinator internal constructor(
             }
         } catch (failure: Throwable) {
             outcome?.let { committed -> return committed }
-            // The rows are still there, so nothing may claim their artifacts. Take every payload
-            // back before it can be mistaken for work left by a crash — including the payloads of
-            // the documents that would have succeeded, because none of them was written.
-            retirement.discard(planned.map(PlannedDeletion::retirement))
+            // The rows are still there and nothing outside the transaction was written for them.
             throw failure
         }
         return checkNotNull(outcome)
     }
 
-    /** Plans every document or none: a failure part-way takes back what the earlier ones wrote. */
-    private suspend fun planAll(ids: List<Long>, precondition: DocumentDeletionPrecondition): List<PlannedDeletion> {
-        val planned = mutableListOf<PlannedDeletion>()
-        try {
-            ids.forEach { id -> plan(id, precondition)?.let(planned::add) }
-        } catch (failure: Throwable) {
-            retirement.discard(planned.map(PlannedDeletion::retirement))
-            throw failure
-        }
-        return planned
-    }
+    /** Plans every document; planning reads only, so a failure part-way leaves nothing to take back. */
+    private suspend fun planAll(ids: List<Long>, precondition: DocumentDeletionPrecondition): List<PlannedDeletion> =
+        ids.mapNotNull { id -> plan(id, precondition) }
 
-    /** Reads what one document owns and writes its payloads, before anything is committed. */
+    /** Reads what one document owns, before anything is committed. */
     private suspend fun plan(documentId: Long, precondition: DocumentDeletionPrecondition): PlannedDeletion? {
         val snapshot = snapshots.snapshot(documentId) ?: return null
-        return PlannedDeletion(
-            snapshot,
-            retirement.plan(snapshot.typedArtifacts, snapshot.legacyArtifacts),
-            precondition
-        )
+        return PlannedDeletion(snapshot, retirement.plan(snapshot.typedArtifacts), precondition)
     }
 
     /**
      * The rows are already gone, so nothing here may fail the caller. `NonCancellable` is what keeps
-     * a cancelled coroutine from leaving half the artifacts on disk; the journal and the intents
-     * cover the rest if the process dies mid-tail.
-     *
-     * `runPending()` sweeps every open intent, not this batch's own, so a batch runs it once at the
-     * end rather than once per document.
+     * a cancelled coroutine from leaving half the artifacts on disk; the journal covers the typed
+     * artifacts and the OCR sweep the text files if the process dies mid-tail.
      */
     private suspend fun runTail(planned: List<PlannedDeletion>) {
         withContext(NonCancellable) {
@@ -217,7 +187,6 @@ class DocumentDeletionCoordinator internal constructor(
                     runCatchingNonSuspending { documentStore.deleteTextArtifact(value) }
                 }
             }
-            retirement.runPendingLegacy(planned.map(PlannedDeletion::retirement))
         }
     }
 
@@ -232,7 +201,6 @@ class DocumentDeletionCoordinator internal constructor(
                 documentId = snapshot.documentId,
                 journalIntentId = retirement.journalIntentId,
                 typedArtifacts = retirement.typedArtifacts,
-                legacyIntents = retirement.legacyIntents,
                 expectedFingerprint = snapshot.fingerprint,
                 precondition = precondition
             )

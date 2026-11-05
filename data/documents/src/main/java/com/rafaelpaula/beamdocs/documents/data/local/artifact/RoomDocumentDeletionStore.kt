@@ -35,25 +35,22 @@ class RoomDocumentDeletionStore internal constructor(
     private val documentsDao: DocumentsDao,
     registry: RoomArtifactRegistry,
     journalDao: ArtifactCommitJournalDao,
-    intentDao: LegacyArtifactDeleteIntentDao,
     private val clock: () -> Long
 ) : DocumentDeletionStore {
 
-    private val retirementJournal = RoomArtifactRetirementJournal(registry, journalDao, intentDao)
+    private val retirementJournal = RoomArtifactRetirementJournal(registry, journalDao)
 
     @Inject
     constructor(
         database: AppDatabase,
         documentsDao: DocumentsDao,
         registry: RoomArtifactRegistry,
-        journalDao: ArtifactCommitJournalDao,
-        intentDao: LegacyArtifactDeleteIntentDao
+        journalDao: ArtifactCommitJournalDao
     ) : this(
         database = database,
         documentsDao = documentsDao,
         registry = registry,
         journalDao = journalDao,
-        intentDao = intentDao,
         clock = System::currentTimeMillis
     )
 
@@ -81,7 +78,6 @@ class RoomDocumentDeletionStore internal constructor(
             unexpected += retirementJournal.writeWithinTransaction(
                 journalIntentId = commit.journalIntentId,
                 typedArtifacts = commit.typedArtifacts,
-                legacyIntents = commit.legacyIntents,
                 at = deletedAt
             )
         }
@@ -92,7 +88,6 @@ class RoomDocumentDeletionStore internal constructor(
 
         DocumentDeletionOutcome(
             typedArtifactsRetired = commits.sumOf { it.typedArtifacts.size },
-            legacyIntentsOpened = commits.sumOf { it.legacyIntents.size },
             unexpectedTransitions = unexpected
         )
     }

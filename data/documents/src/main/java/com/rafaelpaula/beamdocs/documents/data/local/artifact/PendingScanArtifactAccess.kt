@@ -25,8 +25,9 @@ import javax.inject.Singleton
  *
  * **Refs only for reads and promotion** (D3 group 1). A session column that still holds a legacy
  * path, or a ref whose registry row is still `MIGRATION_PENDING`, resolves to nothing: no preview,
- * no ref, no promotion. The D2 drain proved neither is left. Removing a legacy path is unchanged
- * until D3 group 2, so session cleanup still deletes the file such a column names.
+ * no ref, no promotion. The D2 drain proved neither is left. Since D3 group 2 removal follows the
+ * same rule: a legacy path names nothing, so session cleanup drops the column and leaves the file it
+ * names where it is.
  *
  * **Dispatcher.** Blocking store calls run on the repository-owned IO dispatcher here. Callers do
  * not pick one.
@@ -65,8 +66,8 @@ interface PendingScanArtifactAccess {
     suspend fun promoteToDocumentPdf(sessionId: String, stored: String?): String?
 
     /**
-     * Removes whatever [stored] points at, in either shape: a legacy path is deleted as a file
-     * (unchanged until D3 group 2), a ref is deleted through its storage key and retired.
+     * Removes the artifact [stored] refers to: a ref is deleted through its storage key and retired.
+     * A legacy path names nothing, so nothing is deleted for it (D3 group 2).
      */
     suspend fun remove(stored: String?, kind: ArtifactKind)
 
@@ -165,17 +166,14 @@ class RegistryPendingScanArtifactAccess @Inject constructor(
     }
 
     /**
-     * Removes whatever [stored] points at. A legacy path is deleted as a file, unchanged until D3
-     * group 2. A ref is deleted through its storage key and retired; a `MIGRATION_PENDING` ref has
-     * no storage key, so only its retirement remains.
+     * Removes what [stored] refers to. A ref is deleted through its storage key and retired; a
+     * `MIGRATION_PENDING` ref has no storage key, so only its retirement remains. A legacy path
+     * names nothing (D3 group 2): its file is left where it is.
      */
     override suspend fun remove(stored: String?, kind: ArtifactKind) {
         when (val locator = locators.classify(stored, kind)) {
-            is ArtifactLocator.Legacy -> withContext(dispatchers.io) {
-                documentStore.deleteArtifact(locator.value)
-            }
             is ArtifactLocator.Ref -> artifactStore.delete(locator.ref)
-            ArtifactLocator.Absent -> Unit
+            is ArtifactLocator.Legacy, ArtifactLocator.Absent -> Unit
         }
     }
 
@@ -205,17 +203,16 @@ class RegistryPendingScanArtifactAccess @Inject constructor(
     }
 
     /**
-     * Every file [stored] can name right now: a legacy path (unchanged until D3 group 2), or the
-     * storage-key file of a ref.
+     * Every file [stored] can name right now: the storage-key file of a ref. A legacy path names
+     * none (D3 group 2), so releasing it leaves its file where it is.
      */
     private suspend fun filesNamedBy(stored: String?, kind: ArtifactKind): List<String> =
         when (val locator = locators.classify(stored, kind)) {
-            is ArtifactLocator.Legacy -> listOf(locator.value)
             is ArtifactLocator.Ref -> listOfNotNull(
                 registry.recordOf(locator.ref)?.storageKey
                     ?.let { key -> documentStore.artifactPath(key, locator.ref.kind) }
             )
-            ArtifactLocator.Absent -> emptyList()
+            is ArtifactLocator.Legacy, ArtifactLocator.Absent -> emptyList()
         }
 
     private fun stagedRefOf(stored: String?): StagedPdfRef? =

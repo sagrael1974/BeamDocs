@@ -14,7 +14,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJour
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactEscrowDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactOwnerReferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryDao
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeleteIntentDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -67,10 +66,6 @@ object DatabaseModule {
 
     @Provides
     fun provideArtifactRegistryDao(db: AppDatabase): ArtifactRegistryDao = db.artifactRegistryDao()
-
-    @Provides
-    fun provideLegacyArtifactDeleteIntentDao(db: AppDatabase): LegacyArtifactDeleteIntentDao =
-        db.legacyArtifactDeleteIntentDao()
 
     @Provides
     fun provideArtifactCommitJournalDao(db: AppDatabase): ArtifactCommitJournalDao =

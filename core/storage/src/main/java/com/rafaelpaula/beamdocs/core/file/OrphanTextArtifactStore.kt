@@ -8,8 +8,8 @@ import javax.inject.Singleton
  * The encrypted OCR text files of documents that no longer exist.
  *
  * These are the one artifact class a deletion cannot hand to recovery. A typed artifact is covered
- * by `artifact_commit_journal` and a pre-registry one by its deletion intent, but the five OCR
- * columns hold either an inline value or a locator and are journalled nowhere -- so a process death
+ * by `artifact_commit_journal`, but the five OCR columns hold either an inline value or a locator
+ * and are journalled nowhere -- so a process death
  * between the deleting transaction and the tail that removes them leaves their files behind with
  * nothing naming them. The row they belonged to is gone, and so is the CASCADE'd OCR row.
  *
@@ -57,7 +57,7 @@ class OrphanTextArtifact internal constructor(
 
 @Singleton
 class FileSystemOrphanTextArtifactStore @Inject constructor(
-    private val layout: LegacyDeletionStorageLayout
+    private val layout: TextArtifactStorageLayout
 ) : OrphanTextArtifactStore {
 
     override fun candidates(writtenBefore: Long, limit: Int): List<OrphanTextArtifact> {

@@ -32,20 +32,18 @@ class RoomDocumentRevisionRows internal constructor(
         selector: DocumentPdfSelector,
         artifacts: RoomDocumentDeletionSnapshotReader,
         registry: RoomArtifactRegistry,
-        journalDao: ArtifactCommitJournalDao,
-        intentDao: LegacyArtifactDeleteIntentDao
+        journalDao: ArtifactCommitJournalDao
     ) : this(
         dao = dao,
         selector = selector,
         artifacts = artifacts,
-        retirementJournal = RoomArtifactRetirementJournal(registry, journalDao, intentDao),
+        retirementJournal = RoomArtifactRetirementJournal(registry, journalDao),
         clock = System::currentTimeMillis
     )
 
     override suspend fun read(documentId: Long): DocumentRevisionRow? {
         val entity = dao.getById(documentId)?.takeUnless { it.isPending } ?: return null
         val snapshot = selector.revisionSnapshot(entity)
-        val (thumbnail, legacyThumbnail) = artifacts.thumbnailArtifactOf(entity)
         return DocumentRevisionRow(
             documentId = entity.id,
             revision = entity.revisionNumber,
@@ -54,8 +52,7 @@ class RoomDocumentRevisionRows internal constructor(
             currentPdf = artifacts.typedArtifactOrNull(snapshot?.current),
             payload = artifacts.typedArtifactOrNull(snapshot?.elements),
             signature = artifacts.typedArtifactOrNull(snapshot?.signature),
-            thumbnail = thumbnail,
-            legacyThumbnail = legacyThumbnail,
+            thumbnail = artifacts.thumbnailArtifactOf(entity),
             fingerprint = entity.artifactFingerprint()
         )
     }
@@ -71,7 +68,6 @@ class RoomDocumentRevisionRows internal constructor(
         retirementJournal.writeWithinTransaction(
             journalIntentId = retirement.journalIntentId,
             typedArtifacts = retirement.typedArtifacts,
-            legacyIntents = retirement.legacyIntents,
             at = clock()
         )
         dao.publishRevision(

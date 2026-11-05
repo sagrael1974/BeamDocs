@@ -29,7 +29,6 @@ class RevisionDeletionSnapshotTest {
         val snapshot = requireNotNull(subject.snapshot(7))
         assertEquals(refs.toSet(), snapshot.typedArtifacts.map { it.ref }.toSet())
         assertEquals(6, snapshot.typedArtifacts.size)
-        assertTrue(snapshot.legacyArtifacts.isEmpty())
         assertTrue(snapshot.ocrTextValues.isEmpty())
     }
 
@@ -43,7 +42,23 @@ class RevisionDeletionSnapshotTest {
         val snapshot = requireNotNull(subject.snapshot(7))
         assertEquals(setOf(refs[0], refs[1], refs[3]), snapshot.typedArtifacts.map { it.ref }.toSet())
         assertEquals(3, snapshot.typedArtifacts.size)
-        assertTrue(snapshot.legacyArtifacts.isEmpty())
+    }
+
+    /** D3 group 2: a path names nothing, so the deletion has nothing to journal or remove for it. */
+    @Test fun `a legacy path in the pdf or thumbnail column owns nothing a deletion removes`() = runTest {
+        whenever(documents.getById(7)).thenReturn(
+            DocumentEntity(
+                id = 7, fileName = "Document.pdf", fileUri = "/files/Documents/old.pdf",
+                thumbnailUri = "/files/Thumbnails/old.jpg", createdAt = 1, pageCount = 1
+            )
+        )
+
+        val snapshot = requireNotNull(subject.snapshot(7))
+
+        assertTrue(snapshot.typedArtifacts.isEmpty())
+        assertTrue(snapshot.isEmpty)
+        verify(registry, never()).getByOwner(any(), any())
+        verify(registry, never()).getById(any())
     }
 
     private fun document() = DocumentEntity(

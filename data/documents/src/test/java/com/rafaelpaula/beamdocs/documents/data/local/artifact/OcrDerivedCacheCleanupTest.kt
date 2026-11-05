@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.documents.data.local.artifact
 
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.FileSystemRetiredOcrCacheArtifactStore
-import com.rafaelpaula.beamdocs.core.file.LegacyDeletionStorageLayout
+import com.rafaelpaula.beamdocs.core.file.TextArtifactStorageLayout
 import com.rafaelpaula.beamdocs.core.file.RetiredOcrCacheArtifact
 import com.rafaelpaula.beamdocs.core.file.RetiredOcrCacheArtifactStore
 import kotlinx.coroutines.CoroutineStart
@@ -207,9 +207,7 @@ class OcrDerivedCacheCleanupTest {
         }
     }
 
-    private class Layout(private val textArtifacts: File) : LegacyDeletionStorageLayout {
-        override fun legacyRoots(): List<File> = emptyList()
-        override fun payloadDir(): File = File(textArtifacts.parentFile, "LegacyDeletionIntents")
+    private class Layout(private val textArtifacts: File) : TextArtifactStorageLayout {
         override fun textArtifactDir(): File = textArtifacts
     }
 

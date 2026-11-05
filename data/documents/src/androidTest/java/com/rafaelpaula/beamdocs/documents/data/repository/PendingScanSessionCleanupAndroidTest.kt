@@ -49,7 +49,7 @@ import org.junit.runner.RunWith
  * should on a real Room table, that a claimed session cannot be reopened, that an orphan's
  * encrypted staged file is really gone with its ref retired, that a living document's PDF and
  * thumbnail survive the release of its session, and how a pending ref and a legacy path behave since
- * D3 group 1.
+ * D3 groups 1 and 2.
  */
 @RunWith(AndroidJUnit4::class)
 class PendingScanSessionCleanupAndroidTest {
@@ -207,9 +207,9 @@ class PendingScanSessionCleanupAndroidTest {
         Unit
     }
 
-    /** Deleting a legacy path is unchanged until D3 group 2: cleanup still removes the file. */
+    /** D3 group 2: a legacy path names nothing, so cleanup drops the session and leaves the file. */
     @Test
-    fun aLegacyStagedPathIsStillDeletedByCleanup() = runBlocking {
+    fun aLegacyStagedPathIsLeftByCleanupWhileItsSessionGoes() = runBlocking {
         val legacy = File(context.filesDir, "cleanup-legacy-staged.pdf")
         legacy.writeBytes(ByteArray(64) { it.toByte() })
         val dao = database.pendingScanSessionDao()
@@ -217,8 +217,10 @@ class PendingScanSessionCleanupAndroidTest {
 
         assertEquals(1, repository.cleanupExpiredSessions(NOW).deletedSessionCount)
 
-        assertFalse("the legacy staged file is deleted", legacy.exists())
+        assertTrue("a legacy path names nothing, so its file stays", legacy.exists())
         assertNull(dao.getById(SESSION_ID))
+        legacy.delete()
+        Unit
     }
 
     @Test

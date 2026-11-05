@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
@@ -117,11 +118,12 @@ class RegistryPendingScanArtifactAccessTest {
         assertNull(access(testScheduler).promoteToDocumentPdf(SESSION_ID, stagedLocator))
     }
 
+    /** D3 group 2: a legacy path names nothing, so removing it deletes nothing. */
     @Test
-    fun `removing a legacy value deletes the file it names`() = runTest {
+    fun `removing a legacy value deletes nothing`() = runTest {
         access(testScheduler).remove("staged.pdf", ArtifactKind.STAGED_PDF)
 
-        verify(documentStore).deleteArtifact("staged.pdf")
+        verify(documentStore, never()).deleteArtifact(any())
         verify(artifactStore, never()).delete(any())
     }
 
@@ -222,13 +224,30 @@ class RegistryPendingScanArtifactAccessTest {
         verify(documentStore, never()).deleteArtifact(any())
     }
 
-    /** Deleting a legacy path is unchanged until D3 group 2; it mints and retires nothing. */
+    /** D3 group 2: a legacy staged path names nothing; it deletes, mints and retires nothing. */
     @Test
-    fun `removing the legacy staged pdf of a session deletes the file and writes no registry state`() = runTest {
+    fun `removing the legacy staged pdf of a session deletes nothing and writes no registry state`() = runTest {
         access(testScheduler).removeStagedPdf(SESSION_ID, "staged.pdf")
 
-        verify(documentStore).deleteArtifact("staged.pdf")
+        verify(documentStore, never()).deleteArtifact(any())
         verify(registry, never()).updateState(any(), any())
+        verify(artifactStore, never()).delete(any())
+    }
+
+    /** The session row may go: no file it names is left, because a legacy path names none. */
+    @Test
+    fun `releasing a legacy staged pdf answers true and deletes nothing`() = runTest {
+        assertTrue(access(testScheduler).releaseStagedPdf(SESSION_ID, "staged.pdf"))
+
+        verify(documentStore, never()).deleteArtifact(any())
+        verify(artifactStore, never()).delete(any())
+    }
+
+    @Test
+    fun `releasing a legacy session thumbnail answers true and deletes nothing`() = runTest {
+        assertTrue(access(testScheduler).releaseThumbnail("thumb.jpg"))
+
+        verify(documentStore, never()).deleteArtifact(any())
         verify(artifactStore, never()).delete(any())
     }
 

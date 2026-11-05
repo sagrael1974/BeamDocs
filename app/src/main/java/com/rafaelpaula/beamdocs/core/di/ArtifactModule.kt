@@ -14,7 +14,6 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentThumbnailRows
 import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionAssetReader
 import com.rafaelpaula.beamdocs.documents.data.artifact.PendingScanDocumentRegistrar
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalStore
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyDeletionRecords
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RegistryPendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitJournalStore
@@ -25,7 +24,6 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeleti
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeletionStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentRevisionRows
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentThumbnailRows
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomLegacyDeletionRecords
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OcrDerivedCacheRows
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomOcrDerivedCacheRows
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomSmartSummaryCleanupStore
@@ -113,12 +111,6 @@ abstract class ArtifactModule {
     abstract fun bindDocumentDeletionStore(
         impl: RoomDocumentDeletionStore
     ): DocumentDeletionStore
-
-    @Binds
-    @Singleton
-    abstract fun bindLegacyDeletionRecords(
-        impl: RoomLegacyDeletionRecords
-    ): LegacyDeletionRecords
 
     @Binds
     @Singleton

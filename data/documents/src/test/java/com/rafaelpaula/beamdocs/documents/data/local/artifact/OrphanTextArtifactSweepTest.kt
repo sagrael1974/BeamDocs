@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.documents.data.local.artifact
 
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanTextArtifactStore
-import com.rafaelpaula.beamdocs.core.file.LegacyDeletionStorageLayout
+import com.rafaelpaula.beamdocs.core.file.TextArtifactStorageLayout
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -24,9 +24,7 @@ class OrphanTextArtifactSweepTest {
 
     private val root = Files.createTempDirectory("beamdocs-orphan-text").toFile()
     private val textArtifacts = File(root, "SecureTextArtifacts").also { it.mkdirs() }
-    private val layout = object : LegacyDeletionStorageLayout {
-        override fun legacyRoots(): List<File> = unsupported()
-        override fun payloadDir(): File = unsupported()
+    private val layout = object : TextArtifactStorageLayout {
         override fun textArtifactDir(): File = textArtifacts
     }
 
@@ -154,9 +152,6 @@ class OrphanTextArtifactSweepTest {
         val dispatcher = UnconfinedTestDispatcher()
         return CoroutineDispatchers(dispatcher, dispatcher, dispatcher)
     }
-
-    private fun unsupported(): Nothing =
-        throw AssertionError("The OCR text sweep must not reach this member.")
 
     private companion object {
         const val GRACE_WINDOW = 5L * 60L * 1_000L

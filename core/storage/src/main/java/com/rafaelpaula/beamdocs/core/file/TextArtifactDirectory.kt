@@ -11,7 +11,7 @@ import java.io.File
 internal object TextArtifactDirectory {
 
     /** Regular files directly in the directory; nothing at all when it cannot be listed. */
-    fun regularFiles(layout: LegacyDeletionStorageLayout): Sequence<File> {
+    fun regularFiles(layout: TextArtifactStorageLayout): Sequence<File> {
         val files = runCatching { layout.textArtifactDir().listFiles() }.getOrNull() ?: return emptySequence()
         return files.asSequence().filter { file -> runCatching { file.isFile }.getOrDefault(false) }
     }

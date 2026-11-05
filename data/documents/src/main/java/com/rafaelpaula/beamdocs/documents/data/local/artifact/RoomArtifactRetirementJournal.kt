@@ -3,12 +3,11 @@ package com.rafaelpaula.beamdocs.documents.data.local.artifact
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactTransitionRejection
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactTransitionResult
-import com.rafaelpaula.beamdocs.documents.data.artifact.LegacyArtifactDeleteIntent
 import com.rafaelpaula.beamdocs.documents.data.artifact.TypedArtifactDeletion
 
 /**
  * The in-transaction half of retiring artifacts an owner stops referencing, shared by document
- * deletion, revision publication and thumbnail repair.
+ * deletion and revision publication.
  *
  * The registry moves to `DELETED` **before** the owner's reference disappears. That is what makes the
  * existing journal recovery work unchanged — its `claim()` performs a compare-and-set from
@@ -22,15 +21,13 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.TypedArtifactDeletion
  */
 internal class RoomArtifactRetirementJournal(
     private val registry: RoomArtifactRegistry,
-    private val journalDao: ArtifactCommitJournalDao,
-    private val intentDao: LegacyArtifactDeleteIntentDao
+    private val journalDao: ArtifactCommitJournalDao
 ) {
 
     /** Must run inside the owner's Room transaction. Returns the unexpected transitions. */
     suspend fun writeWithinTransaction(
         journalIntentId: String,
         typedArtifacts: List<TypedArtifactDeletion>,
-        legacyIntents: List<LegacyArtifactDeleteIntent>,
         at: Long
     ): Int {
         var unexpected = 0
@@ -49,16 +46,6 @@ internal class RoomArtifactRetirementJournal(
                 to = ArtifactState.DELETED
             )
             if (transition.isUnexpected()) unexpected++
-        }
-        legacyIntents.forEach { intent ->
-            intentDao.insert(
-                LegacyArtifactDeleteIntentEntity(
-                    intentId = intent.intentId,
-                    kind = intent.kind.token,
-                    artifactId = intent.artifactId,
-                    createdAt = at
-                )
-            )
         }
         return unexpected
     }

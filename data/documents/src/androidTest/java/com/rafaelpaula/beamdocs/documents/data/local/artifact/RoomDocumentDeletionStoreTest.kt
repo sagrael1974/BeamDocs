@@ -11,7 +11,6 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionCommit
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionPrecondition
-import com.rafaelpaula.beamdocs.documents.data.artifact.LegacyArtifactDeleteIntent
 import com.rafaelpaula.beamdocs.documents.data.artifact.TypedArtifactDeletion
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
@@ -27,7 +26,7 @@ import org.junit.runner.RunWith
 
 /**
  * The half of the deletion that only SQLite can prove: that the registry transition, the journal
- * rows, the legacy intents and the document row all land in one transaction.
+ * rows and the document row all land in one transaction.
  *
  * The state a crash may leave behind is the point of the whole protocol, and a fake database cannot
  * demonstrate it. Every case here writes real rows and then asks the database what survived.
@@ -52,7 +51,6 @@ class RoomDocumentDeletionStoreTest {
                 dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
             ),
             journalDao = database.artifactCommitJournalDao(),
-            intentDao = database.legacyArtifactDeleteIntentDao(),
             clock = { NOW }
         )
     }
@@ -85,7 +83,6 @@ class RoomDocumentDeletionStoreTest {
                 documentId = documentId,
                 journalIntentId = INTENT,
                 typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
-                legacyIntents = emptyList(),
                 expectedFingerprint = asRead
             )
         )
@@ -144,7 +141,7 @@ class RoomDocumentDeletionStoreTest {
     }
 
     @Test
-    fun anExpiredDraftIsDeletedWithItsJournalAndIntents() = runBlocking {
+    fun anExpiredDraftIsDeletedWithItsJournal() = runBlocking {
         val ref = registerArtifact(PDF_ID, ArtifactState.AVAILABLE)
         val documentId = insertDocument(ref, isPending = true)
 
@@ -153,7 +150,6 @@ class RoomDocumentDeletionStoreTest {
         assertEquals(emptyList<Long>(), outcome.skippedDocumentIds)
         assertNull(database.documentsDao().getById(documentId))
         assertEquals(1, database.artifactCommitJournalDao().openCount())
-        assertEquals(1, database.legacyArtifactDeleteIntentDao().openCount())
         assertEquals(ArtifactState.DELETED.name, database.artifactRegistryDao().getById(PDF_ID)?.state)
     }
 
@@ -168,7 +164,6 @@ class RoomDocumentDeletionStoreTest {
                 documentId = documentId,
                 journalIntentId = INTENT,
                 typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
-                legacyIntents = emptyList(),
                 expectedFingerprint = fingerprintOf(documentId)
             )
         )
@@ -182,7 +177,6 @@ class RoomDocumentDeletionStoreTest {
         val ref = ArtifactKind.DOCUMENT_PDF.refOf(ArtifactId(PDF_ID))
         assertEquals("the row still owns its PDF", "${ref.kind.token}:${ref.id.value}", row.fileUri)
         assertEquals(0, database.artifactCommitJournalDao().openCount())
-        assertEquals(0, database.legacyArtifactDeleteIntentDao().openCount())
         assertEquals(ArtifactState.AVAILABLE.name, database.artifactRegistryDao().getById(PDF_ID)?.state)
     }
 
@@ -196,9 +190,6 @@ class RoomDocumentDeletionStoreTest {
             documentId = documentId,
             journalIntentId = INTENT,
             typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
-            legacyIntents = listOf(
-                LegacyArtifactDeleteIntent(LEGACY_INTENT, ArtifactKind.DOCUMENT_THUMBNAIL, null)
-            ),
             expectedFingerprint = fingerprint,
             precondition = DocumentDeletionPrecondition.ExpiredDraft(cutoffMillis)
         )
@@ -214,7 +205,6 @@ class RoomDocumentDeletionStoreTest {
                 documentId = documentId,
                 journalIntentId = INTENT,
                 typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
-                legacyIntents = emptyList(),
                 expectedFingerprint = fingerprintOf(documentId)
             )
         )
@@ -244,7 +234,6 @@ class RoomDocumentDeletionStoreTest {
                         documentId = documentId,
                         journalIntentId = "$INTENT-$index",
                         typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
-                        legacyIntents = emptyList(),
                         expectedFingerprint = fingerprintOf(documentId)
                     )
                 )
@@ -268,7 +257,6 @@ class RoomDocumentDeletionStoreTest {
                 documentId = documentId,
                 journalIntentId = INTENT,
                 typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
-                legacyIntents = emptyList(),
                 expectedFingerprint = fingerprintOf(documentId)
             )
         )
@@ -288,7 +276,6 @@ class RoomDocumentDeletionStoreTest {
                 documentId = documentId,
                 journalIntentId = INTENT,
                 typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
-                legacyIntents = emptyList(),
                 expectedFingerprint = fingerprintOf(documentId)
             )
         )
@@ -298,60 +285,27 @@ class RoomDocumentDeletionStoreTest {
     }
 
     @Test
-    fun legacyIntentSurvivesTheRowItWasWrittenWith() = runBlocking {
-        val ref = ArtifactKind.DOCUMENT_PDF.refOf(ArtifactId(PDF_ID))
-        val documentId = insertDocument(ref)
-
-        commitOneDeletion(
-            DocumentDeletionCommit(
-                documentId = documentId,
-                journalIntentId = INTENT,
-                typedArtifacts = emptyList(),
-                legacyIntents = listOf(
-                    LegacyArtifactDeleteIntent(
-                        intentId = LEGACY_INTENT,
-                        kind = ArtifactKind.DOCUMENT_PDF,
-                        artifactId = null
-                    )
-                ),
-                expectedFingerprint = fingerprintOf(documentId)
-            )
-        )
-
-        assertNull(database.documentsDao().getById(documentId))
-        val pending = database.legacyArtifactDeleteIntentDao().pending(limit = 8)
-        assertEquals(1, pending.size)
-        assertEquals(LEGACY_INTENT, pending.first().intentId)
-        assertEquals(ArtifactKind.DOCUMENT_PDF.token, pending.first().kind)
-        assertNull(pending.first().artifactId)
-    }
-
-    @Test
     fun aFailedWriteLeavesTheDocumentAndEveryJournalUntouched() = runBlocking {
         val ref = registerArtifact(PDF_ID, ArtifactState.AVAILABLE)
         val documentId = insertDocument(ref)
-        // The same intent twice: the second insert aborts inside the transaction.
-        val duplicated = LegacyArtifactDeleteIntent(
-            intentId = LEGACY_INTENT,
-            kind = ArtifactKind.DOCUMENT_PDF,
-            artifactId = null
-        )
+        // The same journal row twice: the second insert aborts inside the transaction, after the
+        // first one already moved the registry to DELETED.
+        val duplicated = TypedArtifactDeletion(ref, STORAGE_KEY)
 
-        runCatching {
+        val failure = runCatching {
             commitOneDeletion(
                 DocumentDeletionCommit(
                     documentId = documentId,
                     journalIntentId = INTENT,
-                    typedArtifacts = listOf(TypedArtifactDeletion(ref, STORAGE_KEY)),
-                    legacyIntents = listOf(duplicated, duplicated),
+                    typedArtifacts = listOf(duplicated, duplicated),
                     expectedFingerprint = fingerprintOf(documentId)
                 )
             )
-        }
+        }.exceptionOrNull()
 
+        assertNotNull("the duplicate must abort the transaction", failure)
         assertNotNull(database.documentsDao().getById(documentId))
         assertEquals(0, database.artifactCommitJournalDao().openCount())
-        assertEquals(0, database.legacyArtifactDeleteIntentDao().openCount())
         assertEquals(
             ArtifactState.AVAILABLE.name,
             database.artifactRegistryDao().getById(PDF_ID)?.state
@@ -371,14 +325,12 @@ class RoomDocumentDeletionStoreTest {
                     documentId = firstId,
                     journalIntentId = INTENT,
                     typedArtifacts = listOf(TypedArtifactDeletion(first, STORAGE_KEY)),
-                    legacyIntents = emptyList(),
                     expectedFingerprint = fingerprintOf(firstId)
                 ),
                 DocumentDeletionCommit(
                     documentId = secondId,
                     journalIntentId = SECOND_INTENT,
                     typedArtifacts = listOf(TypedArtifactDeletion(second, STORAGE_KEY)),
-                    legacyIntents = emptyList(),
                     expectedFingerprint = fingerprintOf(secondId)
                 )
             )
@@ -409,38 +361,32 @@ class RoomDocumentDeletionStoreTest {
         val second = registerArtifact(SECOND_PDF_ID, ArtifactState.AVAILABLE)
         val firstId = insertDocument(first)
         val secondId = insertDocument(second)
-        // The same intent twice, in the second document: the duplicate insert aborts the batch.
-        val duplicated = LegacyArtifactDeleteIntent(
-            intentId = LEGACY_INTENT,
-            kind = ArtifactKind.DOCUMENT_PDF,
-            artifactId = null
-        )
+        // The same journal row twice, in the second document: the duplicate insert aborts the batch.
+        val duplicated = TypedArtifactDeletion(second, STORAGE_KEY)
 
-        runCatching {
+        val failure = runCatching {
             store.commitDeletion(
                 listOf(
                     DocumentDeletionCommit(
                         documentId = firstId,
                         journalIntentId = INTENT,
                         typedArtifacts = listOf(TypedArtifactDeletion(first, STORAGE_KEY)),
-                        legacyIntents = emptyList(),
                         expectedFingerprint = fingerprintOf(firstId)
                     ),
                     DocumentDeletionCommit(
                         documentId = secondId,
                         journalIntentId = SECOND_INTENT,
-                        typedArtifacts = listOf(TypedArtifactDeletion(second, STORAGE_KEY)),
-                        legacyIntents = listOf(duplicated, duplicated),
+                        typedArtifacts = listOf(duplicated, duplicated),
                         expectedFingerprint = fingerprintOf(secondId)
                     )
                 )
             )
-        }
+        }.exceptionOrNull()
 
+        assertNotNull("the duplicate must abort the batch", failure)
         assertNotNull(database.documentsDao().getById(firstId))
         assertNotNull(database.documentsDao().getById(secondId))
         assertEquals(0, database.artifactCommitJournalDao().openCount())
-        assertEquals(0, database.legacyArtifactDeleteIntentDao().openCount())
         assertEquals(
             ArtifactState.AVAILABLE.name,
             database.artifactRegistryDao().getById(PDF_ID)?.state
@@ -479,7 +425,6 @@ class RoomDocumentDeletionStoreTest {
     private companion object {
         const val INTENT = "delete-intent-1"
         const val SECOND_INTENT = "delete-intent-2"
-        const val LEGACY_INTENT = "0123456789abcdef"
         const val PDF_ID = "00000000-0000-4000-8000-000000000001"
         const val SECOND_PDF_ID = "00000000-0000-4000-8000-000000000002"
         const val STORAGE_KEY = "dpdf/00000000-0000-4000-8000-000000000001"

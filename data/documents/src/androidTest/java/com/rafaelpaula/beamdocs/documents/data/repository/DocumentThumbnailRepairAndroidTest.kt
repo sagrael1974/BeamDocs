@@ -13,14 +13,9 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.artifact.RandomArtifactIdFactory
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
-import com.rafaelpaula.beamdocs.core.file.AndroidLegacyDeletionStorageLayout
 import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
-import com.rafaelpaula.beamdocs.core.file.EncryptedLegacyDeletionIntentStore
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
-import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanTextArtifactStore
-import com.rafaelpaula.beamdocs.core.file.LegacyDeletionStorageLayout
-import com.rafaelpaula.beamdocs.core.file.LegacyDeletionTargetPolicy
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
@@ -33,16 +28,11 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePat
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactDeletionRecovery
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.OrphanTextArtifactSweep
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeletionSnapshotReader
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentThumbnailRows
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomLegacyDeletionRecords
-import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import java.io.File
 import java.util.UUID
@@ -65,12 +55,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * A thumbnail repair against real Room, a real store and real recovery, on synthetic files.
+ * A thumbnail repair against real Room and a real store, on synthetic files.
  *
- * The readable file in `Thumbnails/` is the point: a process death behind the commit must not leave
- * a document image nothing names. A held reader gate stands in for that death, because it stops the
- * tail exactly where the process would have stopped, and recovery then runs as it would on the next
- * start. The database and the disk are asked what is left.
+ * Since D3 group 2 a legacy path names nothing: the repair puts a ref on a path-shaped column and
+ * leaves the readable file in `Thumbnails/` the old path named where it is, with no deletion intent.
+ * The D2 drain proved no such column is left on a device. The database and the disk are asked what
+ * is left.
  */
 @RunWith(AndroidJUnit4::class)
 class DocumentThumbnailRepairAndroidTest {
@@ -79,9 +69,7 @@ class DocumentThumbnailRepairAndroidTest {
     private lateinit var database: AppDatabase
     private lateinit var store: EncryptedSecureDocumentStore
     private lateinit var pdfFiles: PdfFileManager
-    private lateinit var layout: LegacyDeletionStorageLayout
     private lateinit var committer: DocumentArtifactCommitter
-    private lateinit var recovery: LegacyArtifactDeletionRecovery
     private lateinit var replacer: DocumentThumbnailReplacer
     private lateinit var repair: DocumentThumbnailRepair
     private val readers = ArtifactReaderGate()
@@ -109,16 +97,12 @@ class DocumentThumbnailRepairAndroidTest {
         pdfFiles = PdfFileManager(context)
         val cipher = DocumentEnvelopeCipher(StaticKey)
         store = EncryptedSecureDocumentStore(context = context, pdfFileManager = pdfFiles, cipher = cipher)
-        layout = AndroidLegacyDeletionStorageLayout(context)
-        wire(cipher)
+        wire()
     }
 
-    private fun wire(cipher: DocumentEnvelopeCipher) {
+    private fun wire() {
         val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
         val locators = LegacyArtifactLocatorResolver()
-        val materialization = object : ArtifactMaterializationScheduler {
-            override fun enqueue() = Unit
-        }
         val paths = DocumentArtifactPaths(
             locators = locators,
             storagePaths = ArtifactStoragePathResolver(registry, store)
@@ -130,8 +114,6 @@ class DocumentThumbnailRepairAndroidTest {
             store,
             dispatchers
         )
-        val policy = LegacyDeletionTargetPolicy(layout)
-        val intents = EncryptedLegacyDeletionIntentStore(layout, policy, cipher)
         val journalRecovery = ArtifactCommitJournalRecovery(
             journal = RoomArtifactCommitJournalStore(
                 database = database,
@@ -143,25 +125,6 @@ class DocumentThumbnailRepairAndroidTest {
             dispatchers = dispatchers,
             clock = System::currentTimeMillis,
             graceWindowMillis = 0L,
-            readers = readers
-        )
-        recovery = LegacyArtifactDeletionRecovery(
-            records = RoomLegacyDeletionRecords(
-                intentDao = database.legacyArtifactDeleteIntentDao(),
-                ownerReferenceDao = database.artifactOwnerReferenceDao(),
-                escrowDao = database.artifactEscrowDao(),
-                registry = registry
-            ),
-            intentStore = intents,
-            targetPolicy = policy,
-            documentStore = store,
-            orphanTextSweep = OrphanTextArtifactSweep(
-                store = FileSystemOrphanTextArtifactStore(layout),
-                documentsDao = database.documentsDao(),
-                dispatchers = dispatchers,
-                readers = readers
-            ),
-            dispatchers = dispatchers,
             readers = readers
         )
         committer = DocumentArtifactCommitter(
@@ -178,24 +141,8 @@ class DocumentThumbnailRepairAndroidTest {
         )
         replacer = DocumentThumbnailReplacer(
             artifacts = committer,
-            rows = RoomDocumentThumbnailRows(
-                dao = database.documentsDao(),
-                artifacts = RoomDocumentDeletionSnapshotReader(
-                    dao = database.documentsDao(),
-                    artifactDao = database.documentOcrArtifactDao(),
-                    locators = locators,
-                    registryDao = database.artifactRegistryDao()
-                ),
-                registry = registry,
-                journalDao = database.artifactCommitJournalDao(),
-                intentDao = database.legacyArtifactDeleteIntentDao()
-            ),
-            documentStore = store,
-            intentStore = intents,
-            journalRecovery = journalRecovery,
-            legacyRecovery = recovery,
-            readers = readers,
-            materialization = materialization
+            rows = RoomDocumentThumbnailRows(dao = database.documentsDao()),
+            documentStore = store
         )
         repair = DocumentThumbnailRepair(database.documentsDao(), store, paths, selector, replacer, dispatchers)
     }
@@ -207,7 +154,7 @@ class DocumentThumbnailRepairAndroidTest {
     }
 
     @Test
-    fun aRepairMovesAReadableThumbnailOntoARefAndRemovesTheFile() = runBlocking {
+    fun aRepairPutsARefOnTheColumnAndLeavesTheOldPathsFile() = runBlocking {
         val plain = readableThumbnail()
         val id = insertDocument(thumbnail = plain.absolutePath)
 
@@ -220,55 +167,13 @@ class DocumentThumbnailRepairAndroidTest {
         val stored = File(requireNotNull(store.artifactPath(requireNotNull(record.storageKey), ArtifactKind.DOCUMENT_THUMBNAIL)))
         assertTrue("the thumbnail now lives under its storage key", stored.exists())
         assertFalse("the bytes must not stay readable", stored.readBytes().contentEquals(READABLE_IMAGE))
-        assertFalse(plain.exists())
-        assertEquals(0, openIntents())
-        assertEquals(0, payloads())
+        assertTrue("a legacy path names nothing, so its file stays", plain.exists())
+        assertEquals("no deletion intent is opened", 0, legacyIntentRows())
         assertEquals("the repair is done with this row", 0, repair.repairAll())
     }
 
     @Test
-    fun recoveryRemovesAReadableThumbnailLeftBehindByAProcessDeath() = runBlocking {
-        val plain = readableThumbnail()
-        val id = insertDocument(thumbnail = plain.absolutePath)
-
-        val replaced = behindAHeldTail { replacer.replace(requireNotNull(database.documentsDao().getById(id)), rendered()) }
-
-        assertTrue(replaced)
-        assertTrue("the commit landed, the tail did not run", plain.exists())
-        assertEquals(1, openIntents())
-
-        val report = recovery.runPending()
-
-        assertEquals(1, report.deleted)
-        assertFalse("nothing names this image any more, so it must go", plain.exists())
-        assertEquals(0, openIntents())
-        assertEquals(0, payloads())
-    }
-
-    @Test
-    fun recoveryKeepsAThumbnailASecondDocumentNamesThroughAnAliasUntilItsLastOwnerLeaves() = runBlocking {
-        val plain = readableThumbnail()
-        val first = insertDocument(thumbnail = plain.absolutePath)
-        val second = insertDocument(thumbnail = "file://${plain.absolutePath}")
-
-        behindAHeldTail { replacer.replace(requireNotNull(database.documentsDao().getById(first)), rendered()) }
-        val shared = recovery.runPending()
-
-        assertEquals(1, shared.shared)
-        assertTrue("the second document still shows this file", plain.exists())
-        assertEquals("file://${plain.absolutePath}", database.documentsDao().getById(second)?.thumbnailUri)
-        assertEquals(0, openIntents())
-
-        behindAHeldTail { replacer.replace(requireNotNull(database.documentsDao().getById(second)), rendered()) }
-        val last = recovery.runPending()
-
-        assertEquals(1, last.deleted)
-        assertFalse(plain.exists())
-        assertEquals(0, openIntents())
-    }
-
-    @Test
-    fun aCancellationBehindTheCommitStillRemovesTheOldFile() = runBlocking {
+    fun aCancellationBehindTheCommitKeepsTheNewRef() = runBlocking {
         repeat(RUNS) {
             val plain = readableThumbnail()
             val id = insertDocument(thumbnail = plain.absolutePath)
@@ -286,10 +191,9 @@ class DocumentThumbnailRepairAndroidTest {
 
             assertTrue(caller.isCancelled)
             assertTrue(isRef(database.documentsDao().getById(id)?.thumbnailUri))
-            assertFalse("a discarded payload would strand this file", plain.exists())
-            assertFalse(File(source).exists())
-            assertEquals(0, openIntents())
-            assertEquals(0, payloads())
+            assertTrue("a legacy path names nothing, so its file stays", plain.exists())
+            assertFalse("the committer took the render", File(source).exists())
+            assertEquals(0, legacyIntentRows())
         }
     }
 
@@ -307,8 +211,7 @@ class DocumentThumbnailRepairAndroidTest {
         assertEquals(newer, database.documentsDao().getById(id)?.thumbnailUri)
         assertFalse("the render is released", File(source).exists())
         assertTrue("nobody asked to delete the old file", plain.exists())
-        assertEquals(0, openIntents())
-        assertEquals(0, payloads())
+        assertEquals(0, legacyIntentRows())
         assertEquals("the reserved ref is retired", 0, thumbnailRecordsIn(ArtifactState.REGISTERED))
     }
 
@@ -323,8 +226,7 @@ class DocumentThumbnailRepairAndroidTest {
 
         assertEquals(plain.absolutePath, database.documentsDao().getById(id)?.thumbnailUri)
         assertTrue(plain.exists())
-        assertEquals(0, openIntents())
-        assertEquals(0, payloads())
+        assertEquals(0, legacyIntentRows())
         assertEquals(0, thumbnailRecordsIn(ArtifactState.REGISTERED))
     }
 
@@ -363,7 +265,6 @@ class DocumentThumbnailRepairAndroidTest {
         assertEquals(pdf.absolutePath, row.fileUri)
         // D3 group 1: nothing mints a pending ref for a legacy PDF column any more.
         assertNull(database.artifactRegistryDao().getByOwner(ArtifactOwnerType.DOCUMENT_PDF.name, id.toString()))
-        assertEquals(0, openIntents())
     }
 
     @Test
@@ -373,7 +274,6 @@ class DocumentThumbnailRepairAndroidTest {
         assertEquals(1, repair.repairAll())
 
         assertTrue(isRef(database.documentsDao().getById(id)?.thumbnailUri))
-        assertEquals(0, openIntents())
     }
 
     @Test
@@ -386,9 +286,6 @@ class DocumentThumbnailRepairAndroidTest {
         assertEquals(ref, database.documentsDao().getById(id)?.thumbnailUri)
         assertNull(pdfFiles.thumbnailsDir.listFiles()?.firstOrNull())
     }
-
-    /** Runs [block] while a reader holds the gate: its tail defers, as if the process had died there. */
-    private suspend fun <T> behindAHeldTail(block: suspend () -> T): T = readers.reading { block() }
 
     /** A committed document the production way: its PDF is a ref, its thumbnail column is [thumbnail]. */
     private suspend fun insertDocument(thumbnail: String?): Long {
@@ -416,9 +313,14 @@ class DocumentThumbnailRepairAndroidTest {
     private fun isRef(value: String?): Boolean =
         ArtifactRefCodec.decodeOrNull(value, ArtifactKind.DOCUMENT_THUMBNAIL) != null
 
-    private suspend fun openIntents(): Int = database.legacyArtifactDeleteIntentDao().openCount()
-
-    private fun payloads(): Int = layout.payloadDir().listFiles()?.size ?: 0
+    /** The schema-33 intent table stays until D3 group 5; nothing may write it any more. */
+    private fun legacyIntentRows(): Int =
+        database.openHelper.readableDatabase
+            .query("SELECT COUNT(*) FROM legacy_artifact_delete_intents")
+            .use { cursor ->
+                cursor.moveToFirst()
+                cursor.getInt(0)
+            }
 
     private suspend fun thumbnailRecordsIn(state: ArtifactState): Int =
         database.artifactRegistryDao().inState(state.name, ArtifactKind.DOCUMENT_THUMBNAIL.token, limit = 100).size

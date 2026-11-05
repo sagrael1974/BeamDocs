@@ -2738,13 +2738,14 @@ Engineering rules:
   `ModuleDependencyDirectionTest` keeps it that way. Two of them cancelled no
   OCR at all before this, so a worker could run against a deleted document.
 - Deletion order is load-bearing and must not be reordered. One Room
-  transaction takes the artifact registry to `DELETED`, writes the journal or
-  deletion-intent rows, and removes the document row last; files are deleted
-  afterwards in a `NonCancellable` tail. A kill anywhere leaves a durable
-  signal, never an orphaned file with no record: registered artifacts are
-  finished by `ArtifactCommitJournalRecovery`, pre-registry ones by
-  `LegacyArtifactDeletionRecovery`. Both run at the start of
-  `ArtifactMaterializationWorker`, before materialisation.
+  transaction takes the artifact registry to `DELETED`, writes the journal
+  rows, and removes the document row last; files are deleted afterwards in a
+  `NonCancellable` tail. A kill anywhere leaves a durable signal, never an
+  orphaned file with no record: registered artifacts are finished by
+  `ArtifactCommitJournalRecovery`, OCR text files by `OrphanTextArtifactSweep`,
+  both run by `ArtifactMaterializationWorker`. Since D3 group 2 (2026-11-05) a
+  column that holds a legacy path owns nothing a deletion removes, and its file
+  is left where it is.
 - A new document's commit is decided from the row it returned (C0.7,
   2026-10-27). `DocumentArtifactCommitter` runs the committing transaction
   `NonCancellable` and captures the row inside the block: a written row keeps
@@ -2765,22 +2766,17 @@ Engineering rules:
   cannot explain keeps both file and journal row. The grace window only keeps
   recovery out of the way of a commit in flight; correctness does not rest on
   it.
-- A legacy file loses its reference only together with its deletion intent
-  (C0.6, 2026-10-27). If `ArtifactRetirement.plan` cannot write an intent
-  payload (IO or encryption), it takes back the payloads it already wrote and
-  fails: a deletion keeps every selected row, and a revision save returns
-  `Failed` and keeps the previous revision. `Quarantined` still drops only that
-  locator and leaves its file. A batch plans all documents or none. The
-  deletion commit runs `NonCancellable` once started, because Room can commit
-  and still report the caller's cancellation; the coordinator checks for
-  cancellation right before the commit, runs the outcome's cleanup (tail, or
-  discard for stale and skipped), and only then rethrows. Discarding the
-  payload of a published intent would let recovery close it as `Missing` with
-  its file still on disk. `NonCancellable` alone is not enough: Room 2.6 runs
+- The deletion commit runs `NonCancellable` once started (C0.6, 2026-10-27),
+  because Room can commit and still report the caller's cancellation; the
+  coordinator checks for cancellation right before the commit, runs the
+  committed batch's tail, and only then rethrows. A batch plans all documents
+  or none. C0.6's legacy intent rules (a failed payload keeps the reference, a
+  discarded payload strands its file) went with legacy deletion in D3 group 2
+  (2026-11-05). `NonCancellable` alone is not enough: Room 2.6 runs
   the transaction in a child coroutine, and when it finishes after handing the
   result over, `withContext` resumes a cancelled caller with the exception
   instead of the outcome (seen on A065 about one run in eight). The outcome is
-  therefore captured inside the block, and cleanup is decided from whether it
+  therefore captured inside the block, and the tail is decided from whether it
   exists, never from whether an exception arrived.
 - The envelope storage migration is settled from the row, never from how its
   storage write ended (C0.8, 2026-10-28). Room reports a cancelled worker's
@@ -2801,14 +2797,15 @@ Engineering rules:
   unwritten one deletes the new files and the failure travels on. Before this,
   Room's cancellation after the commit (A065, real Room: every run) deleted
   the files the row had just been given and left the earlier ones to nobody;
-  `sweepOrphanTextArtifacts` never removes files of a living document. Since
+  `OrphanTextArtifactSweep` never removes files of a living document. Since
   D1b the write carries no derived cache; a cache row left from before, and
   its files, are the D1b cleanup's.
 - Migration 29 -> 30 adds `legacy_artifact_delete_intents`. The row holds a
-  random intent id, never a path; the locator itself is encrypted outside Room.
-  See the artifact deletion boundary in
+  random intent id, never a path. Nothing writes or reads it since D3 group 2
+  (2026-11-05); the D3 group 5 schema step drops it after checking it is
+  empty. See the artifact deletion boundary in
   `BeamDocs_Security_Privacy_Architecture.md` for what may and may not be
-  deleted, and why a failed decrypt is never read as consent.
+  deleted.
 - Pre-RC sequencing is now release-first. Before optional large-screen UI
   refactors, run the release gates in this order: baseline/scope cleanup,
   billing/Pro boundary verification, privacy/trust release gate, OCR/Smart

@@ -198,69 +198,47 @@ Out of scope unless explicitly approved:
   it names no file, so it is retired without a claim and nothing is deleted.
 - The locator of a pre-registry artifact may not be written to Room. A path in
   a database column is the plaintext leak this architecture exists to prevent,
-  and it would end up in every database backup. Room keeps a random intent id
-  in `legacy_artifact_delete_intents` (schema 30); the locator is encrypted
-  under the document envelope cipher and written to
-  `filesDir/LegacyDeletionIntents/<intentId>.bdintent` through a `.part` file
-  and a rename, so a crash leaves either nothing or a complete payload.
-- The intent store never returns a locator as a `String`. A read yields a
-  validated `File` or a typed refusal, and its `toString()` is redacted. The
-  intent id is checked against `[A-Za-z0-9_-]{8,64}` before any IO, so a
-  malformed id cannot reach outside the payload directory.
-- A legacy file's reference goes only with its intent. When a required intent
-  payload cannot be prepared (IO or encryption failure), the owner keeps its
-  reference: the deletion or revision save fails before its transaction, and
-  the payloads already prepared for it are taken back. `Quarantined` is not
-  such a failure; it drops that locator and leaves its file alone.
-- A thumbnail repair retires the file it replaces the same way, because an old
-  path may name a readable image in `filesDir/Thumbnails`. It moves a
-  path-shaped `documents.thumbnailUri` onto a ref through
-  `DocumentThumbnailReplacer`: the compare-and-set and the intent land in one
-  transaction, a lost compare-and-set or a failed copy takes back the
-  reservation, the payload and the render, and recovery removes the file only
-  after its last owner. A row whose PDF is still a path is not converted,
-  because a ref in either column takes the row out of the storage migration.
-- A cancellation after the deletion commit has started never takes a payload
-  away from recovery. The commit runs to its end, the payloads are discarded
-  only when the transaction did not delete (it returned no outcome, or refused
-  the batch as stale or skipped) - decided from the outcome it returned, never
-  from whether an exception arrived - and the cancellation reaches the caller
-  after that cleanup. Room can report a cancellation after committing, and a payload
-  discarded then would let recovery close a published intent as `Missing` with
-  its file still on disk.
-- A failed decrypt is never consent to delete. `Corrupt` and `Quarantined`
-  keep the intent and delete nothing; only `KeyUnavailable`, which is reserved
-  for what the Keystore itself names, is treated as transient. GCM reports a
-  wrong key and a tampered payload identically, so a payload encrypted under a
-  key this device no longer has lands in `Corrupt` by design.
-- A legacy locator may only name a canonical regular file under one of four
-  app-private legacy roots: `filesDir/Documents`, `filesDir/Thumbnails`,
-  `filesDir/SecureDocuments`, `filesDir/SecureThumbnails`. External URIs,
-  directories and anything resolving outside those roots are quarantined
-  without a deletion. A path whose file no longer exists is accepted, because
-  refusing it would keep the intent open forever. Text artifacts are not on
-  this path: they are removed through `SecureDocumentStore.deleteTextArtifact`,
-  and `filesDir/SecureTextArtifacts` is deliberately not one of the roots, so a
-  stored locator can never resolve into it.
-- Nothing closes before the file's absence is confirmed, and a file another
-  living document still points at is never deleted - the comparison is between
-  canonical targets, because `file://` and `./` aliases name the same file.
-- Recovery is bounded, idempotent and reported as counts only. A locator never
-  reaches a log, a counter or an exception message. Payloads whose intent was
-  never published are swept after a grace window; that sweep reads the open
-  intent ids after listing the directory, so an intent published in between is
-  still covered.
+  and it would end up in every database backup.
+- No file is deleted by a path read from a PDF, thumbnail or staged column
+  (D3 group 2, 2026-11-05). Such a path names nothing: deleting the document,
+  publishing a revision, repairing a thumbnail or releasing a scan session
+  drops the reference and leaves the file the path named where it is. There is
+  no deletion intent, no encrypted locator payload and no path-based recovery
+  any more. This is safe only together with the D2 drain (no such column on
+  A065 or the emulator) and with D1a (no writer of paths is left).
+  `legacy_artifact_delete_intents` stays in schema 33, unwritten, until the
+  D3 group 5 schema step checks that it is empty and drops it.
+- That guarantee covers state still visible in the database. A file no row
+  names - one a build between D3 groups 2 and 5 left behind by dropping a path,
+  or an older orphan in `filesDir/Documents` or `filesDir/Thumbnails` - is
+  seen neither by the drain report nor by the `MIGRATION_33_34` refusal, which
+  is why A065 receives no intermediate build.
+- A thumbnail repair moves a column that holds no thumbnail ref (empty, or a
+  path) onto a ref through `DocumentThumbnailReplacer` and retires nothing: a
+  compare-and-set of the column inside the commit's transaction, and a lost
+  compare-and-set or a failed copy takes back the reservation and the render.
+  A row whose PDF is still a path is not converted, because a ref in either
+  column takes the row out of the storage migration.
+- A cancellation after the deletion commit has started never skips the tail.
+  The commit runs to its end, and whether the tail runs is decided from the
+  outcome the transaction returned - never from whether an exception arrived -
+  and the cancellation reaches the caller after the tail. Room can report a
+  cancellation after committing.
 - The five OCR text columns are journalled nowhere, so a process death between
   the deleting transaction and the tail that removes their files would leave
-  encrypted OCR text of a deleted document on disk with nothing naming it. The
-  same recovery pass therefore sweeps `filesDir/SecureTextArtifacts` by name:
+  encrypted OCR text of a deleted document on disk with nothing naming it.
+  `OrphanTextArtifactSweep`, run by the background artifact pass, therefore
+  sweeps `filesDir/SecureTextArtifacts` by name:
   every artifact is written as `document_<id>_<kind>.bdtxt`, so the owner is
   read back from the file name and checked against the `documents` table. It
   touches only regular files in that one directory, only names whose id parses
   exactly, only ids with no row left, and only after the grace window; it is
   bounded per pass and reports counts alone. A missing ref is never evidence -
   a living document may hold its OCR text inline or in a file no column points
-  at, and while the row exists the file is out of this sweep's scope.
+  at, and while the row exists the file is out of this sweep's scope. No stored
+  locator is ever followed into that directory. While a reader is inside the
+  artifact reader gate the sweep looks at nothing and asks to come back; a
+  failed sweep is housekeeping and never asks.
 - The retired derived OCR cache (D1b, 2026-11-04) is the one narrow exception,
   and it is a separate pass with its own rule; the orphan sweep keeps every
   limit above. Nothing writes the `OCR_DERIVED_*` kinds any more and nothing
