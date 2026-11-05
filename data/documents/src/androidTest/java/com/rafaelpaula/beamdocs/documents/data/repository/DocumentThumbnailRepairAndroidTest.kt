@@ -261,7 +261,7 @@ class DocumentThumbnailRepairAndroidTest {
         assertEquals(0, repair.repairAll())
 
         val row = requireNotNull(database.documentsDao().getById(id))
-        assertEquals("the storage migration still owns this row", plain.absolutePath, row.thumbnailUri)
+        assertEquals("a row whose PDF is still a path is skipped", plain.absolutePath, row.thumbnailUri)
         assertEquals(pdf.absolutePath, row.fileUri)
         // D3 group 1: nothing mints a pending ref for a legacy PDF column any more.
         assertNull(database.artifactRegistryDao().getByOwner(ArtifactOwnerType.DOCUMENT_PDF.name, id.toString()))

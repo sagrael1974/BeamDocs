@@ -28,8 +28,7 @@ import org.mockito.kotlin.whenever
 /**
  * What a locator column resolves to since D3 group 1: only a ref with a storage key. A legacy path
  * and a `MIGRATION_PENDING` ref (no storage key; its escrow is no longer read) resolve to nothing.
- * The OCR text columns keep paths and inline text (D1 F1), and the storage migration keeps its own
- * view of paths until D3 group 3.
+ * The OCR text columns keep paths and inline text (D1 F1).
  */
 class DocumentArtifactPathsTest {
 
@@ -122,31 +121,6 @@ class DocumentArtifactPathsTest {
         pending(DocumentTextArtifactRef(id), ArtifactOwnerType.DOCUMENT_OCR_LAYOUT)
 
         assertNull(paths.ocrTextValue(ArtifactRefCodec.encode(DocumentTextArtifactRef(id))))
-    }
-
-    @Test
-    fun `the storage migration still sees legacy paths and resolves refs like everyone else`() = runTest {
-        registered(DocumentPdfRef(id), "/secure/pdf.bdpdf")
-
-        assertEquals("/files/Documents/plain.pdf", paths.storageMigrationPdfPath("/files/Documents/plain.pdf"))
-        assertEquals(
-            "/files/Thumbnails/plain.jpg",
-            paths.storageMigrationThumbnailPath("/files/Thumbnails/plain.jpg")
-        )
-        assertEquals(
-            "/secure/pdf.bdpdf",
-            paths.storageMigrationPdfPath(ArtifactRefCodec.encode(DocumentPdfRef(id)))
-        )
-        assertNull(paths.storageMigrationPdfPath(null))
-    }
-
-    @Test
-    fun `the storage migration resolves no pending ref either`() = runTest {
-        pending(DocumentThumbnailRef(id), ArtifactOwnerType.DOCUMENT_THUMBNAIL)
-
-        assertNull(
-            paths.storageMigrationThumbnailPath(ArtifactRefCodec.encode(DocumentThumbnailRef(id)))
-        )
     }
 
     @Test

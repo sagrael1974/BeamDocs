@@ -1939,7 +1939,6 @@ private class FakeDocumentsRepository(
         requiresSignatureUpdates += id to requiresSignature
     }
     override suspend fun updateFavorite(id: Long, isFavorite: Boolean) = Unit
-    override suspend fun updateDocumentStorage(id: Long, fileUri: String, thumbnailUri: String?) = Unit
     override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = emptyFlow()
     override suspend fun getDocumentCountByFolder(folderId: Long): Int = 0
     override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) {

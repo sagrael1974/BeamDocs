@@ -188,19 +188,15 @@ code.
 - Do not add new raw public paths, raw SAF URIs, passwords or backup internals
   to Room.
 - Do not store document binaries or thumbnails as Room BLOBs by default.
-- The storage migration writes `fileUri` and `thumbnailUri` only by
-  compare-and-set against the values it checked, so a ref the thumbnail repair
-  committed beside it survives.
 - Since D3 group 1 (2026-11-04) a PDF, thumbnail or staged locator column is
   read only as a ref with a storage key: a legacy path and a
   `MIGRATION_PENDING` ref resolve to nothing, and the 26 -> 27 escrow is not
   read. Since D3 group 2 (2026-11-05) the same holds for removal: deleting a
   document, publishing a revision, repairing a thumbnail or releasing a scan
   session drops a legacy path without deleting the file it names, and no code
-  deletes a file by a path read from a column. Until D3 group 3 the storage
-  migration still sees such a path
-  (`DocumentArtifactPaths.storageMigration*Path`). The OCR text columns keep
-  paths and inline text (D1 F1).
+  deletes a file by a path read from a column. Since D3 group 3 no code reads
+  such a path at all: the plaintext/v1 storage migration, the last reader, is
+  gone. The OCR text columns keep paths and inline text (D1 F1).
 - New PDF, thumbnail and OCR artifact writes must go through
   `SecureDocumentStore`. Room should keep the returned refs; do not persist
   canonical OCR layout JSON, OCR text snapshots, OCR quality summaries or
@@ -473,7 +469,7 @@ context" from the nearest `suspend fun`, coroutine builder block or
   `FLAG_SECURE`, but domain-facing security APIs should stay free of Android UI
   implementation details.
 - `:core:storage` owns document storage boundaries: `SecureDocumentStore`,
-  storage migration copy contracts, document envelope crypto, PDF validation
+  document envelope crypto, PDF validation
   and rendering helpers, and share/open/print FileProvider helpers. It may use
   Android storage APIs internally, but public storage-facing APIs must not expose
   raw paths/URIs beyond existing logical refs and operation boundaries. It must

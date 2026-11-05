@@ -15,8 +15,7 @@ class SecureDocumentStoreBoundaryTest {
             """pdfFileManager\.(savePdf|generateThumbnail|deleteFile|renameFile|createDocumentFile|validatePdfFile)\("""
         )
         val allowed = setOf(
-            "app/src/main/java/com/rafaelpaula/beamdocs/core/file/EncryptedSecureDocumentStore.kt",
-            "app/src/main/java/com/rafaelpaula/beamdocs/core/file/LegacySecureDocumentStore.kt"
+            "app/src/main/java/com/rafaelpaula/beamdocs/core/file/EncryptedSecureDocumentStore.kt"
         )
         val pathStream = Files.walk(projectRoot.resolve("app/src/main/java"))
         val violations = try {

@@ -39,26 +39,6 @@ class DocumentArtifactPaths @Inject constructor(
         pathOf(stored, ArtifactKind.DOCUMENT_THUMBNAIL)
 
     /**
-     * The storage migration's view of `documents.fileUri` and `documents.thumbnailUri`, and nobody
-     * else's: a legacy path stays the path it names. That migration compares and deletes by path,
-     * and a row that still names a plaintext file must keep naming it, or the migration would treat
-     * that file as nobody's. It goes with the migration in D3 group 3.
-     */
-    suspend fun storageMigrationPdfPath(stored: String?): String? =
-        storageMigrationPathOf(stored, ArtifactKind.DOCUMENT_PDF)
-
-    /** See [storageMigrationPdfPath]. */
-    suspend fun storageMigrationThumbnailPath(stored: String?): String? =
-        storageMigrationPathOf(stored, ArtifactKind.DOCUMENT_THUMBNAIL)
-
-    private suspend fun storageMigrationPathOf(stored: String?, kind: ArtifactKind): String? =
-        when (val locator = locators.classify(stored, kind)) {
-            is ArtifactLocator.Legacy -> locator.value
-            is ArtifactLocator.Ref -> storagePaths.pathOf(locator.ref)
-            ArtifactLocator.Absent -> null
-        }
-
-    /**
      * Whether the thumbnail column already holds a ref. A writer that would put a path back into
      * that column has to stop here: overwriting a ref with a path drops the artifact's identity.
      */

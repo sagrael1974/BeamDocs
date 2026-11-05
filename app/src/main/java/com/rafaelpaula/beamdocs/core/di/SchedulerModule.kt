@@ -4,12 +4,10 @@ import com.rafaelpaula.beamdocs.backup.data.WorkManagerAutoBackupScheduler
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeWorkMonitor
-import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerDocumentStorageMigrationScheduler
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerDocumentThumbnailRepairScheduler
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerPendingScanSessionFinalizeScheduler
 import com.rafaelpaula.beamdocs.documents.data.worker.WorkManagerReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
-import com.rafaelpaula.beamdocs.documents.domain.migration.DocumentStorageMigrationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
@@ -45,12 +43,6 @@ abstract class SchedulerModule {
     abstract fun bindReminderScheduler(
         impl: WorkManagerReminderScheduler
     ): ReminderScheduler
-
-    @Binds
-    @Singleton
-    abstract fun bindDocumentStorageMigrationScheduler(
-        impl: WorkManagerDocumentStorageMigrationScheduler
-    ): DocumentStorageMigrationScheduler
 
     @Binds
     @Singleton

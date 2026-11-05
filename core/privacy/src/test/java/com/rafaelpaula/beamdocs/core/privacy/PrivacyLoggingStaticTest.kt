@@ -35,7 +35,6 @@ class PrivacyLoggingStaticTest {
             "data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/AutoBackupWorker.kt",
             "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/PdfFileManager.kt",
             "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/EncryptedSecureDocumentStore.kt",
-            "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/PreparedMigrationJournal.kt",
             "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/ReadableThumbnailCache.kt",
             "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/ReadableCacheKey.kt",
             "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/ReadablePdfCache.kt",

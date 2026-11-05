@@ -274,7 +274,6 @@ new writes.
 
 - `core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/SecureDocumentStore.kt`
 - `core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/EncryptedSecureDocumentStore.kt`
-- `core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/LegacySecureDocumentStore.kt`
 - `core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/SecureDocumentStoreFactory.kt`
 - `core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/ShareManager.kt`
 - `core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/PdfViewerSessionManager.kt`

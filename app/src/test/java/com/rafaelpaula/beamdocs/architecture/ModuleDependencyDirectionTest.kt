@@ -1082,14 +1082,6 @@ class ModuleDependencyDirectionTest {
             ),
             ArchitectureException(
                 gate = Gate.PackageConvention,
-                sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/documents/domain/migration/MigrateExistingDocumentStorageUseCase.kt",
-                patternId = "domain-package-outside-domain-module",
-                owner = "Stage 3 P3 Boundary hygiene",
-                reason = "legacy app-owned storage migration use case remains in a domain-named package while app owns worker orchestration",
-                removalPlan = "move migration orchestration behind the documents data/platform boundary when migration ownership is split",
-            ),
-            ArchitectureException(
-                gate = Gate.PackageConvention,
                 sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/documents/data/export/SafPdfDestinationWriter.kt",
                 patternId = "data-package-outside-data-module",
                 owner = "Stage 3 P3 Boundary hygiene",
@@ -1103,22 +1095,6 @@ class ModuleDependencyDirectionTest {
                 owner = "Stage 3 P3 Boundary hygiene",
                 reason = "legacy app-owned WorkManager entrypoint remains in a data-named package for manifest/Hilt wiring",
                 removalPlan = "move reminder worker adapters to data/documents or an app worker package with explicit bindings",
-            ),
-            ArchitectureException(
-                gate = Gate.PackageConvention,
-                sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/documents/data/worker/DocumentStorageMigrationWorker.kt",
-                patternId = "data-package-outside-data-module",
-                owner = "Stage 3 P3 Boundary hygiene",
-                reason = "legacy app-owned WorkManager entrypoint remains in a data-named package for manifest/Hilt wiring",
-                removalPlan = "move storage migration worker adapter to data/documents or an app worker package with explicit bindings",
-            ),
-            ArchitectureException(
-                gate = Gate.PackageConvention,
-                sourceKey = "app/src/main/java/com/rafaelpaula/beamdocs/documents/data/worker/WorkManagerDocumentStorageMigrationScheduler.kt",
-                patternId = "data-package-outside-data-module",
-                owner = "Stage 3 P3 Boundary hygiene",
-                reason = "legacy app-owned WorkManager scheduler remains in a data-named package for migration wiring",
-                removalPlan = "move scheduler adapter to data/documents or an app worker package with explicit bindings",
             ),
             ArchitectureException(
                 gate = Gate.PackageConvention,
@@ -1211,13 +1187,6 @@ class ModuleDependencyDirectionTest {
                 owner = "Smart Recognition runtime boundary",
                 reason = "the Android model adapter mirrors the domain intelligence package for DI/runtime compatibility",
                 removalPlan = "move Android model runtime adapters to a data/platform package if the model graduates beyond shadow usage",
-            ),
-            KnownSplitPackage(
-                packageName = "com.rafaelpaula.beamdocs.documents.domain.migration",
-                modules = listOf(":app", ":domain:documents"),
-                owner = "Stage 3 P3 Boundary hygiene",
-                reason = "the app-owned storage migration use case remains in a domain-named package",
-                removalPlan = "move migration orchestration behind the documents data/platform boundary when migration ownership is split",
             ),
             KnownSplitPackage(
                 packageName = "com.rafaelpaula.beamdocs.documents.domain.model",
