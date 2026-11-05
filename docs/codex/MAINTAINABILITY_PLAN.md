@@ -1120,6 +1120,110 @@ first run because their tests were too weak, fixed in `9dc38239`), nothing on
 A065. Follow-ups noticed, not changed: `SecureDocumentStore.renamePdf` and
 `StagedPreviewSource.Consumable` have no production caller or producer left.
 
+**D3 group 2 scope: legacy deletion** (protected; approved by Rafael
+2026-11-05 after an external scope review; base `0e6b4d77`, worktree created
+from that SHA, branch `codex/d3-g2-legacy-deletion`). One PR, two commits, so
+each half can be undone on its own.
+
+*Commit 1 moves the F4 sweep and changes no behaviour.*
+`sweepOrphanTextArtifacts` moves out of `LegacyArtifactDeletionRecovery` into
+its own class (`OrphanTextArtifactSweep`, asking `DocumentsDao.existingIds`).
+`LegacyArtifactDeletionRecovery.runPending` keeps delegating to it, so the call
+from `ArtifactRetirement.runPendingLegacy` stays (it fires only when a plan has
+legacy intents), and the worker output key
+`legacy_orphan_text_artifacts_removed` stays. Reader gate, batch limit, grace
+window and retry stay as they are. The sweep's test cases move with it, split
+into two results: a busy reader gate asks for a retry, a failed OCR sweep does
+not (new; only "a swept artifact does not retry" existed).
+
+*Commit 2 removes legacy deletion.* The worker calls the sweep directly, and
+its key loses the `legacy_` prefix. Removed:
+- `LegacyArtifactDeletionRecovery`, `LegacyDeletionRecords`,
+  `RoomLegacyDeletionRecords`, `LegacyDeletionRecoveryReport` and the worker
+  keys `legacy_deletions_*` and `legacy_orphan_payloads_removed`;
+- `LegacyDeletionIntentStore` with `EncryptedLegacyDeletionIntentStore`,
+  `LegacyDeletionTargetPolicy`, `payloadDir()` and `legacyRoots()`; the layout
+  keeps only `textArtifactDir()` and is renamed `TextArtifactStorageLayout`;
+- `LegacyArtifactDeleteIntentDao`, its `AppDatabase` accessor and
+  `DatabaseModule` provider, and `intentDao` in
+  `RoomArtifactRetirementJournal`;
+- the legacy half of `ArtifactRetirement` (`discard`, `runPendingLegacy`,
+  `LegacyDeletionIntentUnavailableException`): this is the code of C0.6
+  findings [4] and [5];
+- `LegacyArtifactTarget`, `LegacyArtifactDeleteIntent`,
+  `DocumentDeletionSnapshot.legacyArtifacts`, `pendingArtifactIdOf`,
+  `DocumentDeletionOutcome.legacyIntentsOpened`;
+- `DocumentRevisionRow.legacyThumbnail` and the failure handling around
+  `plan`, which can no longer fail;
+- the retirement in `DocumentThumbnailReplacer` and
+  `DocumentThumbnailRows.legacyThumbnailOf` (its plan never held a typed
+  artifact); the replacer keeps the compare-and-set through `commitThumbnail`;
+- the `Legacy` branches of `PendingScanArtifactAccess.remove` and
+  `filesNamedBy`;
+- `ArtifactEscrowDao.deletePendingLocator` and
+  `ArtifactOwnerReferenceDao.documentLocatorsNaming`.
+
+Stays: the typed half of `ArtifactRetirement`, the `NonCancellable` deletion
+commit with its captured outcome (C1), `ocrTextValues` through
+`deleteTextArtifact` (F1), the `legacy_artifact_delete_intents` table and
+entity until group 5 (the census keeps counting it), and
+`scripts/drain_report.sh` unchanged (D0 steps 6-7 still need it).
+
+**Approved behaviour (variant A): a path names nothing, on reads (group 1) and
+on deletion.**
+
+| Column holding a path | After group 2 |
+|---|---|
+| `documents.fileUri` or `thumbnailUri`, document deleted | the row goes; the file is not touched; no intent, no payload |
+| `documents.thumbnailUri`, revision save or thumbnail repair | the column gets the new ref; the old file stays |
+| `pending_scan_sessions.stagedPdfRef` or `thumbnailRef`, cleanup | `release*` answers `true` and the session row goes; the file stays |
+
+Variant B (a best-effort delete in the tail, no intent) was rejected: it keeps
+the root check of `LegacyDeletionTargetPolicy`, the code D3 removes, for a
+state that exists nowhere.
+
+**What makes variant A safe, and what does not.** A is safe only under three
+conditions together: the D2 drain (all 25 counters 0 on A065 and `BeamDocs_D0`),
+no writer of paths since D1a, and no intermediate build on A065 (only the final
+v34). The `MIGRATION_33_34` refusal protects only against state still visible
+in the database: once an intermediate build deletes a row or overwrites a
+column, a file it named (a readable image in `filesDir/Thumbnails` included)
+stays on disk and v34 cannot see it. The drain itself has the same limit: it
+counts paths in columns, intent payloads and journal lines, not files in
+`filesDir/Documents` or `filesDir/Thumbnails` that no row names. That is true
+today, independent of D3; whether the census or the group 3 condition
+"plaintext 0" covers such files is a question for the group 3 scope.
+
+**Tests.** Removed: `LegacyArtifactDeletionRecoveryTest` (after its sweep cases
+moved), `EncryptedLegacyDeletionIntentStoreTest`, `LegacyDeletionTargetPolicyTest`.
+Inverted (the file now stays), with separate coverage of rejecting and of
+cleaning up a session kept: `RegistryPendingScanArtifactAccessTest` (`removing a
+legacy value...`, `removing the legacy staged pdf...`),
+`PendingScanDocumentRegistrarAndroidTest`
+(`aDiscardedLegacySessionStillDeletesItsStagedFileAndMintsNoRow`),
+`PendingScanSessionCleanupAndroidTest` (`aLegacyStagedPathIsStillDeletedByCleanup`),
+and the four D1a cases in `DocumentThumbnailRepairAndroidTest` that require the
+old readable thumbnail to go. `DocumentDeletionCancellationAndroidTest` moves
+its C1 proof to a typed artifact (the file goes and the journal row closes
+despite a cancellation after the commit), shown by a mutation to still catch a
+skipped tail. Trimmed: `DocumentDeletionCoordinatorTest` (five legacy cases,
+[4] and [5] among them), `DocumentRevisionCommitterTest` (four legacy cases),
+`DocumentThumbnailReplacerTest` (store and policy fakes), the
+`PrivacyLoggingStaticTest` path list. New: the three rows above (no file goes,
+no intent, no payload), the moved sweep giving the same result, the worker's
+retry policy unchanged. Mutations on the new behaviour.
+
+**Docs in the same PR**, because they would otherwise describe removed code:
+`BeamDocs_Development_Rules.md` (the transitional rule covers deletion),
+`BeamDocs_Security_Privacy_Architecture.md` (the whole legacy recovery block:
+the intent store, payloads and cancellation, "a failed decrypt is never
+consent", the four roots, closing an intent, the payload sweep; the OCR sweep
+paragraph stays and names its new class), and the C0.6 entry in
+`BeamDocs_Project_Memory.md`. The schema-30 baseline and
+`ARCHITECTURE_REVISION_CLOSURE.md` stay with D5.
+*Verify:* kotlin and ui gates, `:data:documents:connectedDebugAndroidTest` on
+`BeamDocs_D0` (`ANDROID_SERIAL=emulator-5554`); nothing on A065.
+
 **D4. Backup compatibility (DQ2).** No format change. Old `.bdbak` archives stay
 restorable, because restore mints fresh refs and the archive has no
 legacy-locator branch. `BDBAK_MIN_SUPPORTED_FORMAT_VERSION` stays where it
@@ -1609,7 +1713,7 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | C1b | merged #253 (`b9f90d3d`) 2026-10-29 (head `fe6acb66`, base `fbc6484c`; G1/G4/G5 `0d517b71`, G2/G3 `290c6d23`, G6 `25457959`, review round `fe6acb66`); 35 sites in `feature/document`, `feature/settings`, `feature/postscan`, `ui/document-contract`: screen actions keep `catch (Exception)` + `ensureActive()`, best-effort steps to `suspendRunCatching`, never-suspending calls classified (`runCatchingNonSuspending`, plain functions); the backup password has one owner per step (coordinator owns only the typed characters, repository until the worker request is registered, use cases close it outside `withContext`), contract in the `BackupRepository` KDoc and the security architecture doc; progress flags reset once in a `finally` around the operation, reporting after it (review round, incl. the C0.5 auto-restore sibling); gate green on the Performance plan | cancellation baseline 41 → 6 (only `:app`, C1c); red before fix: 14 + 14 + 7 + 4 interleavings; 43/43 mutations as expected (G4 `discard` survives by design: `ensureActive()` is a no-op under `NonCancellable`); kept limits: a reminder write cancelled after its commit has no alarm until the next reschedule, a request WorkManager drops before it runs stays in the process-local registry |
 | C1c | merged #254 (`7d64647e`) 2026-10-29 (head `7581d816`, base `b9f90d3d`; sites + empty list `9c5fe8dc`, zero gate `7581d816`); the last 6 sites in `:app`: thumbnail repair worker and correction-memory boost to `suspendRunCatching`, `getState` (`Future.get`) classified with `runCatchingNonSuspending`, viewer share/open/print catch in non-suspend functions; `SuspendCatchAllCancellationBaseline.kt` deleted, `SuspendCatchAllCancellationTest` is a zero gate (zero detected sites, scanner limits stated); Development Rules -> Cancellation takes the testing advice, the cancellation lesson left `AI_LESSONS.md`; scope review accepted (empty list in commit 1, tests observe the call's own exit, analyzer foreign-cancellation guard, share/open/print smoke); gate green on Slient | cancellation baseline 6 → 0; red before fix: worker + analyzer cancelled-caller tests; 7/7 mutations; `ShareManagerTest` 28/28; A065 smoke share/open/print ok; kept limits: `getState` still blocks in `Future.get` and still reads a failed read as `Missing` |
 | C3 | merged #255 (`a0ff2b73`) 2026-10-29 (head `9658c664` = `main` with C1c merged in, base `b9f90d3d`; use case + callers `da312f27`, gate + App Flow `d776d091`, review round `ce3ad4d7`); six enqueue sites found, not three: `EnqueueDocumentOcrUseCase` (`:domain:documents`) with three named modes - `withoutStatus` (finalize, .bdbak restore, auto-restore; no status write, callers keep their own catch), `withStatus` (A4 copy; report before `FAILED`), `afterPostScanReview` (`PostScanOcrEnqueuePolicy`); `DeleteDocumentUseCase` repair stays a direct enqueue on purpose; `OcrEnqueueSiteTest` pins who may import `OcrScheduler` and call `enqueue` (by name); two scope reviews accepted (exception shapes per caller, report order, status write clears text and analysis, named modes, real use case in caller tests; gate receiver-agnostic, unused Discard import removed, App Flow wording); CI green on the combined C1c + C3 state; gate green on the Performance plan | 1 implementation site for OCR after a document write (+ the deletion repair); 14 policy-table tests; 12/12 mutations; no device test (adapter, WorkManager parameters and deletion boundary unchanged); found, not fixed: `REPLACE` restarts running OCR, `PENDING` written before `enqueue`, docs conflict on OCR at finalize (Development Rules + App Flow first-review paragraph vs. code) |
-| Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall; rollback split into refused vs. successful migration after the third review round. DQ1 approved 2026-10-30 after three more review rounds: `run-as` snapshot of the same install as the A065 rollback, proven on the emulator first (compare with the app stopped, then behaviour incl. a delivered reminder), `.bdbak` second fallback, no "accept the loss" precondition. D0 procedure and emulator proof done 2026-10-30 (probe build, all three paths passed, `scripts/app_data_snapshot.sh`, #256 merged as 67ca4112); step 1 confirmed, first `.bdbak` of step 3 exported; D0 closed except for the second export and steps 6-7, which run at the end of D3. D1 inventory recorded 2026-10-30 against `67ca4112`: seven findings, 10 of 14 tables stay; D1a, D1b and the OCR exception approved 2026-10-30. D1a built on `codex/d1a-thumbnail-refs` (`ad5af562`, `f0f584f7`, base `67ca4112`), merged 2026-11-04 as #257 (`389a875c`): kotlin and ui gates green, CI green, 21/21 mutations, `:data:documents` device suite 118/118 on `BeamDocs_D0`, nothing on A065; `DocumentThumbnailRepairWorker` not run on a device. D1b built on `codex/d1b-derived-cache` (`4a0c2452`, base `389a875c`), merged 2026-11-04 as #258 (`41449bef`), CI green: kotlin and ui gates green (first kotlin run red only on the Smart corpus p95 under the "Slient" power plan with an emulator running), 17/17 mutations plus one surviving guard, `:data:documents` device suite 122/122 on `BeamDocs_D0`, nothing on A065. D2 scope approved 2026-11-04 (DB census in `:data:documents` shared with D3, debug-only `DUMP`-guarded receiver, file counts through `run-as`); merged 2026-11-04 as #259 (`e8ab83de`, head `e0137875`), CI green: kotlin and ui gates green, `:data:documents` device suite 136/136 on `BeamDocs_D0`, 13/13 Kotlin mutations, script tests 14/14 after the fail-closed review fix; D2 closed 2026-11-04: drain report on the merged build `drained` (exit 0, all 25 counters 0) on A065 and on `BeamDocs_D0`, no `.bdbak` export needed; D3 delivered one PR per group: group 1 (escrow and locator) merged 2026-11-04 as #260 (`0e6b4d77`), CI and gates green, 132/132 device suite on `BeamDocs_D0`, 14/14 mutations, nothing on A065 | — |
+| Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall; rollback split into refused vs. successful migration after the third review round. DQ1 approved 2026-10-30 after three more review rounds: `run-as` snapshot of the same install as the A065 rollback, proven on the emulator first (compare with the app stopped, then behaviour incl. a delivered reminder), `.bdbak` second fallback, no "accept the loss" precondition. D0 procedure and emulator proof done 2026-10-30 (probe build, all three paths passed, `scripts/app_data_snapshot.sh`, #256 merged as 67ca4112); step 1 confirmed, first `.bdbak` of step 3 exported; D0 closed except for the second export and steps 6-7, which run at the end of D3. D1 inventory recorded 2026-10-30 against `67ca4112`: seven findings, 10 of 14 tables stay; D1a, D1b and the OCR exception approved 2026-10-30. D1a built on `codex/d1a-thumbnail-refs` (`ad5af562`, `f0f584f7`, base `67ca4112`), merged 2026-11-04 as #257 (`389a875c`): kotlin and ui gates green, CI green, 21/21 mutations, `:data:documents` device suite 118/118 on `BeamDocs_D0`, nothing on A065; `DocumentThumbnailRepairWorker` not run on a device. D1b built on `codex/d1b-derived-cache` (`4a0c2452`, base `389a875c`), merged 2026-11-04 as #258 (`41449bef`), CI green: kotlin and ui gates green (first kotlin run red only on the Smart corpus p95 under the "Slient" power plan with an emulator running), 17/17 mutations plus one surviving guard, `:data:documents` device suite 122/122 on `BeamDocs_D0`, nothing on A065. D2 scope approved 2026-11-04 (DB census in `:data:documents` shared with D3, debug-only `DUMP`-guarded receiver, file counts through `run-as`); merged 2026-11-04 as #259 (`e8ab83de`, head `e0137875`), CI green: kotlin and ui gates green, `:data:documents` device suite 136/136 on `BeamDocs_D0`, 13/13 Kotlin mutations, script tests 14/14 after the fail-closed review fix; D2 closed 2026-11-04: drain report on the merged build `drained` (exit 0, all 25 counters 0) on A065 and on `BeamDocs_D0`, no `.bdbak` export needed; D3 delivered one PR per group: group 1 (escrow and locator) merged 2026-11-04 as #260 (`0e6b4d77`), CI and gates green, 132/132 device suite on `BeamDocs_D0`, 14/14 mutations, nothing on A065; group 2 (legacy deletion) scope approved 2026-11-05 after an external review (variant A: a path names nothing on deletion either) | — |
 | Phase BK | planned 2026-10-30 as a release condition (complete `.bdbak` restore after uninstall and on another device, preserved-archive compatibility suite); waits for DQ10 | — |
 | T1 Room 2.8.5 | paused, uncommitted (`codex/room-2-8`): Room 2.8.5 + KSP2 + Hilt 2.57.2; `:app` build not yet run | — |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
