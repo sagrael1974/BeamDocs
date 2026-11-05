@@ -294,6 +294,19 @@ bash scripts/drain_report.sh emulator-5554
 python -I scripts/test_drain_report.py
 ```
 
+## App Data Snapshot (phase D0)
+
+Encrypted `run-as` snapshot of the app's private data for the phase D rollback
+(maintainability plan, D0 step 4). Run it from Git Bash, never PowerShell. The
+output file must be outside every git work tree; `/c/...` and `C:/...` paths
+both work. Never uninstall between take and restore.
+
+```bash
+bash scripts/app_data_snapshot.sh take <serial> C:/Users/<you>/BeamDocs-snapshots/<name>.enc
+bash scripts/app_data_snapshot.sh restore <serial> C:/Users/<you>/BeamDocs-snapshots/<name>.enc --confirm-wipe <serial>
+python -I scripts/test_app_data_snapshot.py
+```
+
 ## Agent Guard Hook
 
 `scripts/agent_guard.py` is a Claude Code `PreToolUse` hook for two rules from
