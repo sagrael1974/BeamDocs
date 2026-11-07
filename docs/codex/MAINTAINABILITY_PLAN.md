@@ -130,7 +130,7 @@ Rejected alternatives:
 | DQ7 | `:feature:backup`: activate it, or delete the reservation? | Delete it. Backup UI lives in Settings, and no split is planned. | An empty module costs a gate entry and confuses the module map. |
 | DQ8 | New tooling: lint for every module with a baseline (Q1), Dependabot (T8), a screenshot-test plugin (Q4), coverage (Q5)? | Q1 and T8 yes. Q4 and Q5 as separate, later decisions. | Each adds a dependency or an external service, so each needs its own yes. |
 | DQ9 | Dependency vulnerability scanning (SEC4): GitHub Dependabot security alerts, an OSV-Scanner job in CI, or neither? | Dependabot security alerts, together with T8. | Without it a known CVE in a library is noticed only by chance. An extra scanner job adds CI minutes and a second report for the same data. |
-| DQ10 | Which data must a new `.bdbak` keep (phase BK)? | **Approved 2026-11-07** (after an external review, checked on `main` `3999dcee`). Kept today: PDFs, titles, folders, favourites, reminders, editable revisions; the thumbnail is regenerated from the current PDF. Added: **A** `nameSource`, `requiresSignature`, the original `sourceType` (restore writes `restore` today, which loses the A4 copy and import naming rules) and a manual document type with a provenance marker (schema 35: today a manual choice and the analysis share `category`/`analysisType`, and the OCR result write overwrites both; existing rows count as unknown provenance); **B** correction-memory rules, correction preferences and folder preferences, only in the encrypted workspace entry, folder ids remapped also inside `targetKey`, a second import of the same archive does not raise learning counters again; **C** the saved signature only when the user opts in at export ("include saved signature", off by default, because the UI promises it stays on this device); a local signature wins, restore reports the skip, and a failed or interrupted restore keeps the existing one. Excluded: **D** OCR text and analysis (restore re-runs OCR, and the message promises reprocessing, not an identical result); **E** app preferences; **F** drafts and pending sessions; never permissions, device keys, biometrics, App Lock or purchase state. The export shows this scope before the archive is written. New archives are format v4; v1-v3 restore by their existing rules; an older app refuses v4 as unsupported before writing anything. | Without a fixed list the BK criteria cannot be tested, and every later field becomes an ad-hoc format change. |
+| DQ10 | Which data must a new `.bdbak` keep (phase BK)? | **Approved 2026-11-07** (after an external review, checked on `main` `3999dcee`). Kept today: PDFs, titles, folders, favourites, reminders, editable revisions; the thumbnail is regenerated from the current PDF. Added: **A** `nameSource`, `requiresSignature`, the original `sourceType` (restore writes `restore` today, which loses the A4 copy and import naming rules) and a manual document type with a provenance marker (schema 35: today a manual choice and the analysis share `category`/`analysisType`, and the OCR result write overwrites both; existing rows count as unknown provenance and migration 34 -> 35 keeps their `analysisType` and `category` and marks them `AUTO`, decided 2026-11-07: a later OCR may therefore replace even a real manual correction made before the migration, because correction memory records a rule only under conditions (a signal fingerprint) and never restores the choice for one document); **B** correction-memory rules, correction preferences and folder preferences, only in the encrypted workspace entry, folder ids remapped also inside `targetKey`, a second import of the same archive does not raise learning counters again; **C** the saved signature only when the user opts in at export ("include saved signature", off by default, because the UI promises it stays on this device); a local signature wins, restore reports the skip, and a failed or interrupted restore keeps the existing one. Excluded: **D** OCR text and analysis (restore queues OCR after the commit, best effort, so the message promises an attempt to recognise the text again, not reprocessing or an identical result); **E** app preferences; **F** drafts and pending sessions; never permissions, device keys, biometrics, App Lock or purchase state. The export shows this scope before the archive is written. New archives are format v4; v1-v3 restore by their existing rules; an older app refuses v4 as unsupported before writing anything. | Without a fixed list the BK criteria cannot be tested, and every later field becomes an ad-hoc format change. |
 
 ## 6. Measured Baseline (2026-10-24, `origin/main` 3887d89e)
 
@@ -1777,12 +1777,37 @@ data it never stored; the restore says so instead of pretending.
   moves into the encrypted workspace entry (never the plaintext manifest), the
   opt-in for the saved signature with the new wording of
   `signature_local_private_note` (localization keys are protected), and the
-  export screen that states the scope. Open for the BK0 scope table: how rows
-  with unknown type provenance are treated.
+  export screen that states the scope. Unknown type provenance: `AUTO` (see
+  DQ10).
+  *Scope approved 2026-11-07 (after an external review checked on `main`
+  `2281a2a9`); documentation only, pushed branch without a PR (the PR comes
+  with BK0a):*
+
+  | # | Document | Adds |
+  |---|---|---|
+  | 1 | `BeamDocs_App_Flow.md` | a subsection "Encrypted backup (.bdbak)": what an archive keeps today and after BK (A-C), the exclusions D-F, the export screen stating the scope before writing, the saved-signature opt-in (off by default), restore (merge-as-new; the local saved signature wins and the skip is reported; v1-v3 archives get today's defaults; an older app refuses v4). The folder-backup restore paragraph says it is about folder backup. Each point marked *current* or *target (BK0a/BK2/BK3)* |
+  | 2 | `BeamDocs_Security_Privacy_Architecture.md` | "Backup And Restore Boundary": both version pairs (today format v3 + workspace payload v2; target format v4 + payload v3), the A-C fields only in the encrypted workspace entry and never in the manifest, correction rules may hold entity values, the saved signature only on opt-in, the same AAD binding, readers up to v3 refuse v4. "Manifest expectations" unchanged |
+  | 3 | `BeamDocs_Development_Rules.md` | Backup And Restore Rules: every new persisted user decision goes into the `.bdbak` workspace or onto the App Flow exclusion list in the same change. Not checkable automatically yet; BK2 adds a column-inventory test |
+  | 4 | `BeamDocs_Project_Memory.md` | Backup and restore: a dated DQ10 decision entry pointing at App Flow |
+  | 5 | App Flow and Security | unknown type provenance = `AUTO`, with the consequence stated in DQ10 |
+
+  Precisions: the opt-in and "local wins" cover only the saved, reusable
+  signature; the signature snapshot of an editable revision is part of v3
+  today and always stays on the restored document, whatever the opt-in or a
+  local signature. OCR after restore is queued after the commit and the queue
+  call itself can fail, so the user text promises an attempt: "After the
+  restore BeamDocs will try to recognise the text again", not reprocessing.
+  Out of scope: code, strings (the new `signature_local_private_note` text and
+  the export screen land with the code slices; BK0 only describes them),
+  schema, format.
 - **BK0a. Type provenance (schema 35).** A provenance marker for the document
   type; the OCR result write keeps a manual type. Migration 34 -> 35 with an
-  exported schema and a test (Development Rules, D5). Test: a manual
-  correction survives a restore and the OCR re-run after it.
+  exported schema and a test (Development Rules, D5). Acceptance: the
+  migration keeps the current type and category and marks every row `AUTO`;
+  after the first manual type change on schema 35 both fields stay consistent
+  even when an OCR started earlier finishes later (the OCR write checks
+  provenance when it writes, not when it starts); a manual correction survives
+  a restore and the OCR re-run after it.
 - **BK1. Preserved archives.** Today the tests build archives in code
   (`RevisionArchiveFixtures`); no archive written by an older build is kept.
   BK1 adds synthetic `.bdbak` files from the current build (v3) and from
