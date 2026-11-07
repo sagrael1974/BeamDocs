@@ -709,6 +709,8 @@ Drop legacy columns and the dual-read adapter.
 
 ### Upgrade safety strategy — revised 2026-08-20
 
+*Superseded (maintainability plan D3, recorded in D5, 2026-11-07): schema 34 dropped the escrow, the cleanup journal and every migration below 33; this section is history.*
+
 `MIGRATION_PENDING` is not an entry condition a database migration may assume away.
 A user can install the 4F build before WorkManager has drained the queue, and
 Room migrations cannot copy files between schema steps. The 26 → 27 migration
@@ -2059,7 +2061,7 @@ holds the name.
 | 4C Call sites | medium | — | 4B |
 | 4D Backup compatibility | **high** | **backup/restore** | 4C |
 | 4E `ArtifactMaterializer` | medium | data model | 4D |
-| 4F Legacy removal | medium | **data model** — landed 2026-08-22 | escrow bridge retained until its release exit condition |
+| 4F Legacy removal | medium | **data model** — landed 2026-08-22 | escrow bridge retained until its release exit condition (*superseded: removed by D3, schema 34*) |
 | 5 Scan staging | high | **scan/save** | 4C |
 | 6A Detail, non-artifact | medium | Smart Org, reminders | 2 |
 | 6B Detail, artifact | medium | — | 4C, 6A |
@@ -2170,6 +2172,7 @@ $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"; $env:ANDROID_SDK_ROOT=$env:AN
    and 12B landed the same way, each on an approval given when it started. **4F
    landed 2026-08-22** after its migration-safe escrow bridge and closure
    evidence; its bridge-removal exit condition remains a future release gate.
+   *Superseded: closed by maintainability plan D3 (schema 34), recorded in D5.*
 6. `document_ocr_derived_caches` was left out of the 4B locator list (see that
    slice). Either 4F confirms a derived cache is regenerable rather than
    migratable, or the three columns get refs before legacy removal.

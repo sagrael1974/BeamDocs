@@ -17,10 +17,10 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.TransitionalStateC
  * refused too: it is not the database this step was proven on. The throw rolls the transaction
  * back, so the database stays at 33 with every row as it was (D0 step 7).
  *
- * `commit_journal.overdue` alone does not refuse: version 34 keeps the journal and its recovery.
- * That is why this rule is its own and not [TransitionalStateCounts.isDrained], which covers every
- * counter. A counter that none of the groups below claims refuses as [UNCLASSIFIED], so a counter
- * added to the census later is not silently let through.
+ * `commit_journal.overdue` alone does not refuse: version 34 keeps the journal and its recovery,
+ * so this rule does not ask for every counter to be zero. A counter that none of the groups below
+ * claims refuses as [UNCLASSIFIED], so a counter added to the census later is not silently let
+ * through.
  */
 internal object Migration33To34 : Migration(
     TransitionalStateCensus.SCHEMA_WITH_BRIDGES,

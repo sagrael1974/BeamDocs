@@ -2201,7 +2201,8 @@ Current Smart/OCR baseline:
     values back, so the OCR write no longer builds or stores the cache, and
     `OcrDerivedCacheCleanup` in `ArtifactMaterializationWorker` deletes the
     remaining `document_<id>_ocr_derived_*.bdtxt` files by name and the rows in
-    bounded batches; the table itself goes in version 34. Smart analysis, the
+    bounded batches; the table itself went with version 34 (D3 group 5,
+    2026-11-05). Smart analysis, the
     due-date detector and the OCR viewer compute entities and segments in memory
     as before.
   - Smart use (Slice 08): entities and segments enter
@@ -2728,8 +2729,10 @@ Engineering rules:
   hygiene moved real platform/data ownership into `:data:backup`. Keep this
   baseline intact; remaining allowlisted package or UI-size cleanup should land
   only as focused follow-up slices.
-- 2026-09-03 document deletion baseline (Room schema 30). Deleting a document
-  has exactly one entry point: `DeleteDocumentUseCase` in `:domain:documents`.
+- 2026-09-03 document deletion baseline (Room schema 30; still current at
+  schema 34 except for its path-based half, which D3 removed: group 2 stopped
+  deleting by path, group 5 dropped the legacy intent store). Deleting a
+  document has exactly one entry point: `DeleteDocumentUseCase` in `:domain:documents`.
   It cancels OCR for the document first, then delegates to
   `DocumentDeletionCoordinator` in `:data:documents`. All six former entry
   points - list, Detail, Detail post-scan, orphan cleanup, pending-scan discard
@@ -2771,7 +2774,8 @@ Engineering rules:
   committed batch's tail, and only then rethrows. A batch plans all documents
   or none. C0.6's legacy intent rules (a failed payload keeps the reference, a
   discarded payload strands its file) went with legacy deletion in D3 group 2
-  (2026-11-05). `NonCancellable` alone is not enough: Room 2.6 runs
+  (2026-11-05), and the store with schema 34 (D3 group 5). `NonCancellable`
+  alone is not enough: Room 2.6 runs
   the transaction in a child coroutine, and when it finishes after handing the
   result over, `withContext` resumes a cancelled caller with the exception
   instead of the outcome (seen on A065 about one run in eight). The outcome is
@@ -2788,12 +2792,15 @@ Engineering rules:
   `OrphanTextArtifactSweep` never removes files of a living document. Since
   D1b the write carries no derived cache; a cache row left from before, and
   its files, are the D1b cleanup's.
-- Migration 29 -> 30 adds `legacy_artifact_delete_intents`. The row holds a
-  random intent id, never a path. Nothing writes or reads it since D3 group 2
-  (2026-11-05); the D3 group 5 schema step drops it after checking it is
-  empty. See the artifact deletion boundary in
-  `BeamDocs_Security_Privacy_Architecture.md` for what may and may not be
-  deleted.
+- Migration 29 -> 30 added `legacy_artifact_delete_intents`, whose row held a
+  random intent id, never a path. Nothing wrote or read it after D3 group 2
+  (2026-11-05); schema 34 (D3 group 5, 2026-11-05) dropped it after
+  `MIGRATION_33_34` checked it was empty, and migration 29 -> 30 went with
+  every migration below 33. Path-based deletion and the legacy intent store
+  are removed; the claim-first deletion of registered artifacts and recovery
+  through `artifact_commit_journal` still hold. See the artifact deletion
+  boundary in `BeamDocs_Security_Privacy_Architecture.md` for what may and
+  may not be deleted.
 - Pre-RC sequencing is now release-first. Before optional large-screen UI
   refactors, run the release gates in this order: baseline/scope cleanup,
   billing/Pro boundary verification, privacy/trust release gate, OCR/Smart

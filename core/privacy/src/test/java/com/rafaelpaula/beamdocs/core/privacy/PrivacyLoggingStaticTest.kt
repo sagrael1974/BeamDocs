@@ -45,7 +45,6 @@ class PrivacyLoggingStaticTest {
             "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/artifact/OcrDerivedCacheCleanup.kt",
             "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/artifact/TransitionalStateCensus.kt",
             "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/Migration33To34.kt",
-            "app/src/debug/java/com/rafaelpaula/beamdocs/debug/DrainReportReceiver.kt",
             "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/artifact/OrphanTextArtifactSweep.kt",
             "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/artifact/RoomDocumentThumbnailRows.kt",
             "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/artifact/DocumentThumbnailReplacer.kt",

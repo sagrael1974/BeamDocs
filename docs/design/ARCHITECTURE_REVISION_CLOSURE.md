@@ -5,6 +5,13 @@ The escrow bridge remains a future release condition: remove it only after the
 last supported pre-27 upgrade path is retired and released evidence shows the
 pending queue is empty.
 
+**Closed (maintainability plan D3, schema 34, 2026-11-05):** the escrow
+condition is met. D2 measured the pending queue empty on the only two
+installs, every migration below 33 (including the pre-27 upgrade path) was
+retired, and schema 34 dropped `pending_artifact_locators` and
+`pending_smart_summary_cleanup`; `MIGRATION_33_34` refuses a database in which
+either still holds a row.
+
 ## P1 finalisation race
 
 `documents.pendingSessionId` remains the durable arbiter. The registrar now
