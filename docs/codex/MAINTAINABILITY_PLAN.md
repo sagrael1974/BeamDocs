@@ -1810,32 +1810,66 @@ and BK4 on a device.
 
 ### Phase T: Toolchain (DQ5)
 
-Latest stable versions, checked 2026-10-24 against developer.android.com, the
-KSP and Dagger release pages and kotlinlang.org:
+**T0. Compatibility matrix — done 2026-11-07** (read-only worker session; the
+first table was checked 2026-10-24). Today on `main`: compileSdk 35, targetSdk
+35, minSdk 29, JVM target 11, Gradle 8.13. Latest stable comes from Maven
+metadata (Google Maven, Maven Central) and GitHub releases; requirements from
+each published AAR (`aar-metadata.properties`: minimum compileSdk and AGP;
+manifest minSdk) and, for Kotlin, from the `kotlin-stdlib` version in the POM
+(a consumer reads metadata at most one minor ahead, so stdlib 2.4.x needs
+Kotlin 2.3+). "nd" = not documented.
 
-| Component | Current | Latest stable | Note |
-|---|---|---|---|
-| Room | 2.6.1 | 2.8.5 | Kotlin 2.0+ language; KSP2 recommended; minSdk 23. 2.8.5 throws `IllegalStateException` for suspending queries after the database is closed. Room 3.0.3 (`androidx.room3`) is a separate KMP line without `SupportSQLite`. |
-| AGP | 8.13.2 | 9.4.0 | Gradle 9.6.0 minimum, JDK 17, API up to 37. AGP 9 has built-in Kotlin; follow the "Migrate to built-in Kotlin" guide. |
-| Gradle | 8.13 | 9.6.0 | Moves with AGP. |
-| Kotlin | 2.0.21 | 2.4.20 | |
-| KSP | 2.0.21-1.0.28 (KSP1) | 2.3.12 (KSP2) | KSP1 is deprecated. |
-| Hilt / Dagger | 2.52 | 2.60.1 | Hilt Gradle plugin needs AGP 9 (2.59+); Hilt minSdk 23 (2.60). |
-| androidx.hilt | 1.2.0 | 1.4.0 | |
-| Lifecycle | 2.8.7 | 2.11.0 | |
-| Navigation | 2.8.5 | 2.10.2 | Routes must not change. |
-| Activity | 1.9.3 | 1.13.0 | |
-| Core | 1.15.0 | 1.19.1 | |
-| AppCompat | 1.7.0 | 1.8.0 | |
-| DataStore | 1.1.1 | 1.3.0 | |
-| WorkManager | 2.9.1 | 2.12.0 | |
-| Benchmark / baseline profile | 1.3.4 | 1.5.0 | |
-| ProfileInstaller | 1.4.1 | 1.4.1 | current |
-| Not yet checked | | | coroutines 1.9.0, serialization 1.7.3, Compose BOM 2026.06.01, Coil 2.7.0, Timber, ML Kit, pdfbox-android, LiteRT 1.4.2, test libraries; checked in T0 |
+| Component | `main` | Latest stable (date) | Requires: Kotlin / AGP / compileSdk / minSdk | Lands in |
+|---|---|---|---|---|
+| Gradle | 8.13 | 9.9.0 (11-06) | KGP 2.4.2x tested up to Gradle 9.7.0 | T4, pinned to 9.6-9.7 |
+| AGP | 8.13.2 | 9.5.1 (11-05) | Gradle 9.6, JDK 17, API up to 37; built-in Kotlin | T4, 9.3.x (see below) |
+| Kotlin | 2.0.21 | 2.4.21 (10-08) | tested with AGP 8.5.2-**9.3.1**, Gradle 7.6.3-9.7.0 | T3 |
+| KSP | 2.0.21-1.0.28 (KSP1) | 2.3.13 (10-30) | nd | T1 (KSP2 flag), T3 |
+| Hilt / Dagger | 2.52 | 2.60.1 (07-06) | 2.60: Kotlin 2.2+, Gradle plugin needs AGP 9 (2.59+), minSdk 23 | T1 = 2.57.2 (stdlib 2.1.21), T4 = 2.60.1 |
+| Room | 2.6.1 | 2.8.5 (09-09) | Kotlin 2.0 language, KSP2 recommended / 8.1.1 / 34 / 23; throws for suspending queries after `close()`. Room 3 (`androidx.room3`) is a separate KMP line | T1 |
+| androidx.hilt navigation-compose | 1.2.0 | 1.4.0 (07-01) | 2.2.20 / **9.1.0 / 37** / 23 | T5, after T6a |
+| androidx.hilt work | 1.2.0 | 1.4.0 (07-01) | 2.2.20 / 8.1.1 / 34 / 23 | T5 |
+| Lifecycle | 2.8.7 | 2.11.0 (06-17) | 2.1.20 / 8.1.1 / 34 / 23 | T5 |
+| Navigation compose | 2.8.5 | 2.10.2 (09-23) | 2.1.20 / **9.1.0 / 37** / 24; routes must not change | T5, after T6a |
+| Activity compose | 1.9.3 | 1.13.0 (03-11) | 2.1.20 / 8.9.1 / **36** / 23 | T5, after T6a |
+| Core | 1.15.0 | 1.19.1 (09-23) | 2.1.20 / **9.1.0 / 37** / 23 | T5, after T6a |
+| Core splashscreen | 1.0.1 | 1.2.0 (2025-11-05) | 2.0.21 / 8.6.0 / 35 / 21 | T5 (fits today) |
+| AppCompat | 1.7.0 | 1.8.0 (08-12) | 2.1.20 / 8.1.1 / 34 / 23 | T5 |
+| DataStore | 1.1.1 | 1.3.0 (10-21) | 2.2.20 / 8.1.1 / 34 / 24 | T5 |
+| WorkManager | 2.9.1 | 2.12.0 (09-23) | 2.1.20 / 8.6.0 / 35 / 24 | T5 |
+| Benchmark / baseline profile | 1.3.4 | 1.5.0 (09-09) | 2.1.20 / 8.1.1 / 34 / 24; plugin support for AGP 9 nd | T5 (plugin with T4) |
+| ProfileInstaller | 1.4.1 | 1.4.1 | current | — |
+| Compose BOM | 2026.06.01 (ui 1.11.4, m3 1.4.0) | 2026.09.00 (ui 1.12.1, m3 1.4.0) | ui: 2.1.20 / **9.1.0 / 37** / 23 | T5, after T6a |
+| kotlinx-coroutines | 1.9.0 | 1.11.0 (05-08) | Kotlin 2.1+ | T3 |
+| kotlinx-serialization-json | 1.7.3 | 1.12.0 (10-19) | Kotlin 2.3+ (1.11.0: 2.2+) | T3 |
+| Coil | 2.7.0 (`io.coil-kt`, last 2.x) | 3.6.3 (09-18, `io.coil-kt.coil3`) | Kotlin 2.3+ / — / 37 / 23; package rename | T5c |
+| Timber | 5.0.1 | 5.0.1 | current | — |
+| ML Kit document scanner | 16.0.0-beta1 | 16.0.0 stable (2025-09-29) | minSdk 23 | T5 (fits today) |
+| ML Kit language-id / text-recognition | 17.0.6 / 16.0.1 | same | current | — |
+| LiteRT | 1.4.2 | 2.3.2 (10-26) | minSdk 24; `InterpreterApi` now in `litert-api` (transitive); pulls `ai-delivery 0.1.1-alpha01` | after T3, own decision (alpha dependency) |
+| pdfbox-android | 2.0.27.0 | 2.0.27.0 (2023) | current; no advisory for it or upstream pdfbox 2.0.25+ | — |
+| JUnit 4 | 4.13.2 | 4.13.2 | current | — |
+| AndroidX Test (ext.junit / runner / Espresso / UiAutomator) | 1.2.1 / 1.6.2 / 3.6.1 / 2.3.0 | 1.3.0 / 1.7.0 / 3.7.0 / 2.4.1 | minSdk 21-23 | T5, test family |
+| Mockito / mockito-kotlin | 5.11.0 / 5.3.1 | 5.24.0 / 6.4.0 (09-23) | mockito-kotlin 6 is a major | T5, test family |
 
-**T0. Compatibility matrix.** Check the remaining rows and each library's
-minimum Kotlin, AGP and compileSdk. Write the upgrade order into this table
-before T2.
+**Order constraints from T0:**
+- Five libraries (core 1.19, navigation-compose 2.10, androidx.hilt
+  navigation-compose 1.4, Compose BOM 2026.09, Coil 3) need compileSdk 37 and
+  AGP 9.1+; activity 1.13 needs compileSdk 36. They cannot land in T5 while
+  compileSdk stays 35, so compileSdk moves into its own step T6a right after
+  T4, and T5 follows it. targetSdk stays the protected T6.
+- Kotlin 2.4.20-2.4.21 is tested only up to AGP 9.3.1 and Gradle 9.7.0. T4
+  therefore takes AGP 9.3.x and Gradle 9.6-9.7, and moves to AGP 9.4+ once a
+  Kotlin release lists it (re-check at T4 start).
+- serialization 1.12 and Coil 3 need Kotlin 2.3+ (after T3); Hilt 2.60 needs
+  Kotlin 2.2+ and AGP 9 (T4). Hilt 2.57.2 stays the right bridge for T1.
+- `kotlinOptions {}` (`app/build.gradle.kts`, `benchmark/build.gradle.kts`)
+  becomes `compilerOptions` in T3; that Kotlin 2.2 turns it into an error is
+  not confirmed on an official page, so T3 verifies it on the build. The
+  `kotlin-android` plugin (app, benchmark, `AndroidLibraryConventionPlugin`,
+  root `build.gradle.kts`) goes in T4.
+- coroutines 1.11 tightens `kotlinx-coroutines-test` deprecations; `main` uses
+  none of the affected APIs. No security advisory for any catalog library.
 
 **T1. Room 2.6.1 → 2.8.5** (paused on `codex/room-2-8`, uncommitted). This is
 the smallest bump Room 2.8.5 allows, and it does not compile on KSP1: the
@@ -1843,9 +1877,12 @@ processor fails with an `AbstractMethodError` in kotlinx-serialization. So
 the slice also sets `ksp.useKSP2=true`, which Room recommends for Kotlin 2.
 With KSP2, Hilt 2.52 fails in `:app` (`Expected @HiltAndroidApp to have a
 value`), so the slice raises Hilt to 2.57.2, the newest release that does not
-need AGP 9. `:data:documents` compiles and `33.json` is unchanged. The build
+need AGP 9. `:data:documents` compiled and `33.json` was unchanged. The build
 with Hilt 2.57.2 has not been run yet. Any change to the *schema* itself is a
-blocker.
+blocker. The paused work sits in `BeamDocs-wt-room-2-8` on base `3887d89e`
+(before phase D): restart it from current `main` (two catalog lines and one
+property) rather than rebasing, and check that `34.json` stays unchanged. T0
+confirmed Room 2.8.5 and Hilt 2.57.2 as still current for this step.
 *Verify:* the kotlin and release gates; `:data:documents` connected tests on a
 phone when one is available; a grep for code that queries after `close()`
 (restore staging).
@@ -1855,23 +1892,41 @@ and set `jvmTarget` 11 → 17, so CI (JDK 17) and local runs (JDK 21) compile
 and test the same way. This removes the JDK 17 vs 21 locale-test divergence.
 
 **T3. Kotlin 2.4.x + KSP 2.3.x (KSP2) + Compose compiler plugin**, together in
-one slice, because compiler plugins move together. This unblocks LiteRT 2.1,
-whose catalog comment names the Kotlin pin.
+one slice, because compiler plugins move together. kotlinx-coroutines and
+kotlinx-serialization move with it (T0), and `kotlinOptions {}` becomes
+`compilerOptions`. This unblocks LiteRT 2.x, whose catalog comment names the
+Kotlin pin; LiteRT itself is a separate yes/no because 2.3 pulls an alpha
+dependency.
 *Verify:* the kotlin gate, the release gate (R8), a composition-traced check on
 the list and Detail (the Compose compiler changes stability inference).
 
-**T4. Gradle 9.6 + AGP 9.4 + Hilt 2.60.1 + built-in Kotlin.** Drop the
-`kotlin-android` plugin per the AGP 9 guide. Update `build-logic` conventions
-and the baseline-profile plugin.
+**T4. Gradle 9.6-9.7 + AGP 9.3.x + Hilt 2.60.1 + built-in Kotlin.** AGP 9.3.x
+because Kotlin 2.4.2x is tested only up to AGP 9.3.1 (T0); re-check the Kotlin
+compatibility table at the start and take a newer AGP only if it is listed.
+Drop the `kotlin-android` plugin per the AGP 9 guide. Update `build-logic`
+conventions and the baseline-profile plugin (its AGP 9 support is not
+documented; prove it by generating a profile).
 *Verify:* all gates, a release bundle, and baseline profile generation.
 
-**T5. AndroidX families**, one family per commit: lifecycle, navigation,
-activity+core+appcompat, work+androidx.hilt, datastore, benchmark.
-*Verify:* the kotlin gate per family; for navigation, a device back-stack smoke
-(routes protected, so no route edits).
+**T6a. compileSdk 37 only.** Right after T4, before T5, because five T5
+libraries need compileSdk 37 and AGP 9.1+ (T0). compileSdk only: targetSdk
+and every behaviour change stay in T6.
+*Verify:* the kotlin and release gates; no `targetSdk` change in the diff.
 
-**T6. compileSdk / targetSdk (protected: permissions, notifications,
-behaviour).** compileSdk goes to the newest that AGP 9.4 supports (37).
+**T5. AndroidX families**, after T6a, one family per commit: lifecycle,
+navigation, activity+core+appcompat+splashscreen, work+androidx.hilt,
+datastore, Compose BOM, benchmark, tests (AndroidX Test, Mockito,
+mockito-kotlin 6), ML Kit document scanner 16.0.0 stable.
+*Verify:* the kotlin gate per family; for navigation, a device back-stack smoke
+(routes protected, so no route edits); for Compose, a composition-traced check
+on the list and Detail.
+
+**T5c. Coil 2 → 3.** Its own slice after T5: a package change (`coil.*` →
+`coil3.*`, 7 files) that needs compileSdk 37 and Kotlin 2.3+. Memory and disk
+cache keys must keep tracking the file's modification time.
+*Verify:* the kotlin gate; thumbnails refresh after an edit (device).
+
+**T6. targetSdk (protected: permissions, notifications, behaviour).**
 targetSdk goes to the level Google Play requires on the release date; check
 the policy page then. Each behaviour change for the new level gets a QA row in
 `docs/qa/release-qa-matrix.md`.
@@ -2152,7 +2207,7 @@ C0.1, C0.3 and C0.4. *Measured:* concurrency fixes with a forced-order test.
 M1 → C0.1 → C0.1a → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → C0.6 → C0.7 → C0.8
    → C1.0 → C0.9 → C1a-c → C3 → (DQ1 approved) D0 → D1 → D1a → D1b → D2 (drain, proven) → D3 (bridges,
      then version 34 last) → D4 → D5
-   → T0 → T1 (already started) → T2 → T3 → T4 → T5 → T6 → T8
+   → T0 (done) → T1 (already started) → T2 → T3 → T4 → T6a → T5 → T5c → T6 → T8
    → B1 → B2 → B3 → B4 → B5 → (B6)
    → F1 → F2 → F3 → F4
 S1-S3, Q1-Q3 and H1-H3 can be interleaved after T2; Q4-Q6 and T7 are optional.
@@ -2229,6 +2284,7 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | C3 | merged #255 (`a0ff2b73`) 2026-10-29 (head `9658c664` = `main` with C1c merged in, base `b9f90d3d`; use case + callers `da312f27`, gate + App Flow `d776d091`, review round `ce3ad4d7`); six enqueue sites found, not three: `EnqueueDocumentOcrUseCase` (`:domain:documents`) with three named modes - `withoutStatus` (finalize, .bdbak restore, auto-restore; no status write, callers keep their own catch), `withStatus` (A4 copy; report before `FAILED`), `afterPostScanReview` (`PostScanOcrEnqueuePolicy`); `DeleteDocumentUseCase` repair stays a direct enqueue on purpose; `OcrEnqueueSiteTest` pins who may import `OcrScheduler` and call `enqueue` (by name); two scope reviews accepted (exception shapes per caller, report order, status write clears text and analysis, named modes, real use case in caller tests; gate receiver-agnostic, unused Discard import removed, App Flow wording); CI green on the combined C1c + C3 state; gate green on the Performance plan | 1 implementation site for OCR after a document write (+ the deletion repair); 14 policy-table tests; 12/12 mutations; no device test (adapter, WorkManager parameters and deletion boundary unchanged); found, not fixed: `REPLACE` restarts running OCR, `PENDING` written before `enqueue`, docs conflict on OCR at finalize (Development Rules + App Flow first-review paragraph vs. code) |
 | Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall; rollback split into refused vs. successful migration after the third review round. DQ1 approved 2026-10-30 after three more review rounds: `run-as` snapshot of the same install as the A065 rollback, proven on the emulator first (compare with the app stopped, then behaviour incl. a delivered reminder), `.bdbak` second fallback, no "accept the loss" precondition. D0 procedure and emulator proof done 2026-10-30 (probe build, all three paths passed, `scripts/app_data_snapshot.sh`, #256 merged as 67ca4112); step 1 confirmed, first `.bdbak` of step 3 exported; D0 closed except for the second export and steps 6-7, which run at the end of D3. D1 inventory recorded 2026-10-30 against `67ca4112`: seven findings, 10 of 14 tables stay; D1a, D1b and the OCR exception approved 2026-10-30. D1a built on `codex/d1a-thumbnail-refs` (`ad5af562`, `f0f584f7`, base `67ca4112`), merged 2026-11-04 as #257 (`389a875c`): kotlin and ui gates green, CI green, 21/21 mutations, `:data:documents` device suite 118/118 on `BeamDocs_D0`, nothing on A065; `DocumentThumbnailRepairWorker` not run on a device. D1b built on `codex/d1b-derived-cache` (`4a0c2452`, base `389a875c`), merged 2026-11-04 as #258 (`41449bef`), CI green: kotlin and ui gates green (first kotlin run red only on the Smart corpus p95 under the "Slient" power plan with an emulator running), 17/17 mutations plus one surviving guard, `:data:documents` device suite 122/122 on `BeamDocs_D0`, nothing on A065. D2 scope approved 2026-11-04 (DB census in `:data:documents` shared with D3, debug-only `DUMP`-guarded receiver, file counts through `run-as`); merged 2026-11-04 as #259 (`e8ab83de`, head `e0137875`), CI green: kotlin and ui gates green, `:data:documents` device suite 136/136 on `BeamDocs_D0`, 13/13 Kotlin mutations, script tests 14/14 after the fail-closed review fix; D2 closed 2026-11-04: drain report on the merged build `drained` (exit 0, all 25 counters 0) on A065 and on `BeamDocs_D0`, no `.bdbak` export needed; D3 delivered one PR per group: group 1 (escrow and locator) merged 2026-11-04 as #260 (`0e6b4d77`), CI and gates green, 132/132 device suite on `BeamDocs_D0`, 14/14 mutations, nothing on A065; group 2 (legacy deletion) scope approved 2026-11-05 after an external review (variant A: a path names nothing on deletion either); merged 2026-11-05 as #261 (`a12b6a04`), CI green, 130/130 device suite on `BeamDocs_D0`, 10/10 mutations, nothing on A065; group 3 (storage migration) scope approved 2026-11-05 after an external review (four corrections: the guarantee limited to the installs D2 measured, a WorkManager proof by work ID, v1 coverage moved to `copyArtifactToStorageKey`, mutations matched to the gates); merged 2026-11-05 as #262 (`765574ad`), CI green, 124/124 device suite on `BeamDocs_D0`, 4/4 mutations, WorkManager proof by work ID passed, nothing on A065; group 4 (smart-summary cleanup) scope approved 2026-11-05 after an external review (three clarifications: the D2 proof bounded to A065 and `BeamDocs_D0`, the worker test asserts the retired keys are gone, no WorkManager proof because the class and request stay); merged 2026-11-05 as #264 (`c3627552`), CI green, 124/124 device suite on `BeamDocs_D0`, mutation killed, nothing on A065; the four group 3 follow-ups fixed in #263 (`0a27d11f`); group 5 (schema 34) scope approved 2026-11-05 after an external review (own refusal rule without `commit_journal.overdue`, the drain report's key set checked per schema version, the DROP-first mutation asserts the refusal code); merged 2026-11-05 as #265 (`9deab04d`), CI green, 115/115 device suite on `BeamDocs_D0`, 5/5 mutations, nothing on A065; D0 paths with the final build passed on `BeamDocs_D0` 2026-11-05 (in place, rollback with a delivered reminder, fallback; legacy roots 0/0); A065 migrated in place to 34 on 2026-11-05 (legacy roots 0/0, second `.bdbak`, snapshot 71 files, drain report `schema=34` drained, "odbiór ok"); D3 complete, D4 and D5 next; follow-up: snapshot script path normalization (fixed in #266, `bab47e8a`); DQ2 approved and D4 scope approved 2026-11-07 after an external review (four preserved archives: v1 from `ea70f2df`, early v2 from `3f0a2f85`, late v2 from `5254bac8`, v3 from `bab47e8a`; JVM and `BeamDocs_D0` tests read the same bytes); D4 merged 2026-11-07 as #267 (`2b24a55c`, head `5d3e94ea`), CI green: JVM test 5/5, device test 4/4 on `BeamDocs_D0`, `:data:backup` 152/152, kotlin and privacy gates green, 4/4 mutations caught (JVM only), no production code; the old `EncryptedBackupRestoreDeviceE2eTest` fails on `main` since D3 group 1 (#260: it seeds `fileUri` with a path), test-only fix merged 2026-11-07 as #268 (`3999dcee`, head `b0829df3`, CI green: the source PDF is seeded through the production committer under a ref; 5/5 with the D4 tests on `BeamDocs_D0`); D5 merged 2026-11-07 as #269 (`2281a2a9`, head `bb73fc0c`, CI green: drain report removed, census cut to schema 33, owner docs promoted, `:data:documents` device 113/113, mutation caught); **phase D complete** | — |
 | Phase BK | planned 2026-10-30 as a release condition (complete `.bdbak` restore after uninstall and on another device, preserved-archive compatibility suite); DQ10 approved 2026-11-07 (A-F, format v4, type provenance needs schema 35 in BK0a); BK0 scope table next | — |
-| T1 Room 2.8.5 | paused, uncommitted (`codex/room-2-8`): Room 2.8.5 + KSP2 + Hilt 2.57.2; `:app` build not yet run | — |
+| T0 | done 2026-11-07 (read-only worker): matrix in Phase T; order changed to T4 (AGP 9.3.x, Gradle 9.6-9.7) → T6a (compileSdk 37) → T5 → T5c (Coil 3) → T6 (targetSdk) | — |
+| T1 Room 2.8.5 | paused, uncommitted (`codex/room-2-8`, base `3887d89e` before phase D): Room 2.8.5 + KSP2 + Hilt 2.57.2; `:app` build not yet run; restart from current `main` | — |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
 | all others | waiting for Rafael | — |
