@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
@@ -1167,18 +1168,7 @@ private class FakeDocumentsRepository(
         artifact: OcrArtifactWrite
     ) = Unit
 
-    override suspend fun updateDocumentAnalysis(
-        id: Long,
-        category: String?,
-        suggestedName: String?,
-        analysisType: String?,
-        analysisIssuer: String?,
-        analysisDate: String?,
-        analysisConfidence: Float?,
-        analysisSignalFingerprint: String?,
-        namingFinalPrivacyBand: PrivacySafetyBand?,
-        namingSuppressedFieldCount: Int
-    ) = Unit
+    override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType) = Unit
 }
 
 private class FakeDocumentRemindersRepository(

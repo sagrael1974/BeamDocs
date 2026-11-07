@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
@@ -437,18 +438,7 @@ class RestoredWorkspaceRepositoryImplTest {
             suggestedNameBasis: SuggestedNameBasis?,
             artifact: OcrArtifactWrite
         ): Unit = unsupported()
-        override suspend fun updateDocumentAnalysis(
-            id: Long,
-            category: String?,
-            suggestedName: String?,
-            analysisType: String?,
-            analysisIssuer: String?,
-            analysisDate: String?,
-            analysisConfidence: Float?,
-            analysisSignalFingerprint: String?,
-            namingFinalPrivacyBand: PrivacySafetyBand?,
-            namingSuppressedFieldCount: Int
-        ): Unit = unsupported()
+        override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType): Unit = unsupported()
 
         private fun unsupported(): Nothing =
             throw UnsupportedOperationException("Not used in this test")

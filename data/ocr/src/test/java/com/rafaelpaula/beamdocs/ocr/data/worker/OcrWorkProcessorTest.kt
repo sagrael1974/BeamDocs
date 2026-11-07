@@ -1221,18 +1221,7 @@ class OcrWorkProcessorTest {
         override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = unsupported()
         override suspend fun getDocumentCountByFolder(folderId: Long): Int = unsupported()
         override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?): Unit = unsupported()
-        override suspend fun updateDocumentAnalysis(
-            id: Long,
-            category: String?,
-            suggestedName: String?,
-            analysisType: String?,
-            analysisIssuer: String?,
-            analysisDate: String?,
-            analysisConfidence: Float?,
-            analysisSignalFingerprint: String?,
-            namingFinalPrivacyBand: PrivacySafetyBand?,
-            namingSuppressedFieldCount: Int
-        ): Unit = unsupported()
+        override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType): Unit = unsupported()
 
         private fun unsupported(): Nothing = throw UnsupportedOperationException("Not used in this test")
     }

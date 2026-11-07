@@ -23,7 +23,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRegistryEn
         ArtifactRegistryEntity::class,
         ArtifactCommitJournalEntity::class
     ],
-    version = 34,
+    version = 35,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -48,7 +48,10 @@ abstract class AppDatabase : RoomDatabase() {
          */
         val MIGRATION_33_34: Migration = Migration33To34
 
+        /** BK0a: the document type provenance column, every existing row `AUTO`. */
+        val MIGRATION_34_35: Migration = Migration34To35
+
         /** Every migration, as one list, so the Hilt provider and the tests reach the same set. */
-        val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_33_34)
+        val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_33_34, MIGRATION_34_35)
     }
 }

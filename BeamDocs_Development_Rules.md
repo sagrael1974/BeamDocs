@@ -406,6 +406,11 @@ context" from the nearest `suspend fun`, coroutine builder block or
 - Backup manifests must not include OCR text, raw entity values, local paths,
   SAF URIs, signatures, billing state or DataStore dumps unless explicitly
   approved by a later architecture decision.
+- Every new persisted user decision (a column, preference or stored choice
+  the user made) goes into the `.bdbak` workspace or onto the exclusion list
+  in `BeamDocs_App_Flow.md` -> Encrypted backup (.bdbak), in the same change
+  (DQ10, 2026-11-07). Not checked automatically yet; BK2 adds a
+  column-inventory test.
 
 ---
 

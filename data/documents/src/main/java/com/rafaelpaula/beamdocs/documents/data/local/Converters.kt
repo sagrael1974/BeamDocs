@@ -34,6 +34,19 @@ class Converters {
         }
 
     @TypeConverter
+    fun fromDocumentTypeSource(source: DocumentTypeSource): String =
+        source.name
+
+    /** An unreadable value is unknown provenance, which is [DocumentTypeSource.AUTO] (DQ10). */
+    @TypeConverter
+    fun toDocumentTypeSource(value: String): DocumentTypeSource =
+        try {
+            DocumentTypeSource.valueOf(value)
+        } catch (e: Exception) {
+            DocumentTypeSource.AUTO
+        }
+
+    @TypeConverter
     fun fromPendingScanSessionSourceType(sourceType: PendingScanSessionSourceType): String =
         sourceType.name
 

@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.domain.export
 
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
@@ -231,17 +232,6 @@ class SavePdfToDestinationUseCaseTest {
             suggestedNameBasis: SuggestedNameBasis?,
             artifact: OcrArtifactWrite
         ) = Unit
-        override suspend fun updateDocumentAnalysis(
-            id: Long,
-            category: String?,
-            suggestedName: String?,
-            analysisType: String?,
-            analysisIssuer: String?,
-            analysisDate: String?,
-            analysisConfidence: Float?,
-            analysisSignalFingerprint: String?,
-            namingFinalPrivacyBand: PrivacySafetyBand?,
-            namingSuppressedFieldCount: Int
-        ) = Unit
+        override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType) = Unit
     }
 }
