@@ -178,8 +178,7 @@ code.
   require uninstalling a device with user data.
 - `:data:documents` exports Room schemas under `data/documents/schemas` for
   migration tests. AppDatabase version bumps must include the matching schema
-  JSON, migration code and targeted MigrationTestHelper/device coverage where
-  practical.
+  JSON, migration code and a targeted MigrationTestHelper or device test.
 - Store stable IDs, metadata, status and logical refs.
 - Document PDF readers request `DocumentPdfAccess` with an explicit purpose.
   `DocumentPdfSelector` in `:data:documents` owns source/current selection;
