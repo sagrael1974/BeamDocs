@@ -1387,8 +1387,9 @@ Background process quality rules:
   restore.
 - Folder-backup restore (the Auto/Manual PDF manifests below; the encrypted
   `.bdbak` restore is a separate path, see Encrypted backup (.bdbak)) reuses
-  the configured backup folder when it is already set and accessible; otherwise the user must choose a SAF folder. It reads valid
-  manifests from the known `BeamDocs/Auto/<yyyy-MM>/` and
+  the configured backup folder when it is already set and accessible;
+  otherwise the user must choose a SAF folder. It reads valid manifests from
+  the known `BeamDocs/Auto/<yyyy-MM>/` and
   `BeamDocs/Manual/<backupSessionId>/` structures or from directly selected
   Auto month / Manual session folders, then previews the selected source,
   manifest identity, updated timestamp, restorable PDFs, skipped/missing/invalid
@@ -1397,13 +1398,13 @@ Background process quality rules:
   must refresh preview. Restored documents are new committed copies, validated
   as PDFs, optionally assigned to recreated/matched folders, and queued for OCR.
   Folder-backup restore never merges, overwrites, syncs, imports loose PDFs
-  outside the manifest, or restores OCR text, Smart metadata, signatures, settings/DataStore,
-  billing/Pro data or local app paths. When restore succeeds in finding valid
-  manifests from a user-selected folder, Settings saves that folder as the
-  current backup folder so manual backup and auto-backup can run from the same
-  folder without another picker. Enabling auto-backup also enqueues WorkManager
-  catch-up jobs for all existing committed documents when the backup folder is
-  accessible.
+  outside the manifest, or restores OCR text, Smart metadata, signatures,
+  settings/DataStore, billing/Pro data or local app paths. When restore
+  succeeds in finding valid manifests from a user-selected folder, Settings
+  saves that folder as the current backup folder so manual backup and
+  auto-backup can run from the same folder without another picker. Enabling
+  auto-backup also enqueues WorkManager catch-up jobs for all existing
+  committed documents when the backup folder is accessible.
 - Backup folder selection in Settings is contextual, not a separate primary row:
   manual backup opens the SAF picker only when no folder is set or folder access
   is lost; auto-backup opens the picker only when enabling without an accessible
