@@ -1696,6 +1696,37 @@ Rules entries:
 - a migration is only removed once the oldest supported version is decided;
 - no procedure may require uninstalling a device with user data.
 
+*Scope approved 2026-11-07 (after an external review, each point checked on
+`main` `3999dcee`).* The D2 removal condition is met: A065 is on schema 34 and
+Rafael answered "odbiór ok" (D0 steps 6-7).
+
+| # | Change | Where |
+|---|---|---|
+| 1 | Remove the drain report | `DrainReportReceiver.kt`, the whole `app/src/debug/AndroidManifest.xml` (it holds only that receiver), `scripts/drain_report.sh`, `scripts/test_drain_report.py`, "Drain Report (phase D2)" in `docs/codex/COMMANDS.md` |
+| 2 | Cut the census to what `MIGRATION_33_34` uses | `TransitionalStateCensus.kt`: `count(db, schema = 33)` and `DROPPED_TABLES` stay; `reportLines()`, `isDrained` and the v34 count go, with their cases in `TransitionalStateCensusTest`. If `toString()` stays it prints keys and counts only, without `reportLines()`, and the leak assertion keeps checking it. The `Migration33To34` KDoc stops pointing at `isDrained`. |
+| 3 | Guard lists | `PrivacyLoggingStaticTest` drops the receiver path. `DocumentPdfSelectionBoundaryTest` keeps `TransitionalStateCensus.kt` (the migration still reads the locator columns); only its D2 comment changes. |
+| 4 | Security doc | `BeamDocs_Security_Privacy_Architecture.md`: path-based deletion and the legacy intent store are removed (D3); the deletion rules for registered artifacts and recovery through `artifact_commit_journal` still hold. The adb diagnostics paragraph no longer names a current component. |
+| 5 | Project Memory | the deletion baseline (names schema 30), C0.6's legacy intent rules, the boundary reference and "the table goes in version 34", with the same distinction as row 4 |
+| 6 | Escrow closure | `docs/design/ARCHITECTURE_REVISION_CLOSURE.md`: the escrow release condition is closed by D3 (schema 34) |
+| 7 | Development Rules | the three entries above; the first replaces "Schema changes require migrations and targeted tests where practical" instead of standing next to it |
+| 8 | Historical plans | `ARCHITECTURE_REVISION_PLAN.md`, `FILL_AND_SIGN_LITE_PLAN.md`: a `superseded` note at each affected passage, naming D3/D5, not a rewrite |
+
+- *Unchanged:* `MIGRATION_33_34` and its refusals, the kept columns (see D3),
+  `artifact_commit_journal`, the `.bdbak` format. `BeamDocs_Roadmap.md` stays:
+  its migration mention (`MIGRATION_8_9`, Phase 1 Done) records a delivered
+  step; the worker re-checks it for D3 terms and changes nothing if it finds
+  none.
+- *Mutation:* skip `sessionColumnPaths` in the census;
+  `AppDatabaseMigrationTest.aPathInASessionLocatorColumnRefuses` must fail.
+  Unmutated, it asserts `session_paths`, `user_version` 33 and unchanged rows,
+  and `anOverdueCommitJournalRowAloneDoesNotRefuseAndKeepsItsContent` still
+  passes.
+- *Verify:* kotlin and privacy gates; full
+  `:data:documents:connectedDebugAndroidTest` on `BeamDocs_D0`
+  (`ANDROID_SERIAL=emulator-5554`); a repo-wide search for `DrainReport`,
+  `drain_report`, `reportLines` and `isDrained` returns only plan history.
+  Nothing on A065.
+
 ### Phase BK: Complete backup restore (release condition; protected; DQ10)
 
 Phase D protects one migration on one phone. It does not give what Rafael
