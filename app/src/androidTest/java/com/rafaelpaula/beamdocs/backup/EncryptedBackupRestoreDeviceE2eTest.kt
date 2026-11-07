@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreResult
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentCommitResult
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.repository.BackupSnapshotRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
@@ -71,17 +72,22 @@ class EncryptedBackupRestoreDeviceE2eTest {
         val sourceStore = wiring.secureStore(sourceContext)
         val originalBytes = onePagePdf(File(sourceContext.filesDir, "synthetic.pdf"))
         val encryptedSource = requireNotNull(sourceStore.securePdf(File(sourceContext.filesDir, "synthetic.pdf").absolutePath))
-        sourceDatabase.documentsDao().insert(
-            DocumentEntity(
-                fileName = DOCUMENT_NAME,
-                fileUri = encryptedSource,
-                thumbnailUri = null,
-                createdAt = CREATED_AT,
-                pageCount = 1,
-                fileSizeBytes = originalBytes.size.toLong(),
-                isFavorite = true
+        // Seeded the way a save writes it: the PDF is adopted under a fresh artifact ref and the row
+        // names that ref. A raw store path in `fileUri` resolves to nothing since the D3 legacy removal.
+        val seeded = wiring.committer(sourceDatabase, sourceStore).commit(encryptedSource, thumbnailSourcePath = null) { pdfRef, _ ->
+            sourceDatabase.documentsDao().insert(
+                DocumentEntity(
+                    fileName = DOCUMENT_NAME,
+                    fileUri = pdfRef,
+                    thumbnailUri = null,
+                    createdAt = CREATED_AT,
+                    pageCount = 1,
+                    fileSizeBytes = originalBytes.size.toLong(),
+                    isFavorite = true
+                )
             )
-        )
+        }
+        assertTrue("the source document must be seeded through the committer", seeded is DocumentCommitResult.Committed)
 
         val pdfAccess = wiring.pdfAccess(sourceDatabase, sourceStore)
         val backup = RunEncryptedBackupUseCase(

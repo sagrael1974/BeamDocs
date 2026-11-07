@@ -169,7 +169,8 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
         )
     }
 
-    private fun committer(database: AppDatabase, store: EncryptedSecureDocumentStore): DocumentArtifactCommitter =
+    /** The production artifact committer over [database]: what a save or a restore commits through. */
+    fun committer(database: AppDatabase, store: EncryptedSecureDocumentStore): DocumentArtifactCommitter =
         DocumentArtifactCommitter(
             store = RoomArtifactCommitStore(
                 database = database,
