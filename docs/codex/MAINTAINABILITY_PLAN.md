@@ -1814,8 +1814,28 @@ data it never stored; the restore says so instead of pretending.
   migration keeps the current type and category and marks every row `AUTO`;
   after the first manual type change on schema 35 both fields stay consistent
   even when an OCR started earlier finishes later (the OCR write checks
-  provenance when it writes, not when it starts); a manual correction survives
-  a restore and the OCR re-run after it.
+  provenance when it writes, not when it starts). (The restore criterion moved
+  to BK2: it needs the archive to carry the marker.)
+  *Scope approved 2026-11-07 (after an external review checked on `main`
+  `2281a2a9`), branch based on `codex/bk0-bdbak-data-set`, so the BK0 docs land
+  with this PR.* Only a **manual type change** in Detail sets `USER`; Smart
+  acceptance and post-scan review never change `typeSource` (post-scan OCR
+  starts only after the review is saved, so `USER` there would freeze a
+  pre-analysis value). Choosing the type already selected, with a matching
+  category, stays a no-op without a write.
+
+  | # | Change |
+  |---|---|
+  | 1 | `DocumentTypeSource { AUTO, USER }`, column `documents.typeSource TEXT NOT NULL DEFAULT 'AUTO'`, converter, following `DocumentNameSource` |
+  | 2 | `MIGRATION_34_35`: `ADD COLUMN` with default `AUTO`, `analysisType`/`category` untouched; `35.json` exported; `ALL_MIGRATIONS` = 33→34, 34→35 |
+  | 3 | A narrow DAO write for the manual change: `analysisType`, `category` and `typeSource = 'USER'` in one `UPDATE`. `changeDocumentType` stops sending issuer, date, confidence, fingerprint and suggested name from the screen model (a late screen write would restore stale OCR fields). `updateDocumentAnalysis` goes if nothing else calls it |
+  | 4 | `USER` protected in all three writers, each inside its own `UPDATE`: `updateOcrSuccessWithAnalysis` (type and category kept, the rest written), `updateOcrStatus` (for `USER` no clearing of type and category on PENDING, PROCESSING, FAILED or NO_TEXT; the rest of the analysis clears as today; `AUTO` clears as today), `updateSmartMetadata` (category kept for `USER`, `suggestedName` as today) |
+  | 5 | Tests: migration 34→35 on a populated v34 database and the 33→35 chain; `AUTO` overwritten and cleared as today; `USER` survives PROCESSING, success and failure of a re-run OCR (row read after each); a Smart write with the old category after a manual change; the reverse order (OCR, then manual change) keeps both the manual type and the fresh OCR fields. `DatabaseMigrationCoverageTest` derives its target from the schemas, so `35.json` plus the literal-35 migration test suffice |
+  | 6 | Mutations: protection removed from each of the three writers (each fails a named test); the migration default `USER` (fails the migration test) |
+
+  Out of scope: domain model and UI (the field leaves the data layer in BK2),
+  backup. Device: `ADD COLUMN` only; emulator first; on A065 it runs at the
+  next install, no uninstall, a fresh `.bdbak` before that install.
 - **BK1. Preserved archives.** Today the tests build archives in code
   (`RevisionArchiveFixtures`); no archive written by an older build is kept.
   BK1 adds synthetic `.bdbak` files from the current build (v3) and from
@@ -1831,7 +1851,8 @@ data it never stored; the restore says so instead of pretending.
   still restore; a reader refuses an archive newer than its maximum format
   (today's v3 reader given a v4 archive, the v4 reader given v5) with
   `UNSUPPORTED_VERSION` before any write; re-importing the same archive does
-  not count learning observations twice.
+  not count learning observations twice; a manual type correction survives a
+  restore and the OCR re-run after it (moved from BK0a).
 - **BK3. Failure safety.** Tests for wrong password, damage and an
   interrupted restore against a populated library, and for the skip report.
 - **BK4. Device proof.** Export on one install, real uninstall (emulator, or
