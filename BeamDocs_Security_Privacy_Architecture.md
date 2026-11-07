@@ -209,10 +209,16 @@ Out of scope unless explicitly approved:
   A065 or the emulator) and with D1a (no writer of paths is left).
   Schema 34 (D3 group 5) dropped `legacy_artifact_delete_intents`; its
   migration refuses a database in which the table still holds a row.
+  Path-based deletion and the legacy deletion-intent store are therefore gone,
+  not dormant. What D3 did not change still holds: a registered artifact is
+  deleted only after the won claim above, and an interrupted commit or
+  deletion is recovered through `artifact_commit_journal`, which schema 34
+  keeps.
 - That guarantee covers state still visible in the database. A file no row
   names - one a build between D3 groups 2 and 5 left behind by dropping a path,
   or an older orphan in `filesDir/Documents` or `filesDir/Thumbnails` - is
-  seen neither by the drain report nor by the `MIGRATION_33_34` refusal, which
+  seen neither by the D2 drain report (removed in D5) nor by the
+  `MIGRATION_33_34` refusal, which
   is why A065 receives no intermediate build.
 - A thumbnail repair moves a column that holds no thumbnail ref (empty, or a
   path) onto a ref through `DocumentThumbnailReplacer` and retires nothing: a
@@ -678,15 +684,13 @@ change archives the prior aggregate and keeps at most five archived periods. Deb
 only these closed labels, periods and counters. It must never accept free-form notes or expose
 document names, OCR text, issuer/title/entity values, paths or URIs.
 
-adb diagnostics (D2 drain report, 2026-11-04): a component that answers `adb` exists only in the
-debug source set, so the release manifest has none, and is guarded by `android.permission.DUMP`,
-which only the shell and the system hold. It only reads, answers through the broadcast result
-rather than logcat, and returns counts under fixed keys; a failure names the exception class,
-never its message. File counts for the same report are made on the device through `run-as`, so
-no file name leaves it; a listing or read that fails reports `error`, never zero. Since D3 group 5
-the database key set follows the reported schema (22 keys at 33, the 18 without the four `rows.*`
-keys at 34), and the script requires exactly that set: a missing or unknown key is `incomplete`,
-never a zero. `DrainReportReceiver` and `scripts/drain_report.sh` are the only such component today.
+adb diagnostics: no component answers `adb` today (the D2 drain report, the only one, was removed
+in D5 on 2026-11-07). A future one exists only in the debug source set, so the release manifest
+has none, and is guarded by `android.permission.DUMP`, which only the shell and the system hold.
+It only reads, answers through the broadcast result rather than logcat, and returns counts under
+fixed keys; a failure names the exception class, never its message. File counts are made on the
+device through `run-as`, so no file name leaves it; a listing, read or key that fails or is missing
+reports `error` or `incomplete`, never zero.
 
 Privacy Types And Logger baseline:
 

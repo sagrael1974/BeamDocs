@@ -308,6 +308,8 @@ Branch `codex/fill-and-sign-revision-r2`, stacked on the R1 tip.
    `RoomArtifactRetirementJournal`, extracted from the deletion coordinator and
    store and shared with them rather than copied; legacy thumbnail locators use
    the existing legacy-intent route. The source PDF is never retired.
+   *Superseded: the legacy-intent route was removed by maintainability plan D3
+   (group 2; store dropped with schema 34), recorded in D5.*
    Decision: the thumbnail is always regenerated (from the output, or from the
    source on reset) and never moved between columns, so `sourceThumbnailRef`
    remains reserved and unwritten. `EncryptedDocumentPayloadStore` gains a
@@ -335,8 +337,8 @@ nonzero revision.
 
 Evidence: JVM `DocumentRevisionCommitterTest` (10: text-only, new/kept
 signature, repeated save, reset, stale before/inside the transaction, payload
-write failure, cancellation with legacy intent rollback, malformed/missing
-rows), `DocumentRevisionReaderTest` (3), `DocumentRevisionSigningRepositoryTest`
+write failure, cancellation with legacy intent rollback (*superseded: legacy
+intents removed by D3*), malformed/missing rows), `DocumentRevisionReaderTest` (3), `DocumentRevisionSigningRepositoryTest`
 (11: text-only payload, snapshot adoption, reopen/re-save without Settings,
 foreign snapshot, stale, output cleanup on stale/failed/cancelled publication,
 post-commit refresh, reset, limits, unreadable payload), use-case test (3) and
@@ -458,7 +460,8 @@ commit on this stack):
   Implemented 2026-10-18: `ArtifactReaderGate` (process-wide reader count);
   `ArtifactRetirement` defers its typed and legacy tails and enqueues the
   background pass; `ArtifactCommitJournalRecovery` and
-  `LegacyArtifactDeletionRecovery` sweep nothing while a reader is inside;
+  `LegacyArtifactDeletionRecovery` sweep nothing while a reader is inside
+  (*superseded: the legacy recovery was removed by D3 group 2*);
   readers are `DocumentPdfSelector.withPdf` and the encrypted, manual and
   automatic backup runs. The in-process rollback of a commit's own reservation
   is not gated. JVM tests for each owner fail with their gate check removed.
@@ -983,7 +986,8 @@ branch). Strings land in all eight languages in the slice that shows them.
 - **R5-M - stable source ref for legacy documents** (done 2026-10-19,
   found in R5 KLAWIATURA, approved as M1+M2): a document whose `fileUri`
   still held a legacy path got its source ref minted lazily on read, with no
-  escrow. The materialiser had no source for it, committed it `MISSING`,
+  escrow (*superseded: escrow and path reads removed by D3, schema 34*). The
+  materialiser had no source for it, committed it `MISSING`,
   dropped the back-reference and left the path in the column, so the next
   read minted a new ref and the revision payload bound to the old one was
   rejected (`revision_payload_rejected`). `RoomArtifactMaterializationStore`

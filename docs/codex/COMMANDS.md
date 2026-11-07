@@ -282,18 +282,6 @@ Use only for local, redacted OCR/Smart QA:
 python scripts/test_export_ocr_qa_from_db.py
 ```
 
-## Drain Report (phase D2)
-
-Counts the transitional state version 34 removes, on a debug build, through
-`adb` and `run-as` only (maintainability plan, D2). Exit code 0 means drained,
-1 not drained, 2 incomplete: a counter that could not be read never counts as
-zero. Never uninstall the app to run it.
-
-```bash
-bash scripts/drain_report.sh emulator-5554
-python -I scripts/test_drain_report.py
-```
-
 ## App Data Snapshot (phase D0)
 
 Encrypted `run-as` snapshot of the app's private data for the phase D rollback

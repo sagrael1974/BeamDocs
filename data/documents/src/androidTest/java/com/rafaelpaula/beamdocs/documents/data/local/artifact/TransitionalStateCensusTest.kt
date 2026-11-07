@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.data.local.artifact
 
-import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,11 +22,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * D2 and D3 group 5 against real SQLite. On a version-33 database (the only one that still has the
- * bridge tables, opened through [MigrationTestHelper]) every counter starts at zero, rises by
- * exactly one for the state it names and stays at zero for refs, blanks and refs it cannot decode.
- * On version 34 the key set loses the four `rows.*` keys. A database whose tables do not match its
- * version is refused instead of answered.
+ * D3 group 5 against real SQLite. On a version-33 database (the only one that still has the bridge
+ * tables, opened through [MigrationTestHelper]) every counter starts at zero, rises by exactly one
+ * for the state it names and stays at zero for refs, blanks and refs it cannot decode. Any other
+ * version, or a version-33 database without one of the dropped tables, is refused instead of
+ * answered.
  */
 @RunWith(AndroidJUnit4::class)
 class TransitionalStateCensusTest {
@@ -54,28 +53,12 @@ class TransitionalStateCensusTest {
     }
 
     @Test
-    fun anEmptyVersion33DatabaseIsDrainedUnderTheFixedKeySet() {
+    fun anEmptyVersion33DatabaseCountsZeroUnderTheFixedKeySet() {
         val counts = census()
 
         assertEquals(33, db.version)
         assertEquals(V33_KEYS, counts.counters.keys.toList())
-        assertTrue(counts.isDrained)
-        assertEquals("verdict=drained", counts.reportLines().last())
-    }
-
-    @Test
-    fun anEmptyVersion34DatabaseIsDrainedUnderTheKeySetWithoutTheDroppedTables() {
-        val room = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
-        try {
-            val v34 = room.openHelper.writableDatabase
-            val counts = TransitionalStateCensus.count(v34, NOW)
-
-            assertEquals(34, v34.version)
-            assertEquals(V34_KEYS, counts.counters.keys.toList())
-            assertTrue(counts.isDrained)
-        } finally {
-            room.close()
-        }
+        assertAllZero(counts)
     }
 
     @Test
@@ -88,29 +71,14 @@ class TransitionalStateCensusTest {
     }
 
     @Test
-    fun aVersion34DatabaseWithADroppedTableIsRefused() {
-        val room = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
-        try {
-            val v34 = room.openHelper.writableDatabase
-            v34.execSQL("CREATE TABLE `pending_artifact_locators` (`artifactId` TEXT NOT NULL PRIMARY KEY)")
-
+    fun aVersionTheCensusDoesNotKnowIsRefused() {
+        listOf(32, 34).forEach { schema ->
             val mismatch = assertThrows(TransitionalCensusMismatchException::class.java) {
-                TransitionalStateCensus.count(v34, NOW)
+                TransitionalStateCensus.count(db, NOW, schema = schema)
             }
 
-            assertEquals(TransitionalCensusMismatchException.TABLE_PRESENT, mismatch.code)
-        } finally {
-            room.close()
+            assertEquals("$schema", TransitionalCensusMismatchException.UNKNOWN_SCHEMA, mismatch.code)
         }
-    }
-
-    @Test
-    fun aVersionTheCensusDoesNotKnowIsRefused() {
-        val mismatch = assertThrows(TransitionalCensusMismatchException::class.java) {
-            TransitionalStateCensus.count(db, NOW, schema = 32)
-        }
-
-        assertEquals(TransitionalCensusMismatchException.UNKNOWN_SCHEMA, mismatch.code)
     }
 
     @Test
@@ -119,7 +87,7 @@ class TransitionalStateCensusTest {
         Version33Rows.session(db, stagedPdfRef = stagedRef(), thumbnailRef = thumbRef())
         Version33Rows.registry(db, state = "REGISTERED", ownerType = null, ownerId = null)
 
-        assertTrue(census().isDrained)
+        assertAllZero(census())
     }
 
     @Test
@@ -127,7 +95,7 @@ class TransitionalStateCensusTest {
         insertDocument(id = 1L, fileUri = "dpdf:not-a-uuid", thumbnailUri = "   ")
         Version33Rows.session(db, stagedPdfRef = "", thumbnailRef = "dthumb:broken")
 
-        assertTrue(census().isDrained)
+        assertAllZero(census())
     }
 
     @Test
@@ -149,7 +117,7 @@ class TransitionalStateCensusTest {
     fun aRegistryRowInAnotherStateIsNotPending() {
         Version33Rows.registry(db, state = "REGISTERED", ownerType = "DOCUMENT_THUMBNAIL", ownerId = "1")
 
-        assertTrue(census().isDrained)
+        assertAllZero(census())
     }
 
     @Test
@@ -224,7 +192,7 @@ class TransitionalStateCensusTest {
     fun aCommitJournalRowCountsOnlyOnceItIsPastTheGraceWindow() {
         val dueBefore = NOW - ArtifactCommitJournalRecovery.DEFAULT_GRACE_WINDOW_MILLIS
         Version33Rows.journal(db, intentId = "fresh", createdAt = dueBefore + 1)
-        assertTrue(census().isDrained)
+        assertAllZero(census())
 
         Version33Rows.journal(db, intentId = "due", createdAt = dueBefore)
         assertOnly("commit_journal.overdue")
@@ -237,18 +205,22 @@ class TransitionalStateCensusTest {
         Version33Rows.registry(db, state = "MIGRATION_PENDING", ownerType = "Secret Title", ownerId = "41")
 
         val counts = census()
-        val printed = counts.reportLines() + counts.toString()
+        val printed = counts.toString()
 
-        assertFalse(counts.isDrained)
-        assertEquals("verdict=not_drained", counts.reportLines().last())
-        printed.forEach { line ->
-            assertFalse(line, line.contains("Secret", ignoreCase = true))
-            assertFalse(line, line.contains("/data/"))
-            assertFalse(line, line.contains("41"))
-        }
+        assertEquals(1, counts.counters.getValue("paths.documents.fileUri.unminted"))
+        assertEquals(1, counts.counters.getValue("paths.documents.thumbnailUri"))
+        assertEquals(1, counts.counters.getValue("migration_pending.unknown"))
+        assertTrue(printed, printed.contains("migration_pending.unknown=1"))
+        assertFalse(printed, printed.contains("Secret", ignoreCase = true))
+        assertFalse(printed, printed.contains("/data/"))
+        assertFalse(printed, printed.contains("41"))
     }
 
     private fun census() = TransitionalStateCensus.count(db, NOW)
+
+    private fun assertAllZero(counts: TransitionalStateCounts) {
+        assertTrue("$counts", counts.counters.values.all { it == 0 })
+    }
 
     private fun assertOnly(key: String, expected: Int = 1) {
         val counters = census().counters
@@ -281,7 +253,7 @@ class TransitionalStateCensusTest {
         const val TEST_DB = "census-test"
         const val NOW = 1_800_000_000_000L
 
-        val V34_KEYS = listOf(
+        val V33_KEYS = listOf(
             "migration_pending.document_pdf",
             "migration_pending.document_thumbnail",
             "migration_pending.pending_scan_pdf",
@@ -299,10 +271,6 @@ class TransitionalStateCensusTest {
             "paths.documents.sourceThumbnailRef",
             "paths.pending_scan_sessions.stagedPdfRef",
             "paths.pending_scan_sessions.thumbnailRef",
-            "commit_journal.overdue"
-        )
-
-        val V33_KEYS = V34_KEYS.dropLast(1) + listOf(
             "rows.document_ocr_derived_caches",
             "rows.pending_artifact_locators",
             "rows.pending_smart_summary_cleanup",
