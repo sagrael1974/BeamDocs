@@ -89,6 +89,13 @@ switch ($Mode) {
         Run-Step "release billing boundary tests" {
             Run-Gradle @(":app:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.core.billing.*", "--console=plain")
         }
+        Run-Step "preserved .bdbak restore suite" {
+            # BK1: every preserved archive restores and the directory guard holds. CI skips Gradle
+            # on docs-only changes, so a release runs this here; --rerun so an up-to-date task
+            # cannot pass without running. The device half (PreservedBdbakRestoreDeviceTest)
+            # stays a release QA step: docs/qa/release-qa-matrix.md.
+            Run-Gradle @(":data:backup:testDebugUnitTest", "--tests", "*.PreservedBdbak*", "--rerun", "--console=plain")
+        }
         Run-Step "lint release variant" {
             Run-Gradle @(":app:lintRelease", "--console=plain")
         }

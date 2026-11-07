@@ -15,6 +15,11 @@ import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentTypeSource
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElementsCodec
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableElementContent
 import java.io.File
@@ -58,6 +63,14 @@ class PreservedBdbakRestoreDeviceTest {
     fun tearDown() {
         wiring.close()
         if (::testRoot.isInitialized) testRoot.deleteRecursively()
+    }
+
+    /** BK1: every preserved archive packaged as an asset is one this test restores. */
+    @Test
+    fun everyPackagedArchiveIsCoveredHere() {
+        val packaged = InstrumentationRegistry.getInstrumentation().context.assets.list("").orEmpty()
+            .filter { it.endsWith(".bdbak") }.toSortedSet()
+        assertEquals(ARCHIVES.map { it.fileName }.toSortedSet(), packaged)
     }
 
     @Test
@@ -123,8 +136,66 @@ class PreservedBdbakRestoreDeviceTest {
         assertEquals(ArtifactRefCodec.decodeOrNull(row.signatureSnapshotRef, ArtifactKind.DOCUMENT_THUMBNAIL), signatureElement.snapshot)
     }
 
-    /** Copies the preserved asset unchanged to a content URI and runs the production restore on it. */
-    private suspend fun restore(archive: Archive): EncryptedRestoreResult {
+    @Test
+    fun aFullV3ArchiveRestoresPinnedFoldersAndTheReminderOnItsDocument() = runBlocking {
+        assertEquals(EncryptedRestoreResult(restored = 3, failed = 0, error = null), restore(V3_FULL))
+
+        val folders = database.folderDao().getAllFoldersSnapshot().associateBy { it.name }
+        assertEquals(setOf("Sample pinned folder", "Sample folder"), folders.keys)
+        assertTrue(folders.getValue("Sample pinned folder").isPinned)
+        assertFalse(folders.getValue("Sample folder").isPinned)
+
+        val favourite = rows().single { it.fileName == "Sample favourite.pdf" }
+        assertEquals(folders.getValue("Sample pinned folder").id, favourite.folderId)
+        assertTrue(favourite.isFavorite)
+        assertEquals(V3_FULL.pdfSha256[0], sha256(wiring.restoredPdfBytes(database, store, favourite.fileUri)))
+        val plain = rows().single { it.fileName == "Sample plain.pdf" }
+        assertNull(plain.folderId)
+        assertFalse(plain.isFavorite)
+        assertEquals(V3_FULL.pdfSha256[1], sha256(wiring.restoredPdfBytes(database, store, plain.fileUri)))
+        val contract = rows().single { it.fileName == "Signed sample contract.pdf" }
+        assertEquals(folders.getValue("Sample folder").id, contract.folderId)
+        assertEquals(3L, contract.revisionNumber)
+        assertEquals("source", V3_FULL.pdfSha256[2], sha256(wiring.restoredPdfBytes(database, store, contract.fileUri)))
+        assertEquals("current", V3_FULL.pdfSha256[3], sha256(wiring.restoredPdfBytes(database, store, contract.currentPdfRef)))
+
+        val reminder = database.documentReminderDao().getCommittedSnapshot().single()
+        assertEquals("the reminder belongs to the restored plain document", plain.id, reminder.documentId)
+        assertEquals("Sample renewal", reminder.title)
+        assertEquals("2027-03-15", reminder.dueDate)
+        assertEquals("18:45", reminder.reminderTime)
+        assertEquals(DocumentReminderOption.THREE_DAYS, reminder.reminderOption)
+        assertEquals(DocumentReminderSource.OCR_SUGGESTED, reminder.source)
+        assertFalse(reminder.isPending)
+    }
+
+    /**
+     * BK1: the values restore forces on every row of a v1-v3 archive. They come from
+     * `DocumentsRepositoryImpl.saveRestoredDocumentsAtomically` and the entity defaults, which the
+     * `:data:backup` JVM test cannot see. BK2 must keep them for these archives.
+     */
+    private suspend fun assertRestoreDefaults(archive: Archive) {
+        val restored = rows()
+        assertTrue("${archive.fileName} restored no row", restored.isNotEmpty())
+        restored.forEach { row ->
+            val what = "${archive.fileName} / ${row.fileName}"
+            assertEquals(what, DocumentNameSource.USER, row.nameSource)
+            assertFalse(what, row.requiresSignature)
+            assertEquals(what, SOURCE_TYPE_RESTORE, row.sourceType)
+            assertEquals(what, DocumentTypeSource.AUTO, row.typeSource)
+        }
+    }
+
+    /**
+     * Copies the preserved asset unchanged to a content URI, runs the production restore on it and,
+     * for every archive, checks the forced row defaults before the caller's own assertions.
+     */
+    private suspend fun restore(archive: Archive): EncryptedRestoreResult =
+        restoreFile(archive).also { result ->
+            if (result.error == null && result.restored > 0) assertRestoreDefaults(archive)
+        }
+
+    private suspend fun restoreFile(archive: Archive): EncryptedRestoreResult {
         val bytes = InstrumentationRegistry.getInstrumentation().context.assets.open(archive.fileName).use { it.readBytes() }
         assertEquals("${archive.fileName} is the preserved file", archive.sha256, sha256(bytes))
         val file = File(appContext.filesDir, "Documents/BeamDocsQa-${UUID.randomUUID()}/${archive.fileName}")
@@ -152,6 +223,16 @@ class PreservedBdbakRestoreDeviceTest {
         val V2_EARLY = Archive("v2-early-3f0a2f85.bdbak", "e1bc65b696ed5ec7411780156e5925ad521494e2475f31c448a3b83ecbdfb36b", listOf("6f05bcbefa33df71c4e70fc70bd1c96cda1541c144ac5ec59b562222c2c42895"))
         val V2_LATE = Archive("v2-late-5254bac8.bdbak", "158cc671dbc798b12103c05378dab0ec794692309c0ebe4048316f8b98e52182", listOf("2e429586b268c9ec565b96f2919f541c61f281cb2239453cb489105f205260c5", "ff06f02c72f2d480c03cfeb991d7d3d9b57dfc5188479d0f2b5cc7bb76cc3525"))
         val V3 = Archive("v3-bab47e8a.bdbak", "b5872571b735134a044f1d3237f824ed3ef4e7c86f61d5c5ad98cfacd191d5ed", listOf("1f0a4a9ab133586a2b669d79e5df512458988386fcf00d52ccd7e628af631bd2", "c3a59398a8e2cf68c9934acf21f2c5d030e8a17534b573ede8e998096d6a8066"))
+        val V3_FULL = Archive(
+            "v3-full-6f7bd934.bdbak", "7fb4e0fa49d1df232abe54fd24efd7dfc0ca4108efe72b0b45528f483fcaaea4",
+            listOf(
+                "6a40d6c900e381b0cdd08b93a51c7fc7e1cc700e89306e0ce94573e68f3f5a66", // favourite
+                "854afa1f08b8db09c6b5f99e5a1393fac83be4a4e6c7b7825b075681a3b4152b", // plain
+                "337e76fab33d10f4ce57b8a87233b36d84d3094f0720640c720c814de41277a6", // contract source
+                "95f9904e6fe117430613da89e6ec92ef3a4fa5940c4bbaaaf7eaedc082472ef7" // contract current
+            )
+        )
+        val ARCHIVES = listOf(V1, V2_EARLY, V2_LATE, V3, V3_FULL)
         const val V3_SIGNATURE_PNG_SHA256 = "08ced2188e8d3228c1911aeb0b9a4acd72647e5376c79bb7dc73618cb382d75c"
 
         fun sha256(bytes: ByteArray): String =

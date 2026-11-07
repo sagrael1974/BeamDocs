@@ -14,7 +14,8 @@ internal enum class PreservedBdbakArchive(
     V1("v1-ea70f2df.bdbak", "ea70f2df", 1, "32a88aab42e4178184bd4e79a2c552e0fd29dd61a9e5dba50044479fc5543edf"),
     V2_EARLY("v2-early-3f0a2f85.bdbak", "3f0a2f85", 2, "e1bc65b696ed5ec7411780156e5925ad521494e2475f31c448a3b83ecbdfb36b"),
     V2_LATE("v2-late-5254bac8.bdbak", "5254bac8", 2, "158cc671dbc798b12103c05378dab0ec794692309c0ebe4048316f8b98e52182"),
-    V3("v3-bab47e8a.bdbak", "bab47e8a", 3, "b5872571b735134a044f1d3237f824ed3ef4e7c86f61d5c5ad98cfacd191d5ed");
+    V3("v3-bab47e8a.bdbak", "bab47e8a", 3, "b5872571b735134a044f1d3237f824ed3ef4e7c86f61d5c5ad98cfacd191d5ed"),
+    V3_FULL("v3-full-6f7bd934.bdbak", "6f7bd934", 3, "7fb4e0fa49d1df232abe54fd24efd7dfc0ca4108efe72b0b45528f483fcaaea4");
 
     fun bytes(): ByteArray =
         requireNotNull(PreservedBdbakArchive::class.java.getResourceAsStream("/$DIRECTORY/$fileName")) {
@@ -34,5 +35,10 @@ internal enum class PreservedBdbakArchive(
         const val V3_SOURCE_PDF_SHA256 = "1f0a4a9ab133586a2b669d79e5df512458988386fcf00d52ccd7e628af631bd2"
         const val V3_CURRENT_PDF_SHA256 = "c3a59398a8e2cf68c9934acf21f2c5d030e8a17534b573ede8e998096d6a8066"
         const val V3_SIGNATURE_PNG_SHA256 = "08ced2188e8d3228c1911aeb0b9a4acd72647e5376c79bb7dc73618cb382d75c"
+        const val V3_FULL_FAVOURITE_PDF_SHA256 = "6a40d6c900e381b0cdd08b93a51c7fc7e1cc700e89306e0ce94573e68f3f5a66"
+        const val V3_FULL_PLAIN_PDF_SHA256 = "854afa1f08b8db09c6b5f99e5a1393fac83be4a4e6c7b7825b075681a3b4152b"
+        const val V3_FULL_SOURCE_PDF_SHA256 = "337e76fab33d10f4ce57b8a87233b36d84d3094f0720640c720c814de41277a6"
+        const val V3_FULL_CURRENT_PDF_SHA256 = "95f9904e6fe117430613da89e6ec92ef3a4fa5940c4bbaaaf7eaedc082472ef7"
+        const val V3_FULL_SIGNATURE_PNG_SHA256 = "489cc523cfb7d3e4aa59e025afea871a5131b07c5aeacc99a7e114b421bf7d24"
     }
 }
