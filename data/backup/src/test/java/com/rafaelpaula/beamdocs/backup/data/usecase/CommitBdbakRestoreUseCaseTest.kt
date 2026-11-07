@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.backup.data.usecase
 
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_KIND
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_REF
@@ -739,18 +740,7 @@ class CommitBdbakRestoreUseCaseTest {
             suggestedNameBasis: SuggestedNameBasis?,
             artifact: OcrArtifactWrite
         ): Unit = unsupported()
-        override suspend fun updateDocumentAnalysis(
-            id: Long,
-            category: String?,
-            suggestedName: String?,
-            analysisType: String?,
-            analysisIssuer: String?,
-            analysisDate: String?,
-            analysisConfidence: Float?,
-            analysisSignalFingerprint: String?,
-            namingFinalPrivacyBand: PrivacySafetyBand?,
-            namingSuppressedFieldCount: Int
-        ): Unit = unsupported()
+        override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType): Unit = unsupported()
 
         private fun unsupported(): Nothing = throw UnsupportedOperationException("Not used in this test")
     }

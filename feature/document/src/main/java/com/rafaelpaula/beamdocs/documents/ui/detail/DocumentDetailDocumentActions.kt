@@ -70,18 +70,7 @@ class DocumentDetailDocumentActions @Inject constructor(
     ) {
         if (doc.analysisType == documentType.name && doc.category == documentType.categoryKey) return
         try {
-            repository.updateDocumentAnalysis(
-                id = doc.id,
-                category = documentType.categoryKey,
-                suggestedName = doc.suggestedName,
-                analysisType = documentType.name,
-                analysisIssuer = doc.analysisIssuer,
-                analysisDate = doc.analysisDate,
-                analysisConfidence = doc.analysisConfidence,
-                analysisSignalFingerprint = doc.analysisSignalFingerprint,
-                namingFinalPrivacyBand = doc.namingFinalPrivacyBand,
-                namingSuppressedFieldCount = doc.namingSuppressedFieldCount
-            )
+            repository.updateManualDocumentType(doc.id, documentType)
             smartOrganization.recordDocumentTypeCorrectionIfAvailable(doc, documentType)
             events.send(DocumentDetailEvent.ShowMessage(R.string.document_type_picker_saved))
         } catch (e: Exception) {

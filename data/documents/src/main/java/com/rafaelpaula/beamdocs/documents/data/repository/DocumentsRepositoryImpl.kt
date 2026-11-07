@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
@@ -440,30 +441,8 @@ class DocumentsRepositoryImpl @Inject constructor(
         currentCoroutineContext().ensureActive()
     }
 
-    override suspend fun updateDocumentAnalysis(
-        id: Long,
-        category: String?,
-        suggestedName: String?,
-        analysisType: String?,
-        analysisIssuer: String?,
-        analysisDate: String?,
-        analysisConfidence: Float?,
-        analysisSignalFingerprint: String?,
-        namingFinalPrivacyBand: PrivacySafetyBand?,
-        namingSuppressedFieldCount: Int
-    ) {
-        dao.updateDocumentAnalysis(
-            id = id,
-            category = category,
-            suggestedName = suggestedName,
-            analysisType = analysisType,
-            analysisIssuer = analysisIssuer,
-            analysisDate = analysisDate,
-            analysisConfidence = analysisConfidence,
-            analysisSignalFingerprint = analysisSignalFingerprint,
-            namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
-            namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0)
-        )
+    override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType) {
+        dao.updateManualDocumentType(id, analysisType = documentType.name, category = documentType.categoryKey)
     }
 
     private fun OcrArtifactWrite.toEntity(

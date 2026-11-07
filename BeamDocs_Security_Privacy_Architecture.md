@@ -441,8 +441,8 @@ Out of scope unless explicitly approved:
 
 ### Backup And Restore Boundary
 
-**2026-11-07 DQ10 data-set target (BK0; code in BK0a and BK2, not yet
-implemented):** the data set itself (groups A-F) is owned by
+**2026-11-07 DQ10 data-set target (BK0; code in BK0a, done, and BK2, not
+yet implemented):** the data set itself (groups A-F) is owned by
 `BeamDocs_App_Flow.md` -> Encrypted backup (.bdbak). This boundary adds:
 
 - Version pairs. *Today:* new archives are format v3 with workspace payload
@@ -470,7 +470,7 @@ implemented):** the data set itself (groups A-F) is owned by
 - Readers up to v3 refuse a v4 archive with `UNSUPPORTED_VERSION` before any
   write (*current*: `BdbakFormat` accepts formats 1-3 only; BK2 pins it with
   a test). The v4 reader keeps restoring v1-v3 with today's defaults.
-- Unknown type provenance (*target, BK0a*, schema 35): migration 34 -> 35
+- Unknown type provenance (*current since BK0a*, schema 35): migration 34 -> 35
   keeps every row's `analysisType` and `category` and marks the type `AUTO`.
   Consequence: a later OCR may replace even a real manual correction made
   before the migration, because correction memory records a rule only under

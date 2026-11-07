@@ -1458,8 +1458,8 @@ workspace payload v3 in BK2):
 - **A. Document decisions.** `nameSource`, `requiresSignature`, the original
   `sourceType` (today's `restore` value loses the A4-copy and import naming
   rules) and a manual document type with its provenance marker. The marker
-  needs schema 35 (*target, BK0a*): today a manual choice and the analysis
-  share `analysisType`/`category`, and the OCR result write overwrites both.
+  is `documents.typeSource` (*current since BK0a*, schema 35); the archive
+  carries it from BK2 on.
 - **B. Learning.** Correction-memory rules, correction preferences and folder
   preferences. Folder ids are remapped, also inside a rule's `targetKey`.
   Restoring the same archive a second time does not raise learning counters
@@ -1468,15 +1468,18 @@ workspace payload v3 in BK2):
   turns on "Include saved signature" at export. The option is off by default,
   because Signature settings promise that the signature stays on this device.
 
-**Unknown type provenance** (*target, BK0a*). Schema 34 cannot tell a manual
-type from an analysis result. Migration 34 -> 35 keeps every row's
+**Unknown type provenance** (*current since BK0a*). Schema 34 cannot tell a
+manual type from an analysis result. Migration 34 -> 35 keeps every row's
 `analysisType` and `category` and marks the type `AUTO`. Consequence: a later
 OCR may replace even a real manual correction made before the migration,
 because correction memory records a rule only under conditions (a signal
 fingerprint) and never restores the choice for one document. From schema 35
-on, a manual type change is marked as manual and the OCR result write keeps
-it, also when an OCR that started earlier finishes later (the write checks
-provenance when it writes, not when it starts).
+on, only a manual type change in Detail marks the type `USER`; Smart
+acceptance and post-scan review never change the marker. For `USER` the OCR
+result write keeps type and category, a non-DONE OCR status does not clear
+them and a Smart write keeps the category, also when an OCR that started
+earlier finishes later (each write checks provenance when it writes, not when
+it starts).
 
 **Never in an archive** (*current* for D-F and the device list; BK keeps it
 that way):

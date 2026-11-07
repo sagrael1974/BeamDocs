@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.domain.repository
 
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
@@ -97,18 +98,11 @@ interface DocumentsRepository {
         suggestedNameBasis: SuggestedNameBasis? = null,
         artifact: OcrArtifactWrite
     )
-    suspend fun updateDocumentAnalysis(
-        id: Long,
-        category: String?,
-        suggestedName: String?,
-        analysisType: String?,
-        analysisIssuer: String?,
-        analysisDate: String?,
-        analysisConfidence: Float?,
-        analysisSignalFingerprint: String? = null,
-        namingFinalPrivacyBand: PrivacySafetyBand? = null,
-        namingSuppressedFieldCount: Int = 0
-    )
+    /**
+     * The manual type change in Detail: the type, its category and the manual marker, which the OCR
+     * and Smart writes keep. Nothing else of the document is written.
+     */
+    suspend fun updateManualDocumentType(id: Long, documentType: DocumentType)
 }
 
 /**

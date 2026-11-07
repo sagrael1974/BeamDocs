@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -45,6 +46,9 @@ data class DocumentEntity(
     val isPending: Boolean = false,
     val pendingSessionId: String? = null,
     val nameSource: DocumentNameSource = DocumentNameSource.USER,
+    /** Who chose [analysisType] and [category]; see [DocumentTypeSource]. */
+    @ColumnInfo(defaultValue = "'AUTO'")
+    val typeSource: DocumentTypeSource = DocumentTypeSource.AUTO,
     /** Monotonic even when all elements are removed and current returns to source. */
     val revisionNumber: Long = 0,
     /** Null means the immutable [fileUri] is current; never an error fallback. */

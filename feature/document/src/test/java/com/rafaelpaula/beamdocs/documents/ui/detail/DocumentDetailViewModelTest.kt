@@ -533,7 +533,7 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
-    fun `changing document type updates analysis metadata and records type correction`() = runTest(dispatcher) {
+    fun `changing document type writes only the manual type and records type correction`() = runTest(dispatcher) {
         val document = DocumentItem(
             id = 7L,
             fileName = "Receipt.pdf",
@@ -567,20 +567,9 @@ class DocumentDetailViewModelTest {
 
         assertEquals(
             listOf(
-                AnalysisUpdateCall(
-                    id = 7L,
-                    category = "insurance",
-                    suggestedName = "Receipt",
-                    analysisType = "INSURANCE",
-                    analysisIssuer = "issuer-key",
-                    analysisDate = "2026-07-05",
-                    analysisConfidence = 0.72f,
-                    analysisSignalFingerprint = "candidate-fingerprint",
-                    namingFinalPrivacyBand = PrivacySafetyBand.HIGH,
-                    namingSuppressedFieldCount = 1
-                )
+                ManualTypeUpdateCall(id = 7L, documentType = DocumentType.INSURANCE)
             ),
-            documentsRepository.analysisUpdates
+            documentsRepository.manualTypeUpdates
         )
         assertEquals(
             listOf(
@@ -1833,17 +1822,9 @@ private data class RenameCall(
     val nameSource: DocumentNameSource
 )
 
-private data class AnalysisUpdateCall(
+private data class ManualTypeUpdateCall(
     val id: Long,
-    val category: String?,
-    val suggestedName: String?,
-    val analysisType: String?,
-    val analysisIssuer: String?,
-    val analysisDate: String?,
-    val analysisConfidence: Float?,
-    val analysisSignalFingerprint: String? = null,
-    val namingFinalPrivacyBand: PrivacySafetyBand?,
-    val namingSuppressedFieldCount: Int
+    val documentType: DocumentType
 )
 
 private data class DocumentTypeCorrectionCall(
@@ -1866,7 +1847,7 @@ private class FakeDocumentsRepository(
     val movedFolderIds = mutableListOf<Long?>()
     val renameCalls = mutableListOf<RenameCall>()
     val nameSourceUpdates = mutableListOf<Pair<Long, DocumentNameSource>>()
-    val analysisUpdates = mutableListOf<AnalysisUpdateCall>()
+    val manualTypeUpdates = mutableListOf<ManualTypeUpdateCall>()
     val smartMetadataUpdates = mutableListOf<Triple<Long, String?, String?>>()
     var readyOcrLayoutJsonRequests = 0
         private set
@@ -1975,30 +1956,8 @@ private class FakeDocumentsRepository(
         artifact: OcrArtifactWrite
     ) = Unit
 
-    override suspend fun updateDocumentAnalysis(
-        id: Long,
-        category: String?,
-        suggestedName: String?,
-        analysisType: String?,
-        analysisIssuer: String?,
-        analysisDate: String?,
-        analysisConfidence: Float?,
-        analysisSignalFingerprint: String?,
-        namingFinalPrivacyBand: PrivacySafetyBand?,
-        namingSuppressedFieldCount: Int
-    ) {
-        analysisUpdates += AnalysisUpdateCall(
-            id = id,
-            category = category,
-            suggestedName = suggestedName,
-            analysisType = analysisType,
-            analysisIssuer = analysisIssuer,
-            analysisDate = analysisDate,
-            analysisConfidence = analysisConfidence,
-            analysisSignalFingerprint = analysisSignalFingerprint,
-            namingFinalPrivacyBand = namingFinalPrivacyBand,
-            namingSuppressedFieldCount = namingSuppressedFieldCount
-        )
+    override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType) {
+        manualTypeUpdates += ManualTypeUpdateCall(id, documentType)
     }
 }
 

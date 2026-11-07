@@ -111,14 +111,16 @@ interface DocumentsDao {
      * The OCR state of [id] and nothing else: the save state, name, folder and file columns stay as
      * the last writer left them. [clearAnalysis] drops the smart metadata of a text that is no longer
      * current; `suggestedNameBasis` is left as it is, which is what the full-row write did too.
+     * A manual type (`typeSource = 'USER'`, BK0a) is not analysis: its `analysisType` and `category`
+     * stay, checked here at write time.
      */
     @Query("""
         UPDATE documents
         SET extractedText = :text,
             ocrStatus = :status,
-            category = CASE WHEN :clearAnalysis THEN NULL ELSE category END,
+            category = CASE WHEN :clearAnalysis AND typeSource != 'USER' THEN NULL ELSE category END,
             suggestedName = CASE WHEN :clearAnalysis THEN NULL ELSE suggestedName END,
-            analysisType = CASE WHEN :clearAnalysis THEN NULL ELSE analysisType END,
+            analysisType = CASE WHEN :clearAnalysis AND typeSource != 'USER' THEN NULL ELSE analysisType END,
             analysisIssuer = CASE WHEN :clearAnalysis THEN NULL ELSE analysisIssuer END,
             analysisDate = CASE WHEN :clearAnalysis THEN NULL ELSE analysisDate END,
             analysisConfidence = CASE WHEN :clearAnalysis THEN NULL ELSE analysisConfidence END,
@@ -183,21 +185,31 @@ interface DocumentsDao {
         return DocumentCreationResult.Committed(pendingDocument.id)
     }
 
-    /** Clearing the name clears its origin; keeping the name keeps the origin it was written with. */
+    /**
+     * Clearing the name clears its origin; keeping the name keeps the origin it was written with. A
+     * manual type (`typeSource = 'USER'`, BK0a) keeps its category: a Smart write may carry the
+     * category the screen read before the manual change.
+     */
     @Query(
-        "UPDATE documents SET category = :category, suggestedName = :suggestedName, " +
+        "UPDATE documents SET category = CASE WHEN typeSource = 'USER' THEN category ELSE :category END, " +
+            "suggestedName = :suggestedName, " +
             "suggestedNameBasis = CASE WHEN :suggestedName IS NULL THEN NULL ELSE suggestedNameBasis END " +
             "WHERE id = :id"
     )
     suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?)
 
+    /**
+     * The OCR result. A manual type (`typeSource = 'USER'`, BK0a) keeps its `analysisType` and
+     * `category`, checked here at write time, so an OCR that started before the manual change and
+     * finishes after it does not undo it; every other column is written.
+     */
     @Query("""
         UPDATE documents
         SET extractedText = :text,
             ocrStatus = 'DONE',
-            category = :category,
+            category = CASE WHEN typeSource = 'USER' THEN category ELSE :category END,
             suggestedName = :suggestedName,
-            analysisType = :analysisType,
+            analysisType = CASE WHEN typeSource = 'USER' THEN analysisType ELSE :analysisType END,
             analysisIssuer = :analysisIssuer,
             analysisDate = :analysisDate,
             analysisConfidence = :analysisConfidence,
@@ -258,29 +270,13 @@ interface DocumentsDao {
         upsertOcrArtifact(artifact)
     }
 
-    @Query("""
-        UPDATE documents 
-        SET category = :category, 
-            suggestedName = :suggestedName,
-            analysisType = :analysisType,
-            analysisIssuer = :analysisIssuer,
-            analysisDate = :analysisDate,
-            analysisConfidence = :analysisConfidence,
-            analysisSignalFingerprint = :analysisSignalFingerprint,
-            namingFinalPrivacyBand = :namingFinalPrivacyBand,
-            namingSuppressedFieldCount = :namingSuppressedFieldCount
-        WHERE id = :id
-    """)
-    suspend fun updateDocumentAnalysis(
-        id: Long, 
-        category: String?, 
-        suggestedName: String?,
-        analysisType: String?,
-        analysisIssuer: String?,
-        analysisDate: String?,
-        analysisConfidence: Float?,
-        analysisSignalFingerprint: String?,
-        namingFinalPrivacyBand: String?,
-        namingSuppressedFieldCount: Int
+    /**
+     * The manual type change in Detail (BK0a), the only writer of `typeSource = 'USER'`. It writes the
+     * type, its category and the marker, and nothing the screen model read earlier.
+     */
+    @Query(
+        "UPDATE documents SET analysisType = :analysisType, category = :category, typeSource = 'USER' " +
+            "WHERE id = :id"
     )
+    suspend fun updateManualDocumentType(id: Long, analysisType: String, category: String)
 }
