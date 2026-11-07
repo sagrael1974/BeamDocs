@@ -130,6 +130,11 @@ Before treating the matrix as release-ready, run or explicitly defer:
 powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode release
 ```
 
+Its step "preserved .bdbak restore suite" runs `PreservedBdbak*` in
+`:data:backup` (every preserved archive restores, directory guard); the device
+half, `PreservedBdbakRestoreDeviceTest`, runs on an emulator with
+`ANDROID_SERIAL` set.
+
 When release assembly is too expensive for a visual-only precheck, run the
 standard UI/code gate first and record why the release gate is deferred:
 

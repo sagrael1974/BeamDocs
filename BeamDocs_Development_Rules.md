@@ -411,6 +411,14 @@ context" from the nearest `suspend fun`, coroutine builder block or
   in `BeamDocs_App_Flow.md` -> Encrypted backup (.bdbak), in the same change
   (DQ10, 2026-11-07). Not checked automatically yet; BK2 adds a
   column-inventory test.
+- A `.bdbak` format or payload change adds a preserved archive to
+  `data/backup/src/test/resources/bdbak-preserved/`, written once by the
+  commit **before** the change, with its README row (commit, password,
+  SHA-256, expected result), registry entry and JVM + device restore case
+  (BK1, 2026-11-07). `PreservedBdbakDirectoryGuardTest` checks that file,
+  README row and registry agree and that the bytes match; that a change
+  needed a new archive, and that the file came from the named commit, is not
+  checkable automatically and stays a review step.
 
 ---
 

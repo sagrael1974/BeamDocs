@@ -24,6 +24,9 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
@@ -163,6 +166,74 @@ class PreservedBdbakArchiveRestoreTest {
         )
     }
 
+    /** BK1: the archive the current writer produces for a full library, preserved before BK2 changes it. */
+    @Test
+    fun aFullV3ArchiveGivesBackPinnedFoldersFavouriteEditAndReminder() = runTest {
+        assertEquals(BdbakRestoreCommitResult(restored = 3, failed = 0), restore(stage(PreservedBdbakArchive.V3_FULL)))
+
+        assertEquals(
+            listOf("Sample pinned folder" to true, "Sample folder" to false),
+            workspace.folders.map { it.name to it.isPinned }
+        )
+        val (pinned, plainFolder) = workspace.folders
+        assertTrue("restore marks every row as restored", workspace.documents.all { it.sourceType == SOURCE_TYPE_RESTORE })
+
+        val favourite = workspace.documents.single { it.fileName == "Sample favourite.pdf" }
+        assertEquals(pinned.archiveRef, favourite.folderRef)
+        assertTrue(favourite.isFavorite)
+        assertNull(favourite.revision)
+        assertEquals(PreservedBdbakArchive.V3_FULL_FAVOURITE_PDF_SHA256, sha256(storedPdf(favourite.fileRef)))
+
+        val plain = workspace.documents.single { it.fileName == "Sample plain.pdf" }
+        assertNull(plain.folderRef)
+        assertFalse(plain.isFavorite)
+        assertNull(plain.revision)
+        assertEquals(PreservedBdbakArchive.V3_FULL_PLAIN_PDF_SHA256, sha256(storedPdf(plain.fileRef)))
+
+        val contract = workspace.documents.single { it.fileName == "Signed sample contract.pdf" }
+        assertEquals(plainFolder.archiveRef, contract.folderRef)
+        assertFalse(contract.isFavorite)
+        val revision = requireNotNull(contract.revision) { "the edited document must stay editable" }
+        assertEquals(3L, revision.revision)
+        assertEquals(PreservedBdbakArchive.V3_FULL_SOURCE_PDF_SHA256, sha256(storedPdf(contract.fileRef)))
+        assertEquals(PreservedBdbakArchive.V3_FULL_CURRENT_PDF_SHA256, sha256(storedPdf(revision.currentRef)))
+        assertEquals(
+            PreservedBdbakArchive.V3_FULL_SIGNATURE_PNG_SHA256,
+            sha256(payload(revision.signatureRef, EncryptedPayloadKind.SIGNATURE_SNAPSHOT))
+        )
+        val elements = requireNotNull(
+            EditableDocumentElementsCodec.decode(
+                payload(revision.elementsRef, EncryptedPayloadKind.EDITING_ELEMENTS),
+                ArtifactRefCodec.decodeOrNull(contract.fileRef, ArtifactKind.DOCUMENT_PDF) as DocumentPdfRef,
+                revision.revision, 1
+            )
+        ) { "the elements payload is rebound to the restored source" }
+        val signatureRef = ArtifactRefCodec.decodeOrNull(revision.signatureRef, ArtifactKind.DOCUMENT_THUMBNAIL) as? DocumentThumbnailRef
+        assertEquals(
+            listOf(
+                EditableElementContent.Text("Approved", TextStampKind.Text) to SignaturePlacement(0, .15f, .25f, .3f, true),
+                EditableElementContent.Signature(requireNotNull(signatureRef)) to SignaturePlacement(0, .55f, .7f, .3f, true)
+            ),
+            elements.elements.map { it.content to it.placement }
+        )
+
+        assertEquals(
+            listOf(
+                RestoredReminderWrite(
+                    documentRef = requireNotNull(plain.archiveRef),
+                    title = "Sample renewal",
+                    dueDate = "2027-03-15",
+                    reminderTime = "18:45",
+                    reminderOption = DocumentReminderOption.THREE_DAYS,
+                    source = DocumentReminderSource.OCR_SUGGESTED,
+                    createdAt = 1_760_000_300_000L,
+                    updatedAt = 1_760_000_400_000L
+                )
+            ),
+            workspace.reminders
+        )
+    }
+
     private fun stage(archive: PreservedBdbakArchive): BdbakRestoreStageResult.Success {
         val result = archive.bytes().inputStream().use { input ->
             BdbakRestoreStager(File(root, "staging-${archive.name}"))
@@ -250,6 +321,7 @@ class PreservedBdbakArchiveRestoreTest {
     private class RecordingWorkspaceRepository : RestoredWorkspaceRepository {
         var folders: List<RestoredFolderWrite> = emptyList()
         var documents: List<RestoredDocumentWrite> = emptyList()
+        var reminders: List<RestoredReminderWrite> = emptyList()
 
         override suspend fun saveRestoredWorkspaceAtomically(
             folders: List<RestoredFolderWrite>,
@@ -258,6 +330,7 @@ class PreservedBdbakArchiveRestoreTest {
         ): RestoredWorkspaceIds {
             this.folders = folders
             this.documents = documents
+            this.reminders = reminders
             return RestoredWorkspaceIds(
                 documentIdsByArchiveRef = documents.mapIndexed { index, write -> requireNotNull(write.archiveRef) to 100L + index }.toMap(),
                 reminders = emptyList()
