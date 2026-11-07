@@ -441,6 +441,44 @@ Out of scope unless explicitly approved:
 
 ### Backup And Restore Boundary
 
+**2026-11-07 DQ10 data-set target (BK0; code in BK0a and BK2, not yet
+implemented):** the data set itself (groups A-F) is owned by
+`BeamDocs_App_Flow.md` -> Encrypted backup (.bdbak). This boundary adds:
+
+- Version pairs. *Today:* new archives are format v3 with workspace payload
+  v2, which carries none of groups A-C. *Target (BK2):* format v4 with
+  workspace payload v3 carries them. A format bump, not a payload-only bump:
+  the v3 reader requires exactly workspace payload v2 (`BdbakRestorePlan`),
+  so a v3 archive with a newer payload would be refused as invalid instead of
+  unsupported.
+- The A-C fields (`nameSource`, `requiresSignature`, original `sourceType`,
+  manual document type and its provenance, correction-memory rules,
+  correction and folder preferences, the opted-in saved signature) live only
+  inside encrypted entries (the workspace entry for the metadata), never in
+  the plaintext header or manifest. The manifest stays technical.
+- Correction-memory rules may hold entity values (issuer keys). They have the
+  sensitivity of document titles: encrypted entry only, never in logs,
+  diagnostics or the manifest.
+- The saved, reusable signature enters an archive only when the user opts in
+  at export (off by default). Restore never replaces a local saved signature;
+  a failed or interrupted restore keeps the existing one. The signature
+  snapshot of an editable revision is unaffected: it is part of v3 today and
+  always restores with its document.
+- Same AAD binding as v2/v3: entry encryption authenticates the canonical
+  header, the canonical manifest and per-entry metadata. v4 changes no
+  cryptography.
+- Readers up to v3 refuse a v4 archive with `UNSUPPORTED_VERSION` before any
+  write (*current*: `BdbakFormat` accepts formats 1-3 only; BK2 pins it with
+  a test). The v4 reader keeps restoring v1-v3 with today's defaults.
+- Unknown type provenance (*target, BK0a*, schema 35): migration 34 -> 35
+  keeps every row's `analysisType` and `category` and marks the type `AUTO`.
+  Consequence: a later OCR may replace even a real manual correction made
+  before the migration, because correction memory records a rule only under
+  conditions (a signal fingerprint) and never restores one document's choice.
+- Never archived: OCR text and analysis results, app preferences, drafts and
+  pending sessions, permissions, device keys, biometrics, App Lock and
+  purchase state.
+
 **2026-10-18 editable revision target (R0; implemented by R3d/R3e on
 2026-10-18, device run pending):** the
 following target supersedes v2-only writing and optional-workspace fallback

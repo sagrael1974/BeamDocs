@@ -1514,6 +1514,14 @@ Current product decisions:
   prepare/transaction failure must clean prepared artifacts and restore zero
   documents. After Room commit succeeds, follow-up work such as OCR scheduling
   is best-effort and must never delete committed PDFs/thumbnails if it fails.
+- 2026-11-07, DQ10 (Rafael): the `.bdbak` data set is fixed. Besides today's
+  PDFs, titles, folders, favourites, reminders and editable revisions, new
+  archives (format v4, target) keep document decisions (`nameSource`,
+  `requiresSignature`, original `sourceType`, manual type with provenance),
+  learning data and - only on opt-in - the saved signature; OCR text and
+  analysis, app preferences, drafts and device-bound state stay out. Unknown
+  type provenance becomes `AUTO`. Owner: `BeamDocs_App_Flow.md` -> Encrypted
+  backup (.bdbak); format boundary in `BeamDocs_Security_Privacy_Architecture.md`.
 
 ### Billing and Free vs Pro
 

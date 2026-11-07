@@ -1385,8 +1385,9 @@ Background process quality rules:
   restore-readiness manifests without OCR text, entity values, signatures,
   billing data, DataStore contents or local app paths; it is not sync, mirror or
   restore.
-- Restore reuses the configured backup folder when it is already set and
-  accessible; otherwise the user must choose a SAF folder. It reads valid
+- Folder-backup restore (the Auto/Manual PDF manifests below; the encrypted
+  `.bdbak` restore is a separate path, see Encrypted backup (.bdbak)) reuses
+  the configured backup folder when it is already set and accessible; otherwise the user must choose a SAF folder. It reads valid
   manifests from the known `BeamDocs/Auto/<yyyy-MM>/` and
   `BeamDocs/Manual/<backupSessionId>/` structures or from directly selected
   Auto month / Manual session folders, then previews the selected source,
@@ -1395,8 +1396,8 @@ Background process quality rules:
   identity shown in preview; if the manifest changes before execution, the user
   must refresh preview. Restored documents are new committed copies, validated
   as PDFs, optionally assigned to recreated/matched folders, and queued for OCR.
-  Restore never merges, overwrites, syncs, imports loose PDFs outside the
-  manifest, or restores OCR text, Smart metadata, signatures, settings/DataStore,
+  Folder-backup restore never merges, overwrites, syncs, imports loose PDFs
+  outside the manifest, or restores OCR text, Smart metadata, signatures, settings/DataStore,
   billing/Pro data or local app paths. When restore succeeds in finding valid
   manifests from a user-selected folder, Settings saves that folder as the
   current backup folder so manual backup and auto-backup can run from the same
@@ -1415,11 +1416,119 @@ Background process quality rules:
 - Encrypted local storage and `.bdbak` backup/restore are current trust-layer
   baseline behavior. Future flow changes must preserve secure document refs,
   staged restore, merge-as-new semantics, cache cleanup and privacy-safe errors.
+  What a `.bdbak` archive keeps: Encrypted backup (.bdbak) below.
 - Due-date notifications are part of the privacy surface. They must avoid raw
   OCR text, entity values, paths, SAF URIs, backup details and technical errors;
   lock-screen preview behavior should be rechecked before release. The intent
   that opens a document from a notification addresses the activity explicitly
   and carries no document title or reminder identifier in its data URI.
+
+### Encrypted backup (.bdbak)
+
+This subsection owns the data set of a `.bdbak` archive (DQ10, approved by
+Rafael 2026-11-07). Every point is marked *current* (what `main` does today)
+or *target* with the maintainability-plan slice that delivers it (BK0a, BK2,
+BK3). Format, encryption and version rules live in
+`BeamDocs_Security_Privacy_Architecture.md` -> Backup And Restore Boundary.
+The folder backup and auto-backup above are a different path; nothing here
+applies to them.
+
+**Kept today** (*current*: new archives are format v3 with workspace payload
+v2):
+
+- the committed PDF of every document;
+- the document title, creation time, page count, folder and favourite flag;
+- folders: name and pinned state;
+- reminders: title, due date, time, option and source; restore gives them new
+  ids and schedules them after the commit;
+- editable revisions: the source PDF, the elements and the signature snapshot
+  of the revision, so an edited document stays editable. A v2 archive
+  restores at revision 0 and a v1 archive restores PDFs only.
+
+The thumbnail is not archived; restore regenerates it from the current PDF
+(*current*). For what the archive does not carry, restore writes fixed values
+today (*current*): `nameSource = USER`, `requiresSignature = false` and
+`sourceType = restore`; the document type and category come only from the
+OCR queued after the restore.
+
+**Added by BK** (*target*; the archive fields arrive with format v4 and
+workspace payload v3 in BK2):
+
+- **A. Document decisions.** `nameSource`, `requiresSignature`, the original
+  `sourceType` (today's `restore` value loses the A4-copy and import naming
+  rules) and a manual document type with its provenance marker. The marker
+  needs schema 35 (*target, BK0a*): today a manual choice and the analysis
+  share `analysisType`/`category`, and the OCR result write overwrites both.
+- **B. Learning.** Correction-memory rules, correction preferences and folder
+  preferences. Folder ids are remapped, also inside a rule's `targetKey`.
+  Restoring the same archive a second time does not raise learning counters
+  again.
+- **C. Saved signature.** The saved, reusable signature, only when the user
+  turns on "Include saved signature" at export. The option is off by default,
+  because Signature settings promise that the signature stays on this device.
+
+**Unknown type provenance** (*target, BK0a*). Schema 34 cannot tell a manual
+type from an analysis result. Migration 34 -> 35 keeps every row's
+`analysisType` and `category` and marks the type `AUTO`. Consequence: a later
+OCR may replace even a real manual correction made before the migration,
+because correction memory records a rule only under conditions (a signal
+fingerprint) and never restores the choice for one document. From schema 35
+on, a manual type change is marked as manual and the OCR result write keeps
+it, also when an OCR that started earlier finishes later (the write checks
+provenance when it writes, not when it starts).
+
+**Never in an archive** (*current* for D-F and the device list; BK keeps it
+that way):
+
+- **D. OCR text and analysis results.** Restore queues OCR after the commit,
+  best effort; the queue call itself can fail (*current*). The restore text
+  therefore promises an attempt - in substance "After the restore BeamDocs
+  will try to recognise the text again" - never reprocessing or an identical
+  result (*target, BK2*, with the export-scope text).
+- **E. App preferences** (the DataStore settings such as theme, language,
+  naming mode and backup folder).
+- **F. Drafts and pending sessions** (unsaved scan, import or edit work).
+- Never: permissions, device keys, biometrics, App Lock or purchase/Pro state.
+
+**Export.**
+
+- *Target (BK2):* before the archive is written, the export screen states
+  this scope: what the archive keeps, what it leaves out (D-F) and the
+  saved-signature option. Today the screen only says it creates an encrypted
+  copy of documents and folders (*current*).
+- *Target (BK2):* the "Include saved signature" switch, off by default. The
+  Signature settings note (`signature_local_private_note`, today "BeamDocs
+  keeps the signature on this device.") gets a new text that stays true when
+  the user includes the signature in an encrypted backup. The wording and the
+  export-scope text land with the code slice, not in BK0.
+- *Current:* a document that cannot be archived is skipped and counted, and
+  Settings reports the skip; the backup is not reported as a full success.
+  BK3 adds the test that pins it.
+
+**Restore.**
+
+- *Current:* merge-as-new. Restored documents, folders and reminders are new
+  rows next to the existing library; nothing is overwritten, merged or
+  deduplicated. The limits of restoring into a damaged library are stated in
+  user documentation, not changed.
+- *Current:* the signature snapshot of an editable revision is part of the
+  document and always stays on the restored document, whatever the opt-in
+  and whatever saved signature the device has.
+- *Target (BK2):* the saved signature. If the device already has a saved
+  signature, the local one wins; the archived one is skipped and the restore
+  result reports the skip. A failed or interrupted restore keeps the existing
+  saved signature.
+- *Target (BK2):* v1-v3 archives keep restoring by their existing rules and
+  get today's defaults (`nameSource = USER`, `requiresSignature = false`,
+  `sourceType = restore`, no learning data, no saved signature). An old
+  archive cannot give back data it never stored, and the restore says so
+  instead of pretending (release condition of phase BK).
+- *Current, pinned by BK2:* an app refuses an archive newer than its maximum
+  format as unsupported before anything is written; today's reader (maximum
+  v3) therefore refuses v4.
+- *Current, tested against a populated library in BK3:* a wrong password, a
+  damaged archive or an interrupted restore leaves the existing library
+  unchanged.
 
 ## Stable Keys
 
