@@ -1,0 +1,251 @@
+package com.rafaelpaula.beamdocs.backup
+
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.room.Room
+import com.rafaelpaula.beamdocs.backup.data.RestoreFollowUpScheduler
+import com.rafaelpaula.beamdocs.backup.data.usecase.CommitBdbakRestoreUseCase
+import com.rafaelpaula.beamdocs.backup.data.usecase.RunEncryptedRestoreUseCase
+import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
+import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
+import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
+import com.rafaelpaula.beamdocs.core.file.EncryptedDocumentPayloadStore
+import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.PdfFileManager
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
+import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
+import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionReader
+import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorResolver
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitJournalStore
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitStore
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
+import com.rafaelpaula.beamdocs.documents.data.repository.DocumentRemindersRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.RestoredWorkspaceRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
+import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+
+/**
+ * The real backup and restore wiring of the device tests: an in-memory Room [AppDatabase] at the
+ * current schema, the Keystore-backed document store and the production restore use cases. Only
+ * schedulers and settings are inert. Each database it opens is closed by [close].
+ */
+internal class BdbakDeviceRestoreWiring : AutoCloseable {
+    private val openDatabases = mutableListOf<AppDatabase>()
+
+    fun database(context: Context): AppDatabase =
+        Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+            .also(openDatabases::add)
+
+    fun secureStore(context: Context): EncryptedSecureDocumentStore = EncryptedSecureDocumentStore(
+        context = context,
+        pdfFileManager = PdfFileManager(context),
+        cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())
+    )
+
+    fun payloads(store: EncryptedSecureDocumentStore) = EncryptedDocumentPayloadStore(
+        documentStore = store,
+        cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())
+    )
+
+    fun revisionAssets(
+        database: AppDatabase,
+        store: EncryptedSecureDocumentStore,
+        selector: DocumentPdfSelector
+    ) = DocumentRevisionReader(
+        access = selector,
+        registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers),
+        payloads = payloads(store),
+        dispatchers = dispatchers
+    )
+
+    fun pdfAccess(database: AppDatabase, store: EncryptedSecureDocumentStore): Pair<DocumentPdfSelector, DocumentArtifactPaths> {
+        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
+        val locators = LegacyArtifactLocatorResolver()
+        val paths = DocumentArtifactPaths(locators, ArtifactStoragePathResolver(registry, store))
+        return DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators), paths, store, dispatchers) to paths
+    }
+
+    /** The production restore path into [database]: stage, plan, prepare, one commit intent. */
+    fun restoreUseCase(context: Context, database: AppDatabase, store: EncryptedSecureDocumentStore): RunEncryptedRestoreUseCase {
+        val documents = documentsRepository(database, store)
+        val commit = CommitBdbakRestoreUseCase(
+            documentsRepository = documents,
+            restoredWorkspaceRepository = RestoredWorkspaceRepositoryImpl(
+                database = database,
+                documentsRepository = documents,
+                foldersRepository = FoldersRepositoryImpl(
+                    folderDao = database.folderDao(),
+                    folderPreferenceDao = database.folderPreferenceDao(),
+                    documentsDao = database.documentsDao(),
+                    database = database
+                ),
+                remindersRepository = DocumentRemindersRepositoryImpl(database.documentReminderDao()),
+                dispatchers = dispatchers
+            ),
+            documentStore = store,
+            committer = committer(database, store),
+            followUps = followUps(documents),
+            payloads = payloads(store)
+        )
+        return RunEncryptedRestoreUseCase(context, commit)
+    }
+
+    /** The plaintext of a restored PDF, read back through the registry and the encrypted store. */
+    suspend fun restoredPdfBytes(database: AppDatabase, store: EncryptedSecureDocumentStore, encodedRef: String?): ByteArray {
+        val storageKey = storageKeyOf(database, encodedRef, ArtifactKind.DOCUMENT_PDF)
+        val encrypted = requireNotNull(store.artifactPath(storageKey, ArtifactKind.DOCUMENT_PDF))
+        return requireNotNull(store.withReadablePdf(encrypted, ReadablePdfPurpose.VALIDATION) { it.readBytes() })
+    }
+
+    suspend fun storageKeyOf(database: AppDatabase, encodedRef: String?, kind: ArtifactKind): String {
+        val ref = requireNotNull(ArtifactRefCodec.decodeOrNull(encodedRef, kind)) { "not a $kind ref" }
+        return requireNotNull(database.artifactRegistryDao().getById(ref.id.value)?.storageKey)
+    }
+
+    override fun close() {
+        openDatabases.forEach { database -> runCatching(database::close) }
+        openDatabases.clear()
+    }
+
+    private fun documentsRepository(
+        database: AppDatabase,
+        documentStore: EncryptedSecureDocumentStore
+    ): DocumentsRepositoryImpl {
+        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
+        val locators = LegacyArtifactLocatorResolver()
+        val paths = DocumentArtifactPaths(
+            locators = locators,
+            storagePaths = ArtifactStoragePathResolver(registry, documentStore)
+        )
+        return DocumentsRepositoryImpl(
+            dao = database.documentsDao(),
+            artifactDao = database.documentOcrArtifactDao(),
+            documentStore = documentStore,
+            artifactPaths = paths,
+            pdfSelector = DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators), paths, documentStore, dispatchers),
+            autoBackupScheduler = object : AutoBackupScheduler {
+                override fun enqueueNewPdf(documentId: Long) = Unit
+            },
+            // Nothing in a backup or a restore deletes a document. A no-op would let a future case
+            // that does reach this pass while deleting nothing, so it fails instead.
+            documentDeleter = object : DocumentDeleter {
+                override suspend fun delete(documentId: Long) =
+                    error("Backup and restore must not delete document $documentId.")
+
+                override suspend fun delete(documentIds: Collection<Long>) =
+                    error("Backup and restore must not delete documents $documentIds.")
+
+                override suspend fun deleteExpiredDraft(documentId: Long, cutoffMillis: Long) =
+                    error("Backup and restore must not delete draft $documentId.")
+            },
+            dispatchers = dispatchers
+        )
+    }
+
+    private fun committer(database: AppDatabase, store: EncryptedSecureDocumentStore): DocumentArtifactCommitter =
+        DocumentArtifactCommitter(
+            store = RoomArtifactCommitStore(
+                database = database,
+                registryDao = database.artifactRegistryDao(),
+                journalDao = database.artifactCommitJournalDao()
+            ),
+            recovery = ArtifactCommitJournalRecovery(
+                journal = RoomArtifactCommitJournalStore(
+                    database = database,
+                    journalDao = database.artifactCommitJournalDao(),
+                    registryDao = database.artifactRegistryDao(),
+                    ownerReferences = database.artifactOwnerReferenceDao()
+                ),
+                documentStore = store,
+                dispatchers = dispatchers
+            ),
+            documentStore = store,
+            dispatchers = dispatchers
+        )
+
+    private fun followUps(documents: DocumentsRepositoryImpl): RestoreFollowUpScheduler =
+        RestoreFollowUpScheduler(
+            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(
+                documentsRepository = documents,
+                ocrScheduler = object : OcrScheduler {
+                    override fun enqueue(documentId: Long) = Unit
+                    override fun cancel(documentId: Long) = Unit
+                }
+            ),
+            reminderScheduler = object : ReminderScheduler {
+                override fun schedule(reminder: DocumentReminder) = Unit
+                override fun cancel(reminderId: String) = Unit
+            },
+            enqueueAutoBackupCatchUp = EnqueueAutoBackupCatchUpUseCase(
+                documentsRepository = documents,
+                autoBackupScheduler = object : AutoBackupScheduler {
+                    override fun enqueueNewPdf(documentId: Long) = Unit
+                }
+            ),
+            settingsRepository = DisabledSettingsRepository,
+            privacyLogger = PrivacyLogger()
+        )
+
+    /** Keeps a test's files and cache inside its own root, away from the app's real data. */
+    class IsolatedStorageContext(base: Context, private val root: File) : ContextWrapper(base) {
+        override fun getFilesDir(): File = File(root, "files").also(File::mkdirs)
+        override fun getCacheDir(): File = File(root, "cache").also(File::mkdirs)
+    }
+
+    private object DisabledSettingsRepository : SettingsRepository {
+        override val languageFlow: Flow<String> = flowOf("en")
+        override val isProUnlockedFlow: Flow<Boolean> = flowOf(false)
+        override val themeModeFlow: Flow<ThemeMode> = flowOf(ThemeMode.SYSTEM)
+        override val documentNamingModeFlow: Flow<DocumentNamingMode> = flowOf(DocumentNamingMode.PRIVATE)
+        override val appLockEnabledFlow: Flow<Boolean> = flowOf(false)
+        override val screenshotsAllowedFlow: Flow<Boolean> = flowOf(false)
+        override val hasSeenWelcomeValueFlow: Flow<Boolean> = flowOf(true)
+        override val backupSettingsFlow: Flow<BackupSettings> = flowOf(BackupSettings())
+        override val analyticsEnabledFlow: Flow<Boolean> = flowOf(false)
+        override val reminderPermissionPromptedFlow: Flow<Boolean> = flowOf(false)
+        override suspend fun setLanguage(language: String) = Unit
+        override suspend fun setThemeMode(mode: ThemeMode) = Unit
+        override suspend fun setDocumentNamingMode(mode: DocumentNamingMode) = Unit
+        override suspend fun setAppLockEnabled(enabled: Boolean) = Unit
+        override suspend fun setScreenshotsAllowed(enabled: Boolean) = Unit
+        override suspend fun markWelcomeValueSeen() = Unit
+        override suspend fun saveBackupFolder(uri: OperationalUri, persistableFlags: Int, folderDisplayName: String?, releasePreviousPermission: Boolean) = Unit
+        override suspend fun setAutoBackupEnabled(enabled: Boolean) = Unit
+        override suspend fun updateBackupFolderAccessState(state: com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState) = Unit
+        override suspend fun updateBackupOutcome(outcome: com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState, exportedCount: Int, skippedCount: Int, failedCount: Int, errorType: String?, initialFullBackupCompleted: Boolean) = Unit
+        override suspend fun updateEncryptedBackupOutcome(outcome: com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState, exportedCount: Int, skippedCount: Int, errorType: String?) = Unit
+        override suspend fun setAnalyticsEnabled(enabled: Boolean) = Unit
+        override suspend fun markReminderPermissionPrompted() = Unit
+    }
+
+    companion object {
+        val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
+    }
+}

@@ -177,6 +177,12 @@ android {
     androidResources {
         noCompress += "tflite"
     }
+
+    sourceSets {
+        // The preserved `.bdbak` archives (D4) are kept once, as `:data:backup` test resources; the
+        // device restore test reads the same bytes as instrumentation assets.
+        getByName("androidTest").assets.srcDir(rootProject.file("data/backup/src/test/resources/bdbak-preserved"))
+    }
 }
 
 // `StringResourceContractTest` walks every module's `values*/strings.xml` from the
