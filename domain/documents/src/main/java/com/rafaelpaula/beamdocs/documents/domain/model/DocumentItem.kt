@@ -78,3 +78,11 @@ data class DocumentItem(
 const val SOURCE_TYPE_SCAN = "scan"
 const val SOURCE_TYPE_IMPORT = "import"
 const val SOURCE_TYPE_RESTORE = "restore"
+
+/**
+ * Every `sourceType` a `.bdbak` format v4 archive may carry (BK3): the values the app has ever
+ * written. The archive reader refuses any other value, and the export writes [SOURCE_TYPE_RESTORE]
+ * in its place. Adding a value here is a format change: it needs a format bump, because an older
+ * v4 reader would refuse an archive that holds it.
+ */
+val BDBAK_V4_SOURCE_TYPES: Set<String> = setOf(SOURCE_TYPE_SCAN, SOURCE_TYPE_IMPORT, SOURCE_TYPE_RESTORE)

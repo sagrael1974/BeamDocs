@@ -4,7 +4,9 @@ import com.rafaelpaula.beamdocs.backup.domain.BackupWorkspaceSnapshot
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
+import com.rafaelpaula.beamdocs.documents.domain.model.BDBAK_V4_SOURCE_TYPES
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
@@ -180,6 +182,31 @@ class BdbakWorkspacePayloadTest {
             payload.documents[0].origin
         )
         assertEquals(BdbakDocumentOrigin(DocumentNameSource.USER, false, SOURCE_TYPE_SCAN, null), payload.documents[1].origin)
+        assertEquals(payload, BdbakWorkspacePayloadCodec.decode(BdbakWorkspacePayloadCodec.encode(payload)))
+    }
+
+    /**
+     * BK3: the v4 `sourceType` set is exactly what the app has ever written. Changing it is a format
+     * change (Development Rules -> Backup And Restore), so this literal set is the alarm.
+     */
+    @Test
+    fun theV4SourceTypeSetIsExactlyScanImportRestore() {
+        assertEquals(setOf("scan", "import", "restore"), BDBAK_V4_SOURCE_TYPES)
+    }
+
+    /** BK3 writer: an unknown value leaves as `restore` and only in the archive; the row keeps it. */
+    @Test
+    fun build_writesAnUnknownSourceTypeAsRestoreAndLeavesTheRowAlone() {
+        val camera = document(id = 7L, name = "Synthetic.pdf", folderId = null, isFavorite = false).copy(sourceType = "camera")
+
+        val payload = BdbakWorkspacePayloadBuilder.build(
+            snapshot = BackupWorkspaceSnapshot(documents = listOf(camera), folders = emptyList(), reminders = emptyList()),
+            folderRefById = emptyMap(),
+            documentRefById = documentRefs()
+        )
+
+        assertEquals(SOURCE_TYPE_RESTORE, payload.documents.single().origin?.sourceType)
+        assertEquals("camera", camera.sourceType)
         assertEquals(payload, BdbakWorkspacePayloadCodec.decode(BdbakWorkspacePayloadCodec.encode(payload)))
     }
 

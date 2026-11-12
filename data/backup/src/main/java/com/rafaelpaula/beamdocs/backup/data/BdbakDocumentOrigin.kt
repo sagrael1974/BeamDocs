@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.backup.data
 
+import com.rafaelpaula.beamdocs.documents.domain.model.BDBAK_V4_SOURCE_TYPES
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
@@ -58,10 +59,15 @@ internal data class BdbakDocumentOrigin(
             manualType = null
         )
 
+        /**
+         * A `sourceType` outside [BDBAK_V4_SOURCE_TYPES] leaves as [SOURCE_TYPE_RESTORE] (BK3), so
+         * the app never writes an archive its own reader refuses. The substitute exists only in the
+         * archive: the library row keeps its value.
+         */
         fun of(document: DocumentItem): BdbakDocumentOrigin = BdbakDocumentOrigin(
             nameSource = document.nameSource,
             requiresSignature = document.requiresSignature,
-            sourceType = document.sourceType,
+            sourceType = document.sourceType.takeIf { it in BDBAK_V4_SOURCE_TYPES } ?: SOURCE_TYPE_RESTORE,
             manualType = if (document.typeSource == DocumentTypeSource.USER) {
                 // The manual writer always sets both; a row missing one has nothing to carry.
                 val analysisType = document.analysisType
@@ -110,7 +116,7 @@ internal object BdbakDocumentOriginJson {
         return BdbakDocumentOrigin(
             nameSource = nameSource,
             requiresSignature = requireNotNull(record[REQUIRES_SIGNATURE]?.jsonPrimitive?.takeIf { !it.isString }?.booleanOrNull),
-            sourceType = requireNotNull(record.string(SOURCE_TYPE)?.takeIf { it.isNotBlank() }),
+            sourceType = requireNotNull(record.string(SOURCE_TYPE)?.takeIf { it in BDBAK_V4_SOURCE_TYPES }),
             manualType = record[MANUAL_TYPE]?.takeIf { it !is JsonNull }?.jsonObject?.let { manual ->
                 BdbakManualType(
                     analysisType = requireNotNull(manual.string(ANALYSIS_TYPE)?.takeIf { it.isNotBlank() }),

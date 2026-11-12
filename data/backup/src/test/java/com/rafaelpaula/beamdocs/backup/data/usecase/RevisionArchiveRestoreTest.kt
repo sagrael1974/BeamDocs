@@ -282,6 +282,7 @@ class RevisionArchiveRestoreTest {
             "unknown name source" to listOf(rawWorkspace(edited("\"nameSource\":\"GENERATED\"", "\"nameSource\":\"ROBOT\""))) + pdfs,
             "signature flag as text" to listOf(rawWorkspace(edited("\"requiresSignature\":false", "\"requiresSignature\":\"false\""))) + pdfs,
             "blank source type" to listOf(rawWorkspace(edited("\"sourceType\":\"scan\"", "\"sourceType\":\" \""))) + pdfs,
+            "source type outside the v4 set" to listOf(rawWorkspace(edited("\"sourceType\":\"scan\"", "\"sourceType\":\"camera\""))) + pdfs,
             "manual type without category" to listOf(
                 rawWorkspace(edited(",\"category\":\"${DocumentType.INVOICE.categoryKey}\"", ""))
             ) + pdfs,
@@ -389,6 +390,7 @@ class RevisionArchiveRestoreTest {
 
     private fun assertNothingWritten(name: String) {
         assertTrue(name, workspace.documents.isEmpty())
+        assertEquals(name, 0, commitStore.reserveCalls)
         assertTrue(name, commitStore.retired.isEmpty())
         assertTrue(name, commitStore.openIntents().isEmpty())
         assertTrue(name, payloads.isEmpty())
