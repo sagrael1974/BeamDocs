@@ -148,9 +148,10 @@ internal data class BdbakLearningFolderPreference(
 
 /**
  * The `learning` object of payload v3. An absent (or `null`) section is empty: an archive written by
- * a BK2a build has none. A present section is strict: a record that does not parse, a negative
- * counter, or a folder ref the payload's folders do not declare throws, and the whole payload is
- * refused before anything is written.
+ * a BK2a build has none. A present section is strict: a record that does not parse, a missing or
+ * non-string text field, a negative counter, or a folder ref the payload's folders do not declare
+ * throws, and the whole payload is refused before anything is written. An empty text value is
+ * accepted: the database can hold one, and refusing it would refuse a restore the export allowed.
  */
 internal object BdbakWorkspaceLearningJson {
     const val FIELD = "learning"
@@ -259,8 +260,13 @@ internal object BdbakWorkspaceLearningJson {
     private fun JsonObject.records(name: String): List<JsonObject> =
         requireNotNull(this[name]).jsonArray.map { it.jsonObject }
 
+    /**
+     * Present and a JSON string; any value the database can hold is accepted, the empty string
+     * included. Export writes the learning tables unchecked, so a stricter rule here would let an
+     * archive export fine and then refuse the whole restore. Folder refs are checked by membership.
+     */
     private fun JsonObject.text(name: String): String =
-        requireNotNull(this[name]?.jsonPrimitive?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotBlank() })
+        requireNotNull(this[name]?.jsonPrimitive?.takeIf { it.isString }?.contentOrNull)
 
     private fun JsonObject.number(name: String): Long =
         requireNotNull(this[name]?.jsonPrimitive?.takeIf { !it.isString }?.longOrNull)

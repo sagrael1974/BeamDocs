@@ -98,13 +98,68 @@ class BdbakWorkspaceLearningTest {
             "section is not an object" to learningEdit { JsonPrimitive("x") },
             "a list is missing" to learningEdit { JsonObject(it.jsonObject - "folderPreferences") },
             "a record is not an object" to listEdit("correctionRules") { JsonPrimitive(1) },
-            "blank issuer key" to recordEdit("correctionRules", "normalizedIssuerKey", JsonPrimitive(" ")),
             "negative counter" to recordEdit("correctionRules", "negativeCount", JsonPrimitive(-1)),
             "counter as text" to recordEdit("correctionPreferences", "count", JsonPrimitive("3")),
             "missing lastUsedAt" to recordEdit("folderPreferences", "lastUsedAt", null),
             "unknown folder ref in a FOLDER rule" to recordEdit("correctionRules", "targetKey", JsonPrimitive("folder_9")),
             "unknown folder ref in a correction preference" to recordEdit("correctionPreferences", "folderRef", JsonPrimitive("folder_9")),
             "unknown folder ref in a folder preference" to recordEdit("folderPreferences", "folderRef", JsonPrimitive("folder_9"))
+        )
+
+        cases.forEach { (name, bytes) -> assertNull(name, BdbakWorkspacePayloadCodec.decode(bytes)) }
+    }
+
+    /**
+     * The database can hold an empty key (for example `normalizeType("")` returns ""), and export
+     * writes the rows unchecked. Such a row must survive export -> decode -> restore write instead
+     * of turning the whole archive into INVALID_ARCHIVE.
+     */
+    @Test
+    fun emptyTextValuesTheDatabaseCanHoldRoundTripToTheRestoreWrite() {
+        val payload = BdbakWorkspacePayloadBuilder.build(
+            snapshot = BackupWorkspaceSnapshot(
+                documents = emptyList(),
+                folders = listOf(FolderItem(id = 41L, name = "Synthetic folder", createdAt = 10L)),
+                reminders = emptyList(),
+                learning = BackupLearningSnapshot(
+                    correctionRules = listOf(
+                        BackupCorrectionRule("", "", "", TARGET_KIND_TITLE, "", 2, 0, 1_000L, 2_000L),
+                        BackupCorrectionRule("", "", "", TARGET_KIND_FOLDER, "41", 3, 1, 1_100L, 2_100L)
+                    ),
+                    correctionPreferences = listOf(BackupCorrectionPreference("", "", "", 41L, 4, 1_200L, 2_200L)),
+                    folderPreferences = listOf(BackupFolderPreference("", 41L, 5, 2_300L))
+                )
+            ),
+            folderRefById = mapOf(41L to "folder_0"),
+            documentRefById = emptyMap()
+        )
+
+        val decoded = requireNotNull(BdbakWorkspacePayloadCodec.decode(BdbakWorkspacePayloadCodec.encode(payload))) {
+            "an empty key the database can hold must not refuse the archive"
+        }
+        val write = decoded.learning.toRestoredWrite()
+
+        assertEquals(
+            listOf(listOf("", "", "", TARGET_KIND_TITLE, ""), listOf("", "", "", TARGET_KIND_FOLDER, "folder_0")),
+            write.correctionRules.map { listOf(it.analysisType, it.normalizedIssuerKey, it.normalizedTitleKey, it.targetKind, it.targetKey) }
+        )
+        with(write.correctionPreferences.single()) {
+            assertEquals(listOf("", "", "", "folder_0"), listOf(analysisType, normalizedIssuerKey, normalizedTitleKey, folderRef))
+        }
+        with(write.folderPreferences.single()) {
+            assertEquals(listOf("", "folder_0", "5", "2300"), listOf(category, folderRef, "$count", "$lastUsedAt"))
+        }
+    }
+
+    @Test
+    fun aMissingOrNonStringTextFieldIsStillRefused() {
+        val cases = mapOf(
+            "missing analysisType" to recordEdit("correctionRules", "analysisType", null),
+            "issuer key as a number" to recordEdit("correctionRules", "normalizedIssuerKey", JsonPrimitive(7)),
+            "title key as null" to recordEdit("correctionPreferences", "normalizedTitleKey", JsonNull),
+            "missing category" to recordEdit("folderPreferences", "category", null),
+            "category as a boolean" to recordEdit("folderPreferences", "category", JsonPrimitive(true)),
+            "empty folder ref" to recordEdit("folderPreferences", "folderRef", JsonPrimitive(""))
         )
 
         cases.forEach { (name, bytes) -> assertNull(name, BdbakWorkspacePayloadCodec.decode(bytes)) }
