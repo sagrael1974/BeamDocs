@@ -220,7 +220,7 @@ internal class PopulatedLibrary(root: File) : RestoredWorkspaceRepository {
     /** The names the restore avoids; the rows themselves live in [documents]. */
     private val documentsRepository: DocumentsRepository = mock<DocumentsRepository>().also { repository ->
         whenever(repository.getDocuments()).doAnswer {
-            flowOf(documents.mapIndexed { index, write -> 
+            flowOf(documents.mapIndexed { index, write ->
                 DocumentItem(id = index + 1L, fileName = write.fileName, thumbnailUri = null, createdAt = write.createdAt, pageCount = write.pageCount)
             })
         }
