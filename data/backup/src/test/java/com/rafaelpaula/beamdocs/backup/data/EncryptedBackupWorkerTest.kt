@@ -1,6 +1,13 @@
 package com.rafaelpaula.beamdocs.backup.data
 
 import android.content.Context
+import android.net.Uri
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
+import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doSuspendableAnswer
+import org.mockito.kotlin.stub
 import androidx.work.Data
 import androidx.work.ForegroundUpdater
 import androidx.work.ListenableWorker
@@ -23,6 +30,48 @@ import java.util.concurrent.Executor
 import java.util.UUID
 
 class EncryptedBackupWorkerTest {
+    /** BK2c: the skipped saved signature travels as a flag in the output Data, never the signature. */
+    @Test
+    fun aSkippedSavedSignatureReachesTheOutputData() = runTest {
+        val workId = UUID.randomUUID()
+        val registry = EncryptedBackupRequestRegistry()
+        registry.register(
+            workId,
+            EncryptedBackupRequest(OperationalUri.from(mock<Uri>()), WipeablePassword.from("password123".toCharArray()), includeSavedSignature = true)
+        )
+        val useCase = mock<RunEncryptedBackupUseCase>()
+        var included: Boolean? = null
+        useCase.stub {
+            onBlocking { invoke(any(), any(), any(), any()) } doSuspendableAnswer {
+                included = it.getArgument(2)
+                EncryptedBackupResult(exported = 3, skipped = 0, error = null, signatureSkipped = true)
+            }
+        }
+        val worker = EncryptedBackupWorker(
+            context = mock<Context>(),
+            params = parameters(workId),
+            runEncryptedBackup = useCase,
+            requestRegistry = registry,
+            privacyLogger = mock<PrivacyLogger>()
+        )
+
+        val result = worker.doWork()
+
+        assertTrue(result is ListenableWorker.Result.Success)
+        assertEquals(true, included)
+        assertEquals(true, result.outputData.getBoolean(EncryptedBackupWorker.KEY_SIGNATURE_SKIPPED, false))
+        assertEquals(0, result.outputData.getInt(EncryptedBackupWorker.KEY_SKIPPED, -1))
+        assertTrue(result.outputData.keyValueMap.values.none { it is ByteArray || it is Array<*> })
+    }
+
+    private fun parameters(workId: UUID): WorkerParameters {
+        val taskExecutor = mock<TaskExecutor> { on { serialTaskExecutor }.thenReturn(mock<SerialExecutor>()) }
+        return WorkerParameters(
+            workId, Data.EMPTY, emptySet(), WorkerParameters.RuntimeExtras(), 1, 0, Executor { it.run() },
+            taskExecutor, mock<WorkerFactory>(), mock<ProgressUpdater>(), mock<ForegroundUpdater>()
+        )
+    }
+
     @Test
     fun missingProcessLocalPassword_failsWithoutRetrying() = runTest {
         val workId = UUID.randomUUID()
