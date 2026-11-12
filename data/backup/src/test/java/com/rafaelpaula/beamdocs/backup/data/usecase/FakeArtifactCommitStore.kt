@@ -24,11 +24,16 @@ internal class FakeArtifactCommitStore : ArtifactCommitStore, ArtifactCommitJour
     var reserveCalls = 0
         private set
 
+    /** How many refs those intents reserved, across all of them. */
+    var reservedArtifacts = 0
+        private set
+
     override suspend fun reserve(
         intentId: String,
         kinds: List<ArtifactKind>
     ): List<ReservedArtifact> {
         reserveCalls += 1
+        reservedArtifacts += kinds.size
         val reserved = kinds.map { kind ->
             val id = ArtifactId(UUID.randomUUID().toString())
             ReservedArtifact(
