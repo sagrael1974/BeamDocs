@@ -108,6 +108,10 @@ interface DocumentsRepository {
 /**
  * A restored document row. [fileRef] and [thumbnailRef] are encoded artifact refs the caller already
  * committed - never a path: the contract that names a restored artifact must not leak where it sits.
+ *
+ * [nameSource], [requiresSignature], [sourceType] and [manualType] are written as given (BK2a): the
+ * archive reader decides them, from the archive for format v4 and as the fixed v1-v3 defaults for an
+ * older archive. A null [manualType] is a row without a manual type (`typeSource = AUTO`).
  */
 data class RestoredDocumentWrite(
     val archiveRef: String? = null,
@@ -116,7 +120,10 @@ data class RestoredDocumentWrite(
     val thumbnailRef: String?,
     val pageCount: Int,
     val fileSizeBytes: Long? = null,
+    val nameSource: DocumentNameSource,
+    val requiresSignature: Boolean,
     val sourceType: String,
+    val manualType: RestoredManualType?,
     val folderRef: String? = null,
     val folderId: Long? = null,
     val isFavorite: Boolean = false,
@@ -124,6 +131,12 @@ data class RestoredDocumentWrite(
     val createdAt: Long = System.currentTimeMillis(),
     /** Present for an edited document from a revision-aware archive; [fileRef] is then its source. */
     val revision: RestoredRevisionWrite? = null
+)
+
+/** A manual document type the archive carried: written with `typeSource = USER`. */
+data class RestoredManualType(
+    val analysisType: String,
+    val category: String
 )
 
 /**

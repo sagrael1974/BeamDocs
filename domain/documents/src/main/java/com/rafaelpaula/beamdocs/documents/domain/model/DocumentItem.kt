@@ -25,6 +25,8 @@ data class DocumentItem(
     val requiresSignature: Boolean = false,
     val sourceType: String = SOURCE_TYPE_SCAN,
     val analysisType: String? = null,
+    /** Who chose [analysisType] and [category]; a `USER` type travels in a `.bdbak` (BK2a). */
+    val typeSource: DocumentTypeSource = DocumentTypeSource.AUTO,
     val analysisIssuer: String? = null,
     val analysisDate: String? = null,
     val analysisConfidence: Float? = null,

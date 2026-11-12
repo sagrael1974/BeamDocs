@@ -18,9 +18,16 @@ import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreResult
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentCommitResult
+import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
+import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.repository.BackupSnapshotRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import java.io.File
 import java.io.OutputStream
 import java.util.UUID
@@ -137,6 +144,103 @@ class EncryptedBackupRestoreDeviceE2eTest {
         assertFalse("clean target contains no loose source PDF", File(restoreContext.filesDir, "synthetic.pdf").exists())
     }
 
+    /**
+     * BK2a export -> restore -> OCR on real Room: group A comes back as archived, a manual type comes
+     * back as `USER` and survives the OCR result write that follows a restore, and an `AUTO` analysis
+     * is not archived, so the restored row holds none until the OCR writes its own.
+     */
+    @Test
+    fun aV4RoundTripKeepsGroupAAndTheManualTypeThroughTheOcrAfterRestore() = runBlocking {
+        val sourceDatabase = wiring.database(sourceContext)
+        val sourceStore = wiring.secureStore(sourceContext)
+        val committer = wiring.committer(sourceDatabase, sourceStore)
+        listOf(
+            DocumentEntity(
+                fileName = MANUAL_NAME, fileUri = "", thumbnailUri = null, createdAt = CREATED_AT, pageCount = 1,
+                nameSource = DocumentNameSource.GENERATED, requiresSignature = true, sourceType = SOURCE_TYPE_IMPORT,
+                analysisType = DocumentType.INVOICE.name, category = DocumentType.INVOICE.categoryKey,
+                typeSource = DocumentTypeSource.USER
+            ),
+            DocumentEntity(
+                fileName = ANALYSED_NAME, fileUri = "", thumbnailUri = null, createdAt = CREATED_AT, pageCount = 1,
+                nameSource = DocumentNameSource.SMART_APPLIED, sourceType = SOURCE_TYPE_SCAN,
+                analysisType = DocumentType.MEDICAL.name, category = DocumentType.MEDICAL.categoryKey,
+                typeSource = DocumentTypeSource.AUTO
+            )
+        ).forEachIndexed { index, row ->
+            val plain = File(sourceContext.filesDir, "synthetic-$index.pdf")
+            onePagePdf(plain)
+            val secured = requireNotNull(sourceStore.securePdf(plain.absolutePath))
+            val seeded = committer.commit(secured, thumbnailSourcePath = null) { pdfRef, _ ->
+                sourceDatabase.documentsDao().insert(row.copy(fileUri = pdfRef))
+            }
+            assertTrue(seeded is DocumentCommitResult.Committed)
+        }
+
+        assertEquals(EncryptedBackupResult(exported = 2, skipped = 0, error = null), backup(sourceDatabase, sourceStore))
+        val restoreDatabase = wiring.database(restoreContext)
+        val restoreStore = wiring.secureStore(restoreContext)
+        val restored = wiring.restoreUseCase(restoreContext, restoreDatabase, restoreStore)(
+            source = OperationalUri.from(requireNotNull(destinationTree.finishedArchiveUri)),
+            password = WipeablePassword.from(PASSWORD.toCharArray())
+        )
+
+        assertEquals(EncryptedRestoreResult(restored = 2, failed = 0, error = null), restored)
+        val dao = restoreDatabase.documentsDao()
+        val manual = dao.getAllSnapshot().single { it.fileName == MANUAL_NAME }
+        assertEquals(DocumentNameSource.GENERATED, manual.nameSource)
+        assertTrue(manual.requiresSignature)
+        assertEquals(SOURCE_TYPE_IMPORT, manual.sourceType)
+        assertEquals(DocumentTypeSource.USER, manual.typeSource)
+        assertEquals(DocumentType.INVOICE.name, manual.analysisType)
+        assertEquals(DocumentType.INVOICE.categoryKey, manual.category)
+        val analysed = dao.getAllSnapshot().single { it.fileName == ANALYSED_NAME }
+        assertEquals(DocumentNameSource.SMART_APPLIED, analysed.nameSource)
+        assertFalse(analysed.requiresSignature)
+        assertEquals(SOURCE_TYPE_SCAN, analysed.sourceType)
+        assertEquals(DocumentTypeSource.AUTO, analysed.typeSource)
+        assertNull("an AUTO analysis is not archived", analysed.analysisType)
+        assertNull(analysed.category)
+
+        listOf(manual.id, analysed.id).forEach { id ->
+            dao.updateOcrSuccessWithAnalysis(
+                id = id, text = "recognised", category = DocumentType.RECEIPT.categoryKey, suggestedName = null,
+                analysisType = DocumentType.RECEIPT.name, analysisIssuer = null, analysisDate = null,
+                analysisConfidence = 0.9f, analysisSignalFingerprint = null, namingFinalPrivacyBand = null,
+                namingSuppressedFieldCount = 0, suggestedNameBasis = null
+            )
+        }
+        val manualAfterOcr = requireNotNull(dao.getById(manual.id))
+        assertEquals("the OCR after restore keeps the manual type", DocumentType.INVOICE.name, manualAfterOcr.analysisType)
+        assertEquals(DocumentType.INVOICE.categoryKey, manualAfterOcr.category)
+        assertEquals(DocumentTypeSource.USER, manualAfterOcr.typeSource)
+        val analysedAfterOcr = requireNotNull(dao.getById(analysed.id))
+        assertEquals(DocumentType.RECEIPT.name, analysedAfterOcr.analysisType)
+        assertEquals(DocumentType.RECEIPT.categoryKey, analysedAfterOcr.category)
+    }
+
+    private suspend fun backup(database: AppDatabase, store: EncryptedSecureDocumentStore): EncryptedBackupResult {
+        val pdfAccess = wiring.pdfAccess(database, store)
+        return RunEncryptedBackupUseCase(
+            context = sourceContext,
+            backupSnapshotRepository = BackupSnapshotRepositoryImpl(
+                database = database,
+                documentsDao = database.documentsDao(),
+                folderDao = database.folderDao(),
+                reminderDao = database.documentReminderDao(),
+                pdfSelector = pdfAccess.first,
+                artifactPaths = pdfAccess.second,
+                dispatchers = BdbakDeviceRestoreWiring.dispatchers
+            ),
+            destinationWriter = BdbakDestinationWriter(destinationTree),
+            documentStore = store,
+            revisionAssets = wiring.revisionAssets(database, store, pdfAccess.first)
+        )(
+            treeUri = OperationalUri.from(destinationTree.treeUri),
+            password = WipeablePassword.from(PASSWORD.toCharArray())
+        )
+    }
+
     private fun onePagePdf(target: File): ByteArray {
         val document = PdfDocument()
         val page = document.startPage(PdfDocument.PageInfo.Builder(595, 842, 1).create())
@@ -213,6 +317,8 @@ class EncryptedBackupRestoreDeviceE2eTest {
     private companion object {
         const val PASSWORD = "test-password"
         const val DOCUMENT_NAME = "Quarterly report.pdf"
+        const val MANUAL_NAME = "Sample manual type.pdf"
+        const val ANALYSED_NAME = "Sample analysed.pdf"
         const val CREATED_AT = 1_725_000_000_000L
     }
 }

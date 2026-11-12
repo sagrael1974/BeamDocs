@@ -45,7 +45,8 @@ internal object BdbakWorkspacePayloadBuilder {
                     fileSizeBytes = document.fileSizeBytes,
                     folderRef = document.folderId?.let(folderRefById::get),
                     isFavorite = document.isFavorite,
-                    revision = revisionByDocumentId[document.id]
+                    revision = revisionByDocumentId[document.id],
+                    origin = BdbakDocumentOrigin.of(document)
                 )
             },
             reminders = snapshot.reminders.mapNotNull { reminder ->

@@ -447,8 +447,12 @@ internal enum class BdbakFormatError {
     DECRYPTION_FAILED
 }
 
-/** v3 adds editable revisions (source, elements, signature entries) and requires workspace v2. */
-internal const val BDBAK_FORMAT_VERSION = 3
+/**
+ * v3 adds editable revisions (source, elements, signature entries) and requires workspace v2.
+ * v4 (BK2a) requires workspace v3, which carries DQ10 group A per document; an older reader refuses
+ * v4 as an unsupported version before anything is decrypted or written.
+ */
+internal const val BDBAK_FORMAT_VERSION = 4
 internal const val BDBAK_MIN_SUPPORTED_FORMAT_VERSION = 1
 internal const val BDBAK_MANIFEST_SCHEMA_VERSION = 1
 

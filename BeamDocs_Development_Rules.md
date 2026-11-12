@@ -409,8 +409,9 @@ context" from the nearest `suspend fun`, coroutine builder block or
 - Every new persisted user decision (a column, preference or stored choice
   the user made) goes into the `.bdbak` workspace or onto the exclusion list
   in `BeamDocs_App_Flow.md` -> Encrypted backup (.bdbak), in the same change
-  (DQ10, 2026-11-07). Not checked automatically yet; BK2 adds a
-  column-inventory test.
+  (DQ10, 2026-11-07). `BdbakColumnInventoryTest` (BK2a) fails on any table
+  or column of the newest exported Room schema that is not classified as
+  archived, restored locally, excluded, local infrastructure or pending.
 - A `.bdbak` format or payload change adds a preserved archive to
   `data/backup/src/test/resources/bdbak-preserved/`, written once by the
   commit **before** the change, with its README row (commit, password,

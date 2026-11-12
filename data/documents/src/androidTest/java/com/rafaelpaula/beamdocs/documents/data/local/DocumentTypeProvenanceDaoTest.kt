@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.data.local
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import kotlinx.coroutines.runBlocking
 import org.junit.After

@@ -1428,14 +1428,14 @@ Background process quality rules:
 
 This subsection owns the data set of a `.bdbak` archive (DQ10, approved by
 Rafael 2026-11-07). Every point is marked *current* (what `main` does today)
-or *target* with the maintainability-plan slice that delivers it (BK0a, BK2,
-BK3). Format, encryption and version rules live in
+or *target* with the maintainability-plan slice that delivers it (BK0a, BK2a,
+BK2b, BK2c, BK3). Format v4 ships only after BK2c; no release in between. Format, encryption and version rules live in
 `BeamDocs_Security_Privacy_Architecture.md` -> Backup And Restore Boundary.
 The folder backup and auto-backup above are a different path; nothing here
 applies to them.
 
-**Kept today** (*current*: new archives are format v3 with workspace payload
-v2):
+**Kept today** (*current*: new archives are format v4 with workspace payload
+v3 since BK2a; format v3 carried payload v2):
 
 - the committed PDF of every document;
 - the document title, creation time, page count, folder and favourite flag;
@@ -1447,19 +1447,24 @@ v2):
   restores at revision 0 and a v1 archive restores PDFs only.
 
 The thumbnail is not archived; restore regenerates it from the current PDF
-(*current*). For what the archive does not carry, restore writes fixed values
-today (*current*): `nameSource = USER`, `requiresSignature = false` and
-`sourceType = restore`; the document type and category come only from the
-OCR queued after the restore.
+(*current*). A v4 archive also carries group A below and restore writes it
+as archived (*current since BK2a*); a restored manual type is `USER` again, so
+the OCR queued after the restore keeps it. A v1-v3 archive carries none of
+group A, and restore writes fixed values (*current*): `nameSource = USER`,
+`requiresSignature = false`, `sourceType = restore` and `typeSource = AUTO`;
+its document type and category come only from the OCR queued after the
+restore.
 
-**Added by BK** (*target*; the archive fields arrive with format v4 and
-workspace payload v3 in BK2):
+**Added by BK** (format v4, workspace payload v3; A *current since BK2a*, B
+and C *target*, BK2b/BK2c extend payload v3 inside v4):
 
 - **A. Document decisions.** `nameSource`, `requiresSignature`, the original
   `sourceType` (today's `restore` value loses the A4-copy and import naming
   rules) and a manual document type with its provenance marker. The marker
-  is `documents.typeSource` (*current since BK0a*, schema 35); the archive
-  carries it from BK2 on.
+  is `documents.typeSource` (*current since BK0a*, schema 35). *Current
+  since BK2a:* every document record of a v4 archive carries all four; the
+  manual type (`analysisType` and `category`) only when `typeSource = USER`,
+  so an `AUTO` analysis result never reaches the archive (group D).
 - **B. Learning.** Correction-memory rules, correction preferences and folder
   preferences. Folder ids are remapped, also inside a rule's `targetKey`.
   Restoring the same archive a second time does not raise learning counters
@@ -1522,14 +1527,20 @@ that way):
   signature, the local one wins; the archived one is skipped and the restore
   result reports the skip. A failed or interrupted restore keeps the existing
   saved signature.
-- *Target (BK2):* v1-v3 archives keep restoring by their existing rules and
-  get today's defaults (`nameSource = USER`, `requiresSignature = false`,
-  `sourceType = restore`, no learning data, no saved signature). An old
-  archive cannot give back data it never stored, and the restore says so
-  instead of pretending (release condition of phase BK).
-- *Current, pinned by BK2:* an app refuses an archive newer than its maximum
-  format as unsupported before anything is written; today's reader (maximum
-  v3) therefore refuses v4.
+- *Current since BK2a:* v1-v3 archives keep restoring by their existing
+  rules and get today's defaults (`nameSource = USER`,
+  `requiresSignature = false`, `sourceType = restore`, `typeSource = AUTO`);
+  they carry no learning data and no saved signature either (BK2b/BK2c). An
+  old archive cannot give back data it never stored; that the restore says so
+  instead of pretending is *target* (release condition of phase BK).
+- *Current since BK2a:* in a v4 archive every PDF has exactly one complete
+  workspace record. A missing, duplicate, orphaned or malformed record, or an
+  incomplete manual type, refuses the whole archive before anything is
+  written.
+- *Current, pinned by BK2a:* an app refuses an archive newer than its maximum
+  format as unsupported before anything is written: a reader up to v3 refuses
+  v4, and the v4 reader refuses v5. The user sees the invalid-archive result;
+  a "made by a newer app" message would be a slice of its own.
 - *Current, tested against a populated library in BK3:* a wrong password, a
   damaged archive or an interrupted restore leaves the existing library
   unchanged.

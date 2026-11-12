@@ -528,8 +528,9 @@ class CommitBdbakRestoreUseCaseTest {
     private fun workspaceEntry(): BdbakStagedRestoreEntry =
         workspaceEntry(BdbakWorkspacePayload())
 
+    /** [stagedRestore] is a v2 archive, and a v2 writer wrote workspace payload v1. */
     private fun workspaceEntry(payload: BdbakWorkspacePayload): BdbakStagedRestoreEntry {
-        val bytes = BdbakWorkspacePayloadCodec.encode(payload)
+        val bytes = BdbakWorkspacePayloadCodec.encode(payload.copy(version = 1))
         return BdbakStagedRestoreEntry(
             manifestEntry = BdbakManifestEntry(
                 ref = BDBAK_WORKSPACE_ENTRY_REF,

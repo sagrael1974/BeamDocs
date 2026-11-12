@@ -441,13 +441,14 @@ Out of scope unless explicitly approved:
 
 ### Backup And Restore Boundary
 
-**2026-11-07 DQ10 data-set target (BK0; code in BK0a, done, and BK2, not
-yet implemented):** the data set itself (groups A-F) is owned by
+**2026-11-07 DQ10 data-set target (BK0; code in BK0a and BK2a, done; BK2b
+and BK2c not yet implemented):** the data set itself (groups A-F) is owned by
 `BeamDocs_App_Flow.md` -> Encrypted backup (.bdbak). This boundary adds:
 
-- Version pairs. *Today:* new archives are format v3 with workspace payload
-  v2, which carries none of groups A-C. *Target (BK2):* format v4 with
-  workspace payload v3 carries them. A format bump, not a payload-only bump:
+- Version pairs. *Current since BK2a:* new archives are format v4 with
+  workspace payload v3, which carries group A; format v3 carried payload v2
+  with none of A-C. *Target (BK2b/BK2c):* B and C extend payload v3 inside
+  v4, and v4 ships only after BK2c. A format bump, not a payload-only bump:
   the v3 reader requires exactly workspace payload v2 (`BdbakRestorePlan`),
   so a v3 archive with a newer payload would be refused as invalid instead of
   unsupported.
@@ -468,8 +469,10 @@ yet implemented):** the data set itself (groups A-F) is owned by
   header, the canonical manifest and per-entry metadata. v4 changes no
   cryptography.
 - Readers up to v3 refuse a v4 archive with `UNSUPPORTED_VERSION` before any
-  write (*current*: `BdbakFormat` accepts formats 1-3 only; BK2 pins it with
-  a test). The v4 reader keeps restoring v1-v3 with today's defaults.
+  write (*current*: checked once against the `60f859a3` reader in BK2a). The
+  v4 reader refuses v5 the same way (`BdbakHeaderHardeningTest`,
+  `RunEncryptedRestoreUseCaseTest`) and keeps restoring v1-v3 with today's
+  defaults, chosen by the reader (`BdbakDocumentOrigin.V1_TO_V3_DEFAULTS`).
 - Unknown type provenance (*current since BK0a*, schema 35): migration 34 -> 35
   keeps every row's `analysisType` and `category` and marks the type `AUTO`.
   Consequence: a later OCR may replace even a real manual correction made

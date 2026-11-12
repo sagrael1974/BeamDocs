@@ -8,6 +8,11 @@ package com.rafaelpaula.beamdocs.backup.data
  * its workspace payload v2, every entry must be of a known kind, and every source, elements and
  * signature entry must be claimed exactly once by the edited document that names it. Anything else
  * is [BdbakRestorePlanResult.Invalid] — never a silent fallback to flattened documents.
+ *
+ * Each format requires its own payload version (v3 -> payload v2, v4 -> payload v3). From v4 on
+ * (BK2a) every PDF has exactly one workspace record and every record names a PDF: a missing record,
+ * a duplicate or orphaned `ref` is invalid, and the record's DQ10 group A is restored as archived.
+ * Before v4 the planner hands every document [BdbakDocumentOrigin.V1_TO_V3_DEFAULTS].
  */
 internal object BdbakRestorePlanner {
 
@@ -19,10 +24,17 @@ internal object BdbakRestorePlanner {
             val byRef = workspace?.documents?.associateBy { it.ref }.orEmpty()
             return BdbakRestorePlanResult.Ready(
                 workspace,
-                staged.documentEntries.map { entry -> BdbakRestoreDocument(entry, byRef[entry.manifestEntry.ref], null) }
+                staged.documentEntries.map { entry ->
+                    BdbakRestoreDocument(entry, byRef[entry.manifestEntry.ref], null, BdbakDocumentOrigin.V1_TO_V3_DEFAULTS)
+                }
             )
         }
-        if (workspace == null || workspace.version != BDBAK_WORKSPACE_PAYLOAD_VERSION) return BdbakRestorePlanResult.Invalid
+        val formatVersion = staged.header.formatVersion
+        if (workspace == null || workspace.version != bdbakRequiredWorkspacePayloadVersion(formatVersion)) {
+            return BdbakRestorePlanResult.Invalid
+        }
+        val archivedOrigin = formatVersion >= BDBAK_DOCUMENT_ORIGIN_MIN_FORMAT_VERSION
+        if (archivedOrigin && !hasExactlyOneRecordPerPdf(staged, workspace)) return BdbakRestorePlanResult.Invalid
 
         val archived = staged.entries.filterNot { it === staged.workspaceEntry }
         if (archived.any { it.manifestEntry.kind != BDBAK_DOCUMENT_PDF_KIND && it.manifestEntry.kind !in BDBAK_REVISION_ENTRY_KINDS }) {
@@ -46,12 +58,23 @@ internal object BdbakRestorePlanner {
                     }
                 )
             }
-            BdbakRestoreDocument(current, workspaceDocument, revision)
+            val origin = if (archivedOrigin) {
+                workspaceDocument?.origin ?: return BdbakRestorePlanResult.Invalid
+            } else {
+                BdbakDocumentOrigin.V1_TO_V3_DEFAULTS
+            }
+            BdbakRestoreDocument(current, workspaceDocument, revision, origin)
         }
         if (archived.count { it.manifestEntry.kind in BDBAK_REVISION_ENTRY_KINDS } != claimed.size) {
             return BdbakRestorePlanResult.Invalid
         }
         return BdbakRestorePlanResult.Ready(workspace, documents)
+    }
+
+    private fun hasExactlyOneRecordPerPdf(staged: BdbakRestoreStageResult.Success, workspace: BdbakWorkspacePayload): Boolean {
+        val recordRefs = workspace.documents.map { it.ref }
+        val pdfRefs = staged.documentEntries.map { it.manifestEntry.ref }
+        return recordRefs.size == recordRefs.toSet().size && recordRefs.toSet() == pdfRefs.toSet()
     }
 }
 
@@ -68,7 +91,9 @@ internal sealed interface BdbakRestorePlanResult {
 internal class BdbakRestoreDocument(
     val current: BdbakStagedRestoreEntry,
     val workspace: BdbakWorkspaceDocument?,
-    val revision: BdbakRestoreRevision?
+    val revision: BdbakRestoreRevision?,
+    /** Decided by the planner: archived for v4, [BdbakDocumentOrigin.V1_TO_V3_DEFAULTS] before. */
+    val origin: BdbakDocumentOrigin
 ) {
     override fun toString(): String = "BdbakRestoreDocument(redacted)"
 }

@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.toDomain
 import com.rafaelpaula.beamdocs.documents.data.local.toInitialNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
@@ -213,19 +214,26 @@ class DocumentsRepositoryImpl @Inject constructor(
     override suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? =
         dao.getPendingBySessionId(pendingSessionId)?.id
 
+    /**
+     * Writes the archive-decided values as given (BK2a); the reader owns the v1-v3 defaults. A manual
+     * type is written with its marker, so the OCR queued after the restore keeps it.
+     */
     override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> {
         if (documents.isEmpty()) return emptyList()
         val entities = documents.map { document ->
             DocumentEntity(
                 fileName = document.fileName,
-                nameSource = DocumentNameSource.USER,
+                nameSource = document.nameSource,
                 fileUri = document.fileRef,
                 thumbnailUri = document.thumbnailRef,
                 createdAt = document.createdAt,
                 pageCount = document.pageCount,
                 fileSizeBytes = document.fileSizeBytes,
-                requiresSignature = false,
+                requiresSignature = document.requiresSignature,
                 sourceType = document.sourceType,
+                category = document.manualType?.category,
+                analysisType = document.manualType?.analysisType,
+                typeSource = if (document.manualType != null) DocumentTypeSource.USER else DocumentTypeSource.AUTO,
                 folderId = document.folderId,
                 isFavorite = document.isFavorite,
                 isPending = document.isPending,

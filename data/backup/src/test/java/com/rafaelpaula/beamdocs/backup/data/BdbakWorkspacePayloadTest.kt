@@ -2,6 +2,10 @@ package com.rafaelpaula.beamdocs.backup.data
 
 import com.rafaelpaula.beamdocs.backup.domain.BackupWorkspaceSnapshot
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
@@ -78,9 +82,9 @@ class BdbakWorkspacePayloadTest {
     @Test
     fun decode_rejectsAnUnknownPayloadVersion() {
         val encoded = BdbakWorkspacePayloadCodec
-            .encode(BdbakWorkspacePayload(version = 2))
+            .encode(BdbakWorkspacePayload(version = 3))
             .decodeToString()
-            .replace("\"version\":2", "\"version\":3")
+            .replace("\"version\":3", "\"version\":4")
 
         assertNull(BdbakWorkspacePayloadCodec.decode(encoded.toByteArray()))
     }
@@ -90,8 +94,8 @@ class BdbakWorkspacePayloadTest {
         val revision = BdbakWorkspaceRevision(2, "dpdf:source", "dtxt:elements", "dthm:signature")
         val payload = BdbakWorkspacePayload(
             documents = listOf(
-                BdbakWorkspaceDocument("dpdf:current", "Filled.pdf", 1L, 1, 3L, null, false, revision),
-                BdbakWorkspaceDocument("dpdf:plain", "Plain.pdf", 1L, 1, 3L, null, false)
+                BdbakWorkspaceDocument("dpdf:current", "Filled.pdf", 1L, 1, 3L, null, false, revision, SCANNED_ORIGIN),
+                BdbakWorkspaceDocument("dpdf:plain", "Plain.pdf", 1L, 1, 3L, null, false, origin = SCANNED_ORIGIN)
             )
         )
         assertEquals(payload, BdbakWorkspacePayloadCodec.decode(BdbakWorkspacePayloadCodec.encode(payload)))
@@ -100,15 +104,19 @@ class BdbakWorkspacePayloadTest {
 
         val v1 = BdbakWorkspacePayloadCodec.encode(payload.copy(version = 1, documents = payload.documents.drop(1)))
         assertEquals(1, BdbakWorkspacePayloadCodec.decode(v1)?.version)
+        // Before payload v3 a reader ignores group A even when a record happens to carry it.
+        assertNull(BdbakWorkspacePayloadCodec.decode(v1)?.documents?.single()?.origin)
     }
 
     @Test
     fun aMalformedRevisionFailsThePayloadInsteadOfFlatteningTheDocument() {
         val document = BdbakWorkspaceDocument(
             "dpdf:current", "Filled.pdf", 1L, 1, 3L, null, false,
-            BdbakWorkspaceRevision(2, "dpdf:source", "dtxt:elements", null)
+            BdbakWorkspaceRevision(2, "dpdf:source", "dtxt:elements", null),
+            SCANNED_ORIGIN
         )
         val encoded = BdbakWorkspacePayloadCodec.encode(BdbakWorkspacePayload(documents = listOf(document))).decodeToString()
+        assertEquals(document, BdbakWorkspacePayloadCodec.decode(encoded.toByteArray())?.documents?.single())
         listOf(
             encoded.replace("\"revision\":2", "\"revision\":0"),
             encoded.replace("\"sourceRef\":\"dpdf:source\"", "\"sourceRef\":\"\""),
@@ -118,6 +126,61 @@ class BdbakWorkspacePayloadTest {
             assertTrue(malformed != encoded)
             assertNull(malformed, BdbakWorkspacePayloadCodec.decode(malformed.toByteArray()))
         }
+    }
+
+    /**
+     * BK2a: payload v3 ignores fields a later slice adds inside it (BK2b/BK2c extend v3 within
+     * format v4) but refuses a record it cannot read, where payload v2 drops that record as before.
+     */
+    @Test
+    fun payloadV3IgnoresLaterFieldsAndRefusesAnUnreadableRecord() {
+        val payload = BdbakWorkspacePayload(
+            documents = listOf(BdbakWorkspaceDocument("dpdf:a", "A.pdf", 1L, 1, 3L, null, false, origin = SCANNED_ORIGIN))
+        )
+        val encoded = BdbakWorkspacePayloadCodec.encode(payload).decodeToString()
+        val extended = encoded
+            .replace("\"documents\":[", "\"learning\":{\"rules\":[]},\"documents\":[")
+            .replace("\"sourceType\":\"scan\"", "\"sourceType\":\"scan\",\"laterField\":true")
+        assertTrue(extended.contains("laterField") && extended.contains("learning"))
+        assertEquals(payload, BdbakWorkspacePayloadCodec.decode(extended.toByteArray()))
+
+        val badReminder = encoded.replace("\"reminders\":[]", "\"reminders\":[{\"title\":\"x\"}]")
+        assertTrue(badReminder != encoded)
+        assertNull(BdbakWorkspacePayloadCodec.decode(badReminder.toByteArray()))
+        val v2 = BdbakWorkspacePayloadCodec.decode(badReminder.replace("\"version\":3", "\"version\":2").toByteArray())
+        assertEquals(emptyList<BdbakWorkspaceReminder>(), v2?.reminders)
+        assertNull("payload v2 carries no group A", v2?.documents?.single()?.origin)
+    }
+
+    /** BK2a writer: group A travels for every document, a type only when the user chose it. */
+    @Test
+    fun build_carriesGroupAAndAManualTypeOnlyForAUserType() {
+        val manual = document(id = 7L, name = "Faktura marzec.pdf", folderId = null, isFavorite = false).copy(
+            nameSource = DocumentNameSource.GENERATED,
+            requiresSignature = true,
+            sourceType = SOURCE_TYPE_IMPORT,
+            analysisType = "INVOICE",
+            category = "invoice",
+            typeSource = DocumentTypeSource.USER
+        )
+        val analysed = document(id = 8L, name = "Umowa najmu.pdf", folderId = null, isFavorite = false).copy(
+            analysisType = "CONTRACT",
+            category = "contract",
+            typeSource = DocumentTypeSource.AUTO
+        )
+
+        val payload = BdbakWorkspacePayloadBuilder.build(
+            snapshot = BackupWorkspaceSnapshot(documents = listOf(manual, analysed), folders = emptyList(), reminders = emptyList()),
+            folderRefById = emptyMap(),
+            documentRefById = documentRefs()
+        )
+
+        assertEquals(
+            BdbakDocumentOrigin(DocumentNameSource.GENERATED, true, SOURCE_TYPE_IMPORT, BdbakManualType("INVOICE", "invoice")),
+            payload.documents[0].origin
+        )
+        assertEquals(BdbakDocumentOrigin(DocumentNameSource.USER, false, SOURCE_TYPE_SCAN, null), payload.documents[1].origin)
+        assertEquals(payload, BdbakWorkspacePayloadCodec.decode(BdbakWorkspacePayloadCodec.encode(payload)))
     }
 
     @Test

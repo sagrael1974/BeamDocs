@@ -22,14 +22,17 @@ class BdbakHeaderHardeningTest {
     }
 
     @Test
-    fun archivesAreV3WhichAV1ToV2ReaderRefusesAndAFutureVersionIsRefusedHere() {
-        assertEquals(3, BDBAK_FORMAT_VERSION)
-        // Readers released before R3 accept 1..2, so a revision-aware archive never half-restores there.
-        assertTrue(BDBAK_FORMAT_VERSION !in 1..2)
-        assertTrue(parse(header().copy(formatVersion = 3)) is BdbakParseResult.Success)
+    fun archivesAreV4WhichAV1ToV3ReaderRefusesAndAFutureVersionIsRefusedHere() {
+        assertEquals(4, BDBAK_FORMAT_VERSION)
+        // Readers before R3 accept 1..2 and readers before BK2a 1..3, so an archive carrying DQ10
+        // group A never restores there with that group silently dropped.
+        assertTrue(BDBAK_FORMAT_VERSION !in 1..3)
+        (1..4).forEach { version ->
+            assertTrue("v$version", parse(header().copy(formatVersion = version)) is BdbakParseResult.Success)
+        }
         assertEquals(
             BdbakParseResult.Invalid(BdbakFormatError.UNSUPPORTED_VERSION),
-            parse(header().copy(formatVersion = 4))
+            parse(header().copy(formatVersion = 5))
         )
     }
 
