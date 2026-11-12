@@ -448,7 +448,7 @@
     <string name="settings_add_signature">Añadir</string>
     <string name="settings_signature_add_title">Añadir firma</string>
     <string name="settings_signature_replace_title">Reemplazar firma</string>
-    <string name="settings_signature_add_body">Tu firma guardada se queda en este dispositivo y se ofrece al firmar un documento.</string>
+    <string name="settings_signature_add_body">Tu firma guardada se ofrece al firmar un documento. Se queda en este dispositivo, salvo que la incluyas en un backup cifrado.</string>
     <string name="settings_signature_replace_body">La nueva firma reemplaza a la actual solo cuando se guarda. Hasta entonces, se mantiene la actual.</string>
     <string name="settings_delete_signature_confirm_title">¿Eliminar firma?</string>
     <string name="settings_delete_signature_confirm_body">Puede añadirla de novo más tarde.</string>

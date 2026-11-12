@@ -448,7 +448,7 @@
     <string name="settings_add_signature">Aggiungi</string>
     <string name="settings_signature_add_title">Aggiungi firma</string>
     <string name="settings_signature_replace_title">Sostituisci firma</string>
-    <string name="settings_signature_add_body">La firma salvata resta su questo dispositivo e viene proposta quando firmi un documento.</string>
+    <string name="settings_signature_add_body">La firma salvata viene proposta quando firmi un documento. Resta su questo dispositivo, a meno che tu non la includa in un backup crittografato.</string>
     <string name="settings_signature_replace_body">La nuova firma sostituisce quella attuale solo dopo il salvataggio. Fino ad allora resta quella attuale.</string>
     <string name="settings_delete_signature_confirm_title">Eliminare la firma?</string>
     <string name="settings_delete_signature_confirm_body">Puoi aggiungerla di nuovo in seguito.</string>

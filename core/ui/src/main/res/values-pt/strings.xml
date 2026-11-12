@@ -448,7 +448,7 @@
     <string name="settings_add_signature">Adicionar</string>
     <string name="settings_signature_add_title">Adicionar assinatura</string>
     <string name="settings_signature_replace_title">Substituir assinatura</string>
-    <string name="settings_signature_add_body">Sua assinatura salva fica neste dispositivo e é oferecida quando você assina um documento.</string>
+    <string name="settings_signature_add_body">Sua assinatura salva é oferecida quando você assina um documento. Ela fica neste dispositivo, a menos que você a inclua em um backup criptografado.</string>
     <string name="settings_signature_replace_body">A nova assinatura só substitui a atual depois de salva. Até lá, a atual é mantida.</string>
     <string name="settings_delete_signature_confirm_title">Excluir assinatura?</string>
     <string name="settings_delete_signature_confirm_body">Você pode adicioná-la novamente mais tarde.</string>

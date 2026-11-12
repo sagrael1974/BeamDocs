@@ -448,7 +448,7 @@
     <string name="settings_add_signature">Toevoegen</string>
     <string name="settings_signature_add_title">Handtekening toevoegen</string>
     <string name="settings_signature_replace_title">Handtekening vervangen</string>
-    <string name="settings_signature_add_body">Uw opgeslagen handtekening blijft op dit apparaat en wordt aangeboden wanneer u een document ondertekent.</string>
+    <string name="settings_signature_add_body">Uw opgeslagen handtekening wordt aangeboden wanneer u een document ondertekent. Ze blijft op dit apparaat, tenzij u haar opneemt in een versleutelde backup.</string>
     <string name="settings_signature_replace_body">De nieuwe handtekening vervangt de huidige pas na het opslaan. Tot die tijd blijft de huidige behouden.</string>
     <string name="settings_delete_signature_confirm_title">Handtekening verwijderen?</string>
     <string name="settings_delete_signature_confirm_body">Je kunt deze later opnieuw toevoegen.</string>

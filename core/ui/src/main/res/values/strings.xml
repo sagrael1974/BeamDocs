@@ -452,7 +452,7 @@
     <string name="settings_add_signature">Add</string>
     <string name="settings_signature_add_title">Add signature</string>
     <string name="settings_signature_replace_title">Replace signature</string>
-    <string name="settings_signature_add_body">Your saved signature stays on this device and is offered when you sign a document.</string>
+    <string name="settings_signature_add_body">Your saved signature is offered when you sign a document. It stays on this device unless you include it in an encrypted backup.</string>
     <string name="settings_signature_replace_body">The new signature replaces the current one only once it is saved. Until then, the current one stays.</string>
     <string name="settings_delete_signature_confirm_title">Delete signature?</string>
     <string name="settings_delete_signature_confirm_body">You can add it again later.</string>

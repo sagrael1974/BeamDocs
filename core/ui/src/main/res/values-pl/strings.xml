@@ -460,7 +460,7 @@
     <string name="settings_add_signature">Dodaj</string>
     <string name="settings_signature_add_title">Dodaj podpis</string>
     <string name="settings_signature_replace_title">Zastąp podpis</string>
-    <string name="settings_signature_add_body">Zapisany podpis zostaje na tym urządzeniu i będzie proponowany przy podpisywaniu dokumentów.</string>
+    <string name="settings_signature_add_body">Zapisany podpis jest proponowany przy podpisywaniu dokumentów. Zostaje na tym urządzeniu, chyba że dołączysz go do zaszyfrowanego backupu.</string>
     <string name="settings_signature_replace_body">Nowy podpis zastąpi obecny dopiero po zapisaniu. Do tego czasu obecny zostaje.</string>
     <string name="settings_delete_signature_confirm_title">Usunąć podpis?</string>
     <string name="settings_delete_signature_confirm_body">Możesz dodać go ponownie później.</string>

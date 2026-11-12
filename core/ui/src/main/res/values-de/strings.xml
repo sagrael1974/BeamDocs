@@ -449,7 +449,7 @@
     <string name="settings_add_signature">Hinzufügen</string>
     <string name="settings_signature_add_title">Unterschrift hinzufügen</string>
     <string name="settings_signature_replace_title">Unterschrift ersetzen</string>
-    <string name="settings_signature_add_body">Deine gespeicherte Unterschrift bleibt auf diesem Gerät und wird beim Unterschreiben angeboten.</string>
+    <string name="settings_signature_add_body">Deine gespeicherte Unterschrift wird beim Unterschreiben angeboten. Sie bleibt auf diesem Gerät, es sei denn, du schließt sie in ein verschlüsseltes Backup ein.</string>
     <string name="settings_signature_replace_body">Die neue Unterschrift ersetzt die aktuelle erst nach dem Speichern. Bis dahin bleibt die aktuelle erhalten.</string>
     <string name="settings_delete_signature_confirm_title">Unterschrift löschen?</string>
     <string name="settings_delete_signature_confirm_body">Sie können sie später wieder hinzufügen.</string>

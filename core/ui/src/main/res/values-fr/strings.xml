@@ -448,7 +448,7 @@
     <string name="settings_add_signature">Ajouter</string>
     <string name="settings_signature_add_title">Ajouter une signature</string>
     <string name="settings_signature_replace_title">Remplacer la signature</string>
-    <string name="settings_signature_add_body">Votre signature enregistrée reste sur cet appareil et vous est proposée quand vous signez un document.</string>
+    <string name="settings_signature_add_body">Votre signature enregistrée vous est proposée quand vous signez un document. Elle reste sur cet appareil, sauf si vous l’incluez dans un backup chiffré.</string>
     <string name="settings_signature_replace_body">La nouvelle signature ne remplace l\'actuelle qu\'une fois enregistrée. D\'ici là, l\'actuelle est conservée.</string>
     <string name="settings_delete_signature_confirm_title">Supprimer la signature ?</string>
     <string name="settings_delete_signature_confirm_body">Vous pourrez l\'ajouter à nouveau plus tard.</string>
