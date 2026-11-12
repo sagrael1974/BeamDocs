@@ -23,6 +23,15 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.mock
+import androidx.work.OneTimeWorkRequest
+import androidx.work.Operation
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.whenever
 import androidx.work.impl.utils.taskexecutor.SerialExecutor
 import androidx.work.impl.utils.taskexecutor.TaskExecutor
 import java.util.Collections
@@ -62,6 +71,49 @@ class EncryptedBackupWorkerTest {
         assertEquals(true, result.outputData.getBoolean(EncryptedBackupWorker.KEY_SIGNATURE_SKIPPED, false))
         assertEquals(0, result.outputData.getInt(EncryptedBackupWorker.KEY_SKIPPED, -1))
         assertTrue(result.outputData.keyValueMap.values.none { it is ByteArray || it is Array<*> })
+    }
+
+    /**
+     * BK3: the skip count crosses the whole chain - the repository registers the request and
+     * enqueues the work, the real worker takes it and writes `outputData`, and the repository's own
+     * read of the finished `WorkInfo` hands `skipped = 2` to the caller.
+     */
+    @Test
+    fun theSkipCountReachesTheCallerThroughTheWorkOutput() = runTest {
+        val registry = EncryptedBackupRequestRegistry()
+        val useCase = mock<RunEncryptedBackupUseCase>()
+        useCase.stub {
+            onBlocking { invoke(any(), any(), any(), any()) } doSuspendableAnswer {
+                EncryptedBackupResult(exported = 3, skipped = 2, error = null)
+            }
+        }
+        val workManager = mock<WorkManager>()
+        whenever(workManager.getWorkInfosForUniqueWorkFlow(EncryptedBackupWorker.UNIQUE_WORK_NAME)).thenReturn(flowOf(emptyList()))
+        var workId: UUID? = null
+        val operation = mock<Operation> { on { result } doReturn mock<ListenableFuture<Operation.State.SUCCESS>>() }
+        whenever(workManager.enqueueUniqueWork(any<String>(), any(), any<OneTimeWorkRequest>())).thenAnswer {
+            workId = it.getArgument<OneTimeWorkRequest>(2).id
+            operation
+        }
+        whenever(workManager.getWorkInfoByIdFlow(any())).thenAnswer {
+            val id = checkNotNull(workId)
+            flow {
+                val worker = EncryptedBackupWorker(mock<Context>(), parameters(id), useCase, registry, mock<PrivacyLogger>())
+                val ran = worker.doWork()
+                assertTrue(ran is ListenableWorker.Result.Success)
+                emit(WorkInfo(id, WorkInfo.State.SUCCEEDED, emptySet(), ran.outputData))
+            }
+        }
+        val repository = DataBackupRepository(
+            writer = mock(), runManualBackup = mock(), previewAutoRestore = mock(), runAutoRestore = mock(),
+            runEncryptedRestore = mock(), requestRegistry = registry, folderAccess = mock(), workManager = workManager
+        )
+
+        val result = repository.createEncryptedBackup(
+            OperationalUri.from(mock<Uri>()), WipeablePassword.from("password123".toCharArray()), includeSavedSignature = false
+        ) { _, _ -> }
+
+        assertEquals(EncryptedBackupResult(exported = 3, skipped = 2, error = null), result)
     }
 
     private fun parameters(workId: UUID): WorkerParameters {
