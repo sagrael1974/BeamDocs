@@ -40,6 +40,24 @@ internal object BdbakFormatLimits {
     const val MAX_HEADER_BYTES: Int = 65_536
 
     /**
+     * The decrypted workspace entry is held in memory on restore, never staged to disk (BK2c), so
+     * it has its own bound far below [MAX_ENTRY_BYTES]. Export refuses a payload above it; restore
+     * refuses an entry that declares more. Room for [MAX_SAVED_SIGNATURE_BYTES] as base64 plus the
+     * titles, folders, reminders and learning rules of a full library.
+     */
+    const val MAX_WORKSPACE_ENTRY_BYTES: Int = 16 * 1024 * 1024
+
+    /**
+     * DQ10 group C (BK2c): the one cap for the saved signature's PNG bytes. Export includes only a
+     * signature within it and restore accepts exactly that, so restore takes everything export can
+     * write. A saved signature is at most a 1800 px trimmed image or a 1600 px drawing.
+     */
+    const val MAX_SAVED_SIGNATURE_BYTES: Int = 4 * 1024 * 1024
+
+    /** Each side of the saved signature, checked from the PNG header by export and restore alike. */
+    const val MAX_SAVED_SIGNATURE_SIDE_PX: Int = 4096
+
+    /**
      * Accepted PBKDF2 work factor. Matches the calibrator's band, which every shipped version
      * coerces its iteration count into. Without an upper bound a crafted header can demand
      * `Int.MAX_VALUE` iterations and hang the app before a single byte is decrypted.

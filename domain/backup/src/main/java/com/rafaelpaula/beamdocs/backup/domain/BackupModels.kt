@@ -64,12 +64,17 @@ enum class AutoRestoreErrorType {
     IO_FAILURE
 }
 
+/**
+ * [signatureSkipped]: the user asked to include the saved signature (BK2c) and it could not be
+ * read; the archive was still written. It is an issue of its own, independent of [skipped] PDFs.
+ */
 data class EncryptedBackupResult(
     val exported: Int,
     val skipped: Int,
-    val error: EncryptedBackupError?
+    val error: EncryptedBackupError?,
+    val signatureSkipped: Boolean = false
 ) {
-    val hasIssues: Boolean = skipped > 0 || error != null
+    val hasIssues: Boolean = skipped > 0 || error != null || signatureSkipped
 }
 
 enum class EncryptedBackupError {
@@ -93,12 +98,32 @@ enum class EncryptedBackupError {
     WRITE_FAILED
 }
 
+/**
+ * [hasIssues] covers documents only. The saved signature (BK2c) is reported separately through
+ * [savedSignature] and is written only after a committed restore.
+ */
 data class EncryptedRestoreResult(
     val restored: Int,
     val failed: Int,
-    val error: EncryptedRestoreError?
+    val error: EncryptedRestoreError?,
+    val savedSignature: EncryptedRestoreSignatureOutcome = EncryptedRestoreSignatureOutcome.NOT_IN_ARCHIVE
 ) {
     val hasIssues: Boolean = failed > 0 || error != null
+}
+
+/**
+ * What a restore did with the archived saved signature. A run that ends in an error never reaches
+ * the signature step and reports [NOT_IN_ARCHIVE], since nothing was taken from the archive.
+ */
+enum class EncryptedRestoreSignatureOutcome {
+    NOT_IN_ARCHIVE,
+    RESTORED,
+
+    /** This device already had a saved signature; it was kept and the archived one ignored. */
+    KEPT_LOCAL,
+
+    /** The archived signature was valid but could not be written after the documents committed. */
+    FAILED
 }
 
 enum class EncryptedRestoreError {

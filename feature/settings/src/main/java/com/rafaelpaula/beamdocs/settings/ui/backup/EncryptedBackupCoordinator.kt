@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.settings.ui.backup
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreError
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreSignatureOutcome
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
@@ -60,8 +61,11 @@ internal class EncryptedBackupCoordinator(
         _state.value = _state.value.copy(isPasswordRequested = false)
     }
 
-    /** The destination is the remembered backup folder; the archive names itself inside it. */
-    fun create(settings: BackupSettings, passwordChars: CharArray) {
+    /**
+     * The destination is the remembered backup folder; the archive names itself inside it.
+     * [includeSavedSignature] is this run's choice from the dialog and is not stored anywhere.
+     */
+    fun create(settings: BackupSettings, passwordChars: CharArray, includeSavedSignature: Boolean) {
         val treeUri = settings.treeUri
         if (treeUri == null || settings.folderAccessState != BackupFolderAccessState.AVAILABLE) {
             passwordChars.fill(Char(0))
@@ -95,7 +99,8 @@ internal class EncryptedBackupCoordinator(
                     backupRepository.createEncryptedBackup(
                         // Resolved first: a folder that fails to resolve never receives a password.
                         treeUri = treeUri.asOperationalUri(),
-                        password = handOver(passwordChars)
+                        password = handOver(passwordChars),
+                        includeSavedSignature = includeSavedSignature
                     ) { completed, total ->
                         _state.value = _state.value.copy(
                             completedDocuments = completed,
@@ -128,12 +133,17 @@ internal class EncryptedBackupCoordinator(
                 _state.value = _state.value.copy(isRestoring = false)
             }
             val error = result?.error
+            // Priority: error, then failed documents, then the saved signature, then success.
             emitEvent(
                 BackupSettingsEvent.ShowMessage(
                     when {
                         result == null -> R.string.encrypted_restore_failed
                         error != null -> error.toMessageRes()
                         result.hasIssues -> R.string.encrypted_restore_finished_with_issues
+                        result.savedSignature == EncryptedRestoreSignatureOutcome.KEPT_LOCAL ->
+                            R.string.encrypted_restore_signature_kept_local
+                        result.savedSignature == EncryptedRestoreSignatureOutcome.FAILED ->
+                            R.string.encrypted_restore_signature_failed
                         else -> R.string.encrypted_restore_finished
                     }
                 )
@@ -153,6 +163,7 @@ internal class EncryptedBackupCoordinator(
             },
             exportedCount = result?.exported ?: 0,
             skippedCount = result?.skipped ?: 0,
+            signatureSkipped = error == null && result?.signatureSkipped == true,
             errorType = if (result == null) EncryptedBackupError.CREATE_FAILED.name else error?.name
         )
         if (error == EncryptedBackupError.FOLDER_UNAVAILABLE) {
@@ -163,7 +174,11 @@ internal class EncryptedBackupCoordinator(
                 when {
                     result == null -> R.string.encrypted_backup_failed
                     error != null -> error.toMessageRes()
-                    result.hasIssues -> R.string.encrypted_backup_finished_with_issues
+                    // Each skipped part is named; no outcome hides another.
+                    result.skipped > 0 && result.signatureSkipped ->
+                        R.string.encrypted_backup_finished_pdfs_and_signature_skipped
+                    result.skipped > 0 -> R.string.encrypted_backup_finished_with_issues
+                    result.signatureSkipped -> R.string.encrypted_backup_finished_signature_skipped
                     else -> R.string.encrypted_backup_finished
                 }
             )

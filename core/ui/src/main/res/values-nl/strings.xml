@@ -441,7 +441,7 @@
     <string name="settings_data_backup_desc">Versleuteld herstel en pdf-kopieën</string>
     <string name="settings_signature_private_title">Lokaal en privé</string>
     <string name="settings_signature_saved_local">Handtekening opgeslagen</string>
-    <string name="signature_local_private_note">BeamDocs bewaart de handtekening alleen op dit apparaat.</string>
+    <string name="signature_local_private_note">BeamDocs bewaart je herbruikbare handtekening op dit apparaat. Je kunt ervoor kiezen die mee te nemen als je een versleutelde backup maakt.</string>
     <string name="premium_status_saved_locally">Lokaal opgeslagen op dit apparaat</string>
     <string name="settings_delete_signature">Handtekening verwijderen</string>
     <string name="settings_replace_signature">Vervangen</string>
@@ -690,8 +690,12 @@
     <string name="encrypted_backup_password_body">Kies een wachtwoord voor dit lokale back-upbestand. BeamDocs kan het niet herstellen als u het vergeet.</string>
     <string name="encrypted_backup_password_label">Back-upwachtwoord</string>
     <string name="encrypted_backup_password_hint">Gebruik minstens 8 tekens. Bewaar het op een veilige plek.</string>
+    <string name="encrypted_backup_scope_note">Inbegrepen: documenten, bewerkingen, mappen, favorieten, herinneringen en wat BeamDocs van je sorteren heeft geleerd. Niet inbegrepen: herkende tekst, app-instellingen en onvoltooide scans.</string>
+    <string name="encrypted_backup_include_signature">Opgeslagen handtekening meenemen</string>
     <string name="encrypted_backup_finished">Backup gemaakt.</string>
     <string name="encrypted_backup_finished_with_issues">Backup gemaakt, maar sommige PDF’s zijn overgeslagen.</string>
+    <string name="encrypted_backup_finished_signature_skipped">Backup gemaakt, maar de opgeslagen handtekening kon niet worden meegenomen.</string>
+    <string name="encrypted_backup_finished_pdfs_and_signature_skipped">Backup gemaakt, maar sommige PDF’s en de opgeslagen handtekening zijn overgeslagen.</string>
     <string name="encrypted_backup_no_documents">Geen documenten beschikbaar voor een backup.</string>
     <string name="encrypted_backup_too_many_documents">Deze bibliotheek bevat te veel documenten voor één kopie.</string>
     <string name="encrypted_backup_document_too_large">Een document is te groot om in een kopie op te nemen.</string>
@@ -705,11 +709,14 @@
     <string name="encrypted_backup_last_completed">Laatste kopie: %1$s, %2$d documenten.</string>
     <string name="encrypted_backup_last_completed_with_issues">Laatste kopie: %1$s, %2$d documenten, %3$d overgeslagen.</string>
     <string name="encrypted_backup_last_failed">Laatste poging mislukt: %1$s.</string>
+    <string name="encrypted_backup_last_signature_skipped">De opgeslagen handtekening is niet meegenomen.</string>
     <string name="encrypted_restore_action">.bdbak herstellen</string>
     <string name="encrypted_restore_password_title">Back-up ontgrendelen</string>
-    <string name="encrypted_restore_password_body">Voer het back-upwachtwoord in. Herstelde documenten worden als nieuwe kopieën toegevoegd.</string>
+    <string name="encrypted_restore_password_body">Voer het back-upwachtwoord in. Herstelde documenten worden als nieuwe kopieën toegevoegd en daarna probeert BeamDocs hun tekst opnieuw te herkennen.</string>
     <string name="encrypted_restore_finished">Herstellen voltooid. Herstelde documenten zijn als nieuwe kopieën toegevoegd.</string>
     <string name="encrypted_restore_finished_with_issues">Herstellen voltooid met enkele mislukte documenten. Herstelde documenten zijn als nieuwe kopieën toegevoegd.</string>
+    <string name="encrypted_restore_signature_kept_local">Herstellen voltooid. Herstelde documenten zijn als nieuwe kopieën toegevoegd. De opgeslagen handtekening op dit apparaat is behouden.</string>
+    <string name="encrypted_restore_signature_failed">Herstellen voltooid, maar de opgeslagen handtekening uit de backup kon niet worden hersteld.</string>
     <string name="encrypted_restore_wrong_password">Deze back-up kon niet worden ontgrendeld. Controleer het wachtwoord en probeer het opnieuw.</string>
     <string name="encrypted_restore_empty_archive">Deze back-up bevat geen herstelbare documenten.</string>
     <string name="encrypted_restore_failed">Herstellen mislukt. De huidige bibliotheek is niet overschreven.</string>

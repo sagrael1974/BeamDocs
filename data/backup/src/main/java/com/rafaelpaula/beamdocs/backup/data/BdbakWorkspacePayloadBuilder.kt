@@ -22,7 +22,8 @@ internal object BdbakWorkspacePayloadBuilder {
         snapshot: BackupWorkspaceSnapshot,
         folderRefById: Map<Long, String>,
         documentRefById: Map<Long, String>,
-        revisionByDocumentId: Map<Long, BdbakWorkspaceRevision> = emptyMap()
+        revisionByDocumentId: Map<Long, BdbakWorkspaceRevision> = emptyMap(),
+        savedSignature: BdbakSavedSignaturePng? = null
     ): BdbakWorkspacePayload {
         val includedDocuments = snapshot.documents.filter { it.id in documentRefById }
         return BdbakWorkspacePayload(
@@ -63,7 +64,8 @@ internal object BdbakWorkspacePayloadBuilder {
                     )
                 }
             },
-            learning = BdbakWorkspaceLearning.of(snapshot.learning, folderRefById)
+            learning = BdbakWorkspaceLearning.of(snapshot.learning, folderRefById),
+            savedSignature = savedSignature
         )
     }
 }

@@ -5,6 +5,8 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_KIND
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_REF
 import com.rafaelpaula.beamdocs.backup.data.BdbakHeader
+import com.rafaelpaula.beamdocs.backup.data.invoke
+import com.rafaelpaula.beamdocs.backup.data.stagedArchive
 import com.rafaelpaula.beamdocs.backup.data.BdbakKdfParams
 import com.rafaelpaula.beamdocs.backup.data.BdbakManifest
 import com.rafaelpaula.beamdocs.backup.data.BdbakManifestEntry
@@ -510,7 +512,7 @@ class CommitBdbakRestoreUseCaseTest {
 
     /** An archive written before v3: every non-workspace entry is a PDF, its workspace is optional. */
     private fun stagedRestore(vararg entries: BdbakStagedRestoreEntry): BdbakRestoreStageResult.Success =
-        BdbakRestoreStageResult.Success(
+        stagedArchive(
             header = BdbakHeader(
                 formatVersion = 2,
                 kdfAlgorithm = "PBKDF2_HMAC_SHA256",

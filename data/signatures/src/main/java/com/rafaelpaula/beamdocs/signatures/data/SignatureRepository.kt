@@ -16,6 +16,7 @@ import com.rafaelpaula.beamdocs.core.file.renderPageBitmap
 import com.rafaelpaula.beamdocs.core.file.usePage
 import com.rafaelpaula.beamdocs.core.file.usePdfRenderer
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
+import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRestoreResult
 import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
@@ -81,19 +82,43 @@ class SignatureRepository internal constructor(
             ?.let(::signatureItemFor)
     }
 
+    /** Decrypts in memory (BK2c): the PNG never reaches a plaintext cache file. */
     override suspend fun loadSignatureBytes(ref: String): ByteArray? = withContext(Dispatchers.IO) {
         val artifact = File(ref)
         if (!artifact.exists()) return@withContext null
-        val plainTemp = File(context.cacheDir, "sig-read-${System.nanoTime()}.png")
         try {
-            cipher.decrypt(artifact, plainTemp)
-            plainTemp.readBytes()
+            cipher.decryptBytes(artifact)
         } catch (_: Throwable) {
             currentCoroutineContext().ensureActive()
             privacyLogger.error(SafeErrorCode.of("signature_decrypt_failed"))
             null
-        } finally {
-            secureDelete(plainTemp)
+        }
+    }
+
+    /**
+     * Checks both forms under the writer lock, before and without migrating: a legacy plaintext
+     * file counts as a local signature even when its migration would fail. Only with neither
+     * present is [png] encrypted from memory into place, with the same replacement guarantee as
+     * [saveAsDefault]. Cancellation propagates while waiting for the lock, before any write.
+     */
+    override suspend fun restoreDefaultIfAbsent(png: ByteArray): SavedSignatureRestoreResult = withContext(Dispatchers.IO) {
+        try {
+            val result = files.locked {
+                if (defaultSignatureFile.exists() || legacyPlainDefaultFile.exists()) {
+                    SavedSignatureRestoreResult.KEPT_LOCAL
+                } else {
+                    replace(defaultSignatureFile) { staging -> cipher.encryptBytes(png, staging) }
+                    SavedSignatureRestoreResult.RESTORED
+                }
+            }
+            privacyLogger.debug(SafeErrorCode.of("signature_restore_${result.name.lowercase()}"))
+            if (result == SavedSignatureRestoreResult.RESTORED) refreshSignature()
+            result
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Throwable) {
+            privacyLogger.error(SafeErrorCode.of("signature_restore_failed"))
+            SavedSignatureRestoreResult.FAILED
         }
     }
 

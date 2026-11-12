@@ -52,6 +52,7 @@ class DataStoreSettingsRepository @Inject constructor(
     private val BDBAK_LAST_EXPORTED_COUNT_KEY = intPreferencesKey("bdbak_last_exported_count")
     private val BDBAK_LAST_SKIPPED_COUNT_KEY = intPreferencesKey("bdbak_last_skipped_count")
     private val BDBAK_LAST_ERROR_TYPE_KEY = stringPreferencesKey("bdbak_last_error_type")
+    private val BDBAK_LAST_SIGNATURE_SKIPPED_KEY = booleanPreferencesKey("bdbak_last_signature_skipped")
     private val SMART_IGNORED_SUGGESTIONS_KEY = stringSetPreferencesKey("smart_ignored_suggestions")
     private val SMART_ACCEPTED_SUGGESTIONS_KEY = stringSetPreferencesKey("smart_accepted_suggestions")
     private val APP_LOCK_ENABLED_KEY = booleanPreferencesKey("app_lock_enabled")
@@ -204,7 +205,8 @@ class DataStoreSettingsRepository @Inject constructor(
             encryptedLastOutcomeAt = preferences[BDBAK_LAST_OUTCOME_AT_KEY],
             encryptedLastExportedCount = preferences[BDBAK_LAST_EXPORTED_COUNT_KEY] ?: 0,
             encryptedLastSkippedCount = preferences[BDBAK_LAST_SKIPPED_COUNT_KEY] ?: 0,
-            encryptedLastErrorType = preferences[BDBAK_LAST_ERROR_TYPE_KEY]
+            encryptedLastErrorType = preferences[BDBAK_LAST_ERROR_TYPE_KEY],
+            encryptedLastSignatureSkipped = preferences[BDBAK_LAST_SIGNATURE_SKIPPED_KEY] ?: false
         )
     }
 
@@ -278,6 +280,7 @@ class DataStoreSettingsRepository @Inject constructor(
         outcome: BackupLastOutcomeState,
         exportedCount: Int,
         skippedCount: Int,
+        signatureSkipped: Boolean,
         errorType: String?
     ) {
         context.dataStore.edit { preferences ->
@@ -285,6 +288,7 @@ class DataStoreSettingsRepository @Inject constructor(
             preferences[BDBAK_LAST_OUTCOME_AT_KEY] = System.currentTimeMillis()
             preferences[BDBAK_LAST_EXPORTED_COUNT_KEY] = exportedCount
             preferences[BDBAK_LAST_SKIPPED_COUNT_KEY] = skippedCount
+            preferences[BDBAK_LAST_SIGNATURE_SKIPPED_KEY] = signatureSkipped
             if (errorType == null) {
                 preferences.remove(BDBAK_LAST_ERROR_TYPE_KEY)
             } else {

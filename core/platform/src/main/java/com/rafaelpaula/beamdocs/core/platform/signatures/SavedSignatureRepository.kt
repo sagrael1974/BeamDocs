@@ -32,4 +32,21 @@ interface SavedSignatureRepository {
 
     /** Removes any leftover transient signature file. */
     suspend fun clearTransient()
+
+    /**
+     * Restores [png] from an encrypted backup as the default signature, only when this device has
+     * none (BK2c). Checked under the same lock as every other signature write, for both the
+     * encrypted default and the legacy plaintext file: any local signature wins, also one whose
+     * migration fails. [png] is already validated by the caller; it is encrypted straight from
+     * memory and never written to disk in plaintext.
+     */
+    suspend fun restoreDefaultIfAbsent(png: ByteArray): SavedSignatureRestoreResult
+}
+
+enum class SavedSignatureRestoreResult {
+    RESTORED,
+
+    /** A signature already on this device, encrypted or still the legacy plaintext file, was kept. */
+    KEPT_LOCAL,
+    FAILED
 }

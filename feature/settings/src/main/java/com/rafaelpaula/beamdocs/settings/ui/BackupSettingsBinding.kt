@@ -38,7 +38,8 @@ data class BackupEncryptedBinding(
     val state: EncryptedBackupUiState,
     val onRequestBackup: () -> Unit,
     val onDismissPassword: () -> Unit,
-    val onCreate: (CharArray) -> Unit,
+    /** The password and this run's "Include saved signature" choice. */
+    val onCreate: (CharArray, Boolean) -> Unit,
     val onRestore: (OperationalUri, CharArray) -> Unit,
 )
 

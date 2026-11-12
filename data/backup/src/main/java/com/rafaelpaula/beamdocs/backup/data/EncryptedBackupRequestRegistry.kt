@@ -37,7 +37,9 @@ class EncryptedBackupRequestRegistry @Inject constructor() {
     }
 }
 
+/** [includeSavedSignature] is this run's opt-in (BK2c); like the password it lives only in memory. */
 class EncryptedBackupRequest(
     val treeUri: OperationalUri,
-    val password: WipeablePassword
+    val password: WipeablePassword,
+    val includeSavedSignature: Boolean
 )

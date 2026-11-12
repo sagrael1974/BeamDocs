@@ -200,7 +200,7 @@ class RevisionArchiveRestoreTest {
     @Test
     fun aV2ArchiveStillRestoresEveryPdfAtRevisionZero() = runTest {
         val staged = stage(plainDocument("document_7_pdf") + plainDocument("document_8_pdf"))
-        val legacy = BdbakRestoreStageResult.Success(staged.header.copy(formatVersion = 2), staged.manifest, staged.entries)
+        val legacy = staged.copy(header = staged.header.copy(formatVersion = 2))
 
         val result = restore(legacy)
 
@@ -323,7 +323,7 @@ class RevisionArchiveRestoreTest {
             )
         )
         val staged = stage(listOf(rawWorkspace(payload)) + plainDocument(REF_A) + plainDocument(REF_B))
-        val v3 = BdbakRestoreStageResult.Success(staged.header.copy(formatVersion = 3), staged.manifest, staged.entries)
+        val v3 = staged.copy(header = staged.header.copy(formatVersion = 3))
 
         val result = restore(v3)
 

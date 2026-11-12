@@ -441,7 +441,7 @@
     <string name="settings_data_backup_desc">Ripristino cifrato e copie PDF</string>
     <string name="settings_signature_private_title">Locale e privata</string>
     <string name="settings_signature_saved_local">Firma salvata</string>
-    <string name="signature_local_private_note">BeamDocs conserva la firma solo su questo dispositivo.</string>
+    <string name="signature_local_private_note">BeamDocs conserva la tua firma riutilizzabile su questo dispositivo. Puoi scegliere di includerla quando crei un backup crittografato.</string>
     <string name="premium_status_saved_locally">Salvata localmente su questo dispositivo</string>
     <string name="settings_delete_signature">Elimina firma</string>
     <string name="settings_replace_signature">Sostituisci</string>
@@ -690,8 +690,12 @@
     <string name="encrypted_backup_password_body">Scegli una password per questo file di backup locale. BeamDocs non può recuperarla se la dimentichi.</string>
     <string name="encrypted_backup_password_label">Password del backup</string>
     <string name="encrypted_backup_password_hint">Usa almeno 8 caratteri. Conservala in un luogo sicuro.</string>
+    <string name="encrypted_backup_scope_note">Inclusi: documenti, modifiche, cartelle, preferiti, promemoria e ciò che BeamDocs ha imparato dal tuo modo di ordinare. Non inclusi: testo riconosciuto, impostazioni dell’app e scansioni non completate.</string>
+    <string name="encrypted_backup_include_signature">Includi la firma salvata</string>
     <string name="encrypted_backup_finished">Backup creato.</string>
     <string name="encrypted_backup_finished_with_issues">Backup creato, ma alcuni PDF sono stati saltati.</string>
+    <string name="encrypted_backup_finished_signature_skipped">Backup creato, ma non è stato possibile includere la firma salvata.</string>
+    <string name="encrypted_backup_finished_pdfs_and_signature_skipped">Backup creato, ma alcuni PDF e la firma salvata sono stati saltati.</string>
     <string name="encrypted_backup_no_documents">Nessun documento disponibile per un backup.</string>
     <string name="encrypted_backup_too_many_documents">Questa libreria contiene troppi documenti per una sola copia.</string>
     <string name="encrypted_backup_document_too_large">Un documento è troppo grande per essere incluso in una copia.</string>
@@ -705,11 +709,14 @@
     <string name="encrypted_backup_last_completed">Ultima copia: %1$s, %2$d documenti.</string>
     <string name="encrypted_backup_last_completed_with_issues">Ultima copia: %1$s, %2$d documenti, %3$d saltati.</string>
     <string name="encrypted_backup_last_failed">Ultimo tentativo non riuscito: %1$s.</string>
+    <string name="encrypted_backup_last_signature_skipped">La firma salvata non è stata inclusa.</string>
     <string name="encrypted_restore_action">Ripristina .bdbak</string>
     <string name="encrypted_restore_password_title">Sblocca backup</string>
-    <string name="encrypted_restore_password_body">Inserisci la password del backup. I documenti ripristinati vengono aggiunti come nuove copie.</string>
+    <string name="encrypted_restore_password_body">Inserisci la password del backup. I documenti ripristinati vengono aggiunti come nuove copie, poi BeamDocs proverà a riconoscerne di nuovo il testo.</string>
     <string name="encrypted_restore_finished">Ripristino completato. I documenti ripristinati sono stati aggiunti come nuove copie.</string>
     <string name="encrypted_restore_finished_with_issues">Ripristino completato con alcuni documenti non riusciti. I documenti ripristinati sono stati aggiunti come nuove copie.</string>
+    <string name="encrypted_restore_signature_kept_local">Ripristino completato. I documenti ripristinati sono stati aggiunti come nuove copie. La firma salvata su questo dispositivo è stata mantenuta.</string>
+    <string name="encrypted_restore_signature_failed">Ripristino completato, ma non è stato possibile ripristinare la firma salvata dal backup.</string>
     <string name="encrypted_restore_wrong_password">Non è stato possibile sbloccare questo backup. Controlla la password e riprova.</string>
     <string name="encrypted_restore_empty_archive">Questo backup non contiene documenti ripristinabili.</string>
     <string name="encrypted_restore_failed">Ripristino non riuscito. La libreria attuale non è stata sovrascritta.</string>

@@ -70,12 +70,15 @@ class DataBackupRepository @Inject constructor(
     override suspend fun createEncryptedBackup(
         treeUri: OperationalUri,
         password: WipeablePassword,
+        includeSavedSignature: Boolean,
         onProgress: (completed: Int, total: Int) -> Unit
     ): EncryptedBackupResult {
         var registered = false
         try {
             return encryptedBackupMutex.withLock {
-                createEncryptedBackupLocked(treeUri, password, onProgress) { registered = true }
+                createEncryptedBackupLocked(EncryptedBackupRequest(treeUri, password, includeSavedSignature), onProgress) {
+                    registered = true
+                }
             }
         } finally {
             if (!registered) password.close()
@@ -83,8 +86,7 @@ class DataBackupRepository @Inject constructor(
     }
 
     private suspend fun createEncryptedBackupLocked(
-        treeUri: OperationalUri,
-        password: WipeablePassword,
+        request: EncryptedBackupRequest,
         onProgress: (completed: Int, total: Int) -> Unit,
         onRegistered: () -> Unit
     ): EncryptedBackupResult {
@@ -101,7 +103,7 @@ class DataBackupRepository @Inject constructor(
         val work = OneTimeWorkRequestBuilder<EncryptedBackupWorker>()
             .addTag(BackupWorkContracts.WRITE_TAG)
             .build()
-        requestRegistry.register(work.id, EncryptedBackupRequest(treeUri, password))
+        requestRegistry.register(work.id, request)
         onRegistered()
         val enqueued = runCatchingNonSuspending {
             workManager.enqueueUniqueWork(
@@ -132,6 +134,7 @@ class DataBackupRepository @Inject constructor(
         return EncryptedBackupResult(
             exported = output.getInt(EncryptedBackupWorker.KEY_EXPORTED, 0),
             skipped = output.getInt(EncryptedBackupWorker.KEY_SKIPPED, 0),
+            signatureSkipped = output.getBoolean(EncryptedBackupWorker.KEY_SIGNATURE_SKIPPED, false),
             error = when {
                 errorName != null -> runCatchingNonSuspending { EncryptedBackupError.valueOf(errorName) }
                     .getOrDefault(EncryptedBackupError.CREATE_FAILED)

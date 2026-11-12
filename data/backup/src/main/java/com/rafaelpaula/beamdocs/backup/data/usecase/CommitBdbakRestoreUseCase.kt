@@ -8,6 +8,8 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakStagedRestoreEntry
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceReminder
 import com.rafaelpaula.beamdocs.backup.data.PreparedRestoreDocument
+import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignaturePng
+import com.rafaelpaula.beamdocs.backup.data.SavedSignatureImageDecoder
 import com.rafaelpaula.beamdocs.backup.data.RestoreFollowUpScheduler
 import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.file.EncryptedDocumentPayloadStore
@@ -76,12 +78,22 @@ class CommitBdbakRestoreUseCase internal constructor(
 
     private val preparer = BdbakRestorePreparer(documentStore)
 
-    internal suspend operator fun invoke(stagedRestore: BdbakRestoreStageResult.Success): BdbakRestoreCommitResult =
+    /**
+     * [signatureDecoder] proves an archived saved signature decodes while planning (BK2c). The
+     * signature itself is not written here: a committed result hands the validated bytes to the
+     * caller, which writes them only after this commit succeeded and wipes them.
+     */
+    internal suspend operator fun invoke(
+        stagedRestore: BdbakRestoreStageResult.Success,
+        signatureDecoder: SavedSignatureImageDecoder
+    ): BdbakRestoreCommitResult =
         withContext(Dispatchers.IO) {
             val documentCount = stagedRestore.documentEntries.size
             val prepared = mutableListOf<PreparedRestoreDocument>()
+            var plannedSignature: BdbakSavedSignaturePng? = null
+            var signatureHandedOver = false
             try {
-                val plan = when (val planned = BdbakRestorePlanner.plan(stagedRestore)) {
+                val plan = when (val planned = BdbakRestorePlanner.plan(stagedRestore, signatureDecoder)) {
                     is BdbakRestorePlanResult.Ready -> planned
                     BdbakRestorePlanResult.Invalid -> return@withContext BdbakRestoreCommitResult(
                         restored = 0,
@@ -89,6 +101,7 @@ class CommitBdbakRestoreUseCase internal constructor(
                         invalidArchive = true
                     )
                 }
+                plannedSignature = plan.savedSignature
                 val existingNames = documentsRepository.getDocuments()
                     .first()
                     .map { it.fileName }
@@ -137,7 +150,12 @@ class CommitBdbakRestoreUseCase internal constructor(
                     }
                 }
                 followUps.afterRestore(workspaceIds)
-                BdbakRestoreCommitResult(restored = workspaceIds.documentIds.size, failed = 0)
+                signatureHandedOver = true
+                BdbakRestoreCommitResult(
+                    restored = workspaceIds.documentIds.size,
+                    failed = 0,
+                    savedSignature = plan.savedSignature
+                )
             } catch (cancellation: CancellationException) {
                 // A cancelled restore is not a failed one: drop what this pass produced and let the
                 // caller's scope die instead of reporting an outcome nobody asked for.
@@ -151,6 +169,8 @@ class CommitBdbakRestoreUseCase internal constructor(
                 // soon as the commit is over keeps peak disk usage at one library, not two. A
                 // committed payload was already deleted by the committer, so this is idempotent.
                 stagedRestore.entries.forEach { entry -> runCatchingNonSuspending { entry.plainFile.delete() } }
+                stagedRestore.wipeWorkspace()
+                if (!signatureHandedOver) plannedSignature?.wipe()
             }
         }
 
@@ -177,11 +197,15 @@ class CommitBdbakRestoreUseCase internal constructor(
 /**
  * [invalidArchive] means the archive itself was refused before any document was prepared: a
  * revision-aware archive whose entries or workspace payload do not add up.
+ *
+ * [savedSignature] is the archived saved signature, already validated, and only on a committed
+ * restore; the receiver writes it after the commit and wipes it.
  */
-data class BdbakRestoreCommitResult(
+internal data class BdbakRestoreCommitResult(
     val restored: Int,
     val failed: Int,
-    val invalidArchive: Boolean = false
+    val invalidArchive: Boolean = false,
+    val savedSignature: BdbakSavedSignaturePng? = null
 ) {
     val hasIssues: Boolean = failed > 0 || invalidArchive
 }

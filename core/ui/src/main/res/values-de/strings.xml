@@ -379,7 +379,7 @@
     <string name="add_signature_prompt">Füge deine Unterschrift hinzu, um dieses PDF lokal zu signieren.</string>
     <string name="signature_first_time_body">Zeichne, scanne oder wähle ein Foto. Die Unterschrift kommt nur in dieses Dokument, außer du speicherst sie für später.</string>
     <string name="signature_saved_locally">Gespeicherte Unterschrift geladen. Ziehe sie, um die Position anzupassen.</string>
-    <string name="signature_local_private_note">BeamDocs speichert die Unterschrift nur auf diesem Gerät.</string>
+    <string name="signature_local_private_note">BeamDocs speichert deine wiederverwendbare Unterschrift auf diesem Gerät. Du kannst sie einschließen, wenn du ein verschlüsseltes Backup erstellst.</string>
     <string name="signature_field_found">Unterschriftsfeld gefunden. Du kannst es noch anpassen.</string>
     <string name="scan_signature">Scannen</string>
     <string name="pick_signature">Foto</string>
@@ -500,8 +500,12 @@
     <string name="encrypted_backup_password_body">W&#228;hle ein Passwort f&#252;r diese lokale Backup-Datei. BeamDocs kann es nicht wiederherstellen, wenn du es vergisst.</string>
     <string name="encrypted_backup_password_label">Backup-Passwort</string>
     <string name="encrypted_backup_password_hint">Verwende mindestens 8 Zeichen. Bewahre es sicher auf.</string>
+    <string name="encrypted_backup_scope_note">Enthalten: Dokumente, Bearbeitungen, Ordner, Favoriten, Erinnerungen und was BeamDocs aus deinem Sortieren gelernt hat. Nicht enthalten: erkannter Text, App-Einstellungen und unfertige Scans.</string>
+    <string name="encrypted_backup_include_signature">Gespeicherte Unterschrift einschließen</string>
     <string name="encrypted_backup_finished">Backup erstellt.</string>
     <string name="encrypted_backup_finished_with_issues">Backup erstellt, aber einige PDFs wurden übersprungen.</string>
+    <string name="encrypted_backup_finished_signature_skipped">Backup erstellt, aber die gespeicherte Unterschrift konnte nicht eingeschlossen werden.</string>
+    <string name="encrypted_backup_finished_pdfs_and_signature_skipped">Backup erstellt, aber einige PDFs und die gespeicherte Unterschrift wurden übersprungen.</string>
     <string name="encrypted_backup_no_documents">Keine Dokumente für ein Backup verfügbar.</string>
     <string name="encrypted_backup_too_many_documents">Diese Bibliothek hat zu viele Dokumente für eine einzelne Kopie.</string>
     <string name="encrypted_backup_document_too_large">Ein Dokument ist zu groß für eine Kopie.</string>
@@ -515,11 +519,14 @@
     <string name="encrypted_backup_last_completed">Letzte Kopie: %1$s, %2$d Dokumente.</string>
     <string name="encrypted_backup_last_completed_with_issues">Letzte Kopie: %1$s, %2$d Dokumente, %3$d &#252;bersprungen.</string>
     <string name="encrypted_backup_last_failed">Letzter Versuch fehlgeschlagen: %1$s.</string>
+    <string name="encrypted_backup_last_signature_skipped">Die gespeicherte Unterschrift wurde nicht eingeschlossen.</string>
     <string name="encrypted_restore_action">.bdbak wiederherstellen</string>
     <string name="encrypted_restore_password_title">Backup entsperren</string>
-    <string name="encrypted_restore_password_body">Gib das Backup-Passwort ein. Wiederhergestellte Dokumente werden als neue Kopien hinzugef&#252;gt.</string>
+    <string name="encrypted_restore_password_body">Gib das Backup-Passwort ein. Wiederhergestellte Dokumente werden als neue Kopien hinzugefügt, danach versucht BeamDocs, ihren Text erneut zu erkennen.</string>
     <string name="encrypted_restore_finished">Wiederherstellung abgeschlossen. Dokumente wurden als neue Kopien hinzugefügt.</string>
     <string name="encrypted_restore_finished_with_issues">Wiederherstellung mit einigen fehlgeschlagenen Dokumenten abgeschlossen. Dokumente wurden als neue Kopien hinzugefügt.</string>
+    <string name="encrypted_restore_signature_kept_local">Wiederherstellung abgeschlossen. Dokumente wurden als neue Kopien hinzugefügt. Die gespeicherte Unterschrift auf diesem Gerät wurde beibehalten.</string>
+    <string name="encrypted_restore_signature_failed">Wiederherstellung abgeschlossen, aber die gespeicherte Unterschrift aus dem Backup konnte nicht wiederhergestellt werden.</string>
     <string name="encrypted_restore_wrong_password">Dieses Backup konnte nicht entsperrt werden. Pr&#252;fe das Passwort und versuche es erneut.</string>
     <string name="encrypted_restore_empty_archive">Dieses Backup enth&#228;lt keine wiederherstellbaren Dokumente.</string>
     <string name="encrypted_restore_failed">Wiederherstellung fehlgeschlagen. Die aktuelle Bibliothek wurde nicht &#252;berschrieben.</string>

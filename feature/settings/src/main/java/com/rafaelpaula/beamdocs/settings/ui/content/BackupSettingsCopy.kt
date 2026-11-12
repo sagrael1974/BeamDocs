@@ -72,8 +72,21 @@ internal fun backupLastOutcomeText(settings: BackupSettings): String =
         BackupLastOutcomeState.FAILED -> stringResource(R.string.backup_last_failed)
     }
 
+/**
+ * A skipped saved signature (BK2c) is a sentence of its own after the line, never folded into the
+ * skipped-PDF count: a run can skip the signature and no PDF at all.
+ */
 @Composable
 internal fun encryptedBackupLastRunText(settings: BackupSettings): String {
+    val line = encryptedBackupLastRunLine(settings)
+    val signatureSkipped = settings.encryptedLastSignatureSkipped &&
+        settings.encryptedLastOutcome == BackupLastOutcomeState.COMPLETED_WITH_ISSUES &&
+        settings.encryptedLastOutcomeAt != null
+    return if (signatureSkipped) "$line ${stringResource(R.string.encrypted_backup_last_signature_skipped)}" else line
+}
+
+@Composable
+private fun encryptedBackupLastRunLine(settings: BackupSettings): String {
     val at = settings.encryptedLastOutcomeAt
     return when {
         settings.encryptedLastOutcome == BackupLastOutcomeState.NEVER_RUN || at == null ->
@@ -82,7 +95,8 @@ internal fun encryptedBackupLastRunText(settings: BackupSettings): String {
             R.string.encrypted_backup_last_failed,
             formatBackupTimestamp(at)
         )
-        settings.encryptedLastOutcome == BackupLastOutcomeState.COMPLETED_WITH_ISSUES -> stringResource(
+        settings.encryptedLastOutcome == BackupLastOutcomeState.COMPLETED_WITH_ISSUES &&
+            settings.encryptedLastSkippedCount > 0 -> stringResource(
             R.string.encrypted_backup_last_completed_with_issues,
             formatBackupTimestamp(at),
             settings.encryptedLastExportedCount,

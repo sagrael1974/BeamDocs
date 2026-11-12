@@ -8,6 +8,10 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakFormatLimits
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageError
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStager
+import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignatureAccess
+import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignaturePng
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreSignatureOutcome
+import kotlinx.coroutines.CancellationException
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreError
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreResult
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
@@ -31,10 +35,16 @@ import javax.inject.Inject
  * [password] belongs to this call and is closed on every exit, including a caller cancelled before
  * the restore starts: `withContext` refuses such a caller before its block, so the close sits
  * outside it.
+ *
+ * The decrypted workspace entry never reaches the staging directory: the stager keeps it in memory
+ * and it is wiped in the same `finally` (BK2c). An archived saved signature is validated before the
+ * commit and written only after it succeeded, never inside or before it; a failed commit leaves the
+ * device's signature untouched.
  */
 class RunEncryptedRestoreUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val commitBdbakRestore: CommitBdbakRestoreUseCase
+    private val commitBdbakRestore: CommitBdbakRestoreUseCase,
+    private val savedSignatures: BdbakSavedSignatureAccess
 ) {
     suspend operator fun invoke(
         source: OperationalUri,
@@ -47,6 +57,7 @@ class RunEncryptedRestoreUseCase @Inject constructor(
     ): EncryptedRestoreResult = withContext(Dispatchers.IO) {
         val stagingDir = File(context.cacheDir, STAGING_DIR)
         var stagedCount = 0
+        var staged: BdbakRestoreStageResult.Success? = null
         try {
             val sourceUri = source.unwrapForOperation()
             val archiveSize = querySize(sourceUri = source)
@@ -76,6 +87,7 @@ class RunEncryptedRestoreUseCase @Inject constructor(
                     error = stageResult.toEncryptedRestoreError()
                 )
                 is BdbakRestoreStageResult.Success -> {
+                    staged = stageResult
                     stagedCount = stageResult.documentEntries.size
                     if (stagedCount == 0) {
                         // A workspace payload without documents restores nothing; saying so beats
@@ -86,15 +98,17 @@ class RunEncryptedRestoreUseCase @Inject constructor(
                             error = EncryptedRestoreError.EMPTY_ARCHIVE
                         )
                     } else {
-                        val commit = commitBdbakRestore(stageResult)
+                        val commit = commitBdbakRestore(stageResult, savedSignatures.decoder)
+                        val error = when {
+                            commit.invalidArchive -> EncryptedRestoreError.INVALID_ARCHIVE
+                            commit.hasIssues -> EncryptedRestoreError.COMMIT_FAILED
+                            else -> null
+                        }
                         EncryptedRestoreResult(
                             restored = commit.restored,
                             failed = commit.failed,
-                            error = when {
-                                commit.invalidArchive -> EncryptedRestoreError.INVALID_ARCHIVE
-                                commit.hasIssues -> EncryptedRestoreError.COMMIT_FAILED
-                                else -> null
-                            }
+                            error = error,
+                            savedSignature = restoreSignatureAfterCommit(commit.savedSignature.takeIf { error == null })
                         )
                     }
                 }
@@ -113,7 +127,22 @@ class RunEncryptedRestoreUseCase @Inject constructor(
                 error = EncryptedRestoreError.RESTORE_FAILED
             )
         } finally {
+            staged?.wipeWorkspace()
             stagingDir.wipe()
+        }
+    }
+
+    /** Runs after a committed restore only; the documents' outcome never depends on it. */
+    private suspend fun restoreSignatureAfterCommit(png: BdbakSavedSignaturePng?): EncryptedRestoreSignatureOutcome {
+        png ?: return EncryptedRestoreSignatureOutcome.NOT_IN_ARCHIVE
+        return try {
+            savedSignatures.restore(png)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            EncryptedRestoreSignatureOutcome.FAILED
+        } finally {
+            png.wipe()
         }
     }
 

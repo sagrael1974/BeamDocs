@@ -34,10 +34,13 @@ interface BackupRepository {
      * implementation closes it on every exit before the backup takes it over, and the backup
      * closes it when it ends. A caller that stops waiting must not wipe a password the running
      * backup still needs.
+     *
+     * [includeSavedSignature] is the opt-in for this one run (BK2c); it is never remembered.
      */
     suspend fun createEncryptedBackup(
         treeUri: OperationalUri,
         password: WipeablePassword,
+        includeSavedSignature: Boolean,
         onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> }
     ): EncryptedBackupResult
 

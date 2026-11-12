@@ -13,12 +13,16 @@ package com.rafaelpaula.beamdocs.backup.data
  * (BK2a) every PDF has exactly one workspace record and every record names a PDF: a missing record,
  * a duplicate or orphaned `ref` is invalid, and the record's DQ10 group A is restored as archived.
  * Before v4 the planner hands every document [BdbakDocumentOrigin.V1_TO_V3_DEFAULTS].
+ *
+ * The saved signature (BK2c, payload v3) is validated here, before anything is reserved: the codec
+ * checks the field's type, base64, the shared size cap and the PNG header's dimensions, and
+ * [signatureDecoder] proves the image decodes. Any failure is [BdbakRestorePlanResult.Invalid].
  */
 internal object BdbakRestorePlanner {
 
-    fun plan(staged: BdbakRestoreStageResult.Success): BdbakRestorePlanResult {
+    fun plan(staged: BdbakRestoreStageResult.Success, signatureDecoder: SavedSignatureImageDecoder): BdbakRestorePlanResult {
         val workspace = staged.workspaceEntry?.let { entry ->
-            runCatching { BdbakWorkspacePayloadCodec.decode(entry.plainFile.readBytes()) }.getOrNull()
+            runCatching { BdbakWorkspacePayloadCodec.decode(entry.plainBytes) }.getOrNull()
         }
         if (staged.header.formatVersion < BDBAK_REVISION_MIN_FORMAT_VERSION) {
             val byRef = workspace?.documents?.associateBy { it.ref }.orEmpty()
@@ -33,10 +37,13 @@ internal object BdbakRestorePlanner {
         if (workspace == null || workspace.version != bdbakRequiredWorkspacePayloadVersion(formatVersion)) {
             return BdbakRestorePlanResult.Invalid
         }
+        workspace.savedSignature?.let { png ->
+            if (!signatureDecoder.decodes(png.bytes)) return BdbakRestorePlanResult.Invalid
+        }
         val archivedOrigin = formatVersion >= BDBAK_DOCUMENT_ORIGIN_MIN_FORMAT_VERSION
         if (archivedOrigin && !hasExactlyOneRecordPerPdf(staged, workspace)) return BdbakRestorePlanResult.Invalid
 
-        val archived = staged.entries.filterNot { it === staged.workspaceEntry }
+        val archived = staged.entries
         if (archived.any { it.manifestEntry.kind != BDBAK_DOCUMENT_PDF_KIND && it.manifestEntry.kind !in BDBAK_REVISION_ENTRY_KINDS }) {
             return BdbakRestorePlanResult.Invalid
         }
@@ -68,7 +75,7 @@ internal object BdbakRestorePlanner {
         if (archived.count { it.manifestEntry.kind in BDBAK_REVISION_ENTRY_KINDS } != claimed.size) {
             return BdbakRestorePlanResult.Invalid
         }
-        return BdbakRestorePlanResult.Ready(workspace, documents)
+        return BdbakRestorePlanResult.Ready(workspace, documents, workspace.savedSignature)
     }
 
     private fun hasExactlyOneRecordPerPdf(staged: BdbakRestoreStageResult.Success, workspace: BdbakWorkspacePayload): Boolean {
@@ -79,9 +86,14 @@ internal object BdbakRestorePlanner {
 }
 
 internal sealed interface BdbakRestorePlanResult {
+    /**
+     * [savedSignature] is set only once validated, from a payload v3 (format v4); an older format
+     * never carries one.
+     */
     class Ready(
         val workspace: BdbakWorkspacePayload?,
-        val documents: List<BdbakRestoreDocument>
+        val documents: List<BdbakRestoreDocument>,
+        val savedSignature: BdbakSavedSignaturePng? = null
     ) : BdbakRestorePlanResult
 
     data object Invalid : BdbakRestorePlanResult
