@@ -441,15 +441,16 @@ Out of scope unless explicitly approved:
 
 ### Backup And Restore Boundary
 
-**2026-11-07 DQ10 data-set target (BK0; code in BK0a, BK2a and BK2b, done;
-BK2c not yet implemented):** the data set itself (groups A-F) is owned by
+**2026-11-07 DQ10 data-set target (BK0; code in BK0a, BK2a, BK2b and BK2c,
+done):** the data set itself (groups A-F) is owned by
 `BeamDocs_App_Flow.md` -> Encrypted backup (.bdbak). This boundary adds:
 
 - Version pairs. *Current since BK2a:* new archives are format v4 with
   workspace payload v3, which carries group A; format v3 carried payload v2
   with none of A-C. *Current since BK2b:* B extends payload v3 inside v4
   (an optional `learning` section; folders as archive refs, never ids).
-  *Target (BK2c):* C extends it the same way, and v4 ships only after BK2c. A format bump, not a payload-only bump:
+  *Current since BK2c:* C extends it the same way (an optional
+  `savedSignature`), and v4 ships only after BK2c. A format bump, not a payload-only bump:
   the v3 reader requires exactly workspace payload v2 (`BdbakRestorePlan`),
   so a v3 archive with a newer payload would be refused as invalid instead of
   unsupported.
@@ -463,10 +464,21 @@ BK2c not yet implemented):** the data set itself (groups A-F) is owned by
   diagnostics or the manifest (*current since BK2b*: the learning records and
   their restore writes redact themselves in `toString`).
 - The saved, reusable signature enters an archive only when the user opts in
-  at export (off by default). Restore never replaces a local saved signature;
-  a failed or interrupted restore keeps the existing one. The signature
-  snapshot of an editable revision is unaffected: it is part of v3 today and
-  always restores with its document.
+  at export (off by default, never remembered). Restore never replaces a
+  local saved signature, encrypted or legacy plaintext; a failed or
+  interrupted restore keeps the existing one. The signature snapshot of an
+  editable revision is unaffected: it is part of v3 today and always
+  restores with its document. *Current since BK2c.*
+- Saved-signature bytes never reach logs, `toString()` (redacted holders),
+  WorkManager `Data` (only a `signature_skipped` flag travels) or a plaintext
+  cache file: export decrypts the stored signature in memory
+  (`DocumentEnvelopeCipher.decryptBytes`) and restore encrypts it straight
+  from memory (`encryptBytes`). *Current since BK2c.*
+- The decrypted workspace entry (titles, learning rules, the opted-in
+  signature) is held in memory on restore, bounded by 16 MiB, and never
+  written to the staging directory; it is zeroed when the restore ends on
+  every path. Document payloads are still staged as files and wiped in
+  `finally`. *Current since BK2c.*
 - Same AAD binding as v2/v3: entry encryption authenticates the canonical
   header, the canonical manifest and per-entry metadata. v4 changes no
   cryptography.

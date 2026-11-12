@@ -2,6 +2,8 @@ package com.rafaelpaula.beamdocs.settings.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
@@ -147,7 +149,12 @@ internal fun EncryptedBackupPasswordDialog(
         ),
         dismissEnabled = !isRunning
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space12)) {
+        // The dialog frame keeps its buttons on screen by shrinking the body but does not scroll
+        // it; at large font sizes the scope note and the switch need to scroll into view.
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        ) {
             EncryptedBackupPasswordFields(
                 password = password,
                 confirmation = confirmation,
