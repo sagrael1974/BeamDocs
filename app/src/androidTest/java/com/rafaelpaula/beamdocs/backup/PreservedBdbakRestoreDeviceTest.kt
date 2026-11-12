@@ -17,6 +17,9 @@ import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
@@ -170,6 +173,40 @@ class PreservedBdbakRestoreDeviceTest {
     }
 
     /**
+     * BK2b: the v4 archive of a BK2a build (`5bc5e9ba`) restores group A as archived - not the
+     * v1-v3 defaults - and, lacking a learning section, writes no learning row.
+     */
+    @Test
+    fun aV4ArchiveFromABk2aBuildRestoresGroupAAndNoLearning() = runBlocking {
+        assertEquals(EncryptedRestoreResult(restored = 3, failed = 0, error = null), restoreFile(V4))
+
+        val folders = database.folderDao().getAllFoldersSnapshot().associateBy { it.name }
+        assertTrue(folders.getValue("Sample pinned folder").isPinned)
+        val manual = rows().single { it.fileName == "Sample manual invoice.pdf" }
+        assertEquals(folders.getValue("Sample pinned folder").id, manual.folderId)
+        assertTrue(manual.isFavorite)
+        assertEquals(DocumentNameSource.GENERATED, manual.nameSource)
+        assertTrue(manual.requiresSignature)
+        assertEquals(SOURCE_TYPE_IMPORT, manual.sourceType)
+        assertEquals(DocumentTypeSource.USER, manual.typeSource)
+        assertEquals(DocumentType.INVOICE.name, manual.analysisType)
+        assertEquals(V4.pdfSha256[0], sha256(wiring.restoredPdfBytes(database, store, manual.fileUri)))
+        val analysed = rows().single { it.fileName == "Sample analysed scan.pdf" }
+        assertEquals(folders.getValue("Sample folder").id, analysed.folderId)
+        assertEquals(DocumentNameSource.SMART_APPLIED, analysed.nameSource)
+        assertEquals(SOURCE_TYPE_SCAN, analysed.sourceType)
+        assertEquals(DocumentTypeSource.AUTO, analysed.typeSource)
+        assertNull(analysed.analysisType)
+        assertEquals(V4.pdfSha256[1], sha256(wiring.restoredPdfBytes(database, store, analysed.fileUri)))
+        val named = rows().single { it.fileName == "Sample user named.pdf" }
+        assertEquals(named.id, database.documentReminderDao().getCommittedSnapshot().single().documentId)
+
+        assertTrue(database.documentCorrectionPreferenceDao().getAllRulesSnapshot().isEmpty())
+        assertTrue(database.documentCorrectionPreferenceDao().getAllPreferencesSnapshot().isEmpty())
+        assertTrue(database.folderPreferenceDao().getAllSnapshot().isEmpty())
+    }
+
+    /**
      * BK1: the values restore forces on every row of a v1-v3 archive. They come from
      * `DocumentsRepositoryImpl.saveRestoredDocumentsAtomically` and the entity defaults, which the
      * `:data:backup` JVM test cannot see. BK2 must keep them for these archives.
@@ -232,7 +269,8 @@ class PreservedBdbakRestoreDeviceTest {
                 "95f9904e6fe117430613da89e6ec92ef3a4fa5940c4bbaaaf7eaedc082472ef7" // contract current
             )
         )
-        val ARCHIVES = listOf(V1, V2_EARLY, V2_LATE, V3, V3_FULL)
+        val V4 = Archive("v4-5bc5e9ba.bdbak", "54740dfe3fbabed31ad6b369376d1b8ae99ddec7f23b34796c2e25d9a904d59c", listOf("6a40d6c900e381b0cdd08b93a51c7fc7e1cc700e89306e0ce94573e68f3f5a66", "854afa1f08b8db09c6b5f99e5a1393fac83be4a4e6c7b7825b075681a3b4152b"))
+        val ARCHIVES = listOf(V1, V2_EARLY, V2_LATE, V3, V3_FULL, V4)
         const val V3_SIGNATURE_PNG_SHA256 = "08ced2188e8d3228c1911aeb0b9a4acd72647e5376c79bb7dc73618cb382d75c"
 
         fun sha256(bytes: ByteArray): String =

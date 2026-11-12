@@ -1456,7 +1456,7 @@ its document type and category come only from the OCR queued after the
 restore.
 
 **Added by BK** (format v4, workspace payload v3; A *current since BK2a*, B
-and C *target*, BK2b/BK2c extend payload v3 inside v4):
+*current since BK2b*, C *target*, BK2b/BK2c extend payload v3 inside v4):
 
 - **A. Document decisions.** `nameSource`, `requiresSignature`, the original
   `sourceType` (today's `restore` value loses the A4-copy and import naming
@@ -1465,10 +1465,27 @@ and C *target*, BK2b/BK2c extend payload v3 inside v4):
   since BK2a:* every document record of a v4 archive carries all four; the
   manual type (`analysisType` and `category`) only when `typeSource = USER`,
   so an `AUTO` analysis result never reaches the archive (group D).
-- **B. Learning.** Correction-memory rules, correction preferences and folder
-  preferences. Folder ids are remapped, also inside a rule's `targetKey`.
-  Restoring the same archive a second time does not raise learning counters
-  again.
+- **B. Learning** (*current since BK2b*). Correction-memory rules,
+  correction preferences and folder preferences, in an optional `learning`
+  section of the workspace entry. Folders travel as the archive's folder
+  refs, never as ids, also inside a FOLDER rule's `targetKey`; `ruleId` is
+  not archived, restore rebuilds it from the remapped key. Export leaves out
+  a FOLDER rule or folder preference whose folder no longer exists (neither
+  table has a foreign key). An archive without the section (a BK2a build)
+  restores with no learning; a malformed section or an unknown folder ref
+  refuses the whole archive before anything is written. Restore resolves the
+  folders through the same map as the documents and skips a row whose folder
+  did not resolve. **Merge contract**, per logical key after the folder
+  remap (rules: analysis type, issuer, title, target kind and key; correction
+  preferences: analysis type, issuer, title, folder; folder preferences:
+  category, folder): a new row keeps the archived dates; when the key already
+  exists, `lastUsedAt` takes the later date, `createdAt` the earlier and each
+  counter separately the larger value (`max`, never a sum).
+  `folder_preferences` has only `lastUsedAt`. Restoring is not a use of a
+  rule or preference: nothing is pruned or stamped with the restore time, so
+  ranking (the 365-day preference window) and pruning (30 days) behave as
+  they would have on the source device. Restoring the same archive a second
+  time does not raise learning counters again.
 - **C. Saved signature.** The saved, reusable signature, only when the user
   turns on "Include saved signature" at export. The option is off by default,
   because Signature settings promise that the signature stays on this device.
@@ -1530,7 +1547,8 @@ that way):
 - *Current since BK2a:* v1-v3 archives keep restoring by their existing
   rules and get today's defaults (`nameSource = USER`,
   `requiresSignature = false`, `sourceType = restore`, `typeSource = AUTO`);
-  they carry no learning data and no saved signature either (BK2b/BK2c). An
+  they carry no learning data (neither does a v4 archive from a BK2a build)
+  and no saved signature either (BK2c). An
   old archive cannot give back data it never stored; that the restore says so
   instead of pretending is *target* (release condition of phase BK).
 - *Current since BK2a:* in a v4 archive every PDF has exactly one complete

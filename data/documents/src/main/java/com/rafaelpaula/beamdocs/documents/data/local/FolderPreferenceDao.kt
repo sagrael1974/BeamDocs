@@ -30,4 +30,8 @@ interface FolderPreferenceDao {
 
     @Query("DELETE FROM folder_preferences WHERE folderId = :folderId")
     suspend fun deletePreferencesForFolder(folderId: Long)
+
+    /** Backup snapshot (BK2b); called inside the snapshot transaction. */
+    @Query("SELECT * FROM folder_preferences ORDER BY id")
+    suspend fun getAllSnapshot(): List<FolderPreferenceEntity>
 }

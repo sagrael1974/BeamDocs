@@ -7,12 +7,17 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 /**
  * Commits organization metadata and restored document rows as one database transaction.
  * Files must already be prepared before this method is called.
+ *
+ * [learning] (DQ10 group B, BK2b) is written in the same transaction, with folder refs resolved
+ * through the same folder map as the documents. [RestoredLearningWrite.NONE] for an archive that
+ * carries none.
  */
 interface RestoredWorkspaceRepository {
     suspend fun saveRestoredWorkspaceAtomically(
         folders: List<RestoredFolderWrite>,
         documents: List<RestoredDocumentWrite>,
-        reminders: List<RestoredReminderWrite>
+        reminders: List<RestoredReminderWrite>,
+        learning: RestoredLearningWrite
     ): RestoredWorkspaceIds
 }
 

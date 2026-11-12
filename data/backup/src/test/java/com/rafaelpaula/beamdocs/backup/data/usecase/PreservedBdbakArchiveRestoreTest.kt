@@ -32,6 +32,12 @@ import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredManualType
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredLearningWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceIds
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
@@ -234,6 +240,58 @@ class PreservedBdbakArchiveRestoreTest {
         )
     }
 
+    /**
+     * BK2b: the v4 archive a BK2a build (`5bc5e9ba`) writes - group A, no learning section. Group A
+     * comes back as archived, and the missing section restores as no learning instead of refusing.
+     */
+    @Test
+    fun aV4ArchiveFromABk2aBuildGivesBackGroupAAndNoLearning() = runTest {
+        assertEquals(BdbakRestoreCommitResult(restored = 3, failed = 0), restore(stage(PreservedBdbakArchive.V4)))
+
+        assertEquals(
+            listOf("Sample pinned folder" to true, "Sample folder" to false),
+            workspace.folders.map { it.name to it.isPinned }
+        )
+        val (pinned, plainFolder) = workspace.folders
+        val manual = workspace.documents.single { it.fileName == "Sample manual invoice.pdf" }
+        assertEquals(pinned.archiveRef, manual.folderRef)
+        assertTrue(manual.isFavorite)
+        assertEquals(DocumentNameSource.GENERATED, manual.nameSource)
+        assertTrue(manual.requiresSignature)
+        assertEquals(SOURCE_TYPE_IMPORT, manual.sourceType)
+        assertEquals(RestoredManualType(DocumentType.INVOICE.name, DocumentType.INVOICE.categoryKey), manual.manualType)
+        assertEquals(PreservedBdbakArchive.V4_MANUAL_PDF_SHA256, sha256(storedPdf(manual.fileRef)))
+
+        val analysed = workspace.documents.single { it.fileName == "Sample analysed scan.pdf" }
+        assertEquals(plainFolder.archiveRef, analysed.folderRef)
+        assertEquals(DocumentNameSource.SMART_APPLIED, analysed.nameSource)
+        assertFalse(analysed.requiresSignature)
+        assertEquals(SOURCE_TYPE_SCAN, analysed.sourceType)
+        assertNull("an AUTO type is not archived", analysed.manualType)
+        assertEquals(PreservedBdbakArchive.V4_PLAIN_PDF_SHA256, sha256(storedPdf(analysed.fileRef)))
+
+        val named = workspace.documents.single { it.fileName == "Sample user named.pdf" }
+        assertNull(named.folderRef)
+        assertEquals(DocumentNameSource.USER, named.nameSource)
+        assertEquals(SOURCE_TYPE_SCAN, named.sourceType)
+        assertEquals(
+            listOf(
+                RestoredReminderWrite(
+                    documentRef = requireNotNull(named.archiveRef),
+                    title = "Sample renewal",
+                    dueDate = "2027-06-30",
+                    reminderTime = "08:15",
+                    reminderOption = DocumentReminderOption.ONE_DAY,
+                    source = DocumentReminderSource.MANUAL,
+                    createdAt = 1_761_000_300_000L,
+                    updatedAt = 1_761_000_400_000L
+                )
+            ),
+            workspace.reminders
+        )
+        assertEquals("a BK2a archive carries no learning", RestoredLearningWrite.NONE, workspace.learning)
+    }
+
     private fun stage(archive: PreservedBdbakArchive): BdbakRestoreStageResult.Success {
         val result = archive.bytes().inputStream().use { input ->
             BdbakRestoreStager(File(root, "staging-${archive.name}"))
@@ -322,12 +380,15 @@ class PreservedBdbakArchiveRestoreTest {
         var folders: List<RestoredFolderWrite> = emptyList()
         var documents: List<RestoredDocumentWrite> = emptyList()
         var reminders: List<RestoredReminderWrite> = emptyList()
+        var learning: RestoredLearningWrite = RestoredLearningWrite.NONE
 
         override suspend fun saveRestoredWorkspaceAtomically(
             folders: List<RestoredFolderWrite>,
             documents: List<RestoredDocumentWrite>,
-            reminders: List<RestoredReminderWrite>
+            reminders: List<RestoredReminderWrite>,
+            learning: RestoredLearningWrite
         ): RestoredWorkspaceIds {
+            this.learning = learning
             this.folders = folders
             this.documents = documents
             this.reminders = reminders

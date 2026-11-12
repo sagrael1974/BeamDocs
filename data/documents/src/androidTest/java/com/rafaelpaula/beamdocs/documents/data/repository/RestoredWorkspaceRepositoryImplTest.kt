@@ -26,6 +26,10 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredCorrectionPreferenceWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredCorrectionRuleWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderPreferenceWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredLearningWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -71,8 +75,42 @@ class RestoredWorkspaceRepositoryImplTest {
             documentsRepository = documentsRepository,
             foldersRepository = foldersRepository,
             remindersRepository = remindersRepository,
+            learningWriter = RestoredLearningWriter(database.documentCorrectionPreferenceDao(), database.folderPreferenceDao()),
             dispatchers = testDispatchers()
         )
+    }
+
+    /**
+     * BK2b: learning resolves its folder refs through the same map as the documents. A row whose
+     * folder did not resolve (a blank archived name) is skipped; a non-folder rule is written with
+     * its archived values and a ruleId rebuilt from the key.
+     */
+    @Test
+    fun learningWhoseFolderDidNotResolveIsSkipped() = runBlocking {
+        val learning = RestoredLearningWrite(
+            correctionRules = listOf(
+                RestoredCorrectionRuleWrite("INVOICE", "SYNTHETIC ISSUER", "__NONE__", "FOLDER", "folder-blank", 3, 0, 1_000L, 2_000L),
+                RestoredCorrectionRuleWrite("INVOICE", "SYNTHETIC ISSUER", "__NONE__", "TITLE", "Synthetic {date}", 2, 1, 1_100L, 2_100L)
+            ),
+            correctionPreferences = listOf(
+                RestoredCorrectionPreferenceWrite("INVOICE", "SYNTHETIC ISSUER", "__NONE__", "folder-blank", 4, 1_200L, 2_200L)
+            ),
+            folderPreferences = listOf(RestoredFolderPreferenceWrite("finance", "folder-blank", 5, 2_300L))
+        )
+
+        repository.saveRestoredWorkspaceAtomically(
+            folders = listOf(RestoredFolderWrite(archiveRef = "folder-blank", name = "   ", isPinned = false)),
+            documents = emptyList(),
+            reminders = emptyList(),
+            learning = learning
+        )
+
+        val rules = database.documentCorrectionPreferenceDao().getAllRulesSnapshot()
+        assertEquals(listOf("INVOICE|SYNTHETIC ISSUER|__NONE__|TITLE|Synthetic {date}"), rules.map { it.ruleId })
+        assertEquals(listOf(2, 1), rules.single().let { listOf(it.positiveCount, it.negativeCount) })
+        assertEquals(listOf(1_100L, 2_100L), rules.single().let { listOf(it.createdAt, it.lastUsedAt) })
+        assertTrue(database.documentCorrectionPreferenceDao().getAllPreferencesSnapshot().isEmpty())
+        assertTrue(database.folderPreferenceDao().getAllSnapshot().isEmpty())
     }
 
     @After
@@ -120,7 +158,8 @@ class RestoredWorkspaceRepositoryImplTest {
                     createdAt = 10L,
                     updatedAt = 10L
                 )
-            )
+            ),
+            learning = RestoredLearningWrite.NONE
         )
 
         val folder = database.folderDao().findFolderById(existingFolderId)
@@ -151,7 +190,8 @@ class RestoredWorkspaceRepositoryImplTest {
                 restoredReminder("document-1", dueDate = "2030-01-01", createdAt = 90L),
                 restoredReminder("document-2", dueDate = "2030-03-01", createdAt = 200L),
                 restoredReminder("document-2", dueDate = "2030-03-01", createdAt = 100L)
-            )
+            ),
+            learning = RestoredLearningWrite.NONE
         )
 
         val documentOne = result.documentIdsByArchiveRef.getValue("document-1")
@@ -213,7 +253,8 @@ class RestoredWorkspaceRepositoryImplTest {
                     folderRef = "folder-1"
                 )
             ),
-            reminders = emptyList()
+            reminders = emptyList(),
+            learning = RestoredLearningWrite.NONE
         )
 
         val document = database.documentsDao().getById(result.documentIds.single())
@@ -240,7 +281,8 @@ class RestoredWorkspaceRepositoryImplTest {
                     manualType = null
                 )
             ),
-            reminders = emptyList()
+            reminders = emptyList(),
+            learning = RestoredLearningWrite.NONE
         )
 
         val document = database.documentsDao().getById(result.documentIds.single())
@@ -264,6 +306,7 @@ class RestoredWorkspaceRepositoryImplTest {
             documentsRepository = documentsRepository,
             foldersRepository = foldersRepository,
             remindersRepository = FailingRemindersRepository(),
+            learningWriter = RestoredLearningWriter(database.documentCorrectionPreferenceDao(), database.folderPreferenceDao()),
             dispatchers = testDispatchers()
         )
 
@@ -296,7 +339,8 @@ class RestoredWorkspaceRepositoryImplTest {
                         createdAt = 10L,
                         updatedAt = 10L
                     )
-                )
+                ),
+                learning = RestoredLearningWrite.NONE
             )
         } catch (error: Throwable) {
             failure = error
@@ -328,6 +372,7 @@ class RestoredWorkspaceRepositoryImplTest {
             documentsRepository = documentsRepository,
             foldersRepository = refusing,
             remindersRepository = remindersRepository,
+            learningWriter = RestoredLearningWriter(database.documentCorrectionPreferenceDao(), database.folderPreferenceDao()),
             dispatchers = testDispatchers()
         )
 
@@ -335,7 +380,8 @@ class RestoredWorkspaceRepositoryImplTest {
             restore.saveRestoredWorkspaceAtomically(
                 folders = listOf(RestoredFolderWrite(archiveRef = "folder-1", name = "Umowy", isPinned = false)),
                 documents = listOf(restoredDocument(archiveRef = "document-1", fileName = "contract.pdf")),
-                reminders = emptyList()
+                reminders = emptyList(),
+                learning = RestoredLearningWrite.NONE
             )
         }
         caller.join()

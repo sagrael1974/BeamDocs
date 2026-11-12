@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredLearningWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
 import kotlinx.coroutines.CancellationException
@@ -122,7 +123,8 @@ class CommitBdbakRestoreUseCase internal constructor(
                             )
                         },
                         documents = artifacts.writes(refs),
-                        reminders = plan.workspace?.reminders.orEmpty().mapNotNull(::toReminderWrite)
+                        reminders = plan.workspace?.reminders.orEmpty().mapNotNull(::toReminderWrite),
+                        learning = plan.workspace?.learning?.toRestoredWrite() ?: RestoredLearningWrite.NONE
                     )
                 }
                 val workspaceIds = when (commit) {
