@@ -4,7 +4,6 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakColumnInventoryTest.Fate.ARCHIV
 import com.rafaelpaula.beamdocs.backup.data.BdbakColumnInventoryTest.Fate.EXCLUDED_D
 import com.rafaelpaula.beamdocs.backup.data.BdbakColumnInventoryTest.Fate.EXCLUDED_F
 import com.rafaelpaula.beamdocs.backup.data.BdbakColumnInventoryTest.Fate.LOCAL_INFRASTRUCTURE
-import com.rafaelpaula.beamdocs.backup.data.BdbakColumnInventoryTest.Fate.PENDING_BK2B
 import com.rafaelpaula.beamdocs.backup.data.BdbakColumnInventoryTest.Fate.RESTORED_LOCALLY
 import com.rafaelpaula.beamdocs.backup.data.BdbakColumnInventoryTest.Fate.RETIRED
 import java.io.File
@@ -20,7 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * BK2a column inventory (DQ10; Development Rules, Backup And Restore Rules): every column of every
+ * BK2a column inventory (all tables classified since BK2b) (DQ10; Development Rules, Backup And Restore Rules): every column of every
  * table in the newest exported Room schema says what a `.bdbak` does with it. A new table or column
  * fails here until it is classified, so a persisted user decision cannot be added without deciding
  * whether the archive carries it. The newest schema is found by number, so a schema 36 is checked
@@ -46,9 +45,6 @@ class BdbakColumnInventoryTest {
 
         /** Artifact bookkeeping of this install. */
         LOCAL_INFRASTRUCTURE,
-
-        /** DQ10 B, learning data: archived from BK2b on. */
-        PENDING_BK2B,
 
         /** Kept only because removing it would rebuild the table; nothing reads or writes it (`SignedCopyColumnRetiredTest`). */
         RETIRED
@@ -159,13 +155,15 @@ class BdbakColumnInventoryTest {
                 table(ARCHIVED, "title", "dueDate", "reminderTime", "reminderOption", "source", "createdAt", "updatedAt") +
                 table(EXCLUDED_F, "isPending"),
             "folders" to table(RESTORED_LOCALLY, "id") + table(ARCHIVED, "name", "createdAt", "isPinned"),
-            "folder_preferences" to table(PENDING_BK2B, "id", "category", "folderId", "count", "lastUsedAt"),
-            "document_correction_preferences" to table(
-                PENDING_BK2B, "id", "analysisType", "normalizedIssuerKey", "normalizedTitleKey", "folderId",
-                "count", "createdAt", "lastUsedAt"
+            // DQ10 B, learning (BK2b): folders travel as archive refs and are remapped on restore.
+            "folder_preferences" to table(RESTORED_LOCALLY, "id", "folderId") +
+                table(ARCHIVED, "category", "count", "lastUsedAt"),
+            "document_correction_preferences" to table(RESTORED_LOCALLY, "id", "folderId") + table(
+                ARCHIVED, "analysisType", "normalizedIssuerKey", "normalizedTitleKey", "count", "createdAt", "lastUsedAt"
             ),
-            "document_correction_memory_rules" to table(
-                PENDING_BK2B, "ruleId", "analysisType", "normalizedIssuerKey", "normalizedTitleKey",
+            // ruleId is rebuilt from the remapped key; a FOLDER rule's targetKey is archived as a folder ref.
+            "document_correction_memory_rules" to table(RESTORED_LOCALLY, "ruleId") + table(
+                ARCHIVED, "analysisType", "normalizedIssuerKey", "normalizedTitleKey",
                 "targetKind", "targetKey", "positiveCount", "negativeCount", "createdAt", "lastUsedAt"
             ),
             "pending_scan_sessions" to table(

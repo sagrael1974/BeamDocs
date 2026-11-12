@@ -42,7 +42,9 @@ internal data class BdbakWorkspacePayload(
     val version: Int = BDBAK_WORKSPACE_PAYLOAD_VERSION,
     val folders: List<BdbakWorkspaceFolder> = emptyList(),
     val documents: List<BdbakWorkspaceDocument> = emptyList(),
-    val reminders: List<BdbakWorkspaceReminder> = emptyList()
+    val reminders: List<BdbakWorkspaceReminder> = emptyList(),
+    /** DQ10 group B (BK2b); payload v3 only, empty for an archive that carries none. */
+    val learning: BdbakWorkspaceLearning = BdbakWorkspaceLearning()
 )
 
 /**
@@ -116,18 +118,25 @@ internal object BdbakWorkspacePayloadCodec {
      *
      * Payload v3 (BK2a) is strict: a folder, document or reminder record that does not parse, or a
      * document without its complete group A, fails the whole payload instead of being dropped.
-     * Fields a later payload v3 adds are ignored.
+     * Fields a later payload v3 adds are ignored. Its `learning` section (BK2b) is optional - an
+     * archive from a BK2a build has none - but strict when present (`BdbakWorkspaceLearningJson`).
      */
     fun decode(bytes: ByteArray): BdbakWorkspacePayload? = runCatching {
         val root = json.parseToJsonElement(bytes.decodeToString()).jsonObject
         val version = root.intField("version") ?: return@runCatching null
         if (version !in BDBAK_WORKSPACE_MIN_PAYLOAD_VERSION..BDBAK_WORKSPACE_PAYLOAD_VERSION) return@runCatching null
         val strict = version >= BDBAK_DOCUMENT_ORIGIN_MIN_PAYLOAD_VERSION
+        val folders = root.records("folders", strict, ::parseFolder)
         BdbakWorkspacePayload(
             version = version,
-            folders = root.records("folders", strict, ::parseFolder),
+            folders = folders,
             documents = root.records("documents", strict) { parseDocument(it, strict) },
-            reminders = root.records("reminders", strict, ::parseReminder)
+            reminders = root.records("reminders", strict, ::parseReminder),
+            learning = if (strict) {
+                BdbakWorkspaceLearningJson.decode(root[BdbakWorkspaceLearningJson.FIELD], folders.map { it.ref }.toSet())
+            } else {
+                BdbakWorkspaceLearning()
+            }
         )
     }.getOrNull()
 
@@ -191,7 +200,8 @@ internal object BdbakWorkspacePayloadCodec {
                 "version" to JsonPrimitive(version),
                 "folders" to JsonArray(folders.map { it.toJsonObject() }),
                 "documents" to JsonArray(documents.map { it.toJsonObject() }),
-                "reminders" to JsonArray(reminders.map { it.toJsonObject() })
+                "reminders" to JsonArray(reminders.map { it.toJsonObject() }),
+                BdbakWorkspaceLearningJson.FIELD to BdbakWorkspaceLearningJson.encode(learning)
             )
         )
 

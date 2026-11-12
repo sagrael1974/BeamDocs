@@ -38,6 +38,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegist
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentRemindersRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.RestoredLearningWriter
 import com.rafaelpaula.beamdocs.documents.data.repository.RestoredWorkspaceRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
@@ -107,6 +108,7 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
                     database = database
                 ),
                 remindersRepository = DocumentRemindersRepositoryImpl(database.documentReminderDao()),
+                learningWriter = RestoredLearningWriter(database.documentCorrectionPreferenceDao(), database.folderPreferenceDao()),
                 dispatchers = dispatchers
             ),
             documentStore = store,

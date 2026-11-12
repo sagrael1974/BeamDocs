@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredLearningWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceIds
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
@@ -27,6 +28,7 @@ class RestoredWorkspaceRepositoryImpl @Inject constructor(
     private val documentsRepository: DocumentsRepository,
     private val foldersRepository: FoldersRepository,
     private val remindersRepository: DocumentRemindersRepository,
+    private val learningWriter: RestoredLearningWriter,
     private val dispatchers: CoroutineDispatchers
 ) : RestoredWorkspaceRepository {
 
@@ -35,11 +37,15 @@ class RestoredWorkspaceRepositoryImpl @Inject constructor(
      * its own. It used to add a `MIGRATION_PENDING` registry row per restored locator, because the
      * columns held paths the later materialiser still had to convert; a restored artifact no longer
      * enters that pool at all.
+     *
+     * Learning (BK2b) resolves its folder refs through the same map as the documents, so a rule or
+     * preference lands on exactly the folder its documents land in.
      */
     override suspend fun saveRestoredWorkspaceAtomically(
         folders: List<RestoredFolderWrite>,
         documents: List<RestoredDocumentWrite>,
-        reminders: List<RestoredReminderWrite>
+        reminders: List<RestoredReminderWrite>,
+        learning: RestoredLearningWrite
     ): RestoredWorkspaceIds = withContext(dispatchers.io) {
         database.withTransaction {
             val folderIdsByRef = resolveFolderIds(folders)
@@ -72,6 +78,7 @@ class RestoredWorkspaceRepositoryImpl @Inject constructor(
             restoredReminders.forEach { reminder ->
                 remindersRepository.upsertReminder(reminder)
             }
+            learningWriter.write(learning, folderIdsByRef)
 
             RestoredWorkspaceIds(
                 documentIdsByArchiveRef = documentIdsByArchiveRef,

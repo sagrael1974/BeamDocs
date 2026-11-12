@@ -62,7 +62,8 @@ internal object BdbakWorkspacePayloadBuilder {
                         updatedAt = reminder.updatedAt
                     )
                 }
-            }
+            },
+            learning = BdbakWorkspaceLearning.of(snapshot.learning, folderRefById)
         )
     }
 }

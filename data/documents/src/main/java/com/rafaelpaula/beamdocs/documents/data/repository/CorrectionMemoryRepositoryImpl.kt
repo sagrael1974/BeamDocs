@@ -64,7 +64,7 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
         }
 
         val now = System.currentTimeMillis()
-        val ruleId = ruleId(type, issuerKey, titleKey, safeTargetKind, safeTargetKey)
+        val ruleId = CorrectionMemoryRuleId.of(type, issuerKey, titleKey, safeTargetKind, safeTargetKey)
         dao.incrementRule(
             ruleId = ruleId,
             analysisType = type,
@@ -161,7 +161,7 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
             targetKind = TARGET_KIND_DOCUMENT_TYPE,
             targetKey = correctedType.name
         )
-        val ruleId = ruleId(
+        val ruleId = CorrectionMemoryRuleId.of(
             type = type,
             issuerKey = issuerKey,
             titleKey = signalFingerprint.value,
@@ -377,13 +377,4 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
             score - secondScore >= CorrectionMemoryRuleScore.MIN_SCORE_GAP &&
             rule.positiveCount > rule.negativeCount
     }
-
-    private fun ruleId(
-        type: String,
-        issuerKey: String,
-        titleKey: String,
-        targetKind: String,
-        targetKey: String
-    ): String = listOf(type, issuerKey, titleKey, targetKind, targetKey)
-        .joinToString("|") { it.replace("|", " ") }
 }

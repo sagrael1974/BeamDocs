@@ -16,7 +16,13 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStager
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamWriteResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamingArchiveWriter
+import com.rafaelpaula.beamdocs.backup.data.BdbakLearningCorrectionPreference
+import com.rafaelpaula.beamdocs.backup.data.BdbakLearningFolderPreference
+import com.rafaelpaula.beamdocs.backup.data.BdbakLearningRule
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceDocument
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceFolder
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceLearning
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceLearningJson
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayload
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadBuilder
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadCodec
@@ -55,6 +61,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredManualType
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredLearningWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceIds
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
@@ -65,6 +72,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -327,6 +337,52 @@ class RevisionArchiveRestoreTest {
         }
     }
 
+    /** BK2b: group B reaches the workspace write as archived, folders still as archive refs. */
+    @Test
+    fun aV4ArchiveHandsItsLearningToTheWorkspaceWrite() = runTest {
+        val payload = learningPayload(folderRef = "folder_0")
+
+        val result = restore(stage(listOf(rawWorkspace(BdbakWorkspacePayloadCodec.encode(payload))) + plainDocument(REF_A)))
+
+        assertEquals(BdbakRestoreCommitResult(restored = 1, failed = 0), result)
+        assertEquals(payload.learning.toRestoredWrite(), workspace.learning)
+        assertEquals("folder_0", workspace.learning?.correctionRules?.single()?.targetKey)
+    }
+
+    /** BK2b: an archive from a BK2a build has payload v3 without the section and still restores. */
+    @Test
+    fun aV4ArchiveWithoutTheLearningSectionRestoresWithNoLearning() = runTest {
+        val json = Json.parseToJsonElement(BdbakWorkspacePayloadCodec.encode(learningPayload("folder_0")).decodeToString()).jsonObject
+        val withoutSection = JsonObject(json - BdbakWorkspaceLearningJson.FIELD).toString().toByteArray()
+
+        val result = restore(stage(listOf(rawWorkspace(withoutSection)) + plainDocument(REF_A)))
+
+        assertEquals(BdbakRestoreCommitResult(restored = 1, failed = 0), result)
+        assertEquals(RestoredLearningWrite.NONE, workspace.learning)
+    }
+
+    /** BK2b: a learning row naming a folder the payload does not declare refuses the archive. */
+    @Test
+    fun aV4ArchiveWithAnUnknownLearningFolderRefIsRefusedBeforeAnythingIsReserved() = runTest {
+        val payload = learningPayload(folderRef = "folder_9")
+
+        val result = restore(stage(listOf(rawWorkspace(BdbakWorkspacePayloadCodec.encode(payload))) + plainDocument(REF_A)))
+
+        assertEquals(BdbakRestoreCommitResult(restored = 0, failed = 1, invalidArchive = true), result)
+        assertNull(workspace.learning)
+        assertNothingWritten("unknown learning folder ref")
+    }
+
+    private fun learningPayload(folderRef: String) = BdbakWorkspacePayload(
+        folders = listOf(BdbakWorkspaceFolder("folder_0", "Synthetic folder", false, 1L)),
+        documents = listOf(BdbakWorkspaceDocument(REF_A, "Plain.pdf", 1L, 1, 2L, "folder_0", false, origin = SCANNED_ORIGIN)),
+        learning = BdbakWorkspaceLearning(
+            correctionRules = listOf(BdbakLearningRule("INVOICE", "SYNTHETIC ISSUER", "__NONE__", "FOLDER", folderRef, 4, 1, 1_000L, 5_000L)),
+            correctionPreferences = listOf(BdbakLearningCorrectionPreference("INVOICE", "SYNTHETIC ISSUER", "__NONE__", "folder_0", 3, 1_100L, 6_000L)),
+            folderPreferences = listOf(BdbakLearningFolderPreference("finance", "folder_0", 6, 7_500L))
+        )
+    )
+
     /** A workspace entry of exactly these bytes, for cases a well-formed payload cannot express. */
     private fun rawWorkspace(bytes: ByteArray) = ArchiveEntry(BDBAK_WORKSPACE_ENTRY_REF, BDBAK_WORKSPACE_ENTRY_KIND, bytes)
 
@@ -466,13 +522,16 @@ class RevisionArchiveRestoreTest {
 
     private class RecordingWorkspaceRepository : RestoredWorkspaceRepository {
         var documents: List<RestoredDocumentWrite> = emptyList()
+        var learning: RestoredLearningWrite? = null
 
         override suspend fun saveRestoredWorkspaceAtomically(
             folders: List<RestoredFolderWrite>,
             documents: List<RestoredDocumentWrite>,
-            reminders: List<RestoredReminderWrite>
+            reminders: List<RestoredReminderWrite>,
+            learning: RestoredLearningWrite
         ): RestoredWorkspaceIds {
             this.documents = documents
+            this.learning = learning
             return RestoredWorkspaceIds(
                 documentIdsByArchiveRef = documents.mapIndexed { index, write -> requireNotNull(write.archiveRef) to 100L + index }.toMap(),
                 reminders = emptyList()

@@ -20,7 +20,11 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentCommitResult
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionMemoryRuleEntity
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
+import com.rafaelpaula.beamdocs.documents.data.local.FolderEntity
+import com.rafaelpaula.beamdocs.documents.data.local.FolderPreferenceEntity
 import com.rafaelpaula.beamdocs.documents.data.repository.BackupSnapshotRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
@@ -219,25 +223,138 @@ class EncryptedBackupRestoreDeviceE2eTest {
         assertEquals(DocumentType.RECEIPT.categoryKey, analysedAfterOcr.category)
     }
 
+    /**
+     * BK2b on real Room: the same archive restored twice into a populated library whose folder has
+     * the archived name in another case. Counters equal `max` (never a sum), a FOLDER rule's
+     * `targetKey` and `ruleId` carry the local folder id, an orphaned FOLDER rule or folder preference
+     * is not exported, and fixed dates come back exactly for a new row and for a collision in both
+     * directions (archive newer, local newer). All keys are synthetic.
+     */
+    @Test
+    fun learningRestoredTwiceMergesByMaxRemapsFoldersAndKeepsArchivedDates() = runBlocking {
+        val sourceDatabase = wiring.database(sourceContext)
+        val sourceStore = wiring.secureStore(sourceContext)
+        val sourceFolder = sourceDatabase.folderDao().insertFolder(FolderEntity(name = "Synthetic invoices"))
+        seedDocument(sourceDatabase, sourceStore, sourceContext, folderId = sourceFolder)
+        val sourceLearning = sourceDatabase.documentCorrectionPreferenceDao()
+        sourceLearning.insertRule(rule(ISSUER_A, FOLDER, "$sourceFolder", positive = 4, negative = 1, createdAt = T + 1_000, lastUsedAt = T + 5_000))
+        sourceLearning.insertRule(rule(ISSUER_B, FOLDER, "$sourceFolder", positive = 2, negative = 0, createdAt = T + 1_200, lastUsedAt = T + 5_200))
+        sourceLearning.insertRule(rule(ISSUER_A, TITLE, TITLE_KEY, positive = 2, negative = 0, createdAt = T + 2_000, lastUsedAt = T + 8_000))
+        sourceLearning.insertRule(rule(ISSUER_A, FOLDER, "$ORPHAN_FOLDER", positive = 7, negative = 0, createdAt = T, lastUsedAt = T))
+        sourceLearning.insertPreference(
+            DocumentCorrectionPreferenceEntity(
+                analysisType = TYPE, normalizedIssuerKey = ISSUER_A, folderId = sourceFolder,
+                count = 3, createdAt = T + 1_100, lastUsedAt = T + 6_000
+            )
+        )
+        val sourcePreferences = sourceDatabase.folderPreferenceDao()
+        sourcePreferences.upsertPreference(FolderPreferenceEntity(category = CATEGORY, folderId = sourceFolder, count = 6, lastUsedAt = T + 7_500))
+        sourcePreferences.upsertPreference(FolderPreferenceEntity(category = CATEGORY, folderId = ORPHAN_FOLDER, count = 9, lastUsedAt = T))
+
+        val exported = snapshotRepository(sourceDatabase, sourceStore).snapshot().learning
+        assertEquals(
+            "the orphaned FOLDER rule is not exported",
+            listOf("$sourceFolder", "$sourceFolder", TITLE_KEY),
+            exported.correctionRules.map { it.targetKey }.sorted()
+        )
+        assertEquals("the orphaned folder preference is not exported", listOf(sourceFolder), exported.folderPreferences.map { it.folderId })
+        assertEquals(EncryptedBackupResult(exported = 1, skipped = 0, error = null), backup(sourceDatabase, sourceStore))
+
+        val restoreDatabase = wiring.database(restoreContext)
+        val restoreStore = wiring.secureStore(restoreContext)
+        restoreDatabase.folderDao().insertFolder(FolderEntity(name = "Synthetic other A"))
+        restoreDatabase.folderDao().insertFolder(FolderEntity(name = "Synthetic other B"))
+        val local = restoreDatabase.folderDao().insertFolder(FolderEntity(name = "synthetic INVOICES"))
+        assertTrue("the local folder id differs from the source id", local != sourceFolder)
+        seedDocument(restoreDatabase, restoreStore, restoreContext, folderId = local)
+        val localLearning = restoreDatabase.documentCorrectionPreferenceDao()
+        // Collision, local newer: the local lastUsedAt is later and its createdAt earlier.
+        localLearning.insertRule(rule(ISSUER_A, FOLDER, "$local", positive = 2, negative = 3, createdAt = T + 500, lastUsedAt = T + 9_000))
+        // Collision, archive newer: the archived lastUsedAt is later and its createdAt earlier.
+        localLearning.insertRule(rule(ISSUER_A, TITLE, TITLE_KEY, positive = 1, negative = 0, createdAt = T + 3_000, lastUsedAt = T + 4_000))
+        restoreDatabase.folderPreferenceDao().upsertPreference(FolderPreferenceEntity(category = CATEGORY, folderId = local, count = 10, lastUsedAt = T + 7_000))
+
+        repeat(2) { pass ->
+            val restored = wiring.restoreUseCase(restoreContext, restoreDatabase, restoreStore)(
+                source = OperationalUri.from(requireNotNull(destinationTree.finishedArchiveUri)),
+                password = WipeablePassword.from(PASSWORD.toCharArray())
+            )
+            assertEquals("restore ${pass + 1}", EncryptedRestoreResult(restored = 1, failed = 0, error = null), restored)
+
+            val rules = localLearning.getAllRulesSnapshot().associateBy { it.ruleId }
+            assertEquals("restore ${pass + 1}: no orphan and no source folder id", 3, rules.size)
+            assertEquals(
+                "restore ${pass + 1}: local newer",
+                rule(ISSUER_A, FOLDER, "$local", positive = 4, negative = 3, createdAt = T + 500, lastUsedAt = T + 9_000),
+                rules["$TYPE|$ISSUER_A|$NO_KEY|$FOLDER|$local"]
+            )
+            assertEquals(
+                "restore ${pass + 1}: a new FOLDER rule keeps the archived values under the local folder id",
+                rule(ISSUER_B, FOLDER, "$local", positive = 2, negative = 0, createdAt = T + 1_200, lastUsedAt = T + 5_200),
+                rules["$TYPE|$ISSUER_B|$NO_KEY|$FOLDER|$local"]
+            )
+            assertEquals(
+                "restore ${pass + 1}: archive newer",
+                rule(ISSUER_A, TITLE, TITLE_KEY, positive = 2, negative = 0, createdAt = T + 2_000, lastUsedAt = T + 8_000),
+                rules["$TYPE|$ISSUER_A|$NO_KEY|$TITLE|$TITLE_KEY"]
+            )
+            with(localLearning.getAllPreferencesSnapshot().single()) {
+                assertEquals("restore ${pass + 1}: new preference", listOf(local, 3L, T + 1_100, T + 6_000), listOf(folderId, count.toLong(), createdAt, lastUsedAt))
+            }
+            with(restoreDatabase.folderPreferenceDao().getAllSnapshot().single()) {
+                assertEquals("restore ${pass + 1}: folder preference", listOf(local, 10L, T + 7_500), listOf(folderId, count.toLong(), lastUsedAt))
+            }
+        }
+        assertEquals("the archived folder merged into the local one", 3, restoreDatabase.folderDao().getAllFoldersSnapshot().size)
+    }
+
+    private suspend fun seedDocument(database: AppDatabase, store: EncryptedSecureDocumentStore, context: Context, folderId: Long) {
+        val plain = File(context.filesDir, "learning-${UUID.randomUUID()}.pdf")
+        onePagePdf(plain)
+        val secured = requireNotNull(store.securePdf(plain.absolutePath))
+        val seeded = wiring.committer(database, store).commit(secured, thumbnailSourcePath = null) { pdfRef, _ ->
+            database.documentsDao().insert(
+                DocumentEntity(
+                    fileName = "Learning sample.pdf", fileUri = pdfRef, thumbnailUri = null,
+                    createdAt = CREATED_AT, pageCount = 1, folderId = folderId
+                )
+            )
+        }
+        assertTrue(seeded is DocumentCommitResult.Committed)
+    }
+
+    private fun rule(issuer: String, kind: String, targetKey: String, positive: Int, negative: Int, createdAt: Long, lastUsedAt: Long) =
+        DocumentCorrectionMemoryRuleEntity(
+            ruleId = "$TYPE|$issuer|$NO_KEY|$kind|$targetKey",
+            analysisType = TYPE, normalizedIssuerKey = issuer, normalizedTitleKey = NO_KEY,
+            targetKind = kind, targetKey = targetKey, positiveCount = positive, negativeCount = negative,
+            createdAt = createdAt, lastUsedAt = lastUsedAt
+        )
+
     private suspend fun backup(database: AppDatabase, store: EncryptedSecureDocumentStore): EncryptedBackupResult {
         val pdfAccess = wiring.pdfAccess(database, store)
         return RunEncryptedBackupUseCase(
             context = sourceContext,
-            backupSnapshotRepository = BackupSnapshotRepositoryImpl(
-                database = database,
-                documentsDao = database.documentsDao(),
-                folderDao = database.folderDao(),
-                reminderDao = database.documentReminderDao(),
-                pdfSelector = pdfAccess.first,
-                artifactPaths = pdfAccess.second,
-                dispatchers = BdbakDeviceRestoreWiring.dispatchers
-            ),
+            backupSnapshotRepository = snapshotRepository(database, store),
             destinationWriter = BdbakDestinationWriter(destinationTree),
             documentStore = store,
             revisionAssets = wiring.revisionAssets(database, store, pdfAccess.first)
         )(
             treeUri = OperationalUri.from(destinationTree.treeUri),
             password = WipeablePassword.from(PASSWORD.toCharArray())
+        )
+    }
+
+    private fun snapshotRepository(database: AppDatabase, store: EncryptedSecureDocumentStore): BackupSnapshotRepositoryImpl {
+        val pdfAccess = wiring.pdfAccess(database, store)
+        return BackupSnapshotRepositoryImpl(
+            database = database,
+            documentsDao = database.documentsDao(),
+            folderDao = database.folderDao(),
+            reminderDao = database.documentReminderDao(),
+            pdfSelector = pdfAccess.first,
+            artifactPaths = pdfAccess.second,
+            dispatchers = BdbakDeviceRestoreWiring.dispatchers
         )
     }
 
@@ -320,5 +437,15 @@ class EncryptedBackupRestoreDeviceE2eTest {
         const val MANUAL_NAME = "Sample manual type.pdf"
         const val ANALYSED_NAME = "Sample analysed.pdf"
         const val CREATED_AT = 1_725_000_000_000L
+        const val T = 1_760_000_000_000L
+        const val TYPE = "INVOICE"
+        const val NO_KEY = "__NONE__"
+        const val FOLDER = "FOLDER"
+        const val TITLE = "TITLE"
+        const val TITLE_KEY = "Synthetic title {date}"
+        const val ISSUER_A = "SYNTHETIC ISSUER A"
+        const val ISSUER_B = "SYNTHETIC ISSUER B"
+        const val CATEGORY = "finance"
+        const val ORPHAN_FOLDER = 999_999L
     }
 }

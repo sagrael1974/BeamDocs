@@ -26,7 +26,9 @@ data class BackupWorkspaceSnapshot(
      * Readable source PDF paths of edited documents, keyed by document id, resolved in the same
      * transaction. A document whose source is current has none: its current PDF is its source.
      */
-    val sourcePdfPaths: Map<Long, String> = emptyMap()
+    val sourcePdfPaths: Map<Long, String> = emptyMap(),
+    /** DQ10 group B (BK2b), read in the same transaction. */
+    val learning: BackupLearningSnapshot = BackupLearningSnapshot()
 )
 
 /**

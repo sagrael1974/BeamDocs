@@ -1,7 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.data.local
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 
 @Dao
 interface DocumentCorrectionPreferenceDao {
@@ -174,4 +177,58 @@ interface DocumentCorrectionPreferenceDao {
 
     @Query("DELETE FROM document_correction_preferences WHERE normalizedIssuerKey = :issuerKey")
     suspend fun deletePreferencesForIssuer(issuerKey: String): Int
+
+    /** Backup snapshot (BK2b); called inside the snapshot transaction. */
+    @Query("SELECT * FROM document_correction_memory_rules ORDER BY ruleId")
+    suspend fun getAllRulesSnapshot(): List<DocumentCorrectionMemoryRuleEntity>
+
+    /** Backup snapshot (BK2b); called inside the snapshot transaction. */
+    @Query("SELECT * FROM document_correction_preferences ORDER BY id")
+    suspend fun getAllPreferencesSnapshot(): List<DocumentCorrectionPreferenceEntity>
+
+    @Query("""
+        SELECT * FROM document_correction_memory_rules
+        WHERE analysisType = :analysisType
+          AND normalizedIssuerKey = :issuerKey
+          AND normalizedTitleKey = :titleKey
+          AND targetKind = :targetKind
+          AND targetKey = :targetKey
+        LIMIT 1
+    """)
+    suspend fun findRule(
+        analysisType: String,
+        issuerKey: String,
+        titleKey: String,
+        targetKind: String,
+        targetKey: String
+    ): DocumentCorrectionMemoryRuleEntity?
+
+    @Query("""
+        SELECT * FROM document_correction_preferences
+        WHERE analysisType = :analysisType
+          AND normalizedIssuerKey = :issuerKey
+          AND normalizedTitleKey = :titleKey
+          AND folderId = :folderId
+        LIMIT 1
+    """)
+    suspend fun findPreference(
+        analysisType: String,
+        issuerKey: String,
+        titleKey: String,
+        folderId: Long
+    ): DocumentCorrectionPreferenceEntity?
+
+    /** Restore (BK2b): a new rule; the caller merged into an existing key with [updateRule]. */
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertRule(rule: DocumentCorrectionMemoryRuleEntity)
+
+    @Update
+    suspend fun updateRule(rule: DocumentCorrectionMemoryRuleEntity)
+
+    /** Restore (BK2b): a new preference; the caller merged into an existing key with [updatePreference]. */
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertPreference(preference: DocumentCorrectionPreferenceEntity)
+
+    @Update
+    suspend fun updatePreference(preference: DocumentCorrectionPreferenceEntity)
 }

@@ -32,6 +32,7 @@ import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredLearningWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceIds
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
@@ -322,12 +323,15 @@ class PreservedBdbakArchiveRestoreTest {
         var folders: List<RestoredFolderWrite> = emptyList()
         var documents: List<RestoredDocumentWrite> = emptyList()
         var reminders: List<RestoredReminderWrite> = emptyList()
+        var learning: RestoredLearningWrite = RestoredLearningWrite.NONE
 
         override suspend fun saveRestoredWorkspaceAtomically(
             folders: List<RestoredFolderWrite>,
             documents: List<RestoredDocumentWrite>,
-            reminders: List<RestoredReminderWrite>
+            reminders: List<RestoredReminderWrite>,
+            learning: RestoredLearningWrite
         ): RestoredWorkspaceIds {
+            this.learning = learning
             this.folders = folders
             this.documents = documents
             this.reminders = reminders
