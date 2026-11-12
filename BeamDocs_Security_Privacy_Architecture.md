@@ -441,14 +441,15 @@ Out of scope unless explicitly approved:
 
 ### Backup And Restore Boundary
 
-**2026-11-07 DQ10 data-set target (BK0; code in BK0a and BK2a, done; BK2b
-and BK2c not yet implemented):** the data set itself (groups A-F) is owned by
+**2026-11-07 DQ10 data-set target (BK0; code in BK0a, BK2a and BK2b, done;
+BK2c not yet implemented):** the data set itself (groups A-F) is owned by
 `BeamDocs_App_Flow.md` -> Encrypted backup (.bdbak). This boundary adds:
 
 - Version pairs. *Current since BK2a:* new archives are format v4 with
   workspace payload v3, which carries group A; format v3 carried payload v2
-  with none of A-C. *Target (BK2b/BK2c):* B and C extend payload v3 inside
-  v4, and v4 ships only after BK2c. A format bump, not a payload-only bump:
+  with none of A-C. *Current since BK2b:* B extends payload v3 inside v4
+  (an optional `learning` section; folders as archive refs, never ids).
+  *Target (BK2c):* C extends it the same way, and v4 ships only after BK2c. A format bump, not a payload-only bump:
   the v3 reader requires exactly workspace payload v2 (`BdbakRestorePlan`),
   so a v3 archive with a newer payload would be refused as invalid instead of
   unsupported.
@@ -459,7 +460,8 @@ and BK2c not yet implemented):** the data set itself (groups A-F) is owned by
   the plaintext header or manifest. The manifest stays technical.
 - Correction-memory rules may hold entity values (issuer keys). They have the
   sensitivity of document titles: encrypted entry only, never in logs,
-  diagnostics or the manifest.
+  diagnostics or the manifest (*current since BK2b*: the learning records and
+  their restore writes redact themselves in `toString`).
 - The saved, reusable signature enters an archive only when the user opts in
   at export (off by default). Restore never replaces a local saved signature;
   a failed or interrupted restore keeps the existing one. The signature

@@ -411,7 +411,8 @@ context" from the nearest `suspend fun`, coroutine builder block or
   in `BeamDocs_App_Flow.md` -> Encrypted backup (.bdbak), in the same change
   (DQ10, 2026-11-07). `BdbakColumnInventoryTest` (BK2a) fails on any table
   or column of the newest exported Room schema that is not classified as
-  archived, restored locally, excluded, local infrastructure or pending.
+  archived, restored locally, excluded, local infrastructure or retired
+  (the pending learning fate ended with BK2b).
 - A `.bdbak` format or payload change adds a preserved archive to
   `data/backup/src/test/resources/bdbak-preserved/`, written once by the
   commit **before** the change, with its README row (commit, password,
