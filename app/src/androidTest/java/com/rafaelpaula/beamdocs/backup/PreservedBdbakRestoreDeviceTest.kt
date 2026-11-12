@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.backup
 
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreSignatureOutcome
 import android.content.Context
 import android.net.Uri
 import androidx.core.content.FileProvider
@@ -207,6 +208,24 @@ class PreservedBdbakRestoreDeviceTest {
     }
 
     /**
+     * BK2c: the v4 archive of a BK2b build (`d2a1f5e7`) restores its learning with local folder ids
+     * and carries no saved signature, so the signature step reports NOT_IN_ARCHIVE.
+     */
+    @Test
+    fun aV4ArchiveFromABk2bBuildRestoresLearningAndNoSavedSignature() = runBlocking {
+        assertEquals(
+            EncryptedRestoreResult(restored = 2, failed = 0, error = null, savedSignature = EncryptedRestoreSignatureOutcome.NOT_IN_ARCHIVE),
+            restoreFile(V4_LEARNING)
+        )
+        val folders = database.folderDao().getAllFoldersSnapshot().associateBy { it.name }
+        val folderRule = database.documentCorrectionPreferenceDao().getAllRulesSnapshot().single { it.targetKind == "FOLDER" }
+        assertEquals(folders.getValue("Sample folder").id.toString(), folderRule.targetKey)
+        assertEquals(2, database.documentCorrectionPreferenceDao().getAllRulesSnapshot().size)
+        assertEquals(folders.getValue("Sample pinned folder").id, database.documentCorrectionPreferenceDao().getAllPreferencesSnapshot().single().folderId)
+        assertEquals(folders.getValue("Sample folder").id, database.folderPreferenceDao().getAllSnapshot().single().folderId)
+    }
+
+    /**
      * BK1: the values restore forces on every row of a v1-v3 archive. They come from
      * `DocumentsRepositoryImpl.saveRestoredDocumentsAtomically` and the entity defaults, which the
      * `:data:backup` JVM test cannot see. BK2 must keep them for these archives.
@@ -270,7 +289,8 @@ class PreservedBdbakRestoreDeviceTest {
             )
         )
         val V4 = Archive("v4-5bc5e9ba.bdbak", "54740dfe3fbabed31ad6b369376d1b8ae99ddec7f23b34796c2e25d9a904d59c", listOf("6a40d6c900e381b0cdd08b93a51c7fc7e1cc700e89306e0ce94573e68f3f5a66", "854afa1f08b8db09c6b5f99e5a1393fac83be4a4e6c7b7825b075681a3b4152b"))
-        val ARCHIVES = listOf(V1, V2_EARLY, V2_LATE, V3, V3_FULL, V4)
+        val V4_LEARNING = Archive("v4-d2a1f5e7.bdbak", "d988fdc2cd587c0fb72389b25c014470d30e4f0548f8c26f4f050274007d81c0", listOf("6a40d6c900e381b0cdd08b93a51c7fc7e1cc700e89306e0ce94573e68f3f5a66", "854afa1f08b8db09c6b5f99e5a1393fac83be4a4e6c7b7825b075681a3b4152b"))
+        val ARCHIVES = listOf(V1, V2_EARLY, V2_LATE, V3, V3_FULL, V4, V4_LEARNING)
         const val V3_SIGNATURE_PNG_SHA256 = "08ced2188e8d3228c1911aeb0b9a4acd72647e5376c79bb7dc73618cb382d75c"
 
         fun sha256(bytes: ByteArray): String =
