@@ -20,10 +20,15 @@ internal class FakeArtifactCommitStore : ArtifactCommitStore, ArtifactCommitJour
     private val open = mutableMapOf<String, MutableList<OpenCommitIntent>>()
     val retired = mutableListOf<String>()
 
+    /** How many intents reserved refs; a restore refused before the commit leaves it at zero. */
+    var reserveCalls = 0
+        private set
+
     override suspend fun reserve(
         intentId: String,
         kinds: List<ArtifactKind>
     ): List<ReservedArtifact> {
+        reserveCalls += 1
         val reserved = kinds.map { kind ->
             val id = ArtifactId(UUID.randomUUID().toString())
             ReservedArtifact(

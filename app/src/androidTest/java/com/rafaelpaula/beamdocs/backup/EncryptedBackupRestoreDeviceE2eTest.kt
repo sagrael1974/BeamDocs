@@ -1,5 +1,14 @@
 package com.rafaelpaula.beamdocs.backup
 
+import android.graphics.BitmapFactory
+import com.rafaelpaula.beamdocs.backup.data.AndroidSavedSignatureImageDecoder
+import com.rafaelpaula.beamdocs.backup.data.BdbakBackupPlanner
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreSignatureOutcome
+import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
+import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureInkColor
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureStroke
+import com.rafaelpaula.beamdocs.signatures.domain.model.StrokePoint
 import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Color
@@ -113,13 +122,14 @@ class EncryptedBackupRestoreDeviceE2eTest {
                 dispatchers = BdbakDeviceRestoreWiring.dispatchers
             ),
             destinationWriter = BdbakDestinationWriter(destinationTree),
-            documentStore = sourceStore,
-            revisionAssets = wiring.revisionAssets(sourceDatabase, sourceStore, pdfAccess.first)
+            planner = BdbakBackupPlanner(sourceStore, wiring.revisionAssets(sourceDatabase, sourceStore, pdfAccess.first)),
+            savedSignatures = wiring.signatureAccess(sourceContext)
         )
 
         val backedUp = backup(
             treeUri = OperationalUri.from(destinationTree.treeUri),
-            password = WipeablePassword.from(PASSWORD.toCharArray())
+            password = WipeablePassword.from(PASSWORD.toCharArray()),
+            includeSavedSignature = false
         )
 
         assertEquals(EncryptedBackupResult(exported = 1, skipped = 0, error = null), backedUp)
@@ -331,19 +341,116 @@ class EncryptedBackupRestoreDeviceE2eTest {
             createdAt = createdAt, lastUsedAt = lastUsedAt
         )
 
-    private suspend fun backup(database: AppDatabase, store: EncryptedSecureDocumentStore): EncryptedBackupResult {
+    private suspend fun backup(
+        database: AppDatabase,
+        store: EncryptedSecureDocumentStore,
+        includeSavedSignature: Boolean = false
+    ): EncryptedBackupResult {
         val pdfAccess = wiring.pdfAccess(database, store)
         return RunEncryptedBackupUseCase(
             context = sourceContext,
             backupSnapshotRepository = snapshotRepository(database, store),
             destinationWriter = BdbakDestinationWriter(destinationTree),
-            documentStore = store,
-            revisionAssets = wiring.revisionAssets(database, store, pdfAccess.first)
+            planner = BdbakBackupPlanner(store, wiring.revisionAssets(database, store, pdfAccess.first)),
+            savedSignatures = wiring.signatureAccess(sourceContext)
         )(
             treeUri = OperationalUri.from(destinationTree.treeUri),
+            password = WipeablePassword.from(PASSWORD.toCharArray()),
+            includeSavedSignature = includeSavedSignature
+        )
+    }
+
+    /** BK2c: opt-in export, restore on a device without a saved signature; the signature decodes there. */
+    @Test
+    fun anOptedInSignatureIsRestoredAndDecodesWhenTheDeviceHasNone() = runBlocking {
+        val sourceDatabase = wiring.database(sourceContext)
+        val sourceStore = wiring.secureStore(sourceContext)
+        seedPlainDocument(sourceDatabase, sourceStore, sourceContext)
+        val sourceSignatures = wiring.signatures(sourceContext)
+        val saved = requireNotNull(sourceSignatures.saveAsDefault(drawnSignature()))
+        val original = requireNotNull(sourceSignatures.loadSignatureBytes(saved.ref))
+
+        val backedUp = backup(sourceDatabase, sourceStore, includeSavedSignature = true)
+
+        assertEquals(EncryptedBackupResult(exported = 1, skipped = 0, error = null, signatureSkipped = false), backedUp)
+        val restored = restoreFinishedArchive()
+        assertEquals(EncryptedRestoreResult(1, 0, null, EncryptedRestoreSignatureOutcome.RESTORED), restored)
+        val target = wiring.signatures(restoreContext)
+        val bytes = requireNotNull(target.loadSignatureBytes(requireNotNull(target.getDefaultSignature()).ref))
+        assertArrayEquals(original, bytes)
+        assertNotNull("the restored signature decodes", BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
+        assertTrue("no plaintext staging survives", File(restoreContext.cacheDir, "BdbakRestoreStaging").listFiles().isNullOrEmpty())
+    }
+
+    /** BK2c: a device that already has a saved signature keeps it. */
+    @Test
+    fun aLocalSignatureIsKeptOverTheArchivedOne() = runBlocking {
+        val sourceDatabase = wiring.database(sourceContext)
+        val sourceStore = wiring.secureStore(sourceContext)
+        seedPlainDocument(sourceDatabase, sourceStore, sourceContext)
+        requireNotNull(wiring.signatures(sourceContext).saveAsDefault(drawnSignature()))
+        val target = wiring.signatures(restoreContext)
+        val local = requireNotNull(target.saveAsDefault(drawnSignature(inkColor = SignatureInkColor.Blue)))
+        val localBytes = requireNotNull(target.loadSignatureBytes(local.ref))
+        assertEquals(null, backup(sourceDatabase, sourceStore, includeSavedSignature = true).error)
+
+        val restored = restoreFinishedArchive()
+
+        assertEquals(EncryptedRestoreResult(1, 0, null, EncryptedRestoreSignatureOutcome.KEPT_LOCAL), restored)
+        assertArrayEquals(localBytes, target.loadSignatureBytes(requireNotNull(target.getDefaultSignature()).ref))
+    }
+
+    /** BK2c: the real decoder proves a whole image; a damaged one behind a valid header is refused. */
+    @Test
+    fun theRealDecoderRefusesADamagedSignature() = runBlocking {
+        val signatures = wiring.signatures(sourceContext)
+        val png = requireNotNull(signatures.loadSignatureBytes(requireNotNull(signatures.saveAsDefault(drawnSignature())).ref))
+        val decoder = AndroidSavedSignatureImageDecoder()
+
+        assertTrue(decoder.decodes(png))
+        assertFalse("truncated body", decoder.decodes(png.copyOf(png.size / 2)))
+        assertFalse("damaged body", decoder.decodes(png.copyOf().also { bytes ->
+            for (index in 60 until bytes.size - 20) bytes[index] = 0x5A
+        }))
+        assertFalse("not an image", decoder.decodes("not a png".toByteArray()))
+    }
+
+    private suspend fun restoreFinishedArchive(): EncryptedRestoreResult {
+        val restoreDatabase = wiring.database(restoreContext)
+        val restoreStore = wiring.secureStore(restoreContext)
+        return wiring.restoreUseCase(restoreContext, restoreDatabase, restoreStore)(
+            source = OperationalUri.from(requireNotNull(destinationTree.finishedArchiveUri)),
             password = WipeablePassword.from(PASSWORD.toCharArray())
         )
     }
+
+    private suspend fun seedPlainDocument(database: AppDatabase, store: EncryptedSecureDocumentStore, context: Context) {
+        val plain = File(context.filesDir, "signature-${UUID.randomUUID()}.pdf")
+        onePagePdf(plain)
+        val secured = requireNotNull(store.securePdf(plain.absolutePath))
+        val seeded = wiring.committer(database, store).commit(secured, thumbnailSourcePath = null) { pdfRef, _ ->
+            database.documentsDao().insert(
+                DocumentEntity(fileName = "Signature sample.pdf", fileUri = pdfRef, thumbnailUri = null, createdAt = CREATED_AT, pageCount = 1)
+            )
+        }
+        assertTrue(seeded is DocumentCommitResult.Committed)
+    }
+
+    private fun drawnSignature(inkColor: SignatureInkColor = SignatureInkColor.Black) = SignatureSource.Drawn(
+        DrawnSignature(
+            strokes = listOf(
+                SignatureStroke(
+                    listOf(
+                        StrokePoint(0.1f, 0.5f, 1f, 0L),
+                        StrokePoint(0.5f, 0.4f, 1f, 16L),
+                        StrokePoint(0.9f, 0.5f, 1f, 32L)
+                    )
+                )
+            ),
+            aspectRatio = 2f,
+            inkColor = inkColor
+        )
+    )
 
     private fun snapshotRepository(database: AppDatabase, store: EncryptedSecureDocumentStore): BackupSnapshotRepositoryImpl {
         val pdfAccess = wiring.pdfAccess(database, store)

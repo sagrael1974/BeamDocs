@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
+import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRestoreResult
 import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.signatures.domain.model.PlacedStamp
@@ -173,6 +174,8 @@ class TextStampSaveTest {
         override suspend fun promoteToDefault(transient: SignatureItem): SignatureItem? = null
         override suspend fun deleteDefaultSignature() = Unit
         override suspend fun clearTransient() = Unit
+        override suspend fun restoreDefaultIfAbsent(png: ByteArray): SavedSignatureRestoreResult =
+            throw UnsupportedOperationException("not part of stamping")
     }
 
     private companion object {

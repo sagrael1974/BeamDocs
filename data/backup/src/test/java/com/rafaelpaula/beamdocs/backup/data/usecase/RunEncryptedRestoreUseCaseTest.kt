@@ -8,6 +8,9 @@ import com.rafaelpaula.beamdocs.backup.data.BDBAK_FORMAT_VERSION
 import com.rafaelpaula.beamdocs.backup.data.BdbakEntryPlan
 import com.rafaelpaula.beamdocs.backup.data.BdbakFormatLimits
 import com.rafaelpaula.beamdocs.backup.data.BdbakKdfParams
+import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignatureAccess
+import com.rafaelpaula.beamdocs.backup.data.FakeSavedSignatureRepository
+import com.rafaelpaula.beamdocs.backup.data.NoSignatureExpectedDecoder
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamWriteResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamingArchiveWriter
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreError
@@ -49,7 +52,11 @@ class RunEncryptedRestoreUseCaseTest {
         on { contentResolver } doReturn resolver
     }
     private val commit = mock<CommitBdbakRestoreUseCase>()
-    private val useCase = RunEncryptedRestoreUseCase(context, commit)
+    private val useCase = RunEncryptedRestoreUseCase(
+        context,
+        commit,
+        BdbakSavedSignatureAccess(FakeSavedSignatureRepository(), NoSignatureExpectedDecoder)
+    )
 
     @After
     fun tearDown() {

@@ -84,7 +84,7 @@ internal fun testPng(width: Int = 4, height: Int = 2, damageBody: Boolean = fals
     val raw = ByteArrayOutputStream()
     repeat(height) {
         raw.write(0)
-        repeat(width) { raw.write(byteArrayOf(20, 20, 20, 255)) }
+        repeat(width) { raw.write(byteArrayOf(20, 20, 20, 0xFF.toByte())) }
     }
     val deflater = Deflater().apply {
         setInput(raw.toByteArray())

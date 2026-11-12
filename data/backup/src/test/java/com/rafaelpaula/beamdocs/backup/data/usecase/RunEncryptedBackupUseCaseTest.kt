@@ -13,6 +13,12 @@ import com.rafaelpaula.beamdocs.backup.data.BDBAK_SOURCE_PDF_KIND
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_KIND
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_REF
 import com.rafaelpaula.beamdocs.backup.data.BdbakArchiveCodec
+import com.rafaelpaula.beamdocs.backup.data.BdbakBackupPlanner
+import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignatureAccess
+import com.rafaelpaula.beamdocs.backup.data.FakeSavedSignatureRepository
+import com.rafaelpaula.beamdocs.backup.data.NoSignatureExpectedDecoder
+import com.rafaelpaula.beamdocs.backup.data.FakeSignatureDecoder
+import com.rafaelpaula.beamdocs.backup.data.testPng
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestorePlanResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestorePlanner
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
@@ -42,6 +48,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.mock
@@ -50,6 +58,14 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
 
+/** The pre-BK2c call shape: no saved signature asked for. */
+private suspend operator fun RunEncryptedBackupUseCase.invoke(
+    treeUri: OperationalUri,
+    password: WipeablePassword
+): EncryptedBackupResult = invoke(treeUri, password, includeSavedSignature = false)
+
+private fun noSignatures() = BdbakSavedSignatureAccess(FakeSavedSignatureRepository(), NoSignatureExpectedDecoder)
+
 class RunEncryptedBackupUseCaseTest {
     @Test fun cancellationDuringRevisionSnapshotPropagatesWithoutCreatingAnArchive() = runTest {
         val root = Files.createTempDirectory("bdbak-snapshot-cancel").toFile()
@@ -57,7 +73,7 @@ class RunEncryptedBackupUseCaseTest {
         val useCase = RunEncryptedBackupUseCase(mock<Context> { on { cacheDir }.thenReturn(root) },
             object : BackupSnapshotRepository {
                 override suspend fun snapshot(): BackupWorkspaceSnapshot = throw kotlinx.coroutines.CancellationException("cancel")
-            }, BdbakDestinationWriter(tree), FakeSecureDocumentStore(root), NoRevisionAssets)
+            }, BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root), NoRevisionAssets), noSignatures())
         try {
             useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from("password123".toCharArray()))
             org.junit.Assert.fail("Snapshot cancellation must reach caller")
@@ -72,7 +88,7 @@ class RunEncryptedBackupUseCaseTest {
         val useCase = RunEncryptedBackupUseCase(mock<Context> { on { cacheDir }.thenReturn(root) },
             object : BackupSnapshotRepository {
                 override suspend fun snapshot(): BackupWorkspaceSnapshot = error("never reached")
-            }, BdbakDestinationWriter(tree), FakeSecureDocumentStore(root), NoRevisionAssets)
+            }, BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root), NoRevisionAssets), noSignatures())
         val password = WipeablePassword.from("password123".toCharArray())
 
         val worker = launch {
@@ -97,7 +113,7 @@ class RunEncryptedBackupUseCaseTest {
                     idleAtSnapshot = readers.isIdle
                     throw kotlinx.coroutines.CancellationException("cancel")
                 }
-            }, BdbakDestinationWriter(tree), FakeSecureDocumentStore(root), NoRevisionAssets, readers)
+            }, BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root), NoRevisionAssets), noSignatures(), readers)
 
         runCatching { useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from("password123".toCharArray())) }
 
@@ -129,7 +145,7 @@ class RunEncryptedBackupUseCaseTest {
             ),
             staged.manifest.entries.associate { it.ref to it.kind }
         )
-        val workspace = requireNotNull(BdbakWorkspacePayloadCodec.decode(requireNotNull(staged.workspaceEntry).plainFile.readBytes()))
+        val workspace = requireNotNull(BdbakWorkspacePayloadCodec.decode(requireNotNull(staged.workspaceEntry).plainBytes))
         assertEquals(3, workspace.version)
         assertEquals(
             BdbakWorkspaceRevision(Fixtures.REVISION, Fixtures.sourceRef, Fixtures.elementsRef, Fixtures.signatureRef),
@@ -140,7 +156,7 @@ class RunEncryptedBackupUseCaseTest {
         assertArrayEquals(Fixtures.payload(), staged.entry(Fixtures.elementsRef).readBytes())
         assertArrayEquals(Fixtures.PNG, staged.entry(Fixtures.signatureRef).readBytes())
         // What the writer produced is exactly what a restore accepts.
-        val planned = BdbakRestorePlanner.plan(staged) as BdbakRestorePlanResult.Ready
+        val planned = BdbakRestorePlanner.plan(staged, NoSignatureExpectedDecoder) as BdbakRestorePlanResult.Ready
         assertEquals(Fixtures.REVISION, requireNotNull(planned.documents.single().revision).revision)
     }
 
@@ -154,7 +170,7 @@ class RunEncryptedBackupUseCaseTest {
         )
         val useCase = RunEncryptedBackupUseCase(mock<Context> { on { cacheDir }.thenReturn(root) },
             object : BackupSnapshotRepository { override suspend fun snapshot() = snapshot },
-            BdbakDestinationWriter(tree), FakeSecureDocumentStore(root, availableByDefault = true), FakeRevisionAssets())
+            BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root, availableByDefault = true), FakeRevisionAssets()), noSignatures())
 
         val result = useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from(PASSWORD.toCharArray()))
 
@@ -214,8 +230,8 @@ class RunEncryptedBackupUseCaseTest {
             context = mock<Context> { on { cacheDir }.thenReturn(root) },
             backupSnapshotRepository = StaticSnapshotRepository(documentCount = 1_999),
             destinationWriter = BdbakDestinationWriter(tree),
-            documentStore = FakeSecureDocumentStore(root, availableByDefault = true),
-            revisionAssets = NoRevisionAssets
+            planner = BdbakBackupPlanner(FakeSecureDocumentStore(root, availableByDefault = true), NoRevisionAssets),
+            savedSignatures = noSignatures()
         )
 
         val result = useCase(
@@ -238,8 +254,8 @@ class RunEncryptedBackupUseCaseTest {
             context = mock<Context> { on { cacheDir }.thenReturn(root) },
             backupSnapshotRepository = StaticSnapshotRepository(documentCount = 2_000),
             destinationWriter = BdbakDestinationWriter(tree),
-            documentStore = FakeSecureDocumentStore(root, availableByDefault = true),
-            revisionAssets = NoRevisionAssets
+            planner = BdbakBackupPlanner(FakeSecureDocumentStore(root, availableByDefault = true), NoRevisionAssets),
+            savedSignatures = noSignatures()
         )
 
         val result = useCase(
@@ -269,8 +285,8 @@ class RunEncryptedBackupUseCaseTest {
                 onSnapshot = { store.missing += "secure/deleted.bdpdf" }
             ),
             destinationWriter = BdbakDestinationWriter(tree),
-            documentStore = store,
-            revisionAssets = NoRevisionAssets
+            planner = BdbakBackupPlanner(store, NoRevisionAssets),
+            savedSignatures = noSignatures()
         )
 
         val result = useCase(
@@ -305,8 +321,8 @@ class RunEncryptedBackupUseCaseTest {
                 )
             },
             destinationWriter = BdbakDestinationWriter(tree),
-            documentStore = FakeSecureDocumentStore(root, availableByDefault = true),
-            revisionAssets = NoRevisionAssets
+            planner = BdbakBackupPlanner(FakeSecureDocumentStore(root, availableByDefault = true), NoRevisionAssets),
+            savedSignatures = noSignatures()
         )
 
         val result = useCase(
@@ -317,6 +333,91 @@ class RunEncryptedBackupUseCaseTest {
         assertEquals(null, result.error)
         val parsed = BdbakArchiveCodec.parse(tree.archiveBytes) as BdbakParseResult.Success
         assertTrue(parsed.manifest.entries.any { it.ref == artifactRef })
+    }
+
+    /** BK2c: the opt-in archives the saved signature inside the encrypted workspace entry only. */
+    @Test fun anOptedInSignatureTravelsInTheWorkspaceEntryAndNowhereElse() = runTest {
+        val root = Files.createTempDirectory("bdbak-signature-in").toFile()
+        val tree = InMemoryDocumentTree()
+        val png = testPng(width = 6, height = 2)
+        val signatures = BdbakSavedSignatureAccess(FakeSavedSignatureRepository(saved = png.copyOf()), FakeSignatureDecoder())
+
+        val result = editedUseCase(root, tree, editedStore(root), FakeRevisionAssets(), signatures = signatures)(
+            OperationalUri.from(tree.treeUri), WipeablePassword.from(PASSWORD.toCharArray()), includeSavedSignature = true
+        )
+
+        assertEquals(EncryptedBackupResult(exported = 1, skipped = 0, error = null, signatureSkipped = false), result)
+        val parsed = BdbakArchiveCodec.parse(tree.archiveBytes) as BdbakParseResult.Success
+        assertEquals("no entry of its own in the plaintext manifest", 5, parsed.manifest.entries.size)
+        val staged = stage(root, tree.archiveBytes)
+        val workspace = requireNotNull(BdbakWorkspacePayloadCodec.decode(requireNotNull(staged.workspaceEntry).plainBytes))
+        assertArrayEquals(png, requireNotNull(workspace.savedSignature).bytes)
+        val planned = BdbakRestorePlanner.plan(staged, FakeSignatureDecoder()) as BdbakRestorePlanResult.Ready
+        assertArrayEquals("restore accepts what export wrote", png, requireNotNull(planned.savedSignature).bytes)
+    }
+
+    /** Opt-in but the signature cannot be read: the archive is still complete and the skip is its own issue. */
+    @Test fun anUnreadableOptedInSignatureStillWritesAValidArchiveAndReportsTheSkip() = runTest {
+        listOf(
+            FakeSavedSignatureRepository(saved = testPng(), readFails = true),
+            FakeSavedSignatureRepository(saved = null),
+            FakeSavedSignatureRepository(saved = "not a png".toByteArray())
+        ).forEachIndexed { index, repository ->
+            val root = Files.createTempDirectory("bdbak-signature-skip-$index").toFile()
+            val tree = InMemoryDocumentTree()
+            val signatures = BdbakSavedSignatureAccess(repository, FakeSignatureDecoder())
+
+            val result = editedUseCase(root, tree, editedStore(root), FakeRevisionAssets(), signatures = signatures)(
+                OperationalUri.from(tree.treeUri), WipeablePassword.from(PASSWORD.toCharArray()), includeSavedSignature = true
+            )
+
+            assertEquals("case $index", EncryptedBackupResult(exported = 1, skipped = 0, error = null, signatureSkipped = true), result)
+            assertTrue("case $index", result.hasIssues)
+            val staged = stage(root, tree.archiveBytes)
+            assertNull("case $index", BdbakWorkspacePayloadCodec.decode(requireNotNull(staged.workspaceEntry).plainBytes)?.savedSignature)
+            assertTrue("case $index", BdbakRestorePlanner.plan(staged, NoSignatureExpectedDecoder) is BdbakRestorePlanResult.Ready)
+        }
+    }
+
+    /** Switch off with a saved signature and a signed editable revision: the document stays editable, no signature travels. */
+    @Test fun withoutTheOptInNoSignatureIsReadOrWrittenAndTheSignedRevisionStaysEditable() = runTest {
+        val root = Files.createTempDirectory("bdbak-signature-off").toFile()
+        val tree = InMemoryDocumentTree()
+        val decoder = FakeSignatureDecoder()
+        val signatures = BdbakSavedSignatureAccess(FakeSavedSignatureRepository(saved = testPng()), decoder)
+
+        val result = editedUseCase(root, tree, editedStore(root), FakeRevisionAssets(), signatures = signatures)(
+            OperationalUri.from(tree.treeUri), WipeablePassword.from(PASSWORD.toCharArray()), includeSavedSignature = false
+        )
+
+        assertEquals(EncryptedBackupResult(exported = 1, skipped = 0, error = null, signatureSkipped = false), result)
+        assertEquals(0, decoder.calls)
+        val staged = stage(root, tree.archiveBytes)
+        assertFalse(requireNotNull(staged.workspaceEntry).plainBytes.decodeToString().contains("savedSignature"))
+        val planned = BdbakRestorePlanner.plan(staged, NoSignatureExpectedDecoder) as BdbakRestorePlanResult.Ready
+        assertNull(planned.savedSignature)
+        assertEquals(Fixtures.REVISION, requireNotNull(planned.documents.single().revision).revision)
+        assertArrayEquals(Fixtures.PNG, staged.entry(Fixtures.signatureRef).readBytes())
+    }
+
+    /** Restore holds the workspace entry in memory, so export refuses one above that bound. */
+    @Test fun aWorkspacePayloadOverTheInMemoryLimitIsRefusedWithoutAnArchive() = runTest {
+        val root = Files.createTempDirectory("bdbak-workspace-limit").toFile()
+        val tree = InMemoryDocumentTree()
+        val longTitle = "T".repeat(10_000)
+        val documents = (1..1_800L).map { document(it, "secure/$it.bdpdf").copy(fileName = "$longTitle $it.pdf") }
+        val useCase = RunEncryptedBackupUseCase(
+            context = mock<Context> { on { cacheDir }.thenReturn(root) },
+            backupSnapshotRepository = StaticSnapshotRepository(documents = documents),
+            destinationWriter = BdbakDestinationWriter(tree),
+            planner = BdbakBackupPlanner(FakeSecureDocumentStore(root, availableByDefault = true), NoRevisionAssets),
+            savedSignatures = noSignatures()
+        )
+
+        val result = useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from(PASSWORD.toCharArray()))
+
+        assertEquals(EncryptedBackupError.LIBRARY_TOO_LARGE, result.error)
+        assertEquals(0, tree.createdCount)
     }
 
     private fun editedStore(root: File) = FakeSecureDocumentStore(root, availableByDefault = true).apply {
@@ -330,7 +431,8 @@ class RunEncryptedBackupUseCaseTest {
         store: FakeSecureDocumentStore,
         assets: RevisionAssetReader,
         plainDocument: DocumentItem? = null,
-        plainDocuments: Int = 0
+        plainDocuments: Int = 0,
+        signatures: BdbakSavedSignatureAccess = noSignatures()
     ): RunEncryptedBackupUseCase {
         val plain = listOfNotNull(plainDocument) + (1..plainDocuments).map { document(100L + it, "secure/plain-$it.bdpdf") }
         val snapshot = BackupWorkspaceSnapshot(
@@ -348,7 +450,7 @@ class RunEncryptedBackupUseCaseTest {
         return RunEncryptedBackupUseCase(
             mock<Context> { on { cacheDir }.thenReturn(root) },
             object : BackupSnapshotRepository { override suspend fun snapshot() = snapshot },
-            BdbakDestinationWriter(tree), store, assets
+            BdbakDestinationWriter(tree), BdbakBackupPlanner(store, assets), signatures
         )
     }
 
