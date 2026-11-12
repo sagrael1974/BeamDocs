@@ -64,7 +64,10 @@ data class EncryptedBackupUiState(
     // Backup runs in a worker, so leaving Settings no longer cancels it; progress is whatever the
     // worker last reported while the screen was observing.
     val completedDocuments: Int = 0,
-    val totalDocuments: Int = 0
+    val totalDocuments: Int = 0,
+    // Whether the create dialog offers "Include saved signature" (BK2c). The choice itself is not
+    // state: it lives in the open dialog and is gone with it.
+    val hasSavedSignature: Boolean = false
 )
 
 /**

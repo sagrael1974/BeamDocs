@@ -3,6 +3,9 @@ package com.rafaelpaula.beamdocs.settings.ui.backup
 import android.net.Uri
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreResult
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreError
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreSignatureOutcome
+import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
@@ -52,7 +55,7 @@ class EncryptedBackupCoordinatorTest {
         val passwordChars = "password123".toCharArray()
         val deadScope = CoroutineScope(Job().apply { cancel() } + StandardTestDispatcher(testScheduler))
 
-        coordinator(deadScope).create(AVAILABLE, passwordChars)
+        coordinator(deadScope).create(AVAILABLE, passwordChars, includeSavedSignature = false)
         runCurrent()
 
         assertTrue(passwordChars.all { it == Char(0) })
@@ -74,7 +77,7 @@ class EncryptedBackupCoordinatorTest {
     fun `a backup that fails before the hand-off wipes the typed password and records the failure`() = runTest {
         val passwordChars = "password123".toCharArray()
 
-        coordinator(this).create(AVAILABLE, passwordChars)
+        coordinator(this).create(AVAILABLE, passwordChars, includeSavedSignature = false)
         advanceUntilIdle()
 
         assertTrue(passwordChars.all { it == Char(0) })
@@ -82,6 +85,7 @@ class EncryptedBackupCoordinatorTest {
             outcome = BackupLastOutcomeState.FAILED,
             exportedCount = 0,
             skippedCount = 0,
+            signatureSkipped = false,
             errorType = "CREATE_FAILED"
         )
     }
@@ -93,7 +97,7 @@ class EncryptedBackupCoordinatorTest {
             uri.`when`<Uri> { Uri.parse(any()) }.thenReturn(mock<Uri>())
             var handedOver: WipeablePassword? = null
             backupRepository.stub {
-                onBlocking { createEncryptedBackup(any(), any(), any()) } doSuspendableAnswer {
+                onBlocking { createEncryptedBackup(any(), any(), any(), any()) } doSuspendableAnswer {
                     handedOver = it.getArgument(1)
                     currentCoroutineContext().job.cancel()
                     awaitCancellation()
@@ -101,12 +105,12 @@ class EncryptedBackupCoordinatorTest {
             }
             val coordinator = coordinator(this)
 
-            coordinator.create(AVAILABLE, "password123".toCharArray())
+            coordinator.create(AVAILABLE, "password123".toCharArray(), includeSavedSignature = false)
             advanceUntilIdle()
 
             assertFalse(checkNotNull(handedOver).isWiped())
             assertEquals(emptyList<BackupSettingsEvent>(), events)
-            verify(settings, never()).updateEncryptedBackupOutcome(any(), any(), any(), anyOrNull())
+            verify(settings, never()).updateEncryptedBackupOutcome(any(), any(), any(), any(), anyOrNull())
             assertFalse(coordinator.state.value.isCreating)
         }
     }
@@ -118,22 +122,22 @@ class EncryptedBackupCoordinatorTest {
             uri.`when`<Uri> { Uri.parse(any()) }.thenReturn(mock<Uri>())
             var calls = 0
             backupRepository.stub {
-                onBlocking { createEncryptedBackup(any(), any(), any()) } doSuspendableAnswer {
+                onBlocking { createEncryptedBackup(any(), any(), any(), any()) } doSuspendableAnswer {
                     calls++
                     if (calls == 1) EncryptedBackupResult(exported = 1, skipped = 0, error = null) else awaitCancellation()
                 }
             }
             val recording = CompletableDeferred<Unit>()
             settings.stub {
-                onBlocking { updateEncryptedBackupOutcome(any(), any(), any(), anyOrNull()) } doSuspendableAnswer {
+                onBlocking { updateEncryptedBackupOutcome(any(), any(), any(), any(), anyOrNull()) } doSuspendableAnswer {
                     recording.await()
                 }
             }
             val coordinator = coordinator(backgroundScope)
 
-            coordinator.create(AVAILABLE, "first".toCharArray())
+            coordinator.create(AVAILABLE, "first".toCharArray(), includeSavedSignature = false)
             runCurrent()
-            coordinator.create(AVAILABLE, "second".toCharArray())
+            coordinator.create(AVAILABLE, "second".toCharArray(), includeSavedSignature = false)
             runCurrent()
             recording.complete(Unit)
             runCurrent()
@@ -184,6 +188,98 @@ class EncryptedBackupCoordinatorTest {
 
         assertEquals(emptyList<BackupSettingsEvent>(), events)
         assertFalse(coordinator.state.value.isRestoring)
+    }
+
+    /** BK2c: the skipped signature travels to the stored last run and to its own message. */
+    @Test
+    fun `a skipped saved signature is recorded and named even with no skipped PDF`() = runTest {
+        val message = backupMessageFor(EncryptedBackupResult(exported = 2, skipped = 0, error = null, signatureSkipped = true))
+
+        assertEquals(R.string.encrypted_backup_finished_signature_skipped, message)
+        verify(settings).updateEncryptedBackupOutcome(
+            outcome = BackupLastOutcomeState.COMPLETED_WITH_ISSUES,
+            exportedCount = 2,
+            skippedCount = 0,
+            signatureSkipped = true,
+            errorType = null
+        )
+    }
+
+    @Test
+    fun `skipped PDFs and a skipped signature get their own message`() = runTest {
+        val message = backupMessageFor(EncryptedBackupResult(exported = 2, skipped = 1, error = null, signatureSkipped = true))
+
+        assertEquals(R.string.encrypted_backup_finished_pdfs_and_signature_skipped, message)
+    }
+
+    @Test
+    fun `skipped PDFs alone keep the existing message and record no skipped signature`() = runTest {
+        val message = backupMessageFor(EncryptedBackupResult(exported = 2, skipped = 1, error = null))
+
+        assertEquals(R.string.encrypted_backup_finished_with_issues, message)
+        verify(settings).updateEncryptedBackupOutcome(
+            outcome = BackupLastOutcomeState.COMPLETED_WITH_ISSUES,
+            exportedCount = 2,
+            skippedCount = 1,
+            signatureSkipped = false,
+            errorType = null
+        )
+    }
+
+    @Test
+    fun `the opt-in reaches the repository unchanged`() = runTest {
+        mockStatic(Uri::class.java).use { uri ->
+            uri.`when`<Uri> { Uri.parse(any()) }.thenReturn(mock<Uri>())
+            var included: Boolean? = null
+            backupRepository.stub {
+                onBlocking { createEncryptedBackup(any(), any(), any(), any()) } doSuspendableAnswer {
+                    included = it.getArgument(2)
+                    EncryptedBackupResult(exported = 1, skipped = 0, error = null)
+                }
+            }
+
+            coordinator(this).create(AVAILABLE, "password123".toCharArray(), includeSavedSignature = true)
+            advanceUntilIdle()
+
+            assertEquals(true, included)
+        }
+    }
+
+    /** Message priority: error, then failed documents, then the saved signature, then success. */
+    @Test
+    fun `restore messages name the saved signature only below errors and failed documents`() = runTest {
+        val cases = listOf(
+            EncryptedRestoreResult(1, 0, null, EncryptedRestoreSignatureOutcome.RESTORED) to R.string.encrypted_restore_finished,
+            EncryptedRestoreResult(1, 0, null, EncryptedRestoreSignatureOutcome.NOT_IN_ARCHIVE) to R.string.encrypted_restore_finished,
+            EncryptedRestoreResult(1, 0, null, EncryptedRestoreSignatureOutcome.KEPT_LOCAL) to
+                R.string.encrypted_restore_signature_kept_local,
+            EncryptedRestoreResult(1, 0, null, EncryptedRestoreSignatureOutcome.FAILED) to R.string.encrypted_restore_signature_failed,
+            EncryptedRestoreResult(0, 2, null, EncryptedRestoreSignatureOutcome.FAILED) to
+                R.string.encrypted_restore_finished_with_issues,
+            EncryptedRestoreResult(0, 0, EncryptedRestoreError.INVALID_ARCHIVE, EncryptedRestoreSignatureOutcome.KEPT_LOCAL) to
+                R.string.encrypted_restore_failed
+        )
+        cases.forEach { (result, expected) ->
+            events.clear()
+            backupRepository.stub { onBlocking { restoreEncryptedBackup(any(), any()) } doSuspendableAnswer { result } }
+
+            coordinator(this).restore(OperationalUri.from(mock<Uri>()), "password123".toCharArray())
+            advanceUntilIdle()
+
+            assertEquals(result.toString(), listOf(BackupSettingsEvent.ShowMessage(expected)), events)
+        }
+    }
+
+    private suspend fun TestScope.backupMessageFor(result: EncryptedBackupResult): Int {
+        mockStatic(Uri::class.java).use { uri ->
+            uri.`when`<Uri> { Uri.parse(any()) }.thenReturn(mock<Uri>())
+            backupRepository.stub {
+                onBlocking { createEncryptedBackup(any(), any(), any(), any()) } doSuspendableAnswer { result }
+            }
+            coordinator(this).create(AVAILABLE, "password123".toCharArray(), includeSavedSignature = true)
+            advanceUntilIdle()
+        }
+        return (events.single() as BackupSettingsEvent.ShowMessage).messageRes
     }
 
     private fun TestScope.coordinator(scope: CoroutineScope = this) = EncryptedBackupCoordinator(

@@ -7,6 +7,8 @@ import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
 import com.rafaelpaula.beamdocs.backup.domain.RestoreBackupSourceType
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupFolderGrant
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
+import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
@@ -55,6 +57,7 @@ class BackupSettingsViewModelTest {
     private lateinit var backupRepository: BackupRepository
     private lateinit var enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase
     private lateinit var backupSettingsFlow: MutableStateFlow<BackupSettings>
+    private val savedSignature = MutableStateFlow<SignatureItem?>(null)
 
     @Before
     fun setUp() {
@@ -328,6 +331,23 @@ class BackupSettingsViewModelTest {
         )
     }
 
+    /** BK2c: the create dialog offers the switch only while a saved signature exists. */
+    @Test
+    fun `the create dialog offers the saved signature only while one exists`() = runTestWithDispatcher {
+        val viewModel = createViewModel()
+        backgroundScope.launch { viewModel.backupSettingsState.collect() }
+        advanceUntilIdle()
+        assertFalse(viewModel.backupSettingsState.value.encryptedBackupState.hasSavedSignature)
+
+        savedSignature.value = SignatureItem(ref = "signature", createdAt = 1L)
+        advanceUntilIdle()
+        assertTrue(viewModel.backupSettingsState.value.encryptedBackupState.hasSavedSignature)
+
+        savedSignature.value = null
+        advanceUntilIdle()
+        assertFalse(viewModel.backupSettingsState.value.encryptedBackupState.hasSavedSignature)
+    }
+
     @Test
     fun `a failed encrypted backup still records its own last-run status`() = runTestWithDispatcher {
         backupSettingsFlow.value = availableSettings()
@@ -339,7 +359,7 @@ class BackupSettingsViewModelTest {
         backgroundScope.launch { viewModel.backupSettings.collect() }
         advanceUntilIdle()
 
-        viewModel.createEncryptedBackup("password123".toCharArray())
+        viewModel.createEncryptedBackup("password123".toCharArray(), includeSavedSignature = false)
         advanceUntilIdle()
 
         // The PDF folder copies keep their own status line; the two must not overwrite each other.
@@ -347,6 +367,7 @@ class BackupSettingsViewModelTest {
             outcome = BackupLastOutcomeState.FAILED,
             exportedCount = 0,
             skippedCount = 0,
+            signatureSkipped = false,
             errorType = "CREATE_FAILED"
         )
         verify(repository, never()).updateBackupOutcome(any(), any(), any(), any(), anyOrNull(), any())
@@ -363,7 +384,7 @@ class BackupSettingsViewModelTest {
             advanceUntilIdle()
             val password = "password123".toCharArray()
 
-            viewModel.createEncryptedBackup(password)
+            viewModel.createEncryptedBackup(password, includeSavedSignature = false)
             advanceUntilIdle()
 
             assertEquals(
@@ -371,7 +392,7 @@ class BackupSettingsViewModelTest {
                 viewModel.events.first()
             )
             assertEquals("", String(password).trim(Char(0)))
-            verify(backupRepository, never()).createEncryptedBackup(any<OperationalUri>(), any(), any())
+            verify(backupRepository, never()).createEncryptedBackup(any<OperationalUri>(), any(), any(), any())
         }
 
     /**
@@ -421,6 +442,9 @@ class BackupSettingsViewModelTest {
             repository = repository,
             backupRepository = backupRepository,
             enqueueAutoBackupCatchUp = enqueueAutoBackupCatchUp,
+            savedSignatureRepository = mock<SavedSignatureRepository> {
+                on { savedSignatureFlow }.thenReturn(savedSignature)
+            },
         )
 
     private fun availableSettings(): BackupSettings =

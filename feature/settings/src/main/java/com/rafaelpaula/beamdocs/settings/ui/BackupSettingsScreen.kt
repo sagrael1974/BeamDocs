@@ -28,6 +28,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamSubpageTopBar
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.components.AutoRestorePreviewSheet
+import com.rafaelpaula.beamdocs.settings.ui.components.EncryptedBackupCreateDialog
 import com.rafaelpaula.beamdocs.settings.ui.components.EncryptedBackupPasswordDialog
 import com.rafaelpaula.beamdocs.settings.ui.content.BackupEncryptedSection
 import com.rafaelpaula.beamdocs.settings.ui.content.BackupPdfCopiesSection
@@ -171,12 +172,9 @@ private fun BackupSettingsOverlays(
         )
     }
     if (binding.encrypted.state.isPasswordRequested) {
-        EncryptedBackupPasswordDialog(
-            title = stringResource(R.string.encrypted_backup_password_title),
-            body = stringResource(R.string.encrypted_backup_password_body),
-            confirmLabel = stringResource(R.string.encrypted_backup_create_action),
+        EncryptedBackupCreateDialog(
+            hasSavedSignature = binding.encrypted.state.hasSavedSignature,
             isRunning = binding.encrypted.state.isCreating,
-            requireConfirmation = true,
             onConfirm = binding.encrypted.onCreate,
             onDismiss = binding.encrypted.onDismissPassword
         )

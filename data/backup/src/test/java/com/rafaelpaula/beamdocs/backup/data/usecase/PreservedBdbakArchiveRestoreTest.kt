@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.backup.data.usecase
 
+import com.rafaelpaula.beamdocs.backup.data.invoke
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_REF
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStager
@@ -238,6 +239,35 @@ class PreservedBdbakArchiveRestoreTest {
             ),
             workspace.reminders
         )
+    }
+
+    /**
+     * BK2c: the v4 archive a BK2b build (`d2a1f5e7`) writes - group A and learning, no saved
+     * signature. Learning comes back with folders as archive refs, and the absent signature field
+     * means no signature, so the restore hands none to the signature repository.
+     */
+    @Test
+    fun aV4ArchiveFromABk2bBuildGivesBackLearningAndNoSavedSignature() = runTest {
+        assertEquals(BdbakRestoreCommitResult(restored = 2, failed = 0), restore(stage(PreservedBdbakArchive.V4_LEARNING)))
+
+        val (pinned, plainFolder) = workspace.folders
+        assertEquals(listOf("Sample pinned folder" to true, "Sample folder" to false), workspace.folders.map { it.name to it.isPinned })
+        val manual = workspace.documents.single { it.fileName == "Sample learned invoice.pdf" }
+        assertEquals(pinned.archiveRef, manual.folderRef)
+        assertEquals(RestoredManualType(DocumentType.INVOICE.name, "finance"), manual.manualType)
+        assertEquals(PreservedBdbakArchive.V4_MANUAL_PDF_SHA256, sha256(storedPdf(manual.fileRef)))
+        val scan = workspace.documents.single { it.fileName == "Sample learned scan.pdf" }
+        assertEquals(plainFolder.archiveRef, scan.folderRef)
+        assertEquals(PreservedBdbakArchive.V4_PLAIN_PDF_SHA256, sha256(storedPdf(scan.fileRef)))
+
+        val learning = workspace.learning
+        val folderRule = learning.correctionRules.single { it.targetKind == "FOLDER" }
+        assertEquals(listOf("INVOICE", "SAMPLE ISSUER", plainFolder.archiveRef, "3", "1"),
+            listOf(folderRule.analysisType, folderRule.normalizedIssuerKey, folderRule.targetKey, folderRule.positiveCount.toString(), folderRule.negativeCount.toString()))
+        val titleRule = learning.correctionRules.single { it.targetKind == "TITLE" }
+        assertEquals("Sample title {date}", titleRule.targetKey)
+        assertEquals(listOf(pinned.archiveRef to 4), learning.correctionPreferences.map { it.folderRef to it.count })
+        assertEquals(listOf(Triple("finance", plainFolder.archiveRef, 5)), learning.folderPreferences.map { Triple(it.category, it.folderRef, it.count) })
     }
 
     /**

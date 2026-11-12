@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionAssetReader
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRevisionSnapshot
+import javax.inject.Inject
 
 /**
  * The pre-pass of an encrypted backup and the reads of its write pass.
@@ -24,12 +25,14 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRevisionSnap
  * flattens away editability, and never carries a payload a restore would refuse. Every read runs
  * inside the backup's [com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate], so the
  * refs of the snapshot stay readable for the whole run.
+ *
+ * Injected as one collaborator (BK2c) so the backup use case stays at six dependencies.
  */
-internal class BdbakBackupPlanner(
+class BdbakBackupPlanner @Inject constructor(
     private val documentStore: SecureDocumentStore,
     private val revisionAssets: RevisionAssetReader
 ) {
-    suspend fun plan(snapshot: BackupWorkspaceSnapshot, folderRefById: Map<Long, String>): BdbakBackupPlan {
+    internal suspend fun plan(snapshot: BackupWorkspaceSnapshot, folderRefById: Map<Long, String>): BdbakBackupPlan {
         val entries = mutableListOf<BdbakEntryPlan>()
         val sources = mutableMapOf<String, BdbakEntrySource>()
         val documentRefById = mutableMapOf<Long, String>()
@@ -85,7 +88,7 @@ internal class BdbakBackupPlanner(
     }
 
     /** The plaintext of one planned entry, or `null` when it is no longer readable. */
-    suspend fun read(entry: BdbakEntryPlan, source: BdbakEntrySource?): ByteArray? = when (source) {
+    internal suspend fun read(entry: BdbakEntryPlan, source: BdbakEntrySource?): ByteArray? = when (source) {
         is BdbakEntrySource.SecurePdf -> documentStore.withReadablePdf(source.path, ReadablePdfPurpose.BACKUP) { readable ->
             // A document whose readable size no longer matches the manifest is fatal, not skippable:
             // the manifest is already written.

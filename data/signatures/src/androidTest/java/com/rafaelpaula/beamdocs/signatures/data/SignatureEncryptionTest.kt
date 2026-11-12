@@ -4,6 +4,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
+import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRestoreResult
 import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
@@ -115,6 +116,65 @@ class SignatureEncryptionTest {
         assertNull(repo.getDefaultSignature())
         assertNull(repo.loadSignatureBytes(item.ref))
     }
+
+    /** BK2c: a backup's signature lands encrypted when the device has none. */
+    @Test
+    fun restore_without_a_local_signature_writes_it_encrypted() = runBlocking {
+        val png = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 1, 2, 3)
+
+        assertEquals(SavedSignatureRestoreResult.RESTORED, repo.restoreDefaultIfAbsent(png))
+
+        assertTrue(cipher.isEncrypted(defaultEnc))
+        assertArrayEquals(png, repo.loadSignatureBytes(defaultEnc.absolutePath))
+        assertTrue("no sig-* plaintext temp should linger in cache", cacheSignatureTemps().isEmpty())
+    }
+
+    @Test
+    fun restore_keeps_an_encrypted_local_signature() = runBlocking {
+        repo.saveAsDefault(drawn())!!
+        val before = defaultEnc.readBytes()
+
+        assertEquals(SavedSignatureRestoreResult.KEPT_LOCAL, repo.restoreDefaultIfAbsent(byteArrayOf(1, 2, 3)))
+
+        assertArrayEquals(before, defaultEnc.readBytes())
+    }
+
+    @Test
+    fun restore_keeps_a_legacy_plaintext_signature_without_migrating_it() = runBlocking {
+        signaturesDir.mkdirs()
+        val original = byteArrayOf(9, 8, 7)
+        legacyPng.writeBytes(original)
+
+        assertEquals(SavedSignatureRestoreResult.KEPT_LOCAL, repo.restoreDefaultIfAbsent(byteArrayOf(1, 2, 3)))
+
+        assertArrayEquals(original, legacyPng.readBytes())
+        assertFalse(defaultEnc.exists())
+    }
+
+    /** A legacy file whose migration fails (here: not a file at all) is still a local signature. */
+    @Test
+    fun restore_keeps_a_legacy_signature_whose_migration_fails() = runBlocking {
+        legacyPng.mkdirs()
+        assertNull("migration of this legacy entry fails", repo.getDefaultSignature())
+
+        assertEquals(SavedSignatureRestoreResult.KEPT_LOCAL, repo.restoreDefaultIfAbsent(byteArrayOf(1, 2, 3)))
+
+        assertFalse(defaultEnc.exists())
+    }
+
+    @Test
+    fun restore_that_cannot_write_reports_failed() = runBlocking {
+        signaturesDir.deleteRecursively()
+        signaturesDir.writeBytes(byteArrayOf(0))
+        try {
+            assertEquals(SavedSignatureRestoreResult.FAILED, repo.restoreDefaultIfAbsent(byteArrayOf(1, 2, 3)))
+        } finally {
+            signaturesDir.delete()
+        }
+    }
+
+    private fun assertEquals(expected: SavedSignatureRestoreResult, actual: SavedSignatureRestoreResult) =
+        org.junit.Assert.assertEquals(expected, actual)
 
     private fun assertEquals(expected: Byte, actual: Byte) =
         org.junit.Assert.assertEquals(expected.toLong(), actual.toLong())

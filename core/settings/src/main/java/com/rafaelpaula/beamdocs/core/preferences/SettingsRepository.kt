@@ -37,7 +37,10 @@ data class BackupSettings(
     val encryptedLastOutcomeAt: Long? = null,
     val encryptedLastExportedCount: Int = 0,
     val encryptedLastSkippedCount: Int = 0,
-    val encryptedLastErrorType: String? = null
+    val encryptedLastErrorType: String? = null,
+    // The user opted in to the saved signature and it could not be included (BK2c). Its own flag,
+    // because the run can have this issue with zero skipped PDFs.
+    val encryptedLastSignatureSkipped: Boolean = false
 )
 
 interface SettingsRepository {
@@ -83,6 +86,7 @@ interface SettingsRepository {
         outcome: BackupLastOutcomeState,
         exportedCount: Int,
         skippedCount: Int,
+        signatureSkipped: Boolean,
         errorType: String? = null
     )
     suspend fun setAnalyticsEnabled(enabled: Boolean)

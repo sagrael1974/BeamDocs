@@ -1456,7 +1456,7 @@ its document type and category come only from the OCR queued after the
 restore.
 
 **Added by BK** (format v4, workspace payload v3; A *current since BK2a*, B
-*current since BK2b*, C *target*, BK2b/BK2c extend payload v3 inside v4):
+*current since BK2b*, C *current since BK2c*; BK2b/BK2c extend payload v3 inside v4):
 
 - **A. Document decisions.** `nameSource`, `requiresSignature`, the original
   `sourceType` (today's `restore` value loses the A4-copy and import naming
@@ -1486,9 +1486,16 @@ restore.
   ranking (the 365-day preference window) and pruning (30 days) behave as
   they would have on the source device. Restoring the same archive a second
   time does not raise learning counters again.
-- **C. Saved signature.** The saved, reusable signature, only when the user
-  turns on "Include saved signature" at export. The option is off by default,
-  because Signature settings promise that the signature stays on this device.
+- **C. Saved signature** (*current since BK2c*). The saved, reusable
+  signature, only when the user turns on "Include saved signature" in the
+  create dialog. The switch shows only while a saved signature exists, starts
+  off every time the dialog opens and is never remembered (a remembered
+  choice would be a preference, group E). The signature travels as PNG bytes
+  (`savedSignature`, base64) inside the encrypted workspace entry, never as an
+  entry of its own, so the plaintext manifest does not reveal it. Export and
+  restore share one limit: at most 4 MiB, each side 1-4096 px, and the image
+  must decode as a whole. An archive without the field carries no signature
+  (every archive written before BK2c).
 
 **Unknown type provenance** (*current since BK0a*). Schema 34 cannot tell a
 manual type from an analysis result. Migration 34 -> 35 keeps every row's
@@ -1507,10 +1514,10 @@ it starts).
 that way):
 
 - **D. OCR text and analysis results.** Restore queues OCR after the commit,
-  best effort; the queue call itself can fail (*current*). The restore text
-  therefore promises an attempt - in substance "After the restore BeamDocs
-  will try to recognise the text again" - never reprocessing or an identical
-  result (*target, BK2*, with the export-scope text).
+  best effort; the queue call itself can fail (*current*). The restore
+  password dialog therefore promises an attempt ("BeamDocs will then try to
+  recognise their text again"), never reprocessing or an identical result
+  (*current since BK2c*).
 - **E. App preferences** (the DataStore settings such as theme, language,
   naming mode and backup folder).
 - **F. Drafts and pending sessions** (unsaved scan, import or edit work).
@@ -1518,15 +1525,23 @@ that way):
 
 **Export.**
 
-- *Target (BK2):* before the archive is written, the export screen states
-  this scope: what the archive keeps, what it leaves out (D-F) and the
-  saved-signature option. Today the screen only says it creates an encrypted
-  copy of documents and folders (*current*).
-- *Target (BK2):* the "Include saved signature" switch, off by default. The
-  Signature settings note (`signature_local_private_note`, today "BeamDocs
-  keeps the signature on this device.") gets a new text that stays true when
-  the user includes the signature in an encrypted backup. The wording and the
-  export-scope text land with the code slice, not in BK0.
+- *Current since BK2c:* the create dialog states the scope before the archive
+  is written (`encrypted_backup_scope_note`: documents, edits, folders,
+  favourites, reminders and learned sorting; not recognised text, app
+  settings or unfinished scans) and offers the "Include saved signature"
+  switch described under C. The Signature settings note
+  (`signature_local_private_note`) says the signature stays on this device
+  unless the user includes it in an encrypted backup.
+- *Current since BK2c:* opt-in given but the signature cannot be read (or
+  fails the shared limit): the archive is still written, the documents'
+  skipped count is unchanged, and the run is reported with issues through the
+  use case result, the worker output (a flag only), the stored last run
+  (`COMPLETED_WITH_ISSUES`, `encryptedLastSignatureSkipped`) and its own
+  message. Skipped PDFs and a skipped signature together get their own
+  message; the last-run line appends "The saved signature was not included."
+- *Current since BK2c:* restore holds the decrypted workspace entry in
+  memory, so export refuses a workspace payload above 16 MiB (library too
+  large) instead of writing an archive restore would refuse.
 - *Current:* a document that cannot be archived is skipped and counted, and
   Settings reports the skip; the backup is not reported as a full success.
   BK3 adds the test that pins it.
@@ -1540,10 +1555,16 @@ that way):
 - *Current:* the signature snapshot of an editable revision is part of the
   document and always stays on the restored document, whatever the opt-in
   and whatever saved signature the device has.
-- *Target (BK2):* the saved signature. If the device already has a saved
-  signature, the local one wins; the archived one is skipped and the restore
-  result reports the skip. A failed or interrupted restore keeps the existing
-  saved signature.
+- *Current since BK2c:* the saved signature. Every check (type, base64, size,
+  dimensions, the image decodes) runs while planning, before anything is
+  reserved; a failure refuses the whole archive. The signature is written
+  only after the documents committed. If the device already has a saved
+  signature, encrypted or the legacy plaintext file (also one whose
+  migration fails), the local one wins. The result names the outcome
+  (`NOT_IN_ARCHIVE`, `RESTORED`, `KEPT_LOCAL`, `FAILED`) and the message
+  priority is error, then failed documents, then the signature outcome, then
+  success. A failed or interrupted restore keeps the existing saved
+  signature.
 - *Current since BK2a:* v1-v3 archives keep restoring by their existing
   rules and get today's defaults (`nameSource = USER`,
   `requiresSignature = false`, `sourceType = restore`, `typeSource = AUTO`);

@@ -57,9 +57,9 @@ class DataBackupRepositoryPasswordHandOffTest {
         existingWork(flow { awaitCancellation() })
         val holding = WipeablePassword.from("first".toCharArray())
         val waiting = WipeablePassword.from("second".toCharArray())
-        val first = launch { repository.createEncryptedBackup(tree, holding) { _, _ -> } }
+        val first = launch { repository.createEncryptedBackup(tree, holding, includeSavedSignature = false) { _, _ -> } }
         runCurrent()
-        val second = launch { repository.createEncryptedBackup(tree, waiting) { _, _ -> } }
+        val second = launch { repository.createEncryptedBackup(tree, waiting, includeSavedSignature = false) { _, _ -> } }
         runCurrent()
 
         second.cancel()
@@ -76,7 +76,7 @@ class DataBackupRepositoryPasswordHandOffTest {
         existingWork(flowOf(listOf(WorkInfo(UUID.randomUUID(), WorkInfo.State.RUNNING, emptySet()))))
         val password = WipeablePassword.from("password123".toCharArray())
 
-        val result = repository.createEncryptedBackup(tree, password) { _, _ -> }
+        val result = repository.createEncryptedBackup(tree, password, includeSavedSignature = false) { _, _ -> }
 
         assertEquals(EncryptedBackupError.CREATE_FAILED, result.error)
         assertTrue(password.isWiped())
@@ -93,7 +93,7 @@ class DataBackupRepositoryPasswordHandOffTest {
             .thenReturn(operation)
         val password = WipeablePassword.from("password123".toCharArray())
 
-        val result = repository.createEncryptedBackup(tree, password) { _, _ -> }
+        val result = repository.createEncryptedBackup(tree, password, includeSavedSignature = false) { _, _ -> }
 
         assertEquals(EncryptedBackupError.CREATE_FAILED, result.error)
         assertTrue(password.isWiped())
@@ -106,7 +106,7 @@ class DataBackupRepositoryPasswordHandOffTest {
         val workId = enqueueSucceeds()
         whenever(workManager.getWorkInfoByIdFlow(any())).thenReturn(flow { awaitCancellation() })
         val password = WipeablePassword.from("password123".toCharArray())
-        val caller = launch { repository.createEncryptedBackup(tree, password) { _, _ -> } }
+        val caller = launch { repository.createEncryptedBackup(tree, password, includeSavedSignature = false) { _, _ -> } }
         runCurrent()
 
         caller.cancel()
@@ -125,7 +125,7 @@ class DataBackupRepositoryPasswordHandOffTest {
         )
         val password = WipeablePassword.from("password123".toCharArray())
 
-        repository.createEncryptedBackup(tree, password) { _, _ -> }
+        repository.createEncryptedBackup(tree, password, includeSavedSignature = false) { _, _ -> }
 
         assertTrue(password.isWiped())
         assertNull(registry.take(workId()))

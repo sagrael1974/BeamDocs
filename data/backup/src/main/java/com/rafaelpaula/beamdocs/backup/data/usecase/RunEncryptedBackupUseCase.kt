@@ -9,6 +9,8 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakBackupPlanner
 import com.rafaelpaula.beamdocs.backup.data.BdbakDestinationResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakDestinationWriter
 import com.rafaelpaula.beamdocs.backup.data.BdbakEntryPlan
+import com.rafaelpaula.beamdocs.backup.data.BdbakFormatLimits
+import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignatureAccess
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamWriteError
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamWriteResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamingArchiveWriter
@@ -18,11 +20,9 @@ import com.rafaelpaula.beamdocs.backup.domain.BackupSnapshotRepository
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
-import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.data.backup.BuildConfig
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
-import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionAssetReader
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -46,17 +46,21 @@ import javax.inject.Inject
  * The archive lands in the remembered backup folder under a human-readable, dated name. It is
  * written under a `.part` companion and renamed only after the last entry lands, so an interrupted
  * run never leaves a truncated file under the name the user believes is a valid backup.
+ *
+ * The saved signature (DQ10 group C, BK2c) is archived only when the caller opts in for this run.
+ * It travels inside the encrypted workspace entry. When it cannot be read the archive is still
+ * written and the run reports [EncryptedBackupResult.signatureSkipped]; documents' `skipped` is
+ * never touched by it. A workspace payload above [BdbakFormatLimits.MAX_WORKSPACE_ENTRY_BYTES] is
+ * refused, because restore holds that entry in memory.
  */
 class RunEncryptedBackupUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
     private val backupSnapshotRepository: BackupSnapshotRepository,
     private val destinationWriter: BdbakDestinationWriter,
-    documentStore: SecureDocumentStore,
-    revisionAssets: RevisionAssetReader,
+    private val planner: BdbakBackupPlanner,
+    private val savedSignatures: BdbakSavedSignatureAccess,
     private val readers: ArtifactReaderGate = ArtifactReaderGate()
 ) {
-    private val planner = BdbakBackupPlanner(documentStore, revisionAssets)
-
     /**
      * [password] belongs to this call and is closed on every exit, including a worker cancelled
      * before the run starts: `withContext` refuses such a caller before its block, so the close sits
@@ -65,17 +69,19 @@ class RunEncryptedBackupUseCase @Inject constructor(
     suspend operator fun invoke(
         treeUri: OperationalUri,
         password: WipeablePassword,
+        includeSavedSignature: Boolean,
         onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> }
     ): EncryptedBackupResult = password.use {
         withContext(Dispatchers.IO) {
             // The whole run is one reader: the files named by the snapshot are read long after it.
-            readers.reading { createArchive(treeUri, password, onProgress) }
+            readers.reading { createArchive(treeUri, password, includeSavedSignature, onProgress) }
         }
     }
 
     private suspend fun createArchive(
         treeUri: OperationalUri,
         password: WipeablePassword,
+        includeSavedSignature: Boolean,
         onProgress: (completed: Int, total: Int) -> Unit
     ): EncryptedBackupResult {
         return try {
@@ -109,24 +115,41 @@ class RunEncryptedBackupUseCase @Inject constructor(
                 )
             }
 
+            val savedSignature = if (includeSavedSignature) savedSignatures.readForArchive() else null
+            val signatureSkipped = includeSavedSignature && savedSignature == null
             // Built after the pre-pass so it describes exactly the documents the manifest declares,
             // and before the manifest so its own entry can carry an exact byte size.
-            val workspaceBytes = BdbakWorkspacePayloadCodec.encode(
-                BdbakWorkspacePayloadBuilder.build(
-                    snapshot = snapshot,
-                    folderRefById = folderRefById,
-                    documentRefById = prePass.documentRefById,
-                    revisionByDocumentId = prePass.revisionByDocumentId
+            val workspaceBytes = try {
+                BdbakWorkspacePayloadCodec.encode(
+                    BdbakWorkspacePayloadBuilder.build(
+                        snapshot = snapshot,
+                        folderRefById = folderRefById,
+                        documentRefById = prePass.documentRefById,
+                        revisionByDocumentId = prePass.revisionByDocumentId,
+                        savedSignature = savedSignature
+                    )
                 )
-            )
-
-            writeArchive(
-                treeUri = treeUri,
-                password = password,
-                prePass = prePass,
-                workspaceBytes = workspaceBytes,
-                onProgress = onProgress
-            )
+            } finally {
+                savedSignature?.wipe()
+            }
+            try {
+                if (workspaceBytes.size > BdbakFormatLimits.MAX_WORKSPACE_ENTRY_BYTES) {
+                    return EncryptedBackupResult(
+                        exported = 0,
+                        skipped = prePass.skipped,
+                        error = EncryptedBackupError.LIBRARY_TOO_LARGE
+                    )
+                }
+                writeArchive(
+                    treeUri = treeUri,
+                    password = password,
+                    prePass = prePass,
+                    workspaceBytes = workspaceBytes,
+                    onProgress = onProgress
+                ).let { result -> if (result.error == null) result.copy(signatureSkipped = signatureSkipped) else result }
+            } finally {
+                workspaceBytes.fill(0)
+            }
         } catch (_: OutOfMemoryError) {
             EncryptedBackupResult(
                 exported = 0,

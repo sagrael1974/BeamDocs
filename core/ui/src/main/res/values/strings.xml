@@ -384,7 +384,7 @@
     <string name="add_signature_prompt">Add your signature to sign this PDF locally.</string>
     <string name="signature_first_time_body">Draw, scan or choose a photo. The signature goes only into this document unless you save it for next time.</string>
     <string name="signature_saved_locally">Saved signature loaded. Drag it to adjust the position.</string>
-    <string name="signature_local_private_note">BeamDocs keeps the signature on this device.</string>
+    <string name="signature_local_private_note">BeamDocs stores your reusable signature on this device. You can choose to include it when you create an encrypted backup.</string>
     <string name="signature_field_found">Signature field found. You can still adjust it.</string>
     <string name="scan_signature">Scan</string>
     <string name="pick_signature">Photo</string>
@@ -452,7 +452,7 @@
     <string name="settings_add_signature">Add</string>
     <string name="settings_signature_add_title">Add signature</string>
     <string name="settings_signature_replace_title">Replace signature</string>
-    <string name="settings_signature_add_body">Your saved signature stays on this device and is offered when you sign a document.</string>
+    <string name="settings_signature_add_body">Your saved signature is offered when you sign a document. It stays on this device unless you include it in an encrypted backup.</string>
     <string name="settings_signature_replace_body">The new signature replaces the current one only once it is saved. Until then, the current one stays.</string>
     <string name="settings_delete_signature_confirm_title">Delete signature?</string>
     <string name="settings_delete_signature_confirm_body">You can add it again later.</string>
@@ -518,8 +518,12 @@
     <string name="encrypted_backup_password_body">Choose a password for this local backup file. BeamDocs cannot recover it if you forget it.</string>
     <string name="encrypted_backup_password_label">Backup password</string>
     <string name="encrypted_backup_password_hint">Use at least 8 characters. Keep it somewhere safe.</string>
+    <string name="encrypted_backup_scope_note">Included: documents, edits, folders, favourites, reminders and what BeamDocs learned from your sorting. Not included: recognised text, app settings and unfinished scans.</string>
+    <string name="encrypted_backup_include_signature">Include saved signature</string>
     <string name="encrypted_backup_finished">Backup created.</string>
     <string name="encrypted_backup_finished_with_issues">Backup created, but some PDFs were skipped.</string>
+    <string name="encrypted_backup_finished_signature_skipped">Backup created, but the saved signature could not be included.</string>
+    <string name="encrypted_backup_finished_pdfs_and_signature_skipped">Backup created, but some PDFs and the saved signature were skipped.</string>
     <string name="encrypted_backup_no_documents">No documents available for a backup.</string>
     <string name="encrypted_backup_too_many_documents">This library has too many documents to fit in one backup.</string>
     <string name="encrypted_backup_document_too_large">One document is too large to include in a backup.</string>
@@ -533,11 +537,14 @@
     <string name="encrypted_backup_last_completed">Last backup: %1$s, %2$d documents.</string>
     <string name="encrypted_backup_last_completed_with_issues">Last backup: %1$s, %2$d documents, %3$d skipped.</string>
     <string name="encrypted_backup_last_failed">Last attempt failed: %1$s.</string>
+    <string name="encrypted_backup_last_signature_skipped">The saved signature was not included.</string>
     <string name="encrypted_restore_action">Restore .bdbak</string>
     <string name="encrypted_restore_password_title">Unlock backup</string>
-    <string name="encrypted_restore_password_body">Enter the backup password. Restored documents are added as new copies.</string>
+    <string name="encrypted_restore_password_body">Enter the backup password. Restored documents are added as new copies, and BeamDocs will then try to recognise their text again.</string>
     <string name="encrypted_restore_finished">Restore finished. Restored documents were added as new copies.</string>
     <string name="encrypted_restore_finished_with_issues">Restore finished with some failed documents. Restored documents were added as new copies.</string>
+    <string name="encrypted_restore_signature_kept_local">Restore finished. Restored documents were added as new copies. The saved signature on this device was kept.</string>
+    <string name="encrypted_restore_signature_failed">Restore finished, but the saved signature from the backup could not be restored.</string>
     <string name="encrypted_restore_wrong_password">Could not unlock this backup. Check the password and try again.</string>
     <string name="encrypted_restore_empty_archive">This backup does not contain restorable documents.</string>
     <string name="encrypted_restore_failed">Restore failed. The current library was not overwritten.</string>

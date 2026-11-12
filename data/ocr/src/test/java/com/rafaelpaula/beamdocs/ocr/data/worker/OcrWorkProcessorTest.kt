@@ -1095,6 +1095,7 @@ class OcrWorkProcessorTest {
             outcome: com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState,
             exportedCount: Int,
             skippedCount: Int,
+            signatureSkipped: Boolean,
             errorType: String?
         ) = Unit
         override suspend fun setAnalyticsEnabled(enabled: Boolean) = Unit

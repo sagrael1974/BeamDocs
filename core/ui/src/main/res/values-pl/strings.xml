@@ -390,7 +390,7 @@
     <string name="add_signature_prompt">Dodaj swój podpis, aby podpisać ten PDF lokalnie.</string>
     <string name="signature_first_time_body">Narysuj, zeskanuj lub wybierz zdjęcie. Podpis trafi tylko do tego dokumentu, chyba że zapiszesz go na później.</string>
     <string name="signature_saved_locally">Wczytano zapisany podpis. Przeciągnij go, aby poprawić pozycję.</string>
-    <string name="signature_local_private_note">BeamDocs przechowuje podpis tylko na tym urządzeniu.</string>
+    <string name="signature_local_private_note">BeamDocs przechowuje Twój podpis wielokrotnego użytku na tym urządzeniu. Możesz go dołączyć, gdy tworzysz zaszyfrowany backup.</string>
     <string name="signature_field_found">Znaleziono pole podpisu. Nadal możesz je poprawić.</string>
     <string name="scan_signature">Skanuj</string>
     <string name="pick_signature">Zdjęcie</string>
@@ -460,7 +460,7 @@
     <string name="settings_add_signature">Dodaj</string>
     <string name="settings_signature_add_title">Dodaj podpis</string>
     <string name="settings_signature_replace_title">Zastąp podpis</string>
-    <string name="settings_signature_add_body">Zapisany podpis zostaje na tym urządzeniu i będzie proponowany przy podpisywaniu dokumentów.</string>
+    <string name="settings_signature_add_body">Zapisany podpis jest proponowany przy podpisywaniu dokumentów. Zostaje na tym urządzeniu, chyba że dołączysz go do zaszyfrowanego backupu.</string>
     <string name="settings_signature_replace_body">Nowy podpis zastąpi obecny dopiero po zapisaniu. Do tego czasu obecny zostaje.</string>
     <string name="settings_delete_signature_confirm_title">Usunąć podpis?</string>
     <string name="settings_delete_signature_confirm_body">Możesz dodać go ponownie później.</string>
@@ -526,8 +526,12 @@
     <string name="encrypted_backup_password_body">Wybierz hasło do tego lokalnego pliku backupu. BeamDocs nie odzyska go, jeśli je zapomnisz.</string>
     <string name="encrypted_backup_password_label">Hasło backupu</string>
     <string name="encrypted_backup_password_hint">Użyj co najmniej 8 znaków. Przechowuj je w bezpiecznym miejscu.</string>
+    <string name="encrypted_backup_scope_note">Zawiera: dokumenty, edycje, foldery, ulubione, przypomnienia i to, czego BeamDocs nauczył się z Twojego porządkowania. Nie zawiera: rozpoznanego tekstu, ustawień aplikacji ani niedokończonych skanów.</string>
+    <string name="encrypted_backup_include_signature">Dołącz zapisany podpis</string>
     <string name="encrypted_backup_finished">Backup utworzony.</string>
     <string name="encrypted_backup_finished_with_issues">Backup utworzony, ale część PDF-ów pominięto.</string>
+    <string name="encrypted_backup_finished_signature_skipped">Backup utworzony, ale nie udało się dołączyć zapisanego podpisu.</string>
+    <string name="encrypted_backup_finished_pdfs_and_signature_skipped">Backup utworzony, ale część PDF-ów i zapisany podpis pominięto.</string>
     <string name="encrypted_backup_no_documents">Brak dokumentów do backupu.</string>
     <string name="encrypted_backup_too_many_documents">Biblioteka ma za dużo dokumentów, aby zmieścić się w jednej kopii.</string>
     <string name="encrypted_backup_document_too_large">Jeden z dokumentów jest za duży, aby zmieścić go w kopii.</string>
@@ -541,11 +545,14 @@
     <string name="encrypted_backup_last_completed">Ostatnia kopia: %1$s, dokumenty: %2$d.</string>
     <string name="encrypted_backup_last_completed_with_issues">Ostatnia kopia: %1$s, dokumenty: %2$d, pominięte: %3$d.</string>
     <string name="encrypted_backup_last_failed">Ostatnia próba nie powiodła się: %1$s.</string>
+    <string name="encrypted_backup_last_signature_skipped">Zapisany podpis nie został dołączony.</string>
     <string name="encrypted_restore_action">Przywróć .bdbak</string>
     <string name="encrypted_restore_password_title">Odblokuj backup</string>
-    <string name="encrypted_restore_password_body">Wpisz hasło backupu. Przywrócone dokumenty zostaną dodane jako nowe kopie.</string>
+    <string name="encrypted_restore_password_body">Wpisz hasło backupu. Przywrócone dokumenty zostaną dodane jako nowe kopie, a potem BeamDocs spróbuje ponownie rozpoznać ich tekst.</string>
     <string name="encrypted_restore_finished">Przywracanie zakończone. Dokumenty dodano jako nowe kopie.</string>
     <string name="encrypted_restore_finished_with_issues">Przywracanie zakończone z błędami części dokumentów. Przywrócone dokumenty dodano jako nowe kopie.</string>
+    <string name="encrypted_restore_signature_kept_local">Przywracanie zakończone. Dokumenty dodano jako nowe kopie. Zapisany podpis na tym urządzeniu został zachowany.</string>
+    <string name="encrypted_restore_signature_failed">Przywracanie zakończone, ale nie udało się przywrócić zapisanego podpisu z backupu.</string>
     <string name="encrypted_restore_wrong_password">Nie udało się odblokować tego backupu. Sprawdź hasło i spróbuj ponownie.</string>
     <string name="encrypted_restore_empty_archive">Ten backup nie zawiera dokumentów do przywrócenia.</string>
     <string name="encrypted_restore_failed">Przywracanie kopii nie powiodło się. Obecna biblioteka nie została nadpisana.</string>

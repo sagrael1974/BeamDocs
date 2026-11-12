@@ -13,4 +13,7 @@ abstract class BackupBindingModule {
     @Binds
     @Singleton
     abstract fun bindBackupRepository(repository: DataBackupRepository): BackupRepository
+
+    @Binds
+    abstract fun bindSavedSignatureImageDecoder(decoder: AndroidSavedSignatureImageDecoder): SavedSignatureImageDecoder
 }

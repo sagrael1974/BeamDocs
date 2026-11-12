@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
 import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupFolderGrant
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
+import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
@@ -23,6 +24,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -42,6 +45,7 @@ class BackupSettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val backupRepository: BackupRepository,
     private val enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase,
+    savedSignatureRepository: SavedSignatureRepository,
 ) : ViewModel() {
     private val _events = Channel<BackupSettingsEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
@@ -67,17 +71,24 @@ class BackupSettingsViewModel @Inject constructor(
             initialValue = BackupSettings()
         )
 
+    // Only whether a saved signature exists reaches this screen: it decides if the create dialog
+    // offers to include it (BK2c). The repository owns the IO dispatcher of this flow.
+    private val hasSavedSignature = savedSignatureRepository.savedSignatureFlow
+        .map { signature -> signature != null }
+        .distinctUntilChanged()
+
     val backupSettingsState: StateFlow<BackupSettingsUiState> = combine(
         backupSettings,
         _isBackupRunning,
         autoRestore.state,
-        encryptedBackup.state
-    ) { backupSettings, isBackupRunning, autoRestoreState, encryptedBackupState ->
+        encryptedBackup.state,
+        hasSavedSignature
+    ) { backupSettings, isBackupRunning, autoRestoreState, encryptedBackupState, hasSavedSignature ->
         BackupSettingsUiState(
             backupSettings = backupSettings,
             isBackupRunning = isBackupRunning,
             autoRestoreState = autoRestoreState,
-            encryptedBackupState = encryptedBackupState
+            encryptedBackupState = encryptedBackupState.copy(hasSavedSignature = hasSavedSignature)
         )
     }.stateIn(
         scope = viewModelScope,
@@ -232,8 +243,8 @@ class BackupSettingsViewModel @Inject constructor(
 
     fun dismissEncryptedBackupPassword() = encryptedBackup.dismissPassword()
 
-    fun createEncryptedBackup(passwordChars: CharArray) =
-        encryptedBackup.create(backupSettings.value, passwordChars)
+    fun createEncryptedBackup(passwordChars: CharArray, includeSavedSignature: Boolean) =
+        encryptedBackup.create(backupSettings.value, passwordChars, includeSavedSignature)
 
     fun restoreEncryptedBackup(source: OperationalUri, passwordChars: CharArray) =
         encryptedBackup.restore(source, passwordChars)

@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -48,10 +49,37 @@ class BdbakWorkspaceEntryRestoreTest {
         assertFalse(output.toByteArray().decodeToString().contains("Faktura marzec"))
         assertFalse(output.toByteArray().decodeToString().contains("Faktury"))
 
-        val staged = stage(output.toByteArray())
+        val stagingDir = Files.createTempDirectory("bdbak-workspace").toFile()
+        val staged = stage(output.toByteArray(), stagingDir)
         assertEquals(listOf("document_7_pdf"), staged.documentEntries.map { it.manifestEntry.ref })
         val workspace = checkNotNull(staged.workspaceEntry)
-        assertEquals(payload, BdbakWorkspacePayloadCodec.decode(workspace.plainFile.readBytes()))
+        assertEquals(payload, BdbakWorkspacePayloadCodec.decode(workspace.plainBytes))
+        // BK2c: the decrypted workspace is held in memory; only the document reaches the disk.
+        val stagedFiles = stagingDir.listFiles().orEmpty()
+        assertEquals(1, stagedFiles.size)
+        assertFalse(stagedFiles.any { it.readBytes().decodeToString().contains("Faktura marzec") })
+
+        staged.wipeWorkspace()
+        assertTrue(workspace.plainBytes.all { it == 0.toByte() })
+    }
+
+    @Test
+    fun workspaceEntryOverTheInMemoryLimitIsRefusedBeforeItIsDecrypted() {
+        val output = ByteArrayOutputStream()
+        write(
+            output,
+            linkedMapOf(
+                BDBAK_WORKSPACE_ENTRY_REF to
+                    (BDBAK_WORKSPACE_ENTRY_KIND to ByteArray(BdbakFormatLimits.MAX_WORKSPACE_ENTRY_BYTES + 1)),
+                "document_7_pdf" to ("document_pdf" to "pdf bytes".toByteArray())
+            )
+        )
+        val stagingDir = Files.createTempDirectory("bdbak-workspace").toFile()
+
+        val result = BdbakRestoreStager(stagingDir).stage(ByteArrayInputStream(output.toByteArray()), password())
+
+        assertEquals(BdbakRestoreStageResult.Invalid(BdbakRestoreStageError.WORKSPACE_TOO_LARGE), result)
+        assertEquals(0, stagingDir.listFiles().orEmpty().size)
     }
 
     @Test
@@ -67,23 +95,23 @@ class BdbakWorkspaceEntryRestoreTest {
 
     @Test
     fun workspaceMetadataIsNeverReadFromAV1Archive() {
-        val workspaceEntry = BdbakStagedRestoreEntry(
+        val workspace = BdbakStagedWorkspace(
             manifestEntry = BdbakManifestEntry(
                 ref = BDBAK_WORKSPACE_ENTRY_REF,
                 kind = BDBAK_WORKSPACE_ENTRY_KIND,
                 byteSize = 2L,
                 createdAt = 1000L
             ),
-            plainFile = File("unused")
+            plainBytes = "{}".toByteArray()
         )
 
         // v1 binds only the header into the entry AAD, so its manifest can be edited undetected.
-        assertNull(stageResult(formatVersion = 1, entries = listOf(workspaceEntry)).workspaceEntry)
-        assertNotNull(stageResult(formatVersion = 2, entries = listOf(workspaceEntry)).workspaceEntry)
+        assertNull(stageResult(formatVersion = 1, workspace = workspace).workspaceEntry)
+        assertNotNull(stageResult(formatVersion = 2, workspace = workspace).workspaceEntry)
         // Either way it is never committed as a document.
         assertEquals(
             emptyList<BdbakStagedRestoreEntry>(),
-            stageResult(formatVersion = 1, entries = listOf(workspaceEntry)).documentEntries
+            stageResult(formatVersion = 1, workspace = workspace).documentEntries
         )
     }
 
@@ -109,13 +137,16 @@ class BdbakWorkspaceEntryRestoreTest {
         )
     }
 
-    private fun stage(archive: ByteArray): BdbakRestoreStageResult.Success =
-        BdbakRestoreStager(Files.createTempDirectory("bdbak-workspace").toFile())
+    private fun stage(
+        archive: ByteArray,
+        stagingDir: File = Files.createTempDirectory("bdbak-workspace").toFile()
+    ): BdbakRestoreStageResult.Success =
+        BdbakRestoreStager(stagingDir)
             .stage(ByteArrayInputStream(archive), password()) as BdbakRestoreStageResult.Success
 
     private fun stageResult(
         formatVersion: Int,
-        entries: List<BdbakStagedRestoreEntry>
+        workspace: BdbakStagedWorkspace
     ): BdbakRestoreStageResult.Success =
         BdbakRestoreStageResult.Success(
             header = BdbakHeader(
@@ -128,9 +159,10 @@ class BdbakWorkspaceEntryRestoreTest {
             manifest = BdbakManifest(
                 appVersion = "1.0.0",
                 createdAt = 1000L,
-                entries = entries.map { it.manifestEntry }
+                entries = listOf(workspace.manifestEntry)
             ),
-            entries = entries
+            entries = emptyList(),
+            workspace = workspace
         )
 
     private fun password(): WipeablePassword =

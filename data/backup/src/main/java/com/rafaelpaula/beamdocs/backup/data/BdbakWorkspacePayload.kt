@@ -14,6 +14,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import java.util.Base64
 
 /**
  * The archive entry that carries everything the user typed.
@@ -44,7 +45,9 @@ internal data class BdbakWorkspacePayload(
     val documents: List<BdbakWorkspaceDocument> = emptyList(),
     val reminders: List<BdbakWorkspaceReminder> = emptyList(),
     /** DQ10 group B (BK2b); payload v3 only, empty for an archive that carries none. */
-    val learning: BdbakWorkspaceLearning = BdbakWorkspaceLearning()
+    val learning: BdbakWorkspaceLearning = BdbakWorkspaceLearning(),
+    /** DQ10 group C (BK2c); payload v3 only, present only when the user opted in for this backup. */
+    val savedSignature: BdbakSavedSignaturePng? = null
 )
 
 /**
@@ -105,6 +108,10 @@ internal data class BdbakWorkspaceReminder(
 
 internal object BdbakWorkspacePayloadCodec {
     private val json = Json { prettyPrint = false }
+    private const val SAVED_SIGNATURE_FIELD = "savedSignature"
+
+    /** Base64 of [BdbakFormatLimits.MAX_SAVED_SIGNATURE_BYTES], padded: four characters per three bytes. */
+    private const val MAX_SAVED_SIGNATURE_BASE64_CHARS = (BdbakFormatLimits.MAX_SAVED_SIGNATURE_BYTES + 2) / 3 * 4
 
     fun encode(payload: BdbakWorkspacePayload): ByteArray =
         json.encodeToString(JsonObject.serializer(), payload.toJsonObject())
@@ -120,6 +127,8 @@ internal object BdbakWorkspacePayloadCodec {
      * document without its complete group A, fails the whole payload instead of being dropped.
      * Fields a later payload v3 adds are ignored. Its `learning` section (BK2b) is optional - an
      * archive from a BK2a build has none - but strict when present (`BdbakWorkspaceLearningJson`).
+     * So is `savedSignature` (BK2c): absent or `null` means none; otherwise it must be base64 of PNG
+     * bytes that pass [BdbakSavedSignatureShape]. That the image decodes is checked by the planner.
      */
     fun decode(bytes: ByteArray): BdbakWorkspacePayload? = runCatching {
         val root = json.parseToJsonElement(bytes.decodeToString()).jsonObject
@@ -136,9 +145,24 @@ internal object BdbakWorkspacePayloadCodec {
                 BdbakWorkspaceLearningJson.decode(root[BdbakWorkspaceLearningJson.FIELD], folders.map { it.ref }.toSet())
             } else {
                 BdbakWorkspaceLearning()
-            }
+            },
+            savedSignature = if (strict) decodeSavedSignature(root[SAVED_SIGNATURE_FIELD]) else null
         )
     }.getOrNull()
+
+    private fun decodeSavedSignature(element: JsonElement?): BdbakSavedSignaturePng? {
+        if (element == null || element is JsonNull) return null
+        val primitive = element as? JsonPrimitive
+        require(primitive != null && primitive.isString)
+        val text = primitive.content
+        require(text.length <= MAX_SAVED_SIGNATURE_BASE64_CHARS)
+        val png = Base64.getDecoder().decode(text)
+        if (!BdbakSavedSignatureShape.accepts(png)) {
+            png.fill(0)
+            throw IllegalArgumentException("saved_signature_shape")
+        }
+        return BdbakSavedSignaturePng(png)
+    }
 
     private fun <T : Any> JsonObject.records(name: String, strict: Boolean, parse: (JsonElement) -> T?): List<T> =
         arrayField(name).let { records ->
@@ -202,7 +226,7 @@ internal object BdbakWorkspacePayloadCodec {
                 "documents" to JsonArray(documents.map { it.toJsonObject() }),
                 "reminders" to JsonArray(reminders.map { it.toJsonObject() }),
                 BdbakWorkspaceLearningJson.FIELD to BdbakWorkspaceLearningJson.encode(learning)
-            )
+            ) + savedSignature?.let { mapOf(SAVED_SIGNATURE_FIELD to JsonPrimitive(Base64.getEncoder().encodeToString(it.bytes))) }.orEmpty()
         )
 
     private fun BdbakWorkspaceFolder.toJsonObject(): JsonObject =

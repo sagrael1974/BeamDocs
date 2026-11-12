@@ -42,7 +42,8 @@ class EncryptedBackupWorker @AssistedInject constructor(
 
         val result = runEncryptedBackup(
             treeUri = request.treeUri,
-            password = request.password
+            password = request.password,
+            includeSavedSignature = request.includeSavedSignature
         ) { completed, total ->
             setProgressAsync(
                 workDataOf(
@@ -52,9 +53,11 @@ class EncryptedBackupWorker @AssistedInject constructor(
             )
         }
 
+        // Only the flag travels: the signature itself never reaches WorkManager's database.
         val output = workDataOf(
             KEY_EXPORTED to result.exported,
             KEY_SKIPPED to result.skipped,
+            KEY_SIGNATURE_SKIPPED to result.signatureSkipped,
             KEY_ERROR to result.error?.name
         )
         privacyLogger.debug(
@@ -62,6 +65,7 @@ class EncryptedBackupWorker @AssistedInject constructor(
             PrivacyMetadata.of(
                 "exported" to PrivacySafeString.count(result.exported),
                 "skipped" to PrivacySafeString.count(result.skipped),
+                "signature_skipped" to PrivacySafeString.flag(result.signatureSkipped),
                 "error" to PrivacySafeString.fromAllowlisted(result.error?.name ?: "none")
             )
         )
@@ -79,6 +83,7 @@ class EncryptedBackupWorker @AssistedInject constructor(
         const val UNIQUE_WORK_NAME = BackupWorkContracts.ENCRYPTED_UNIQUE_WORK_NAME
         const val KEY_EXPORTED = "exported"
         const val KEY_SKIPPED = "skipped"
+        const val KEY_SIGNATURE_SKIPPED = "signature_skipped"
         const val KEY_ERROR = "error"
         const val KEY_PROGRESS_COMPLETED = "progress_completed"
         const val KEY_PROGRESS_TOTAL = "progress_total"

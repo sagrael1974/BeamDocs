@@ -3,6 +3,8 @@ package com.rafaelpaula.beamdocs.backup
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.room.Room
+import com.rafaelpaula.beamdocs.backup.data.AndroidSavedSignatureImageDecoder
+import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignatureAccess
 import com.rafaelpaula.beamdocs.backup.data.RestoreFollowUpScheduler
 import com.rafaelpaula.beamdocs.backup.data.usecase.CommitBdbakRestoreUseCase
 import com.rafaelpaula.beamdocs.backup.data.usecase.RunEncryptedRestoreUseCase
@@ -45,6 +47,8 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
+import com.rafaelpaula.beamdocs.signatures.data.DrawnSignatureRenderer
+import com.rafaelpaula.beamdocs.signatures.data.SignatureRepository
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -116,8 +120,16 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
             followUps = followUps(documents),
             payloads = payloads(store)
         )
-        return RunEncryptedRestoreUseCase(context, commit)
+        return RunEncryptedRestoreUseCase(context, commit, signatureAccess(context))
     }
+
+    /** The production saved-signature repository on [context]'s isolated files directory. */
+    fun signatures(context: Context): SignatureRepository =
+        SignatureRepository(context, DrawnSignatureRenderer(), DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider()), PrivacyLogger())
+
+    /** The backup's door to the signature, with the real decoder (BK2c). */
+    fun signatureAccess(context: Context): BdbakSavedSignatureAccess =
+        BdbakSavedSignatureAccess(signatures(context), AndroidSavedSignatureImageDecoder())
 
     /** The plaintext of a restored PDF, read back through the registry and the encrypted store. */
     suspend fun restoredPdfBytes(database: AppDatabase, store: EncryptedSecureDocumentStore, encodedRef: String?): ByteArray {
@@ -243,7 +255,7 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
         override suspend fun setAutoBackupEnabled(enabled: Boolean) = Unit
         override suspend fun updateBackupFolderAccessState(state: com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState) = Unit
         override suspend fun updateBackupOutcome(outcome: com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState, exportedCount: Int, skippedCount: Int, failedCount: Int, errorType: String?, initialFullBackupCompleted: Boolean) = Unit
-        override suspend fun updateEncryptedBackupOutcome(outcome: com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState, exportedCount: Int, skippedCount: Int, errorType: String?) = Unit
+        override suspend fun updateEncryptedBackupOutcome(outcome: com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState, exportedCount: Int, skippedCount: Int, signatureSkipped: Boolean, errorType: String?) = Unit
         override suspend fun setAnalyticsEnabled(enabled: Boolean) = Unit
         override suspend fun markReminderPermissionPrompted() = Unit
     }

@@ -1,5 +1,11 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.performTextInput
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.Role
@@ -225,6 +231,45 @@ class BackupSettingsScreenInstrumentedTest {
         }
         composeRule.onNodeWithText(string(R.string.restore_auto_preview_loading)).assertIsDisplayed()
         toggle().assert(hasState(R.string.settings_disclosure_collapsed))
+    }
+
+    /** BK2c: the scope note always; the switch only with a saved signature, off on every open. */
+    @Test
+    fun theCreateDialogStatesTheScopeAndOffersTheSignatureOnlyWhenOneExists() {
+        composeRule.setContent { SettingsTestScene { fixture.Screen() } }
+
+        composeRule.runOnIdle { fixture.encryptedState = EncryptedBackupUiState(isPasswordRequested = true) }
+        composeRule.onNodeWithText(string(R.string.encrypted_backup_scope_note)).assertExists()
+        composeRule.onAllNodesWithText(string(R.string.encrypted_backup_include_signature)).assertCountEquals(0)
+        confirmPassword()
+        assertEquals(listOf("confirm:false"), fixture.calls)
+
+        fixture.calls.clear()
+        composeRule.runOnIdle { fixture.encryptedState = EncryptedBackupUiState() }
+        composeRule.runOnIdle {
+            fixture.encryptedState = EncryptedBackupUiState(isPasswordRequested = true, hasSavedSignature = true)
+        }
+        val switch = composeRule.onNode(hasText(string(R.string.encrypted_backup_include_signature)) and isToggleable())
+        switch.assertIsOff()
+        switch.performClick()
+        switch.assertIsOn()
+        confirmPassword()
+        assertEquals(listOf("confirm:true"), fixture.calls)
+
+        composeRule.runOnIdle { fixture.encryptedState = EncryptedBackupUiState() }
+        composeRule.runOnIdle {
+            fixture.encryptedState = EncryptedBackupUiState(isPasswordRequested = true, hasSavedSignature = true)
+        }
+        composeRule.onNode(hasText(string(R.string.encrypted_backup_include_signature)) and isToggleable()).assertIsOff()
+    }
+
+    private fun confirmPassword() {
+        val fields = composeRule.onAllNodes(hasSetTextAction())
+        fields[0].performTextInput("password123")
+        fields[1].performTextInput("password123")
+        composeRule.onNode(hasText(string(R.string.encrypted_backup_create_action)) and hasClickAction() and isEnabled())
+            .performClick()
+        composeRule.waitForIdle()
     }
 
     private fun clickAction(label: String) {
