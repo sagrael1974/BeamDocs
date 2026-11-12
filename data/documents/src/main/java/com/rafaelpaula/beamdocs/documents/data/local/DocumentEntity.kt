@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 
 @Entity(

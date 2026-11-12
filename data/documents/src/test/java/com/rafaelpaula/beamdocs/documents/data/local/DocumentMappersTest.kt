@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.data.local
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -97,6 +98,26 @@ class DocumentMappersTest {
         assertEquals(0.72f, entity.analysisConfidence)
         assertEquals("fingerprint-v2", entity.analysisSignalFingerprint)
         assertEquals(true, entity.isFavorite)
+    }
+
+    /** BK2a: the export reads provenance through the domain model; a round trip never resets it. */
+    @Test
+    fun `type provenance survives entity to domain and back`() {
+        val manual = DocumentEntity(
+            id = 42L,
+            fileName = "Form.pdf",
+            fileUri = "dpdf:00000000-0000-4000-8000-000000000001",
+            thumbnailUri = null,
+            createdAt = 123L,
+            pageCount = 1,
+            analysisType = "INVOICE",
+            category = "invoices",
+            typeSource = DocumentTypeSource.USER
+        )
+
+        assertEquals(DocumentTypeSource.USER, manual.toDomain().typeSource)
+        assertEquals(DocumentTypeSource.USER, manual.toDomain().toEntity(manual.fileUri).typeSource)
+        assertEquals(DocumentTypeSource.AUTO, manual.copy(typeSource = DocumentTypeSource.AUTO).toDomain().typeSource)
     }
 
     @Test

@@ -101,7 +101,10 @@ class RestoredWorkspaceRepositoryImplTest {
                     fileRef = PDF_REF,
                     thumbnailRef = null,
                     pageCount = 1,
+                    nameSource = DocumentNameSource.USER,
+                    requiresSignature = false,
                     sourceType = "restore",
+                    manualType = null,
                     folderRef = "folder-1",
                     isFavorite = true
                 )
@@ -169,7 +172,10 @@ class RestoredWorkspaceRepositoryImplTest {
         fileRef = PDF_REF,
         thumbnailRef = null,
         pageCount = 1,
+        nameSource = DocumentNameSource.USER,
+        requiresSignature = false,
         sourceType = "restore",
+        manualType = null,
         folderRef = null,
         isFavorite = false
     )
@@ -200,7 +206,10 @@ class RestoredWorkspaceRepositoryImplTest {
                     fileRef = PDF_REF,
                     thumbnailRef = null,
                     pageCount = 1,
+                    nameSource = DocumentNameSource.USER,
+                    requiresSignature = false,
                     sourceType = "restore",
+                    manualType = null,
                     folderRef = "folder-1"
                 )
             ),
@@ -225,7 +234,10 @@ class RestoredWorkspaceRepositoryImplTest {
                     fileRef = PDF_REF,
                     thumbnailRef = THUMBNAIL_REF,
                     pageCount = 1,
-                    sourceType = "restore"
+                    nameSource = DocumentNameSource.USER,
+                    requiresSignature = false,
+                    sourceType = "restore",
+                    manualType = null
                 )
             ),
             reminders = emptyList()
@@ -266,7 +278,10 @@ class RestoredWorkspaceRepositoryImplTest {
                         fileRef = PDF_REF,
                         thumbnailRef = null,
                         pageCount = 1,
+                        nameSource = DocumentNameSource.USER,
+                        requiresSignature = false,
                         sourceType = "restore",
+                        manualType = null,
                         folderRef = "folder-1"
                     )
                 ),

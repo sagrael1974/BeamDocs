@@ -25,7 +25,8 @@ import kotlinx.serialization.json.longOrNull
  */
 internal const val BDBAK_WORKSPACE_ENTRY_REF = "workspace_metadata"
 internal const val BDBAK_WORKSPACE_ENTRY_KIND = "workspace_v1"
-internal const val BDBAK_WORKSPACE_PAYLOAD_VERSION = 2
+/** v3 (format v4, BK2a) adds DQ10 group A to every document record and is decoded strictly. */
+internal const val BDBAK_WORKSPACE_PAYLOAD_VERSION = 3
 
 /** Archives v1/v2 carry workspace payload v1, which has no editable revisions. */
 internal const val BDBAK_WORKSPACE_MIN_PAYLOAD_VERSION = 1
@@ -64,7 +65,9 @@ internal data class BdbakWorkspaceDocument(
     val folderRef: String?,
     val isFavorite: Boolean,
     /** Present only for an edited document; [ref] is then its current PDF entry. */
-    val revision: BdbakWorkspaceRevision? = null
+    val revision: BdbakWorkspaceRevision? = null,
+    /** DQ10 group A; present in payload v3 and later, absent before. */
+    val origin: BdbakDocumentOrigin? = null
 )
 
 /**
@@ -110,18 +113,28 @@ internal object BdbakWorkspacePayloadCodec {
      * fails to parse degrades the restore to PDFs only — the same fallback as an archive written
      * before the entry existed. A v3 archive requires it, so there the restore fails instead. A
      * malformed revision fails the whole payload: dropping it would flatten an edited document.
+     *
+     * Payload v3 (BK2a) is strict: a folder, document or reminder record that does not parse, or a
+     * document without its complete group A, fails the whole payload instead of being dropped.
+     * Fields a later payload v3 adds are ignored.
      */
     fun decode(bytes: ByteArray): BdbakWorkspacePayload? = runCatching {
         val root = json.parseToJsonElement(bytes.decodeToString()).jsonObject
         val version = root.intField("version") ?: return@runCatching null
         if (version !in BDBAK_WORKSPACE_MIN_PAYLOAD_VERSION..BDBAK_WORKSPACE_PAYLOAD_VERSION) return@runCatching null
+        val strict = version >= BDBAK_DOCUMENT_ORIGIN_MIN_PAYLOAD_VERSION
         BdbakWorkspacePayload(
             version = version,
-            folders = root.arrayField("folders").mapNotNull(::parseFolder),
-            documents = root.arrayField("documents").mapNotNull(::parseDocument),
-            reminders = root.arrayField("reminders").mapNotNull(::parseReminder)
+            folders = root.records("folders", strict, ::parseFolder),
+            documents = root.records("documents", strict) { parseDocument(it, strict) },
+            reminders = root.records("reminders", strict, ::parseReminder)
         )
     }.getOrNull()
+
+    private fun <T : Any> JsonObject.records(name: String, strict: Boolean, parse: (JsonElement) -> T?): List<T> =
+        arrayField(name).let { records ->
+            if (strict) records.map { requireNotNull(parse(it)) } else records.mapNotNull(parse)
+        }
 
     private fun parseFolder(element: JsonElement): BdbakWorkspaceFolder? {
         val root = element as? JsonObject ?: return null
@@ -133,7 +146,7 @@ internal object BdbakWorkspacePayloadCodec {
         )
     }
 
-    private fun parseDocument(element: JsonElement): BdbakWorkspaceDocument? {
+    private fun parseDocument(element: JsonElement, strict: Boolean): BdbakWorkspaceDocument? {
         val root = element as? JsonObject ?: return null
         return BdbakWorkspaceDocument(
             ref = root.stringField("ref")?.takeIf { it.isNotBlank() } ?: return null,
@@ -143,7 +156,8 @@ internal object BdbakWorkspacePayloadCodec {
             fileSizeBytes = root.longField("fileSizeBytes"),
             folderRef = root.stringField("folderRef"),
             isFavorite = root.booleanField("isFavorite") ?: false,
-            revision = root["revision"]?.takeIf { it !is JsonNull }?.let { parseRevision(it) }
+            revision = root["revision"]?.takeIf { it !is JsonNull }?.let { parseRevision(it) },
+            origin = if (strict) BdbakDocumentOriginJson.decode(root) else null
         )
     }
 
@@ -202,7 +216,7 @@ internal object BdbakWorkspacePayloadCodec {
                 "folderRef" to (folderRef?.let { JsonPrimitive(it) } ?: JsonNull),
                 "isFavorite" to JsonPrimitive(isFavorite),
                 "revision" to (revision?.toJsonObject() ?: JsonNull)
-            )
+            ) + origin?.let(BdbakDocumentOriginJson::encode).orEmpty()
         )
 
     private fun BdbakWorkspaceRevision.toJsonObject(): JsonObject =

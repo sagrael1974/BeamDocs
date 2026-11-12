@@ -27,7 +27,8 @@ class BdbakWorkspaceEntryRestoreTest {
                     pageCount = 3,
                     fileSizeBytes = 4096L,
                     folderRef = "folder_0",
-                    isFavorite = true
+                    isFavorite = true,
+                    origin = SCANNED_ORIGIN
                 )
             )
         )

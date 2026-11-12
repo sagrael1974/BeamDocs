@@ -6,20 +6,25 @@ import com.rafaelpaula.beamdocs.backup.data.BDBAK_SIGNATURE_KIND
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_SOURCE_PDF_KIND
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_KIND
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_REF
+import com.rafaelpaula.beamdocs.backup.data.BdbakDocumentOrigin
 import com.rafaelpaula.beamdocs.backup.data.BdbakEntryPlan
 import com.rafaelpaula.beamdocs.backup.data.BdbakFormatLimits
 import com.rafaelpaula.beamdocs.backup.data.BdbakHeader
 import com.rafaelpaula.beamdocs.backup.data.BdbakKdfParams
+import com.rafaelpaula.beamdocs.backup.data.BdbakManualType
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStager
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamWriteResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamingArchiveWriter
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceDocument
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayload
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadBuilder
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadCodec
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceRevision
 import com.rafaelpaula.beamdocs.backup.data.RestoreFollowUpScheduler
 import com.rafaelpaula.beamdocs.backup.data.RevisionArchiveFixtures as Fixtures
+import com.rafaelpaula.beamdocs.backup.data.SCANNED_ORIGIN
+import com.rafaelpaula.beamdocs.backup.domain.BackupWorkspaceSnapshot
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
@@ -36,12 +41,20 @@ import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
+import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredManualType
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceIds
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
@@ -55,6 +68,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -70,8 +84,9 @@ import java.io.File
 import java.nio.file.Files
 
 /**
- * Archive v3 restore (R3e): archives are written by the real streaming writer and staged by the
- * real stager, so these cases exercise the bytes a backup produces, not hand-built stage results.
+ * Archive v3 restore (R3e) and v4 group A (BK2a): archives are written by the real streaming writer
+ * and staged by the real stager, so these cases exercise the bytes a backup produces, not hand-built
+ * stage results. A v3 case is a staged archive whose header is lowered to 3.
  */
 class RevisionArchiveRestoreTest {
     private val root = Files.createTempDirectory("bdbak-revision-restore").toFile()
@@ -87,7 +102,7 @@ class RevisionArchiveRestoreTest {
 
     @Test
     fun anEditedDocumentRestoresEditableWithItsPayloadReboundToTheNewRefs() = runTest {
-        val staged = stage(editedArchive() + plainDocument("dpdf:00000000-0000-4000-8000-000000000099"))
+        val staged = stage(editedArchive(plainRefs = listOf("dpdf:00000000-0000-4000-8000-000000000099")))
 
         val result = restore(staged)
 
@@ -183,6 +198,138 @@ class RevisionArchiveRestoreTest {
         assertTrue(workspace.documents.all { it.revision == null })
     }
 
+    /**
+     * BK2a export -> restore: group A leaves through the payload builder the backup uses and lands
+     * in the row writes as archived. Only a manual type travels; an analysis result does not.
+     */
+    @Test
+    fun aV4ArchiveRestoresGroupAAsArchivedAndOnlyAManualType() = runTest {
+        val manual = DocumentItem(
+            id = 1L, fileName = "Manual.pdf", thumbnailUri = null, createdAt = 10L, pageCount = 1,
+            nameSource = DocumentNameSource.GENERATED, requiresSignature = true, sourceType = SOURCE_TYPE_IMPORT,
+            analysisType = DocumentType.INVOICE.name, category = DocumentType.INVOICE.categoryKey,
+            typeSource = DocumentTypeSource.USER
+        )
+        val analysed = DocumentItem(
+            id = 2L, fileName = "Analysed.pdf", thumbnailUri = null, createdAt = 20L, pageCount = 1,
+            nameSource = DocumentNameSource.SMART_APPLIED, requiresSignature = false, sourceType = SOURCE_TYPE_SCAN,
+            analysisType = DocumentType.MEDICAL.name, category = DocumentType.MEDICAL.categoryKey,
+            typeSource = DocumentTypeSource.AUTO
+        )
+        val payload = BdbakWorkspacePayloadCodec.encode(
+            BdbakWorkspacePayloadBuilder.build(
+                snapshot = BackupWorkspaceSnapshot(documents = listOf(manual, analysed), folders = emptyList(), reminders = emptyList()),
+                folderRefById = emptyMap(),
+                documentRefById = mapOf(1L to REF_A, 2L to REF_B)
+            )
+        )
+        val text = payload.decodeToString()
+        assertFalse("an AUTO type is analysis and never reaches the archive", text.contains(DocumentType.MEDICAL.name))
+        assertFalse(text.contains("\"${DocumentType.MEDICAL.categoryKey}\""))
+        assertEquals("only the manual type travels", 1, Regex("\"manualType\"").findAll(text).count())
+
+        val result = restore(stage(listOf(rawWorkspace(payload)) + plainDocument(REF_A) + plainDocument(REF_B)))
+
+        assertEquals(BdbakRestoreCommitResult(restored = 2, failed = 0), result)
+        val byRef = workspace.documents.associateBy { it.archiveRef }
+        with(byRef.getValue(REF_A)) {
+            assertEquals(DocumentNameSource.GENERATED, nameSource)
+            assertTrue(requiresSignature)
+            assertEquals(SOURCE_TYPE_IMPORT, sourceType)
+            assertEquals(RestoredManualType(DocumentType.INVOICE.name, DocumentType.INVOICE.categoryKey), manualType)
+        }
+        with(byRef.getValue(REF_B)) {
+            assertEquals(DocumentNameSource.SMART_APPLIED, nameSource)
+            assertFalse(requiresSignature)
+            assertEquals(SOURCE_TYPE_SCAN, sourceType)
+            assertNull(manualType)
+        }
+    }
+
+    /** BK2a: in v4 every PDF has exactly one complete record, or nothing is reserved at all. */
+    @Test
+    fun aV4ArchiveWhoseRecordsDoNotMatchItsPdfsIsRefusedBeforeAnythingIsReserved() = runTest {
+        val manual = SCANNED_ORIGIN.copy(manualType = BdbakManualType(DocumentType.INVOICE.name, DocumentType.INVOICE.categoryKey))
+        fun record(ref: String, title: String = "Plain.pdf", origin: BdbakDocumentOrigin = SCANNED_ORIGIN) =
+            BdbakWorkspaceDocument(ref, title, 1L, 1, 2L, null, false, origin = origin)
+        val valid = BdbakWorkspacePayloadCodec.encode(
+            BdbakWorkspacePayload(documents = listOf(record(REF_A, origin = manual), record(REF_B)))
+        ).decodeToString()
+        fun edited(from: String, to: String): ByteArray {
+            check(valid.contains(from)) { "fixture drifted: $from" }
+            return valid.replaceFirst(from, to).toByteArray()
+        }
+        fun records(vararg records: BdbakWorkspaceDocument) =
+            BdbakWorkspacePayloadCodec.encode(BdbakWorkspacePayload(documents = records.toList()))
+        val pdfs = plainDocument(REF_A) + plainDocument(REF_B)
+        val cases = mapOf(
+            "missing record" to listOf(rawWorkspace(records(record(REF_A, origin = manual)))) + pdfs,
+            "duplicate ref" to listOf(rawWorkspace(records(record(REF_A), record(REF_A, "Other.pdf"), record(REF_B)))) + pdfs,
+            "orphaned record" to listOf(rawWorkspace(records(record(REF_A), record(REF_B), record(REF_C)))) + pdfs,
+            "malformed record" to listOf(rawWorkspace(edited("\"title\":\"Plain.pdf\",", ""))) + pdfs,
+            "missing name source" to listOf(rawWorkspace(edited("\"nameSource\":\"GENERATED\",", ""))) + pdfs,
+            "unknown name source" to listOf(rawWorkspace(edited("\"nameSource\":\"GENERATED\"", "\"nameSource\":\"ROBOT\""))) + pdfs,
+            "signature flag as text" to listOf(rawWorkspace(edited("\"requiresSignature\":false", "\"requiresSignature\":\"false\""))) + pdfs,
+            "blank source type" to listOf(rawWorkspace(edited("\"sourceType\":\"scan\"", "\"sourceType\":\" \""))) + pdfs,
+            "manual type without category" to listOf(
+                rawWorkspace(edited(",\"category\":\"${DocumentType.INVOICE.categoryKey}\"", ""))
+            ) + pdfs,
+            "blank manual type" to listOf(
+                rawWorkspace(edited("\"analysisType\":\"${DocumentType.INVOICE.name}\"", "\"analysisType\":\"\""))
+            ) + pdfs,
+            "workspace payload v2" to listOf(rawWorkspace(edited("\"version\":3", "\"version\":2"))) + pdfs,
+            "malformed folder" to listOf(
+                rawWorkspace(edited("\"folders\":[]", "\"folders\":[{\"ref\":\"folder_0\",\"createdAt\":1}]"))
+            ) + pdfs,
+            "no workspace entry" to pdfs
+        )
+        cases.forEach { (name, entries) ->
+            val result = restore(stage(entries))
+            assertEquals(name, BdbakRestoreCommitResult(restored = 0, failed = 2, invalidArchive = true), result)
+            assertNothingWritten(name)
+        }
+        // The unedited fixture restores, so each case above fails for its own edit.
+        assertEquals(BdbakRestoreCommitResult(restored = 2, failed = 0), restore(stage(listOf(rawWorkspace(valid.toByteArray())) + pdfs)))
+    }
+
+    /**
+     * BK2a: a v3 archive keeps exactly today's restore. Its payload v2 carries no group A (even a
+     * record holding such fields is read without them), the reader picks the fixed defaults, a PDF
+     * without a record still restores and a duplicate ref keeps its last record.
+     */
+    @Test
+    fun aV3ArchiveRestoresWithTheV1ToV3DefaultsWhateverItsRecordsHold() = runTest {
+        val archived = SCANNED_ORIGIN.copy(
+            requiresSignature = true,
+            manualType = BdbakManualType(DocumentType.INVOICE.name, DocumentType.INVOICE.categoryKey)
+        )
+        val payload = BdbakWorkspacePayloadCodec.encode(
+            BdbakWorkspacePayload(
+                version = 2,
+                documents = listOf(
+                    BdbakWorkspaceDocument(REF_A, "First.pdf", 1L, 1, 2L, null, false, origin = archived),
+                    BdbakWorkspaceDocument(REF_A, "Second.pdf", 1L, 1, 2L, null, false, origin = archived)
+                )
+            )
+        )
+        val staged = stage(listOf(rawWorkspace(payload)) + plainDocument(REF_A) + plainDocument(REF_B))
+        val v3 = BdbakRestoreStageResult.Success(staged.header.copy(formatVersion = 3), staged.manifest, staged.entries)
+
+        val result = restore(v3)
+
+        assertEquals(BdbakRestoreCommitResult(restored = 2, failed = 0), result)
+        assertEquals("Second.pdf", workspace.documents.single { it.archiveRef == REF_A }.fileName)
+        workspace.documents.forEach { write ->
+            assertEquals(DocumentNameSource.USER, write.nameSource)
+            assertFalse(write.requiresSignature)
+            assertEquals(SOURCE_TYPE_RESTORE, write.sourceType)
+            assertNull(write.manualType)
+        }
+    }
+
+    /** A workspace entry of exactly these bytes, for cases a well-formed payload cannot express. */
+    private fun rawWorkspace(bytes: ByteArray) = ArchiveEntry(BDBAK_WORKSPACE_ENTRY_REF, BDBAK_WORKSPACE_ENTRY_KIND, bytes)
+
     private fun assertNothingWritten(name: String) {
         assertTrue(name, workspace.documents.isEmpty())
         assertTrue(name, commitStore.retired.isEmpty())
@@ -239,18 +386,22 @@ class RevisionArchiveRestoreTest {
         payload: ByteArray = Fixtures.payload(),
         source: ByteArray = SOURCE_PDF,
         signature: ByteArray = Fixtures.PNG,
-        workspaceRevision: BdbakWorkspaceRevision? = archivedRevision()
+        workspaceRevision: BdbakWorkspaceRevision? = archivedRevision(),
+        plainRefs: List<String> = emptyList()
     ): List<ArchiveEntry> = listOf(
-        workspaceEntry(BdbakWorkspaceDocument(Fixtures.currentRef, "Filled.pdf", 1L, Fixtures.PAGES, 4L, null, false, workspaceRevision)),
+        workspaceEntry(
+            BdbakWorkspaceDocument(Fixtures.currentRef, "Filled.pdf", 1L, Fixtures.PAGES, 4L, null, false, workspaceRevision, SCANNED_ORIGIN),
+            *plainRefs.map { BdbakWorkspaceDocument(it, "Plain.pdf", 1L, 1, 2L, null, false, origin = SCANNED_ORIGIN) }.toTypedArray()
+        ),
         ArchiveEntry(Fixtures.currentRef, BDBAK_DOCUMENT_PDF_KIND, CURRENT_PDF),
         ArchiveEntry(Fixtures.sourceRef, BDBAK_SOURCE_PDF_KIND, source),
         ArchiveEntry(Fixtures.elementsRef, BDBAK_ELEMENTS_KIND, payload),
         ArchiveEntry(Fixtures.signatureRef, BDBAK_SIGNATURE_KIND, signature)
-    )
+    ) + plainRefs.flatMap(::plainDocument)
 
     private fun plainDocument(ref: String) = listOf(ArchiveEntry(ref, BDBAK_DOCUMENT_PDF_KIND, byteArrayOf(9, 9)))
 
-    /** Each archive carries one workspace entry; plain documents added later join that same entry. */
+    /** Each archive carries one workspace entry; a v4 archive needs a record for every PDF in it. */
     private fun workspaceEntry(vararg documents: BdbakWorkspaceDocument) = ArchiveEntry(
         BDBAK_WORKSPACE_ENTRY_REF, BDBAK_WORKSPACE_ENTRY_KIND,
         BdbakWorkspacePayloadCodec.encode(BdbakWorkspacePayload(documents = documents.toList()))
@@ -338,6 +489,9 @@ class RevisionArchiveRestoreTest {
     private companion object {
         const val PASSWORD = "restore-password"
         const val TWO_PAGES: Byte = 2
+        const val REF_A = "dpdf:00000000-0000-4000-8000-000000000071"
+        const val REF_B = "dpdf:00000000-0000-4000-8000-000000000072"
+        const val REF_C = "dpdf:00000000-0000-4000-8000-000000000073"
         val CURRENT_PDF = byteArrayOf(1, 1, 1)
         val SOURCE_PDF = byteArrayOf(3, 3)
         val KDF = BdbakKdfParams(version = 1, iterations = BdbakFormatLimits.MIN_KDF_ITERATIONS, saltBytes = 16)

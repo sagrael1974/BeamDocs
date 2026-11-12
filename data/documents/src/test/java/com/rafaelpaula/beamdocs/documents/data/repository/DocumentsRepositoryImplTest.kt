@@ -29,11 +29,13 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPa
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorResolver
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
+import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredManualType
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredRevisionWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
@@ -187,13 +189,16 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
-    fun `saveRestoredDocumentsAtomically keeps restored names user owned`() = runTest {
+    fun `saveRestoredDocumentsAtomically writes the v1-v3 defaults it is given`() = runTest {
         val restored = RestoredDocumentWrite(
             fileName = "Restored.pdf",
             fileRef = "dpdf:00000000-0000-4000-8000-000000000002",
             thumbnailRef = null,
             pageCount = 1,
+            nameSource = DocumentNameSource.USER,
+            requiresSignature = false,
             sourceType = SOURCE_TYPE_RESTORE,
+            manualType = null,
             folderId = 7L,
             isFavorite = true
         )
@@ -201,9 +206,33 @@ class DocumentsRepositoryImplTest {
         repository.saveRestoredDocumentsAtomically(listOf(restored))
 
         verify(dao).insertAllAtomically(argThat { entities ->
-            entities.single().nameSource == DocumentNameSource.USER &&
-                entities.single().folderId == 7L &&
-                entities.single().isFavorite
+            val row = entities.single()
+            row.nameSource == DocumentNameSource.USER && !row.requiresSignature && row.sourceType == SOURCE_TYPE_RESTORE &&
+                row.typeSource == DocumentTypeSource.AUTO && row.analysisType == null && row.category == null &&
+                row.folderId == 7L && row.isFavorite
+        })
+    }
+
+    /** BK2a: group A from a v4 archive lands as archived, a manual type with its `USER` marker. */
+    @Test
+    fun `saveRestoredDocumentsAtomically writes archived group A and a manual type as USER`() = runTest {
+        val restored = RestoredDocumentWrite(
+            fileName = "Restored.pdf",
+            fileRef = "dpdf:00000000-0000-4000-8000-000000000002",
+            thumbnailRef = null,
+            pageCount = 1,
+            nameSource = DocumentNameSource.GENERATED,
+            requiresSignature = true,
+            sourceType = SOURCE_TYPE_IMPORT,
+            manualType = RestoredManualType(analysisType = "INVOICE", category = "invoices")
+        )
+
+        repository.saveRestoredDocumentsAtomically(listOf(restored))
+
+        verify(dao).insertAllAtomically(argThat { entities ->
+            val row = entities.single()
+            row.nameSource == DocumentNameSource.GENERATED && row.requiresSignature && row.sourceType == SOURCE_TYPE_IMPORT &&
+                row.typeSource == DocumentTypeSource.USER && row.analysisType == "INVOICE" && row.category == "invoices"
         })
     }
 
@@ -214,7 +243,10 @@ class DocumentsRepositoryImplTest {
             fileRef = "dpdf:00000000-0000-4000-8000-000000000001",
             thumbnailRef = null,
             pageCount = 1,
-            sourceType = SOURCE_TYPE_RESTORE
+            nameSource = DocumentNameSource.USER,
+            requiresSignature = false,
+            sourceType = SOURCE_TYPE_RESTORE,
+            manualType = null
         )
         val edited = plain.copy(
             fileName = "Filled.pdf",

@@ -9,7 +9,6 @@ import com.rafaelpaula.beamdocs.core.file.EncryptedPayloadKind
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.data.artifact.CommitArtifactSource
-import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredRevisionWrite
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElements
@@ -49,6 +48,7 @@ internal class BdbakRestorePreparer(
                 archiveRef = document.current.manifestEntry.ref,
                 folderRef = document.workspace?.folderRef,
                 isFavorite = document.workspace?.isFavorite ?: false,
+                origin = document.origin,
                 revision = revision
             )
         } catch (cancellation: CancellationException) {
@@ -99,6 +99,7 @@ internal class PreparedRestoreDocument(
     val archiveRef: String,
     val folderRef: String?,
     val isFavorite: Boolean,
+    val origin: BdbakDocumentOrigin,
     val revision: PreparedRestoreRevision?
 ) {
     override fun toString(): String = "PreparedRestoreDocument(redacted)"
@@ -136,7 +137,10 @@ internal class BdbakRestoreArtifacts(
             thumbnailRef = slot.thumbnail?.let { ArtifactRefCodec.encode(refs[it]) },
             pageCount = document.pageCount,
             fileSizeBytes = document.fileSizeBytes,
-            sourceType = SOURCE_TYPE_RESTORE,
+            nameSource = document.origin.nameSource,
+            requiresSignature = document.origin.requiresSignature,
+            sourceType = document.origin.sourceType,
+            manualType = document.origin.restoredManualType,
             folderRef = document.folderRef,
             isFavorite = document.isFavorite,
             isPending = false,

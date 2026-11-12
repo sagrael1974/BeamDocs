@@ -118,7 +118,7 @@ class RunEncryptedBackupUseCaseTest {
         assertEquals(EncryptedBackupResult(exported = 1, skipped = 0, error = null), result)
         assertEquals("the run leaves no plaintext beside the archive", before, root.walkTopDown().filter { it.isFile }.map { it.name }.toSet())
         val staged = stage(root, tree.archiveBytes)
-        assertEquals(3, staged.header.formatVersion)
+        assertEquals(4, staged.header.formatVersion)
         assertEquals(
             mapOf(
                 BDBAK_WORKSPACE_ENTRY_REF to BDBAK_WORKSPACE_ENTRY_KIND,
@@ -130,7 +130,7 @@ class RunEncryptedBackupUseCaseTest {
             staged.manifest.entries.associate { it.ref to it.kind }
         )
         val workspace = requireNotNull(BdbakWorkspacePayloadCodec.decode(requireNotNull(staged.workspaceEntry).plainFile.readBytes()))
-        assertEquals(2, workspace.version)
+        assertEquals(3, workspace.version)
         assertEquals(
             BdbakWorkspaceRevision(Fixtures.REVISION, Fixtures.sourceRef, Fixtures.elementsRef, Fixtures.signatureRef),
             workspace.documents.single().revision
