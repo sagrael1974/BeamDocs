@@ -1939,6 +1939,11 @@ data it never stored; the restore says so instead of pretending.
   longer exists (pre-existing: deleting a folder leaves its rules, no FK).
 - **BK3. Failure safety.** Tests for wrong password, damage and an
   interrupted restore against a populated library, and for the skip report.
+  Added 2026-11-12 (found reviewing BK2a #272): a v4 record's `sourceType` is
+  accepted as any non-blank string; the reader refuses a value outside the
+  known constants (`scan`, `import`, `restore`) as `Invalid` before any write,
+  with a named test and mutation. Low risk (the archive is password
+  authenticated and written by the app), cheap to close.
 - **BK4. Device proof.** Export on one install, real uninstall (emulator, or
   a second device), restore, compare documents, metadata, edits and relations.
 
