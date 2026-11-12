@@ -19,6 +19,7 @@ import com.rafaelpaula.beamdocs.core.file.EncryptedDocumentPayloadStore
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
@@ -97,8 +98,17 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
         return DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators), paths, store, dispatchers) to paths
     }
 
-    /** The production restore path into [database]: stage, plan, prepare, one commit intent. */
-    fun restoreUseCase(context: Context, database: AppDatabase, store: EncryptedSecureDocumentStore): RunEncryptedRestoreUseCase {
+    /**
+     * The production restore path into [database]: stage, plan, prepare, one commit intent.
+     * [commitStore] is the file store the commit copies through; a test wraps [store] there to stop
+     * a restore after its reservation (BK3). Everything else uses [store].
+     */
+    fun restoreUseCase(
+        context: Context,
+        database: AppDatabase,
+        store: EncryptedSecureDocumentStore,
+        commitStore: SecureDocumentStore = store
+    ): RunEncryptedRestoreUseCase {
         val documents = documentsRepository(database, store)
         val commit = CommitBdbakRestoreUseCase(
             documentsRepository = documents,
@@ -115,8 +125,8 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
                 learningWriter = RestoredLearningWriter(database.documentCorrectionPreferenceDao(), database.folderPreferenceDao()),
                 dispatchers = dispatchers
             ),
-            documentStore = store,
-            committer = committer(database, store),
+            documentStore = commitStore,
+            committer = committer(database, store, commitStore),
             followUps = followUps(documents),
             payloads = payloads(store)
         )
@@ -184,7 +194,11 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
     }
 
     /** The production artifact committer over [database]: what a save or a restore commits through. */
-    fun committer(database: AppDatabase, store: EncryptedSecureDocumentStore): DocumentArtifactCommitter =
+    fun committer(
+        database: AppDatabase,
+        store: EncryptedSecureDocumentStore,
+        commitStore: SecureDocumentStore = store
+    ): DocumentArtifactCommitter =
         DocumentArtifactCommitter(
             store = RoomArtifactCommitStore(
                 database = database,
@@ -201,7 +215,7 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
                 documentStore = store,
                 dispatchers = dispatchers
             ),
-            documentStore = store,
+            documentStore = commitStore,
             dispatchers = dispatchers
         )
 
