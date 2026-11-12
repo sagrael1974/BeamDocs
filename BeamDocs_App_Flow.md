@@ -1465,6 +1465,11 @@ restore.
   since BK2a:* every document record of a v4 archive carries all four; the
   manual type (`analysisType` and `category`) only when `typeSource = USER`,
   so an `AUTO` analysis result never reaches the archive (group D).
+  *Current since BK3:* a v4 `sourceType` is one of `scan`, `import` and
+  `restore` (the values the app has ever written). Export writes `restore`
+  for any other value, only in the archive (the library row keeps its own);
+  the reader refuses an archive holding another value as invalid before
+  anything is reserved.
 - **B. Learning** (*current since BK2b*). Correction-memory rules,
   correction preferences and folder preferences, in an optional `learning`
   section of the workspace entry. Folders travel as the archive's folder
@@ -1544,14 +1549,18 @@ that way):
   large) instead of writing an archive restore would refuse.
 - *Current:* a document that cannot be archived is skipped and counted, and
   Settings reports the skip; the backup is not reported as a full success.
-  BK3 adds the test that pins it.
+  *Pinned since BK3:* a JVM test carries the count from the worker output
+  through the repository's read to the result Settings shows.
 
 **Restore.**
 
 - *Current:* merge-as-new. Restored documents, folders and reminders are new
   rows next to the existing library; nothing is overwritten, merged or
-  deduplicated. The limits of restoring into a damaged library are stated in
-  user documentation, not changed.
+  deduplicated. *Limits, stated in BK3:* restore does not check or repair
+  the existing library. Rows whose files are missing or unreadable stay as
+  they are, restored documents only avoid the existing names, and a restore
+  that fails or is cancelled guarantees only that it adds nothing; it does
+  not make a damaged library whole.
 - *Current:* the signature snapshot of an editable revision is part of the
   document and always stays on the restored document, whatever the opt-in
   and whatever saved signature the device has.
@@ -1580,9 +1589,17 @@ that way):
   format as unsupported before anything is written: a reader up to v3 refuses
   v4, and the v4 reader refuses v5. The user sees the invalid-archive result;
   a "made by a newer app" message would be a slice of its own.
-- *Current, tested against a populated library in BK3:* a wrong password, a
-  damaged archive or an interrupted restore leaves the existing library
-  unchanged.
+- *Current, tested against a populated library since BK3* (JVM and device,
+  all ten tables and every file compared): a wrong password, a damaged or
+  truncated archive and a restore cancelled while staging leave the library
+  identical. A restore cancelled after its commit reserved the new refs and
+  before the library transaction leaves no new row, file, live ref, open
+  journal entry or staged plaintext; the reserved refs remain as `DELETED`
+  rows in `artifact_registry` (ADR-2: retired, never resurrected). The
+  library transaction itself runs to its end once started, so a cancellation
+  inside it ends in the whole restore, never part of it. After a process
+  death the commit journal retires reserved refs on the next start; a
+  process-death test is not part of BK3.
 
 ## Stable Keys
 

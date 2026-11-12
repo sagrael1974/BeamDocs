@@ -402,7 +402,19 @@ context" from the nearest `suspend fun`, coroutine builder block or
 - Restore never overwrites existing committed documents by default.
 - Validate archive/header/manifest/entries before committing.
 - Wrong password, tamper, corruption or interruption must leave existing data
-  unchanged.
+  unchanged. `PopulatedLibraryRestoreFailureTest` (JVM) and
+  `BdbakRestoreFailureDeviceTest` (device, all ten tables and every file)
+  prove it against a populated library (BK3); a new failure path of the
+  restore adds its case there.
+- A format v4 `sourceType` is one of `BDBAK_V4_SOURCE_TYPES` (`scan`,
+  `import`, `restore`, in `:domain:documents`): the reader refuses any other
+  value and export writes `restore` instead, only in the archive (BK3). A new
+  `sourceType` value is a format change and needs a format bump with its
+  preserved archive, because a v4 reader refuses it. Stated risk: a newer
+  writer cannot repair a v4 archive that already holds a non-standard value;
+  that archive stays refused (none is known to exist). A test pins the exact
+  set; that a set change came with a format bump is a review step, not
+  checkable automatically.
 - Backup manifests must not include OCR text, raw entity values, local paths,
   SAF URIs, signatures, billing state or DataStore dumps unless explicitly
   approved by a later architecture decision.
