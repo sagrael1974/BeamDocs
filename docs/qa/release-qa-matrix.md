@@ -135,6 +135,14 @@ Its step "preserved .bdbak restore suite" runs `PreservedBdbak*` in
 half, `PreservedBdbakRestoreDeviceTest`, runs on an emulator with
 `ANDROID_SERIAL` set.
 
+The uninstall and second-device proof (BK4) is a manual release step on two
+emulators, never a physical device: `scripts/bdbak_uninstall_proof.sh` exports
+a full DQ10 library on `BeamDocs_D0`, uninstalls, reinstalls and restores it
+there, then restores the same archive on `BeamDocs_D1`; both must equal the
+fingerprint taken before the export (`docs/codex/COMMANDS.md` -> `.bdbak`
+Uninstall Proof). It runs once per release build and after any change to
+`.bdbak` export, restore or the archived data set.
+
 When release assembly is too expensive for a visual-only precheck, run the
 standard UI/code gate first and record why the release gate is deferred:
 

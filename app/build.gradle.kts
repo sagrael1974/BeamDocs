@@ -182,6 +182,9 @@ android {
         // The preserved `.bdbak` archives (D4) are kept once, as `:data:backup` test resources; the
         // device restore test reads the same bytes as instrumentation assets.
         getByName("androidTest").assets.srcDir(rootProject.file("data/backup/src/test/resources/bdbak-preserved"))
+        // The BK4 content fingerprint is compared on a device and tested on the JVM: one source.
+        getByName("test").java.srcDir("src/sharedTest/java")
+        getByName("androidTest").java.srcDir("src/sharedTest/java")
     }
 }
 
