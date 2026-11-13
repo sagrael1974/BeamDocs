@@ -31,7 +31,8 @@ The coordinator fills in:
 2. Base: `origin/main` SHA, branch `codex/<topic>`.
 3. Approved scope, verbatim from the scope table, plus anything out of scope.
 4. Files to touch and protected or out-of-scope files to leave alone.
-5. Risk tier (see Verification) and the device to use, with its serial.
+5. Risk tier (see Verification), model and effort (see Model And Effort), and
+   the device to use, with its serial.
 6. Anything already found that the worker must not re-derive: facts with file
    paths and line numbers.
 7. The line: "Follow `docs/codex/WORKER_BRIEF.md`."
@@ -43,6 +44,32 @@ The coordinator fills in:
 - If the scope has independent groups (for example a format change, a UI
   dialog and a device suite), the coordinator splits it into sub-slices
   (a/b/c) before starting the worker.
+
+## Model And Effort
+
+Most of a session's cost is the context it re-reads every turn. Effort mainly
+changes how long the model thinks and answers. That is about 10-15% of the
+cost, so the model choice saves more than lowering the effort.
+
+| Task | Model | Effort |
+|---|---|---|
+| Coordinator: scope table for a protected area, judging a pasted review | Opus | high |
+| Coordinator: routine (start a worker, check a PR, merge, plan row, cleanup) | Opus | medium |
+| Worker, Full tier | Opus | medium; high only if it stalls |
+| Worker, Light tier | Sonnet | medium |
+| Text-only fix in an open PR, copy, translations | Sonnet | low |
+| Cleanup (worktrees, branches, archiving), dashboard update | Sonnet | low |
+| Read-only search or lookup (subagent) | Haiku | default |
+| Review before the PR | same as the worker | medium |
+| Step-by-step device QA with Rafael | Sonnet | medium |
+
+- The coordinator writes the model and effort into the brief and sets them
+  when it starts the session.
+- If a Sonnet worker repeats the same mistake twice, or fails a gate for a
+  reason it cannot explain, the coordinator hands the slice to a fresh Opus
+  worker. It does not raise the effort of the same worker, whose large context
+  keeps costing.
+- Code in a protected area is never written by a model below Opus.
 
 ## Context Cap And Handoff
 
