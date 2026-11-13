@@ -8,6 +8,7 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.nio.file.Files
+import javax.crypto.AEADBadTagException
 
 class BdbakRestoreStagerTest {
     @Test
@@ -57,26 +58,36 @@ class BdbakRestoreStagerTest {
         assertTrue(stagingDir.listFiles().orEmpty().isEmpty())
     }
 
+    /** BK4b: the second entry fails its tag after the first authenticated under the same key. */
     @Test
-    fun stage_rejectsTamperedCiphertextWithoutPartialStage() {
+    fun stage_reportsDamageWhenALaterPdfFailsAuthenticationWithoutPartialStage() {
         val archive = encryptedArchive(
             entries = listOf(
                 plainEntry("doc_7_pdf", "first pdf bytes".toByteArray()),
                 plainEntry("doc_8_pdf", "second pdf bytes".toByteArray())
             )
         )
-        val parsed = BdbakArchiveCodec.parse(archive) as BdbakParseResult.Success
-        val tamperedEntry = parsed.encryptedEntries.last().let { entry ->
-            entry.copy(cipherText = entry.cipherText.copyOf().also { it[it.lastIndex] = (it.last() + 1).toByte() })
-        }
-        val tamperedArchive = BdbakArchiveCodec.build(
-            header = parsed.header,
-            manifest = parsed.manifest,
-            encryptedEntries = parsed.encryptedEntries.dropLast(1) + tamperedEntry
+        val stagingDir = stagingDir()
+
+        val staged = stage(archive.withTamperedEntry(index = 1), stagingDir)
+
+        assertEquals(BdbakRestoreStageResult.Invalid(BdbakRestoreStageError.DAMAGED), staged)
+        // The first entry decrypted before the second failed; nothing may survive a failed stage.
+        assertTrue(stagingDir.listFiles().orEmpty().isEmpty())
+    }
+
+    /** BK4b: nothing authenticated yet, so a damaged first entry stays indistinguishable from a wrong password. */
+    @Test
+    fun stage_keepsDecryptionFailedWhenTheFirstEntryIsDamaged() {
+        val archive = encryptedArchive(
+            entries = listOf(
+                plainEntry("doc_7_pdf", "first pdf bytes".toByteArray()),
+                plainEntry("doc_8_pdf", "second pdf bytes".toByteArray())
+            )
         )
         val stagingDir = stagingDir()
 
-        val staged = stage(tamperedArchive, stagingDir)
+        val staged = stage(archive.withTamperedEntry(index = 0), stagingDir)
 
         assertEquals(
             BdbakRestoreStageResult.Invalid(
@@ -85,8 +96,47 @@ class BdbakRestoreStagerTest {
             ),
             staged
         )
-        // The first entry decrypted before the second failed; nothing may survive a failed stage.
         assertTrue(stagingDir.listFiles().orEmpty().isEmpty())
+    }
+
+    /** BK4b: the in-memory workspace entry counts as an authenticated entry although nothing was staged. */
+    @Test
+    fun stage_reportsDamageWhenAPdfFailsAfterTheWorkspaceAuthenticated() {
+        val workspaceBytes = "{\"synthetic\":\"workspace\"}".toByteArray()
+        val archive = encryptedArchive(
+            entries = listOf(
+                BdbakPlainEntry(
+                    ref = BDBAK_WORKSPACE_ENTRY_REF,
+                    kind = BDBAK_WORKSPACE_ENTRY_KIND,
+                    plainBytes = workspaceBytes,
+                    createdAt = 1000L
+                ),
+                plainEntry("doc_7_pdf", "first pdf bytes".toByteArray())
+            )
+        )
+        val stagingDir = stagingDir()
+
+        val staged = stage(archive.withTamperedEntry(index = 1), stagingDir)
+
+        assertEquals(BdbakRestoreStageResult.Invalid(BdbakRestoreStageError.DAMAGED), staged)
+        // The workspace never reaches the staging directory; nothing else may either.
+        assertTrue(stagingDir.listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun decryptFailure_isDamageOnlyForATagFailureAfterAnAuthenticatedEntry() {
+        val tag = AEADBadTagException("tag mismatch")
+
+        assertEquals(BdbakRestoreStageError.DAMAGED, bdbakDecryptFailureError(tag, earlierEntryAuthenticated = true))
+        assertEquals(BdbakRestoreStageError.DECRYPTION_FAILED, bdbakDecryptFailureError(tag, earlierEntryAuthenticated = false))
+        // Any other throwable keeps today's mapping, even after a good entry.
+        listOf(IllegalStateException("cipher"), OutOfMemoryError("synthetic")).forEach { other ->
+            assertEquals(
+                other.toString(),
+                BdbakRestoreStageError.DECRYPTION_FAILED,
+                bdbakDecryptFailureError(other, earlierEntryAuthenticated = true)
+            )
+        }
     }
 
     @Test
@@ -193,6 +243,19 @@ class BdbakRestoreStagerTest {
         password: WipeablePassword = password()
     ): BdbakRestoreStageResult =
         BdbakRestoreStager(stagingDir).stage(ByteArrayInputStream(archive), password)
+
+    /** Flips the last ciphertext byte (inside the GCM tag) of the entry at [index]. */
+    private fun ByteArray.withTamperedEntry(index: Int): ByteArray {
+        val parsed = BdbakArchiveCodec.parse(this) as BdbakParseResult.Success
+        val entries = parsed.encryptedEntries.mapIndexed { position, entry ->
+            if (position != index) {
+                entry
+            } else {
+                entry.copy(cipherText = entry.cipherText.copyOf().also { it[it.lastIndex] = (it.last() + 1).toByte() })
+            }
+        }
+        return BdbakArchiveCodec.build(header = parsed.header, manifest = parsed.manifest, encryptedEntries = entries)
+    }
 
     private fun encryptedArchive(entries: List<BdbakPlainEntry>): ByteArray =
         BdbakEncryptedBackupCreator().create(

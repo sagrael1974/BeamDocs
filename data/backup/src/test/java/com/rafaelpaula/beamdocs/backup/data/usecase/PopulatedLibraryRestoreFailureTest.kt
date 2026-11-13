@@ -68,7 +68,10 @@ class PopulatedLibraryRestoreFailureTest {
         assertUnchangedAndNothingReserved()
     }
 
-    /** One flipped byte inside the last entry's ciphertext: authentication fails for that entry. */
+    /**
+     * One flipped byte inside the last entry's ciphertext: authentication fails for that entry after
+     * the earlier ones authenticated, so it is reported as damage, never as a wrong password (BK4b).
+     */
     @Test
     fun aDamagedArchiveLeavesTheLibraryUnchanged() = runTest {
         val archive = PopulatedLibrary.archive()
@@ -76,8 +79,7 @@ class PopulatedLibraryRestoreFailureTest {
 
         val result = library.restore(ByteArrayInputStream(archive))
 
-        assertNotNull(result.error)
-        assertEquals(0, result.restored)
+        assertEquals(EncryptedRestoreResult(0, 0, EncryptedRestoreError.DAMAGED_ARCHIVE), result)
         assertUnchangedAndNothingReserved()
     }
 

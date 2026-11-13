@@ -717,7 +717,8 @@
     <string name="encrypted_restore_finished_with_issues">Restauração concluída com alguns documentos com falha. Os documentos restaurados foram adicionados como novas cópias.</string>
     <string name="encrypted_restore_signature_kept_local">Restauração concluída. Os documentos restaurados foram adicionados como novas cópias. A assinatura salva neste dispositivo foi mantida.</string>
     <string name="encrypted_restore_signature_failed">Restauração concluída, mas não foi possível restaurar a assinatura salva do backup.</string>
-    <string name="encrypted_restore_wrong_password">Não foi possível desbloquear este backup. Verifique a senha e tente novamente.</string>
+    <string name="encrypted_restore_wrong_password">Não foi possível desbloquear este backup. Verifique a senha e tente novamente. Se a senha estiver correta, o arquivo pode estar danificado.</string>
+    <string name="encrypted_restore_damaged_archive">Este arquivo de backup está danificado e não pode ser restaurado. A biblioteca atual não foi alterada.</string>
     <string name="encrypted_restore_empty_archive">Este backup não contém documentos restauráveis.</string>
     <string name="encrypted_restore_failed">A restauração falhou. A biblioteca atual não foi sobrescrita.</string>
     <string name="document_list_today">Hoje</string>

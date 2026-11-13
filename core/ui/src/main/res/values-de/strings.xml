@@ -527,7 +527,8 @@
     <string name="encrypted_restore_finished_with_issues">Wiederherstellung mit einigen fehlgeschlagenen Dokumenten abgeschlossen. Dokumente wurden als neue Kopien hinzugefügt.</string>
     <string name="encrypted_restore_signature_kept_local">Wiederherstellung abgeschlossen. Dokumente wurden als neue Kopien hinzugefügt. Die gespeicherte Unterschrift auf diesem Gerät wurde beibehalten.</string>
     <string name="encrypted_restore_signature_failed">Wiederherstellung abgeschlossen, aber die gespeicherte Unterschrift aus dem Backup konnte nicht wiederhergestellt werden.</string>
-    <string name="encrypted_restore_wrong_password">Dieses Backup konnte nicht entsperrt werden. Pr&#252;fe das Passwort und versuche es erneut.</string>
+    <string name="encrypted_restore_wrong_password">Dieses Backup konnte nicht entsperrt werden. Prüfe das Passwort und versuche es erneut. Wenn das Passwort stimmt, ist die Datei möglicherweise beschädigt.</string>
+    <string name="encrypted_restore_damaged_archive">Diese Backup-Datei ist beschädigt und kann nicht wiederhergestellt werden. Die aktuelle Bibliothek wurde nicht geändert.</string>
     <string name="encrypted_restore_empty_archive">Dieses Backup enth&#228;lt keine wiederherstellbaren Dokumente.</string>
     <string name="encrypted_restore_failed">Wiederherstellung fehlgeschlagen. Die aktuelle Bibliothek wurde nicht &#252;berschrieben.</string>
 

@@ -174,6 +174,8 @@ class RunEncryptedRestoreUseCase @Inject constructor(
 
     private fun BdbakRestoreStageResult.Invalid.toEncryptedRestoreError(): EncryptedRestoreError =
         when {
+            // Checked first: a damaged archive is never reported as a wrong password (BK4b).
+            error == BdbakRestoreStageError.DAMAGED -> EncryptedRestoreError.DAMAGED_ARCHIVE
             error == BdbakRestoreStageError.DECRYPTION_FAILED ||
                 formatError == BdbakFormatError.DECRYPTION_FAILED -> EncryptedRestoreError.WRONG_PASSWORD
             error == BdbakRestoreStageError.EMPTY_ARCHIVE -> EncryptedRestoreError.EMPTY_ARCHIVE

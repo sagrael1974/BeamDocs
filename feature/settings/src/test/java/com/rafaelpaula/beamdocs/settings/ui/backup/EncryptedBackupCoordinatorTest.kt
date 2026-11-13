@@ -257,7 +257,9 @@ class EncryptedBackupCoordinatorTest {
             EncryptedRestoreResult(0, 2, null, EncryptedRestoreSignatureOutcome.FAILED) to
                 R.string.encrypted_restore_finished_with_issues,
             EncryptedRestoreResult(0, 0, EncryptedRestoreError.INVALID_ARCHIVE, EncryptedRestoreSignatureOutcome.KEPT_LOCAL) to
-                R.string.encrypted_restore_failed
+                R.string.encrypted_restore_failed,
+            EncryptedRestoreResult(0, 0, EncryptedRestoreError.WRONG_PASSWORD) to R.string.encrypted_restore_wrong_password,
+            EncryptedRestoreResult(0, 0, EncryptedRestoreError.DAMAGED_ARCHIVE) to R.string.encrypted_restore_damaged_archive
         )
         cases.forEach { (result, expected) ->
             events.clear()
