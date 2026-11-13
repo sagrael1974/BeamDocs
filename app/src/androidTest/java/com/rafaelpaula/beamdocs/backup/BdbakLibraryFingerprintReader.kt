@@ -99,11 +99,11 @@ internal class BdbakLibraryFingerprintReader(
             val elementKey = "$key.elements[$index]"
             when (val content = element.content) {
                 is EditableElementContent.Text -> fingerprint
-                    .field("$elementKey.content", "textreplace("|", "\|")
+                    .field("$elementKey.content", "text")
                     .field("$elementKey.text", content.text)
                     .field("$elementKey.textKind", content.kind)
                 is EditableElementContent.Signature -> fingerprint
-                    .field("$elementKey.content", "signaturereplace("|", "\|")
+                    .field("$elementKey.content", "signature")
                     .field("$elementKey.signatureIsTheDocumentSnapshot", ArtifactRefCodec.encode(content.snapshot) == row.signatureSnapshotRef)
             }
             fingerprint.field("$elementKey.placement", element.placement).field("$elementKey.aspectRatio", element.aspectRatio)
@@ -173,6 +173,6 @@ internal class BdbakLibraryFingerprintReader(
             joinToString("|") { it.toString().replace("\\", "\\\\").replace("|", "\\|") }
 
         fun sha256(bytes: ByteArray): String =
-            MessageDigest.getInstance("SHA-256replace("|", "\|").digest(bytes).joinToString("") { "%02x".format(it) }
+            MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     }
 }
