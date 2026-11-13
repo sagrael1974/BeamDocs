@@ -717,7 +717,8 @@
     <string name="encrypted_restore_finished_with_issues">Ripristino completato con alcuni documenti non riusciti. I documenti ripristinati sono stati aggiunti come nuove copie.</string>
     <string name="encrypted_restore_signature_kept_local">Ripristino completato. I documenti ripristinati sono stati aggiunti come nuove copie. La firma salvata su questo dispositivo è stata mantenuta.</string>
     <string name="encrypted_restore_signature_failed">Ripristino completato, ma non è stato possibile ripristinare la firma salvata dal backup.</string>
-    <string name="encrypted_restore_wrong_password">Non è stato possibile sbloccare questo backup. Controlla la password e riprova.</string>
+    <string name="encrypted_restore_wrong_password">Non è stato possibile sbloccare questo backup. Controlla la password e riprova. Se la password è corretta, il file potrebbe essere danneggiato.</string>
+    <string name="encrypted_restore_damaged_archive">Questo file di backup è danneggiato e non può essere ripristinato. La libreria attuale non è stata modificata.</string>
     <string name="encrypted_restore_empty_archive">Questo backup non contiene documenti ripristinabili.</string>
     <string name="encrypted_restore_failed">Ripristino non riuscito. La libreria attuale non è stata sovrascritta.</string>
     <string name="document_list_today">Oggi</string>

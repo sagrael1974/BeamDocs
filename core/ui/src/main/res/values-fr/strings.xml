@@ -717,7 +717,8 @@
     <string name="encrypted_restore_finished_with_issues">Restauration terminée avec certains documents en échec. Les documents restaurés ont été ajoutés comme nouvelles copies.</string>
     <string name="encrypted_restore_signature_kept_local">Restauration terminée. Les documents restaurés ont été ajoutés comme nouvelles copies. La signature enregistrée sur cet appareil a été conservée.</string>
     <string name="encrypted_restore_signature_failed">Restauration terminée, mais la signature enregistrée du backup n’a pas pu être restaurée.</string>
-    <string name="encrypted_restore_wrong_password">Impossible de déverrouiller cette sauvegarde. Vérifiez le mot de passe et réessayez.</string>
+    <string name="encrypted_restore_wrong_password">Impossible de déverrouiller cette sauvegarde. Vérifiez le mot de passe et réessayez. Si le mot de passe est correct, le fichier est peut-être endommagé.</string>
+    <string name="encrypted_restore_damaged_archive">Ce fichier de sauvegarde est endommagé et ne peut pas être restauré. La bibliothèque actuelle n’a pas été modifiée.</string>
     <string name="encrypted_restore_empty_archive">Cette sauvegarde ne contient aucun document restaurable.</string>
     <string name="encrypted_restore_failed">Échec de la restauration. La bibliothèque actuelle n’a pas été remplacée.</string>
     <string name="document_list_today">Aujourd’hui</string>

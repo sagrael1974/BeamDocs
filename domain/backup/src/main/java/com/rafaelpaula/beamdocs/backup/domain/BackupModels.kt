@@ -131,6 +131,9 @@ enum class EncryptedRestoreError {
     ARCHIVE_TOO_LARGE,
     INVALID_ARCHIVE,
     WRONG_PASSWORD,
+
+    /** An entry failed authentication after an earlier one authenticated under the same key. */
+    DAMAGED_ARCHIVE,
     EMPTY_ARCHIVE,
     COMMIT_FAILED,
     RESTORE_FAILED

@@ -107,8 +107,8 @@ class BdbakRestoreFailureDeviceTest {
 
         val result = restore(bytes)
 
-        assertNotNull(result.error)
-        assertEquals(0, result.restored)
+        // BK4b: the last entry fails after the earlier ones authenticated, so this is damage.
+        assertEquals(EncryptedRestoreResult(0, 0, EncryptedRestoreError.DAMAGED_ARCHIVE), result)
         assertIdentical()
     }
 

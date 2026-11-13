@@ -209,6 +209,7 @@ private fun EncryptedBackupError.toMessageRes(): Int = when (this) {
 
 private fun EncryptedRestoreError.toMessageRes(): Int = when (this) {
     EncryptedRestoreError.WRONG_PASSWORD -> R.string.encrypted_restore_wrong_password
+    EncryptedRestoreError.DAMAGED_ARCHIVE -> R.string.encrypted_restore_damaged_archive
     EncryptedRestoreError.EMPTY_ARCHIVE -> R.string.encrypted_restore_empty_archive
     EncryptedRestoreError.READ_FAILED,
     EncryptedRestoreError.ARCHIVE_TOO_LARGE,

@@ -553,7 +553,8 @@
     <string name="encrypted_restore_finished_with_issues">Przywracanie zakończone z błędami części dokumentów. Przywrócone dokumenty dodano jako nowe kopie.</string>
     <string name="encrypted_restore_signature_kept_local">Przywracanie zakończone. Dokumenty dodano jako nowe kopie. Zapisany podpis na tym urządzeniu został zachowany.</string>
     <string name="encrypted_restore_signature_failed">Przywracanie zakończone, ale nie udało się przywrócić zapisanego podpisu z backupu.</string>
-    <string name="encrypted_restore_wrong_password">Nie udało się odblokować tego backupu. Sprawdź hasło i spróbuj ponownie.</string>
+    <string name="encrypted_restore_wrong_password">Nie udało się odblokować tego backupu. Sprawdź hasło i spróbuj ponownie. Jeśli hasło jest poprawne, plik może być uszkodzony.</string>
+    <string name="encrypted_restore_damaged_archive">Ten plik backupu jest uszkodzony i nie można go przywrócić. Obecna biblioteka nie została zmieniona.</string>
     <string name="encrypted_restore_empty_archive">Ten backup nie zawiera dokumentów do przywrócenia.</string>
     <string name="encrypted_restore_failed">Przywracanie kopii nie powiodło się. Obecna biblioteka nie została nadpisana.</string>
     <string name="scan_paper_document">Skanuj dokument</string>

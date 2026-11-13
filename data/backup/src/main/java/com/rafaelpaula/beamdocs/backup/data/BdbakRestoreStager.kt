@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import java.io.File
 import java.io.InputStream
 import java.util.Base64
+import javax.crypto.AEADBadTagException
 
 /**
  * Decrypts an archive entry by entry and stages each payload as a file under [stagingDir].
@@ -16,6 +17,9 @@ import java.util.Base64
  * saved signature, so it is kept in memory, bounded by [BdbakFormatLimits.MAX_WORKSPACE_ENTRY_BYTES],
  * and never reaches the staging directory. The owner of the result wipes it through
  * [BdbakRestoreStageResult.Success.wipeWorkspace].
+ *
+ * A failed decrypt is a wrong password unless an earlier entry already authenticated under the same
+ * key (BK4b, [bdbakDecryptFailureError]); the first entry failing stays ambiguous.
  */
 internal class BdbakRestoreStager(
     private val stagingDir: File
@@ -53,6 +57,7 @@ internal class BdbakRestoreStager(
         stagingDir.mkdirs()
         val staged = mutableListOf<BdbakStagedRestoreEntry>()
         var workspace: BdbakStagedWorkspace? = null
+        var earlierEntryAuthenticated = false
         fun invalid(error: BdbakRestoreStageError, formatError: BdbakFormatError? = null): BdbakRestoreStageResult.Invalid {
             staged.deleteStagedFiles()
             workspace?.wipe()
@@ -78,9 +83,14 @@ internal class BdbakRestoreStager(
                         aad = head.aadFor(manifestEntry),
                         cipherText = encrypted.cipherText
                     )
-                }.getOrElse {
-                    return invalid(BdbakRestoreStageError.DECRYPTION_FAILED, BdbakFormatError.DECRYPTION_FAILED)
+                }.getOrElse { failure ->
+                    val error = bdbakDecryptFailureError(failure, earlierEntryAuthenticated)
+                    return invalid(
+                        error,
+                        BdbakFormatError.DECRYPTION_FAILED.takeIf { error == BdbakRestoreStageError.DECRYPTION_FAILED }
+                    )
                 }
+                earlierEntryAuthenticated = true
                 if (isWorkspace) {
                     if (plainBytes.size.toLong() != manifestEntry.byteSize) {
                         plainBytes.fill(0)
@@ -189,11 +199,30 @@ internal class BdbakStagedWorkspace(
     override fun toString(): String = "BdbakStagedWorkspace(redacted)"
 }
 
+/**
+ * BK4b: the stage error for a failed entry decrypt. The archive derives one key and decrypts its
+ * entries in order, so a GCM tag failure after an entry (the in-memory workspace included) already
+ * authenticated under that key proves damage, not a wrong password. Any other throwable, and any
+ * failure of the first entry, keeps [BdbakRestoreStageError.DECRYPTION_FAILED].
+ */
+internal fun bdbakDecryptFailureError(
+    failure: Throwable,
+    earlierEntryAuthenticated: Boolean
+): BdbakRestoreStageError =
+    if (failure is AEADBadTagException && earlierEntryAuthenticated) {
+        BdbakRestoreStageError.DAMAGED
+    } else {
+        BdbakRestoreStageError.DECRYPTION_FAILED
+    }
+
 internal enum class BdbakRestoreStageError {
     PARSE_FAILED,
     EMPTY_ARCHIVE,
     ENTRY_MISMATCH,
     DECRYPTION_FAILED,
+
+    /** An entry failed authentication after an earlier one authenticated: the archive is damaged. */
+    DAMAGED,
     SIZE_MISMATCH,
 
     /** The workspace entry declares more than its in-memory bound, or appears twice. */
