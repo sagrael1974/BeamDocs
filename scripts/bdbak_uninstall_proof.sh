@@ -150,6 +150,9 @@ prepare_work() {
   case "$resolved/" in
     "$REPO_ROOT"/*) die "work dir $WORK is inside the repository" ;;
   esac
+  if git -C "$(native_path "$resolved")" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    die "work dir $WORK is inside a git work tree"
+  fi
   WORK="$resolved"
 }
 
@@ -169,6 +172,10 @@ export_uninstall_restore() {
 }
 
 restore_only() {
+  local file
+  for file in $HANDOFF_FILES; do
+    [ -s "$WORK/$file" ] || die "$WORK/$file is missing: nothing to restore"
+  done
   guard_avd
   fresh_install
   push_handoff

@@ -32,10 +32,11 @@ internal class BdbakLibraryFingerprintReader(
     suspend fun read(): BdbakContentFingerprint {
         val fingerprint = BdbakContentFingerprint.Builder()
         val folderNames = database.folderDao().getAllFoldersSnapshot().associate { it.id to it.name }
-        val documents = database.documentsDao().getAllSnapshot().filterNot { it.isPending }
-            .sortedWith(compareBy({ it.createdAt }, { it.fileName }))
+        val rows = database.documentsDao().getAllSnapshot()
+        val documents = rows.filterNot { it.isPending }.sortedWith(compareBy({ it.createdAt }, { it.fileName }))
         val titles = documents.associate { it.id to it.fileName }
 
+        fingerprint.field("documents.pending", rows.size - documents.size)
         fingerprint.field("documents.count", documents.size)
         documents.forEachIndexed { index, document -> document(fingerprint, "documents[$index]", document, folderNames) }
         folders(fingerprint)
@@ -98,11 +99,11 @@ internal class BdbakLibraryFingerprintReader(
             val elementKey = "$key.elements[$index]"
             when (val content = element.content) {
                 is EditableElementContent.Text -> fingerprint
-                    .field("$elementKey.content", "text")
+                    .field("$elementKey.content", "textreplace("|", "\|")
                     .field("$elementKey.text", content.text)
                     .field("$elementKey.textKind", content.kind)
                 is EditableElementContent.Signature -> fingerprint
-                    .field("$elementKey.content", "signature")
+                    .field("$elementKey.content", "signaturereplace("|", "\|")
                     .field("$elementKey.signatureIsTheDocumentSnapshot", ArtifactRefCodec.encode(content.snapshot) == row.signatureSnapshotRef)
             }
             fingerprint.field("$elementKey.placement", element.placement).field("$elementKey.aspectRatio", element.aspectRatio)
@@ -143,7 +144,7 @@ internal class BdbakLibraryFingerprintReader(
             listOf(
                 rule.analysisType, rule.normalizedIssuerKey, rule.normalizedTitleKey, rule.targetKind, target,
                 rule.positiveCount, rule.negativeCount, rule.createdAt, rule.lastUsedAt
-            ).joinToString("|")
+            ).joined()
         }.sorted()
         fingerprint.field("learning.rules.count", rules.size)
         rules.forEachIndexed { index, rule -> fingerprint.field("learning.rules[$index]", rule) }
@@ -152,13 +153,13 @@ internal class BdbakLibraryFingerprintReader(
             listOf(
                 preference.analysisType, preference.normalizedIssuerKey, preference.normalizedTitleKey,
                 folderName(preference.folderId), preference.count, preference.createdAt, preference.lastUsedAt
-            ).joinToString("|")
+            ).joined()
         }.sorted()
         fingerprint.field("learning.correctionPreferences.count", corrections.size)
         corrections.forEachIndexed { index, preference -> fingerprint.field("learning.correctionPreferences[$index]", preference) }
 
         val folderPreferences = database.folderPreferenceDao().getAllSnapshot().map { preference ->
-            listOf(preference.category, folderName(preference.folderId), preference.count, preference.lastUsedAt).joinToString("|")
+            listOf(preference.category, folderName(preference.folderId), preference.count, preference.lastUsedAt).joined()
         }.sorted()
         fingerprint.field("learning.folderPreferences.count", folderPreferences.size)
         folderPreferences.forEachIndexed { index, preference -> fingerprint.field("learning.folderPreferences[$index]", preference) }
@@ -167,7 +168,11 @@ internal class BdbakLibraryFingerprintReader(
     private companion object {
         const val FOLDER_TARGET = "FOLDER"
 
+        /** One value per learning row; `|` and `\` are escaped, so two rows never join alike. */
+        fun List<Any>.joined(): String =
+            joinToString("|") { it.toString().replace("\\", "\\\\").replace("|", "\\|") }
+
         fun sha256(bytes: ByteArray): String =
-            MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+            MessageDigest.getInstance("SHA-256replace("|", "\|").digest(bytes).joinToString("") { "%02x".format(it) }
     }
 }

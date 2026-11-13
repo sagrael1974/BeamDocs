@@ -208,6 +208,25 @@ class UninstallProofScriptTest(unittest.TestCase):
         self.assertIn("is still installed: no uninstall, no proof", result.stderr)
         self.assertEqual(1, sum("am instrument" in call for call in self.calls()), "no restore phase may run")
 
+    def test_a_restore_without_an_archive_uninstalls_nothing(self):
+        (self.state / "installed" / "com.rafaelpaula.beamdocs").touch()
+
+        result = self.run_script(command="restore", avd="BeamDocs_D1", expected_avd="BeamDocs_D1")
+
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("nothing to restore", result.stderr)
+        self.assertEqual([], self.calls())
+
+    def test_a_work_dir_inside_another_git_work_tree_is_refused(self):
+        other = self.tmp / "other-repo"
+        subprocess.run(["git", "init", "-q", other.as_posix()], check=True)
+
+        result = self.run_script(work=other / "bk4")
+
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("is inside a git work tree", result.stderr)
+        self.assertEqual([], self.calls())
+
     def test_a_work_dir_inside_the_repository_is_refused(self):
         inside = Path(tempfile.mkdtemp(prefix="bk4-inside-", dir=REPO_ROOT / "scripts"))
         self.addCleanup(shutil.rmtree, inside, ignore_errors=True)
