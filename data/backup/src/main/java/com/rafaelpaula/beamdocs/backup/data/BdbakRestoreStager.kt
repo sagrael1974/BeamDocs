@@ -84,10 +84,11 @@ internal class BdbakRestoreStager(
                         cipherText = encrypted.cipherText
                     )
                 }.getOrElse { failure ->
-                    return when (bdbakDecryptFailureError(failure, earlierEntryAuthenticated)) {
-                        BdbakRestoreStageError.DAMAGED -> invalid(BdbakRestoreStageError.DAMAGED)
-                        else -> invalid(BdbakRestoreStageError.DECRYPTION_FAILED, BdbakFormatError.DECRYPTION_FAILED)
-                    }
+                    val error = bdbakDecryptFailureError(failure, earlierEntryAuthenticated)
+                    return invalid(
+                        error,
+                        BdbakFormatError.DECRYPTION_FAILED.takeIf { error == BdbakRestoreStageError.DECRYPTION_FAILED }
+                    )
                 }
                 earlierEntryAuthenticated = true
                 if (isWorkspace) {

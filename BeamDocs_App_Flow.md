@@ -1595,13 +1595,14 @@ that way):
   in-memory workspace entry included) authenticated proves damage:
   `DAMAGED_ARCHIVE`, "This backup file is damaged and cannot be restored. The
   current library was not changed." When the first entry fails, the app
-  cannot tell a wrong password from damage (the shared manifest is in every
-  entry's AAD, so a changed manifest also fails the first entry); that stays
+  cannot tell a wrong password from damage (from format v2 on the shared
+  manifest is in every entry's AAD, so a changed manifest also fails the
+  first entry); that stays
   `WRONG_PASSWORD`, whose message names both: "Could not unlock this backup.
   Check the password and try again. If the password is correct, the file may
   be damaged." Any other decrypt failure keeps the wrong-password result, a
-  truncated or unparsable file stays the invalid-archive result
-  ("Restore failed."), and a newer format stays unsupported as above.
+  truncated or unparsable file stays the invalid-archive result ("Restore
+  failed. The current library was not overwritten."), and a newer format stays unsupported as above.
 - *Current, tested against a populated library since BK3* (JVM and device,
   all ten tables and every file compared): a wrong password, a damaged or
   truncated archive and a restore cancelled while staging leave the library
