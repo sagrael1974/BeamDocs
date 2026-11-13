@@ -25,8 +25,10 @@ import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionCommitter
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionReader
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
@@ -38,11 +40,14 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLoca
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeletionSnapshotReader
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentRevisionRows
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentRemindersRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.RestoredLearningWriter
 import com.rafaelpaula.beamdocs.documents.data.repository.RestoredWorkspaceRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
@@ -57,7 +62,7 @@ import kotlinx.coroutines.flow.flowOf
 
 /**
  * The real backup and restore wiring of the device tests: an in-memory Room [AppDatabase] at the
- * current schema, the Keystore-backed document store and the production restore use cases. Only
+ * current schema (or, for BK4, a named on-disk one), the Keystore-backed document store and the production restore use cases. Only
  * schedulers and settings are inert. Each database it opens is closed by [close].
  */
 internal class BdbakDeviceRestoreWiring : AutoCloseable {
@@ -65,6 +70,16 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
 
     fun database(context: Context): AppDatabase =
         Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+            .also(openDatabases::add)
+
+    /**
+     * BK4: a named Room database in the app's databases directory, so it outlives the test process
+     * and is gone only with the install. Every other caller keeps [database] in memory.
+     */
+    fun onDiskDatabase(context: Context, name: String): AppDatabase =
+        Room.databaseBuilder(context, AppDatabase::class.java, name)
             .allowMainThreadQueries()
             .build()
             .also(openDatabases::add)
@@ -205,17 +220,47 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
                 registryDao = database.artifactRegistryDao(),
                 journalDao = database.artifactCommitJournalDao()
             ),
-            recovery = ArtifactCommitJournalRecovery(
-                journal = RoomArtifactCommitJournalStore(
-                    database = database,
-                    journalDao = database.artifactCommitJournalDao(),
-                    registryDao = database.artifactRegistryDao(),
-                    ownerReferences = database.artifactOwnerReferenceDao()
-                ),
-                documentStore = store,
-                dispatchers = dispatchers
-            ),
+            recovery = journalRecovery(database, store),
             documentStore = commitStore,
+            dispatchers = dispatchers
+        )
+
+    /** BK4: the production revision commit, what saving an edited document publishes through. */
+    fun revisionCommitter(database: AppDatabase, store: EncryptedSecureDocumentStore): DocumentRevisionCommitter {
+        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
+        return DocumentRevisionCommitter(
+            artifacts = committer(database, store),
+            rows = RoomDocumentRevisionRows(
+                dao = database.documentsDao(),
+                selector = pdfAccess(database, store).first,
+                artifacts = RoomDocumentDeletionSnapshotReader(
+                    dao = database.documentsDao(),
+                    artifactDao = database.documentOcrArtifactDao(),
+                    locators = LegacyArtifactLocatorResolver(),
+                    registryDao = database.artifactRegistryDao()
+                ),
+                registry = registry,
+                journalDao = database.artifactCommitJournalDao()
+            ),
+            payloads = payloads(store),
+            journalRecovery = journalRecovery(database, store),
+            readers = ArtifactReaderGate(),
+            // A first revision retires nothing; a later one would have to materialize nothing.
+            materialization = object : ArtifactMaterializationScheduler {
+                override fun enqueue() = Unit
+            }
+        )
+    }
+
+    private fun journalRecovery(database: AppDatabase, store: EncryptedSecureDocumentStore) =
+        ArtifactCommitJournalRecovery(
+            journal = RoomArtifactCommitJournalStore(
+                database = database,
+                journalDao = database.artifactCommitJournalDao(),
+                registryDao = database.artifactRegistryDao(),
+                ownerReferences = database.artifactOwnerReferenceDao()
+            ),
+            documentStore = store,
             dispatchers = dispatchers
         )
 
