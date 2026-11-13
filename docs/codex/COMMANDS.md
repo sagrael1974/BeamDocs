@@ -295,6 +295,27 @@ bash scripts/app_data_snapshot.sh restore <serial> C:/Users/<you>/BeamDocs-snaps
 python -I scripts/test_app_data_snapshot.py
 ```
 
+## `.bdbak` Uninstall Proof (BK4)
+
+Proves that a `.bdbak` restores the full DQ10 data set after a real uninstall
+and on another device. Emulators only: the script checks the serial is an
+emulator and that `adb emu avd name` equals the given `BeamDocs_D*` name before
+every uninstall. Run it from Git Bash; the work directory must be outside the
+repository and holds only synthetic data (archive, expected fingerprint, phase
+logs). `restore` reuses the archive that `export-uninstall-restore` left there.
+`BeamDocs_D1` is an AVD on `system-images;android-34;aosp_atd;x86_64` (headless).
+
+```bash
+./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+bash scripts/bdbak_uninstall_proof.sh export-uninstall-restore emulator-5554 BeamDocs_D0 C:/Users/<you>/bk4-proof
+bash scripts/bdbak_uninstall_proof.sh restore <d1-serial> BeamDocs_D1 C:/Users/<you>/bk4-proof
+python -I scripts/test_bdbak_uninstall_proof.py
+```
+
+A phase passes only when exactly its test ran and passed; a skip is an error.
+`BdbakUninstallProofDeviceTest` is skipped in a regular
+`connectedDebugAndroidTest`, which also uninstalls the app after its run.
+
 ## Agent Guard Hook
 
 `scripts/agent_guard.py` is a Claude Code `PreToolUse` hook for two rules from
