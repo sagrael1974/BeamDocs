@@ -48,6 +48,8 @@ Route documentation updates to the smallest durable source of truth:
 - `docs/codex/ACCEPTANCE_CRITERIA.md` - done criteria by change type.
 - `docs/codex/REVIEW_CHECKLIST.md` - practical code review checklist.
 - `docs/codex/GIT_WORKFLOW.md` - branches, commits, PRs, tags and stacked PRs.
+- `docs/codex/WORKER_BRIEF.md` - coordinator/worker sessions: brief fields,
+  slice size, context cap and handoff, verification tiers, review before PR.
 - `docs/codex/FEEDBACK_LOOPS.md` - reproducible local feedback loops.
 - `docs/codex/PROJECT_HARNESS.md` - local development harness overview.
 - `docs/codex/BEAMDOCS_PRODUCT_ARCHITECTURE_BRIEF.md` - historical reviewer
