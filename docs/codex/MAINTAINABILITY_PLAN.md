@@ -7,8 +7,8 @@ D0-D5). Updated 2026-10-26 with the planned phases K (module contracts) and
 SEC (security and lifecycle evidence), which grow with the C0 fixes and do not
 gate them. Updated 2026-10-30: DQ1 approved with a proven `run-as` snapshot
 as the A065 rollback (phase D, D0), and phase BK added as a release condition
-for complete `.bdbak` restore (three review rounds). Nothing is implemented. T1 (Room 2.8.5) is paused,
-uncommitted, in its own worktree. Every slice waits for Rafael.
+for complete `.bdbak` restore (three review rounds). Progress per slice is in
+section 11 (Status); T1 (Room 2.8.5) merged 2026-11-14. Every slice waits for Rafael.
 **Baseline:** `origin/main` 3887d89e, measured 2026-10-24. Re-measure before a
 slice starts; the numbers below go stale.
 
@@ -2242,21 +2242,34 @@ Kotlin 2.3+). "nd" = not documented.
 - coroutines 1.11 tightens `kotlinx-coroutines-test` deprecations; `main` uses
   none of the affected APIs. No security advisory for any catalog library.
 
-**T1. Room 2.6.1 → 2.8.5** (paused on `codex/room-2-8`, uncommitted). This is
+**T1. Room 2.6.1 → 2.8.5 — done 2026-11-14** (#281, `286df972`). This is
 the smallest bump Room 2.8.5 allows, and it does not compile on KSP1: the
 processor fails with an `AbstractMethodError` in kotlinx-serialization. So
 the slice also sets `ksp.useKSP2=true`, which Room recommends for Kotlin 2.
 With KSP2, Hilt 2.52 fails in `:app` (`Expected @HiltAndroidApp to have a
 value`), so the slice raises Hilt to 2.57.2, the newest release that does not
-need AGP 9. `:data:documents` compiled and `33.json` was unchanged. The build
-with Hilt 2.57.2 has not been run yet. Any change to the *schema* itself is a
-blocker. The paused work sits in `BeamDocs-wt-room-2-8` on base `3887d89e`
-(before phase D): restart it from current `main` (two catalog lines and one
-property) rather than rebasing, and check that `34.json` stays unchanged. T0
-confirmed Room 2.8.5 and Hilt 2.57.2 as still current for this step.
-*Verify:* the kotlin and release gates; `:data:documents` connected tests on a
-phone when one is available; a grep for code that queries after `close()`
-(restore staging).
+need AGP 9. Restarted from `main` `d4da8022` (the paused pre-phase-D attempt
+was dropped); diff is two catalog lines and one property, no hand-written
+Kotlin, schema or test change. From Room 2.7 KSP generates Kotlin, so the
+generated DAO code changed.
+*Result:* kotlin and release gates green (R8 also forced without cache);
+`:data:documents` connected 123/123 on `BeamDocs_D0`, including the
+cancellation tests (deletion 3/3, artifact commit 2/2, OCR write 2/2, stable
+over 3 reruns, assertions unedited) and migrations (`Migration34To35Test` 3/3,
+`AppDatabaseMigrationTest` 9/9); upgrade from the `main` build to the T1 build
+on `BeamDocs_D0`: same `scanner_db` identity hash, no Hilt/Room errors, all 7
+`@HiltWorker` factories generated, `ArtifactMaterializationWorker` SUCCESS.
+Independent QA: PASS. Nothing on A065. The only production `Room` builder is
+never closed, so "queries after `close()`" can only reach androidTest teardown.
+*Accepted deviation:* `33/34/35.json` are unchanged, but a regenerated
+`35.json` is shorter (Room 2.7+ omits default fields such as `"notNull":
+false` and empty `foreignKeys`); identity hash and SQL are equal. Room does not
+rewrite a semantically equal file, so the first new export (`36.json`) will
+show the shorter format. Transitive moves: `androidx.sqlite` 2.4.0 → 2.6.2,
+`annotation-experimental` 1.4.1 → 1.5.0, `kotlin-stdlib` 2.1.20 → 2.1.21.
+*Risks carried to T3:* KSP2 on KSP 1.0.28 is a preview mode; its incremental
+behaviour over a long dev loop is untested. The release build was built, not
+run on a device.
 
 **T2. One JDK.** Use Gradle toolchains (`jvmToolchain(17)`) in `build-logic`
 and set `jvmTarget` 11 → 17, so CI (JDK 17) and local runs (JDK 21) compile
@@ -2578,7 +2591,7 @@ C0.1, C0.3 and C0.4. *Measured:* concurrency fixes with a forced-order test.
 M1 → C0.1 → C0.1a → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → C0.6 → C0.7 → C0.8
    → C1.0 → C0.9 → C1a-c → C3 → (DQ1 approved) D0 → D1 → D1a → D1b → D2 (drain, proven) → D3 (bridges,
      then version 34 last) → D4 → D5
-   → T0 (done) → T1 (already started) → T2 → T3 → T4 → T6a → T5 → T5c → T6 → T8
+   → T0 (done) → T1 (done) → T2 → T3 → T4 → T6a → T5 → T5c → T6 → T8
    → B1 → B2 → B3 → B4 → B5 → (B6)
    → F1 → F2 → F3 → F4
 S1-S3, Q1-Q3 and H1-H3 can be interleaved after T2; Q4-Q6 and T7 are optional.
@@ -2656,6 +2669,6 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | Phase D | rewritten 2026-10-25: in-place squash to v34, `MIGRATION_33_34` kept, drain proof before removal, no uninstall; rollback split into refused vs. successful migration after the third review round. DQ1 approved 2026-10-30 after three more review rounds: `run-as` snapshot of the same install as the A065 rollback, proven on the emulator first (compare with the app stopped, then behaviour incl. a delivered reminder), `.bdbak` second fallback, no "accept the loss" precondition. D0 procedure and emulator proof done 2026-10-30 (probe build, all three paths passed, `scripts/app_data_snapshot.sh`, #256 merged as 67ca4112); step 1 confirmed, first `.bdbak` of step 3 exported; D0 closed except for the second export and steps 6-7, which run at the end of D3. D1 inventory recorded 2026-10-30 against `67ca4112`: seven findings, 10 of 14 tables stay; D1a, D1b and the OCR exception approved 2026-10-30. D1a built on `codex/d1a-thumbnail-refs` (`ad5af562`, `f0f584f7`, base `67ca4112`), merged 2026-11-04 as #257 (`389a875c`): kotlin and ui gates green, CI green, 21/21 mutations, `:data:documents` device suite 118/118 on `BeamDocs_D0`, nothing on A065; `DocumentThumbnailRepairWorker` not run on a device. D1b built on `codex/d1b-derived-cache` (`4a0c2452`, base `389a875c`), merged 2026-11-04 as #258 (`41449bef`), CI green: kotlin and ui gates green (first kotlin run red only on the Smart corpus p95 under the "Slient" power plan with an emulator running), 17/17 mutations plus one surviving guard, `:data:documents` device suite 122/122 on `BeamDocs_D0`, nothing on A065. D2 scope approved 2026-11-04 (DB census in `:data:documents` shared with D3, debug-only `DUMP`-guarded receiver, file counts through `run-as`); merged 2026-11-04 as #259 (`e8ab83de`, head `e0137875`), CI green: kotlin and ui gates green, `:data:documents` device suite 136/136 on `BeamDocs_D0`, 13/13 Kotlin mutations, script tests 14/14 after the fail-closed review fix; D2 closed 2026-11-04: drain report on the merged build `drained` (exit 0, all 25 counters 0) on A065 and on `BeamDocs_D0`, no `.bdbak` export needed; D3 delivered one PR per group: group 1 (escrow and locator) merged 2026-11-04 as #260 (`0e6b4d77`), CI and gates green, 132/132 device suite on `BeamDocs_D0`, 14/14 mutations, nothing on A065; group 2 (legacy deletion) scope approved 2026-11-05 after an external review (variant A: a path names nothing on deletion either); merged 2026-11-05 as #261 (`a12b6a04`), CI green, 130/130 device suite on `BeamDocs_D0`, 10/10 mutations, nothing on A065; group 3 (storage migration) scope approved 2026-11-05 after an external review (four corrections: the guarantee limited to the installs D2 measured, a WorkManager proof by work ID, v1 coverage moved to `copyArtifactToStorageKey`, mutations matched to the gates); merged 2026-11-05 as #262 (`765574ad`), CI green, 124/124 device suite on `BeamDocs_D0`, 4/4 mutations, WorkManager proof by work ID passed, nothing on A065; group 4 (smart-summary cleanup) scope approved 2026-11-05 after an external review (three clarifications: the D2 proof bounded to A065 and `BeamDocs_D0`, the worker test asserts the retired keys are gone, no WorkManager proof because the class and request stay); merged 2026-11-05 as #264 (`c3627552`), CI green, 124/124 device suite on `BeamDocs_D0`, mutation killed, nothing on A065; the four group 3 follow-ups fixed in #263 (`0a27d11f`); group 5 (schema 34) scope approved 2026-11-05 after an external review (own refusal rule without `commit_journal.overdue`, the drain report's key set checked per schema version, the DROP-first mutation asserts the refusal code); merged 2026-11-05 as #265 (`9deab04d`), CI green, 115/115 device suite on `BeamDocs_D0`, 5/5 mutations, nothing on A065; D0 paths with the final build passed on `BeamDocs_D0` 2026-11-05 (in place, rollback with a delivered reminder, fallback; legacy roots 0/0); A065 migrated in place to 34 on 2026-11-05 (legacy roots 0/0, second `.bdbak`, snapshot 71 files, drain report `schema=34` drained, "odbiór ok"); D3 complete, D4 and D5 next; follow-up: snapshot script path normalization (fixed in #266, `bab47e8a`); DQ2 approved and D4 scope approved 2026-11-07 after an external review (four preserved archives: v1 from `ea70f2df`, early v2 from `3f0a2f85`, late v2 from `5254bac8`, v3 from `bab47e8a`; JVM and `BeamDocs_D0` tests read the same bytes); D4 merged 2026-11-07 as #267 (`2b24a55c`, head `5d3e94ea`), CI green: JVM test 5/5, device test 4/4 on `BeamDocs_D0`, `:data:backup` 152/152, kotlin and privacy gates green, 4/4 mutations caught (JVM only), no production code; the old `EncryptedBackupRestoreDeviceE2eTest` fails on `main` since D3 group 1 (#260: it seeds `fileUri` with a path), test-only fix merged 2026-11-07 as #268 (`3999dcee`, head `b0829df3`, CI green: the source PDF is seeded through the production committer under a ref; 5/5 with the D4 tests on `BeamDocs_D0`); D5 merged 2026-11-07 as #269 (`2281a2a9`, head `bb73fc0c`, CI green: drain report removed, census cut to schema 33, owner docs promoted, `:data:documents` device 113/113, mutation caught); **phase D complete** | — |
 | Phase BK | planned 2026-10-30 as a release condition (complete `.bdbak` restore after uninstall and on another device, preserved-archive compatibility suite); DQ10 approved 2026-11-07 (A-F, format v4, type provenance needs schema 35 in BK0a); unknown provenance = `AUTO`; BK0 docs and BK0a (schema 35, `typeSource`) merged 2026-11-07 as #270 (`6f7bd934`, CI green, device 122/122, 4/4 mutations); BK1 merged 2026-11-07 as #271 (`60f859a3`: v3-full archive, Room-level defaults on device, directory guard, release-gate step; device 7/7, 6/6 mutations); BK2 split into BK2a/b/c 2026-11-07, v4 ships after BK2c; BK2a merged 2026-11-12 as #272 (`5bc5e9ba`, device 8/8 + 122/122, 9/9 mutations); BK2b merged 2026-11-12 as #273 (`d2a1f5e7`: learning data, archived dates kept, max merge; m1-m6 caught); BK2c scope approved 2026-11-12 (signature in the workspace entry, validated before the commit, workspace entry in memory, legacy `.png` counts as local); BK2c merged 2026-11-12 as #274 (`272fa353`: saved-signature opt-in, 11/12 mutations, m1 and Compose dialog tests wait for T5); BK3 scope approved 2026-11-12 (`sourceType` set with an export substitute, skip count through the `Data` read, populated-library failure tests incl. cancellation after reservation); BK3 merged 2026-11-12 as #275 (`96002df7`: 4/4 mutations, device 19/19); BK4 scope approved 2026-11-13 (two-phase uninstall proof on `BeamDocs_D0` with an on-disk database and alias checks, the same archive on a second AVD `BeamDocs_D1`, one fingerprint from before the export); BK4 merged 2026-11-13 as #277 (`6bd48c64`: D0 after uninstall and D1 equal to one fingerprint, 5/5 mutations); BK4b scope approved 2026-11-13 (variant B: `DAMAGED` only on `AEADBadTagException` after an authenticated entry incl. the workspace, new `DAMAGED_ARCHIVE` message, reworded wrong-password message); BK4b merged 2026-11-13 as #278 (`c9c867d0`: 5/5 mutations, device 21 passed); **phase BK complete** | — |
 | T0 | done 2026-11-07 (read-only worker): matrix in Phase T; order changed to T4 (AGP 9.3.x, Gradle 9.6-9.7) → T6a (compileSdk 37) → T5 → T5c (Coil 3) → T6 (targetSdk) | — |
-| T1 Room 2.8.5 | paused, uncommitted (`codex/room-2-8`, base `3887d89e` before phase D): Room 2.8.5 + KSP2 + Hilt 2.57.2; `:app` build not yet run; restart from current `main` | — |
+| T1 Room 2.8.5 | merged 2026-11-14 as #281 (`286df972`, head `a2e57ee0`, base `d4da8022`, CI green): Room 2.8.5 + `ksp.useKSP2=true` + Hilt 2.57.2, config only; kotlin and release gates green; independent QA PASS; regenerated `35.json` shorter but semantically equal (accepted) | `:data:documents` device 123/123 on `BeamDocs_D0` (cancellation tests unedited, 3 reruns stable); upgrade over a 2.6.1 `scanner_db` clean; no mutations (no logic change); nothing on A065 |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
 | all others | waiting for Rafael | — |
