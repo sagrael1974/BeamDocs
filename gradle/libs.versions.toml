@@ -8,6 +8,8 @@ appcompat = "1.7.0"
 lifecycleRuntimeKtx = "2.8.7"
 activityCompose = "1.9.3"
 composeBom = "2026.06.01"
+# Hilt 2.59+ needs AGP 9 (Hilt Gradle plugin); 2.60 is the first that reads Kotlin 2.4
+# metadata. Hilt moves with the AGP 9 / Kotlin 2.4 slices (T4/T4b).
 hilt = "2.58"
 hiltNavigationCompose = "1.2.0"
 room = "2.8.5"
