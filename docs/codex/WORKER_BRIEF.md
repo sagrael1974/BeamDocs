@@ -89,6 +89,13 @@ The coordinator fills in:
 - If the scope has independent groups (for example a format change, a UI
   dialog and a device suite), the coordinator splits it into sub-slices
   (a/b/c) before starting the worker.
+- **Batch small Light-tier slices.** The coordinator costs about 1M units per
+  slice whatever its size (T2, 2026-11-14: about two thirds of a five-file
+  slice). Neighboring Light-tier slices in the same area go through one
+  coordinator cycle: one scope table and approval, one worker, one PR with one
+  commit per slice. Full-tier slices are never batched.
+- **Short briefs for the Light tier:** fill in the fields and point to this
+  file. Do not restate its rules in the brief.
 
 ## Model And Effort
 
@@ -166,6 +173,14 @@ Run the full gate once per slice, not after every iteration.
   `origin/main...HEAD`. The reviewer sees only the diff and checks correctness
   plus `REVIEW_CHECKLIST.md`: size limits, layer and dependency boundaries,
   no copied protected-area logic. In Claude Code this is `/code-review medium`.
+- **Full tier, or any slice that changes behavior:** the independent review is
+  required. If it cannot run, the worker stops and reports that, and does not
+  substitute a self-review.
+- **Light tier without a behavior change** (copy, docs, build config): a
+  self-review of the diff against `REVIEW_CHECKLIST.md` is enough. The report
+  says "self-review" and lists what it checked.
+- The coordinator does not weaken this in a brief ("if available, otherwise
+  ..."). An exception is a decision for Rafael.
 - Fix confirmed findings in the slice and re-run the affected tests.
 - List each finding as fixed, or rejected with a reason, in the report.
 
