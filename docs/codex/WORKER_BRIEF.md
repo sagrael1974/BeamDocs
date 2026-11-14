@@ -17,12 +17,35 @@ about 65-70k, so a subagent worker is about 15-20% cheaper for the same work.
 
 ## Roles
 
-- **Coordinator:** picks the next slice, writes the scope table and gets
-  Rafael's approval, starts the worker, relays any question to Rafael, checks
-  the PR against the brief (PR state, head SHA, diff), merges only on Rafael's
-  explicit "scal", records the result in the plan and cleans up.
+- **Coordinator:** picks the next slice, writes the scope table with testable
+  acceptance criteria and gets Rafael's approval, starts the QA agent and the
+  worker, relays any question to Rafael, checks the PR against the brief (PR
+  state, head SHA, diff), merges only on Rafael's explicit "scal", records the
+  result in the plan and cleans up.
 - **Worker:** builds exactly the approved scope in its own worktree, verifies
   it, opens the PR and reports. It never merges and never enables auto-merge.
+- **QA agent:** a separate subagent that never sees the worker's context. It
+  writes the slice's test scenarios before the build and checks the PR against
+  them after it (see Independent QA). It never changes the worker's branch.
+
+Order of one slice: acceptance criteria gate → QA scenarios → build → review
+→ QA check → Rafael's "scal".
+
+## Acceptance Criteria Gate
+
+A slice does not start until each acceptance criterion in its scope table can
+be checked:
+
+- Each criterion names an observable result in a given situation, for example
+  "when the archive is damaged after an authenticated entry, restore returns
+  `DAMAGED_ARCHIVE` and keeps the workspace unchanged".
+- Each criterion says how it will be checked: a JVM test, an instrumented test
+  on the emulator, or a named device step.
+- Vague criteria ("works correctly", "handles errors", "looks good") are
+  rewritten by the coordinator before approval. If only Rafael can say what
+  the right result is, the coordinator asks him in the same approval question.
+- Failure, cancellation and cleanup paths from `ACCEPTANCE_CRITERIA.md` ->
+  Behavioral Evidence get their own criteria when the slice touches them.
 
 ## Worker Kind
 
@@ -48,7 +71,8 @@ The coordinator fills in:
 
 1. Slice ID and plan file path.
 2. Base: `origin/main` SHA, branch `codex/<topic>`.
-3. Approved scope, verbatim from the scope table, plus anything out of scope.
+3. Approved scope and its acceptance criteria, verbatim from the scope table,
+   plus anything out of scope. Not the QA scenarios.
 4. Files to touch and protected or out-of-scope files to leave alone.
 5. Risk tier (see Verification), model and effort (see Model And Effort), and
    the device to use, with its serial.
@@ -82,6 +106,8 @@ cost, so the model choice saves more than lowering the effort.
 | Cleanup (worktrees, branches, archiving), dashboard update | Sonnet | low |
 | Read-only search or lookup (subagent) | Haiku | default |
 | Review before the PR | same as the worker | medium |
+| QA agent, Full tier | Opus | medium |
+| QA agent, Light tier (only when behavior changes) | Sonnet | medium |
 | Step-by-step device QA with Rafael | Sonnet | medium |
 
 - The coordinator writes the model and effort into the brief and sets them
@@ -142,6 +168,57 @@ Run the full gate once per slice, not after every iteration.
   no copied protected-area logic. In Claude Code this is `/code-review medium`.
 - Fix confirmed findings in the slice and re-run the affected tests.
 - List each finding as fixed, or rejected with a reason, in the report.
+
+The review checks the code. The QA agent below checks the behavior, and it is
+independent of the worker; the review is not.
+
+## Independent QA
+
+The agent that wrote the code does not judge whether it works. A separate QA
+subagent does that, from scenarios the worker never sees.
+
+When:
+
+- **Full tier:** always.
+- **Light tier:** only when the slice changes behavior. Copy, docs and pure
+  layout skip it.
+
+**Before the build (scenarios):**
+
+- The coordinator starts the QA subagent with the approved scope, the
+  acceptance criteria and the files in scope. It does not get the worker's
+  brief extras or any of the worker's output.
+- The QA agent reads the current code read-only and writes
+  `tmp/<slice>-qa/scenarios.md` in the main checkout (git-ignored, outside
+  the worker's worktree). For each criterion: setup, action, expected
+  observable result, and how to check it. Add the failure, cancellation and
+  cleanup paths the criterion implies.
+- It reports the scenario count and any criterion it could not turn into a
+  check. The coordinator resolves those before the worker starts.
+- The worker is not given the scenarios. It builds from the criteria.
+
+**After the PR (check):**
+
+- The coordinator resumes the same QA subagent (`SendMessage`) with the PR
+  number and head SHA, or starts a fresh one if it is over the cap.
+- The QA agent checks out the PR head in its own worktree. For each scenario
+  it records the evidence: the test that covers it (read, not assumed from
+  its name) and its result, or an emulator step it ran. It runs the tests it
+  cites.
+- A scenario without evidence is a failure, even if the code looks right.
+- It may write a throwaway test in its own worktree to prove a failure, and
+  attaches it to the report. It never commits to the worker's branch.
+- Devices: the emulator from the brief only, never Rafael's phone.
+
+**Result:**
+
+- First line `QA PASS <pr> <sha>` or `QA FAIL <pr> <sha>`, then a table:
+  scenario, evidence, result.
+- On `QA FAIL` the coordinator sends the failed scenarios, with their expected
+  results, to the worker as a fix list, not the whole scenario file. After the
+  fix the QA agent checks again.
+- After two failed rounds the coordinator stops and asks Rafael.
+- The coordinator offers "scal" only after `QA PASS`.
 
 ## Report
 
