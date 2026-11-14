@@ -25,6 +25,10 @@ android {
     }
 }
 
+kotlin {
+    jvmToolchain(17)
+}
+
 dependencies {
     implementation(libs.androidx.junit)
     implementation(libs.androidx.espresso.core)
