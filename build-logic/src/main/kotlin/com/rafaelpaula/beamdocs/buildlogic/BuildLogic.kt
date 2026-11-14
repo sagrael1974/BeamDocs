@@ -16,8 +16,12 @@ internal val Project.libs: VersionCatalog
 
 internal val javaVersion: JavaVersion = JavaVersion.VERSION_11
 
+// JDK that runs compilers and tests (same as CI). Separate from the bytecode target above.
+internal const val TOOLCHAIN_JDK_VERSION = 17
+
 internal fun Project.configureKotlinAndroid() {
     extensions.configure<KotlinAndroidProjectExtension> {
+        jvmToolchain(TOOLCHAIN_JDK_VERSION)
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
         }
@@ -30,6 +34,7 @@ internal fun Project.configureKotlinJvm() {
         targetCompatibility = javaVersion
     }
     extensions.configure<KotlinJvmProjectExtension> {
+        jvmToolchain(TOOLCHAIN_JDK_VERSION)
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
         }

@@ -32,6 +32,25 @@ $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"
 $env:ANDROID_SDK_ROOT=$env:ANDROID_HOME
 ```
 
+## JDK
+
+Local builds and tests run on JDK 17, the same as CI (Temurin 17), so JVM tests
+see the same locale data. The bytecode target stays 11; toolchain and target
+are separate settings.
+
+- Install: `winget install EclipseAdoptium.Temurin.17.JDK`.
+- Verify detection: `.\gradlew.bat javaToolchains` must list Temurin 17.
+- The Gradle daemon JDK comes from `gradle/gradle-daemon-jvm.properties`
+  (`toolchainVersion=17`); `JAVA_HOME` no longer picks it. `gradlew.bat` itself
+  still needs any JDK in `JAVA_HOME` or on `PATH` to start the thin client.
+- Kotlin, KSP and test tasks use `jvmToolchain(17)` from `BuildLogic.kt` (and
+  `app`, `benchmark`).
+- Android Studio itself stays on its bundled JBR; Gradle in the IDE should use
+  the daemon JVM criteria or JDK 17.
+- There is no toolchain auto-download. A missing JDK 17 fails with a
+  "No matching toolchain" or daemon JVM criteria error: install it, do not
+  add a resolver plugin.
+
 ## Build Checks
 
 The Kotlin daemon can be flaky on this machine. If its connection fails but
