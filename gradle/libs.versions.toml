@@ -1,19 +1,19 @@
 [versions]
 agp = "8.13.2"
-kotlin = "2.0.21"
-ksp = "2.0.21-1.0.28"
+kotlin = "2.3.21"
+ksp = "2.3.14"
 coreKtx = "1.15.0"
 coreSplashscreen = "1.0.1"
 appcompat = "1.7.0"
 lifecycleRuntimeKtx = "2.8.7"
 activityCompose = "1.9.3"
 composeBom = "2026.06.01"
-hilt = "2.57.2"
+hilt = "2.58"
 hiltNavigationCompose = "1.2.0"
 room = "2.8.5"
 navigationCompose = "2.8.5"
-coroutines = "1.9.0"
-kotlinxSerializationJson = "1.7.3"
+coroutines = "1.11.0"
+kotlinxSerializationJson = "1.11.0"
 javaxInject = "1"
 mlkitDocumentScanner = "16.0.0-beta1"
 mlkitLanguageId = "17.0.6"
@@ -113,7 +113,6 @@ kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 kotlin-compiler-embeddable = { group = "org.jetbrains.kotlin", name = "kotlin-compiler-embeddable", version.ref = "kotlin" }
 android-gradle-plugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
 kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
-ksp-gradle-plugin = { group = "com.google.devtools.ksp", name = "com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
