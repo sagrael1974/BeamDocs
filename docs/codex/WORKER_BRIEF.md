@@ -197,6 +197,24 @@ When:
   check. The coordinator resolves those before the worker starts.
 - The worker is not given the scenarios. It builds from the criteria.
 
+**Proportion (from T1, 2026-11-14):** in T1 the QA agent cost more than the
+worker (42% of the slice) for a two-file change. It wrote 33 scenarios and
+re-ran the full gates the worker had already run.
+
+- **Scenario budget:** about 10 for the Full tier and about 5 for the Light
+  tier. Group scenarios by risk (one scenario per thing that could break), not
+  one per criterion line. More than that needs a reason in the report.
+- **Dependency and toolchain bumps:** the scenarios come from the upgrade's
+  risk list (release notes and changed defaults that touch this code), checked
+  with a chosen set of tests on the emulator, not a re-test of the whole app.
+- **Gates are not QA's job:** the kotlin, ui and release gates run in the
+  worker and in CI. QA does not re-run them. It runs only the tests and
+  emulator steps that prove its scenarios.
+- **Effort:** the brief always names the QA agent's model and effort from the
+  table. The default is medium.
+- Target: QA at about 15-20% of a slice's cost. The coordinator checks this in
+  its usage measurement.
+
 **After the PR (check):**
 
 - The coordinator resumes the same QA subagent (`SendMessage`) with the PR
@@ -204,7 +222,8 @@ When:
 - The QA agent checks out the PR head in its own worktree. For each scenario
   it records the evidence: the test that covers it (read, not assumed from
   its name) and its result, or an emulator step it ran. It runs the tests it
-  cites.
+  cites, scoped to their module or class, not the full gate. For a gate
+  result it cites CI on the same head SHA.
 - A scenario without evidence is a failure, even if the code looks right.
 - It may write a throwaway test in its own worktree to prove a failure, and
   attaches it to the report. It never commits to the worker's branch.
