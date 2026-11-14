@@ -8,7 +8,7 @@ SEC (security and lifecycle evidence), which grow with the C0 fixes and do not
 gate them. Updated 2026-10-30: DQ1 approved with a proven `run-as` snapshot
 as the A065 rollback (phase D, D0), and phase BK added as a release condition
 for complete `.bdbak` restore (three review rounds). Progress per slice is in
-section 11 (Status); T1 (Room 2.8.5) merged 2026-11-14. Every slice waits for Rafael.
+section 11 (Status); T1 (Room 2.8.5) and T2 (one JDK) merged 2026-11-14. Every slice waits for Rafael.
 **Baseline:** `origin/main` 3887d89e, measured 2026-10-24. Re-measure before a
 slice starts; the numbers below go stale.
 
@@ -2271,9 +2271,29 @@ show the shorter format. Transitive moves: `androidx.sqlite` 2.4.0 → 2.6.2,
 behaviour over a long dev loop is untested. The release build was built, not
 run on a device.
 
-**T2. One JDK.** Use Gradle toolchains (`jvmToolchain(17)`) in `build-logic`
-and set `jvmTarget` 11 → 17, so CI (JDK 17) and local runs (JDK 21) compile
-and test the same way. This removes the JDK 17 vs 21 locale-test divergence.
+**T2. One JDK — done 2026-11-14** (#283, `d4c96b0d`). Local builds and
+tests now run on JDK 17, the same as CI, which removes the JDK 17 vs 21
+locale-test divergence. Scope changed at approval after an external review:
+toolchain and bytecode target are separate settings, so the **target stays
+11** (the planned `jvmTarget` 11 → 17 is dropped: it adds nothing on Android,
+where D8 rewrites the bytecode; revisit only if AGP 9 in T4 requires it). The
+slice sets `jvmToolchain(17)` in `BuildLogic.kt` (both conventions) and in
+`app`/`benchmark`, and adds `gradle/gradle-daemon-jvm.properties`
+(`toolchainVersion=17`, no download URLs), so the Gradle daemon, the Kotlin
+compiler, KSP and `build-logic` also run on 17. No foojay resolver: a local
+Temurin 17 is required (`COMMANDS.md` → JDK); `gradlew.bat` still starts its
+thin client on any JDK from `JAVA_HOME`/`PATH`. Android Studio stays on its
+JBR.
+*Result:* `javaToolchains` detects Temurin 17.0.21; `--version` shows the
+daemon JVM from the criteria file; an uncached `--info --rerun-tasks` run of
+`:domain:signatures:test` and `:feature:settings:testDebugUnitTest` launched
+the test executors from the JDK 17 `java.exe`, `DateStampFormatTest` 5/5;
+`javap` major version 55 (`:core:common`, `:app`); kotlin and release gates
+green, `:benchmark:assemble` green; CI and a manual `release-verify` run
+(43632740442) green on head `e142478b`; install and launch smoke on
+`BeamDocs_D0` (alive after 12 s, no FATAL). Light tier: no QA agent, no
+mutations. The worker skipped `/code-review`; the coordinator read the
+33-line diff instead (no findings).
 
 **T3. Kotlin 2.4.x + KSP 2.3.x (KSP2) + Compose compiler plugin**, together in
 one slice, because compiler plugins move together. kotlinx-coroutines and
@@ -2591,7 +2611,7 @@ C0.1, C0.3 and C0.4. *Measured:* concurrency fixes with a forced-order test.
 M1 → C0.1 → C0.1a → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → C0.6 → C0.7 → C0.8
    → C1.0 → C0.9 → C1a-c → C3 → (DQ1 approved) D0 → D1 → D1a → D1b → D2 (drain, proven) → D3 (bridges,
      then version 34 last) → D4 → D5
-   → T0 (done) → T1 (done) → T2 → T3 → T4 → T6a → T5 → T5c → T6 → T8
+   → T0 (done) → T1 (done) → T2 (done) → T3 → T4 → T6a → T5 → T5c → T6 → T8
    → B1 → B2 → B3 → B4 → B5 → (B6)
    → F1 → F2 → F3 → F4
 S1-S3, Q1-Q3 and H1-H3 can be interleaved after T2; Q4-Q6 and T7 are optional.
@@ -2670,5 +2690,6 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | Phase BK | planned 2026-10-30 as a release condition (complete `.bdbak` restore after uninstall and on another device, preserved-archive compatibility suite); DQ10 approved 2026-11-07 (A-F, format v4, type provenance needs schema 35 in BK0a); unknown provenance = `AUTO`; BK0 docs and BK0a (schema 35, `typeSource`) merged 2026-11-07 as #270 (`6f7bd934`, CI green, device 122/122, 4/4 mutations); BK1 merged 2026-11-07 as #271 (`60f859a3`: v3-full archive, Room-level defaults on device, directory guard, release-gate step; device 7/7, 6/6 mutations); BK2 split into BK2a/b/c 2026-11-07, v4 ships after BK2c; BK2a merged 2026-11-12 as #272 (`5bc5e9ba`, device 8/8 + 122/122, 9/9 mutations); BK2b merged 2026-11-12 as #273 (`d2a1f5e7`: learning data, archived dates kept, max merge; m1-m6 caught); BK2c scope approved 2026-11-12 (signature in the workspace entry, validated before the commit, workspace entry in memory, legacy `.png` counts as local); BK2c merged 2026-11-12 as #274 (`272fa353`: saved-signature opt-in, 11/12 mutations, m1 and Compose dialog tests wait for T5); BK3 scope approved 2026-11-12 (`sourceType` set with an export substitute, skip count through the `Data` read, populated-library failure tests incl. cancellation after reservation); BK3 merged 2026-11-12 as #275 (`96002df7`: 4/4 mutations, device 19/19); BK4 scope approved 2026-11-13 (two-phase uninstall proof on `BeamDocs_D0` with an on-disk database and alias checks, the same archive on a second AVD `BeamDocs_D1`, one fingerprint from before the export); BK4 merged 2026-11-13 as #277 (`6bd48c64`: D0 after uninstall and D1 equal to one fingerprint, 5/5 mutations); BK4b scope approved 2026-11-13 (variant B: `DAMAGED` only on `AEADBadTagException` after an authenticated entry incl. the workspace, new `DAMAGED_ARCHIVE` message, reworded wrong-password message); BK4b merged 2026-11-13 as #278 (`c9c867d0`: 5/5 mutations, device 21 passed); **phase BK complete** | — |
 | T0 | done 2026-11-07 (read-only worker): matrix in Phase T; order changed to T4 (AGP 9.3.x, Gradle 9.6-9.7) → T6a (compileSdk 37) → T5 → T5c (Coil 3) → T6 (targetSdk) | — |
 | T1 Room 2.8.5 | merged 2026-11-14 as #281 (`286df972`, head `a2e57ee0`, base `d4da8022`, CI green): Room 2.8.5 + `ksp.useKSP2=true` + Hilt 2.57.2, config only; kotlin and release gates green; independent QA PASS; regenerated `35.json` shorter but semantically equal (accepted) | `:data:documents` device 123/123 on `BeamDocs_D0` (cancellation tests unedited, 3 reruns stable); upgrade over a 2.6.1 `scanner_db` clean; no mutations (no logic change); nothing on A065 |
+| T2 One JDK | merged 2026-11-14 as #283 (`d4c96b0d`, head `e142478b`, base `2845907a`, CI and manual release-verify green): `jvmToolchain(17)` + daemon JVM criteria 17, bytecode target stays 11 (scope change at approval); kotlin and release gates green, `:benchmark:assemble` green | test executors on JDK 17 proven by an uncached `--info` run, `DateStampFormatTest` 5/5; major version 55; smoke launch on `BeamDocs_D0`; Light tier, no QA agent, no mutations; nothing on A065 |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
 | all others | waiting for Rafael | — |
