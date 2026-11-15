@@ -2194,9 +2194,9 @@ Kotlin 2.3+). "nd" = not documented.
 |---|---|---|---|---|
 | Gradle | 8.13 | 9.9.0 (11-06) | KGP 2.4.2x tested up to Gradle 9.7.0 | T4, pinned to 9.6-9.7 |
 | AGP | 8.13.2 | 9.5.1 (11-05) | Gradle 9.6, JDK 17, API up to 37; built-in Kotlin | T4, 9.3.x (see below) |
-| Kotlin | 2.0.21 | 2.4.21 (10-08) | tested with AGP 8.5.2-**9.3.1**, Gradle 7.6.3-9.7.0 | T3 |
-| KSP | 2.0.21-1.0.28 (KSP1) | 2.3.13 (10-30) | nd | T1 (KSP2 flag), T3 |
-| Hilt / Dagger | 2.52 | 2.60.1 (07-06) | 2.60: Kotlin 2.2+, Gradle plugin needs AGP 9 (2.59+), minSdk 23 | T1 = 2.57.2 (stdlib 2.1.21), T4 = 2.60.1 |
+| Kotlin | 2.0.21 | 2.4.21 (10-08) | tested with AGP 8.5.2-**9.3.1**, Gradle 7.6.3-9.7.0 | T3 = 2.3.21, T4b = 2.4.21 |
+| KSP | 2.0.21-1.0.28 (KSP1) | 2.3.13 (10-30) | nd | T1 (KSP2 flag), T3 = 2.3.14 |
+| Hilt / Dagger | 2.52 | 2.60.1 (07-06) | 2.60: Kotlin 2.2+, Gradle plugin needs AGP 9 (2.59+), minSdk 23 | T1 = 2.57.2 (stdlib 2.1.21), T3 = 2.58, T4 = 2.60.1 |
 | Room | 2.6.1 | 2.8.5 (09-09) | Kotlin 2.0 language, KSP2 recommended / 8.1.1 / 34 / 23; throws for suspending queries after `close()`. Room 3 (`androidx.room3`) is a separate KMP line | T1 |
 | androidx.hilt navigation-compose | 1.2.0 | 1.4.0 (07-01) | 2.2.20 / **9.1.0 / 37** / 23 | T5, after T6a |
 | androidx.hilt work | 1.2.0 | 1.4.0 (07-01) | 2.2.20 / 8.1.1 / 34 / 23 | T5 |
@@ -2212,7 +2212,7 @@ Kotlin 2.3+). "nd" = not documented.
 | ProfileInstaller | 1.4.1 | 1.4.1 | current | — |
 | Compose BOM | 2026.06.01 (ui 1.11.4, m3 1.4.0) | 2026.09.00 (ui 1.12.1, m3 1.4.0) | ui: 2.1.20 / **9.1.0 / 37** / 23 | T5, after T6a |
 | kotlinx-coroutines | 1.9.0 | 1.11.0 (05-08) | Kotlin 2.1+ | T3 |
-| kotlinx-serialization-json | 1.7.3 | 1.12.0 (10-19) | Kotlin 2.3+ (1.11.0: 2.2+) | T3 |
+| kotlinx-serialization-json | 1.7.3 | 1.12.0 (10-19) | Kotlin 2.3+ (1.11.0: 2.2+) | T3 = 1.11.0, T4b = 1.13.0 |
 | Coil | 2.7.0 (`io.coil-kt`, last 2.x) | 3.6.3 (09-18, `io.coil-kt.coil3`) | Kotlin 2.3+ / — / 37 / 23; package rename | T5c |
 | Timber | 5.0.1 | 5.0.1 | current | — |
 | ML Kit document scanner | 16.0.0-beta1 | 16.0.0 stable (2025-09-29) | minSdk 23 | T5 (fits today) |
@@ -2295,14 +2295,41 @@ green, `:benchmark:assemble` green; CI and a manual `release-verify` run
 mutations. The worker skipped `/code-review`; the coordinator read the
 33-line diff instead (no findings).
 
-**T3. Kotlin 2.4.x + KSP 2.3.x (KSP2) + Compose compiler plugin**, together in
-one slice, because compiler plugins move together. kotlinx-coroutines and
-kotlinx-serialization move with it (T0), and `kotlinOptions {}` becomes
-`compilerOptions`. This unblocks LiteRT 2.x, whose catalog comment names the
-Kotlin pin; LiteRT itself is a separate yes/no because 2.3 pulls an alpha
-dependency.
-*Verify:* the kotlin gate, the release gate (R8), a composition-traced check on
-the list and Detail (the Compose compiler changes stability inference).
+**T3. Kotlin 2.3.21 + KSP 2.3.14 + Hilt 2.58 — done 2026-11-15** (#285,
+`25c17bf6`). The planned Kotlin 2.4 was cut to 2.3 at approval after an
+external review: AGP 8.13.2 ships R8 8.13.19, which the Android Kotlin support
+table lists for Kotlin 2.3, while Kotlin 2.4 needs R8 9.1.29 (AGP 9.1+); Hilt
+2.57.2 bundles `kotlin-metadata-jvm` 2.1.21 (reads metadata up to 2.2), 2.58
+bundles 2.2.20 (up to 2.3) and is the last Hilt Gradle plugin without AGP 9;
+KSP 2.3.13 has a parallel-execution regression (#3286) fixed in 2.3.14;
+serialization 1.12.0/1.13.0 are built with Kotlin 2.4.10, so they wait.
+Coroutines 1.11.0, serialization 1.11.0, `kotlinOptions` -> `compilerOptions`
+(target 11), `ksp.useKSP2` removed (KSP 2.3 is KSP2 only).
+Approved extras: `@OptIn(K1Deprecation)` on the test PSI parser's
+`psiFactory`; `arrayOf<Any>` in `PostScanImportSheetInstrumentedTest`
+(Kotlin 2.3 rejects the inferred intersection type); unused
+`compileOnly(ksp.gradle.plugin)` removed from `build-logic` (kotlin-dsl on
+Gradle 8.13 cannot read 2.3 metadata); lint `LaunchDuringComposition`
+disabled in `:app` **until T5**, because activity-compose's `lint.jar` shades
+its own metadata reader (1.9.3 reads up to 2.1, 1.10.1, the last for
+compileSdk 35, up to 2.2). Serialization 1.8+ rejects non-numeric content in
+`intOrNull`/`longOrNull`/`floatOrNull` that 1.7.3 truncated (`"12:34"` -> 12);
+accepted as fail-closed (valid archives and OCR layouts are byte-identical).
+*Result:* kotlin, ui and release gates green, CI green on head `b7aa94c2`;
+`:app` tests 362/362 identical base vs head (architecture 80/80), a throwaway
+violation turned the PSI gate red at its file:line; Compose compiler reports:
+restartable/skippable counts unchanged in 9 modules (only
+`DocumentTransitionCoordinator` stable -> unstable, callers still skippable);
+composition trace on `BeamDocs_D0` (3 synthetic PDFs, Home -> open and Detail
+entry, base vs head): no composition increase. Independent QA PASS 10/10
+(upgrade over existing data, OCR, backup round trip, `:data:documents` 19/19,
+minified release). Not covered: list fling prefetch with a full screen, true
+cold start (tracing-perfetto 1.0.1 crashes on COLD), Compose UI instrumented
+tests on API 37 (Espresso 3.6 `InputManager.getInstance`, also on base; T5).
+*Follow-ups:* `launch(NonCancellable)` deprecation
+(`PostScanReviewSessionViewModel.kt:310`), annotation default-target
+warnings, stale Kotlin 2.0.21 mentions (LiteRT catalog comment,
+`BeamDocs_Project_Memory.md` LiteRT note).
 
 **T4. Gradle 9.6-9.7 + AGP 9.3.x + Hilt 2.60.1 + built-in Kotlin.** AGP 9.3.x
 because Kotlin 2.4.2x is tested only up to AGP 9.3.1 (T0); re-check the Kotlin
@@ -2311,6 +2338,15 @@ Drop the `kotlin-android` plugin per the AGP 9 guide. Update `build-logic`
 conventions and the baseline-profile plugin (its AGP 9 support is not
 documented; prove it by generating a profile).
 *Verify:* all gates, a release bundle, and baseline profile generation.
+
+**T4b. Kotlin 2.4.21 + serialization 1.13.0**, after T4 (AGP 9.3 bundles an
+R8 at or above 9.1.29). Hilt is already 2.60.1 from T4, the first release that
+reads Kotlin 2.4 metadata (#5190). Risks carried from T3: the test PSI parser
+uses the K1 `KotlinCoreEnvironment` (opt-in today, may be removed later);
+other AndroidX `lint.jar` files may shade old metadata readers too, so grep
+lint output for "maximum supported version"; `LaunchDuringComposition` stays
+off until T5.
+*Verify:* kotlin, ui and release gates; the JSON fixtures stay byte-identical.
 
 **T6a. compileSdk 37 only.** Right after T4, before T5, because five T5
 libraries need compileSdk 37 and AGP 9.1+ (T0). compileSdk only: targetSdk
@@ -2611,7 +2647,7 @@ C0.1, C0.3 and C0.4. *Measured:* concurrency fixes with a forced-order test.
 M1 → C0.1 → C0.1a → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → C0.6 → C0.7 → C0.8
    → C1.0 → C0.9 → C1a-c → C3 → (DQ1 approved) D0 → D1 → D1a → D1b → D2 (drain, proven) → D3 (bridges,
      then version 34 last) → D4 → D5
-   → T0 (done) → T1 (done) → T2 (done) → T3 → T4 → T6a → T5 → T5c → T6 → T8
+   → T0 (done) → T1 (done) → T2 (done) → T3 (done) → T4 → T4b → T6a → T5 → T5c → T6 → T8
    → B1 → B2 → B3 → B4 → B5 → (B6)
    → F1 → F2 → F3 → F4
 S1-S3, Q1-Q3 and H1-H3 can be interleaved after T2; Q4-Q6 and T7 are optional.
@@ -2691,5 +2727,6 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | T0 | done 2026-11-07 (read-only worker): matrix in Phase T; order changed to T4 (AGP 9.3.x, Gradle 9.6-9.7) → T6a (compileSdk 37) → T5 → T5c (Coil 3) → T6 (targetSdk) | — |
 | T1 Room 2.8.5 | merged 2026-11-14 as #281 (`286df972`, head `a2e57ee0`, base `d4da8022`, CI green): Room 2.8.5 + `ksp.useKSP2=true` + Hilt 2.57.2, config only; kotlin and release gates green; independent QA PASS; regenerated `35.json` shorter but semantically equal (accepted) | `:data:documents` device 123/123 on `BeamDocs_D0` (cancellation tests unedited, 3 reruns stable); upgrade over a 2.6.1 `scanner_db` clean; no mutations (no logic change); nothing on A065 |
 | T2 One JDK | merged 2026-11-14 as #283 (`d4c96b0d`, head `e142478b`, base `2845907a`, CI and manual release-verify green): `jvmToolchain(17)` + daemon JVM criteria 17, bytecode target stays 11 (scope change at approval); kotlin and release gates green, `:benchmark:assemble` green | test executors on JDK 17 proven by an uncached `--info` run, `DateStampFormatTest` 5/5; major version 55; smoke launch on `BeamDocs_D0`; Light tier, no QA agent, no mutations; nothing on A065 |
+| T3 Kotlin 2.3.21 | merged 2026-11-15 as #285 (`25c17bf6`, head `b7aa94c2`, base `099a6a96`, CI green): Kotlin 2.3.21 + KSP 2.3.14 + Hilt 2.58 + coroutines 1.11.0 + serialization 1.11.0, `compilerOptions`; scope cut from 2.4 at approval (R8 8.13.19, Hilt metadata); `LaunchDuringComposition` off until T5; kotlin, ui and release gates green | independent QA PASS 10/10 on `BeamDocs_D0`; composition trace base vs head: no increase; PSI gate proven non-vacuous; no mutations (no logic change); nothing on A065 |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
 | all others | waiting for Rafael | — |
