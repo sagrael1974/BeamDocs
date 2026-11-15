@@ -145,11 +145,16 @@ cost, so the model choice saves more than lowering the effort.
 
 ## Fewer Turns
 
+These rules bind every agent in a slice: the worker, the QA agent and the
+reviewer. Every brief, the QA agent's included, says so.
+
 - Send independent reads, searches and git queries together in one message.
 - Make repetitive edits with one script, not one edit per site. Assert the
   match count first.
-- The worker already starts in its own worktree: do not prefix every command
-  with `cd <worktree> &&`.
+- Each agent already starts in its own worktree or checkout: do not prefix
+  every command with `cd <worktree> &&`.
+- Batch the emulator steps of one scenario or check into one script (install,
+  launch, taps, dump, screenshot), not one `adb` call per step.
 - Gradle and adb output goes to a log file. Only a grep or tail summary enters
   the context.
 
@@ -172,7 +177,12 @@ Run the full gate once per slice, not after every iteration.
 - After the gate is green, run an independent review of
   `origin/main...HEAD`. The reviewer sees only the diff and checks correctness
   plus `REVIEW_CHECKLIST.md`: size limits, layer and dependency boundaries,
-  no copied protected-area logic. In Claude Code this is `/code-review medium`.
+  no copied protected-area logic. In Claude Code this is `/code-review medium`,
+  always with the level written out: without one, the command reuses the
+  level typed last (in T3 four reviews ran at high).
+- Run the review once per slice. After fixing its findings, re-run the
+  affected tests, not the review. A second review is needed only when a fix
+  changes behavior beyond the finding, and the report says why.
 - **Full tier, or any slice that changes behavior:** the independent review is
   required. If it cannot run, the worker stops and reports that, and does not
   substitute a self-review.
@@ -214,7 +224,9 @@ When:
 
 **Proportion (from T1, 2026-11-14):** in T1 the QA agent cost more than the
 worker (42% of the slice) for a two-file change. It wrote 33 scenarios and
-re-ran the full gates the worker had already run.
+re-ran the full gates the worker had already run. In T3 (2026-11-15) it still
+reached 29%: 124 turns, 53 of them commands prefixed with `cd` and 41 single
+`adb` calls.
 
 - **Scenario budget:** about 10 for the Full tier and about 5 for the Light
   tier. Group scenarios by risk (one scenario per thing that could break), not
@@ -227,6 +239,8 @@ re-ran the full gates the worker had already run.
   emulator steps that prove its scenarios.
 - **Effort:** the brief always names the QA agent's model and effort from the
   table. The default is medium.
+- **Turns:** Fewer Turns applies to the QA agent. Its emulator steps for one
+  scenario run as one script.
 - Target: QA at about 15-20% of a slice's cost. The coordinator checks this in
   its usage measurement.
 
