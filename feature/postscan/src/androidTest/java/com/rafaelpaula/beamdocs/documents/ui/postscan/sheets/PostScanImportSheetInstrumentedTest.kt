@@ -89,7 +89,7 @@ class PostScanImportSheetInstrumentedTest(private val language: String, private 
 
     companion object {
         @JvmStatic @Parameterized.Parameters(name = "{0}-{1}")
-        fun sizes() = listOf(arrayOf("pl", 1f), arrayOf("pl", 1.5f), arrayOf("pl", 2f),
-            arrayOf("de", 1f), arrayOf("de", 1.5f), arrayOf("de", 2f))
+        fun sizes() = listOf(arrayOf<Any>("pl", 1f), arrayOf<Any>("pl", 1.5f), arrayOf<Any>("pl", 2f),
+            arrayOf<Any>("de", 1f), arrayOf<Any>("de", 1.5f), arrayOf<Any>("de", 2f))
     }
 }
