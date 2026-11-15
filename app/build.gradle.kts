@@ -111,6 +111,13 @@ android {
     namespace = "com.rafaelpaula.beamdocs"
     compileSdk = 35
 
+    lint {
+        // activity-compose's lint.jar shades its own Kotlin metadata reader: 1.9.3 reads up
+        // to 2.1, and 1.10.1 (the last for compileSdk 35) up to 2.2. On Kotlin 2.3 this
+        // detector crashes lint. Re-enable it when activity is bumped in T5 (compileSdk 36+).
+        disable += "LaunchDuringComposition"
+    }
+
     defaultConfig {
         applicationId = "com.rafaelpaula.beamdocs"
         minSdk = 29
