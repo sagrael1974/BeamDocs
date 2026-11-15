@@ -337,6 +337,9 @@ internal object KotlinSourceAnalyzer {
 
     private val disposable: Disposable = Disposer.newDisposable("BeamDocsArchitectureGate")
 
+    // The test-only PSI parser needs a K1 KotlinCoreEnvironment; it only parses
+    // syntax and does no analysis, so the K1 deprecation does not affect it.
+    @OptIn(org.jetbrains.kotlin.K1Deprecation::class)
     private val psiFactory: KtPsiFactory by lazy {
         val configuration = CompilerConfiguration().apply {
             put(CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY, MessageCollector.NONE)
