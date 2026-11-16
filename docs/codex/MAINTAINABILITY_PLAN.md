@@ -2331,22 +2331,57 @@ tests on API 37 (Espresso 3.6 `InputManager.getInstance`, also on base; T5).
 warnings, stale Kotlin 2.0.21 mentions (LiteRT catalog comment,
 `BeamDocs_Project_Memory.md` LiteRT note).
 
-**T4. Gradle 9.6-9.7 + AGP 9.3.x + Hilt 2.60.1 + built-in Kotlin.** AGP 9.3.x
-because Kotlin 2.4.2x is tested only up to AGP 9.3.1 (T0); re-check the Kotlin
-compatibility table at the start and take a newer AGP only if it is listed.
-Drop the `kotlin-android` plugin per the AGP 9 guide. Update `build-logic`
-conventions and the baseline-profile plugin (its AGP 9 support is not
-documented; prove it by generating a profile).
-*Verify:* all gates, a release bundle, and baseline profile generation.
+**T4 and T4b re-scoped 2026-11-16** (Rafael's "Ruszaj" after a pasted review).
+After T3 settled on Kotlin 2.3.21, the old T4 (AGP 9.3 on Kotlin 2.3) fell
+outside every published range: KGP 2.3.20-2.3.21 is listed for Gradle up to
+9.3.0 and AGP up to 9.0.0 (kotlinlang.org table), the Android Kotlin-support
+table lists Kotlin 2.3 for AGP 8.2.2-8.13 only, and R8 9.x before 9.0.28 does
+not support Kotlin 2.3. AGP 9.3 needs Gradle 9.5+. Kotlin 2.4 needs R8 9.1.29
+(AGP 9.1+). So the structural migration (AGP 9, built-in Kotlin) goes first on
+the Kotlin it was built with, and the compiler moves together with AGP 9.3 in
+T4b. Patch versions above a table's literal maximum are a deliberate choice,
+proven by the slice's own checks, not by the table.
 
-**T4b. Kotlin 2.4.21 + serialization 1.13.0**, after T4 (AGP 9.3 bundles an
-R8 at or above 9.1.29). Hilt is already 2.60.1 from T4, the first release that
-reads Kotlin 2.4 metadata (#5190). Risks carried from T3: the test PSI parser
-uses the K1 `KotlinCoreEnvironment` (opt-in today, may be removed later);
-other AndroidX `lint.jar` files may shade old metadata readers too, so grep
-lint output for "maximum supported version"; `LaunchDuringComposition` stays
-off until T5.
-*Verify:* kotlin, ui and release gates; the JSON fixtures stay byte-identical.
+**T4. Gradle 9.3.1 + AGP 9.0.x (newest patch) + Hilt 2.60.1 + Benchmark
+1.5.0 + built-in Kotlin; Kotlin stays 2.3.21.** Drop `kotlin-android`
+(catalog, root build, `app`, `benchmark`, `AndroidLibraryConventionPlugin`,
+`BuildLogic.configureKotlinAndroid`). Benchmark 1.5.0 is the first release
+whose baseline-profile plugin no longer needs `newDsl=false` on AGP 9 (the
+library and the plugin share `version.ref`). Keep
+`android.onlyEnableUnitTestForTheTestedBuildType=false`, so
+`testReleaseUnitTest` keeps running `app/src/test` against the release variant
+(release `DocumentTypeModelBindingModule`); `ReleaseBillingBoundaryTest` itself
+runs through `testDebugUnitTest`. Accept the other AGP 9.0 defaults (no
+`resValue`, unique namespaces, keep rules with `{ *; }`, no own consumer
+rules, explicit `targetSdk`), proven by the checks below.
+*Verify:* resolved versions reported (AGP, KGP, Kotlin compiler, Compose
+compiler plugin, KSP, R8; stop if R8 < 9.0.28), and the composition trace is
+skipped only if the compiler is unchanged; full kotlin gate; explicit
+`:app:testReleaseUnitTest` with test counts on `main` and on T4; release gate
+(`lintRelease`, `bundleRelease`); `releaseCompileClasspath` and
+`releaseRuntimeClasspath` diffs plus version mismatches between them; merged
+R8 configuration diff (temporary `-printconfiguration`, library rules
+included); baseline profile generated on `BeamDocs_D0` (not committed);
+`:data:documents` connected on `BeamDocs_D0`; on `BeamDocs_D0`, upgrade from
+the `main` build without uninstalling, same signing key, then the data check
+(document count, open an existing PDF, the saved signature, search existing
+OCR text, folders, settings; the Room identity hash is one part of it) and, on
+the minified release, PDF import and save, signing and OCR.
+
+**T4b. Kotlin 2.4.21 + AGP 9.3.x (at least 9.3.2) + Gradle 9.6-9.7 +
+serialization 1.13.0**, after T4. No structural changes are planned; any
+incompatibility found sends the scope back for review. Pin the exact versions
+before the start (AGP 9.3.2 fixes a lint crash on JDK 17, issue 522845800;
+Kotlin 2.4.21 is listed up to AGP 9.3.1 and Gradle 9.7.0). Hilt is already
+2.60.1 from T4, the first release that reads Kotlin 2.4 metadata (#5190).
+Risks carried from T3: the test PSI parser uses the K1 `KotlinCoreEnvironment`
+(opt-in today, may be removed later); other AndroidX `lint.jar` files may shade
+old metadata readers too, so grep lint output for "maximum supported version";
+`LaunchDuringComposition` stays off until T5. AGP 9.1+ repackages R8 output to
+the unnamed package by default, and AGP 9.3 ties resource shrinking to
+optimization: check both against the release build.
+*Verify:* kotlin, ui and release gates; the JSON fixtures stay byte-identical;
+the composition-traced check (the compiler changes).
 
 **T6a. compileSdk 37 only.** Right after T4, before T5, because five T5
 libraries need compileSdk 37 and AGP 9.1+ (T0). compileSdk only: targetSdk
