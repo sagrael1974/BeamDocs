@@ -2367,6 +2367,22 @@ the `main` build without uninstalling, same signing key, then the data check
 (document count, open an existing PDF, the saved signature, search existing
 OCR text, folders, settings; the Room identity hash is one part of it) and, on
 the minified release, PDF import and save, signing and OCR.
+*Result:* merged 2026-11-16 as #287 (`db1f4b54`, head `a9186f83`, base
+`63f2377f`, CI green). AGP 9.0.1, Gradle 9.3.1, KGP and compiler 2.3.21, KSP
+2.3.14, R8 9.0.32. Two approved additions: `ColdStartBenchmark.kt` moved to
+the Benchmark 1.5 `TraceProcessor` API (4 lines), and
+`android.r8.strictFullModeForKeepRules=false`. Independent QA found that strict
+full mode drops the no-arg constructor that WorkManager 2.9.1's InputMerger
+rule relied on, so every work request failed in a minified build (import, OCR);
+the merged rule text was identical, only a device run showed it. Revisit the
+opt-out after the WorkManager bump in T5 and before AGP 10. Built-in Kotlin
+needs `kotlin.directories` for `src/sharedTest/java`. Accepted:
+`useConstraints=false` lets `:app` compile against lower versions than it ships
+(runtime unchanged). Baseline profile generation on `BeamDocs_D0` passed on the
+third run (low-memory kills; `main` with 1.3.4 fails there on API 37).
+*Follow-ups:* explicit KGP pin, wrapper `distributionSha256Sum` and CI wrapper
+validation, the DETAIL_ENTRY plan's 1.3.4 profile fingerprint, the stale LiteRT
+Kotlin 2.0.21 comment.
 
 **T4b. Kotlin 2.4.21 + AGP 9.3.x (at least 9.3.2) + Gradle 9.6-9.7 +
 serialization 1.13.0**, after T4. No structural changes are planned; any
@@ -2682,7 +2698,7 @@ C0.1, C0.3 and C0.4. *Measured:* concurrency fixes with a forced-order test.
 M1 → C0.1 → C0.1a → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → C0.6 → C0.7 → C0.8
    → C1.0 → C0.9 → C1a-c → C3 → (DQ1 approved) D0 → D1 → D1a → D1b → D2 (drain, proven) → D3 (bridges,
      then version 34 last) → D4 → D5
-   → T0 (done) → T1 (done) → T2 (done) → T3 (done) → T4 → T4b → T6a → T5 → T5c → T6 → T8
+   → T0 (done) → T1 (done) → T2 (done) → T3 (done) → T4 (done) → T4b → T6a → T5 → T5c → T6 → T8
    → B1 → B2 → B3 → B4 → B5 → (B6)
    → F1 → F2 → F3 → F4
 S1-S3, Q1-Q3 and H1-H3 can be interleaved after T2; Q4-Q6 and T7 are optional.
@@ -2763,5 +2779,6 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | T1 Room 2.8.5 | merged 2026-11-14 as #281 (`286df972`, head `a2e57ee0`, base `d4da8022`, CI green): Room 2.8.5 + `ksp.useKSP2=true` + Hilt 2.57.2, config only; kotlin and release gates green; independent QA PASS; regenerated `35.json` shorter but semantically equal (accepted) | `:data:documents` device 123/123 on `BeamDocs_D0` (cancellation tests unedited, 3 reruns stable); upgrade over a 2.6.1 `scanner_db` clean; no mutations (no logic change); nothing on A065 |
 | T2 One JDK | merged 2026-11-14 as #283 (`d4c96b0d`, head `e142478b`, base `2845907a`, CI and manual release-verify green): `jvmToolchain(17)` + daemon JVM criteria 17, bytecode target stays 11 (scope change at approval); kotlin and release gates green, `:benchmark:assemble` green | test executors on JDK 17 proven by an uncached `--info` run, `DateStampFormatTest` 5/5; major version 55; smoke launch on `BeamDocs_D0`; Light tier, no QA agent, no mutations; nothing on A065 |
 | T3 Kotlin 2.3.21 | merged 2026-11-15 as #285 (`25c17bf6`, head `b7aa94c2`, base `099a6a96`, CI green): Kotlin 2.3.21 + KSP 2.3.14 + Hilt 2.58 + coroutines 1.11.0 + serialization 1.11.0, `compilerOptions`; scope cut from 2.4 at approval (R8 8.13.19, Hilt metadata); `LaunchDuringComposition` off until T5; kotlin, ui and release gates green | independent QA PASS 10/10 on `BeamDocs_D0`; composition trace base vs head: no increase; PSI gate proven non-vacuous; no mutations (no logic change); nothing on A065 |
+| T4 AGP 9.0.1 | merged 2026-11-16 as #287 (`db1f4b54`, head `a9186f83`, base `63f2377f`, CI green): Gradle 9.3.1 + AGP 9.0.1 + Hilt 2.60.1 + Benchmark 1.5.0 + built-in Kotlin, Kotlin stays 2.3.21; re-scoped at approval (AGP 9.3 moved to T4b); R8 strict keep mode opted out after QA FAIL round 1; kotlin and release gates green | QA PASS round 2 on `BeamDocs_D0`: upgrade from `main` keeps data (same database digest), minified `benchmarkRelease` import, OCR, signing, DataStore, German UI, 0 WorkManager errors; unit test counts equal to `main` (app debug 362, release 354); `:data:documents` 123/123; no composition trace (compiler unchanged); nothing on A065 |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
 | all others | waiting for Rafael | — |
