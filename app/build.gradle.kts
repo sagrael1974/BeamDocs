@@ -3,7 +3,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
@@ -185,10 +184,11 @@ android {
     sourceSets {
         // The preserved `.bdbak` archives (D4) are kept once, as `:data:backup` test resources; the
         // device restore test reads the same bytes as instrumentation assets.
-        getByName("androidTest").assets.srcDir(rootProject.file("data/backup/src/test/resources/bdbak-preserved"))
+        getByName("androidTest").assets.directories.add(rootProject.file("data/backup/src/test/resources/bdbak-preserved").path)
         // The BK4 content fingerprint is compared on a device and tested on the JVM: one source.
-        getByName("test").java.srcDir("src/sharedTest/java")
-        getByName("androidTest").java.srcDir("src/sharedTest/java")
+        // Kotlin directories: with AGP 9 built-in Kotlin a `java` source dir is not compiled as Kotlin.
+        getByName("test").kotlin.directories.add("src/sharedTest/java")
+        getByName("androidTest").kotlin.directories.add("src/sharedTest/java")
     }
 }
 

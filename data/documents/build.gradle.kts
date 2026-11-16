@@ -7,7 +7,7 @@ android {
     namespace = "com.rafaelpaula.beamdocs.data.documents"
 
     sourceSets {
-        getByName("androidTest").assets.srcDirs("$projectDir/schemas")
+        getByName("androidTest").assets.directories.add("$projectDir/schemas")
     }
 }
 
