@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
@@ -31,12 +32,13 @@ internal class DocumentsRoutePlatform(
 @Composable
 internal fun rememberDocumentsRoutePlatform(): DocumentsRoutePlatform {
     val environment = LocalContext.current
-    return remember(environment) {
+    val resources = LocalResources.current
+    return remember(environment, resources) {
         DocumentsRoutePlatform(
-            string = { messageRes -> environment.getString(messageRes) },
-            formattedString = { messageRes, argument -> environment.getString(messageRes, argument) },
+            string = { messageRes -> resources.getString(messageRes) },
+            formattedString = { messageRes, argument -> resources.getString(messageRes, argument) },
             quantityString = { pluralRes, count ->
-                environment.resources.getQuantityString(pluralRes, count, count)
+                resources.getQuantityString(pluralRes, count, count)
             },
             startChooser = { intent ->
                 try {

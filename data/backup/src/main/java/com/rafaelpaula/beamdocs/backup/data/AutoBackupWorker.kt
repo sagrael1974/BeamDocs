@@ -5,7 +5,6 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.rafaelpaula.beamdocs.backup.data.usecase.RunAutoBackupUseCase
-import com.rafaelpaula.beamdocs.backup.domain.BackupErrorType
 import com.rafaelpaula.beamdocs.backup.domain.BackupResult
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
@@ -33,36 +32,21 @@ class AutoBackupWorker @AssistedInject constructor(
             runAutoBackup(documentId)
         }
 
-        val workerResult = when {
-            result.errorType == BackupErrorType.ACCESS_LOST -> Result.failure()
-            result.errorType != null && runAttemptCount < MAX_RETRY_ATTEMPTS -> Result.retry()
-            result.errorType != null -> Result.failure()
-            result.exported > 0 && result.manifestUpdated == false && runAttemptCount < MAX_RETRY_ATTEMPTS -> Result.retry()
-            result.exported > 0 && result.manifestUpdated == false -> Result.failure()
-            result.failed > 0 && runAttemptCount < MAX_RETRY_ATTEMPTS -> Result.retry()
-            result.failed > 0 -> Result.failure()
-            else -> Result.success()
-        }
-        logResult(documentId, result, workerResult)
-        return workerResult
+        val outcome = AutoBackupOutcome.decide(result, runAttemptCount)
+        logResult(documentId, result, outcome)
+        return outcome.toWorkerResult()
     }
 
     private fun logResult(
         documentId: Long,
         result: BackupResult,
-        workerResult: Result
+        outcome: AutoBackupOutcome
     ) {
-        val outcome = when (workerResult) {
-            is Result.Failure -> "failure"
-            is Result.Retry -> "retry"
-            is Result.Success -> "success"
-            else -> "unknown"
-        }
         privacyLogger.debug(
             SafeErrorCode.of("auto_backup_worker_done"),
             PrivacyMetadata.of(
                 "documentRef" to DocumentRef.fromId(documentId).asMetadataValue(),
-                "outcome" to PrivacySafeString.safe(outcome),
+                "outcome" to PrivacySafeString.safe(outcome.logName),
                 "exported" to PrivacySafeString.count(result.exported),
                 "skipped" to PrivacySafeString.count(result.skipped),
                 "failed" to PrivacySafeString.count(result.failed),
@@ -76,7 +60,6 @@ class AutoBackupWorker @AssistedInject constructor(
     companion object {
         const val KEY_DOCUMENT_ID = "document_id"
         const val WORK_NAME_PREFIX = "auto_backup_document_"
-        private const val MAX_RETRY_ATTEMPTS = 2
         private val writeMutex = Mutex()
 
         fun getWorkName(documentId: Long) = "$WORK_NAME_PREFIX$documentId"

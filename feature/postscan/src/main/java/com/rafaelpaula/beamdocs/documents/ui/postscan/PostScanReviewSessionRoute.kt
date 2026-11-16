@@ -27,10 +27,11 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -206,7 +207,7 @@ private fun PostScanSessionEvents(
     lifecycle: PostScanReviewLifecycle,
     snackbarHostState: SnackbarHostState
 ) {
-    val context = LocalContext.current
+    val resources by rememberUpdatedState(LocalResources.current)
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
@@ -217,11 +218,11 @@ private fun PostScanSessionEvents(
                 }
                 PostScanReviewSessionEvent.DiscardFailed ->
                     snackbarHostState.showSnackbar(
-                        context.getString(R.string.error_delete_failed)
+                        resources.getString(R.string.error_delete_failed)
                     )
                 PostScanReviewSessionEvent.CleanupFailed ->
                     snackbarHostState.showSnackbar(
-                        context.getString(R.string.error_save_changes_failed)
+                        resources.getString(R.string.error_save_changes_failed)
                     )
             }
         }

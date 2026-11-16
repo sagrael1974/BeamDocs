@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -165,6 +166,7 @@ private fun PostScanReviewEvents(
     snackbarHostState: SnackbarHostState
 ) {
     val context = LocalContext.current
+    val resources by rememberUpdatedState(LocalResources.current)
     val shareManager = rememberShareManager(context)
     // The collector is started once, so the source type has to be read through
     // an updated state - the value captured at subscription is already stale by
@@ -211,7 +213,7 @@ private fun PostScanReviewEvents(
                     progress.cancelExit()
                     lifecycle.onExitCancelled()
                     val result = snackbarHostState.showSnackbar(
-                        context.getString(event.messageRes)
+                        resources.getString(event.messageRes)
                     )
                     if (result == SnackbarResult.Dismissed) Unit
                 }

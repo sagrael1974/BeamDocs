@@ -33,8 +33,8 @@ Two workflows, with different jobs:
 - `.github/workflows/ci.yml` (`verify`) - runs for pushes to `main` and for pull
   requests based on `main` or on `codex/**`, so a stacked PR is covered too.
   It checks the pushed range with `git diff --check`, the architecture gates,
-  every module's unit tests, `:app:lintDebug`, and `:app:compileReleaseKotlin`
-  plus `:app:lintRelease`. It does **not** run R8 or the shrinker.
+  every module's unit tests, `lintDebug` in every module, and
+  `:app:compileReleaseKotlin` plus `lintRelease` in every module. It does **not** run R8 or the shrinker.
   A change that touches only documentation (`*.md` and `docs/**`, never
   `Privacy_Policy.md` or a source set; `scripts/ci_docs_only_change.sh`)
   runs the whitespace check and skips the Gradle steps, so the job still

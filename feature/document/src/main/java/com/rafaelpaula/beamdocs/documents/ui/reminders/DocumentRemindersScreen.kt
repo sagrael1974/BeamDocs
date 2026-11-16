@@ -21,10 +21,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -53,7 +54,7 @@ fun DocumentRemindersRoute(
     onBack: () -> Unit,
     viewModel: DocumentsViewModel = hiltViewModel()
 ) {
-    val context = LocalContext.current
+    val resources by rememberUpdatedState(LocalResources.current)
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) {
@@ -61,11 +62,11 @@ fun DocumentRemindersRoute(
             when (event) {
                 DocumentsEvent.ReminderDeleted ->
                     snackbarHostState.showSnackbar(
-                        message = context.getString(R.string.reminder_deleted)
+                        message = resources.getString(R.string.reminder_deleted)
                     )
                 is DocumentsEvent.Error ->
                     snackbarHostState.showSnackbar(
-                        message = context.getString(event.messageRes)
+                        message = resources.getString(event.messageRes)
                     )
                 else -> Unit
             }

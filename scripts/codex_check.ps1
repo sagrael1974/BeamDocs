@@ -8,7 +8,8 @@ $ErrorActionPreference = "Stop"
 # The unit-test steps below invoke the task names unqualified on purpose, so
 # every module that has them is covered. Naming modules explicitly is what let
 # a feature module's test sources stop compiling for a day without any gate
-# noticing: only :app and :core:privacy were ever named here.
+# noticing: only :app and :core:privacy were ever named here. Lint is unqualified for the
+# same reason: with only :app linted, 19 library errors went unseen until slice T6a.
 
 function Run-Step {
     param(
@@ -70,8 +71,8 @@ switch ($Mode) {
         Run-Step "compile debug Kotlin" {
             Run-Gradle @(":app:compileDebugKotlin", "--console=plain")
         }
-        Run-Step "Android lint debug" {
-            Run-Gradle @(":app:lintDebug", "--console=plain")
+        Run-Step "Android lint debug, every module" {
+            Run-Gradle @("lintDebug", "--console=plain")
         }
     }
     "privacy" {
@@ -96,8 +97,8 @@ switch ($Mode) {
             # stays a release QA step: docs/qa/release-qa-matrix.md.
             Run-Gradle @(":data:backup:testDebugUnitTest", "--tests", "*.PreservedBdbak*", "--rerun", "--console=plain")
         }
-        Run-Step "lint release variant" {
-            Run-Gradle @(":app:lintRelease", "--console=plain")
+        Run-Step "lint release variant, every module" {
+            Run-Gradle @("lintRelease", "--console=plain")
         }
         Run-Step "bundle release" {
             # bundleRelease, not assembleRelease: the App Bundle is what ships,
@@ -122,8 +123,8 @@ switch ($Mode) {
         Run-Step "unit tests, every module" {
             Run-Gradle @("testDebugUnitTest", "test", "--console=plain")
         }
-        Run-Step "Android lint debug" {
-            Run-Gradle @(":app:lintDebug", "--console=plain")
+        Run-Step "Android lint debug, every module" {
+            Run-Gradle @("lintDebug", "--console=plain")
         }
     }
 }

@@ -104,7 +104,7 @@ internal fun ThemeSelectionSheet(
     BeamBottomSheet(
         onDismissRequest = onDismiss
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
