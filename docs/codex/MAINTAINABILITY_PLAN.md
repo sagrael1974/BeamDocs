@@ -2398,6 +2398,38 @@ the unnamed package by default, and AGP 9.3 ties resource shrinking to
 optimization: check both against the release build.
 *Verify:* kotlin, ui and release gates; the JSON fixtures stay byte-identical;
 the composition-traced check (the compiler changes).
+*Scope pinned 2026-11-16* (Rafael's "Ruszaj" after a pasted review): Kotlin
+2.4.21 (KGP, compiler, Compose plugin, `kotlin-compiler-embeddable`), AGP
+9.3.3, Gradle 9.7.1, serialization 1.13.0; KSP 2.3.14, Hilt 2.60.1, Room
+2.8.5 and coroutines 1.11.0 unchanged; the stale Hilt and LiteRT catalog
+comments fixed; no change under `src/`; the T4 opt-outs stay. 9.3.3 and 9.7.1
+are patches above the KGP table's literal maximum (9.3.1, 9.7.0), chosen on
+purpose and proven by the checks. `KotlinCoreEnvironment`, `K1Deprecation` and
+`KtPsiFactory` are still in `kotlin-compiler-embeddable` 2.4.21; no
+`StrongSkipping`/`IntrinsicRemember` flags are set. Order: frozen `db1f4b54`
+artifacts first, then resolved versions, KSP/Room/Hilt/PSI, lint, and the
+emulator last. Stop on: R8 < 9.1.29, an actual KSP/Room/Hilt/PSI
+incompatibility, the strict opt-out no longer honoured, any new suppression,
+keep rule or opt-out, any `src/` change, any regression against a criterion.
+*Criteria:* resolved versions; kotlin gate; explicit `:app:testReleaseUnitTest`
+and test IDs with status (passed/failed/skipped) equal to `main`, reports kept
+before filtered reruns; PSI gate non-vacuous by a temporary violation reverted
+with `git checkout` (never committed); deterministic JSON of fixed data equal
+to `main`, `BdbakArchiveCodecTest`, `BdbakRestoreStagerTest`,
+`PopulatedLibraryRestoreFailureTest` and the preserved-archive tests green;
+release gate, lint output without "maximum supported version"; final DEX keeps
+the `<init>()` the keep rules need (InputMergers and the T4 list) and
+`mapping.txt` keeps WorkManager worker and InputMerger names; work enqueued on a
+minified `main` build and left pending runs after the upgrade to T4b, same
+work ID, same signer and applicationId; composition trace per the T3 protocol
+(`tmp/t3-trace/NOTES.md`: `nonMinifiedRelease`, 3 synthetic PDFs,
+`DocumentOpenBenchmark` WARM x3, `DetailEntryWarmBenchmark` blockA x5, slices
+per composable, fail if any composable's head minimum exceeds the base
+maximum) plus Compose compiler restartable/skippable counts; `am kill-all`
+applied equally to base and head; baseline profile on `BeamDocs_D0`;
+`:data:documents` connected; independent QA of the upgrade with data, the
+minified import, OCR, signing and a `.bdbak` round trip including an archive
+made on `main`.
 
 **T6a. compileSdk 37 only.** Right after T4, before T5, because five T5
 libraries need compileSdk 37 and AGP 9.1+ (T0). compileSdk only: targetSdk
