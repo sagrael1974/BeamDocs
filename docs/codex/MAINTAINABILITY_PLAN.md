@@ -2446,6 +2446,27 @@ test file therefore also registers an empty
 fourth marker, `ExperimentalCompilerApi`, plus a comment pointing to TK1. The
 architecture gates now depend on an experimental compiler API as well; TK1
 covers it.
+*Result:* merged 2026-11-16 as #288 (`90860e6d`, head `5b0b9bd2`, base
+`db1f4b54`, CI green). AGP 9.3.3, Gradle 9.7.1, Kotlin 2.4.21, KSP 2.3.14,
+R8 9.3.28, serialization 1.13.0; the A+ test-only change is the only one under
+`src/`. Test IDs 5783 = 5783, all passed; PSI gate proven red and green
+(`SuspendCatchAllCancellationTest`); JSON bytes and exception classes equal;
+final DEX keeps the seven `<init>()`, worker and InputMerger names unchanged;
+renamed classes in the unnamed package 1113 -> 8583. Independent QA PASS on
+`BeamDocs_D0`: reminder work enqueued on minified `main` ran after the upgrade
+under the same work ID; data kept on debug and minified upgrades (same Room
+hash); minified import, OCR, signing; `.bdbak` from `main` and from T4b
+restored. Composition trace PASS (T3 rule held; ties at most), on the existing
+50-document D0 library instead of `pm clear`. Findings: serialization 1.13
+rejects JSON nested about 600 levels deep that 1.11 parsed (the OCR-layout
+caller uses `runCatching`, archive parsers return null on both; no user
+effect); the Kotlin 2.4 Compose compiler moves 91 classes and 282 parameters
+in 58 composables to runtime stability checks, restartable/skippable flags
+unchanged, no composition increase. With `am force-stop` before an upgrade on
+API 37, `ReminderRescheduleReceiver` re-enqueues reminders under new IDs
+(platform plus existing behaviour, also on `main`).
+*Follow-ups:* `gradlew.bat` 9.7.1 falls through after "Java not found"
+(generated upstream); D0 holds about 50 of the 60 Free documents.
 
 **TK1. Successor to `KotlinCoreEnvironment` for the test PSI parser.** Before
 the next Kotlin update after T4b, find and verify what replaces the
@@ -2752,7 +2773,7 @@ C0.1, C0.3 and C0.4. *Measured:* concurrency fixes with a forced-order test.
 M1 → C0.1 → C0.1a → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → C0.6 → C0.7 → C0.8
    → C1.0 → C0.9 → C1a-c → C3 → (DQ1 approved) D0 → D1 → D1a → D1b → D2 (drain, proven) → D3 (bridges,
      then version 34 last) → D4 → D5
-   → T0 (done) → T1 (done) → T2 (done) → T3 (done) → T4 (done) → T4b → T6a → T5 → T5c → T6 → T8
+   → T0 (done) → T1 (done) → T2 (done) → T3 (done) → T4 (done) → T4b (done) → T6a → T5 → T5c → T6 → T8
    → B1 → B2 → B3 → B4 → B5 → (B6)
    → F1 → F2 → F3 → F4
 S1-S3, Q1-Q3 and H1-H3 can be interleaved after T2; Q4-Q6 and T7 are optional.
@@ -2834,5 +2855,6 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | T2 One JDK | merged 2026-11-14 as #283 (`d4c96b0d`, head `e142478b`, base `2845907a`, CI and manual release-verify green): `jvmToolchain(17)` + daemon JVM criteria 17, bytecode target stays 11 (scope change at approval); kotlin and release gates green, `:benchmark:assemble` green | test executors on JDK 17 proven by an uncached `--info` run, `DateStampFormatTest` 5/5; major version 55; smoke launch on `BeamDocs_D0`; Light tier, no QA agent, no mutations; nothing on A065 |
 | T3 Kotlin 2.3.21 | merged 2026-11-15 as #285 (`25c17bf6`, head `b7aa94c2`, base `099a6a96`, CI green): Kotlin 2.3.21 + KSP 2.3.14 + Hilt 2.58 + coroutines 1.11.0 + serialization 1.11.0, `compilerOptions`; scope cut from 2.4 at approval (R8 8.13.19, Hilt metadata); `LaunchDuringComposition` off until T5; kotlin, ui and release gates green | independent QA PASS 10/10 on `BeamDocs_D0`; composition trace base vs head: no increase; PSI gate proven non-vacuous; no mutations (no logic change); nothing on A065 |
 | T4 AGP 9.0.1 | merged 2026-11-16 as #287 (`db1f4b54`, head `a9186f83`, base `63f2377f`, CI green): Gradle 9.3.1 + AGP 9.0.1 + Hilt 2.60.1 + Benchmark 1.5.0 + built-in Kotlin, Kotlin stays 2.3.21; re-scoped at approval (AGP 9.3 moved to T4b); R8 strict keep mode opted out after QA FAIL round 1; kotlin and release gates green | QA PASS round 2 on `BeamDocs_D0`: upgrade from `main` keeps data (same database digest), minified `benchmarkRelease` import, OCR, signing, DataStore, German UI, 0 WorkManager errors; unit test counts equal to `main` (app debug 362, release 354); `:data:documents` 123/123; no composition trace (compiler unchanged); nothing on A065 |
+| T4b Kotlin 2.4.21 | merged 2026-11-16 as #288 (`90860e6d`, head `5b0b9bd2`, base `db1f4b54`, CI green): Kotlin 2.4.21 + AGP 9.3.3 + Gradle 9.7.1 + serialization 1.13.0; approved test-only PSI opt-ins and empty `ExtensionStorage` (A+), TK1 added; kotlin and release gates green | QA PASS on `BeamDocs_D0` (pending work resumed by work ID, upgrades keep data, minified flows, `.bdbak` from `main`); test IDs 5783 = 5783; trace PASS; `:data:documents` 123/123; baseline profile first attempt; nothing on A065 |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
 | all others | waiting for Rafael | — |
