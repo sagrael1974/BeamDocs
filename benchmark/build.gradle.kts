@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.rafaelpaula.beamdocs.benchmark"
-    compileSdk = 35
+    compileSdk = 37
     targetProjectPath = ":app"
 
     defaultConfig {

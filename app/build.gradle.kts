@@ -108,7 +108,7 @@ val releaseSigning: ReleaseSigning? = run {
 
 android {
     namespace = "com.rafaelpaula.beamdocs"
-    compileSdk = 35
+    compileSdk = 37
 
     lint {
         // activity-compose's lint.jar shades its own Kotlin metadata reader: 1.9.3 reads up
