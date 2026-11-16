@@ -1,6 +1,6 @@
 [versions]
-agp = "9.0.1"
-kotlin = "2.3.21"
+agp = "9.3.3"
+kotlin = "2.4.21"
 ksp = "2.3.14"
 coreKtx = "1.15.0"
 coreSplashscreen = "1.0.1"
@@ -9,13 +9,13 @@ lifecycleRuntimeKtx = "2.8.7"
 activityCompose = "1.9.3"
 composeBom = "2026.06.01"
 # Hilt 2.59+ needs AGP 9 and Gradle 9.1+ (Hilt Gradle plugin); 2.60.1 is the first
-# release that reads Kotlin 2.4 metadata, ready for T4b.
+# release that reads Kotlin 2.4 metadata, which the Kotlin 2.4 compiler writes.
 hilt = "2.60.1"
 hiltNavigationCompose = "1.2.0"
 room = "2.8.5"
 navigationCompose = "2.8.5"
 coroutines = "1.11.0"
-kotlinxSerializationJson = "1.11.0"
+kotlinxSerializationJson = "1.13.0"
 javaxInject = "1"
 mlkitDocumentScanner = "16.0.0-beta1"
 mlkitLanguageId = "17.0.6"
@@ -30,10 +30,8 @@ hiltWork = "1.2.0"
 pdfboxAndroid = "2.0.27.0"
 benchmark = "1.5.0"
 profileInstaller = "1.4.1"
-# 2.1.x is the current LiteRT table latest, but its Kotlin CompiledModel API
-# is compiled with metadata newer than BeamDocs' Kotlin 2.0.21 toolchain, and
-# 2.0.3 CompiledModel failed native buffer creation on A065. Use the newest
-# Interpreter-capable LiteRT line that fits the current project stack.
+# Stays on the newest Interpreter-capable 1.x line: moving to LiteRT 2.x is its
+# own decision (2.0.3 CompiledModel failed native buffer creation on A065).
 litert = "1.4.2"
 
 [libraries]

@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.architecture
 
 import org.jetbrains.kotlin.cli.common.messages.MessageCollector
+import org.jetbrains.kotlin.cli.extensionsStorage
 import org.jetbrains.kotlin.cli.jvm.compiler.EnvironmentConfigFiles
 import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment
 import org.jetbrains.kotlin.com.intellij.openapi.Disposable
@@ -339,11 +340,20 @@ internal object KotlinSourceAnalyzer {
 
     // The test-only PSI parser needs a K1 KotlinCoreEnvironment; it only parses
     // syntax and does no analysis, so the K1 deprecation does not affect it.
-    @OptIn(org.jetbrains.kotlin.K1Deprecation::class)
+    // Kotlin 2.4 marks this environment API for rework (follow-up in the plan).
+    @OptIn(
+        org.jetbrains.kotlin.K1Deprecation::class,
+        org.jetbrains.kotlin.CoreEnvironmentDeprecation::class,
+        org.jetbrains.kotlin.config.CompilerConfiguration.Internals::class,
+        org.jetbrains.kotlin.config.MessageCollectorAccess::class,
+        org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi::class,
+    )
     private val psiFactory: KtPsiFactory by lazy {
         val configuration = CompilerConfiguration().apply {
             put(CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY, MessageCollector.NONE)
             put(CommonConfigurationKeys.MODULE_NAME, "beamdocs-architecture-gate")
+            extensionsStorage =
+                org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar.ExtensionStorage()
         }
         val environment = KotlinCoreEnvironment.createForProduction(
             disposable,
