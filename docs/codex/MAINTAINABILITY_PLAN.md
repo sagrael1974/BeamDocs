@@ -2438,10 +2438,18 @@ in the test-only `KotlinSourceAnalyzer.kt` (a property setter for the message
 collector only if the API needs it); no global flags, suppressions or weaker
 rules, no production change. Proof: full kotlin gate, and a named rule reports
 a temporary violation and passes again after it is reverted.
+*Widened (A+) the same day:* the three markers compile, but
+`KotlinCoreEnvironment.createForProduction` 2.4.21 throws "Extensions storage
+is not registered" at runtime, so every analyzer-based test failed. The same
+test file therefore also registers an empty
+`CompilerPluginRegistrar.ExtensionStorage()` (one import, two lines) under a
+fourth marker, `ExperimentalCompilerApi`, plus a comment pointing to TK1. The
+architecture gates now depend on an experimental compiler API as well; TK1
+covers it.
 
 **TK1. Successor to `KotlinCoreEnvironment` for the test PSI parser.** Before
 the next Kotlin update after T4b, find and verify what replaces the
-`KotlinCoreEnvironment` API that Kotlin 2.4.21 marks for rework (the
+`KotlinCoreEnvironment` API that Kotlin 2.4.21 marks for rework, and of the experimental `CompilerPluginRegistrar.ExtensionStorage` it now requires (the
 architecture gates in `app/src/test/.../architecture` depend on it). Research
 and a verified choice; the solution is not decided yet.
 
