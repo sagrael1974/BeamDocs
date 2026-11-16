@@ -2430,6 +2430,20 @@ applied equally to base and head; baseline profile on `BeamDocs_D0`;
 `:data:documents` connected; independent QA of the upgrade with data, the
 minified import, OCR, signing and a `.bdbak` round trip including an archive
 made on `main`.
+*Approved exception 2026-11-16:* `kotlin-compiler-embeddable` 2.4.21 adds three
+ERROR-level opt-in markers to the calls the test PSI parser makes
+(`CompilerConfiguration.Internals`, `MessageCollectorAccess`,
+`CoreEnvironmentDeprecation`). They are added to the existing local `@OptIn`
+in the test-only `KotlinSourceAnalyzer.kt` (a property setter for the message
+collector only if the API needs it); no global flags, suppressions or weaker
+rules, no production change. Proof: full kotlin gate, and a named rule reports
+a temporary violation and passes again after it is reverted.
+
+**TK1. Successor to `KotlinCoreEnvironment` for the test PSI parser.** Before
+the next Kotlin update after T4b, find and verify what replaces the
+`KotlinCoreEnvironment` API that Kotlin 2.4.21 marks for rework (the
+architecture gates in `app/src/test/.../architecture` depend on it). Research
+and a verified choice; the solution is not decided yet.
 
 **T6a. compileSdk 37 only.** Right after T4, before T5, because five T5
 libraries need compileSdk 37 and AGP 9.1+ (T0). compileSdk only: targetSdk
