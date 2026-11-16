@@ -2478,6 +2478,22 @@ and a verified choice; the solution is not decided yet.
 libraries need compileSdk 37 and AGP 9.1+ (T0). compileSdk only: targetSdk
 and every behaviour change stay in T6.
 *Verify:* the kotlin and release gates; no `targetSdk` change in the diff.
+*Scope pinned 2026-11-16* (Rafael's "Ruszaj" after a pasted review; Light
+tier, no QA agent, self-review): `compileSdk` 35 -> 37 in `app`, `benchmark`
+and `AndroidLibraryConventionPlugin`; no change to app, library or test
+sources, the convention plugin's `compileSdk` assignment being the only
+`build-logic` edit; `targetSdk`/`testOptions.targetSdk` stay 35. Runtime
+behaviour is an assumption to verify: a newer compile SDK can bind calls to
+newer APIs (as `List.removeFirst()` did at 35), caught by lint `NewApi` and a
+smoke run. *Criteria:* kotlin and release gates; `:app:assembleRelease`,
+`:app:assembleDebug`, `:core:storage:assembleDebugAndroidTest` and the
+`:benchmark` APK all show target 35 and compile 37; lint of the app (debug and
+release) and of every Android module on the convention compared issue by issue
+with `90860e6d` on the same JDK and toolchain, no baseline update or
+suppression; smoke on `BeamDocs_D0` (install without uninstall, launch, import
+picker). Stop on any source change, new lint error, new suppression or opt-out,
+or a `targetSdk` change. An SDK or licence problem in CI is reported as an
+environment issue, not fixed inside the slice.
 
 **T5. AndroidX families**, after T6a, one family per commit: lifecycle,
 navigation, activity+core+appcompat+splashscreen, work+androidx.hilt,
