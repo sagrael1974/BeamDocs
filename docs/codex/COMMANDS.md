@@ -139,11 +139,20 @@ Backup/restore examples:
 
 ## Lint And Formatting Signals
 
-Android lint:
+Android lint, every module:
 
 ```powershell
-.\gradlew.bat :app:lintDebug --console=plain
+.\gradlew.bat lintDebug --console=plain
 ```
+
+The task name is unqualified on purpose, like the unit-test steps: `:app:lintDebug`
+does not lint library modules (`:app` has no `checkDependencies`), and 19 library
+errors went unseen that way until slice T6a. `-Mode ui` and `-Mode all` run this;
+`-Mode release` runs `lintRelease` the same way, and CI runs both. Warm with no
+source change it costs about 10 s; a change in a shared module such as `:core:ui`
+re-analyses every module that depends on it (`lintDebug lintRelease` together: 3 min 37 s,
+2026-11-16). Pass `--continue` to see every failing module
+in one run instead of stopping at the first.
 
 Whitespace/conflict check:
 
@@ -204,7 +213,7 @@ Privacy/security gate:
 powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode privacy
 ```
 
-Release-oriented gate. Runs the billing boundary tests, `:app:lintRelease` and
+Release-oriented gate. Runs the billing boundary tests, `lintRelease` in every module and
 `:app:bundleRelease` - the only local gate that exercises R8 and the resource
 shrinker. `-Mode all` deliberately leaves release out; it is the slow one.
 

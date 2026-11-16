@@ -144,7 +144,7 @@ class BulkActionBarAccessibilityInstrumentedTest {
     @Composable
     private fun ScenarioHost(scenario: Scenario) {
         val base = LocalContext.current
-        val configuration = Configuration(base.resources.configuration).apply {
+        val configuration = Configuration(LocalConfiguration.current).apply {
             setLocale(Locale.forLanguageTag(scenario.language))
             fontScale = scenario.fontScale
         }

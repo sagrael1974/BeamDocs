@@ -106,9 +106,11 @@ jobs:
           BEAMDOCS_PERFORMANCE_GATES_ENABLED: "false"
         run: ./gradlew --no-daemon testDebugUnitTest test --console=plain
 
-      - name: Run Android lint
+      # Unqualified, so every module is linted; with only :app linted, library
+      # errors went unseen.
+      - name: Run Android lint in every module
         if: steps.scope.outputs.docs_only != 'true'
-        run: ./gradlew --no-daemon :app:lintDebug --console=plain
+        run: ./gradlew --no-daemon lintDebug --console=plain
 
       # Compiles src/release and lints the release variant. This is NOT an R8 or
       # shrinker gate: neither task runs minification. The release bundle is
@@ -116,5 +118,5 @@ jobs:
       - name: Compile and lint the release variant
         if: steps.scope.outputs.docs_only != 'true'
         run: >-
-          ./gradlew --no-daemon :app:compileReleaseKotlin :app:lintRelease
+          ./gradlew --no-daemon :app:compileReleaseKotlin lintRelease
           --console=plain

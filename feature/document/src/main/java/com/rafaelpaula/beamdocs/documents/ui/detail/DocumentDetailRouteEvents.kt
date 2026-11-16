@@ -3,7 +3,10 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
@@ -29,6 +32,7 @@ internal fun DocumentDetailEvents(
     onPreparingShareChanged: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
+    val resources by rememberUpdatedState(LocalResources.current)
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
@@ -59,10 +63,10 @@ internal fun DocumentDetailEvents(
                     navigation.onNavigateToPaywall(event.source)
 
                 is DocumentDetailEvent.ShowMessage ->
-                    snackbarHostState.showSnackbar(context.getString(event.messageRes))
+                    snackbarHostState.showSnackbar(resources.getString(event.messageRes))
 
                 is DocumentDetailEvent.ShowError ->
-                    snackbarHostState.showSnackbar(context.getString(event.messageRes))
+                    snackbarHostState.showSnackbar(resources.getString(event.messageRes))
 
                 is DocumentDetailEvent.SmartSuggestionApplied ->
                     Unit

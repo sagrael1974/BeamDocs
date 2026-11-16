@@ -14,7 +14,7 @@ import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.gestures.snapTo
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -76,7 +76,7 @@ fun DocumentViewer(
             panelWasOpen = false
         }
     }
-    BoxWithConstraints(
+    Box(
         modifier = Modifier.fillMaxSize().clipToBounds()
     ) {
         content(isOcrPanelOpen)

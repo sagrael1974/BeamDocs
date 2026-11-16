@@ -1369,6 +1369,12 @@ Background process quality rules:
   safe metadata and the latest restorable target per document. If the manifest
   update/readback fails, the PDF copy remains and the backup outcome is completed
   with issues instead of turning auto-backup into a sync/mirror operation.
+- Auto-backup worker result (observed contract, written down 2026-11-16; one
+  decision in `AutoBackupOutcome.decide`, pinned by `AutoBackupWorkerTest`):
+  lost folder access fails at once; any other error, a manifest not written
+  after an export, or a failed copy retries while `runAttemptCount` (0 on the
+  first run) is below 2, then fails; anything else succeeds. The
+  `auto_backup_worker_done` event logs the same outcome the worker returns.
 
 ## Security And Privacy Contracts
 

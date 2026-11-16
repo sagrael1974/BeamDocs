@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -75,6 +76,7 @@ fun DocumentDetailRoute(
     )
 
     val context = LocalContext.current
+    val resources = LocalResources.current
     val pdfViewerState by pdfViewerViewModel.uiState.collectAsStateWithLifecycle()
     val viewerVersion by pdfViewerViewModel.version.collectAsStateWithLifecycle()
     // Folders are read once the document has loaded, as they were before Loading
@@ -136,7 +138,7 @@ fun DocumentDetailRoute(
                     // Same document, new current file: the viewer reads it again where it was.
                     pdfViewerViewModel.onRevisionSaved(savedId)
                     routeScope.launch {
-                        snackbarHostState.showSnackbar(context.getString(R.string.fill_sign_changes_saved))
+                        snackbarHostState.showSnackbar(resources.getString(R.string.fill_sign_changes_saved))
                     }
                 },
                 onPrepareShare = { document ->

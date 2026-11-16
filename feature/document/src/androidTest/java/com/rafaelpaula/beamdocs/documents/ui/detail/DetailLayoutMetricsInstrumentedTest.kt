@@ -148,8 +148,9 @@ class DetailLayoutMetricsInstrumentedTest {
     @Composable
     private fun Scene() {
         val base = LocalContext.current
-        val configuration = remember(base, inputs) {
-            Configuration(base.resources.configuration).apply {
+        val baseConfiguration = LocalConfiguration.current
+        val configuration = remember(baseConfiguration, inputs) {
+            Configuration(baseConfiguration).apply {
                 setLocale(Locale.forLanguageTag(inputs.language))
                 screenWidthDp = inputs.width
                 screenHeightDp = inputs.height
