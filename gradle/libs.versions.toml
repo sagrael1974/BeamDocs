@@ -7,6 +7,8 @@ coreSplashscreen = "1.2.0"
 appcompat = "1.8.0"
 lifecycleRuntimeKtx = "2.11.0"
 activityCompose = "1.13.0"
+# activity-compose 1.13.0 brings navigationevent 1.0.0; ShellInertLayer uses its API directly.
+navigationEvent = "1.0.0"
 composeBom = "2026.06.01"
 # Hilt 2.59+ needs AGP 9 and Gradle 9.1+ (Hilt Gradle plugin); 2.60.1 is the first
 # release that reads Kotlin 2.4 metadata, which the Kotlin 2.4 compiler writes.
@@ -42,6 +44,7 @@ androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }
 androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycleRuntimeKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-navigationevent-compose = { group = "androidx.navigationevent", name = "navigationevent-compose", version.ref = "navigationEvent" }
 
 # Compose BOM
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
