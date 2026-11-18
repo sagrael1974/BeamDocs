@@ -2577,6 +2577,33 @@ PRs, each compared with its own direct base. Benchmark is already 1.5.0 (T4).
   first. Fix: remember the owner keyed by `NavBackStackEntry`, with a test of
   owner stability across recomposition, exit and re-entry; then remove the
   suppression.
+  *T5b C7 decision* (Rafael 2026-11-18, "Tak, A"): **accepted deviation from
+  C7; the effect on smoothness is not verified.** Not a PASS.
+  - Composition trace (T3 protocol, `BeamDocs_D0`, base `3870f020` vs head
+    `341d954b`): FAIL by the strict rule, 10/11/9 entries with head min > base
+    max (open / Detail / Detail window). The trace structure changed: new or
+    renamed library slices (`rememberHiltViewModelFactory`,
+    `AnimatedContentImpl`, `DeferredTransitionCleanupEffect`,
+    `trackActiveMutableState`, `rememberNavHostEventHandler`); the existing
+    `LocalNavigationEventDispatcherOwner.current` rises 17-18 -> 23-25; app
+    medians rise too (`DocumentDetailScreen` 5 -> 7, `DetailPreviewPanel`
+    3 -> 5, `BeamColors.current` 103 -> 113); document-open total median
+    5248 -> 5724 (+9 %). No app entry has head min > base max; that does not
+    prove there is no increase. Evidence `BeamDocs/tmp/t5b-trace`.
+  - Frame timing A/B (`benchmarkRelease`, criteria pre-registered): two series
+    on D0, both INCONCLUSIVE. Series 1 invalid (base drift 170 -> 299 -> 571 ms
+    open CPU P50). Series 2 after a cold boot stopped by its pre-registered
+    drift rule after 1A/1B/2A (base open CPU P50 22.5 -> 46.8 ms, scroll
+    9.8 -> 48.8 ms) although load, memory and swap had settled; cause not
+    established. D0 cannot hold a stable baseline for six blocks. Evidence
+    `BeamDocs/tmp/t5b-timing`, `tmp/t5b-timing2`.
+  - Follow-ups: (1) measure smoothness (frame timing, overruns, time to a ready
+    Detail; document open and list scroll) on a physical device before the
+    release, together with T5c and T6; the method and device are Rafael's
+    call. (2) `DocumentOpenBenchmark` looks for the stale label "Miniatura
+    dokumentu" (the app says "Miniaturka dokumentu"), waits its 10 s timeout
+    every iteration without failing, and so never measured time to a ready
+    Detail; fix the label and make a missing node fail the benchmark.
 - **Bans for the whole of T5:** no deleted test, no `@Ignore`, no weakened
   assertion.
 *T5-test result:* merged 2026-11-18 as #291 (`7d31a519`, head `926a85d1`,
