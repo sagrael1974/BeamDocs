@@ -2510,6 +2510,85 @@ mockito-kotlin 6), ML Kit document scanner 16.0.0 stable.
 *Verify:* the kotlin gate per family; for navigation, a device back-stack smoke
 (routes protected, so no route edits); for Compose, a composition-traced check
 on the list and Detail.
+*Split 2026-11-17* (Rafael's "Ruszaj T5-test" after a pasted review): three
+PRs, each compared with its own direct base. Benchmark is already 1.5.0 (T4).
+- **T5-test:** AndroidX Test and Mockito. It goes first, so the Compose
+  instrumented tests run on API 37 again before the runtime and UI bumps.
+- **T5a runtime:** lifecycle 2.11.0; activity 1.13.0 + core 1.19.1 +
+  appcompat 1.8.0 + splashscreen 1.2.0, with `LaunchDuringComposition`
+  re-enabled; work 2.12.0 + hilt-work 1.4.0; DataStore 1.3.0; ML Kit scanner
+  16.0.0. Removing the R8 strict opt-out is its own revertible commit, kept only
+  if minified work requests run on the device.
+  *Criteria:*
+  - Lint shows no "maximum supported version".
+  - The runtime classpath diff shows that Compose UI, M3 and navigation are not
+    lifted transitively.
+  - Upgrade on `BeamDocs_D0` from `main`, with the same variant, applicationId
+    and signer, and no data clear:
+    - Before the install, an OCR job and a future reminder are proven ENQUEUED.
+    - After it, the same work ID runs and the OCR text shows at the document
+      and in search.
+    - Settings are kept.
+    - The same holds on a minified build.
+  - The scanner opens, cancels, returns a result and saves a PDF. If D0 cannot
+    do this, the report says "not verified".
+- **T5b UI:** navigation-compose 2.10.2; hilt-navigation-compose 1.4.0 plus
+  `hilt-lifecycle-viewmodel-compose`, for which the catalog, the 5 modules and
+  the imports in 16 files move (`hiltViewModel` is deprecated in 1.4.0) while
+  ViewModel owners, keys and arguments stay; Compose BOM 2026.09.00.
+  *Criteria:*
+  - M3 stays 1.4.0 on the runtime classpath.
+  - The route diff is empty.
+  - Back-stack and state-restore smoke on D0.
+  - Trace per the T3 protocol, plus restartable/skippable counts.
+  - PL/DE renders at 200 % of the list, Detail and dialogs. `screencap` is
+    black on D0 because of FLAG_SECURE.
+- **Bans for the whole of T5:** no deleted test, no `@Ignore`, no weakened
+  assertion.
+*T5-test result:* merged 2026-11-18 as #291 (`7d31a519`, head `926a85d1`,
+base `3070e1cb`, CI green).
+- **Versions:** ext.junit 1.3.0, runner 1.7.0, Espresso 3.7.0, UiAutomator
+  2.4.1, Mockito 5.24.0, mockito-kotlin 6.4.0. No test source changed.
+- **Approved addition** ("Tak, dodaj i dokończ"):
+  `androidTestImplementation(espresso-core)` in `:ui:pdf-viewer`. Compose
+  `ui-test` 1.11.4 pulls Espresso 3.5.0 transitively, so a module that does not
+  declare Espresso keeps the API 37 `InputManager.getInstance` crash.
+- **JVM:** kotlin gate green; test IDs 5805 = 5805 with 0 skipped. Three latency
+  gates (`DocumentIntelligence*`) were red on base under emulator load
+  (p95 25.1-28.8 ms against 25 ms) and green at head.
+- **`BeamDocs_D0` (API 37), at head:**
+  - `:feature:document` 509/518, `:feature:postscan` 10/10,
+    `:feature:settings` 70/73, `:ui:pdf-viewer` 16/17.
+  - All pass: `:core:storage` 21, `:core:ui` 8, `:data:documents` 123,
+    `:data:ocr` 21, `:data:settings` 1, `:data:signatures` 37,
+    `:feature:signatures` 77, `:ui:document-contract` 7.
+  - On base every Compose test failed before the test code ran.
+- **Every red test classified on `BeamDocs_D1` (API 34), base and head:**
+  - Pre-existing:
+    - `DetailEditorImeScreenSizeInstrumentedTest#aTapOnTheCompensatedPage…`
+    - `BackupSettingsScreenInstrumentedTest#theCreateDialogStates…`, which
+      has not been green since BK2c.
+  - API-37 only (red on D0, green on D1 at base and head), mostly
+    PixelCopy/`forceRedraw` timeouts:
+    - `DocumentCardLargeText…At150Percent`
+    - `FolderGroupSurfaceRender…` ×3
+    - `FolderHubShortcutRow…`
+    - `HomeStartHeader#restoredList…`
+    - `DocumentCardThumbnailRepair…` ×2
+    - `PdfViewerPlaceholderContinuity…`
+    - `SettingsDisclosureLargeText#backupExpanded[it]/[pl]` (47.999992dp
+      < 48dp)
+- **BK2c m1 finally run:** the switch defaulting to on makes
+  `EncryptedBackupCreateDialogLargeTextInstrumentedTest` red 8/8, and it is
+  green 8/8 after the revert.
+- **Not run:** `:app:connected*` on D0 (it would uninstall the synthetic
+  library), A065.
+- **Cost:** three Sonnet workers, because `:feature:document` takes about 6 h
+  on D0 with two emulators running.
+*Follow-ups:*
+- Fix the two pre-existing red tests.
+- Look at the API-37 PixelCopy timeouts and the 48dp rounding on D0.
+- Run the full `:app` instrumented suite on API 37 without wiping D0.
 
 **T5c. Coil 2 → 3.** Its own slice after T5: a package change (`coil.*` →
 `coil3.*`, 7 files) that needs compileSdk 37 and Kotlin 2.3+. Memory and disk
@@ -2797,7 +2876,7 @@ C0.1, C0.3 and C0.4. *Measured:* concurrency fixes with a forced-order test.
 M1 → C0.1 → C0.1a → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → C0.6 → C0.7 → C0.8
    → C1.0 → C0.9 → C1a-c → C3 → (DQ1 approved) D0 → D1 → D1a → D1b → D2 (drain, proven) → D3 (bridges,
      then version 34 last) → D4 → D5
-   → T0 (done) → T1 (done) → T2 (done) → T3 (done) → T4 (done) → T4b (done) → T6a (done) → T5 → T5c → T6 → T8
+   → T0 (done) → T1 (done) → T2 (done) → T3 (done) → T4 (done) → T4b (done) → T6a (done) → T5-test (done) → T5a → T5b → T5c → T6 → T8
    → B1 → B2 → B3 → B4 → B5 → (B6)
    → F1 → F2 → F3 → F4
 S1-S3, Q1-Q3 and H1-H3 can be interleaved after T2; Q4-Q6 and T7 are optional.
@@ -2881,5 +2960,6 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | T4 AGP 9.0.1 | merged 2026-11-16 as #287 (`db1f4b54`, head `a9186f83`, base `63f2377f`, CI green): Gradle 9.3.1 + AGP 9.0.1 + Hilt 2.60.1 + Benchmark 1.5.0 + built-in Kotlin, Kotlin stays 2.3.21; re-scoped at approval (AGP 9.3 moved to T4b); R8 strict keep mode opted out after QA FAIL round 1; kotlin and release gates green | QA PASS round 2 on `BeamDocs_D0`: upgrade from `main` keeps data (same database digest), minified `benchmarkRelease` import, OCR, signing, DataStore, German UI, 0 WorkManager errors; unit test counts equal to `main` (app debug 362, release 354); `:data:documents` 123/123; no composition trace (compiler unchanged); nothing on A065 |
 | T4b Kotlin 2.4.21 | merged 2026-11-16 as #288 (`90860e6d`, head `5b0b9bd2`, base `db1f4b54`, CI green): Kotlin 2.4.21 + AGP 9.3.3 + Gradle 9.7.1 + serialization 1.13.0; approved test-only PSI opt-ins and empty `ExtensionStorage` (A+), TK1 added; kotlin and release gates green | QA PASS on `BeamDocs_D0` (pending work resumed by work ID, upgrades keep data, minified flows, `.bdbak` from `main`); test IDs 5783 = 5783; trace PASS; `:data:documents` 123/123; baseline profile first attempt; nothing on A065 |
 | T6a compileSdk 37 | merged 2026-11-16 as #289 (`1a84b0d9`, head `6d7ca5fa`, base `90860e6d`, CI green): `compileSdk` 35 -> 37 in three places, targets stay 35; Light tier, self-review | four APKs compile 37 / target 35; lint issue-by-issue diff: none added; smoke on `BeamDocs_D0`; nothing on A065 |
+| T5-test AndroidX Test + Mockito | merged 2026-11-18 as #291 (`7d31a519`, head `926a85d1`, base `3070e1cb`, CI green): ext.junit 1.3.0, runner 1.7.0, Espresso 3.7.0, UiAutomator 2.4.1, Mockito 5.24.0, mockito-kotlin 6.4.0, plus the approved Espresso line in `:ui:pdf-viewer`; Light tier, self-review | kotlin gate; test IDs 5805 = 5805; Compose instrumented tests run on API 37 again (`BeamDocs_D0`), every red test classified on `BeamDocs_D1` base/head (2 pre-existing, 11 API-37-only, 0 regressions); BK2c m1 red 8/8, green after the revert; nothing on A065 |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
 | all others | waiting for Rafael | — |
