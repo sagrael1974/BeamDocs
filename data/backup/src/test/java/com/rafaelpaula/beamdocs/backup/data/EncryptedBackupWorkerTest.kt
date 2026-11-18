@@ -36,6 +36,7 @@ import androidx.work.impl.utils.taskexecutor.SerialExecutor
 import androidx.work.impl.utils.taskexecutor.TaskExecutor
 import java.util.Collections
 import java.util.concurrent.Executor
+import kotlin.coroutines.EmptyCoroutineContext
 import java.util.UUID
 
 class EncryptedBackupWorkerTest {
@@ -119,7 +120,7 @@ class EncryptedBackupWorkerTest {
     private fun parameters(workId: UUID): WorkerParameters {
         val taskExecutor = mock<TaskExecutor> { on { serialTaskExecutor }.thenReturn(mock<SerialExecutor>()) }
         return WorkerParameters(
-            workId, Data.EMPTY, emptySet(), WorkerParameters.RuntimeExtras(), 1, 0, Executor { it.run() },
+            workId, Data.EMPTY, emptySet(), WorkerParameters.RuntimeExtras(), 1, 0, Executor { it.run() }, EmptyCoroutineContext,
             taskExecutor, mock<WorkerFactory>(), mock<ProgressUpdater>(), mock<ForegroundUpdater>()
         )
     }
@@ -139,6 +140,7 @@ class EncryptedBackupWorkerTest {
             1,
             0,
             Executor { it.run() },
+            EmptyCoroutineContext,
             taskExecutor,
             mock<WorkerFactory>(),
             mock<ProgressUpdater>(),

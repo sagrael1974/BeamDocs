@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.navigation
 
 import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -80,7 +81,7 @@ internal fun ShellBackHandlers(
     appLockState: AppLockUiState,
     currentRoute: String?
 ) {
-    val activity = LocalContext.current as? Activity
+    val activity = LocalActivity.current
 
     BackHandler(enabled = startupState == StartupState.Loading || startupState == StartupState.Locked) {
         // App Lock owns navigation while locked; do not let Back move routes underneath it.
