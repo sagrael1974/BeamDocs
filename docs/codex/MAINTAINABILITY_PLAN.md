@@ -2519,19 +2519,43 @@ PRs, each compared with its own direct base. Benchmark is already 1.5.0 (T4).
   re-enabled; work 2.12.0 + hilt-work 1.4.0; DataStore 1.3.0; ML Kit scanner
   16.0.0. Removing the R8 strict opt-out is its own revertible commit, kept only
   if minified work requests run on the device.
-  *Criteria:*
-  - Lint shows no "maximum supported version".
-  - The runtime classpath diff shows that Compose UI, M3 and navigation are not
-    lifted transitively.
-  - Upgrade on `BeamDocs_D0` from `main`, with the same variant, applicationId
-    and signer, and no data clear:
-    - Before the install, an OCR job and a future reminder are proven ENQUEUED.
-    - After it, the same work ID runs and the OCR text shows at the document
-      and in search.
-    - Settings are kept.
-    - The same holds on a minified build.
-  - The scanner opens, cancels, returns a result and saves a PDF. If D0 cannot
-    do this, the report says "not verified".
+  *Criteria* (tightened 2026-11-18 after a pasted review, Rafael "Ruszaj T5a"):
+  - `LaunchDuringComposition` is enabled again and lint shows no "maximum
+    supported version". If that fails, the worker stops with a question; a
+    deviation needs Rafael's explicit yes and a follow-up row here.
+  - The resolved debug and minified runtime classpaths, diffed against `main`,
+    show that Compose UI, M3 and navigation are not lifted transitively (an
+    unchanged BOM line is not proof).
+  - Back (activity 1.12+ moved `BackHandler` onto `NavigationEvent`):
+    instrumented on `BeamDocs_D1`: a cancelled back gesture leaves Detail in
+    place, a completed one goes back exactly once, and a dialog takes back
+    without closing the screen below it. On `BeamDocs_D0`: a real gesture,
+    also after the app returns from the background.
+  - WorkManager upgrade on `BeamDocs_D0`, same applicationId and signer, no
+    data clear, as **two independent runs**, debug and minified
+    (`benchmarkRelease`), each starting from the old WM database: snapshot
+    `t5a-base` is saved before any upgrade and restored before the second
+    run. In each run:
+    - before the install, an OCR job and a future reminder are proven ENQUEUED;
+    - after it, the same work IDs run; the OCR text shows at the document and
+      in search; the reminder fires once, with no duplicate; one backup or
+      finalize job succeeds;
+    - settings are kept.
+    If D0 cannot take a snapshot, the second run starts from a fresh `main`
+    install on `BeamDocs_D1` and the report says so.
+  - R8 opt-out removal: on the minified build both the job kept from before
+    the upgrade and a job requested after it succeed, and logcat shows 0
+    `WM-InputMerger` and 0 `NoSuchMethodException`.
+  - Scanner: the document scan opens, cancels, returns a result and saves a
+    PDF; the signature scan in signature settings and during signing opens,
+    cancels and returns a result, with no behaviour change. If D0 cannot do
+    this, the report says "not verified".
+  - Gates: the kotlin gate per family, the release gate before the PR.
+  - Known limit: WM 2.9.1 cannot open a database migrated by 2.12.0, so a
+    reverted commit is a code rollback only; the device rollback is the
+    snapshot. No user is affected (never shipped).
+  - Handoff to a fresh worker only after a finished family, with SHAs, gate
+    results and the state of D0, D1 and the snapshot.
 - **T5b UI:** navigation-compose 2.10.2; hilt-navigation-compose 1.4.0 plus
   `hilt-lifecycle-viewmodel-compose`, for which the catalog, the 5 modules and
   the imports in 16 files move (`hiltViewModel` is deprecated in 1.4.0) while
