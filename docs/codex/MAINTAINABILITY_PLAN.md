@@ -2567,6 +2567,16 @@ PRs, each compared with its own direct base. Benchmark is already 1.5.0 (T4).
   - Trace per the T3 protocol, plus restartable/skippable counts.
   - PL/DE renders at 200 % of the list, Detail and dialogs. `screencap` is
     black on D0 because of FLAG_SECURE.
+  *T5b follow-up: shared DocumentsViewModel owner* (Rafael 2026-11-18, "A
+  jako tymczasowy, punktowy wyjątek w T5b"). From T5b on, lint reports
+  `UnrememberedGetBackStackEntry` on `sharedDocumentsViewModelOrLocal`
+  (`app/.../navigation/AppDestinations.kt`); T5b suppresses it on that one
+  function only and keeps the existing owner selection. The rule is not new;
+  why it is reported only from this build is not established. A switch of the
+  owner during an exit transition is a hypothesis: reproduce it in a real flow
+  first. Fix: remember the owner keyed by `NavBackStackEntry`, with a test of
+  owner stability across recomposition, exit and re-entry; then remove the
+  suppression.
 - **Bans for the whole of T5:** no deleted test, no `@Ignore`, no weakened
   assertion.
 *T5-test result:* merged 2026-11-18 as #291 (`7d31a519`, head `926a85d1`,
