@@ -2614,6 +2614,65 @@ base `3070e1cb`, CI green).
 - Look at the API-37 PixelCopy timeouts and the 48dp rounding on D0.
 - Run the full `:app` instrumented suite on API 37 without wiping D0.
 
+*T5a result:* merged 2026-11-18 as #292 (`3870f020`, head `f65216ec`, base
+`7d31a519`, CI green). One family per commit.
+- **Versions:** lifecycle 2.11.0; activity 1.13.0, core 1.19.1, appcompat
+  1.8.0, splashscreen 1.2.0; WorkManager 2.12.0 with androidx.hilt work 1.4.0;
+  DataStore 1.3.0; ML Kit document scanner 16.0.0. The R8 strict keep-mode
+  opt-out is removed in its own commit (`9d1ac9b1`). Lint
+  `LaunchDuringComposition` is enabled again with 0 findings.
+- **Approved fix (A, "Tak, A z dodatkami"):** activity 1.12+ moves Compose
+  `BackHandler` to `NavigationEvent`, so swapping the `OnBackPressedDispatcher`
+  no longer hid Home under the scanner (`ShellInertLayer` test red 0 → 2).
+  - `ShellInertLayer` now owns a child `NavigationEventDispatcher` and turns
+    it off from a `SideEffect`. The review found that the library's
+    `rememberNavigationEventDispatcherOwner(enabled)` applies `enabled` in a
+    `LaunchedEffect`, a frame too late.
+  - `navigationevent-compose` 1.0.0 is declared directly.
+  - `ShellBackHandlers` uses `LocalActivity`.
+  - `WorkerParameters` in 3 worker tests gets an `EmptyCoroutineContext`.
+- **Proof:**
+  - Classpath diff, debug and minified: Compose, M3 and navigation are
+    unchanged. New: navigationevent 1.0.0. Shifted: savedstate 1.4.0,
+    tracing 2.0.1.
+  - `BeamDocs_D1`: ShellInertLayer 4/4 (the same-frame test is red 3/3 on
+    `9d1ac9b1`), DetailBack 4/4 with 3 new tests (M1-M3 caught),
+    HomeStartHeader 6/6, PostScanReview 2/2.
+  - Two WorkManager upgrade runs on `BeamDocs_D0` from snapshot `t5a-base2`,
+    one debug and one minified `benchmarkRelease`:
+    - the WorkManager DB goes from version 20 to 24;
+    - OCR interrupted by the upgrade resumes under the same work ID;
+    - reminders fire once with kept IDs;
+    - finalize, backup and new OCR succeed;
+    - 0 `InputMerger` and 0 `NoSuchMethodException` errors;
+    - the mapping keeps `OverwritingInputMerger <init>()`.
+  - Minified scanner, share and signature-scanner smokes are clean.
+  - Real Back gestures on D0 (Detail cancel and complete, background/return).
+  - App Lock Back checked on a throwaway AVD with a PIN (Back while locked is
+    consumed and the route is kept; normal after unlock).
+  - kotlin and release gates green.
+  - Independent QA: PASS WITH GAPS, no failures; the App Lock gap is closed.
+- **Known limit:** WorkManager 2.9.1 cannot open the migrated DB, so a device
+  rollback is the snapshot only. No user is affected (never shipped).
+- **Environment:** `BeamDocs_D0` RAM raised 2 → 4 GB (approved; `4096`, not
+  `4G`). At 2 GB a 150-page OCR ran out of memory. The base snapshot is now
+  `t5a-base2`.
+- **Cost:** four Opus workers and one QA agent. Worker 2's run was invalid
+  because of the out-of-memory failure. Worker 3 ended its turn while waiting
+  for its own gate and left no report.
+*Follow-ups:*
+- The legacy `LocalOnBackPressedDispatcherOwner` swap in `ShellInertLayer` is
+  probably dead: remove it, or prove it with a legacy-callback test.
+- `LocalContext as? Activity` at `AppShellEffects.kt:46` (App Lock lifecycle),
+  `AppShellSurface.kt:183`, `ScanFlowEffects.kt:161` and
+  `ScanFlowLaunchers.kt:52`: use `LocalActivity`.
+- Missing tests:
+  - an instrumented test of the `feature:document` predictive Back handler
+    (once/cancel) on `NavigationEvent`;
+  - a second Back after a dialog leaves Detail once;
+  - OCR text searchable after the upgrade;
+  - exactly one reminder notification.
+
 **T5c. Coil 2 → 3.** Its own slice after T5: a package change (`coil.*` →
 `coil3.*`, 7 files) that needs compileSdk 37 and Kotlin 2.3+. Memory and disk
 cache keys must keep tracking the file's modification time.
@@ -2900,7 +2959,7 @@ C0.1, C0.3 and C0.4. *Measured:* concurrency fixes with a forced-order test.
 M1 → C0.1 → C0.1a → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → C0.6 → C0.7 → C0.8
    → C1.0 → C0.9 → C1a-c → C3 → (DQ1 approved) D0 → D1 → D1a → D1b → D2 (drain, proven) → D3 (bridges,
      then version 34 last) → D4 → D5
-   → T0 (done) → T1 (done) → T2 (done) → T3 (done) → T4 (done) → T4b (done) → T6a (done) → T5-test (done) → T5a → T5b → T5c → T6 → T8
+   → T0 (done) → T1 (done) → T2 (done) → T3 (done) → T4 (done) → T4b (done) → T6a (done) → T5-test (done) → T5a (done) → T5b → T5c → T6 → T8
    → B1 → B2 → B3 → B4 → B5 → (B6)
    → F1 → F2 → F3 → F4
 S1-S3, Q1-Q3 and H1-H3 can be interleaved after T2; Q4-Q6 and T7 are optional.
@@ -2985,5 +3044,6 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | T4b Kotlin 2.4.21 | merged 2026-11-16 as #288 (`90860e6d`, head `5b0b9bd2`, base `db1f4b54`, CI green): Kotlin 2.4.21 + AGP 9.3.3 + Gradle 9.7.1 + serialization 1.13.0; approved test-only PSI opt-ins and empty `ExtensionStorage` (A+), TK1 added; kotlin and release gates green | QA PASS on `BeamDocs_D0` (pending work resumed by work ID, upgrades keep data, minified flows, `.bdbak` from `main`); test IDs 5783 = 5783; trace PASS; `:data:documents` 123/123; baseline profile first attempt; nothing on A065 |
 | T6a compileSdk 37 | merged 2026-11-16 as #289 (`1a84b0d9`, head `6d7ca5fa`, base `90860e6d`, CI green): `compileSdk` 35 -> 37 in three places, targets stay 35; Light tier, self-review | four APKs compile 37 / target 35; lint issue-by-issue diff: none added; smoke on `BeamDocs_D0`; nothing on A065 |
 | T5-test AndroidX Test + Mockito | merged 2026-11-18 as #291 (`7d31a519`, head `926a85d1`, base `3070e1cb`, CI green): ext.junit 1.3.0, runner 1.7.0, Espresso 3.7.0, UiAutomator 2.4.1, Mockito 5.24.0, mockito-kotlin 6.4.0, plus the approved Espresso line in `:ui:pdf-viewer`; Light tier, self-review | kotlin gate; test IDs 5805 = 5805; Compose instrumented tests run on API 37 again (`BeamDocs_D0`), every red test classified on `BeamDocs_D1` base/head (2 pre-existing, 11 API-37-only, 0 regressions); BK2c m1 red 8/8, green after the revert; nothing on A065 |
+| T5a AndroidX runtime | merged 2026-11-18 as #292 (`3870f020`, head `f65216ec`, base `7d31a519`, CI green): lifecycle 2.11.0, activity 1.13.0, core 1.19.1, appcompat 1.8.0, splashscreen 1.2.0, WorkManager 2.12.0 + hilt work 1.4.0, DataStore 1.3.0, ML Kit scanner 16.0.0, R8 strict opt-out removed, lint `LaunchDuringComposition` on; approved fix A (`ShellInertLayer` owns a `NavigationEventDispatcher`, switched off in composition) | QA PASS WITH GAPS (no failures); D1 Back tests incl. a same-frame test red 3/3 before the fix; two WorkManager upgrade runs (debug, minified) keep work IDs, 0 `InputMerger`; App Lock Back on a throwaway AVD; kotlin and release gates; WorkManager DB downgrade impossible (snapshot rollback); D0 now 4 GB; nothing on A065 |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
 | all others | waiting for Rafael | — |
