@@ -25,9 +25,11 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
  * - Compose `BackHandler` (activity 1.12+) registers on the nearest
  *   `NavigationEventDispatcher`. The layer owns a child dispatcher of the real one,
  *   disabled while inert, so its handlers stay registered but receive nothing;
- *   on reveal the dispatcher is enabled again and they answer as before. Without
- *   a real dispatcher above it (a bare test host), the child stands alone and
- *   nothing presses it.
+ *   on reveal the dispatcher is enabled again and the same handlers answer. They
+ *   keep their original registration: unlike the legacy path below, their order
+ *   against handlers registered on the parent while the layer was hidden is not
+ *   re-established as after a fresh composition. Without a real dispatcher above
+ *   it (a bare test host), the child stands alone and nothing presses it.
  * - Legacy `OnBackPressedCallback`s registered through
  *   [LocalOnBackPressedDispatcherOwner] move to a dispatcher nothing ever presses.
  *   When the layer comes back they register on the real dispatcher again, newest

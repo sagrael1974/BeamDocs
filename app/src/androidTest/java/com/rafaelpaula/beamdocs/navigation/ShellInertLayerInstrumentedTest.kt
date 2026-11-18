@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ class ShellInertLayerInstrumentedTest {
     private lateinit var scanFlow: ScanFlowUiState
     private var homeBacks = 0
     private var homeCompositions = 0
+    private var sameFrameBacks = 0
 
     @Test
     fun backWhileTheScannerIsOpenNeverReachesTheHiddenHome() {
@@ -45,6 +47,23 @@ class ShellInertLayerInstrumentedTest {
         }
 
         composeRule.runOnIdle { assertEquals(0, homeBacks) }
+    }
+
+    /**
+     * Back can arrive between the frame that hides Home and the coroutine effects that
+     * follow it. The press here runs from a SideEffect composed after the layer, so it
+     * lands in the same apply as the stage change, before any LaunchedEffect resumes.
+     */
+    @Test
+    fun backInTheFrameThatHidesHomeNeverReachesIt() {
+        setShell(pressBackWhenHidden = true)
+
+        setStage(ScanFlowStage.LaunchingScanner)
+
+        composeRule.runOnIdle {
+            assertEquals("Back pressed in the hiding frame", 1, sameFrameBacks)
+            assertEquals(0, homeBacks)
+        }
     }
 
     @Test
@@ -74,7 +93,7 @@ class ShellInertLayerInstrumentedTest {
     }
 
     /** The structure of AppShellSurface around a Home that owns Back, as in an open folder. */
-    private fun setShell() {
+    private fun setShell(pressBackWhenHidden: Boolean = false) {
         composeRule.setContent {
             scanFlow = rememberScanFlowUiState()
             val layout = deriveAppShellLayout(
@@ -103,6 +122,15 @@ class ShellInertLayerInstrumentedTest {
                     remember { ++homeCompositions }
                     BackHandler { homeBacks++ }
                     Text(HOME_TEXT)
+                }
+            }
+            if (pressBackWhenHidden && layout.appScaffoldInert) {
+                val dispatcher = composeRule.activity.onBackPressedDispatcher
+                SideEffect {
+                    if (sameFrameBacks == 0) {
+                        sameFrameBacks++
+                        dispatcher.onBackPressed()
+                    }
                 }
             }
         }
