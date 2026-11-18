@@ -7,15 +7,15 @@ coreSplashscreen = "1.2.0"
 appcompat = "1.8.0"
 lifecycleRuntimeKtx = "2.11.0"
 activityCompose = "1.13.0"
-# activity-compose 1.13.0 brings navigationevent 1.0.0; ShellInertLayer uses its API directly.
-navigationEvent = "1.0.0"
+# navigation-compose 2.10.2 brings navigationevent 1.1.2; ShellInertLayer uses its API directly.
+navigationEvent = "1.1.2"
 composeBom = "2026.06.01"
 # Hilt 2.59+ needs AGP 9 and Gradle 9.1+ (Hilt Gradle plugin); 2.60.1 is the first
 # release that reads Kotlin 2.4 metadata, which the Kotlin 2.4 compiler writes.
 hilt = "2.60.1"
 hiltNavigationCompose = "1.2.0"
 room = "2.8.5"
-navigationCompose = "2.8.5"
+navigationCompose = "2.10.2"
 coroutines = "1.11.0"
 kotlinxSerializationJson = "1.13.0"
 javaxInject = "1"
