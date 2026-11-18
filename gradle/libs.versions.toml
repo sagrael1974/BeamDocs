@@ -2,11 +2,11 @@
 agp = "9.3.3"
 kotlin = "2.4.21"
 ksp = "2.3.14"
-coreKtx = "1.15.0"
-coreSplashscreen = "1.0.1"
-appcompat = "1.7.0"
+coreKtx = "1.19.1"
+coreSplashscreen = "1.2.0"
+appcompat = "1.8.0"
 lifecycleRuntimeKtx = "2.11.0"
-activityCompose = "1.9.3"
+activityCompose = "1.13.0"
 composeBom = "2026.06.01"
 # Hilt 2.59+ needs AGP 9 and Gradle 9.1+ (Hilt Gradle plugin); 2.60.1 is the first
 # release that reads Kotlin 2.4 metadata, which the Kotlin 2.4 compiler writes.

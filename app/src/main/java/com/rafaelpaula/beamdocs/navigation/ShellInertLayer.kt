@@ -10,16 +10,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 
 /**
  * Keeps a hidden shell layer composed but inert while [inert].
  *
- * Its Back handlers move to a dispatcher nothing ever presses, so the shell's own
- * Back guard - composed earlier, and therefore lower in the dispatcher - is never
- * overtaken by a screen it hides. When the layer comes back, its handlers register
- * on the real dispatcher again, newest first, as after a fresh composition.
+ * The shell's own Back guard is composed earlier, and therefore lower, so a screen
+ * the layer hides must never overtake it. Back reaches the layer by two paths, and
+ * both are closed while inert:
+ * - Compose `BackHandler` (activity 1.12+) registers on the nearest
+ *   `NavigationEventDispatcher`. The layer owns a child dispatcher of the real one,
+ *   disabled while inert, so its handlers stay registered but receive nothing;
+ *   on reveal the dispatcher is enabled again and they answer as before.
+ * - Legacy `OnBackPressedCallback`s registered through
+ *   [LocalOnBackPressedDispatcherOwner] move to a dispatcher nothing ever presses.
+ *   When the layer comes back they register on the real dispatcher again, newest
+ *   first, as after a fresh composition.
  *
- * The provider always stands at the same place and only its value changes: a
+ * The providers always stand at the same place and only their values change: a
  * branch around [content] would compose the whole layer from scratch on every
  * switch, which is the very loss this layer exists to avoid.
  */
@@ -34,7 +43,12 @@ internal fun ShellInertLayer(inert: Boolean, content: @Composable () -> Unit) {
     }
     val realBackOwner = LocalOnBackPressedDispatcherOwner.current
     val backOwner = if (inert || realBackOwner == null) inertBackOwner else realBackOwner
-    CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides backOwner, content = content)
+    val navigationEventOwner = rememberNavigationEventDispatcherOwner(enabled = !inert)
+    CompositionLocalProvider(
+        LocalOnBackPressedDispatcherOwner provides backOwner,
+        LocalNavigationEventDispatcherOwner provides navigationEventOwner,
+        content = content
+    )
 }
 
 /** A hidden, inert layer is not offered to accessibility services either. */
