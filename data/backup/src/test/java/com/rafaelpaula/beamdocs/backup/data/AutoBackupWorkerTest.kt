@@ -15,6 +15,7 @@ import com.rafaelpaula.beamdocs.backup.domain.BackupResult
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import java.util.UUID
 import java.util.concurrent.Executor
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -149,6 +150,7 @@ class AutoBackupWorkerTest {
             runAttemptCount,
             0,
             Executor { it.run() },
+            EmptyCoroutineContext,
             mock<TaskExecutor> { on { serialTaskExecutor } doReturn mock<SerialExecutor>() },
             mock<WorkerFactory>(),
             mock<ProgressUpdater>(),

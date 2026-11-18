@@ -14,6 +14,7 @@ import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepair
 import com.rafaelpaula.beamdocs.documents.domain.usecase.RepairDocumentThumbnailsUseCase
 import java.util.UUID
 import java.util.concurrent.Executor
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
@@ -81,6 +82,7 @@ class DocumentThumbnailRepairWorkerTest {
             1,
             0,
             Executor { it.run() },
+            EmptyCoroutineContext,
             taskExecutor,
             mock<WorkerFactory>(),
             mock<ProgressUpdater>(),
