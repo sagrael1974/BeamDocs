@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.navigation
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -276,6 +277,11 @@ internal fun DocumentListOrigin.toTopLevelDestinationKey(): TopLevelDestinationK
 internal fun rememberSelectionChromeOwnerId(backStackEntry: NavBackStackEntry): ChromeOwnerId =
     remember(backStackEntry) { ChromeOwnerId(backStackEntry.id) }
 
+// Temporary, targeted exception: T5b is a dependency bump and keeps the existing owner
+// selection unchanged. Follow-up "T5b follow-up: shared DocumentsViewModel owner" in the
+// maintainability plan: remember the owner keyed by NavBackStackEntry, plus a test of owner
+// stability across recomposition, exit and re-entry.
+@SuppressLint("UnrememberedGetBackStackEntry")
 @Composable
 internal fun sharedDocumentsViewModelOrLocal(
     navController: NavHostController
