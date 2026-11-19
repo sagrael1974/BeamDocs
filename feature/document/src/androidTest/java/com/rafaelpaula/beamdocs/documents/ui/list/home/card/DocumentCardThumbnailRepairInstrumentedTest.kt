@@ -16,6 +16,10 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import com.rafaelpaula.beamdocs.core.ui.components.beamImageLoaderBuilder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentThumbnailResolver
@@ -37,7 +41,10 @@ import org.junit.Test
  * copy removed in the background has to repair itself through the real image loader: Coil's
  * failed load reports back, the resolver writes a fresh copy and bumps the generation, and the
  * card shows the thumbnail again. Synthetic files only, in the test's own cache directory.
+ *
+ * The test application is not the app's, so the test installs the app's loader configuration.
  */
+@OptIn(DelicateCoilApi::class)
 class DocumentCardThumbnailRepairInstrumentedTest {
 
     @get:Rule
@@ -47,6 +54,7 @@ class DocumentCardThumbnailRepairInstrumentedTest {
     private lateinit var directory: File
     private lateinit var readableCopy: File
     private lateinit var resolver: DocumentThumbnailResolver
+    private lateinit var imageLoader: ImageLoader
     private val resolves = AtomicInteger()
     private val loadFailures = AtomicInteger()
 
@@ -57,6 +65,8 @@ class DocumentCardThumbnailRepairInstrumentedTest {
 
     @Before
     fun setUp() {
+        imageLoader = beamImageLoaderBuilder(composeRule.activity).build()
+        SingletonImageLoader.setUnsafe(imageLoader)
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         directory = File(composeRule.activity.cacheDir, "thumbnail-repair-test").apply {
             deleteRecursively()
@@ -75,6 +85,8 @@ class DocumentCardThumbnailRepairInstrumentedTest {
     @After
     fun tearDown() {
         scope.cancel()
+        imageLoader.shutdown()
+        SingletonImageLoader.reset()
         directory.deleteRecursively()
     }
 
