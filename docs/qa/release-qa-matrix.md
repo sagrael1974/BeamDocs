@@ -133,15 +133,15 @@ level's list.
 
 | Change | BeamDocs exposure | Check |
 | --- | --- | --- |
-| Edge-to-edge opt-out removed | `MainActivity` calls `enableEdgeToEdge()`; no `windowOptOutEdgeToEdgeEnforcement` | Every screen row: top/bottom chrome, sticky Save and sheets clear the status and navigation bars in gesture and 3-button mode. |
+| Edge-to-edge opt-out removed | `MainActivity` calls `enableEdgeToEdge()`; no `windowOptOutEdgeToEdgeEnforcement` | Every screen row: top/bottom chrome, sticky Save, sheets and full-screen dialogs (signature drawing) clear the status and navigation bars in gesture and 3-button mode. |
 | Predictive Back on by default; `onBackPressed` and `KEYCODE_BACK` no longer delivered | `enableOnBackInvokedCallback="true"` already; Back uses the AndroidX dispatcher, Detail uses `PredictiveBackHandler`; no `onBackPressed` override | Real Back gesture in Detail: a cancelled gesture keeps the document open, a completed one goes back once, with a dialog open only the dialog closes. App Lock: Back does not reveal the locked document. |
 | `elegantTextHeight` ignored | Not used; Compose text only | Not applicable. |
-| Fixed-rate scheduling runs at most one missed execution | No `scheduleAtFixedRate`; reminders, OCR and backup use WorkManager | Not applicable. A due-date reminder set before a reboot still delivers exactly one notification. |
+| Fixed-rate scheduling runs at most one missed execution | No `scheduleAtFixedRate`; reminders, OCR and backup use WorkManager | Not applicable. |
 | Orientation, resizability and aspect-ratio limits ignored on `sw600dp`+ | No `screenOrientation`, `resizeableActivity` or aspect-ratio attributes, so nothing is newly ignored | Resize to an `sw600dp`+ window with a document open: state survives and Detail actions stay reachable. |
 | Health permissions (`BODY_SENSORS` → `android.permissions.health`) | No health or sensor APIs | Not applicable. |
 | Bluetooth bond-loss intents and `CompanionDeviceManager.removeBond` | No Bluetooth APIs | Not applicable. |
 | `MediaStore.getVersion()` unique per app | Not called | Not applicable. |
-| Safer Intents (`intentMatchingFlags`) | Opt-in; not set | Not applicable until BeamDocs opts in. Share-in/open-with import still works. |
+| Safer Intents (`intentMatchingFlags`) | Opt-in; not set | Not applicable until BeamDocs opts in. Exported components are the launcher activity plus library components (WorkManager, profile installer); there is no share-in or open-with filter. |
 | GPU syscall filtering (Mali IOCTLs) | Not target-gated; no direct GPU IOCTLs | Not applicable. |
 | Local network permission | Opt-in phase; `INTERNET` and `ACCESS_NETWORK_STATE` are removed from the merged manifest | Not applicable while the merged release manifest has no `INTERNET` (`aapt2 dump badging` on the release APK). |
 | App-owned photos pre-selected in the photo picker | Applies to `READ_MEDIA_*` requests; BeamDocs requests no media permission | Not applicable. Image import through the system picker still works. |
