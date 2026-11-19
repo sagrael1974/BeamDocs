@@ -2790,6 +2790,14 @@ secure path (`ReadableThumbnailCache.kt:88`), so an edit changes the Coil key
 anyway. The only same-path rewrite is the readable copy rebuilt after a
 cleanup or TTL delete (App Lock); its evidence is the repair test, plus an
 App Lock run on D0 if it can be driven there (QA, 2026-11-19).
+*T5c result:* merged 2026-11-19 as #294 (`2bcc399a`, head `c4e42563`, base
+`348a9f34`, CI green). Added in review: `ImageLoaderConfigurationSiteTest`
+(only `BeamImageLoader.kt` and `ScannerApp.kt` import the loader API). QA PASS
+(11 scenarios); not evidenced: the PDF viewer placeholder (import only) and
+App Lock on D0 (PIN setup; covered by the repair test). Local kotlin gate red
+only on `DocumentIntelligenceCorpusGateTest` p95, red on `main` on the same
+host too (power plan); CI green. Follow-ups: `:feature:postscan`, `:settings`
+and `:signatures` declare Coil without importing it.
 
 **T6. targetSdk (protected: permissions, notifications, behaviour).**
 targetSdk goes to the level Google Play requires on the release date; check
@@ -3072,7 +3080,7 @@ C0.1, C0.3 and C0.4. *Measured:* concurrency fixes with a forced-order test.
 M1 → C0.1 → C0.1a → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → C0.6 → C0.7 → C0.8
    → C1.0 → C0.9 → C1a-c → C3 → (DQ1 approved) D0 → D1 → D1a → D1b → D2 (drain, proven) → D3 (bridges,
      then version 34 last) → D4 → D5
-   → T0 (done) → T1 (done) → T2 (done) → T3 (done) → T4 (done) → T4b (done) → T6a (done) → T5-test (done) → T5a (done) → T5b (done) → T5c → T6 → T8
+   → T0 (done) → T1 (done) → T2 (done) → T3 (done) → T4 (done) → T4b (done) → T6a (done) → T5-test (done) → T5a (done) → T5b (done) → T5c (done) → T6 → T8
    → B1 → B2 → B3 → B4 → B5 → (B6)
    → F1 → F2 → F3 → F4
 S1-S3, Q1-Q3 and H1-H3 can be interleaved after T2; Q4-Q6 and T7 are optional.
@@ -3159,5 +3167,6 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | T5-test AndroidX Test + Mockito | merged 2026-11-18 as #291 (`7d31a519`, head `926a85d1`, base `3070e1cb`, CI green): ext.junit 1.3.0, runner 1.7.0, Espresso 3.7.0, UiAutomator 2.4.1, Mockito 5.24.0, mockito-kotlin 6.4.0, plus the approved Espresso line in `:ui:pdf-viewer`; Light tier, self-review | kotlin gate; test IDs 5805 = 5805; Compose instrumented tests run on API 37 again (`BeamDocs_D0`), every red test classified on `BeamDocs_D1` base/head (2 pre-existing, 11 API-37-only, 0 regressions); BK2c m1 red 8/8, green after the revert; nothing on A065 |
 | T5a AndroidX runtime | merged 2026-11-18 as #292 (`3870f020`, head `f65216ec`, base `7d31a519`, CI green): lifecycle 2.11.0, activity 1.13.0, core 1.19.1, appcompat 1.8.0, splashscreen 1.2.0, WorkManager 2.12.0 + hilt work 1.4.0, DataStore 1.3.0, ML Kit scanner 16.0.0, R8 strict opt-out removed, lint `LaunchDuringComposition` on; approved fix A (`ShellInertLayer` owns a `NavigationEventDispatcher`, switched off in composition) | QA PASS WITH GAPS (no failures); D1 Back tests incl. a same-frame test red 3/3 before the fix; two WorkManager upgrade runs (debug, minified) keep work IDs, 0 `InputMerger`; App Lock Back on a throwaway AVD; kotlin and release gates; WorkManager DB downgrade impossible (snapshot rollback); D0 now 4 GB; nothing on A065 |
 | T5b AndroidX UI | merged 2026-11-18 as #293 (`348a9f34`, head `341d954b`, base `3870f020`, CI green): navigation-compose 2.10.2, `hilt-lifecycle-viewmodel-compose` 1.4.0 (import move in 16 files), Compose BOM 2026.09.00 (M3 1.4.0); approved: settings androidTest navigation dependency, navigationevent 1.1.2, lint suppression on `sharedDocumentsViewModelOrLocal`, C7 deviation | QA PASS 10/10; routes unchanged; compiler counts and PL/DE 200 % renders unchanged; D0 back-stack/state-restore smoke base = head; composition trace FAIL by the strict rule (library structure change, app medians up); frame timing INCONCLUSIVE twice (D0 drift) -> smoothness not verified; kotlin, ui, release gates; nothing on A065 |
+| T5c Coil 3 | merged 2026-11-19 as #294 (`2bcc399a`, head `c4e42563`, base `348a9f34`, CI green): Coil 3.6.3 (`io.coil-kt.coil3`, alias kept), imports `coil3.*`, one `beamImageLoaderBuilder` in `:core:ui` with `addLastModifiedToFileCacheKey(true)`, `ScannerApp` as `SingletonImageLoader.Factory`, guard test for the single loader site; Full tier | QA PASS; release graph: no Coil 2, no coil-network/OkHttp; same-path new-mtime test and repair test red without the flag; warm-up memory hit; Fill and Sign refresh on D0; minified `benchmarkRelease` shows thumbnails; viewer and App Lock not evidenced; nothing on A065 |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
 | all others | waiting for Rafael | — |
