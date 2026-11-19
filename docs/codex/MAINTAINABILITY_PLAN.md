@@ -2803,6 +2803,44 @@ and `:signatures` declare Coil without importing it.
 targetSdk goes to the level Google Play requires on the release date; check
 the policy page then. Each behaviour change for the new level gets a QA row in
 `docs/qa/release-qa-matrix.md`.
+Scope proposed 2026-11-19 on `origin/main` 2bcc399a (after a pasted review;
+awaiting Rafael's confirmation):
+- **Level 36.** Play policy page (read 11-19): new apps and updates must target
+  API 36 since 2026-08-31; the extension to 2026-11-01 has passed; no 2027
+  level is announced. 37 would switch on Android 17 behaviour changes with no
+  release need. `compileSdk` stays 37.
+- **Change:** `targetSdk` 35 → 36 in `app/build.gradle.kts:116`,
+  `benchmark/build.gradle.kts:15` and `testOptions` in
+  `AndroidLibraryConventionPlugin.kt:26`; QA rows in the release matrix.
+- **Code scan (11-19):** no production code change identified as needed.
+  Edge-to-edge already on (`enableEdgeToEdge()`, no opt-out); predictive Back
+  already on (`enableOnBackInvokedCallback="true"`, Detail uses
+  `PredictiveBackHandler`, no `onBackPressed` override); no orientation,
+  resizability or aspect-ratio attributes; no `elegantTextHeight`, fixed-rate
+  executors, health or Bluetooth APIs, `MediaStore.getVersion()`,
+  `intentMatchingFlags` (Safer Intents is opt-in), media permissions;
+  `INTERNET` removed (local network n/a); GPU syscall filtering is not
+  target-gated. Every Android 16 target change gets a matrix row, with a
+  one-line reason where it does not apply. This is a finding, not a PASS:
+  PASS comes from QA.
+- **Criteria:**
+  1. Merged release manifest: `targetSdkVersion=36`; final permission set
+     including library contributions, no `INTERNET` (after the kotlin and
+     release gates).
+  2. Real Back gesture on an API 36 emulator in Detail: a cancelled gesture
+     keeps the document open, a completed one goes back exactly once, with a
+     dialog open it closes only the dialog. (`DetailBackOnReleaseInstrumentedTest`
+     drives the dispatcher programmatically, so it does not prove system
+     integration.) D0 is API 37; an API 36 image is not installed, so this
+     needs a throwaway AVD, deleted afterwards.
+  3. On D0, minified build: scanner launch → return with a result → save →
+     open the synthetic PDF.
+  4. On D0 with an `sw600dp`+ window: an open document keeps its state across
+     the resize and its actions stay reachable.
+  5. Reminder after a reboot: one delivered notification.
+  6. App Lock: Back to the document is blocked, and the Recents preview is
+     covered with default privacy settings.
+- Nothing on A065.
 
 **T7. Room 3 (optional, after D).** Only if a reason appears: KMP, or an end
 of support for 2.x. With only `MIGRATION_33_34` left, the port is a package and DAO
