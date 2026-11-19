@@ -23,7 +23,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
                 // window focus: the soft keyboard never shows and Espresso cannot inject Back.
                 // Match the app's targetSdk so instrumentation runs the way the app does.
                 testOptions {
-                    targetSdk = 35
+                    targetSdk = 36
                 }
 
                 compileOptions {
