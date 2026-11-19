@@ -137,7 +137,7 @@ level's list.
 | Predictive Back on by default; `onBackPressed` and `KEYCODE_BACK` no longer delivered | `enableOnBackInvokedCallback="true"` already; Back uses the AndroidX dispatcher, Detail uses `PredictiveBackHandler`; no `onBackPressed` override | Real Back gesture in Detail: a cancelled gesture keeps the document open, a completed one goes back once, with a dialog open only the dialog closes. App Lock: Back does not reveal the locked document. |
 | `elegantTextHeight` ignored | Not used; Compose text only | Not applicable. |
 | Fixed-rate scheduling runs at most one missed execution | No `scheduleAtFixedRate`; reminders, OCR and backup use WorkManager | Not applicable. |
-| Orientation, resizability and aspect-ratio limits ignored on `sw600dp`+ | No `screenOrientation`, `resizeableActivity` or aspect-ratio attributes, so nothing is newly ignored | Resize to an `sw600dp`+ window with a document open: state survives and Detail actions stay reachable. |
+| Orientation, resizability and aspect-ratio limits ignored on `sw600dp`+ | BeamDocs declares no `screenOrientation`, `resizeableActivity` or aspect-ratio attributes. The merged manifest's only one is ML Kit's `GmsDocumentScanningDelegateActivity` (`portrait`), which is now ignored on `sw600dp`+ | Resize to an `sw600dp`+ window with a document open: state survives and Detail actions stay reachable. On `sw600dp`+, a scan started from the scanner still returns its result. |
 | Health permissions (`BODY_SENSORS` → `android.permissions.health`) | No health or sensor APIs | Not applicable. |
 | Bluetooth bond-loss intents and `CompanionDeviceManager.removeBond` | No Bluetooth APIs | Not applicable. |
 | `MediaStore.getVersion()` unique per app | Not called | Not applicable. |
