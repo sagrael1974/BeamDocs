@@ -2783,7 +2783,13 @@ the code and in Coil 3.6.3 source):
   before the release (T5b follow-up).
 *Verify:* the full kotlin gate; release dependency graph has no Coil 2
 (`io.coil-kt:`) and no `coil-network-*` / OkHttp from Coil; the three tests
-above on D0; on a device, a thumbnail refreshes after an edit.
+above on D0; on a device, a thumbnail refreshes after an edit (Fill and Sign
+save). That last step is a regression check, not evidence for the flag: every
+commit gets a new artifact id and the readable copy is named by a hash of the
+secure path (`ReadableThumbnailCache.kt:88`), so an edit changes the Coil key
+anyway. The only same-path rewrite is the readable copy rebuilt after a
+cleanup or TTL delete (App Lock); its evidence is the repair test, plus an
+App Lock run on D0 if it can be driven there (QA, 2026-11-19).
 
 **T6. targetSdk (protected: permissions, notifications, behaviour).**
 targetSdk goes to the level Google Play requires on the release date; check
