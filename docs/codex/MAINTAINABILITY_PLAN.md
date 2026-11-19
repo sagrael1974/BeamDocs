@@ -2803,8 +2803,10 @@ and `:signatures` declare Coil without importing it.
 targetSdk goes to the level Google Play requires on the release date; check
 the policy page then. Each behaviour change for the new level gets a QA row in
 `docs/qa/release-qa-matrix.md`.
-Scope proposed 2026-11-19 on `origin/main` 2bcc399a (after a pasted review;
-awaiting Rafael's confirmation):
+Scope approved 2026-11-19 on `origin/main` 2bcc399a (after a pasted review;
+Rafael: "Tak, ruszaj", including the API 36 image download). The spare phone
+(Redmi Note 8 Pro, Android 11 / API 30) cannot show target-36 behaviour and is
+not used in T6:
 - **Level 36.** Play policy page (read 11-19): new apps and updates must target
   API 36 since 2026-08-31; the extension to 2026-11-01 has passed; no 2027
   level is announced. 37 would switch on Android 17 behaviour changes with no
