@@ -2739,10 +2739,51 @@ base `3070e1cb`, CI green).
 owner, and D0's timing drift (a cold boot gives one clean block, degradation
 within ~30 min; cause not established).
 
-**T5c. Coil 2 → 3.** Its own slice after T5: a package change (`coil.*` →
-`coil3.*`, 7 files) that needs compileSdk 37 and Kotlin 2.3+. Memory and disk
-cache keys must keep tracking the file's modification time.
-*Verify:* the kotlin gate; thumbnails refresh after an edit (device).
+**T5c. Coil 2 → 3.** Its own slice after T5: Coil 2.7.0 → 3.6.3 (needs
+compileSdk 37 and Kotlin 2.3+, both on `main`). Scope pinned 2026-11-19 on
+`origin/main` 348a9f34 (Rafael: variant A, after a pasted review checked in
+the code and in Coil 3.6.3 source):
+- **Catalog:** keep the `libs.coil.compose` alias; change only group
+  (`io.coil-kt.coil3`) and version in `gradle/libs.versions.toml`. The seven
+  `build.gradle.kts` files do not change.
+- **Imports:** `coil.*` → `coil3.*` in `BeamThumbnail.kt`,
+  `ThumbnailWarmup.kt`, `DetailOpeningContent.kt`, `PdfViewerPageItem.kt` and
+  `ThumbnailWarmupInstrumentedTest.kt` (`Coil.setImageLoader/reset` → the
+  `SingletonImageLoader` API). `PdfViewerRoute.kt` and `PdfViewerScreen.kt`
+  only hold an unused `AsyncImage` import: delete it.
+- **The cache-key rule (the reason this slice is not a rename).** Coil 3 no
+  longer adds the file's mtime to the cache key by default
+  (`FileUriKeyer` appends `-<lastModified>` only when
+  `addLastModifiedToFileCacheKey` is true; its default is false). The D3-2
+  thumbnail repair and the refresh after an edit depend on it (see Coil 2
+  measurement: same path, new mtime → miss; deleted file → error). For a local
+  file there is no disk-cache layer: `FileUriFetcher` reads the source file
+  on every memory miss, so "memory and disk keys" reduces to the memory key.
+  Variant A: one loader builder with `addLastModifiedToFileCacheKey(true)` in
+  `:core:ui` (the owning module); `ScannerApp` implements
+  `SingletonImageLoader.Factory` and returns it. Tests that install a loader
+  use that builder; no test or call site repeats the flag.
+- **Tests:**
+  1. New `:app` instrumented test on the singleton from the application
+     context (the `:app` runner is `AndroidJUnitRunner`, so the application is
+     `ScannerApp`): load a red synthetic thumbnail by its absolute path
+     String, prove a memory hit on the second identical request, overwrite it
+     blue at the same path, set and check a different mtime, repeat the
+     identical request without clearing any cache → blue pixel. Must be red
+     with the flag removed from the production builder (record the run).
+  2. `ThumbnailWarmupInstrumentedTest` stays the proof of a memory hit after
+     warm-up.
+  3. `DocumentCardThumbnailRepairInstrumentedTest` (`:feature:document`, whose
+     test app is not `ScannerApp`, so today it runs on the default singleton)
+     stays the proof that a removed copy repairs itself; it installs the
+     shared builder. Prove it fails on Coil 3 without the flag.
+- **Not in scope:** the 4096 px decode cap only applies to what Coil decodes
+  (stored thumbnails); the viewer draws rendered pages from a `Bitmap`, so no
+  page-size measurement here. Smoothness on a physical device stays with T6
+  before the release (T5b follow-up).
+*Verify:* the full kotlin gate; release dependency graph has no Coil 2
+(`io.coil-kt:`) and no `coil-network-*` / OkHttp from Coil; the three tests
+above on D0; on a device, a thumbnail refreshes after an edit.
 
 **T6. targetSdk (protected: permissions, notifications, behaviour).**
 targetSdk goes to the level Google Play requires on the release date; check
