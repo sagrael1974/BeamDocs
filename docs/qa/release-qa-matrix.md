@@ -122,6 +122,30 @@ Run these checks during the relevant screen rows:
       confirmation or an established undo path.
 - [ ] Debug screenshot and Pro QA overrides are unavailable in release builds.
 
+## Target SDK Behavior Changes
+
+`targetSdk` is 36 (Android 16). One row per behavior change that applies when
+an app targets API 36, from
+https://developer.android.com/about/versions/16/behavior-changes-16. Check on
+an Android 16+ emulator or device; an older device cannot show these
+behaviors. When `targetSdk` moves again, replace this table with the new
+level's list.
+
+| Change | BeamDocs exposure | Check |
+| --- | --- | --- |
+| Edge-to-edge opt-out removed | `MainActivity` calls `enableEdgeToEdge()`; no `windowOptOutEdgeToEdgeEnforcement` | Every screen row: top/bottom chrome, sticky Save and sheets clear the status and navigation bars in gesture and 3-button mode. |
+| Predictive Back on by default; `onBackPressed` and `KEYCODE_BACK` no longer delivered | `enableOnBackInvokedCallback="true"` already; Back uses the AndroidX dispatcher, Detail uses `PredictiveBackHandler`; no `onBackPressed` override | Real Back gesture in Detail: a cancelled gesture keeps the document open, a completed one goes back once, with a dialog open only the dialog closes. App Lock: Back does not reveal the locked document. |
+| `elegantTextHeight` ignored | Not used; Compose text only | Not applicable. |
+| Fixed-rate scheduling runs at most one missed execution | No `scheduleAtFixedRate`; reminders, OCR and backup use WorkManager | Not applicable. A due-date reminder set before a reboot still delivers exactly one notification. |
+| Orientation, resizability and aspect-ratio limits ignored on `sw600dp`+ | No `screenOrientation`, `resizeableActivity` or aspect-ratio attributes, so nothing is newly ignored | Resize to an `sw600dp`+ window with a document open: state survives and Detail actions stay reachable. |
+| Health permissions (`BODY_SENSORS` → `android.permissions.health`) | No health or sensor APIs | Not applicable. |
+| Bluetooth bond-loss intents and `CompanionDeviceManager.removeBond` | No Bluetooth APIs | Not applicable. |
+| `MediaStore.getVersion()` unique per app | Not called | Not applicable. |
+| Safer Intents (`intentMatchingFlags`) | Opt-in; not set | Not applicable until BeamDocs opts in. Share-in/open-with import still works. |
+| GPU syscall filtering (Mali IOCTLs) | Not target-gated; no direct GPU IOCTLs | Not applicable. |
+| Local network permission | Opt-in phase; `INTERNET` and `ACCESS_NETWORK_STATE` are removed from the merged manifest | Not applicable while the merged release manifest has no `INTERNET` (`aapt2 dump badging` on the release APK). |
+| App-owned photos pre-selected in the photo picker | Applies to `READ_MEDIA_*` requests; BeamDocs requests no media permission | Not applicable. Image import through the system picker still works. |
+
 ## Release Build Gate
 
 Before treating the matrix as release-ready, run or explicitly defer:
@@ -225,5 +249,7 @@ Restored device settings:
 - [ ] Release build gate passed or is explicitly deferred by Rafael.
 - [ ] Both release-only behaviors were checked on a minified build, or the
       deferral names which one was skipped.
+- [ ] Every Target SDK Behavior Changes row was checked on Android 16+ or is
+      marked not applicable.
 - [ ] Device overrides were restored.
 - [ ] Follow-up fixes are tracked separately from the matrix result.
