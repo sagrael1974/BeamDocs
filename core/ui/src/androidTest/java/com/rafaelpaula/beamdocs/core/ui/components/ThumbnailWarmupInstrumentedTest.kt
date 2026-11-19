@@ -5,15 +5,16 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import coil.Coil
-import coil.ImageLoader
-import coil.decode.DataSource
-import coil.request.ErrorResult
-import coil.request.ImageRequest
-import coil.request.SuccessResult
-import coil.size.Precision
-import coil.size.Scale
-import coil.size.Size
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import coil3.decode.DataSource
+import coil3.request.ErrorResult
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.size.Precision
+import coil3.size.Scale
+import coil3.size.Size
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -29,6 +30,7 @@ import org.junit.runner.RunWith
  * Detail opening placeholder asks for a larger one. These pin that the placeholder
  * misses memory after the card alone, and hits it once the warm-up has run.
  */
+@OptIn(DelicateCoilApi::class)
 @RunWith(AndroidJUnit4::class)
 class ThumbnailWarmupInstrumentedTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -41,14 +43,14 @@ class ThumbnailWarmupInstrumentedTest {
         val bitmap = Bitmap.createBitmap(ThumbnailWidthPx, ThumbnailHeightPx, Bitmap.Config.ARGB_8888)
         bitmap.eraseColor(Color.GRAY)
         thumbnail.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        loader = ImageLoader.Builder(context).diskCache(null).build()
-        Coil.setImageLoader(loader)
+        loader = beamImageLoaderBuilder(context).diskCache(null).build()
+        SingletonImageLoader.setUnsafe(loader)
     }
 
     @After
     fun tearDown() {
         loader.shutdown()
-        Coil.reset()
+        SingletonImageLoader.reset()
         thumbnail.delete()
     }
 

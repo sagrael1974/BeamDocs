@@ -1,10 +1,10 @@
 package com.rafaelpaula.beamdocs.core.ui.components
 
 import android.content.Context
-import coil.imageLoader
-import coil.request.Disposable
-import coil.request.ImageRequest
-import coil.size.Size
+import coil3.imageLoader
+import coil3.request.Disposable
+import coil3.request.ImageRequest
+import coil3.size.Size
 
 /**
  * Loads [thumbnailUri] into Coil's memory cache at its original size, ahead of a

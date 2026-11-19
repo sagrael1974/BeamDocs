@@ -3,6 +3,10 @@ package com.rafaelpaula.beamdocs
 import android.app.Application
 import androidx.work.Configuration
 import androidx.hilt.work.HiltWorkerFactory
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import com.rafaelpaula.beamdocs.core.ui.components.beamImageLoaderBuilder
 import com.rafaelpaula.beamdocs.core.notifications.DocumentReminderChannel
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRepository
@@ -15,7 +19,7 @@ import timber.log.Timber
 import javax.inject.Inject
 
 @HiltAndroidApp
-class ScannerApp : Application(), Configuration.Provider {
+class ScannerApp : Application(), Configuration.Provider, SingletonImageLoader.Factory {
 
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
@@ -32,6 +36,9 @@ class ScannerApp : Application(), Configuration.Provider {
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
             .build()
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        beamImageLoaderBuilder(context).build()
 
     override fun onCreate() {
         super.onCreate()
