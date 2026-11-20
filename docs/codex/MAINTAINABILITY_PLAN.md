@@ -2925,8 +2925,17 @@ Acceptance:
    consumers depend on `DocumentQueries` alone.
 3. The deletion gate is red for a non-owner calling a delete member, with or
    without the role import.
-4. One instrumented test gets all seven roles from the production component and
-   `assertSame`s each against the first. It runs on `BeamDocs_D0`.
+4. *Changed 2026-11-20 by Rafael (option 1).*
+   - **New criterion.** A JVM DI-contract test runs in CI on every PR. It names
+     all seven roles. It checks `@Singleton` on `DocumentsRepositoryImpl`. It
+     checks that `RepositoryModule` is installed in `SingletonComponent` and
+     has exactly one `@Binds` per role, with a `DocumentsRepositoryImpl`
+     parameter and the role as return type. It goes red when `@Singleton` is
+     removed or when one binding is missing.
+   - **Superseded.** The `@HiltAndroidTest` with a global `HiltGraphTestRunner`
+     was dropped together with its runner, filter, annotation and test
+     dependencies. Its D0 `assertSame` result is kept as evidence for
+     `3de258f2` only.
 5. Manual rename stores `DocumentNameSource.USER`, checked by a test.
 6. At the Free limit, saving a pending scan and making an A4 copy are refused
    and the document count does not grow. Checked by tests.
