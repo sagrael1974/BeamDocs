@@ -3032,6 +3032,85 @@ data, then feature, then app. Gate: no `System.currentTimeMillis()` outside
 *Verify:* expiry tests (pending drafts, reminders, App Lock timeout) become
 deterministic.
 
+**B3 split (2026-11-20, Rafael: "Tak, ruszaj B3a" after a pasted review; base
+`58a2af9f`).** This supersedes the paragraph above. A read-only inventory of
+`58a2af9f` found, outside `SystemDefaultZoneClock`, 85 direct
+`System.currentTimeMillis()` calls in 36 production files and 15
+`System::currentTimeMillis` references: 100 sites in 50 files. About 44 lines
+are duration pairs (`startedAt` ... `now - startedAt`). 18 `() -> Long`
+parameters sit in 14 files, and several serve both a duration and a wall-clock
+comparison (`ReadablePdfCache`, `ReadableThumbnailCache`,
+`PdfFirstPagePreviewCache`, `ShareManager`). `Clock` is **not** bound in Hilt:
+`WorkManagerReminderScheduler` and `DocumentListDateContextSource` get
+`SystemDefaultZoneClock` from a second `@Inject` constructor, and
+`rememberReminderSheetState` from a composable default. Two PRs, in this order.
+
+**B3a. Durations to a monotonic source** (Light tier: worker subagent,
+coordinator self-review, no device step).
+- Every duration measured as the difference of two wall-clock reads moves to a
+  monotonic source: `kotlin.time.TimeSource.Monotonic` directly, or an injected
+  `TimeSource.WithComparableMarks` where a test controls time. No new interface
+  type. The injected one is bound once in `PlatformModule`
+  (`TimeSource.Monotonic`); the constructor parameter takes no default.
+- A `() -> Long` that serves both purposes is split: the duration reads move to
+  the monotonic source, the wall-clock reads keep the existing lambda until B3b.
+- **Detail entry timing.** The start (`remember` in
+  `DocumentWorkspaceDestinations`, and the default in
+  `DocumentDetailRouteContracts`) and the end (`DocumentWorkspaceTelemetry`)
+  move together onto the same base. The default in the route contract goes.
+- **Optimizer budget.** The `maxElapsedMs` check in `AndroidScanPdfOptimizer`
+  moves into a small pure class with an injected time source. The optimizer
+  itself has no test and runs on `PdfRenderer` (no Robolectric in the module).
+- Log keys, units and field sets stay as they are (analytics semantics).
+- **Out of scope:** wall-clock reads and the `Clock` binding (B3b); the gate
+  (B3b); sites already monotonic (`uptimeMillis` in `StartupReveal`,
+  `MainActivity` and the debug probes, `elapsedRealtime` in `:data:signatures`,
+  `nanoTime` in `BdbakFormat` and the signature temp file name); `:benchmark`;
+  test sources beyond the new seams.
+
+Acceptance:
+1. No production code subtracts two wall-clock reads. The PR lists every
+   remaining `currentTimeMillis` site, each marked as a wall-clock use: that
+   list is the B3b inventory.
+2. A JVM test drives `DocumentWorkspaceTelemetry` with a test time source and
+   gets the exact detail-entry duration; start and end come from the same
+   source.
+3. A JVM test of the budget class: at exactly 2500 ms the next page may still
+   start, at 2501 ms the result is `TimeBudgetExceeded`. Mutating `>` to `>=`
+   turns it red.
+4. Log metadata keys and units are unchanged; `PrivacyLoggingStaticTest` and
+   the other privacy gates are green.
+5. Kotlin gate and full gate pass.
+
+**B3b. Wall clock, `Clock` in Hilt, gate** (Full tier: worker subagent,
+independent QA, D0 step). Its own scope approval comes after B3a merges; the
+direction agreed so far:
+- `@Provides Clock = SystemDefaultZoneClock` in `PlatformModule`. `Clock`
+  constructor parameters take no default; the second `@Inject` constructors go.
+  The composable `rememberReminderSheetState` has no injection seam; whether it
+  keeps `SystemDefaultZoneClock` as a recorded exception is decided at B3b
+  approval. The sheet keeps re-reading the clock when the reminder is
+  confirmed.
+- Wall-clock reads repoint to the injected `Clock`, including the wall-clock
+  half of every split lambda, `LocalDate.now()` (4), `Clock.systemUTC()` in
+  `SignDocumentSession` and `Date()` in `FileNamingUtils`. Default arguments
+  built from the clock in domain interfaces and Room entities are removed;
+  callers pass `clock.millis()` (no schema change).
+- **Gate** (Kotlin PSI on `ProductionSourceCorpus`): no
+  `System.currentTimeMillis()` call and no `System::currentTimeMillis`
+  reference; no zero-argument `Instant/LocalDate/LocalDateTime/ZonedDateTime
+  .now()`; no `Clock.system*`; no `Date()`. `now(clock)` with an argument is
+  allowed. Exceptions: `SystemDefaultZoneClock`, and the one existing call in
+  `Migration33To34` (that call, not the file).
+- Tests: `DocumentsStartupMaintenanceTest` checks the exact cutoff from a fake
+  clock instead of `any()`; `DocumentReminderCommands` `createdAt`/`updatedAt`
+  from a fake clock; the Hilt-provided `Clock` is `SystemDefaultZoneClock`
+  (that it follows a zone change is `SystemDefaultZoneClockTest`'s job); App
+  Lock timeout from a fake clock.
+- D0: return from background with App Lock active; zone change with a saved
+  reminder.
+- Kotlin gate and full gate pass, separately for each PR.
+
 **B4. App package hygiene without moving workers.** WorkManager persists a
 worker's fully qualified class name, and `HiltWorkerFactory` resolves it by
 that name. A renamed worker class therefore breaks every work item already
