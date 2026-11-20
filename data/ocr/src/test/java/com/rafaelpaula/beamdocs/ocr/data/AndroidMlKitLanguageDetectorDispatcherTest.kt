@@ -7,10 +7,9 @@ import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLine
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -22,11 +21,12 @@ import org.mockito.kotlin.mock
 import java.util.concurrent.Executors
 
 /** B2: language identification runs on the injected default dispatcher, not a hard-coded one. */
-@OptIn(ExperimentalCoroutinesApi::class)
 class AndroidMlKitLanguageDetectorDispatcherTest {
 
     private val defaultExecutor = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, DEFAULT_THREAD) }
-    private val dispatchers = StandardTestDispatcher().let { other ->
+    // Unconfined, not a dispatcher nobody drains: a wrong choice then runs on the test thread and fails the
+    // thread assertion instead of hanging runBlocking.
+    private val dispatchers = Dispatchers.Unconfined.let { other ->
         CoroutineDispatchers(main = other, io = other, default = defaultExecutor.asCoroutineDispatcher())
     }
     private val threads = mutableListOf<String>()

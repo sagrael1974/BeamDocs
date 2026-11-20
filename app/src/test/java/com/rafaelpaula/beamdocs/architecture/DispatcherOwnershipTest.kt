@@ -10,9 +10,7 @@ import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtPackageDirective
 import org.jetbrains.kotlin.psi.KtParameter
-import org.jetbrains.kotlin.psi.KtPrimaryConstructor
 import org.jetbrains.kotlin.psi.KtProperty
-import org.jetbrains.kotlin.psi.KtSecondaryConstructor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,9 +23,10 @@ import org.junit.Test
  * parsed source, so it also sees a fully qualified `kotlinx.coroutines.Dispatchers.IO`, an aliased
  * `Dispatchers` import, a bare `Dispatchers` handed around as a value, and a member import
  * (`import kotlinx.coroutines.Dispatchers.IO`, after which a bare `IO` names nothing the gate
- * could see; the import itself is the violation). A constructor parameter of type
+ * could see; the import itself is the violation). A constructor or function parameter of type
  * `CoroutineDispatchers` or `CoroutineDispatcher` may not have a default either: a default is a
- * second place that picks the dispatcher, and it hides a missing injection.
+ * second place that picks the dispatcher, and it hides a missing injection. A type alias for
+ * either type is not resolved.
  *
  * `Dispatchers.Main` and `Dispatchers.Unconfined` are out of this gate's scope.
  */
@@ -49,15 +48,20 @@ class DispatcherOwnershipTest {
             .flatMap { (sourceKey, text) -> sitesIn(sourceKey, KotlinSourceAnalyzer.parse(sourceKey, text)) }
 
         val allowed = ALLOWED.map { it.site }
+        // Counted, not a set: PlatformModule names Dispatchers.Default twice, and losing one of
+        // the two is a stale allowance too.
+        val missing = allowed.groupingBy { it }.eachCount()
+            .filter { (site, expected) -> found.count { it == site } < expected }
+            .keys
         assertTrue(
             "The dispatcher gate no longer finds its allowed sites; it may be scanning nothing. " +
-                "Missing: ${allowed - found.toSet()}",
-            found.containsAll(allowed),
+                "Missing: $missing",
+            missing.isEmpty(),
         )
         assertEquals(
             "Name Dispatchers.IO/Default only where CoroutineDispatchers is built (PlatformModule). " +
                 "Inject CoroutineDispatchers and use dispatchers.io / dispatchers.default instead; " +
-                "a constructor parameter of a dispatcher type takes no default.",
+                "a parameter of a dispatcher type takes no default.",
             allowed.sortedBy(Site::toString),
             found.sortedBy(Site::toString),
         )
@@ -79,6 +83,7 @@ class DispatcherOwnershipTest {
                 private val dispatchers: CoroutineDispatchers = provided(),
             ) {
                 suspend fun read() = withContext(IO) { }
+                suspend fun render(dispatcher: CoroutineDispatcher = provided()) = withContext(dispatcher) { }
                 suspend fun qualified() = withContext(kotlinx.coroutines.Dispatchers.Default) { }
                 suspend fun aliased() = withContext(D.IO) { }
                 fun handedAround() = Dispatchers
@@ -94,6 +99,7 @@ class DispatcherOwnershipTest {
                 IMPORTS to "import kotlinx.coroutines.Dispatchers.IO",
                 "Repository" to "default value for io: CoroutineDispatcher",
                 "Repository" to "default value for dispatchers: CoroutineDispatchers",
+                "Repository.render" to "default value for dispatcher: CoroutineDispatcher",
                 "Repository" to "Dispatchers.IO",
                 "Repository.qualified" to "Dispatchers.Default",
                 "Repository.aliased" to "Dispatchers.IO",
@@ -135,8 +141,9 @@ class DispatcherOwnershipTest {
                 if (member in OUT_OF_SCOPE_MEMBERS) return@forEach
                 sites += Site(sourceKey, declarationOf(reference), member?.let { "$DISPATCHERS.$it" } ?: DISPATCHERS)
             }
+        // Constructor and function parameters alike: either default picks a dispatcher.
         PsiTreeUtil.findChildrenOfType(file, KtParameter::class.java)
-            .filter { parameter -> parameter.hasDefaultValue() && parameter.isConstructorParameter() }
+            .filter { parameter -> parameter.hasDefaultValue() }
             .forEach { parameter ->
                 val type = parameter.typeReference?.text?.removeSuffix("?")?.substringAfterLast('.')
                 if (type in DISPATCHER_TYPES) {
@@ -145,9 +152,6 @@ class DispatcherOwnershipTest {
             }
         return sites
     }
-
-    private fun KtParameter.isConstructorParameter(): Boolean =
-        isInside<KtPrimaryConstructor>() || isInside<KtSecondaryConstructor>()
 
     private inline fun <reified T : PsiElement> PsiElement.isInside(): Boolean =
         PsiTreeUtil.getParentOfType(this, T::class.java) != null

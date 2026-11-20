@@ -25,7 +25,6 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -70,7 +69,9 @@ class SavePdfToDestinationUseCaseTest {
         val io = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "b2-injected-io") }
         try {
             val writer = RecordingWriter(SavePdfToDestinationResult.Success)
-            val other = StandardTestDispatcher()
+            // Unconfined, not a dispatcher nobody drains: a wrong choice then runs on the test
+            // thread and fails the thread assertion instead of hanging runBlocking.
+            val other = Dispatchers.Unconfined
             val useCase = SavePdfToDestinationUseCase(
                 documentsRepository = FakeDocumentsRepository(document = document(source.absolutePath)),
                 pdfAccess = FakeSecureDocumentStore(readableFile = source),
