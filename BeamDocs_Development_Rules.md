@@ -479,6 +479,20 @@ context" from the nearest `suspend fun`, coroutine builder block or
   release decision explicitly approves it.
 - Prefer AndroidX/Google platform libraries already aligned with the project
   over new frameworks.
+- Update cadence: one dependency day per quarter, in January, April, July and
+  October.
+  - Start with a read-only check of every `gradle/libs.versions.toml` entry
+    against its latest stable release; it follows the T0 method of the
+    maintainability plan.
+  - Then update one family per slice, each with its own PR, gates and QA
+    criteria.
+  - Kotlin, KSP, AGP and Gradle move together in their own slice.
+  - A `targetSdk` change remains a separate protected decision.
+  - Not automated: there is no Dependabot or other update service until
+    release preparation decides otherwise. Nothing checks the cadence
+    automatically; when a quarter's first month has no recorded dependency
+    day, offer one to Rafael.
+  - Last dependency day: 2026-11 (maintainability plan T0-T6). Next: 2027-01.
 - For Gradle modularization, use the `beamdocs.*` convention plugins from
   `build-logic` for new modules instead of repeating Android/Kotlin/Compose,
   Hilt or Room configuration in each module.
