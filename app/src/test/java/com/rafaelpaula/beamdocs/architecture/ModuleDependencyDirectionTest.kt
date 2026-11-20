@@ -112,7 +112,11 @@ class ModuleDependencyDirectionTest {
             // SAF has a deleteDocument of its own, so the name alone is not enough: a file that
             // means *this* one has to import the contract that declares it. The files that use the
             // name without that import are pinned by the test below, so the pair fails closed.
-            .filter { model -> DOCUMENT_DELETION_IMPORT in model.imports }
+            // The files that hold the use case as a property are judged here too: their bare call
+            // is the use case, so anything reached on another object in them is a violation.
+            .filter { model ->
+                DOCUMENT_DELETION_IMPORT in model.imports || model.sourceKey in useCasePropertyDeleteDocumentUsers
+            }
             .filter { model -> model.memberUsages.any(::reachesTheRepositoryMember) }
             .map { model -> model.sourceKey }
             .sorted()
@@ -208,7 +212,7 @@ class ModuleDependencyDirectionTest {
      *
      * A bare `deleteDocument(id)` does not. In every current call site that spelling is the
      * injected `DeleteDocumentUseCase` invoked through a property of that name -- the correct
-     * path -- so treating it as a violation would fail the four files this rule exists to bless.
+     * path -- so treating it as a violation would fail [useCasePropertyDeleteDocumentUsers].
      * What it costs is `with(repository) { deleteDocument(id) }`, which no file uses and which
      * the accounting test below would surface the moment one did.
      */
@@ -973,28 +977,40 @@ class ModuleDependencyDirectionTest {
             "app/src/main/java/com/rafaelpaula/beamdocs/core/di/RepositoryModule.kt"
 
         /**
-         * Files that use the name and cannot be judged by parsing alone, each with what it
-         * actually means. The three backup writers call SAF's own `deleteDocument` on a
-         * `DocumentFile`; `DocumentDetailViewModel` calls a private function of that name, which
-         * delegates to the actions class the gate above already covers. The other four inject
-         * `DeleteDocumentUseCase` as a property named `deleteDocument` and invoke it bare; they
-         * used to be judged by their import of the old all-in-one document contract, which is gone,
-         * and they may not import `DocumentDeletion` (see
-         * [onlyTheOwnersNameTheDeletionRole]).
-         *
-         * Every other current call site imports the contract and is judged there, so this list
-         * is the whole of what parsing cannot decide.
+         * Files that use the name for SAF's own `deleteDocument` (on `DocumentsContract` or a
+         * document tree), never for [DOCUMENT_DELETION_IMPORT]. Their receiver-qualified calls
+         * are SAF calls, so the whole file is exempt from
+         * [documentDeletionGoesThroughTheSingleUseCase].
          */
-        val unresolvableDeleteDocumentUsers = setOf(
+        val safDeleteDocumentUsers = setOf(
             "data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/AutoBackupManifestWriter.kt",
             "data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/BdbakDestinationWriter.kt",
             "data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/ExternalPdfBackupWriter.kt",
+        )
+
+        /**
+         * Files whose only legitimate use of the name is bare: the injected `DeleteDocumentUseCase`
+         * held as a property named `deleteDocument` and invoked, or (in `DocumentDetailViewModel`)
+         * a private function of that name that delegates to the actions class. They may not import
+         * `DocumentDeletion` (see [onlyTheOwnersNameTheDeletionRole]), so the gate judges them
+         * by shape instead: the bare call is exempt, and a member reached on another object or by
+         * callable reference fails [documentDeletionGoesThroughTheSingleUseCase] as in any other
+         * file.
+         */
+        val useCasePropertyDeleteDocumentUsers = setOf(
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailDocumentActions.kt",
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailPostScanActions.kt",
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt",
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsDocumentActions.kt",
             "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/DiscardPendingScanSessionUseCase.kt",
         )
+
+        /**
+         * Every non-owner file that uses a deleting member's name without importing the contract.
+         * Every other current call site imports the contract and is judged by the import, so this
+         * list is the whole of what the import cannot decide.
+         */
+        val unresolvableDeleteDocumentUsers = safDeleteDocumentUsers + useCasePropertyDeleteDocumentUsers
 
         /**
          * The contract that declares it, the implementation that performs it, and the one use case
