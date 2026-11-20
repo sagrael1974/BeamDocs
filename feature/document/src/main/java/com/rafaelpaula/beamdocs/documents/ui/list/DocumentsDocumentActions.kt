@@ -3,7 +3,8 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import javax.inject.Inject
 import kotlinx.coroutines.currentCoroutineContext
@@ -15,10 +16,11 @@ import kotlinx.coroutines.ensureActive
  * The destructive flow keeps its two steps: [requestDeleteConfirmation] only asks, and nothing is
  * removed until the route sends the confirmed ids back through [confirmDelete].
  *
- * **Dispatcher.** [DocumentsRepository] owns its IO; these must be called from a coroutine.
+ * **Dispatcher.** [DocumentCommands] and [DocumentQueries] own their IO; these must be called from a coroutine.
  */
 class DocumentsDocumentActions @Inject constructor(
-    private val repository: DocumentsRepository,
+    private val documentCommands: DocumentCommands,
+    private val documentQueries: DocumentQueries,
     private val deleteDocument: DeleteDocumentUseCase,
     private val deleteDocumentReminder: DeleteDocumentReminderUseCase,
     private val errorTracker: ErrorTracker
@@ -36,7 +38,7 @@ class DocumentsDocumentActions @Inject constructor(
 
     suspend fun toggleFavorite(events: DocumentsListEventEmitter, id: Long, isFavorite: Boolean) {
         try {
-            repository.updateFavorite(id, isFavorite)
+            documentCommands.updateFavorite(id, isFavorite)
             events.send(DocumentsEvent.FavoriteChanged(isFavorite))
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
@@ -57,7 +59,7 @@ class DocumentsDocumentActions @Inject constructor(
     ) {
         if (ids.isEmpty()) return
         try {
-            val documents = ids.mapNotNull { repository.getDocument(it) }
+            val documents = ids.mapNotNull { documentQueries.getDocument(it) }
             if (documents.isEmpty()) {
                 events.send(DocumentsEvent.Error(R.string.error_share_no_app))
                 return

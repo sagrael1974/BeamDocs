@@ -8,7 +8,7 @@ import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListDateContext
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListDateContextSource
@@ -37,7 +37,7 @@ import javax.inject.Inject
 class FolderHubSearchStateHolder @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val foldersRepository: FoldersRepository,
-    private val documentsRepository: DocumentsRepository,
+    private val documentsRepository: DocumentQueries,
     private val stringResourceProvider: StringResourceProvider,
     private val dispatchers: CoroutineDispatchers,
     private val dateContextSource: DocumentListDateContextSource

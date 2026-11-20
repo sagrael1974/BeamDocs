@@ -32,7 +32,8 @@ class DocumentsDocumentActionsCancellationTest {
     private val events = DocumentsListEventEmitter()
 
     private val actions = DocumentsDocumentActions(
-        repository = cancellingTheCaller(),
+        documentCommands = cancellingTheCaller(),
+        documentQueries = cancellingTheCaller(),
         deleteDocument = cancellingTheCaller(),
         deleteDocumentReminder = cancellingTheCaller(),
         errorTracker = errorTracker
@@ -101,7 +102,8 @@ class DocumentsDocumentActionsCancellationTest {
         val repository: DocumentsRepository = mock()
         whenever(repository.updateFavorite(any(), any())).thenThrow(CancellationException("someone else's"))
         val actions = DocumentsDocumentActions(
-            repository = repository,
+            documentCommands = repository,
+            documentQueries = repository,
             deleteDocument = mock(),
             deleteDocumentReminder = mock(),
             errorTracker = errorTracker

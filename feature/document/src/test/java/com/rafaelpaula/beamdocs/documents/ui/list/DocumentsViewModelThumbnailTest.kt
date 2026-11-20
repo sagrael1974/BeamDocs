@@ -984,7 +984,8 @@ class DocumentsViewModelThumbnailTest {
                 errorTracker = ErrorTracker(PrivacyLogger())
             ),
             documentActions = DocumentsDocumentActions(
-                repository = repository,
+                documentCommands = repository,
+                documentQueries = repository,
                 deleteDocument = DeleteDocumentUseCase(repository, repository, FakeOcrScheduler()),
                 deleteDocumentReminder = DeleteDocumentReminderUseCase(
                     remindersRepository = remindersRepository,
