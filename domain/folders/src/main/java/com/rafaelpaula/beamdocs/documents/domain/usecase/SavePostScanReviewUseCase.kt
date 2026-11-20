@@ -13,7 +13,8 @@ import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingDocuments
 import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -27,7 +28,8 @@ import kotlinx.coroutines.CancellationException
  * caller because they are best-effort work after a successful save.
  */
 class SavePostScanReviewUseCase @Inject constructor(
-    private val documentsRepository: DocumentsRepository,
+    private val documentCommands: DocumentCommands,
+    private val pendingDocuments: PendingDocuments,
     private val remindersRepository: DocumentRemindersRepository,
     private val settingsRepository: DocumentSettingsRepository,
     private val reminderScheduler: ReminderScheduler,
@@ -47,7 +49,7 @@ class SavePostScanReviewUseCase @Inject constructor(
                 trimmedName != TitleFirstLetter.apply(input.currentName, locale)
             val titleWasCorrected = nameOutcome == PostScanSmartOutcome.CORRECTED && nameWasEdited
             if (trimmedName.isNotBlank() && trimmedName != input.currentName) {
-                documentsRepository.renameDocumentWithNameSource(
+                documentCommands.renameDocumentWithNameSource(
                     input.documentId,
                     trimmedName,
                     if (nameWasEdited) nameOutcome.toDocumentNameSource() else input.currentNameSource
@@ -56,7 +58,7 @@ class SavePostScanReviewUseCase @Inject constructor(
             recordSmartOutcome(input.documentId, nameOutcome, input.nameOutcomeFingerprintKeys)
             recordSmartOutcome(input.documentId, input.folderOutcome, input.folderOutcomeFingerprintKeys)
             if (nameOutcome.isResolved || input.folderOutcome.isResolved) {
-                documentsRepository.updateSmartMetadata(input.documentId, input.category, null)
+                documentCommands.updateSmartMetadata(input.documentId, input.category, null)
             }
 
             // Folder creation is a user-confirmed UI action. Save only persists
@@ -64,10 +66,10 @@ class SavePostScanReviewUseCase @Inject constructor(
             val effectiveFolderId = input.folderId
             val folderLearning = input.folderLearning.copy(selectedFolderId = effectiveFolderId)
             recordFolderLearning.moveAndDemote(folderLearning, demoteBeforeMove = true)
-            documentsRepository.updateRequiresSignature(input.documentId, input.requiresSignature)
+            documentCommands.updateRequiresSignature(input.documentId, input.requiresSignature)
 
             if (input.isPending) {
-                when (documentsRepository.commitPendingDocumentWithinLimit(input.documentId, input.creationLimit)) {
+                when (pendingDocuments.commitPendingDocumentWithinLimit(input.documentId, input.creationLimit)) {
                     is DocumentCreationResult.Committed -> Unit
                     DocumentCreationResult.LimitReached -> return PostScanReviewResult.LimitReached
                     DocumentCreationResult.NotFound -> error("Pending document disappeared before commit")

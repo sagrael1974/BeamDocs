@@ -2,7 +2,8 @@ package com.rafaelpaula.beamdocs.documents.domain.usecase
 
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -29,13 +30,14 @@ const val MAX_PINNED_FOLDERS = 4
  */
 class FolderCommands @Inject constructor(
     private val foldersRepository: FoldersRepository,
-    private val documentsRepository: DocumentsRepository
+    private val documentCommands: DocumentCommands,
+    private val documentQueries: DocumentQueries
 ) {
 
     fun observeFolders(): Flow<List<FolderItem>> = foldersRepository.getFolders()
 
     suspend fun documentCountIn(folderId: Long): FolderCountResult = try {
-        FolderCountResult.Counted(documentsRepository.getDocumentCountByFolder(folderId))
+        FolderCountResult.Counted(documentQueries.getDocumentCountByFolder(folderId))
     } catch (e: Exception) {
         currentCoroutineContext().ensureActive()
         FolderCountResult.Failed(e)
@@ -77,7 +79,7 @@ class FolderCommands @Inject constructor(
      * delete, so it describes what was in the folder.
      */
     suspend fun deleteKeepingDocuments(folderId: Long): FolderCommandResult = runFolderCommand {
-        val documentCount = documentsRepository.getDocumentCountByFolder(folderId)
+        val documentCount = documentQueries.getDocumentCountByFolder(folderId)
         foldersRepository.deleteFolderKeepingDocuments(folderId)
         FolderCommandResult.Deleted(documentCount)
     }
@@ -92,14 +94,14 @@ class FolderCommands @Inject constructor(
         if (request.documentIds.isEmpty()) return FolderMoveResult.NothingToMove
 
         return try {
-            val documents = request.documentIds.mapNotNull { documentsRepository.getDocument(it) }
+            val documents = request.documentIds.mapNotNull { documentQueries.getDocument(it) }
             if (documents.isEmpty()) return FolderMoveResult.NothingToMove
 
             if (documents.all { it.folderId == request.targetFolderId }) {
                 return FolderMoveResult.AlreadyInTarget(documents.size)
             }
 
-            documentsRepository.moveDocumentsToFolder(documents.map { it.id }, request.targetFolderId)
+            documentCommands.moveDocumentsToFolder(documents.map { it.id }, request.targetFolderId)
             documents.forEach { document ->
                 foldersRepository.recordFolderPreference(document.category, request.targetFolderId)
             }

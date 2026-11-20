@@ -1760,7 +1760,8 @@ class DocumentDetailViewModelTest {
             postScanActions = DocumentDetailPostScanActions(
                 postScanReviewCommands = DocumentPostScanReviewCommands(
                     savePostScanReview = SavePostScanReviewUseCase(
-                        documentsRepository = documentsRepository,
+                        documentCommands = documentsRepository,
+                        pendingDocuments = documentsRepository,
                         remindersRepository = remindersRepository,
                         settingsRepository = settingsRepository,
                         reminderScheduler = reminderScheduler,

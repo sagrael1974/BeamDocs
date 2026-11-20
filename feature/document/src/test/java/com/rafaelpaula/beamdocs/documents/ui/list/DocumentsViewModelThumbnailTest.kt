@@ -995,7 +995,8 @@ class DocumentsViewModelThumbnailTest {
             folderActions = DocumentsFolderActions(
                 folderCommands = FolderCommands(
                     foldersRepository = foldersRepository,
-                    documentsRepository = repository
+                    documentCommands = repository,
+                    documentQueries = repository
                 ),
                 analytics = AnalyticsTracker(),
                 errorTracker = ErrorTracker(PrivacyLogger())

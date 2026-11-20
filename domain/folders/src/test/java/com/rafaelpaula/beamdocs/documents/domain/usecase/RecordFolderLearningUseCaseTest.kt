@@ -1,7 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.domain.usecase
 
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -12,7 +12,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 
 class RecordFolderLearningUseCaseTest {
-    private lateinit var documentsRepository: DocumentsRepository
+    private lateinit var documentsRepository: DocumentCommands
     private lateinit var foldersRepository: FoldersRepository
     private lateinit var correctionMemoryRepository: CorrectionMemoryRepository
     private lateinit var useCase: RecordFolderLearningUseCase
