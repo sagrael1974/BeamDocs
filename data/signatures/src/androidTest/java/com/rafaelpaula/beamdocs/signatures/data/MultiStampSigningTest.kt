@@ -20,6 +20,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import kotlinx.coroutines.Dispatchers
+
+private val testDispatchers = CoroutineDispatchers(Dispatchers.Main, Dispatchers.IO, Dispatchers.Default)
 
 /**
  * Several stamps through one save (Fill and Sign Lite, Slice 1): each stamp lands on its own page at
@@ -30,8 +34,8 @@ import java.io.File
 class MultiStampSigningTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-    private val overlay = OverlaySigningStrategy(PdfBoxInitializer(context, PrivacyLogger()))
-    private val raster = RasterSigningStrategy()
+    private val overlay = OverlaySigningStrategy(PdfBoxInitializer(context, PrivacyLogger()), testDispatchers)
+    private val raster = RasterSigningStrategy(testDispatchers)
     private val files = mutableListOf<File>()
     private val decoded = mutableListOf<Bitmap>()
 

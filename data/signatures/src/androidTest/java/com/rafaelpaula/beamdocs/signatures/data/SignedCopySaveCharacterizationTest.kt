@@ -20,6 +20,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import kotlinx.coroutines.Dispatchers
+
+private val testDispatchers = CoroutineDispatchers(Dispatchers.Main, Dispatchers.IO, Dispatchers.Default)
 
 /**
  * Characterizes the signature-only save (Fill and Sign Lite, Slice 0B): the stamping step that
@@ -35,8 +39,8 @@ class SignedCopySaveCharacterizationTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val logger = PrivacyLogger()
-    private val overlay = OverlaySigningStrategy(PdfBoxInitializer(context, logger))
-    private val raster = RasterSigningStrategy()
+    private val overlay = OverlaySigningStrategy(PdfBoxInitializer(context, logger), testDispatchers)
+    private val raster = RasterSigningStrategy(testDispatchers)
     private val files = mutableListOf<File>()
 
     @Before

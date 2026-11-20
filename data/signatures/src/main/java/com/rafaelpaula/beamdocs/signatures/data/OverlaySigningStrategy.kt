@@ -1,13 +1,13 @@
 package com.rafaelpaula.beamdocs.signatures.data
 
 import android.graphics.Bitmap
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.render.SignatureOverlayGeometry
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory
 import com.tom_roush.pdfbox.util.Matrix
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
@@ -23,14 +23,15 @@ import javax.inject.Inject
  * throwing, so [signWithFallback] hands them to the rasterizer.
  */
 class OverlaySigningStrategy @Inject constructor(
-    private val pdfBoxInitializer: PdfBoxInitializer
+    private val pdfBoxInitializer: PdfBoxInitializer,
+    private val dispatchers: CoroutineDispatchers
 ) : SigningStrategy {
 
     override suspend fun sign(
         source: File,
         output: File,
         stamps: List<StampSource>
-    ) = withContext(Dispatchers.IO) {
+    ) = withContext(dispatchers.io) {
         pdfBoxInitializer.ensureInitialized()
 
         PDDocument.load(source).use { document ->

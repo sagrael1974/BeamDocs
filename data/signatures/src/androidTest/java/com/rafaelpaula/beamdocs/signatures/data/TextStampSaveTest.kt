@@ -29,6 +29,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 import java.io.File
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import kotlinx.coroutines.Dispatchers
+
+private val testDispatchers = CoroutineDispatchers(Dispatchers.Main, Dispatchers.IO, Dispatchers.Default)
 
 /**
  * A text stamp next to a signature, resolved by [StampBitmapLoader] and stamped by the real
@@ -39,9 +43,9 @@ import java.io.File
 class TextStampSaveTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-    private val overlay = OverlaySigningStrategy(PdfBoxInitializer(context, PrivacyLogger()))
-    private val raster = RasterSigningStrategy()
-    private val renderer = TextStampRenderer()
+    private val overlay = OverlaySigningStrategy(PdfBoxInitializer(context, PrivacyLogger()), testDispatchers)
+    private val raster = RasterSigningStrategy(testDispatchers)
+    private val renderer = TextStampRenderer(testDispatchers)
     private val loader = StampBitmapLoader(BlueSignatureRepository(), renderer)
     private val files = mutableListOf<File>()
 

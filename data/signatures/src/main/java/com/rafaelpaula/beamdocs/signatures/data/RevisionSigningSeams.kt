@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.signatures.data
 
 import android.os.SystemClock
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
@@ -21,7 +22,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
@@ -83,7 +83,8 @@ class PdfRevisionRenderer @Inject constructor(
     private val pdfAccess: DocumentPdfAccess,
     private val stamper: SourcePdfStamper,
     private val documentStore: SecureDocumentStore,
-    private val privacyLogger: PrivacyLogger
+    private val privacyLogger: PrivacyLogger,
+    private val dispatchers: CoroutineDispatchers
 ) : RevisionRenderer {
 
     override suspend fun render(
@@ -91,7 +92,7 @@ class PdfRevisionRenderer @Inject constructor(
         outputName: String,
         stamps: List<PlacedStamp>,
         inMemorySignatures: Map<String, ByteArray>
-    ): RenderedRevision = producedOn(Dispatchers.IO, discard = ::discardRendered) {
+    ): RenderedRevision = producedOn(dispatchers.io, discard = ::discardRendered) {
         val startMs = SystemClock.elapsedRealtime()
         val stamped = try {
             val read = pdfAccess.withPdf(documentId, DocumentPdfPurpose.EDITOR) { source ->
@@ -111,7 +112,7 @@ class PdfRevisionRenderer @Inject constructor(
     }
 
     override suspend fun sourceThumbnail(documentId: Long): String? = producedOn(
-        Dispatchers.IO,
+        dispatchers.io,
         discard = { path -> path?.let(documentStore::deleteArtifact) }
     ) {
         try {
@@ -127,7 +128,7 @@ class PdfRevisionRenderer @Inject constructor(
         }
     }
 
-    override suspend fun discard(paths: List<String>) = withContext(Dispatchers.IO) {
+    override suspend fun discard(paths: List<String>) = withContext(dispatchers.io) {
         paths.forEach { path -> runCatchingNonSuspending { documentStore.deleteArtifact(path) } }
     }
 

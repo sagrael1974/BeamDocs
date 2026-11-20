@@ -11,6 +11,7 @@ import android.media.ExifInterface
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.renderPageBitmap
 import com.rafaelpaula.beamdocs.core.file.usePage
@@ -25,7 +26,6 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -44,7 +44,8 @@ class SignatureRepository internal constructor(
     private val drawnSignatureRenderer: DrawnSignatureRenderer,
     private val cipher: DocumentEnvelopeCipher,
     private val privacyLogger: PrivacyLogger,
-    private val files: SignatureFileWriter
+    private val files: SignatureFileWriter,
+    private val dispatchers: CoroutineDispatchers
 ) : SavedSignatureRepository {
 
     @Inject
@@ -52,14 +53,15 @@ class SignatureRepository internal constructor(
         @ApplicationContext context: Context,
         drawnSignatureRenderer: DrawnSignatureRenderer,
         cipher: DocumentEnvelopeCipher,
-        privacyLogger: PrivacyLogger
-    ) : this(context, drawnSignatureRenderer, cipher, privacyLogger, SignatureFileWriter())
+        privacyLogger: PrivacyLogger,
+        dispatchers: CoroutineDispatchers
+    ) : this(context, drawnSignatureRenderer, cipher, privacyLogger, SignatureFileWriter(), dispatchers)
 
     private val signatureTrigger = MutableStateFlow(0)
 
     override val savedSignatureFlow: Flow<SignatureItem?> = signatureTrigger
         .map { getDefaultSignature() }
-        .flowOn(Dispatchers.IO)
+        .flowOn(dispatchers.io)
 
     private fun refreshSignature() {
         signatureTrigger.value += 1
@@ -75,7 +77,7 @@ class SignatureRepository internal constructor(
     private val legacyPlainDefaultFile: File
         get() = File(signaturesDir, "default_signature.png")
 
-    override suspend fun getDefaultSignature(): SignatureItem? = withContext(Dispatchers.IO) {
+    override suspend fun getDefaultSignature(): SignatureItem? = withContext(dispatchers.io) {
         migrateLegacyDefaultIfNeeded()
         defaultSignatureFile
             .takeIf { it.exists() }
@@ -83,7 +85,7 @@ class SignatureRepository internal constructor(
     }
 
     /** Decrypts in memory (BK2c): the PNG never reaches a plaintext cache file. */
-    override suspend fun loadSignatureBytes(ref: String): ByteArray? = withContext(Dispatchers.IO) {
+    override suspend fun loadSignatureBytes(ref: String): ByteArray? = withContext(dispatchers.io) {
         val artifact = File(ref)
         if (!artifact.exists()) return@withContext null
         try {
@@ -101,7 +103,7 @@ class SignatureRepository internal constructor(
      * present is [png] encrypted from memory into place, with the same replacement guarantee as
      * [saveAsDefault]. Cancellation propagates while waiting for the lock, before any write.
      */
-    override suspend fun restoreDefaultIfAbsent(png: ByteArray): SavedSignatureRestoreResult = withContext(Dispatchers.IO) {
+    override suspend fun restoreDefaultIfAbsent(png: ByteArray): SavedSignatureRestoreResult = withContext(dispatchers.io) {
         try {
             val result = files.locked {
                 if (defaultSignatureFile.exists() || legacyPlainDefaultFile.exists()) {
@@ -133,7 +135,7 @@ class SignatureRepository internal constructor(
      * encryption or move keeps the previous default. Cancellation propagates; it can only land
      * while waiting for [files], before anything is written.
      */
-    override suspend fun saveAsDefault(source: SignatureSource): SignatureItem? = withContext(Dispatchers.IO) {
+    override suspend fun saveAsDefault(source: SignatureSource): SignatureItem? = withContext(dispatchers.io) {
         val startMs = SystemClock.elapsedRealtime()
         try {
             val saved = files.locked {
@@ -158,7 +160,7 @@ class SignatureRepository internal constructor(
         }
     }
 
-    override suspend fun prepareTransient(source: SignatureSource): SignatureItem? = withContext(Dispatchers.IO) {
+    override suspend fun prepareTransient(source: SignatureSource): SignatureItem? = withContext(dispatchers.io) {
         try {
             val prepared = files.locked {
                 val bitmap = renderFinalBitmap(source) ?: return@locked false
@@ -179,7 +181,7 @@ class SignatureRepository internal constructor(
     }
 
     /** Same replacement guarantee as [saveAsDefault]: a failed promote keeps the previous default. */
-    override suspend fun promoteToDefault(transient: SignatureItem): SignatureItem? = withContext(Dispatchers.IO) {
+    override suspend fun promoteToDefault(transient: SignatureItem): SignatureItem? = withContext(dispatchers.io) {
         try {
             val promoted = files.locked {
                 val transientFile = File(transient.ref)
@@ -200,7 +202,7 @@ class SignatureRepository internal constructor(
         }
     }
 
-    override suspend fun deleteDefaultSignature() = withContext(Dispatchers.IO) {
+    override suspend fun deleteDefaultSignature() = withContext(dispatchers.io) {
         val deleted = files.locked {
             defaultSignatureFile.exists().also { exists ->
                 if (exists) secureDelete(defaultSignatureFile)
@@ -210,7 +212,7 @@ class SignatureRepository internal constructor(
     }
 
     override suspend fun clearTransient() {
-        withContext(Dispatchers.IO) {
+        withContext(dispatchers.io) {
             files.locked { secureDelete(transientSignatureFile) }
         }
     }

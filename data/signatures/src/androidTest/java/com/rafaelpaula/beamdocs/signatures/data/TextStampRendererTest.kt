@@ -12,6 +12,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
 import java.util.Locale
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import kotlinx.coroutines.Dispatchers
+
+private val testDispatchers = CoroutineDispatchers(Dispatchers.Main, Dispatchers.IO, Dispatchers.Default)
 
 /**
  * The text stamp bitmap on a real device font (Fill and Sign Lite, Slice 2): diacritics, umlauts
@@ -21,7 +25,7 @@ import java.util.Locale
 @RunWith(AndroidJUnit4::class)
 class TextStampRendererTest {
 
-    private val renderer = TextStampRenderer()
+    private val renderer = TextStampRenderer(testDispatchers)
 
     @Test
     fun diacritics_umlauts_and_descenders_are_never_clipped() {

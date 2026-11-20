@@ -9,6 +9,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
@@ -24,7 +25,6 @@ import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldKeywords
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePagePreview
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -35,10 +35,11 @@ import kotlin.coroutines.resume
 @Singleton
 class PdfSigningRepository @Inject constructor(
     private val pdfAccess: DocumentPdfAccess,
-    private val privacyLogger: PrivacyLogger
+    private val privacyLogger: PrivacyLogger,
+    private val dispatchers: CoroutineDispatchers
 ) : com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository {
     override suspend fun renderPage(documentId: Long, pageIndex: Int, targetWidth: Int): SignaturePagePreview? =
-        withContext(Dispatchers.IO) {
+        withContext(dispatchers.io) {
             val startMs = SystemClock.elapsedRealtime()
             suspendRunCatching {
                 val read = pdfAccess.withPdf(documentId, DocumentPdfPurpose.EDITOR) { pdfFile ->

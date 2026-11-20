@@ -150,7 +150,13 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
 
     /** The production saved-signature repository on [context]'s isolated files directory. */
     fun signatures(context: Context): SignatureRepository =
-        SignatureRepository(context, DrawnSignatureRenderer(), DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider()), PrivacyLogger())
+        SignatureRepository(
+            context,
+            DrawnSignatureRenderer(),
+            DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider()),
+            PrivacyLogger(),
+            CoroutineDispatchers(Dispatchers.Main, Dispatchers.IO, Dispatchers.Default)
+        )
 
     /** The backup's door to the signature, with the real decoder (BK2c). */
     fun signatureAccess(context: Context): BdbakSavedSignatureAccess =

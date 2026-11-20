@@ -35,6 +35,9 @@ import java.nio.file.StandardCopyOption
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+
+private val testDispatchers = CoroutineDispatchers(Dispatchers.Main, Dispatchers.IO, Dispatchers.Default)
 
 /**
  * Replacing the saved default, from Settings ([SignatureRepository.saveAsDefault]) or from
@@ -61,7 +64,7 @@ class SignatureReplacementTest {
     }
 
     private fun repo(files: SignatureFileWriter = failableWriter()) =
-        SignatureRepository(context, DrawnSignatureRenderer(), cipher, PrivacyLogger(), files)
+        SignatureRepository(context, DrawnSignatureRenderer(), cipher, PrivacyLogger(), files, testDispatchers)
 
     private fun failableWriter() = SignatureFileWriter(move = { staging, target ->
         if (failMove.get()) throw IOException("move refused")
