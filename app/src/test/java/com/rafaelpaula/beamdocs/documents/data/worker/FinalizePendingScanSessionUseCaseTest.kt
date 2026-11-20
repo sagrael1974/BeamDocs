@@ -5,7 +5,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
@@ -43,7 +44,7 @@ class FinalizePendingScanSessionUseCaseTest {
     private val ocrScheduler: OcrScheduler = mock()
 
     /** Finalize writes no OCR status, so nothing may touch the document row through OCR. */
-    private val documentsRepository: DocumentsRepository = mock()
+    private val documentsRepository: FinalizePendingScanSessionUseCaseDocumentRoles = mock()
     private val existingDocumentIds = mutableSetOf<Long>()
     private val useCase = FinalizePendingScanSessionUseCase(
         pendingScanSessionRepository = sessionRepository,
@@ -232,3 +233,6 @@ class FinalizePendingScanSessionUseCaseTest {
         )
 
 }
+
+/** The document roles the subject under test is built from, behind one mock. */
+private interface FinalizePendingScanSessionUseCaseDocumentRoles : DocumentOcrState, DocumentQueries

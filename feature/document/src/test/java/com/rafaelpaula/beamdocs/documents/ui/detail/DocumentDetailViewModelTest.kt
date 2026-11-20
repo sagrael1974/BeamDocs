@@ -1,7 +1,11 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingDocuments
 import com.rafaelpaula.beamdocs.documents.domain.repository.SelectedDocumentPdf
 import kotlinx.coroutines.flow.map
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
@@ -56,13 +60,11 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimi
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.ResolveTargetFolderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.SavePostScanReviewUseCase
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
-import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationState
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
@@ -1839,7 +1841,7 @@ private data class DocumentTypeCorrectionCall(
 private class FakeDocumentsRepository(
     private val document: DocumentItem,
     private val readyOcrLayoutJson: CompletableDeferred<String?>? = null
-) : DocumentsRepository, DocumentDeletion {
+) : DocumentQueries, DocumentCommands, PendingDocuments, DocumentOcrState, DocumentDeletion {
     val allowCommit = CompletableDeferred<Unit>()
     var commitPendingDocumentCalls = 0
         private set
@@ -1859,19 +1861,6 @@ private class FakeDocumentsRepository(
         readyOcrLayoutJsonRequests += 1
         return readyOcrLayoutJson?.await()
     }
-    override suspend fun saveDocument(
-        fileName: String,
-        fileUri: String,
-        thumbnailUri: String?,
-        pageCount: Int,
-        fileSizeBytes: Long?,
-        requiresSignature: Boolean,
-        sourceType: String,
-        isPending: Boolean
-    ): Long = 1L
-
-    override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> =
-        emptyList()
 
     override suspend fun renameDocument(id: Long, newName: String) {
         renameDocumentWithNameSource(id, newName, DocumentNameSource.USER)
@@ -1887,12 +1876,7 @@ private class FakeDocumentsRepository(
 
     override suspend fun deleteDocument(id: Long) = Unit
     override suspend fun deleteDocuments(ids: Collection<Long>) = Unit
-    override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> =
-        throw UnsupportedOperationException("startup cleanup is not part of these tests")
-    override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean =
-        throw UnsupportedOperationException("startup cleanup is not part of these tests")
-    override suspend fun cleanupExpiredCaches(): Unit =
-        throw UnsupportedOperationException("startup cleanup is not part of these tests")
+    override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean = false
 
     override suspend fun commitPendingDocumentWithinLimit(
         id: Long,
@@ -1944,10 +1928,6 @@ private class FakeDocumentsRepository(
     override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? =
         getDocument(id)
     override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = null
-    override suspend fun createDocumentWithinLimit(
-        request: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest,
-        limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
-    ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult = com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.LimitReached
     override suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? = null
 }
 

@@ -23,17 +23,17 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentMaintenance
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderCommands
-import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionCleanupResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -1039,7 +1039,7 @@ private class FakeDocumentsRepository(
     initialDocuments: List<DocumentItem>,
     private val expiredDraftIdsResult: CompletableDeferred<List<Long>>? = null,
     var recentDocumentsFailure: Throwable? = null
-) : DocumentsRepository, DocumentDeletion {
+) : DocumentQueries, DocumentCommands, DocumentMaintenance, DocumentDeletion {
     val documents = MutableStateFlow(initialDocuments)
     private val pendingResolves = mutableMapOf<String, CompletableDeferred<String?>>()
     val recentDocumentLimits = mutableListOf<Int>()
@@ -1085,21 +1085,6 @@ private class FakeDocumentsRepository(
         }
     }
 
-    override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
-    override suspend fun saveDocument(
-        fileName: String,
-        fileUri: String,
-        thumbnailUri: String?,
-        pageCount: Int,
-        fileSizeBytes: Long?,
-        requiresSignature: Boolean,
-        sourceType: String,
-        isPending: Boolean
-    ): Long = 1L
-
-    override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> =
-        emptyList()
-
     override suspend fun renameDocument(id: Long, newName: String) = Unit
     override suspend fun renameDocumentWithNameSource(
         id: Long,
@@ -1112,10 +1097,12 @@ private class FakeDocumentsRepository(
         expiredDraftSelectionCallCount += 1
         return expiredDraftIdsResult?.await() ?: emptyList()
     }
-    override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean =
-        throw UnsupportedOperationException("these tests select no expired draft")
+    override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean {
+        val draft = documents.value.firstOrNull { it.id == id && it.isPending } ?: return false
+        documents.value = documents.value - draft
+        return true
+    }
     override suspend fun cleanupExpiredCaches() = Unit
-    override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) = Unit
     override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) {
         documents.value = documents.value.map { document ->
             if (document.id in ids) {
@@ -1138,35 +1125,10 @@ private class FakeDocumentsRepository(
     override suspend fun getDocumentCountByFolder(folderId: Long): Int = 0
     override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) = Unit
 
-    override suspend fun updateOcrSuccessWithArtifact(
-        id: Long,
-        text: String,
-        category: String?,
-        suggestedName: String?,
-        analysisType: String?,
-        analysisIssuer: String?,
-        analysisDate: String?,
-        analysisConfidence: Float?,
-        analysisSignalFingerprint: String?,
-        namingFinalPrivacyBand: PrivacySafetyBand?,
-        namingSuppressedFieldCount: Int,
-        suggestedNameBasis: SuggestedNameBasis?,
-        artifact: OcrArtifactWrite
-    ) = Unit
-
     override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType) = Unit
 
     override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? =
         getDocument(id)
-    override suspend fun createDocumentWithinLimit(
-        request: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest,
-        limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
-    ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult = com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.LimitReached
-    override suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? = null
-    override suspend fun commitPendingDocumentWithinLimit(
-        id: Long,
-        limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
-    ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult = com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.NotFound
 }
 
 private class FakeDocumentRemindersRepository(

@@ -3,7 +3,7 @@ package com.rafaelpaula.beamdocs.signatures.usecase
 import android.graphics.Bitmap
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionElement
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionLoadOutcome
@@ -30,7 +30,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 class LoadSigningSessionUseCaseTest {
-    private lateinit var documentsRepository: DocumentsRepository
+    private lateinit var documentsRepository: DocumentQueries
     private lateinit var signatureRepository: SavedSignatureRepository
     private lateinit var pdfSigningRepository: PdfSigningRepository
     private lateinit var revisions: DocumentRevisionRepository

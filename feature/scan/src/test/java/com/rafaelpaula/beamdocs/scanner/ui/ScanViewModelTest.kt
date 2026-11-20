@@ -5,7 +5,7 @@ import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.scanner.usecase.CommitScannedDocumentRequest
@@ -42,7 +42,7 @@ class ScanViewModelTest {
     private lateinit var pdfFileManager: PdfFileManager
     private lateinit var createSessionUseCase: CreatePendingScanSessionUseCase
     private lateinit var proAccessManager: ProAccessManager
-    private lateinit var documentsRepository: DocumentsRepository
+    private lateinit var documentsRepository: DocumentQueries
     private lateinit var analytics: AnalyticsTracker
     private lateinit var proFlow: MutableStateFlow<Boolean>
 

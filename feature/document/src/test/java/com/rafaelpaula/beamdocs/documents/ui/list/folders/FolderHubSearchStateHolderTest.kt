@@ -6,7 +6,7 @@ import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListDateContextSource
 import kotlinx.coroutines.Dispatchers
@@ -201,8 +201,8 @@ class FolderHubSearchStateHolderTest {
         )
     }
 
-    private fun documentsRepository(vararg documents: DocumentItem): DocumentsRepository {
-        val repository = mock<DocumentsRepository>()
+    private fun documentsRepository(vararg documents: DocumentItem): DocumentQueries {
+        val repository = mock<DocumentQueries>()
         whenever(repository.getDocuments()).thenReturn(MutableStateFlow(documents.toList()))
         return repository
     }

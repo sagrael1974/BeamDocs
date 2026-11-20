@@ -3,7 +3,8 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentMaintenance
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionCleanupResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
@@ -114,4 +115,4 @@ class DocumentsStartupMaintenanceTest {
 }
 
 /** One mock for the roles the subject reaches, so stubs and verifications stay on one object. */
-private interface RepositoryWithDeletion : DocumentsRepository, DocumentDeletion
+private interface RepositoryWithDeletion : DocumentDeletion, DocumentMaintenance, DocumentQueries

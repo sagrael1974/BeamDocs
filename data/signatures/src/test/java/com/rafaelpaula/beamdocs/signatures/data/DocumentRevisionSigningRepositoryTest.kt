@@ -12,7 +12,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionOutcome
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionOutput
 import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionSignature
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElement
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElements
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElementsCodec
@@ -45,7 +45,7 @@ import org.mockito.kotlin.whenever
  */
 class DocumentRevisionSigningRepositoryTest {
 
-    private val documents = mock<DocumentsRepository>()
+    private val documents = mock<DocumentQueries>()
     private val savedSignatures = mock<SavedSignatureRepository>()
     private val renderer = FakeRenderer()
     private val publisher = FakePublisher()

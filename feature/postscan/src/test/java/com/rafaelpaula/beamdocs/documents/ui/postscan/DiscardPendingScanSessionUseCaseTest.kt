@@ -5,7 +5,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingDocuments
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import kotlinx.coroutines.test.runTest
@@ -94,4 +95,4 @@ class DiscardPendingScanSessionUseCaseTest {
 }
 
 /** One mock for the roles the subject reaches, so stubs and verifications stay on one object. */
-private interface RepositoryWithDeletion : DocumentsRepository, DocumentDeletion
+private interface RepositoryWithDeletion : DocumentDeletion, DocumentQueries, PendingDocuments

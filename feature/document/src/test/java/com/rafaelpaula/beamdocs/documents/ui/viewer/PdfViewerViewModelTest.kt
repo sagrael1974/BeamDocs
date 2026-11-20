@@ -10,7 +10,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.OcrPanelPosition
@@ -705,7 +705,7 @@ class PdfViewerViewModelTest {
 
     @Test
     fun `resolver opens the original only through its own purpose and never stands it in for current`() = runTest(dispatcher) {
-        val repository = mock<DocumentsRepository> {
+        val repository = mock<DocumentQueries> {
             onBlocking { getDocumentSnapshot(10L, true) } doReturn DocumentItem(
                 id = 10L,
                 fileName = "document.pdf",
@@ -738,7 +738,7 @@ class PdfViewerViewModelTest {
 
     @Test
     fun `resolver hands the viewer the resolved path, not the stored column value`() = runTest(dispatcher) {
-        val repository = mock<DocumentsRepository> {
+        val repository = mock<DocumentQueries> {
             onBlocking { getDocumentSnapshot(10L, true) } doReturn DocumentItem(
                 id = 10L,
                 fileName = "document.pdf",
@@ -757,7 +757,7 @@ class PdfViewerViewModelTest {
 
     @Test
     fun `resolver reports no document when the artifact has no resolved path`() = runTest(dispatcher) {
-        val repository = mock<DocumentsRepository> {
+        val repository = mock<DocumentQueries> {
             onBlocking { getDocumentSnapshot(10L, true) } doReturn DocumentItem(
                 id = 10L,
                 fileName = "document.pdf",
@@ -775,7 +775,7 @@ class PdfViewerViewModelTest {
 
     @Test
     fun `resolver hands the viewer a readable thumbnail for the page placeholder`() = runTest(dispatcher) {
-        val repository = mock<DocumentsRepository> {
+        val repository = mock<DocumentQueries> {
             onBlocking { getDocumentSnapshot(10L, true) } doReturn DocumentItem(
                 id = 10L,
                 fileName = "document.pdf",

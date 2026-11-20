@@ -18,12 +18,11 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreation
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredCorrectionPreferenceWrite
@@ -409,7 +408,7 @@ class RestoredWorkspaceRepositoryImplTest {
      */
     private class RestoringDocumentsRepository(
         private val database: AppDatabase
-    ) : DocumentsRepository {
+    ) : DocumentCreation {
 
         var saveCalls = 0
             private set
@@ -436,10 +435,6 @@ class RestoredWorkspaceRepositoryImplTest {
             )
         }
 
-        override fun getDocuments(): Flow<List<DocumentItem>> = unsupported()
-        override suspend fun getDocument(id: Long): DocumentItem? = unsupported()
-        override fun getDocumentFlow(id: Long, resolveReadableThumbnail: Boolean): Flow<DocumentItem?> = unsupported()
-        override suspend fun getReadyOcrLayoutJson(id: Long): String? = unsupported()
         override suspend fun saveDocument(
             fileName: String,
             fileUri: String,
@@ -450,57 +445,14 @@ class RestoredWorkspaceRepositoryImplTest {
             sourceType: String,
             isPending: Boolean
         ): Long = unsupported()
-        override suspend fun renameDocumentWithNameSource(
-            id: Long,
-            newName: String,
-            nameSource: DocumentNameSource
-        ): Unit = unsupported()
-        override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> = unsupported()
-        override suspend fun cleanupExpiredCaches(): Unit = unsupported()
-        override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus): Unit = unsupported()
-        override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?): Unit = unsupported()
-        override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean): Unit = unsupported()
-        override suspend fun updateFavorite(id: Long, isFavorite: Boolean): Unit = unsupported()
-        override suspend fun getDocumentCountByFolder(folderId: Long): Int = unsupported()
-        override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?): Unit =
-            unsupported()
-        override suspend fun updateOcrSuccessWithArtifact(
-            id: Long,
-            text: String,
-            category: String?,
-            suggestedName: String?,
-            analysisType: String?,
-            analysisIssuer: String?,
-            analysisDate: String?,
-            analysisConfidence: Float?,
-            analysisSignalFingerprint: String?,
-            namingFinalPrivacyBand: PrivacySafetyBand?,
-            namingSuppressedFieldCount: Int,
-            suggestedNameBasis: SuggestedNameBasis?,
-            artifact: OcrArtifactWrite
-        ): Unit = unsupported()
-        override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType): Unit = unsupported()
 
         private fun unsupported(): Nothing =
             throw UnsupportedOperationException("Not used in this test")
 
-        override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> =
-            getDocuments().map { documents -> documents.take(limit.coerceAtLeast(0)) }
-        override fun getDocumentCount(): Flow<Int> = getDocuments().map { documents -> documents.size }
-        override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? =
-            getDocument(id)
-        override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = null
         override suspend fun createDocumentWithinLimit(
             request: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest,
             limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
         ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult = com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.LimitReached
-        override suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? = null
-        override suspend fun renameDocument(id: Long, newName: String) =
-            renameDocumentWithNameSource(id, newName, DocumentNameSource.USER)
-        override suspend fun commitPendingDocumentWithinLimit(
-            id: Long,
-            limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
-        ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult = com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.NotFound
     }
 
     private class FailingRemindersRepository : DocumentRemindersRepository {

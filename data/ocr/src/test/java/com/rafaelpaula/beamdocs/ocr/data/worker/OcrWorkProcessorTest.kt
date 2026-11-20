@@ -1,8 +1,10 @@
 package com.rafaelpaula.beamdocs.ocr.data.worker
 
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import kotlinx.coroutines.flow.map
 
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
@@ -54,12 +56,11 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuppressionPolicyResult
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
-import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
@@ -1108,7 +1109,7 @@ class OcrWorkProcessorTest {
     private class FakeDocumentsRepository(
         private val storedFileUri: String = "path/to/scan.pdf",
         private val pdfPath: String? = "path/to/scan.pdf"
-    ) : DocumentsRepository {
+    ) : DocumentOcrState, DocumentQueries {
         val statusUpdates = mutableListOf<StatusUpdate>()
         val flowObserver = FakeOcrFlowObserver()
         var successUpdate: SuccessUpdate? = null
@@ -1125,7 +1126,8 @@ class OcrWorkProcessorTest {
             pageCount = 1
         )
 
-        override fun getDocumentFlow(id: Long, resolveReadableThumbnail: Boolean): Flow<DocumentItem?> = unsupported()
+        override fun getDocumentFlow(id: Long, resolveReadableThumbnail: Boolean): Flow<DocumentItem?> =
+            flow { emit(getDocument(id)) }
         override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
 
         override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) {
@@ -1164,36 +1166,7 @@ class OcrWorkProcessorTest {
             )
         }
 
-        override suspend fun saveDocument(
-            fileName: String,
-            fileUri: String,
-            thumbnailUri: String?,
-            pageCount: Int,
-            fileSizeBytes: Long?,
-            requiresSignature: Boolean,
-            sourceType: String,
-            isPending: Boolean
-        ): Long = unsupported()
-
-        override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> =
-            unsupported()
-
-        override suspend fun renameDocument(id: Long, newName: String): Unit = unsupported()
-        override suspend fun renameDocumentWithNameSource(
-            id: Long,
-            newName: String,
-            nameSource: DocumentNameSource
-        ): Unit = unsupported()
-        override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> = unsupported()
-        override suspend fun cleanupExpiredCaches(): Unit = unsupported()
-        override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?): Unit = unsupported()
-        override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean): Unit = unsupported()
-        override suspend fun updateFavorite(id: Long, isFavorite: Boolean): Unit = unsupported()
-        override suspend fun getDocumentCountByFolder(folderId: Long): Int = unsupported()
-        override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?): Unit = unsupported()
-        override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType): Unit = unsupported()
-
-        private fun unsupported(): Nothing = throw UnsupportedOperationException("Not used in this test")
+        override suspend fun getDocumentCountByFolder(folderId: Long): Int = 0
 
         override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> =
             getDocuments().map { documents -> documents.take(limit.coerceAtLeast(0)) }
@@ -1201,15 +1174,6 @@ class OcrWorkProcessorTest {
         override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? =
             getDocument(id)
         override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = null
-        override suspend fun createDocumentWithinLimit(
-            request: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest,
-            limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
-        ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult = com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.LimitReached
-        override suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? = null
-        override suspend fun commitPendingDocumentWithinLimit(
-            id: Long,
-            limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
-        ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult = com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.NotFound
     }
 
     private data class StatusUpdate(

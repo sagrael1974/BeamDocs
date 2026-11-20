@@ -30,7 +30,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
@@ -381,7 +382,7 @@ class PreservedBdbakArchiveRestoreTest {
         return bytes
     }
 
-    private val documents: DocumentsRepository = mock<DocumentsRepository>().also {
+    private val documents: PreservedBdbakArchiveRestoreDocumentRoles = mock<PreservedBdbakArchiveRestoreDocumentRoles>().also {
         whenever(it.getDocuments()).thenReturn(flowOf(emptyList()))
     }
 
@@ -443,3 +444,6 @@ class PreservedBdbakArchiveRestoreTest {
             java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
     }
 }
+
+/** The document roles the subject under test is built from, behind one mock. */
+private interface PreservedBdbakArchiveRestoreDocumentRoles : DocumentOcrState, DocumentQueries

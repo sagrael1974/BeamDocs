@@ -3,7 +3,10 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingDocuments
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewInput
 import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewResult
@@ -35,7 +38,7 @@ import org.mockito.kotlin.whenever
 class DocumentPostScanReviewCommandsTest {
 
     private lateinit var caller: Job
-    private lateinit var documentsRepository: DocumentsRepository
+    private lateinit var documentsRepository: DocumentPostScanReviewCommandsDocumentRoles
     private lateinit var ocrScheduler: OcrScheduler
     private lateinit var errorTracker: ErrorTracker
     private lateinit var commands: DocumentPostScanReviewCommands
@@ -133,3 +136,6 @@ class DocumentPostScanReviewCommandsTest {
         const val DOCUMENT_ID = 7L
     }
 }
+
+/** The document roles the subject under test is built from, behind one mock. */
+private interface DocumentPostScanReviewCommandsDocumentRoles : DocumentCommands, DocumentOcrState, DocumentQueries, PendingDocuments

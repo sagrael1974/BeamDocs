@@ -7,7 +7,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.ResolveTargetFolderUseCase
@@ -36,7 +36,7 @@ import org.mockito.kotlin.whenever
  */
 class DocumentSmartOrganizationCommandsTest {
 
-    private lateinit var documentsRepository: DocumentsRepository
+    private lateinit var documentsRepository: DocumentCommands
     private lateinit var foldersRepository: FoldersRepository
     private lateinit var correctionMemoryRepository: CorrectionMemoryRepository
     private lateinit var settingsRepository: DocumentSettingsRepository
