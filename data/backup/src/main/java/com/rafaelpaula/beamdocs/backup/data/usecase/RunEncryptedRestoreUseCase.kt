@@ -11,13 +11,13 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStager
 import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignatureAccess
 import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignaturePng
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreSignatureOutcome
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import kotlinx.coroutines.CancellationException
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreError
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreResult
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -44,7 +44,8 @@ import javax.inject.Inject
 class RunEncryptedRestoreUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
     private val commitBdbakRestore: CommitBdbakRestoreUseCase,
-    private val savedSignatures: BdbakSavedSignatureAccess
+    private val savedSignatures: BdbakSavedSignatureAccess,
+    private val dispatchers: CoroutineDispatchers
 ) {
     suspend operator fun invoke(
         source: OperationalUri,
@@ -54,7 +55,7 @@ class RunEncryptedRestoreUseCase @Inject constructor(
     private suspend fun restore(
         source: OperationalUri,
         password: WipeablePassword
-    ): EncryptedRestoreResult = withContext(Dispatchers.IO) {
+    ): EncryptedRestoreResult = withContext(dispatchers.io) {
         val stagingDir = File(context.cacheDir, STAGING_DIR)
         var stagedCount = 0
         var staged: BdbakRestoreStageResult.Success? = null

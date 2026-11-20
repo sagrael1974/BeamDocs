@@ -60,6 +60,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrit
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceIds
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -73,6 +74,9 @@ import org.mockito.kotlin.whenever
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
+
+/** The production dispatchers the backup classes hard-coded before B2, so these tests keep their threading. */
+private val backupDispatchers = CoroutineDispatchers(main = Dispatchers.Unconfined, io = Dispatchers.IO, default = Dispatchers.Default)
 
 /**
  * BK3: a library that already holds two documents with their files, a pinned folder, a reminder,
@@ -176,7 +180,7 @@ internal class PopulatedLibrary(root: File) : RestoredWorkspaceRepository {
             on { cacheDir } doReturn this@PopulatedLibrary.cacheDir
             on { contentResolver } doReturn resolver
         }
-        return RunEncryptedRestoreUseCase(context, commit(), BdbakSavedSignatureAccess(signatures, FakeSignatureDecoder()))(
+        return RunEncryptedRestoreUseCase(context, commit(), BdbakSavedSignatureAccess(signatures, FakeSignatureDecoder()), dispatchers = backupDispatchers)(
             OperationalUri.from(mock<Uri>()),
             WipeablePassword.from(password.toCharArray())
         )
@@ -215,7 +219,8 @@ internal class PopulatedLibrary(root: File) : RestoredWorkspaceRepository {
                 },
                 privacyLogger = PrivacyLogger()
             ),
-            writePayload = { _, _, _ -> error("the fixture archive holds no edited document") }
+            writePayload = { _, _, _ -> error("the fixture archive holds no edited document") },
+            dispatchers = backupDispatchers
         )
     }
 

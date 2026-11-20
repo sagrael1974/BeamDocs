@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import com.rafaelpaula.beamdocs.backup.data.AndroidSavedSignatureImageDecoder
 import com.rafaelpaula.beamdocs.backup.data.BdbakBackupPlanner
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreSignatureOutcome
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureInkColor
@@ -38,6 +39,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -49,6 +51,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+
+/** The production dispatchers the backup classes hard-coded before B2, so these tests keep their threading. */
+private val backupDispatchers = CoroutineDispatchers(main = Dispatchers.Unconfined, io = Dispatchers.IO, default = Dispatchers.Default)
 
 /**
  * Device-level backup proof. The destination is a real MediaStore URI, while the isolated source
@@ -117,7 +122,8 @@ class EncryptedBackupRestoreDeviceE2eTest {
             ),
             destinationWriter = BdbakDestinationWriter(destinationTree),
             planner = BdbakBackupPlanner(sourceStore, wiring.revisionAssets(sourceDatabase, sourceStore, pdfAccess.first)),
-            savedSignatures = wiring.signatureAccess(sourceContext)
+            savedSignatures = wiring.signatureAccess(sourceContext),
+            dispatchers = backupDispatchers
         )
 
         val backedUp = backup(
@@ -346,7 +352,8 @@ class EncryptedBackupRestoreDeviceE2eTest {
             backupSnapshotRepository = snapshotRepository(database, store),
             destinationWriter = BdbakDestinationWriter(destinationTree),
             planner = BdbakBackupPlanner(store, wiring.revisionAssets(database, store, pdfAccess.first)),
-            savedSignatures = wiring.signatureAccess(sourceContext)
+            savedSignatures = wiring.signatureAccess(sourceContext),
+            dispatchers = backupDispatchers
         )(
             treeUri = OperationalUri.from(destinationTree.treeUri),
             password = WipeablePassword.from(PASSWORD.toCharArray()),

@@ -70,6 +70,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRep
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElementsCodec
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -94,6 +95,9 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
+
+/** The production dispatchers the backup classes hard-coded before B2, so these tests keep their threading. */
+private val backupDispatchers = CoroutineDispatchers(main = Dispatchers.Unconfined, io = Dispatchers.IO, default = Dispatchers.Default)
 
 /**
  * Archive v3 restore (R3e) and v4 group A (BK2a): archives are written by the real streaming writer
@@ -435,7 +439,8 @@ class RevisionArchiveRestoreTest {
             },
             privacyLogger = PrivacyLogger()
         ),
-        writePayload = writePayload
+        writePayload = writePayload,
+        dispatchers = backupDispatchers
     )(staged)
 
     private data class ArchiveEntry(val ref: String, val kind: String, val bytes: ByteArray)

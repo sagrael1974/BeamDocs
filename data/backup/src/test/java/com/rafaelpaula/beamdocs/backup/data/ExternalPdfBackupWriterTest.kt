@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.backup.data
 
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
@@ -18,6 +19,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -33,6 +35,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.OutputStream
 import java.nio.file.Files
+
+/** The production dispatchers the backup classes hard-coded before B2, so these tests keep their threading. */
+private val backupDispatchers = CoroutineDispatchers(main = Dispatchers.Unconfined, io = Dispatchers.IO, default = Dispatchers.Default)
 
 class ExternalPdfBackupWriterTest {
     private val tempDir = Files.createTempDirectory("beamdocs-backup-writer").toFile()
@@ -184,7 +189,8 @@ class ExternalPdfBackupWriterTest {
             privacyLogger = PrivacyLogger(),
             documentTree = tree,
             autoManifestReader = AutoBackupManifestReader(mock<ContentResolver>()),
-            autoManifestWriter = AutoBackupManifestWriter(mock(), PrivacyLogger())
+            autoManifestWriter = AutoBackupManifestWriter(mock(), PrivacyLogger()),
+            dispatchers = backupDispatchers
         )
 
     private fun document(

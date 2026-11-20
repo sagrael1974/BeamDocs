@@ -60,6 +60,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
+/** The production dispatchers the backup classes hard-coded before B2, so these tests keep their threading. */
+private val backupDispatchers = CoroutineDispatchers(main = Dispatchers.Unconfined, io = Dispatchers.IO, default = Dispatchers.Default)
+
 /**
  * The real backup and restore wiring of the device tests: an in-memory Room [AppDatabase] at the
  * current schema (or, for BK4, a named on-disk one), the Keystore-backed document store and the production restore use cases. Only
@@ -143,9 +146,10 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
             documentStore = commitStore,
             committer = committer(database, store, commitStore),
             followUps = followUps(documents),
-            payloads = payloads(store)
+            payloads = payloads(store),
+            dispatchers = backupDispatchers
         )
-        return RunEncryptedRestoreUseCase(context, commit, signatureAccess(context))
+        return RunEncryptedRestoreUseCase(context, commit, signatureAccess(context), dispatchers = backupDispatchers)
     }
 
     /** The production saved-signature repository on [context]'s isolated files directory. */

@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.backup.data.PreparedRestoreDocument
 import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignaturePng
 import com.rafaelpaula.beamdocs.backup.data.SavedSignatureImageDecoder
 import com.rafaelpaula.beamdocs.backup.data.RestoreFollowUpScheduler
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.file.EncryptedDocumentPayloadStore
 import com.rafaelpaula.beamdocs.core.file.EncryptedPayloadKind
@@ -26,7 +27,6 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredLearningWrit
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -64,7 +64,8 @@ class CommitBdbakRestoreUseCase internal constructor(
     documentStore: SecureDocumentStore,
     private val committer: DocumentArtifactCommitter,
     private val followUps: RestoreFollowUpScheduler,
-    private val writePayload: (storageKey: String, kind: EncryptedPayloadKind, bytes: ByteArray) -> Boolean
+    private val writePayload: (storageKey: String, kind: EncryptedPayloadKind, bytes: ByteArray) -> Boolean,
+    private val dispatchers: CoroutineDispatchers
 ) {
     @Inject
     constructor(
@@ -73,8 +74,9 @@ class CommitBdbakRestoreUseCase internal constructor(
         documentStore: SecureDocumentStore,
         committer: DocumentArtifactCommitter,
         followUps: RestoreFollowUpScheduler,
-        payloads: EncryptedDocumentPayloadStore
-    ) : this(documentsRepository, restoredWorkspaceRepository, documentStore, committer, followUps, payloads::write)
+        payloads: EncryptedDocumentPayloadStore,
+        dispatchers: CoroutineDispatchers
+    ) : this(documentsRepository, restoredWorkspaceRepository, documentStore, committer, followUps, payloads::write, dispatchers)
 
     private val preparer = BdbakRestorePreparer(documentStore)
 
@@ -87,7 +89,7 @@ class CommitBdbakRestoreUseCase internal constructor(
         stagedRestore: BdbakRestoreStageResult.Success,
         signatureDecoder: SavedSignatureImageDecoder
     ): BdbakRestoreCommitResult =
-        withContext(Dispatchers.IO) {
+        withContext(dispatchers.io) {
             val documentCount = stagedRestore.documentEntries.size
             val prepared = mutableListOf<PreparedRestoreDocument>()
             var plannedSignature: BdbakSavedSignaturePng? = null

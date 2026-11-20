@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.backup.data.usecase
 
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRevisionSnapshot
 
 import android.content.Context
@@ -42,6 +43,7 @@ import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionAssetReader
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -58,6 +60,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
 
+/** The production dispatchers the backup classes hard-coded before B2, so these tests keep their threading. */
+private val backupDispatchers = CoroutineDispatchers(main = Dispatchers.Unconfined, io = Dispatchers.IO, default = Dispatchers.Default)
+
 /** The pre-BK2c call shape: no saved signature asked for. */
 private suspend operator fun RunEncryptedBackupUseCase.invoke(
     treeUri: OperationalUri,
@@ -73,7 +78,7 @@ class RunEncryptedBackupUseCaseTest {
         val useCase = RunEncryptedBackupUseCase(mock<Context> { on { cacheDir }.thenReturn(root) },
             object : BackupSnapshotRepository {
                 override suspend fun snapshot(): BackupWorkspaceSnapshot = throw kotlinx.coroutines.CancellationException("cancel")
-            }, BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root), NoRevisionAssets), noSignatures())
+            }, BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root), NoRevisionAssets), noSignatures(), dispatchers = backupDispatchers)
         try {
             useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from("password123".toCharArray()))
             org.junit.Assert.fail("Snapshot cancellation must reach caller")
@@ -88,7 +93,7 @@ class RunEncryptedBackupUseCaseTest {
         val useCase = RunEncryptedBackupUseCase(mock<Context> { on { cacheDir }.thenReturn(root) },
             object : BackupSnapshotRepository {
                 override suspend fun snapshot(): BackupWorkspaceSnapshot = error("never reached")
-            }, BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root), NoRevisionAssets), noSignatures())
+            }, BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root), NoRevisionAssets), noSignatures(), dispatchers = backupDispatchers)
         val password = WipeablePassword.from("password123".toCharArray())
 
         val worker = launch {
@@ -113,7 +118,7 @@ class RunEncryptedBackupUseCaseTest {
                     idleAtSnapshot = readers.isIdle
                     throw kotlinx.coroutines.CancellationException("cancel")
                 }
-            }, BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root), NoRevisionAssets), noSignatures(), readers)
+            }, BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root), NoRevisionAssets), noSignatures(), readers = readers, dispatchers = backupDispatchers)
 
         runCatching { useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from("password123".toCharArray())) }
 
@@ -170,7 +175,7 @@ class RunEncryptedBackupUseCaseTest {
         )
         val useCase = RunEncryptedBackupUseCase(mock<Context> { on { cacheDir }.thenReturn(root) },
             object : BackupSnapshotRepository { override suspend fun snapshot() = snapshot },
-            BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root, availableByDefault = true), FakeRevisionAssets()), noSignatures())
+            BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root, availableByDefault = true), FakeRevisionAssets()), noSignatures(), dispatchers = backupDispatchers)
 
         val result = useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from(PASSWORD.toCharArray()))
 
@@ -231,7 +236,8 @@ class RunEncryptedBackupUseCaseTest {
             backupSnapshotRepository = StaticSnapshotRepository(documentCount = 1_999),
             destinationWriter = BdbakDestinationWriter(tree),
             planner = BdbakBackupPlanner(FakeSecureDocumentStore(root, availableByDefault = true), NoRevisionAssets),
-            savedSignatures = noSignatures()
+            savedSignatures = noSignatures(),
+            dispatchers = backupDispatchers
         )
 
         val result = useCase(
@@ -255,7 +261,8 @@ class RunEncryptedBackupUseCaseTest {
             backupSnapshotRepository = StaticSnapshotRepository(documentCount = 2_000),
             destinationWriter = BdbakDestinationWriter(tree),
             planner = BdbakBackupPlanner(FakeSecureDocumentStore(root, availableByDefault = true), NoRevisionAssets),
-            savedSignatures = noSignatures()
+            savedSignatures = noSignatures(),
+            dispatchers = backupDispatchers
         )
 
         val result = useCase(
@@ -286,7 +293,8 @@ class RunEncryptedBackupUseCaseTest {
             ),
             destinationWriter = BdbakDestinationWriter(tree),
             planner = BdbakBackupPlanner(store, NoRevisionAssets),
-            savedSignatures = noSignatures()
+            savedSignatures = noSignatures(),
+            dispatchers = backupDispatchers
         )
 
         val result = useCase(
@@ -322,7 +330,8 @@ class RunEncryptedBackupUseCaseTest {
             },
             destinationWriter = BdbakDestinationWriter(tree),
             planner = BdbakBackupPlanner(FakeSecureDocumentStore(root, availableByDefault = true), NoRevisionAssets),
-            savedSignatures = noSignatures()
+            savedSignatures = noSignatures(),
+            dispatchers = backupDispatchers
         )
 
         val result = useCase(
@@ -411,7 +420,8 @@ class RunEncryptedBackupUseCaseTest {
             backupSnapshotRepository = StaticSnapshotRepository(documents = documents),
             destinationWriter = BdbakDestinationWriter(tree),
             planner = BdbakBackupPlanner(FakeSecureDocumentStore(root, availableByDefault = true), NoRevisionAssets),
-            savedSignatures = noSignatures()
+            savedSignatures = noSignatures(),
+            dispatchers = backupDispatchers
         )
 
         val result = useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from(PASSWORD.toCharArray()))
@@ -450,7 +460,8 @@ class RunEncryptedBackupUseCaseTest {
         return RunEncryptedBackupUseCase(
             mock<Context> { on { cacheDir }.thenReturn(root) },
             object : BackupSnapshotRepository { override suspend fun snapshot() = snapshot },
-            BdbakDestinationWriter(tree), BdbakBackupPlanner(store, assets), signatures
+            BdbakDestinationWriter(tree), BdbakBackupPlanner(store, assets), signatures,
+            dispatchers = backupDispatchers
         )
     }
 

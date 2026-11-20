@@ -5,17 +5,18 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestorePreview
 import com.rafaelpaula.beamdocs.backup.domain.RestoreBackupSourceType
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class ExternalPdfBackupReader @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val dispatchers: CoroutineDispatchers
 ) {
     private val manifestReader = AutoBackupManifestReader(context.contentResolver)
     private val manualManifestReader = ManualBackupManifestReader(context.contentResolver)
@@ -23,7 +24,7 @@ class ExternalPdfBackupReader @Inject constructor(
     suspend fun previewAutoRestore(treeUri: OperationalUri): List<AutoRestorePreview> =
         previewAutoRestore(treeUri.unwrapForOperation())
 
-    suspend fun previewAutoRestore(treeUri: Uri): List<AutoRestorePreview> = withContext(Dispatchers.IO) {
+    suspend fun previewAutoRestore(treeUri: Uri): List<AutoRestorePreview> = withContext(dispatchers.io) {
         if (!hasPersistedReadPermission(treeUri)) return@withContext emptyList()
         runCatchingNonSuspending {
             findRestoreDirectories(treeUri).mapNotNull { sourceDir ->
@@ -32,7 +33,7 @@ class ExternalPdfBackupReader @Inject constructor(
         }.getOrDefault(emptyList())
     }
 
-    internal suspend fun isSameManifest(ref: DataAutoRestoreSelectedRef): Boolean = withContext(Dispatchers.IO) {
+    internal suspend fun isSameManifest(ref: DataAutoRestoreSelectedRef): Boolean = withContext(dispatchers.io) {
         runCatchingNonSuspending {
             val latest = when (ref.sourceType) {
                 RestoreBackupSourceType.AUTO -> manifestReader.readLatestCandidate(ref.sourceFolderUri, ref.sourceLabel)
