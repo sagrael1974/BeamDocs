@@ -23,17 +23,17 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentMaintenance
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderCommands
-import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionCleanupResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +62,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DocumentsViewModelThumbnailTest {
@@ -983,8 +984,9 @@ class DocumentsViewModelThumbnailTest {
                 errorTracker = ErrorTracker(PrivacyLogger())
             ),
             documentActions = DocumentsDocumentActions(
-                repository = repository,
-                deleteDocument = DeleteDocumentUseCase(repository, FakeOcrScheduler()),
+                documentCommands = repository,
+                documentQueries = repository,
+                deleteDocument = DeleteDocumentUseCase(repository, repository, FakeOcrScheduler()),
                 deleteDocumentReminder = DeleteDocumentReminderUseCase(
                     remindersRepository = remindersRepository,
                     reminderScheduler = FakeReminderScheduler()
@@ -994,7 +996,8 @@ class DocumentsViewModelThumbnailTest {
             folderActions = DocumentsFolderActions(
                 folderCommands = FolderCommands(
                     foldersRepository = foldersRepository,
-                    documentsRepository = repository
+                    documentCommands = repository,
+                    documentQueries = repository
                 ),
                 analytics = AnalyticsTracker(),
                 errorTracker = ErrorTracker(PrivacyLogger())
@@ -1002,7 +1005,7 @@ class DocumentsViewModelThumbnailTest {
             startupMaintenance = DocumentsStartupMaintenance(
                 repository = repository,
                 pendingScanSessionRepository = FakePendingScanSessionRepository(),
-                deleteDocument = DeleteDocumentUseCase(repository, FakeOcrScheduler()),
+                deleteDocument = DeleteDocumentUseCase(repository, repository, FakeOcrScheduler()),
                 thumbnailRepairScheduler = thumbnailRepairScheduler,
                 privacyLogger = PrivacyLogger(),
                 errorTracker = ErrorTracker(PrivacyLogger())
@@ -1036,7 +1039,7 @@ private class FakeDocumentsRepository(
     initialDocuments: List<DocumentItem>,
     private val expiredDraftIdsResult: CompletableDeferred<List<Long>>? = null,
     var recentDocumentsFailure: Throwable? = null
-) : DocumentsRepository {
+) : DocumentQueries, DocumentCommands, DocumentMaintenance, DocumentDeletion {
     val documents = MutableStateFlow(initialDocuments)
     private val pendingResolves = mutableMapOf<String, CompletableDeferred<String?>>()
     val recentDocumentLimits = mutableListOf<Int>()
@@ -1062,7 +1065,7 @@ private class FakeDocumentsRepository(
     override fun getDocumentCount(): Flow<Int> = MutableStateFlow(documents.value.size)
 
     override suspend fun getDocument(id: Long): DocumentItem? = documents.value.firstOrNull { it.id == id }
-    override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = emptyFlow()
+    override fun getDocumentFlow(id: Long, resolveReadableThumbnail: Boolean): Flow<DocumentItem?> = emptyFlow()
     override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? {
         resolveCallCount += 1
         val ref = requireNotNull(thumbnailRef)
@@ -1082,39 +1085,24 @@ private class FakeDocumentsRepository(
         }
     }
 
-    override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
-    override suspend fun saveDocument(
-        fileName: String,
-        fileUri: String,
-        thumbnailUri: String?,
-        pageCount: Int,
-        fileSizeBytes: Long?,
-        requiresSignature: Boolean,
-        sourceType: String,
-        isPending: Boolean
-    ): Long = 1L
-
-    override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> =
-        emptyList()
-
     override suspend fun renameDocument(id: Long, newName: String) = Unit
     override suspend fun renameDocumentWithNameSource(
         id: Long,
         newName: String,
         nameSource: DocumentNameSource
     ) = Unit
-    override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource) = Unit
     override suspend fun deleteDocument(id: Long) = Unit
     override suspend fun deleteDocuments(ids: Collection<Long>) = Unit
     override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> {
         expiredDraftSelectionCallCount += 1
         return expiredDraftIdsResult?.await() ?: emptyList()
     }
-    override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean =
-        throw UnsupportedOperationException("these tests select no expired draft")
+    override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean {
+        val draft = documents.value.firstOrNull { it.id == id && it.isPending } ?: return false
+        documents.value = documents.value - draft
+        return true
+    }
     override suspend fun cleanupExpiredCaches() = Unit
-    override suspend fun commitPendingDocument(id: Long) = Unit
-    override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) = Unit
     override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) {
         documents.value = documents.value.map { document ->
             if (document.id in ids) {
@@ -1134,41 +1122,13 @@ private class FakeDocumentsRepository(
             }
         }
     }
-    override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = emptyFlow()
     override suspend fun getDocumentCountByFolder(folderId: Long): Int = 0
     override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) = Unit
-    override suspend fun updateOcrSuccessWithAnalysis(
-        id: Long,
-        text: String,
-        category: String?,
-        suggestedName: String?,
-        analysisType: String?,
-        analysisIssuer: String?,
-        analysisDate: String?,
-        analysisConfidence: Float?,
-        analysisSignalFingerprint: String?,
-        namingFinalPrivacyBand: PrivacySafetyBand?,
-        namingSuppressedFieldCount: Int,
-        suggestedNameBasis: SuggestedNameBasis?
-    ) = Unit
-
-    override suspend fun updateOcrSuccessWithArtifact(
-        id: Long,
-        text: String,
-        category: String?,
-        suggestedName: String?,
-        analysisType: String?,
-        analysisIssuer: String?,
-        analysisDate: String?,
-        analysisConfidence: Float?,
-        analysisSignalFingerprint: String?,
-        namingFinalPrivacyBand: PrivacySafetyBand?,
-        namingSuppressedFieldCount: Int,
-        suggestedNameBasis: SuggestedNameBasis?,
-        artifact: OcrArtifactWrite
-    ) = Unit
 
     override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType) = Unit
+
+    override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? =
+        getDocument(id)
 }
 
 private class FakeDocumentRemindersRepository(

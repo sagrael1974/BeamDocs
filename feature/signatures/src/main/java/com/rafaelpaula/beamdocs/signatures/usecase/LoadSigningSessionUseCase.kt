@@ -4,7 +4,7 @@ import android.graphics.Bitmap
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.ui.image.PngBitmapDecoder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionLoadOutcome
 import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
@@ -20,14 +20,14 @@ import javax.inject.Inject
  * default signature is only offered, never placed on entry.
  */
 class LoadSigningSessionUseCase internal constructor(
-    private val documentsRepository: DocumentsRepository,
+    private val documentsRepository: DocumentQueries,
     private val signatureRepository: SavedSignatureRepository,
     private val pdfSigningRepository: PdfSigningRepository,
     private val revisions: DocumentRevisionRepository,
     private val decodePng: (ByteArray) -> Bitmap?
 ) {
     @Inject constructor(
-        documentsRepository: DocumentsRepository,
+        documentsRepository: DocumentQueries,
         signatureRepository: SavedSignatureRepository,
         pdfSigningRepository: PdfSigningRepository,
         revisions: DocumentRevisionRepository

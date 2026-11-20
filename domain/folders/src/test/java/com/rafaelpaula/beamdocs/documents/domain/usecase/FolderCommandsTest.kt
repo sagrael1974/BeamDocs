@@ -3,7 +3,8 @@ package com.rafaelpaula.beamdocs.documents.domain.usecase
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -34,14 +35,14 @@ import org.mockito.kotlin.whenever
 class FolderCommandsTest {
 
     private lateinit var foldersRepository: FoldersRepository
-    private lateinit var documentsRepository: DocumentsRepository
+    private lateinit var documentsRepository: CommandsAndQueries
     private lateinit var commands: FolderCommands
 
     @Before
     fun setUp() {
         foldersRepository = mock()
         documentsRepository = mock()
-        commands = FolderCommands(foldersRepository, documentsRepository)
+        commands = FolderCommands(foldersRepository, documentsRepository, documentsRepository)
     }
 
     @Test
@@ -326,3 +327,6 @@ class FolderCommandsTest {
     private fun folder(id: Long, name: String): FolderItem =
         FolderItem(id = id, name = name, createdAt = 0L)
 }
+
+/** One mock for the roles the subject reaches, so stubs and verifications stay on one object. */
+private interface CommandsAndQueries : DocumentCommands, DocumentQueries

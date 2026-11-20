@@ -58,7 +58,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredManualType
@@ -415,7 +416,8 @@ class RevisionArchiveRestoreTest {
         ),
         followUps = RestoreFollowUpScheduler(
             enqueueDocumentOcr = EnqueueDocumentOcrUseCase(
-                documentsRepository = documents,
+                documentOcrState = documents,
+                documentQueries = documents,
                 ocrScheduler = object : OcrScheduler {
                     override fun enqueue(documentId: Long) = Unit
                     override fun cancel(documentId: Long) = Unit
@@ -499,7 +501,7 @@ class RevisionArchiveRestoreTest {
         return bytes
     }
 
-    private val documents: DocumentsRepository = mock<DocumentsRepository>().also {
+    private val documents: RevisionArchiveRestoreDocumentRoles = mock<RevisionArchiveRestoreDocumentRoles>().also {
         whenever(it.getDocuments()).thenReturn(flowOf(emptyList()))
     }
 
@@ -559,3 +561,6 @@ class RevisionArchiveRestoreTest {
         val KDF = BdbakKdfParams(version = 1, iterations = BdbakFormatLimits.MIN_KDF_ITERATIONS, saltBytes = 16)
     }
 }
+
+/** The document roles the subject under test is built from, behind one mock. */
+private interface RevisionArchiveRestoreDocumentRoles : DocumentOcrState, DocumentQueries

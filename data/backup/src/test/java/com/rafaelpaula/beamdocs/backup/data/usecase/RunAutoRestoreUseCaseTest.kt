@@ -25,7 +25,10 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitte
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreation
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import java.io.File
@@ -56,7 +59,7 @@ import org.mockito.kotlin.whenever
 class RunAutoRestoreUseCaseTest {
 
     private val reader = mock<ExternalPdfBackupReader>()
-    private val documentsRepository = mock<DocumentsRepository>()
+    private val documentsRepository = mock<RunAutoRestoreUseCaseDocumentRoles>()
     private val foldersRepository = mock<FoldersRepository>()
     private val ocrScheduler = mock<OcrScheduler>()
     private val documentStore = FakeRestoreDocumentStore()
@@ -81,7 +84,7 @@ class RunAutoRestoreUseCaseTest {
         followUp = AutoRestoreFollowUp(
             foldersRepository = foldersRepository,
             documentsRepository = documentsRepository,
-            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, ocrScheduler)
+            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, documentsRepository, ocrScheduler)
         ),
         privacyLogger = privacyLogger
     )
@@ -642,3 +645,6 @@ private class FakeRestoreDocumentStore : SecureDocumentStore {
         const val STORAGE_PREFIX = "storage/"
     }
 }
+
+/** The document roles the subject under test is built from, behind one mock. */
+private interface RunAutoRestoreUseCaseDocumentRoles : DocumentCommands, DocumentCreation, DocumentOcrState, DocumentQueries

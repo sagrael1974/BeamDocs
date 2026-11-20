@@ -13,7 +13,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.ui.reminders.buildReminderUiModels
 import com.rafaelpaula.beamdocs.documents.ui.reminders.reminderSummary
 import kotlinx.coroutines.CoroutineScope
@@ -43,7 +43,7 @@ import javax.inject.Inject
  * Every mapper runs on the provided default dispatcher; the ViewModel does not pick it.
  */
 class DocumentsListStreams @Inject constructor(
-    private val repository: DocumentsRepository,
+    private val repository: DocumentQueries,
     private val remindersRepository: DocumentRemindersRepository,
     private val stringResourceProvider: StringResourceProvider,
     private val dispatchers: CoroutineDispatchers,

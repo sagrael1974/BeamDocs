@@ -4,7 +4,7 @@ import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
@@ -110,7 +110,7 @@ class DocumentDetailDocumentActionsCancellationTest {
 
     @Test
     fun `a foreign cancellation in a favorite toggle is reported as a failure`() = runTest {
-        val repository: DocumentsRepository = mock()
+        val repository: DocumentCommands = mock()
         whenever(repository.updateFavorite(any(), any())).thenThrow(CancellationException("someone else's"))
         val actions = DocumentDetailDocumentActions(
             repository = repository,

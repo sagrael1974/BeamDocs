@@ -8,7 +8,8 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyOutcome
 import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyRejection
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import kotlinx.coroutines.Job
@@ -34,7 +35,7 @@ import org.mockito.kotlin.whenever
  * a failed copy is asserted in `A4CopyRegistrarTest` in `:data:documents`.
  */
 class CreateA4CopyUseCaseTest {
-    private lateinit var repository: DocumentsRepository
+    private lateinit var repository: CreateA4CopyUseCaseDocumentRoles
     private lateinit var a4CopyWriter: DocumentA4CopyWriter
     private lateinit var ocrScheduler: OcrScheduler
     private lateinit var proAccessManager: ProAccessManager
@@ -52,7 +53,7 @@ class CreateA4CopyUseCaseTest {
         useCase = CreateA4CopyUseCase(
             documentsRepository = repository,
             a4CopyWriter = a4CopyWriter,
-            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(repository, ocrScheduler),
+            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(repository, repository, ocrScheduler),
             checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
                 documentsRepository = repository,
                 proAccessManager = proAccessManager
@@ -198,3 +199,6 @@ class CreateA4CopyUseCaseTest {
         whenever(a4CopyWriter.isA4CopyEligible(sourceDocument)).thenReturn(true)
     }
 }
+
+/** The document roles the subject under test is built from, behind one mock. */
+private interface CreateA4CopyUseCaseDocumentRoles : DocumentOcrState, DocumentQueries

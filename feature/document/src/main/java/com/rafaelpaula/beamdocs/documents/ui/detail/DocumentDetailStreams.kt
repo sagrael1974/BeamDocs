@@ -6,7 +6,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.toDetailUiModel
@@ -29,7 +29,7 @@ import javax.inject.Inject
  * **Dispatcher.** The enrichment runs on the provided IO dispatcher. The repositories own theirs.
  */
 class DocumentDetailStreams @Inject constructor(
-    private val repository: DocumentsRepository,
+    private val repository: DocumentQueries,
     private val remindersRepository: DocumentRemindersRepository,
     private val enrichmentLoader: DocumentDetailEnrichmentLoader,
     private val settingsRepository: DocumentSettingsRepository,

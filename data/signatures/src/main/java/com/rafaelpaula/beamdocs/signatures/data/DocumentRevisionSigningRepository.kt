@@ -12,7 +12,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionOutcome
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionOutput
 import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionSignature
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElement
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElements
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElementsCodec
@@ -42,7 +42,7 @@ import kotlinx.coroutines.CancellationException
  */
 @Singleton
 class DocumentRevisionSigningRepository @Inject constructor(
-    private val documentsRepository: DocumentsRepository,
+    private val documentsRepository: DocumentQueries,
     private val revisions: CommittedRevisionSource,
     private val renderer: RevisionRenderer,
     private val publisher: RevisionPublisher,

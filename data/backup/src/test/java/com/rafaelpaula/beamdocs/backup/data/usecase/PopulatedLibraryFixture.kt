@@ -49,7 +49,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredCorrectionRuleWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderPreferenceWrite
@@ -195,7 +196,8 @@ internal class PopulatedLibrary(root: File) : RestoredWorkspaceRepository {
             ),
             followUps = RestoreFollowUpScheduler(
                 enqueueDocumentOcr = EnqueueDocumentOcrUseCase(
-                    documentsRepository = documentsRepository,
+                    documentOcrState = documentsRepository,
+                    documentQueries = documentsRepository,
                     ocrScheduler = object : OcrScheduler {
                         override fun enqueue(documentId: Long) = Unit
                         override fun cancel(documentId: Long) = Unit
@@ -218,7 +220,7 @@ internal class PopulatedLibrary(root: File) : RestoredWorkspaceRepository {
     }
 
     /** The names the restore avoids; the rows themselves live in [documents]. */
-    private val documentsRepository: DocumentsRepository = mock<DocumentsRepository>().also { repository ->
+    private val documentsRepository: PopulatedLibraryFixtureDocumentRoles = mock<PopulatedLibraryFixtureDocumentRoles>().also { repository ->
         whenever(repository.getDocuments()).doAnswer {
             flowOf(documents.mapIndexed { index, write ->
                 DocumentItem(id = index + 1L, fileName = write.fileName, thumbnailUri = null, createdAt = write.createdAt, pageCount = write.pageCount)
@@ -320,3 +322,6 @@ internal class PopulatedLibrary(root: File) : RestoredWorkspaceRepository {
         )
     }
 }
+
+/** The document roles the subject under test is built from, behind one mock. */
+private interface PopulatedLibraryFixtureDocumentRoles : DocumentOcrState, DocumentQueries

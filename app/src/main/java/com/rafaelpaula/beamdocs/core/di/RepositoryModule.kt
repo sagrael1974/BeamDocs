@@ -18,7 +18,13 @@ import com.rafaelpaula.beamdocs.documents.data.staging.DataPendingScanSessionCre
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreation
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingDocuments
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentMaintenance
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
@@ -47,11 +53,30 @@ abstract class RepositoryModule {
         impl: DocumentPdfSelector
     ): DocumentPdfAccess
 
+    /**
+     * One [DocumentsRepositoryImpl] behind every document role: the class is the `@Singleton`, so
+     * each unscoped binding below hands out that same instance.
+     */
     @Binds
-    @Singleton
-    abstract fun bindDocumentsRepository(
-        impl: DocumentsRepositoryImpl
-    ): DocumentsRepository
+    abstract fun bindDocumentQueries(impl: DocumentsRepositoryImpl): DocumentQueries
+
+    @Binds
+    abstract fun bindDocumentCommands(impl: DocumentsRepositoryImpl): DocumentCommands
+
+    @Binds
+    abstract fun bindDocumentCreation(impl: DocumentsRepositoryImpl): DocumentCreation
+
+    @Binds
+    abstract fun bindPendingDocuments(impl: DocumentsRepositoryImpl): PendingDocuments
+
+    @Binds
+    abstract fun bindDocumentOcrState(impl: DocumentsRepositoryImpl): DocumentOcrState
+
+    @Binds
+    abstract fun bindDocumentDeletion(impl: DocumentsRepositoryImpl): DocumentDeletion
+
+    @Binds
+    abstract fun bindDocumentMaintenance(impl: DocumentsRepositoryImpl): DocumentMaintenance
 
     @Binds
     @Singleton

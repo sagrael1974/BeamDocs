@@ -112,8 +112,13 @@ class ModuleDependencyDirectionTest {
             // SAF has a deleteDocument of its own, so the name alone is not enough: a file that
             // means *this* one has to import the contract that declares it. The files that use the
             // name without that import are pinned by the test below, so the pair fails closed.
-            .filter { model -> DOCUMENTS_REPOSITORY_IMPORT in model.imports }
-            .filter { model -> model.memberUsages.any(::reachesTheRepositoryMember) }
+            // The files that use the name without the import are judged here too, by call shape:
+            // the use-case-property files may call only bare, the SAF writers only call SAF's
+            // `deleteDocument` on their own receivers (see [reachesTheRepositoryMember]).
+            .filter { model ->
+                DOCUMENT_DELETION_IMPORT in model.imports || model.sourceKey in unresolvableDeleteDocumentUsers
+            }
+            .filter { model -> model.memberUsages.any { usage -> reachesTheRepositoryMember(model.sourceKey, usage) } }
             .map { model -> model.sourceKey }
             .sorted()
 
@@ -134,7 +139,7 @@ class ModuleDependencyDirectionTest {
      *
      * [KotlinSourceAnalyzer] parses without resolving types, so `x.deleteDocument(id)` does not say
      * which `deleteDocument` it means. The gate uses the contract import as its evidence, and a file
-     * that reaches a `DocumentsRepository` without naming the type — through another object's
+     * that reaches a `DocumentDeletion` without naming the type — through another object's
      * property, or a lambda handed in from composition — carries no such evidence.
      *
      * So every non-owner file that uses a deleting member's name *without* that import is listed
@@ -147,7 +152,7 @@ class ModuleDependencyDirectionTest {
     fun everyOtherDeleteDocumentUserIsAccountedFor() {
         assertEquals(
             buildString {
-                appendLine("A file using a deleting member's name without importing DocumentsRepository")
+                appendLine("A file using a deleting member's name without importing DocumentDeletion")
                 appendLine("cannot be classified by parsing alone. Add it here with the reason, or")
                 appendLine("route it through DeleteDocumentUseCase.")
             },
@@ -158,7 +163,7 @@ class ModuleDependencyDirectionTest {
 
     /**
      * The negative case for the accounting above: a repository reached through another object, in
-     * a file that never imports `DocumentsRepository`, is caught for every deleting member.
+     * a file that never imports `DocumentDeletion`, is caught for every deleting member.
      */
     @Test
     fun aDeletingMemberUsedWithoutTheContractImportIsCaught() {
@@ -178,10 +183,26 @@ class ModuleDependencyDirectionTest {
         }
     }
 
+    /**
+     * The deleting role itself stays with its owners. A file that imports [DOCUMENT_DELETION_IMPORT]
+     * can be handed the deleting members even if it calls none today, so only the owners and the
+     * Hilt binding may name it.
+     */
+    @Test
+    fun onlyTheOwnersNameTheDeletionRole() {
+        val violations = analyzedProductionSources()
+            .filter { model -> DOCUMENT_DELETION_IMPORT in model.imports }
+            .map { model -> model.sourceKey }
+            .filterNot { key -> key in documentDeletionOwners || key == DOCUMENT_DELETION_BINDING }
+            .sorted()
+
+        assertEquals("Only DeleteDocumentUseCase may depend on DocumentDeletion", emptyList<String>(), violations)
+    }
+
     private fun unclassifiableDeletionUsers(models: List<KotlinSourceModel>): List<String> =
         models
             .filterNot { model -> model.sourceKey in documentDeletionOwners }
-            .filterNot { model -> DOCUMENTS_REPOSITORY_IMPORT in model.imports }
+            .filterNot { model -> DOCUMENT_DELETION_IMPORT in model.imports }
             .filter { model -> model.memberUsages.any { it.name in DOCUMENT_DELETION_MEMBERS } }
             .map { model -> model.sourceKey }
             .sorted()
@@ -192,12 +213,22 @@ class ModuleDependencyDirectionTest {
      *
      * A bare `deleteDocument(id)` does not. In every current call site that spelling is the
      * injected `DeleteDocumentUseCase` invoked through a property of that name -- the correct
-     * path -- so treating it as a violation would fail the four files this rule exists to bless.
+     * path -- so treating it as a violation would fail [useCasePropertyDeleteDocumentUsers].
      * What it costs is `with(repository) { deleteDocument(id) }`, which no file uses and which
      * the accounting test below would surface the moment one did.
+     *
+     * In the SAF writers ([safDeleteDocumentReceivers]) the only allowance is SAF's own member:
+     * `deleteDocument` called on that file's SAF receivers, bare where the file has its own helper.
+     * `deleteDocuments` and `deleteExpiredPendingDraft` have no SAF namesake, so any use of them
+     * there is a violation, and so is a callable reference anywhere.
      */
-    private fun reachesTheRepositoryMember(usage: MemberUsage): Boolean =
-        usage.name in DOCUMENT_DELETION_MEMBERS && (usage.receiver != null || usage.isCallableReference)
+    private fun reachesTheRepositoryMember(sourceKey: String, usage: MemberUsage): Boolean {
+        if (usage.name !in DOCUMENT_DELETION_MEMBERS) return false
+        if (usage.isCallableReference) return true
+        val safReceivers = safDeleteDocumentReceivers[sourceKey]
+            ?: return usage.receiver != null
+        return usage.name != DELETE_DOCUMENT_MEMBER || usage.receiver !in safReceivers
+    }
 
     /**
      * Startup cleanup used to delete expired drafts inside the repository, through the deleter and
@@ -936,7 +967,7 @@ class ModuleDependencyDirectionTest {
         val analyzedSources: List<KotlinSourceModel> get() = ProductionSourceCorpus.models
         const val DELETE_DOCUMENT_MEMBER = "deleteDocument"
 
-        /** Every `DocumentsRepository` member that deletes; only `DeleteDocumentUseCase` calls them. */
+        /** Every `DocumentDeletion` member; only `DeleteDocumentUseCase` calls them. */
         val DOCUMENT_DELETION_MEMBERS = setOf(
             DELETE_DOCUMENT_MEMBER,
             "deleteDocuments",
@@ -948,31 +979,62 @@ class ModuleDependencyDirectionTest {
 
         const val DOCUMENT_DELETER_PROPERTY = "documentDeleter"
 
-        const val DOCUMENTS_REPOSITORY_IMPORT =
-            "com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository"
+        /** The role that declares the deleting members; the gate's evidence that a file means them. */
+        const val DOCUMENT_DELETION_IMPORT =
+            "com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion"
+
+        /** Binds [DOCUMENT_DELETION_IMPORT] to the implementation; it calls no member. */
+        const val DOCUMENT_DELETION_BINDING =
+            "app/src/main/java/com/rafaelpaula/beamdocs/core/di/RepositoryModule.kt"
 
         /**
-         * Files that use the name and cannot be judged by parsing alone, each with what it
-         * actually means. The three backup writers call SAF's own `deleteDocument` on a
-         * `DocumentFile`; `DocumentDetailViewModel` calls a private function of that name, which
-         * delegates to the actions class the gate above already covers.
-         *
-         * Every other current call site imports the contract and is judged there, so this list
-         * is the whole of what parsing cannot decide.
+         * Files that use the name for SAF's own `deleteDocument`, never for
+         * [DOCUMENT_DELETION_IMPORT], with the receivers each one calls it on (`null` is a bare
+         * call to the file's own private helper). Only `deleteDocument` on exactly these receivers
+         * is exempt from [documentDeletionGoesThroughTheSingleUseCase]; see
+         * [reachesTheRepositoryMember].
          */
-        val unresolvableDeleteDocumentUsers = setOf(
-            "data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/AutoBackupManifestWriter.kt",
-            "data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/BdbakDestinationWriter.kt",
-            "data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/ExternalPdfBackupWriter.kt",
-            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt",
+        val safDeleteDocumentReceivers: Map<String, Set<String?>> = mapOf(
+            "data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/AutoBackupManifestWriter.kt" to
+                setOf("DocumentsContract"),
+            "data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/BdbakDestinationWriter.kt" to
+                setOf("documentTree"),
+            "data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/ExternalPdfBackupWriter.kt" to
+                setOf(null, "documentTree", "DocumentsContract"),
         )
+
+        val safDeleteDocumentUsers: Set<String> = safDeleteDocumentReceivers.keys
+
+        /**
+         * Files whose only legitimate use of the name is bare: the injected `DeleteDocumentUseCase`
+         * held as a property named `deleteDocument` and invoked, or (in `DocumentDetailViewModel`)
+         * a private function of that name that delegates to the actions class. They may not import
+         * `DocumentDeletion` (see [onlyTheOwnersNameTheDeletionRole]), so the gate judges them
+         * by shape instead: the bare call is exempt, and a member reached on another object or by
+         * callable reference fails [documentDeletionGoesThroughTheSingleUseCase] as in any other
+         * file.
+         */
+        val useCasePropertyDeleteDocumentUsers = setOf(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailDocumentActions.kt",
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailPostScanActions.kt",
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/DocumentDetailViewModel.kt",
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsDocumentActions.kt",
+            "feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/DiscardPendingScanSessionUseCase.kt",
+        )
+
+        /**
+         * Every non-owner file that uses a deleting member's name without importing the contract.
+         * Every other current call site imports the contract and is judged by the import; these
+         * are judged by call shape instead, so none of them is exempt in full.
+         */
+        val unresolvableDeleteDocumentUsers = safDeleteDocumentUsers + useCasePropertyDeleteDocumentUsers
 
         /**
          * The contract that declares it, the implementation that performs it, and the one use case
          * that owns the OCR-cancel-first rule.
          */
         val documentDeletionOwners = setOf(
-            "domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/repository/DocumentsRepository.kt",
+            "domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/repository/DocumentDeletion.kt",
             "domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/usecase/DeleteDocumentUseCase.kt",
             "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/DocumentsRepositoryImpl.kt",
         )

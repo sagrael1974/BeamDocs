@@ -4,6 +4,8 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
+import kotlinx.coroutines.flow.map
 
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import android.net.Uri
@@ -16,9 +18,6 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
-import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
@@ -163,75 +162,17 @@ class SavePdfToDestinationUseCaseTest {
 
     private class FakeDocumentsRepository(
         private val document: DocumentItem?
-    ) : DocumentsRepository {
+    ) : DocumentQueries {
         override fun getDocuments(): Flow<List<DocumentItem>> = emptyFlow()
         override suspend fun getDocument(id: Long): DocumentItem? = document
-        override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = emptyFlow()
-        override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
-        override suspend fun saveDocument(
-            fileName: String,
-            fileUri: String,
-            thumbnailUri: String?,
-            pageCount: Int,
-            fileSizeBytes: Long?,
-            requiresSignature: Boolean,
-            sourceType: String,
-            isPending: Boolean
-        ): Long = error("unused")
-        override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> =
-            error("unused")
-        override suspend fun renameDocument(id: Long, newName: String) = Unit
-        override suspend fun renameDocumentWithNameSource(
-            id: Long,
-            newName: String,
-            nameSource: DocumentNameSource
-        ) = Unit
-        override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource) = Unit
-        override suspend fun deleteDocument(id: Long) = Unit
-        override suspend fun deleteDocuments(ids: Collection<Long>) = Unit
-        override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> =
-            throw UnsupportedOperationException("startup cleanup is not part of these tests")
-        override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean =
-            throw UnsupportedOperationException("startup cleanup is not part of these tests")
-        override suspend fun cleanupExpiredCaches(): Unit =
-            throw UnsupportedOperationException("startup cleanup is not part of these tests")
-        override suspend fun commitPendingDocument(id: Long) = Unit
-        override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) = Unit
-        override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) = Unit
-        override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean) = Unit
-        override suspend fun updateFavorite(id: Long, isFavorite: Boolean) = Unit
-        override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = emptyFlow()
+        override fun getDocumentFlow(id: Long, resolveReadableThumbnail: Boolean): Flow<DocumentItem?> = emptyFlow()
         override suspend fun getDocumentCountByFolder(folderId: Long): Int = 0
-        override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) = Unit
-        override suspend fun updateOcrSuccessWithAnalysis(
-            id: Long,
-            text: String,
-            category: String?,
-            suggestedName: String?,
-            analysisType: String?,
-            analysisIssuer: String?,
-            analysisDate: String?,
-            analysisConfidence: Float?,
-            analysisSignalFingerprint: String?,
-            namingFinalPrivacyBand: PrivacySafetyBand?,
-            namingSuppressedFieldCount: Int,
-            suggestedNameBasis: SuggestedNameBasis?
-        ) = Unit
-        override suspend fun updateOcrSuccessWithArtifact(
-            id: Long,
-            text: String,
-            category: String?,
-            suggestedName: String?,
-            analysisType: String?,
-            analysisIssuer: String?,
-            analysisDate: String?,
-            analysisConfidence: Float?,
-            analysisSignalFingerprint: String?,
-            namingFinalPrivacyBand: PrivacySafetyBand?,
-            namingSuppressedFieldCount: Int,
-            suggestedNameBasis: SuggestedNameBasis?,
-            artifact: OcrArtifactWrite
-        ) = Unit
-        override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType) = Unit
+
+        override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> =
+            getDocuments().map { documents -> documents.take(limit.coerceAtLeast(0)) }
+        override fun getDocumentCount(): Flow<Int> = getDocuments().map { documents -> documents.size }
+        override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? =
+            getDocument(id)
+        override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = null
     }
 }

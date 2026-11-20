@@ -5,7 +5,8 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingDocuments
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import kotlinx.coroutines.test.runTest
@@ -17,16 +18,17 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
 
 class DiscardPendingScanSessionUseCaseTest {
     private val sessionRepository: PendingScanSessionRepository = mock()
-    private val documentsRepository: DocumentsRepository = mock()
+    private val documentsRepository: RepositoryWithDeletion = mock()
     private val ocrScheduler: OcrScheduler = mock()
     private val finalizeScheduler: PendingScanSessionFinalizeScheduler = mock()
     private val useCase = DiscardPendingScanSessionUseCase(
         pendingScanSessionRepository = sessionRepository,
         documentsRepository = documentsRepository,
-        deleteDocument = DeleteDocumentUseCase(documentsRepository, ocrScheduler),
+        deleteDocument = DeleteDocumentUseCase(documentsRepository, documentsRepository, ocrScheduler),
         finalizeScheduler = finalizeScheduler
     )
 
@@ -91,3 +93,6 @@ class DiscardPendingScanSessionUseCaseTest {
             updatedAt = 1L
         )
 }
+
+/** One mock for the roles the subject reaches, so stubs and verifications stay on one object. */
+private interface RepositoryWithDeletion : DocumentDeletion, DocumentQueries, PendingDocuments

@@ -38,7 +38,8 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredLearningWrite
@@ -269,7 +270,8 @@ class SavedSignatureRestoreTest {
             ),
             followUps = RestoreFollowUpScheduler(
                 enqueueDocumentOcr = EnqueueDocumentOcrUseCase(
-                    documentsRepository = documents,
+                    documentOcrState = documents,
+                    documentQueries = documents,
                     ocrScheduler = object : OcrScheduler {
                         override fun enqueue(documentId: Long) = Unit
                         override fun cancel(documentId: Long) = Unit
@@ -290,7 +292,7 @@ class SavedSignatureRestoreTest {
             writePayload = { _, _, _ -> true }
         )
 
-    private val documents: DocumentsRepository = mock<DocumentsRepository>().also {
+    private val documents: SavedSignatureRestoreDocumentRoles = mock<SavedSignatureRestoreDocumentRoles>().also {
         whenever(it.getDocuments()).thenReturn(flowOf(emptyList()))
     }
 
@@ -342,3 +344,6 @@ class SavedSignatureRestoreTest {
         val PDF = "%PDF-1.4 /Type /Page".toByteArray()
     }
 }
+
+/** The document roles the subject under test is built from, behind one mock. */
+private interface SavedSignatureRestoreDocumentRoles : DocumentOcrState, DocumentQueries

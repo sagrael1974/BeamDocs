@@ -20,7 +20,8 @@ class DocumentsDeleteAnnouncementTest {
     private val deleteDocument: DeleteDocumentUseCase = mock()
     private val events = DocumentsListEventEmitter()
     private val actions = DocumentsDocumentActions(
-        repository = mock(),
+        documentCommands = mock(),
+        documentQueries = mock(),
         deleteDocument = deleteDocument,
         deleteDocumentReminder = mock(),
         errorTracker = mock()

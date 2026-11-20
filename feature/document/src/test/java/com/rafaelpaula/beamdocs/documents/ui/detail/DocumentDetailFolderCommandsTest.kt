@@ -2,7 +2,8 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderLearningInput
 import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUseCase
@@ -33,7 +34,7 @@ import org.mockito.kotlin.whenever
 class DocumentDetailFolderCommandsTest {
 
     private lateinit var foldersRepository: FoldersRepository
-    private lateinit var documentsRepository: DocumentsRepository
+    private lateinit var documentsRepository: DocumentDetailFolderCommandsDocumentRoles
     private lateinit var correctionMemoryRepository: CorrectionMemoryRepository
     private lateinit var commands: DocumentDetailFolderCommands
 
@@ -216,3 +217,6 @@ class DocumentDetailFolderCommandsTest {
         const val DOCUMENT_ID = 42L
     }
 }
+
+/** The document roles the subject under test is built from, behind one mock. */
+private interface DocumentDetailFolderCommandsDocumentRoles : DocumentCommands, DocumentQueries

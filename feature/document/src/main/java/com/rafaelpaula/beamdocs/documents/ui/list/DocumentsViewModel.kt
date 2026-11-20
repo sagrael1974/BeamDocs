@@ -8,7 +8,7 @@ import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -37,7 +37,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class DocumentsViewModel @Inject constructor(
-    private val repository: DocumentsRepository,
+    private val repository: DocumentQueries,
     private val listStreams: DocumentsListStreams,
     private val documentActions: DocumentsDocumentActions,
     private val folderActions: DocumentsFolderActions,

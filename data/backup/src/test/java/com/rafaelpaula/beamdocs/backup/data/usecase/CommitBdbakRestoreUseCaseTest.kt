@@ -53,7 +53,9 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreation
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
@@ -79,6 +81,7 @@ import java.io.File
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
+import kotlinx.coroutines.flow.map
 
 class CommitBdbakRestoreUseCaseTest {
     private val tempDir = Files.createTempDirectory("beamdocs-bdbak-restore").toFile()
@@ -577,7 +580,7 @@ class CommitBdbakRestoreUseCaseTest {
         )
 
     private fun restoreUseCase(
-        repository: DocumentsRepository,
+        repository: FakeDocumentsRepository,
         store: SecureDocumentStore,
         scheduler: OcrScheduler,
         workspaceRepository: RestoredWorkspaceRepository = FakeRestoredWorkspaceRepository(repository),
@@ -601,7 +604,7 @@ class CommitBdbakRestoreUseCaseTest {
                 dispatchers = testDispatchers()
             ),
             followUps = RestoreFollowUpScheduler(
-                enqueueDocumentOcr = EnqueueDocumentOcrUseCase(repository, scheduler),
+                enqueueDocumentOcr = EnqueueDocumentOcrUseCase(repository, repository, scheduler),
                 reminderScheduler = reminderScheduler,
                 enqueueAutoBackupCatchUp = EnqueueAutoBackupCatchUpUseCase(
                     documentsRepository = repository,
@@ -648,14 +651,14 @@ class CommitBdbakRestoreUseCaseTest {
     private class FakeDocumentsRepository(
         private val existingDocuments: List<DocumentItem> = emptyList(),
         private val failOnSave: Boolean = false
-    ) : DocumentsRepository {
+    ) : DocumentQueries, DocumentCreation, DocumentOcrState {
         val savedDocuments = mutableListOf<SavedDocument>()
+        val ocrStatusUpdates = mutableListOf<Pair<Long, OcrStatus>>()
         private var nextId = 100L
 
         override fun getDocuments(): Flow<List<DocumentItem>> = flowOf(existingDocuments)
         override suspend fun getDocument(id: Long): DocumentItem? = null
-        override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = flowOf(null)
-        override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
+        override fun getDocumentFlow(id: Long, resolveReadableThumbnail: Boolean): Flow<DocumentItem?> = flowOf(null)
 
         override suspend fun saveDocument(
             fileName: String,
@@ -695,40 +698,10 @@ class CommitBdbakRestoreUseCaseTest {
             return ids
         }
 
-        override suspend fun renameDocument(id: Long, newName: String): Unit = unsupported()
-        override suspend fun renameDocumentWithNameSource(
-            id: Long,
-            newName: String,
-            nameSource: DocumentNameSource
-        ): Unit = unsupported()
-        override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource): Unit = unsupported()
-        override suspend fun deleteDocument(id: Long): Unit = unsupported()
-        override suspend fun deleteDocuments(ids: Collection<Long>): Unit = unsupported()
-        override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> = unsupported()
-        override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean = unsupported()
-        override suspend fun cleanupExpiredCaches(): Unit = unsupported()
-        override suspend fun commitPendingDocument(id: Long): Unit = unsupported()
-        override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus): Unit = unsupported()
-        override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?): Unit = unsupported()
-        override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = unsupported()
-        override suspend fun getDocumentCountByFolder(folderId: Long): Int = unsupported()
-        override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean): Unit = unsupported()
-        override suspend fun updateFavorite(id: Long, isFavorite: Boolean): Unit = unsupported()
-        override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?): Unit = unsupported()
-        override suspend fun updateOcrSuccessWithAnalysis(
-            id: Long,
-            text: String,
-            category: String?,
-            suggestedName: String?,
-            analysisType: String?,
-            analysisIssuer: String?,
-            analysisDate: String?,
-            analysisConfidence: Float?,
-            analysisSignalFingerprint: String?,
-            namingFinalPrivacyBand: PrivacySafetyBand?,
-            namingSuppressedFieldCount: Int,
-            suggestedNameBasis: SuggestedNameBasis?
-        ): Unit = unsupported()
+        override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
+        override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) {
+            ocrStatusUpdates += id to status
+        }
         override suspend fun updateOcrSuccessWithArtifact(
             id: Long,
             text: String,
@@ -743,14 +716,24 @@ class CommitBdbakRestoreUseCaseTest {
             namingSuppressedFieldCount: Int,
             suggestedNameBasis: SuggestedNameBasis?,
             artifact: OcrArtifactWrite
-        ): Unit = unsupported()
-        override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType): Unit = unsupported()
+        ): Unit = throw UnsupportedOperationException("a restore never writes an OCR result")
+        override suspend fun getDocumentCountByFolder(folderId: Long): Int =
+            existingDocuments.count { it.folderId == folderId }
 
-        private fun unsupported(): Nothing = throw UnsupportedOperationException("Not used in this test")
+        override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> =
+            getDocuments().map { documents -> documents.take(limit.coerceAtLeast(0)) }
+        override fun getDocumentCount(): Flow<Int> = getDocuments().map { documents -> documents.size }
+        override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? =
+            getDocument(id)
+        override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = null
+        override suspend fun createDocumentWithinLimit(
+            request: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest,
+            limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+        ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult = com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.LimitReached
     }
 
     private class FakeRestoredWorkspaceRepository(
-        private val documentsRepository: DocumentsRepository
+        private val documentsRepository: DocumentCreation
     ) : RestoredWorkspaceRepository {
         var folders: List<RestoredFolderWrite> = emptyList()
         var documents: List<RestoredDocumentWrite> = emptyList()

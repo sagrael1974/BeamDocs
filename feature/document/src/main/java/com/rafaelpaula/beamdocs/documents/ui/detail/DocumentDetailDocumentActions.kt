@@ -5,7 +5,7 @@ import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.naming.TitleFirstLetter
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
@@ -26,7 +26,7 @@ import kotlinx.coroutines.ensureActive
  * **Dispatcher.** The repository owns its IO; these must be called from a coroutine.
  */
 class DocumentDetailDocumentActions @Inject constructor(
-    private val repository: DocumentsRepository,
+    private val repository: DocumentCommands,
     private val smartOrganization: DocumentSmartOrganizationCommands,
     private val pdfCommands: DocumentPdfCommands,
     private val deleteDocument: DeleteDocumentUseCase,

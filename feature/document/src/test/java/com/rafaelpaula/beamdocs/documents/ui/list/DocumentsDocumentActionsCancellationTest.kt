@@ -2,7 +2,8 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
@@ -32,7 +33,8 @@ class DocumentsDocumentActionsCancellationTest {
     private val events = DocumentsListEventEmitter()
 
     private val actions = DocumentsDocumentActions(
-        repository = cancellingTheCaller(),
+        documentCommands = cancellingTheCaller(),
+        documentQueries = cancellingTheCaller(),
         deleteDocument = cancellingTheCaller(),
         deleteDocumentReminder = cancellingTheCaller(),
         errorTracker = errorTracker
@@ -98,10 +100,11 @@ class DocumentsDocumentActionsCancellationTest {
 
     @Test
     fun `a foreign cancellation in a favorite toggle is reported as a failure`() = runTest {
-        val repository: DocumentsRepository = mock()
+        val repository: DocumentsDocumentActionsCancellationDocumentRoles = mock()
         whenever(repository.updateFavorite(any(), any())).thenThrow(CancellationException("someone else's"))
         val actions = DocumentsDocumentActions(
-            repository = repository,
+            documentCommands = repository,
+            documentQueries = repository,
             deleteDocument = mock(),
             deleteDocumentReminder = mock(),
             errorTracker = errorTracker
@@ -138,3 +141,6 @@ class DocumentsDocumentActionsCancellationTest {
         const val EVENT_STREAM_SLOTS = 11
     }
 }
+
+/** The document roles the subject under test is built from, behind one mock. */
+private interface DocumentsDocumentActionsCancellationDocumentRoles : DocumentCommands, DocumentQueries

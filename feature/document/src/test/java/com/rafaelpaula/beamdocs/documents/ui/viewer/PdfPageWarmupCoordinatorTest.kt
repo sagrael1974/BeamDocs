@@ -8,7 +8,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageResult
 import com.rafaelpaula.beamdocs.core.file.PdfPageWarmup
 import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -76,7 +76,7 @@ class PdfPageWarmupCoordinatorTest {
     @Test
     fun `missing document ends the warm-up without opening a session`() = runTest(dispatcher) {
         val repository = pageRepository()
-        val documents = mock<DocumentsRepository> {
+        val documents = mock<DocumentQueries> {
             onBlocking { getDocumentSnapshot(30L, false) } doReturn null
         }
         val coordinator = PdfPageWarmupCoordinator(PdfPageWarmup(repository, dispatchers), documents, dispatchers)
@@ -94,7 +94,7 @@ class PdfPageWarmupCoordinatorTest {
             PdfPageResult.Error(0, PdfViewerPageRenderError.RENDER_FAILED)
     }
 
-    private fun documentsRepository(vararg ids: Long): DocumentsRepository = mock {
+    private fun documentsRepository(vararg ids: Long): DocumentQueries = mock {
         ids.forEach { id ->
             onBlocking { getDocumentSnapshot(id, false) } doReturn documentItem(id)
         }
@@ -103,7 +103,7 @@ class PdfPageWarmupCoordinatorTest {
     @Test
     fun `document without a resolved path ends the warm-up without opening a session`() = runTest(dispatcher) {
         val repository = pageRepository()
-        val documents = mock<DocumentsRepository> {
+        val documents = mock<DocumentQueries> {
             onBlocking { getDocumentSnapshot(40L, false) } doReturn
                 documentItem(40L).copy(pdfPath = null, isFileAvailable = false)
         }

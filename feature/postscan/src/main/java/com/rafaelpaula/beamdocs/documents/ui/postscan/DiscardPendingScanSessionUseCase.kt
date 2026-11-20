@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan
 
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingDocuments
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import javax.inject.Inject
@@ -16,7 +16,7 @@ interface PendingScanSessionDiscarder {
 
 class DiscardPendingScanSessionUseCase @Inject constructor(
     private val pendingScanSessionRepository: PendingScanSessionRepository,
-    private val documentsRepository: DocumentsRepository,
+    private val documentsRepository: PendingDocuments,
     private val deleteDocument: DeleteDocumentUseCase,
     private val finalizeScheduler: PendingScanSessionFinalizeScheduler
 ) : PendingScanSessionDiscarder {

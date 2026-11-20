@@ -1346,7 +1346,7 @@ Background process quality rules:
   extraction failure, partial page failure, analyzer failure, retry and final
   failure behavior.
 - PostScanReview and Detail observe single-document Room updates through
-  `DocumentsRepository.getDocumentFlow(id)`. Screen-level OCR polling with
+  `DocumentQueries.getDocumentFlow(id)`. Screen-level OCR polling with
   fixed delays should not be reintroduced.
 - Partial page failures should not be silently presented as a fully successful
   recognition when the result is incomplete.

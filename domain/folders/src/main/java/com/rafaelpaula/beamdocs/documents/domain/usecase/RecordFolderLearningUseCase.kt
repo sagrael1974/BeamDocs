@@ -1,7 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.domain.usecase
 
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import javax.inject.Inject
 
@@ -13,7 +13,7 @@ import javax.inject.Inject
  * sequence. The two entry points below preserve those distinct failure modes.
  */
 class RecordFolderLearningUseCase @Inject constructor(
-    private val documentsRepository: DocumentsRepository,
+    private val documentsRepository: DocumentCommands,
     private val foldersRepository: FoldersRepository,
     private val correctionMemoryRepository: CorrectionMemoryRepository
 ) {

@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.backup.data
 
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import kotlinx.coroutines.CancellationException
@@ -23,7 +23,7 @@ import javax.inject.Inject
  */
 class AutoRestoreFollowUp @Inject constructor(
     private val foldersRepository: FoldersRepository,
-    private val documentsRepository: DocumentsRepository,
+    private val documentsRepository: DocumentCommands,
     private val enqueueDocumentOcr: EnqueueDocumentOcrUseCase
 ) {
     fun startRun(restoreSource: String): Run = Run(restoreSource)

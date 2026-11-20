@@ -1,6 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.domain.usecase
 
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import javax.inject.Inject
 
 /**
@@ -16,7 +16,7 @@ interface FinalizedPendingScanDocumentVerifier {
 }
 
 class VerifyFinalizedPendingScanDocumentUseCase @Inject constructor(
-    private val documentsRepository: DocumentsRepository
+    private val documentsRepository: DocumentQueries
 ) : FinalizedPendingScanDocumentVerifier {
     override suspend fun exists(documentId: Long): Boolean =
         documentsRepository.getDocument(documentId) != null

@@ -4,7 +4,6 @@ import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderLearningInput
@@ -40,7 +39,6 @@ class DocumentDetailPostScanActions @Inject constructor(
     private val postScanReviewCommands: DocumentPostScanReviewCommands,
     private val smartOrganization: DocumentSmartOrganizationCommands,
     private val checkDocumentCreationCapacity: CheckDocumentCreationCapacityUseCase,
-    private val repository: DocumentsRepository,
     private val deleteDocument: DeleteDocumentUseCase,
     private val errorTracker: ErrorTracker,
     private val dispatchers: CoroutineDispatchers

@@ -27,7 +27,13 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentMaintenance
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingDocuments
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreation
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
@@ -42,7 +48,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 class DocumentsRepositoryImpl @Inject constructor(
     private val dao: DocumentsDao,
     private val artifactDao: DocumentOcrArtifactDao,
@@ -52,7 +60,13 @@ class DocumentsRepositoryImpl @Inject constructor(
     private val autoBackupScheduler: AutoBackupScheduler,
     private val documentDeleter: DocumentDeleter,
     private val dispatchers: CoroutineDispatchers
-) : DocumentsRepository {
+) : DocumentQueries,
+    DocumentCommands,
+    DocumentCreation,
+    PendingDocuments,
+    DocumentOcrState,
+    DocumentDeletion,
+    DocumentMaintenance {
     private val privacyLogger: PrivacyLogger = PrivacyLogger()
 
     override fun getDocuments(): Flow<List<DocumentItem>> =
@@ -113,9 +127,6 @@ class DocumentsRepositoryImpl @Inject constructor(
                 )
             }
         }
-
-    override fun getDocumentFlow(id: Long): Flow<DocumentItem?> =
-        getDocumentFlow(id, resolveReadableThumbnail = true)
 
     override fun getDocumentFlow(
         id: Long,
@@ -246,6 +257,9 @@ class DocumentsRepositoryImpl @Inject constructor(
         return dao.insertAllAtomically(entities)
     }
 
+    override suspend fun renameDocument(id: Long, newName: String) =
+        renameDocumentWithNameSource(id, newName, DocumentNameSource.USER)
+
     override suspend fun renameDocumentWithNameSource(
         id: Long,
         newName: String,
@@ -294,11 +308,6 @@ class DocumentsRepositoryImpl @Inject constructor(
         documentStore.cleanupExpiredCaches()
     }
 
-    override suspend fun commitPendingDocument(id: Long) {
-        dao.markCommitted(id)
-        autoBackupScheduler.enqueueNewPdf(id)
-    }
-
     override suspend fun commitPendingDocumentWithinLimit(
         id: Long,
         limit: DocumentCreationLimit
@@ -330,54 +339,11 @@ class DocumentsRepositoryImpl @Inject constructor(
         dao.updateFavorite(id, isFavorite)
     }
 
-    override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource) {
-        dao.updateNameSource(id, nameSource)
-    }
-
-    override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> {
-        val flow = if (folderId == null) {
-            dao.getUnfiled()
-        } else {
-            dao.getByFolderId(folderId)
-        }
-        return flow.map { list -> list.map { it.toDomainForList() } }
-    }
-
     override suspend fun getDocumentCountByFolder(folderId: Long): Int =
         dao.getDocumentCountByFolder(folderId)
 
     override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) {
         dao.updateSmartMetadata(id, category, suggestedName)
-    }
-
-    override suspend fun updateOcrSuccessWithAnalysis(
-        id: Long,
-        text: String,
-        category: String?,
-        suggestedName: String?,
-        analysisType: String?,
-        analysisIssuer: String?,
-        analysisDate: String?,
-        analysisConfidence: Float?,
-        analysisSignalFingerprint: String?,
-        namingFinalPrivacyBand: PrivacySafetyBand?,
-        namingSuppressedFieldCount: Int,
-        suggestedNameBasis: SuggestedNameBasis?
-    ) {
-        dao.updateOcrSuccessWithAnalysis(
-            id = id,
-            text = text,
-            category = category,
-            suggestedName = suggestedName,
-            analysisType = analysisType,
-            analysisIssuer = analysisIssuer,
-            analysisDate = analysisDate,
-            analysisConfidence = analysisConfidence,
-            analysisSignalFingerprint = analysisSignalFingerprint,
-            namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
-            namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
-            suggestedNameBasis = suggestedNameBasis?.name
-        )
     }
 
     /**

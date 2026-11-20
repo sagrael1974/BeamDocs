@@ -3,7 +3,6 @@ package com.rafaelpaula.beamdocs.documents.domain.usecase
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
@@ -25,6 +24,8 @@ import org.mockito.kotlin.reset
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 
 /**
  * The order this use case exists to own: OCR work is cancelled before anything is deleted.
@@ -34,7 +35,7 @@ import org.mockito.kotlin.whenever
  * the atomicity of that call is what the store's own test proves.
  */
 class DeleteDocumentUseCaseTest {
-    private lateinit var documentsRepository: DocumentsRepository
+    private lateinit var documentsRepository: DeletionAndQueries
     private lateinit var ocrScheduler: OcrScheduler
     private lateinit var useCase: DeleteDocumentUseCase
 
@@ -42,7 +43,7 @@ class DeleteDocumentUseCaseTest {
     fun setUp() {
         documentsRepository = mock()
         ocrScheduler = mock()
-        useCase = DeleteDocumentUseCase(documentsRepository, ocrScheduler)
+        useCase = DeleteDocumentUseCase(documentsRepository, documentsRepository, ocrScheduler)
     }
 
     @Test
@@ -245,3 +246,6 @@ class DeleteDocumentUseCaseTest {
         const val CUTOFF = 1_000L
     }
 }
+
+/** One mock for the roles the subject reaches, so stubs and verifications stay on one object. */
+private interface DeletionAndQueries : DocumentDeletion, DocumentQueries

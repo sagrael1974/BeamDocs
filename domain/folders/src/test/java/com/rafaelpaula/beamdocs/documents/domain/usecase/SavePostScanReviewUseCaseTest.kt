@@ -13,7 +13,8 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepo
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingDocuments
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -28,7 +29,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 class SavePostScanReviewUseCaseTest {
-    private lateinit var documentsRepository: DocumentsRepository
+    private lateinit var documentsRepository: CommandsAndPending
     private lateinit var remindersRepository: DocumentRemindersRepository
     private lateinit var settingsRepository: DocumentSettingsRepository
     private lateinit var reminderScheduler: ReminderScheduler
@@ -43,7 +44,8 @@ class SavePostScanReviewUseCaseTest {
         reminderScheduler = mock()
         foldersRepository = mock()
         useCase = SavePostScanReviewUseCase(
-            documentsRepository = documentsRepository,
+            documentCommands = documentsRepository,
+            pendingDocuments = documentsRepository,
             remindersRepository = remindersRepository,
             settingsRepository = settingsRepository,
             reminderScheduler = reminderScheduler,
@@ -248,3 +250,6 @@ class SavePostScanReviewUseCaseTest {
         updatedAt = 1L
     )
 }
+
+/** One mock for the roles the subject reaches, so stubs and verifications stay on one object. */
+private interface CommandsAndPending : DocumentCommands, PendingDocuments

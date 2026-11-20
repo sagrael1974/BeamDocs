@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.documents.domain.usecase
 
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -12,7 +12,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
 class CheckDocumentCreationCapacityUseCaseTest {
-    private lateinit var documentsRepository: DocumentsRepository
+    private lateinit var documentsRepository: DocumentQueries
     private lateinit var proAccessManager: ProAccessManager
     private lateinit var useCase: CheckDocumentCreationCapacityUseCase
 

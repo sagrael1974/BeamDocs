@@ -1,8 +1,14 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingDocuments
 import com.rafaelpaula.beamdocs.documents.domain.repository.SelectedDocumentPdf
+import kotlinx.coroutines.flow.map
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
 
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
@@ -54,13 +60,11 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimi
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.ResolveTargetFolderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.SavePostScanReviewUseCase
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
-import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationState
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
@@ -502,7 +506,6 @@ class DocumentDetailViewModelTest {
             listOf(RenameCall(7L, "Smart name", DocumentNameSource.USER)),
             documentsRepository.renameCalls
         )
-        assertEquals(emptyList<Pair<Long, DocumentNameSource>>(), documentsRepository.nameSourceUpdates)
     }
 
     @Test
@@ -1647,7 +1650,7 @@ class DocumentDetailViewModelTest {
     }
 
     private fun createViewModel(
-        documentsRepository: DocumentsRepository,
+        documentsRepository: FakeDocumentsRepository,
         settingsRepository: DocumentSettingsRepository,
         ocrScheduler: OcrScheduler = FakeOcrScheduler(),
         preSaveHeaderRecognizer: PreSaveHeaderRecognizer = FakePreSaveHeaderRecognizer(),
@@ -1692,7 +1695,7 @@ class DocumentDetailViewModelTest {
             createA4Copy = CreateA4CopyUseCase(
                 documentsRepository = documentsRepository,
                 a4CopyWriter = a4CopyWriter,
-                enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, mock()),
+                enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, documentsRepository, mock()),
                 checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
                     documentsRepository = documentsRepository,
                     proAccessManager = proAccessManager
@@ -1734,7 +1737,7 @@ class DocumentDetailViewModelTest {
                 repository = documentsRepository,
                 smartOrganization = smartOrganization,
                 pdfCommands = pdfCommands,
-                deleteDocument = DeleteDocumentUseCase(documentsRepository, ocrScheduler),
+                deleteDocument = DeleteDocumentUseCase(documentsRepository, documentsRepository, ocrScheduler),
                 errorTracker = errorTracker
             ),
             smartActions = DocumentDetailSmartActions(
@@ -1759,20 +1762,20 @@ class DocumentDetailViewModelTest {
             postScanActions = DocumentDetailPostScanActions(
                 postScanReviewCommands = DocumentPostScanReviewCommands(
                     savePostScanReview = SavePostScanReviewUseCase(
-                        documentsRepository = documentsRepository,
+                        documentCommands = documentsRepository,
+                        pendingDocuments = documentsRepository,
                         remindersRepository = remindersRepository,
                         settingsRepository = settingsRepository,
                         reminderScheduler = reminderScheduler,
                         recordFolderLearning = recordFolderLearning,
                         smartNamingShadowStatsRecorder = smartNamingShadowStatsRecorder
                     ),
-                    enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, ocrScheduler),
+                    enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, documentsRepository, ocrScheduler),
                     errorTracker = errorTracker
                 ),
                 smartOrganization = smartOrganization,
                 checkDocumentCreationCapacity = checkDocumentCreationCapacity,
-                repository = documentsRepository,
-                deleteDocument = DeleteDocumentUseCase(documentsRepository, ocrScheduler),
+                deleteDocument = DeleteDocumentUseCase(documentsRepository, documentsRepository, ocrScheduler),
                 errorTracker = errorTracker,
                 dispatchers = dispatchers
             ),
@@ -1838,7 +1841,7 @@ private data class DocumentTypeCorrectionCall(
 private class FakeDocumentsRepository(
     private val document: DocumentItem,
     private val readyOcrLayoutJson: CompletableDeferred<String?>? = null
-) : DocumentsRepository {
+) : DocumentQueries, DocumentCommands, PendingDocuments, DocumentOcrState, DocumentDeletion {
     val allowCommit = CompletableDeferred<Unit>()
     var commitPendingDocumentCalls = 0
         private set
@@ -1846,7 +1849,6 @@ private class FakeDocumentsRepository(
     val requiresSignatureUpdates = mutableListOf<Pair<Long, Boolean>>()
     val movedFolderIds = mutableListOf<Long?>()
     val renameCalls = mutableListOf<RenameCall>()
-    val nameSourceUpdates = mutableListOf<Pair<Long, DocumentNameSource>>()
     val manualTypeUpdates = mutableListOf<ManualTypeUpdateCall>()
     val smartMetadataUpdates = mutableListOf<Triple<Long, String?, String?>>()
     var readyOcrLayoutJsonRequests = 0
@@ -1854,24 +1856,11 @@ private class FakeDocumentsRepository(
 
     override fun getDocuments(): Flow<List<DocumentItem>> = flowOf(listOf(document))
     override suspend fun getDocument(id: Long): DocumentItem? = document.takeIf { it.id == id }
-    override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = flowOf(document.takeIf { it.id == id })
+    override fun getDocumentFlow(id: Long, resolveReadableThumbnail: Boolean): Flow<DocumentItem?> = flowOf(document.takeIf { it.id == id })
     override suspend fun getReadyOcrLayoutJson(id: Long): String? {
         readyOcrLayoutJsonRequests += 1
         return readyOcrLayoutJson?.await()
     }
-    override suspend fun saveDocument(
-        fileName: String,
-        fileUri: String,
-        thumbnailUri: String?,
-        pageCount: Int,
-        fileSizeBytes: Long?,
-        requiresSignature: Boolean,
-        sourceType: String,
-        isPending: Boolean
-    ): Long = 1L
-
-    override suspend fun saveRestoredDocumentsAtomically(documents: List<RestoredDocumentWrite>): List<Long> =
-        emptyList()
 
     override suspend fun renameDocument(id: Long, newName: String) {
         renameDocumentWithNameSource(id, newName, DocumentNameSource.USER)
@@ -1885,28 +1874,16 @@ private class FakeDocumentsRepository(
         renameCalls += RenameCall(id, newName, nameSource)
     }
 
-    override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource) {
-        nameSourceUpdates += id to nameSource
-    }
-
     override suspend fun deleteDocument(id: Long) = Unit
     override suspend fun deleteDocuments(ids: Collection<Long>) = Unit
-    override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> =
-        throw UnsupportedOperationException("startup cleanup is not part of these tests")
-    override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean =
-        throw UnsupportedOperationException("startup cleanup is not part of these tests")
-    override suspend fun cleanupExpiredCaches(): Unit =
-        throw UnsupportedOperationException("startup cleanup is not part of these tests")
-    override suspend fun commitPendingDocument(id: Long) {
-        commitPendingDocumentCalls += 1
-        allowCommit.await()
-    }
+    override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean = false
 
     override suspend fun commitPendingDocumentWithinLimit(
         id: Long,
         limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
     ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult {
-        commitPendingDocument(id)
+        commitPendingDocumentCalls += 1
+        allowCommit.await()
         return com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.Committed(id)
     }
 
@@ -1920,25 +1897,10 @@ private class FakeDocumentsRepository(
         requiresSignatureUpdates += id to requiresSignature
     }
     override suspend fun updateFavorite(id: Long, isFavorite: Boolean) = Unit
-    override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = emptyFlow()
     override suspend fun getDocumentCountByFolder(folderId: Long): Int = 0
     override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) {
         smartMetadataUpdates += Triple(id, category, suggestedName)
     }
-    override suspend fun updateOcrSuccessWithAnalysis(
-        id: Long,
-        text: String,
-        category: String?,
-        suggestedName: String?,
-        analysisType: String?,
-        analysisIssuer: String?,
-        analysisDate: String?,
-        analysisConfidence: Float?,
-        analysisSignalFingerprint: String?,
-        namingFinalPrivacyBand: PrivacySafetyBand?,
-        namingSuppressedFieldCount: Int,
-        suggestedNameBasis: SuggestedNameBasis?
-    ) = Unit
 
     override suspend fun updateOcrSuccessWithArtifact(
         id: Long,
@@ -1959,6 +1921,14 @@ private class FakeDocumentsRepository(
     override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType) {
         manualTypeUpdates += ManualTypeUpdateCall(id, documentType)
     }
+
+    override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> =
+        getDocuments().map { documents -> documents.take(limit.coerceAtLeast(0)) }
+    override fun getDocumentCount(): Flow<Int> = getDocuments().map { documents -> documents.size }
+    override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? =
+        getDocument(id)
+    override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = null
+    override suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? = null
 }
 
 private class FakeOcrScheduler : OcrScheduler {

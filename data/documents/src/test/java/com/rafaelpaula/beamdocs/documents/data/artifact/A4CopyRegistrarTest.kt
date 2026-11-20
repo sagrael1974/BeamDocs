@@ -17,9 +17,9 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyOutcome
 import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyRejection
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreation
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.CancellationException
@@ -50,7 +50,7 @@ import org.mockito.kotlin.whenever
  */
 class A4CopyRegistrarTest {
     private val dispatcher = StandardTestDispatcher()
-    private lateinit var repository: DocumentsRepository
+    private lateinit var repository: DocumentCreation
     private lateinit var documentStore: FakeSecureDocumentStore
     private lateinit var database: FakeArtifactCommitDatabase
     private lateinit var normalizer: PdfA4Normalizer

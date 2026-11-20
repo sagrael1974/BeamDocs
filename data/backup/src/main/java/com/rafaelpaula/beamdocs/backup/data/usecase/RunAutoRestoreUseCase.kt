@@ -18,7 +18,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfFileSizeLimitExceededException
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentCommitResult
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -47,7 +47,7 @@ import javax.inject.Inject
  */
 class RunAutoRestoreUseCase @Inject constructor(
     private val reader: ExternalPdfBackupReader,
-    private val documentsRepository: DocumentsRepository,
+    private val documentsRepository: DocumentCreation,
     private val documentStore: SecureDocumentStore,
     private val committer: DocumentArtifactCommitter,
     private val followUp: AutoRestoreFollowUp,

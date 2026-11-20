@@ -33,7 +33,7 @@ import com.rafaelpaula.beamdocs.documents.data.scan.optimization.ScanPdfOptimize
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.StagedPreviewSource
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionCleanupResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
@@ -101,7 +101,7 @@ class DataPendingScanSessionCreatorTest {
         creator = DataPendingScanSessionCreator(
             pipeline = pipeline,
             checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
-                documentsRepository = mock<DocumentsRepository> {
+                documentsRepository = mock<DocumentQueries> {
                     on { getDocumentCount() }.thenReturn(documentCount)
                 },
                 proAccessManager = mock<ProAccessManager> {

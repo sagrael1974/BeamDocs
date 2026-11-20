@@ -5,7 +5,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentMaintenance
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
@@ -25,7 +25,7 @@ import javax.inject.Inject
  * **Dispatcher.** The repositories own their IO; [schedule] only needs the scope to live for.
  */
 class DocumentsStartupMaintenance @Inject constructor(
-    private val repository: DocumentsRepository,
+    private val repository: DocumentMaintenance,
     private val pendingScanSessionRepository: PendingScanSessionRepository,
     private val deleteDocument: DeleteDocumentUseCase,
     private val thumbnailRepairScheduler: DocumentThumbnailRepairScheduler,

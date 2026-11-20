@@ -34,6 +34,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredManualType
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredRevisionWrite
@@ -272,13 +273,6 @@ class DocumentsRepositoryImplTest {
         })
     }
 
-    @Test
-    fun `commitPendingDocument marks document committed and enqueues auto backup`() = runTest {
-        repository.commitPendingDocument(42L)
-
-        verify(dao).markCommitted(42L)
-        verify(autoBackupScheduler).enqueueNewPdf(42L)
-    }
 
     @Test
     fun `commitPendingDocumentWithinLimit schedules backup only after an atomic commit`() = runTest {
@@ -323,7 +317,7 @@ class DocumentsRepositoryImplTest {
         whenever(dao.observeById(5L)).thenReturn(flowOf(entity))
         whenever(documentStore.exists("secure/observed.bdpdf")).thenReturn(true)
 
-        val observed = repository.getDocumentFlow(5L).first()
+        val observed = repository.getDocumentFlow(5L, resolveReadableThumbnail = true).first()
 
         org.junit.Assert.assertEquals(5L, observed?.id)
         org.junit.Assert.assertEquals("observed.pdf", observed?.fileName)
@@ -397,26 +391,6 @@ class DocumentsRepositoryImplTest {
         verify(documentStore, never()).readableThumbnailPath(any())
     }
 
-    @Test
-    fun `getDocumentsByFolder keeps stored thumbnail refs without resolving readable thumbnails`() = runTest {
-        val entity = DocumentEntity(
-            id = 1L,
-            fileName = "Folder doc.pdf",
-            fileUri = "secure/folder-doc.bdpdf",
-            thumbnailUri = "secure/folder-doc.bdthumb",
-            createdAt = 0L,
-            pageCount = 1,
-            folderId = 10L
-        )
-        whenever(dao.getByFolderId(10L)).thenReturn(flowOf(listOf(entity)))
-        whenever(documentStore.readableThumbnailPath("secure/folder-doc.bdthumb")).thenReturn("cache/folder-doc.jpg")
-
-        val result = repository.getDocumentsByFolder(10L).first()
-
-        org.junit.Assert.assertEquals("secure/folder-doc.bdthumb", result.single().thumbnailRef)
-        org.junit.Assert.assertNull(result.single().thumbnailUri)
-        verify(documentStore, never()).readableThumbnailPath(any())
-    }
 
     @Test
     fun `getDocument resolves readable thumbnail and keeps stored thumbnail ref`() = runTest {
@@ -502,7 +476,7 @@ class DocumentsRepositoryImplTest {
         whenever(documentStore.exists("secure/detail-flow.bdpdf")).thenReturn(true)
         whenever(documentStore.readableThumbnailPath("secure/detail-flow.bdthumb")).thenReturn("cache/detail-flow.jpg")
 
-        val result = repository.getDocumentFlow(1L).first()
+        val result = repository.getDocumentFlow(1L, resolveReadableThumbnail = true).first()
 
         org.junit.Assert.assertEquals(thumbnailRef, result?.thumbnailRef)
         org.junit.Assert.assertEquals("cache/detail-flow.jpg", result?.thumbnailUri)
@@ -551,7 +525,7 @@ class DocumentsRepositoryImplTest {
         whenever(dao.observeById(1L)).thenReturn(flowOf(entity))
         whenever(documentStore.exists("secure/missing-detail.bdpdf")).thenReturn(false)
 
-        val result = repository.getDocumentFlow(1L).first()
+        val result = repository.getDocumentFlow(1L, resolveReadableThumbnail = true).first()
 
         org.junit.Assert.assertFalse(result?.isFileAvailable == true)
         org.junit.Assert.assertEquals(entity.thumbnailUri, result?.thumbnailRef)
@@ -811,6 +785,17 @@ class DocumentsRepositoryImplTest {
     }
 
     @Test
+    fun `a manual rename through the commands role stores the USER name source`() = runTest {
+        // B1 moved this default out of the interface: the implementation owns it.
+        val commands: DocumentCommands = repository
+        whenever(dao.getById(4L)).thenReturn(DocumentEntity(4L, "Scan", "scan.pdf", null, 0L, 1))
+
+        commands.renameDocument(4L, "Lease")
+
+        verify(dao).updateFileName(4L, "Lease.pdf", DocumentNameSource.USER)
+    }
+
+    @Test
     fun `renaming a legacy-path document changes only the name columns`() = runTest {
         val id = 1L
         val oldPath = "old/path.pdf"
@@ -942,14 +927,6 @@ class DocumentsRepositoryImplTest {
         verify(autoBackupScheduler, never()).enqueueNewPdf(any())
     }
 
-    @Test
-    fun `updateDocumentNameSource delegates source update to dao`() = runTest {
-        repository.updateDocumentNameSource(7L, DocumentNameSource.SMART_APPLIED)
-
-        verify(dao).updateNameSource(7L, DocumentNameSource.SMART_APPLIED)
-        verify(documentStore, never()).deleteArtifact(any())
-        verify(autoBackupScheduler, never()).enqueueNewPdf(any())
-    }
 
 
     @Test
@@ -1044,35 +1021,6 @@ class DocumentsRepositoryImplTest {
         verify(dao).updateOcrStatus(entity.id, "partial readable text", OcrStatus.FAILED, true)
     }
 
-    @Test
-    fun `updateOcrSuccessWithAnalysis delegates atomic done state to dao`() = runTest {
-        repository.updateOcrSuccessWithAnalysis(
-            id = 7L,
-            text = "recognized text",
-            category = "bank",
-            suggestedName = "BNP PARIBAS Dyspozycja 2026-05-10",
-            analysisType = "BANK",
-            analysisIssuer = "BNP PARIBAS",
-            analysisDate = "2026-05-10",
-            analysisConfidence = 0.91f,
-            analysisSignalFingerprint = "fingerprint-v1"
-        )
-
-        verify(dao).updateOcrSuccessWithAnalysis(
-            id = 7L,
-            text = "recognized text",
-            category = "bank",
-            suggestedName = "BNP PARIBAS Dyspozycja 2026-05-10",
-            analysisType = "BANK",
-            analysisIssuer = "BNP PARIBAS",
-            analysisDate = "2026-05-10",
-            analysisConfidence = 0.91f,
-            analysisSignalFingerprint = "fingerprint-v1",
-            namingFinalPrivacyBand = null,
-            namingSuppressedFieldCount = 0,
-            suggestedNameBasis = null
-        )
-    }
 
     @Test
     fun `updateOcrSuccessWithArtifact delegates document and artifact write atomically to dao`() = runTest {

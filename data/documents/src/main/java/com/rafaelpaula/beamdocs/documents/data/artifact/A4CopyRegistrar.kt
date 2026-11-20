@@ -16,7 +16,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreation
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -40,7 +40,7 @@ import kotlinx.coroutines.withContext
  */
 @Singleton
 class A4CopyRegistrar @Inject constructor(
-    private val documentsRepository: DocumentsRepository,
+    private val documentsRepository: DocumentCreation,
     private val documentStore: SecureDocumentStore,
     private val pdfA4Normalizer: PdfA4Normalizer,
     private val eligibilityInspector: A4CopyEligibilityInspector,
