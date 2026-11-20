@@ -2952,6 +2952,70 @@ Rules: the repository owns IO). Gate: `Dispatchers.IO`/`Default` appear only in
 `PlatformModule` and the application scope.
 *Verify:* the kotlin gate; the timing gate on A065 is unchanged.
 
+**B2 approved scope (2026-11-20, Rafael: "Tak, ruszaj"; base `6945858c`).**
+This supersedes the verify line above. A read-only analysis of `6945858c`
+found that `CoroutineDispatchers` (`:core:common`) is already bound in
+`PlatformModule` and injected in 36 files, and that 37 hard-coded
+`Dispatchers.IO`/`Default` remain in 24 production files.
+
+Scope:
+- **Repoint to the injected `CoroutineDispatchers`** (`io`, `default`), one
+  module per commit, no behaviour change:
+  - `:data:signatures` (16 sites: `SignatureRepository`,
+    `PdfSigningRepository`, `OverlaySigningStrategy`, `RasterSigningStrategy`,
+    `RevisionSigningSeams`, `TextStampRenderer`);
+  - `:data:backup` (10: `ExternalPdfBackupReader`/`Writer`,
+    `SafBackupFolderAccess`, `CommitBdbakRestoreUseCase`,
+    `RunAutoRestoreUseCase`, `RunEncryptedBackupUseCase`,
+    `RunEncryptedRestoreUseCase`);
+  - `:data:ocr` (3: `OcrManager`, `AndroidPreSaveHeaderRecognizer`,
+    `AndroidMlKitLanguageDetector`);
+  - `:data:documents` (1: `AndroidPdfScanEnhancer`);
+  - `:app` (3: `FinalizePendingScanSessionUseCase`,
+    `WorkManagerPendingScanSessionFinalizeScheduler`,
+    `SavePdfToDestinationUseCase`).
+- **`:feature:postscan`.** `CompletePendingScanSessionReviewUseCase` and
+  `DiscardPendingScanSessionUseCase` lose `withContext(Dispatchers.IO)`. Every
+  blocking callee owns its IO in its repository or implementation. Each callee
+  gets a written verdict (main-safe Room suspend, already owns IO, or gains
+  `withContext(dispatchers.io)` with a test).
+- **Delete `PdfPageRenderer`** (`:core:storage`): no production or test caller.
+  Its path entry in `PrivacyLoggingStaticTest` goes too.
+- **`OcrTextViewer`** (`:ui:document-contract`) keeps `Dispatchers.Default` in
+  `produceState` as a recorded gate exception: a stateless composable has no
+  injection seam, and moving the preparation into a ViewModel is UI work
+  outside B2.
+- **Gate.** `DispatcherOwnershipTest` in `app/src/test/.../architecture/`, on
+  `ProductionSourceCorpus`. `Dispatchers.IO`/`Default` (also through a member
+  import) may appear only in `PlatformModule`, the `appScope` in
+  `ScannerApp` and `OcrTextViewer`, each with a reason.
+- **Out of scope:** `Dispatchers.Main` sites (including the
+  `PdfViewerSessionCoordinator` internal constructor), test sources, B3 time
+  source, any behaviour change in signing, backup, OCR or scan/save.
+
+Acceptance:
+1. `git grep -nE "Dispatchers\.(IO|Default)" -- '**/src/main/**'` lists only
+   the three allowed files. The command and its output are in the PR.
+2. `DispatcherOwnershipTest` is green and goes red (mutation, JVM) for: a new
+   `withContext(Dispatchers.IO)` in a data file; a constructor default built
+   from `Dispatchers.IO`; `import kotlinx.coroutines.Dispatchers.IO` with a
+   bare `IO`.
+3. For one repointed class in each of signatures, backup, OCR, documents and
+   app, a JVM test injects a distinct test dispatcher and shows the blocking
+   work ran on it.
+4. The two postscan use cases, called from a single-thread "main" test
+   dispatcher, run every blocking callee on the injected `io`. A cancellation
+   during a repository call is rethrown, not mapped to `Failed`. JVM tests;
+   the callee verdict list is in the PR.
+5. `PdfPageRenderer` has no reference left in any module (`git grep`).
+6. On D0 (instrumented or named device step): scan → save → OCR finishes;
+   discard a pending scan; Fill and Sign with the saved signature; encrypted
+   backup and restore through `EncryptedBackupRestoreDeviceE2eTest`.
+7. Kotlin gate and full gate pass.
+
+Timing on A065 is not run: production dispatchers are the same objects, and
+nothing runs on A065. Tier: Full, with a worker subagent and independent QA.
+
 **B3. One time source.** Use the contract that already exists:
 `java.time.Clock`, with `SystemDefaultZoneClock` in `:core:common` as the
 production instance (already injected, for example, by
