@@ -2869,6 +2869,73 @@ narrowest role, one feature per commit. Shared fakes per role go into
 *Verify:* the kotlin gate, and the `unsupported()` count from M1.
 *Done:* < 20 stubs.
 
+**B1 approved scope (2026-11-20, Rafael: "Tak ruszaj"; base `39b0112c`).**
+This supersedes the five roles and the shared fakes above. A read-only
+analysis of `39b0112c` found:
+- 33 members and 33 production consumers in 11 modules;
+- 6 hand-written fakes with 70 throwing stubs. M1 never landed, so the old
+  "113" baseline cannot be reproduced.
+
+Scope:
+- **Step 0, no behaviour change.**
+  - Delete the 5 members nothing calls in production: `getDocumentFlow(id)`,
+    `getDocumentsByFolder`, `updateDocumentNameSource`,
+    `commitPendingDocument`, `updateOcrSuccessWithAnalysis`.
+  - Delete the unused injection in `DocumentDetailPostScanActions` and the
+    unused import in `NavGraph.kt`.
+  - Move test-only uses first. For example, the `DocumentDetailViewModelTest`
+    fake holds the save on `allowCommit.await()` inside `commitPendingDocument`,
+    and that synchronisation must survive.
+- **Seven roles in `:domain:documents`:** `DocumentQueries`,
+  `DocumentCommands`, `DocumentCreation`, `PendingDocuments`,
+  `DocumentOcrState`, `DocumentDeletion`, `DocumentMaintenance`.
+  - Interface method bodies go. `renameDocument(id, name)` → `USER` moves into
+    `DocumentsRepositoryImpl`. Default argument values stay.
+- **Deletion boundary closes in the first role commit.**
+  - `deleteDocument`, `deleteDocuments` and `deleteExpiredPendingDraft` move to
+    `DocumentDeletion`. The transitional `DocumentsRepository` loses all three,
+    inherited ones included.
+  - `DeleteDocumentUseCase` is repointed at once, to `DocumentDeletion` +
+    `DocumentQueries`. It reads the surviving row and re-enqueues unfinished
+    OCR.
+  - The analyzer does not resolve types. Its existing name/receiver negative
+    case (`repository.deleteDocument(id)` without the role import) and the
+    `DocumentDeleter` access check are kept. The gate also checks the
+    `DocumentDeletion` type.
+- **Hilt.** The scope moves from `bindDocumentsRepository` to
+  `@Singleton class DocumentsRepositoryImpl`, with one `@Binds` per role.
+- **Repoint.**
+  - Each consumer moves to its narrowest role or roles, one module per commit.
+  - `:feature:document` takes three commits: list, detail, viewer.
+  - Last, `DocumentsRepository` is deleted.
+  - Fakes stay local to their tests and implement only the roles their subject
+    uses.
+
+| Creation path | Member | Result to keep |
+|---|---|---|
+| A4 copy (`A4CopyRegistrar`) | `createDocumentWithinLimit` | `LimitReached` at the Free limit, no row |
+| Save a pending scan (`SavePostScanReviewUseCase`) | `commitPendingDocumentWithinLimit` | refused at the Free limit, no count increase |
+| Auto-restore (`RunAutoRestoreUseCase`) | `saveDocument` | restored row saved |
+| Archive restore (`RestoredWorkspaceRepositoryImpl`) | `saveRestoredDocumentsAtomically` | all rows or none |
+
+Acceptance:
+1. Throwing stubs in fakes drop from 70 to ≤ 10, by the same command recorded
+   in the PR.
+2. No production class depends on `DocumentsRepository`, and read-only
+   consumers depend on `DocumentQueries` alone.
+3. The deletion gate is red for a non-owner calling a delete member, with or
+   without the role import.
+4. One instrumented test gets all seven roles from the production component and
+   `assertSame`s each against the first. It runs on `BeamDocs_D0`.
+5. Manual rename stores `DocumentNameSource.USER`, checked by a test.
+6. At the Free limit, saving a pending scan and making an A4 copy are refused
+   and the document count does not grow. Checked by tests.
+7. On D0: scan → save → delete → OCR. Backup and restore with a check of the
+   result, through `EncryptedBackupRestoreDeviceE2eTest`.
+8. Kotlin gate and full gate pass.
+
+Tier: Full, with a worker subagent and independent QA. Nothing runs on A065.
+
 **B2. Injected dispatchers.** Replace hard-coded `Dispatchers.IO` with
 `CoroutineDispatchers` in data and core. Move `withContext` out of the two
 `:feature:postscan` use cases into the repositories they call (Development
