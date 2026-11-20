@@ -34,6 +34,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredManualType
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredRevisionWrite
@@ -781,6 +782,17 @@ class DocumentsRepositoryImplTest {
         verify(documentDeleter).delete(1L)
         verify(documentStore, never()).deleteArtifact(any())
         verify(dao, never()).deleteByIds(any())
+    }
+
+    @Test
+    fun `a manual rename through the commands role stores the USER name source`() = runTest {
+        // B1 moved this default out of the interface: the implementation owns it.
+        val commands: DocumentCommands = repository
+        whenever(dao.getById(4L)).thenReturn(DocumentEntity(4L, "Scan", "scan.pdf", null, 0L, 1))
+
+        commands.renameDocument(4L, "Lease")
+
+        verify(dao).updateFileName(4L, "Lease.pdf", DocumentNameSource.USER)
     }
 
     @Test
