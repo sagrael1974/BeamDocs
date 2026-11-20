@@ -9,12 +9,14 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 
 class OcrWorkProcessor @Inject constructor(
-    private val repository: DocumentsRepository,
+    private val documentOcrState: DocumentOcrState,
+    private val documentQueries: DocumentQueries,
     private val extraction: OcrDocumentExtraction,
     private val analysis: OcrDocumentAnalysis,
     private val artifactPersistence: OcrArtifactPersistence,
@@ -38,20 +40,20 @@ class OcrWorkProcessor @Inject constructor(
         )
 
         return try {
-            val document = repository.getDocument(documentId)
+            val document = documentQueries.getDocument(documentId)
             if (document == null) {
                 flowObserver.record(documentId, OcrFlowEvent.DOCUMENT_LOAD_FAILED)
                 return OcrWorkOutcome.FAILURE
             }
 
-            repository.updateOcrStatus(documentId, null, OcrStatus.PROCESSING)
+            documentOcrState.updateOcrStatus(documentId, null, OcrStatus.PROCESSING)
             flowObserver.record(documentId, OcrFlowEvent.STATUS_PROCESSING_WRITTEN)
 
             flowObserver.record(documentId, OcrFlowEvent.EXTRACTION_STARTED)
             val extractionResult = extraction.extract(documentId, flowObserver)
 
             if (extractionResult == null) {
-                repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
+                documentOcrState.updateOcrStatus(documentId, null, OcrStatus.FAILED)
                 flowObserver.record(documentId, OcrFlowEvent.EXTRACTION_FAILED)
                 privacyLogger.debug(SafeErrorCode.of("ocr_extraction_failed"), ocrMetadata(documentId))
                 return OcrWorkOutcome.SUCCESS
@@ -77,7 +79,7 @@ class OcrWorkProcessor @Inject constructor(
                 throw cancellation
             } catch (e: Exception) {
                 privacyLogger.error(SafeErrorCode.of("document_analysis_failed"), ocrMetadata(documentId))
-                repository.updateOcrStatus(documentId, normalizedText, OcrStatus.FAILED)
+                documentOcrState.updateOcrStatus(documentId, normalizedText, OcrStatus.FAILED)
                 flowObserver.record(documentId, OcrFlowEvent.ANALYSIS_FAILED)
                 return OcrWorkOutcome.SUCCESS
             }
@@ -118,7 +120,7 @@ class OcrWorkProcessor @Inject constructor(
                 )
                 OcrWorkOutcome.RETRY
             } else {
-                repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
+                documentOcrState.updateOcrStatus(documentId, null, OcrStatus.FAILED)
                 flowObserver.record(
                     documentId = documentId,
                     event = OcrFlowEvent.FINAL_FAILURE_WRITTEN,
@@ -138,11 +140,11 @@ class OcrWorkProcessor @Inject constructor(
         coverage: OcrExtractionCoverage
     ): OcrWorkOutcome {
         if (coverage.failedPageIndices.isEmpty()) {
-            repository.updateOcrStatus(documentId, null, OcrStatus.NO_TEXT)
+            documentOcrState.updateOcrStatus(documentId, null, OcrStatus.NO_TEXT)
             flowObserver.record(documentId, OcrFlowEvent.NO_TEXT)
             privacyLogger.debug(SafeErrorCode.of("ocr_no_readable_text"), ocrMetadata(documentId))
         } else {
-            repository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
+            documentOcrState.updateOcrStatus(documentId, null, OcrStatus.FAILED)
             flowObserver.record(documentId, OcrFlowEvent.EXTRACTION_FAILED, coverageMetadata(coverage))
             privacyLogger.debug(SafeErrorCode.of("ocr_extraction_failed"), ocrMetadata(documentId))
         }

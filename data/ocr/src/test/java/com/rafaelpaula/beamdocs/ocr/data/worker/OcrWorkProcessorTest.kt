@@ -877,7 +877,8 @@ class OcrWorkProcessorTest {
         languageDetector: DocumentLanguageDetector = FakeLanguageDetector(),
         smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder()
     ) = OcrWorkProcessor(
-        repository = repository,
+        documentOcrState = repository,
+        documentQueries = repository,
         extraction = OcrDocumentExtraction(object : DocumentPdfAccess {
             override suspend fun select(documentId: Long, purpose: DocumentPdfPurpose) = error("not used")
             override suspend fun revisionSnapshot(documentId: Long) = null

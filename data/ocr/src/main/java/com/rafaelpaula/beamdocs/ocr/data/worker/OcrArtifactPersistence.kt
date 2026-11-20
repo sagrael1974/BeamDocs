@@ -12,12 +12,12 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.RecognitionSuggest
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.SuggestionStrength
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import javax.inject.Inject
 
 class OcrArtifactPersistence @Inject constructor(
-    private val repository: DocumentsRepository,
+    private val repository: DocumentOcrState,
     private val smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder
 ) {
     suspend fun persistSuccess(
