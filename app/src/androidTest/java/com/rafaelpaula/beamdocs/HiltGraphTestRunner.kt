@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs
 
 import android.app.Application
 import android.content.Context
+import android.os.Bundle
 import androidx.test.runner.AndroidJUnitRunner
 import dagger.hilt.android.testing.HiltTestApplication
 
@@ -21,17 +22,32 @@ import dagger.hilt.android.testing.HiltTestApplication
  * Gradle runs pass `notAnnotation` for [HiltGraphTest], so those tests never meet [ScannerApp].
  */
 class HiltGraphTestRunner : AndroidJUnitRunner() {
-    override fun newApplication(cl: ClassLoader?, className: String?, context: Context?): Application =
-        super.newApplication(
-            cl,
-            if (hiltGraphRequested()) HiltTestApplication::class.java.name else className,
-            context
-        )
+    private var hiltGraph = false
 
-    private fun hiltGraphRequested(): Boolean = runCatching {
-        Runtime.getRuntime().exec(arrayOf("getprop", HILT_GRAPH_PROPERTY)).inputStream
-            .bufferedReader().use { it.readText().trim() == "1" }
-    }.getOrDefault(false)
+    override fun newApplication(cl: ClassLoader?, className: String?, context: Context?): Application {
+        hiltGraph = hiltGraphRequested()
+        return super.newApplication(cl, if (hiltGraph) HiltTestApplication::class.java.name else className, context)
+    }
+
+    override fun onCreate(arguments: Bundle?) {
+        // A property left at 1 by an interrupted graph run would put every later run on the wrong
+        // application; fail it here with the fix instead of with unrelated Hilt errors.
+        check(!hiltGraph || arguments?.getString("annotation") == HiltGraphTest::class.java.name) {
+            "$HILT_GRAPH_PROPERTY is 1 outside a HiltGraphTest run; reset it: " +
+                "adb shell setprop $HILT_GRAPH_PROPERTY 0"
+        }
+        super.onCreate(arguments)
+    }
+
+    private fun hiltGraphRequested(): Boolean {
+        val process = Runtime.getRuntime().exec(arrayOf("getprop", HILT_GRAPH_PROPERTY))
+        try {
+            return process.inputStream.bufferedReader().use { it.readText().trim() == "1" }
+        } finally {
+            process.waitFor()
+            process.destroy()
+        }
+    }
 
     private companion object {
         const val HILT_GRAPH_PROPERTY = "debug.beamdocs.hiltgraph"
