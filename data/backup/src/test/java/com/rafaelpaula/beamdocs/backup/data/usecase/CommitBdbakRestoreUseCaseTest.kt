@@ -602,7 +602,7 @@ class CommitBdbakRestoreUseCaseTest {
                 dispatchers = testDispatchers()
             ),
             followUps = RestoreFollowUpScheduler(
-                enqueueDocumentOcr = EnqueueDocumentOcrUseCase(repository, scheduler),
+                enqueueDocumentOcr = EnqueueDocumentOcrUseCase(repository, repository, scheduler),
                 reminderScheduler = reminderScheduler,
                 enqueueAutoBackupCatchUp = EnqueueAutoBackupCatchUpUseCase(
                     documentsRepository = repository,

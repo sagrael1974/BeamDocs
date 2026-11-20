@@ -3,7 +3,8 @@ package com.rafaelpaula.beamdocs.documents.domain.usecase
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -32,7 +33,7 @@ import org.mockito.kotlin.whenever
  * statuses are written, when a failure is reported, and which cancellation escapes.
  */
 class EnqueueDocumentOcrUseCaseTest {
-    private lateinit var documentsRepository: DocumentsRepository
+    private lateinit var documentsRepository: OcrStateAndQueries
     private lateinit var ocrScheduler: OcrScheduler
     private lateinit var useCase: EnqueueDocumentOcrUseCase
     private val reported = mutableListOf<Throwable>()
@@ -44,7 +45,7 @@ class EnqueueDocumentOcrUseCaseTest {
     fun setUp() {
         documentsRepository = mock()
         ocrScheduler = mock()
-        useCase = EnqueueDocumentOcrUseCase(documentsRepository, ocrScheduler)
+        useCase = EnqueueDocumentOcrUseCase(documentsRepository, documentsRepository, ocrScheduler)
     }
 
     // withoutStatus
@@ -271,3 +272,6 @@ class EnqueueDocumentOcrUseCaseTest {
         const val DOCUMENT_ID = 7L
     }
 }
+
+/** One mock for both roles the use case reaches, so stubs and verifications stay on one object. */
+private interface OcrStateAndQueries : DocumentOcrState, DocumentQueries

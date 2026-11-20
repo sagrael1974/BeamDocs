@@ -1693,7 +1693,7 @@ class DocumentDetailViewModelTest {
             createA4Copy = CreateA4CopyUseCase(
                 documentsRepository = documentsRepository,
                 a4CopyWriter = a4CopyWriter,
-                enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, mock()),
+                enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, documentsRepository, mock()),
                 checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
                     documentsRepository = documentsRepository,
                     proAccessManager = proAccessManager
@@ -1767,7 +1767,7 @@ class DocumentDetailViewModelTest {
                         recordFolderLearning = recordFolderLearning,
                         smartNamingShadowStatsRecorder = smartNamingShadowStatsRecorder
                     ),
-                    enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, ocrScheduler),
+                    enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, documentsRepository, ocrScheduler),
                     errorTracker = errorTracker
                 ),
                 smartOrganization = smartOrganization,

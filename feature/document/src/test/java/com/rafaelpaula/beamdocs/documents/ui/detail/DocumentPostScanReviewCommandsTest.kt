@@ -54,7 +54,7 @@ class DocumentPostScanReviewCommandsTest {
         errorTracker = mock()
         commands = DocumentPostScanReviewCommands(
             savePostScanReview = savePostScanReview,
-            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, ocrScheduler),
+            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, documentsRepository, ocrScheduler),
             errorTracker = errorTracker
         )
     }

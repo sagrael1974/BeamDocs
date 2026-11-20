@@ -48,7 +48,7 @@ class FinalizePendingScanSessionUseCaseTest {
     private val useCase = FinalizePendingScanSessionUseCase(
         pendingScanSessionRepository = sessionRepository,
         pendingScanDocumentWriter = documentWriter,
-        enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, ocrScheduler),
+        enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, documentsRepository, ocrScheduler),
         finalizedDocumentVerifier = object : FinalizedPendingScanDocumentVerifier {
             override suspend fun exists(documentId: Long): Boolean = documentId in existingDocumentIds
         },

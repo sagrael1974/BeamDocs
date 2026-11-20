@@ -3,7 +3,8 @@ package com.rafaelpaula.beamdocs.documents.domain.usecase
 import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import javax.inject.Inject
 
 /**
@@ -27,7 +28,8 @@ import javax.inject.Inject
  * answers a different question and stays in `DeleteDocumentUseCase`.
  */
 class EnqueueDocumentOcrUseCase @Inject constructor(
-    private val documentsRepository: DocumentsRepository,
+    private val documentOcrState: DocumentOcrState,
+    private val documentQueries: DocumentQueries,
     private val ocrScheduler: OcrScheduler
 ) {
     /**
@@ -46,12 +48,12 @@ class EnqueueDocumentOcrUseCase @Inject constructor(
      */
     suspend fun withStatus(documentId: Long, onEnqueueFailed: (Throwable) -> Unit) {
         suspendRunCatching {
-            documentsRepository.updateOcrStatus(documentId, null, OcrStatus.PENDING)
+            documentOcrState.updateOcrStatus(documentId, null, OcrStatus.PENDING)
             ocrScheduler.enqueue(documentId)
         }.onFailure { error ->
             onEnqueueFailed(error)
             suspendRunCatching {
-                documentsRepository.updateOcrStatus(documentId, null, OcrStatus.FAILED)
+                documentOcrState.updateOcrStatus(documentId, null, OcrStatus.FAILED)
             }
         }
     }
@@ -63,7 +65,7 @@ class EnqueueDocumentOcrUseCase @Inject constructor(
      */
     suspend fun afterPostScanReview(documentId: Long, onEnqueueFailed: (Throwable) -> Unit) {
         val snapshot = suspendRunCatching {
-            documentsRepository.getDocumentSnapshot(documentId, resolveReadableThumbnail = false)
+            documentQueries.getDocumentSnapshot(documentId, resolveReadableThumbnail = false)
         }.getOrNull()
         val shouldEnqueue = snapshot == null || PostScanOcrEnqueuePolicy.shouldEnqueuePostScanOcr(
             ocrStatus = snapshot.ocrStatus,
