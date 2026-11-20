@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.viewer
 
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.PdfPageWarmup
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -33,7 +33,7 @@ import javax.inject.Singleton
 @Singleton
 class PdfPageWarmupCoordinator @Inject constructor(
     private val pdfPageWarmup: PdfPageWarmup,
-    private val documentsRepository: DocumentsRepository,
+    private val documentsRepository: DocumentQueries,
     private val dispatchers: CoroutineDispatchers
 ) {
     private val scope = CoroutineScope(SupervisorJob())

@@ -12,7 +12,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -257,7 +257,7 @@ interface PdfViewerDocumentResolver {
 }
 
 class RepositoryPdfViewerDocumentResolver @Inject constructor(
-    private val documentsRepository: DocumentsRepository,
+    private val documentsRepository: DocumentQueries,
     private val pdfAccess: DocumentPdfAccess
 ) : PdfViewerDocumentResolver {
     override suspend fun getDocument(documentId: Long, version: PdfViewerVersion): PdfViewerDocument? {
