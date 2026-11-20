@@ -116,9 +116,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
-        testInstrumentationRunner = "com.rafaelpaula.beamdocs.HiltGraphTestRunner"
-        // Hilt graph tests need HiltTestApplication and run on their own (see HiltGraphTestRunner).
-        testInstrumentationRunnerArguments["notAnnotation"] = "com.rafaelpaula.beamdocs.HiltGraphTest"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -319,10 +317,6 @@ dependencies {
     androidTestImplementation(libs.room.testing)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.ui.test.junit4)
-    // Hilt graph tests only (HiltGraphTestRunner); every other instrumented test keeps ScannerApp.
-    androidTestImplementation(libs.hilt.android.testing)
-    androidTestImplementation(libs.androidx.work.testing)
-    kspAndroidTest(libs.hilt.compiler)
     baselineProfile(project(":benchmark"))
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
