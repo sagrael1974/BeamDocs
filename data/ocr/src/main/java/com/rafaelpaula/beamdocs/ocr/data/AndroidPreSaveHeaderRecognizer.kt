@@ -22,6 +22,8 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCle
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
@@ -43,21 +45,21 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
 
     override suspend fun prewarm(): Unit = withContext(dispatchers.io) {
-        val startedAt = System.currentTimeMillis()
+        val startedAt = TimeSource.Monotonic.markNow()
         val bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
         try {
             bitmap.eraseColor(Color.WHITE)
             recognizer.process(InputImage.fromBitmap(bitmap, 0)).await()
             privacyLogger.debug(
                 SafeErrorCode.of("presave_header_recognizer_prewarm_done"),
-                PrivacyMetadata.of("durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt))
+                PrivacyMetadata.of("durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds))
             )
         } catch (error: kotlinx.coroutines.CancellationException) {
             throw error
         } catch (_: Exception) {
             privacyLogger.warn(
                 SafeErrorCode.of("presave_header_recognizer_prewarm_failed"),
-                PrivacyMetadata.of("durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt))
+                PrivacyMetadata.of("durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds))
             )
         } finally {
             bitmap.recycle()
@@ -86,7 +88,7 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
         pdfFile: File,
         createdAtMillis: Long
     ): PreSaveHeaderRecognitionResult = withContext(dispatchers.io) {
-        val startedAt = System.currentTimeMillis()
+        val startedAt = TimeSource.Monotonic.markNow()
         suspendRunCatching {
             val extraction = PreSaveHeaderPageReader.read(pdfFile, recognizer)
                 ?: return@withContext noSignal(startedAt, "empty")
@@ -103,7 +105,7 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
     private suspend fun analyzeHeaderText(
         extraction: OcrExtractionResult,
         createdAtMillis: Long,
-        startedAt: Long
+        startedAt: TimeMark
     ): PreSaveHeaderRecognitionResult {
         val rawText = extraction.text.trim()
         if (rawText.length < MIN_HEADER_TEXT_CHARS) return noSignal(startedAt, "short")
@@ -124,18 +126,18 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
             PrivacyMetadata.of(
                 "status" to PrivacySafeString.safe(status),
                 "confidenceBand" to PrivacySafeString.safe(result.confidenceBand.name.lowercase(Locale.US)),
-                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt)
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds)
             )
         )
         return result
     }
 
-    private fun noSignal(startedAt: Long, reason: String): PreSaveHeaderRecognitionResult {
+    private fun noSignal(startedAt: TimeMark, reason: String): PreSaveHeaderRecognitionResult {
         privacyLogger.debug(
             SafeErrorCode.of("presave_header_recognition_no_signal"),
             PrivacyMetadata.of(
                 "status" to PrivacySafeString.safe(reason),
-                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt)
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds)
             )
         )
         return PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.NO_SIGNAL)

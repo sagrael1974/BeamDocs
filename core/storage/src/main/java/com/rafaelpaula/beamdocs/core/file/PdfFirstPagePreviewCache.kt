@@ -12,6 +12,8 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -218,7 +220,7 @@ internal class PdfFirstPagePreviewCacheDelegate(
         targetWidthPx: Int
     ): FirstPagePreviewBitmapResult =
         withContext(ioDispatcher) {
-            val startedAt = clock()
+            val startedAt = TimeSource.Monotonic.markNow()
             val identity = buildIdentity(documentId, pdfPath, pageIndex, targetWidthPx)
                 ?: return@withContext FirstPagePreviewBitmapResult.Failed(
                     FirstPagePreviewCacheFailureReason.SOURCE_UNAVAILABLE
@@ -301,7 +303,7 @@ internal class PdfFirstPagePreviewCacheDelegate(
         bitmap: Bitmap
     ): FirstPagePreviewCacheWriteResult =
         withContext(ioDispatcher) {
-            val startedAt = clock()
+            val startedAt = TimeSource.Monotonic.markNow()
             val identity = buildIdentity(documentId, pdfPath, pageIndex, targetWidthPx)
                 ?: return@withContext FirstPagePreviewCacheWriteResult.FAILED
             if (pageIndex != FIRST_PAGE_INDEX) {
@@ -458,7 +460,7 @@ internal class PdfFirstPagePreviewCacheDelegate(
 
     private fun logRead(
         documentId: Long,
-        startedAtMillis: Long,
+        startedAt: TimeMark,
         status: String,
         source: FirstPagePreviewCacheSource?
     ) {
@@ -466,7 +468,7 @@ internal class PdfFirstPagePreviewCacheDelegate(
             SafeErrorCode.of("first_page_preview_cache_read"),
             PrivacyMetadata.of(
                 "documentRef" to DocumentRef.fromId(documentId).asMetadataValue(),
-                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                 "status" to PrivacySafeString.safe(status),
                 "source" to PrivacySafeString.safe(source?.name?.lowercase() ?: "none"),
                 "dispatcher" to PrivacySafeString.safe("io")
@@ -476,14 +478,14 @@ internal class PdfFirstPagePreviewCacheDelegate(
 
     private fun logWrite(
         documentId: Long,
-        startedAtMillis: Long,
+        startedAt: TimeMark,
         result: FirstPagePreviewCacheWriteResult
     ) {
         privacyLogger.debug(
             SafeErrorCode.of("first_page_preview_cache_write"),
             PrivacyMetadata.of(
                 "documentRef" to DocumentRef.fromId(documentId).asMetadataValue(),
-                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                 "status" to PrivacySafeString.safe(result.name.lowercase()),
                 "dispatcher" to PrivacySafeString.safe("io")
             )

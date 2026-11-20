@@ -12,6 +12,8 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -120,8 +122,7 @@ internal class PdfPageRepositoryDelegate(
     private val ioDispatcher: CoroutineDispatcher,
     private val rendererDispatcher: CoroutineDispatcher,
     private val cachePageCount: Int = PdfProcessingPolicy.VIEWER_CACHE_PAGE_COUNT,
-    private val privacyLogger: PrivacyLogger = PrivacyLogger(),
-    private val clock: () -> Long = System::currentTimeMillis
+    private val privacyLogger: PrivacyLogger = PrivacyLogger()
 ) : Closeable {
     private val mutex = Mutex()
     private val cleanupScope = CoroutineScope(SupervisorJob() + ioDispatcher)
@@ -134,7 +135,7 @@ internal class PdfPageRepositoryDelegate(
         pdfPath: String,
         purpose: ReadablePdfPurpose = ReadablePdfPurpose.VIEWER_SESSION
     ): PdfPageOpenResult {
-        val startedAt = clock()
+        val startedAt = TimeSource.Monotonic.markNow()
         return mutex.withLock {
             val current = activeSession
             if (current?.documentId == documentId && current.pdfPath == pdfPath && !current.closed) {
@@ -183,7 +184,7 @@ internal class PdfPageRepositoryDelegate(
         targetWidthPx: Int,
         priority: PdfPageRenderPriority
     ): PdfPageResult {
-        val startedAt = clock()
+        val startedAt = TimeSource.Monotonic.markNow()
         val session = mutex.withLock { activeSession?.takeIf { it.documentId == documentId && !it.closed } }
             ?: return PdfPageResult.SessionError(PdfViewerSessionError.SOURCE_UNAVAILABLE).also { result ->
                 logRenderRequestTiming(documentId, startedAt, pageIndex, priority, status = "session_error", fromCache = false)
@@ -326,7 +327,7 @@ internal class PdfPageRepositoryDelegate(
     private suspend fun processRenderJobs(session: ActivePdfDocumentSession) {
         while (!session.closed) {
             val job = session.queue.take() ?: return
-            val startedAt = clock()
+            val startedAt = TimeSource.Monotonic.markNow()
             if (session.closed || job.sessionKey != session.key || !isCurrentSession(job.sessionKey)) {
                 job.result.complete(PdfPageResult.Error(job.pageIndex, PdfViewerPageRenderError.SESSION_CLOSED))
                 logRenderWorkerTiming(startedAt, job.pageIndex, job.priority, status = "session_closed", fromCache = false)
@@ -409,7 +410,7 @@ internal class PdfPageRepositoryDelegate(
 
     private fun logOpenTiming(
         documentId: Long,
-        startedAtMillis: Long,
+        startedAt: TimeMark,
         status: String,
         reusedSession: Boolean
     ) {
@@ -417,7 +418,7 @@ internal class PdfPageRepositoryDelegate(
             SafeErrorCode.of("pdf_page_open_timing"),
             PrivacyMetadata.of(
                 "documentRef" to DocumentRef.fromId(documentId).asMetadataValue(),
-                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                 "status" to PrivacySafeString.safe(status),
                 "reused" to PrivacySafeString.flag(reusedSession),
                 "dispatcher" to PrivacySafeString.safe("io")
@@ -427,7 +428,7 @@ internal class PdfPageRepositoryDelegate(
 
     private fun logFirstPageRenderTiming(
         documentId: Long,
-        startedAtMillis: Long,
+        startedAt: TimeMark,
         status: String,
         fromCache: Boolean
     ) {
@@ -435,7 +436,7 @@ internal class PdfPageRepositoryDelegate(
             SafeErrorCode.of("pdf_first_page_render_timing"),
             PrivacyMetadata.of(
                 "documentRef" to DocumentRef.fromId(documentId).asMetadataValue(),
-                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                 "status" to PrivacySafeString.safe(status),
                 "fromCache" to PrivacySafeString.flag(fromCache),
                 "dispatcher" to PrivacySafeString.safe(if (fromCache) "io" else "renderer")
@@ -445,7 +446,7 @@ internal class PdfPageRepositoryDelegate(
 
     private fun logRenderRequestTiming(
         documentId: Long,
-        startedAtMillis: Long,
+        startedAt: TimeMark,
         pageIndex: Int,
         priority: PdfPageRenderPriority,
         status: String,
@@ -455,7 +456,7 @@ internal class PdfPageRepositoryDelegate(
             SafeErrorCode.of("pdf_render_request_timing"),
             PrivacyMetadata.of(
                 "documentRef" to DocumentRef.fromId(documentId).asMetadataValue(),
-                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                 "pageIndex" to PrivacySafeString.count(pageIndex),
                 "priority" to PrivacySafeString.safe(priority.name.lowercase()),
                 "status" to PrivacySafeString.safe(status),
@@ -466,7 +467,7 @@ internal class PdfPageRepositoryDelegate(
     }
 
     private fun logRenderWorkerTiming(
-        startedAtMillis: Long,
+        startedAt: TimeMark,
         pageIndex: Int,
         priority: PdfPageRenderPriority,
         status: String,
@@ -475,7 +476,7 @@ internal class PdfPageRepositoryDelegate(
         privacyLogger.debug(
             SafeErrorCode.of("pdf_render_worker_timing"),
             PrivacyMetadata.of(
-                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                 "pageIndex" to PrivacySafeString.count(pageIndex),
                 "priority" to PrivacySafeString.safe(priority.name.lowercase()),
                 "status" to PrivacySafeString.safe(status),

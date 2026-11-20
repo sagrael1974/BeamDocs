@@ -5,6 +5,8 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import java.io.File
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * The plaintext copies of encrypted thumbnails that the UI is allowed to read, and everything that
@@ -37,7 +39,7 @@ internal class ReadableThumbnailCache(
 
     /** The readable path for [thumbnailPath], decrypting it if no live copy exists. */
     fun readablePath(thumbnailPath: String): String {
-        val startedAt = now()
+        val startedAt = TimeSource.Monotonic.markNow()
         val thumbnailFile = File(thumbnailPath)
         if (!cipher.isEncrypted(thumbnailFile)) {
             logReadTiming(startedAt, status = "plain_reuse", cacheHit = true)
@@ -101,7 +103,7 @@ internal class ReadableThumbnailCache(
         return cached
     }
 
-    private fun materializeSingleFlight(source: File, startedAt: Long): String? {
+    private fun materializeSingleFlight(source: File, startedAt: TimeMark): String? {
         val perSourceLock = synchronized(lock) {
             locksBySecurePath.getOrPut(source.absolutePath) { Any() }
         }
@@ -162,11 +164,11 @@ internal class ReadableThumbnailCache(
         }
     }
 
-    private fun logReadTiming(startedAt: Long, status: String, cacheHit: Boolean) {
+    private fun logReadTiming(startedAt: TimeMark, status: String, cacheHit: Boolean) {
         privacyLogger.debug(
             SafeErrorCode.of("secure_thumbnail_read_timing"),
             PrivacyMetadata.of(
-                "durationMs" to PrivacySafeString.count(now() - startedAt),
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                 "status" to PrivacySafeString.safe(status),
                 "cacheHit" to PrivacySafeString.flag(cacheHit),
                 "dispatcher" to PrivacySafeString.safe("io")

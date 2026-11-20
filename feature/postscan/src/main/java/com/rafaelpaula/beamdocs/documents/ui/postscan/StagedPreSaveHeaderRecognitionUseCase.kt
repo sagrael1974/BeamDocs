@@ -16,6 +16,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import java.util.Locale
 import javax.inject.Inject
+import kotlin.time.TimeSource
 
 interface StagedPreSaveHeaderRecognitionUseCase {
     /** [stagedPdfRef] is the session's staged artifact; `null` yields [PreSaveHeaderRecognitionStatus.NO_SIGNAL]. */
@@ -44,7 +45,7 @@ class DefaultStagedPreSaveHeaderRecognitionUseCase @Inject constructor(
         if (stagedPdfRef == null) {
             return PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.NO_SIGNAL)
         }
-        val startedAt = System.currentTimeMillis()
+        val startedAt = TimeSource.Monotonic.markNow()
         privacyLogger.debug(
             SafeErrorCode.of("presave_header_staged_started"),
             PrivacyMetadata.of("source" to PrivacySafeString.safe(SOURCE_STAGED))
@@ -59,7 +60,7 @@ class DefaultStagedPreSaveHeaderRecognitionUseCase @Inject constructor(
             PrivacyMetadata.of(
                 "status" to PrivacySafeString.safe(result.status.name.lowercase(Locale.US)),
                 "confidenceBand" to PrivacySafeString.safe(result.confidenceBand.toTelemetryBand()),
-                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                 "source" to PrivacySafeString.safe(SOURCE_STAGED)
             )
         )

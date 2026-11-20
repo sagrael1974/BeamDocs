@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRouteArgs
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRouteCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRouteNavigation
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerRoute
+import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 
 /**
@@ -36,7 +37,7 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
         popExitTransition = { documentDetailPopExit(graph.detailMotion()) }
     ) { backStackEntry ->
         val id = backStackEntry.arguments?.getLong("id") ?: return@composable
-        val routeEnteredAtMillis = remember(backStackEntry.id) { System.currentTimeMillis() }
+        val routeEnteredAt = remember(backStackEntry.id) { TimeSource.Monotonic.markNow() }
         LaunchedEffect(backStackEntry.id) {
             documentTransitionCoordinator.beginDetailEntry()
             // Fallback ceiling only: normally onPdfFirstPageRendered completes
@@ -90,7 +91,7 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
                 startSigning = documentTransitionCoordinator.shouldStartSigning(id),
                 thumbnailHandoff = documentTransitionCoordinator.thumbnailHandoffFor(id),
                 routeTelemetryKey = backStackEntry.id,
-                routeEnteredAtMillis = routeEnteredAtMillis
+                routeEnteredAt = routeEnteredAt
             ),
             navigation = DocumentDetailRouteNavigation(
                 onNavigateBack = {

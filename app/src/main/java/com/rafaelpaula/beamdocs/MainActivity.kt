@@ -20,6 +20,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import androidx.lifecycle.lifecycleScope
+import kotlin.time.TimeSource
 import kotlinx.coroutines.launch
 import com.rafaelpaula.beamdocs.navigation.NavGraph
 import com.rafaelpaula.beamdocs.navigation.ReminderDeepLinkIntent
@@ -80,7 +81,7 @@ class MainActivity : AppCompatActivity() {
         // attachBaseContext already applied it; read back only so the first composition starts
         // from the chosen theme instead of waiting for DataStore to answer.
         val initialThemeMode = AppNightMode.persistedMode(this)
-        val onCreateStartedAt = System.currentTimeMillis()
+        val onCreateStartedAt = TimeSource.Monotonic.markNow()
         DebugTimelineLogger.mark(
             "activity.on_create.start",
             "savedState" to (savedInstanceState != null)
@@ -92,12 +93,12 @@ class MainActivity : AppCompatActivity() {
             submitReminderDeepLinkRequest(intent)
         }
         enableEdgeToEdge()
-        val materializationEnqueueStartedAt = System.currentTimeMillis()
+        val materializationEnqueueStartedAt = TimeSource.Monotonic.markNow()
         artifactMaterializationScheduler.enqueue()
         privacyLogger.debug(
             SafeErrorCode.of("artifact_materialization_enqueue_timing"),
             PrivacyMetadata.of(
-                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - materializationEnqueueStartedAt)
+                "durationMs" to PrivacySafeString.count(materializationEnqueueStartedAt.elapsedNow().inWholeMilliseconds)
             )
         )
 
@@ -117,7 +118,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        val setContentStartedAt = System.currentTimeMillis()
+        val setContentStartedAt = TimeSource.Monotonic.markNow()
         DebugTimelineLogger.mark("activity.set_content.start")
         setContent {
             // The first screen the user sees at rest is the fully drawn one.
@@ -127,7 +128,7 @@ class MainActivity : AppCompatActivity() {
                 privacyLogger.debug(
                     SafeErrorCode.of("main_activity_first_composition_timing"),
                     PrivacyMetadata.of(
-                        "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - setContentStartedAt)
+                        "durationMs" to PrivacySafeString.count(setContentStartedAt.elapsedNow().inWholeMilliseconds)
                     )
                 )
             }
@@ -149,7 +150,7 @@ class MainActivity : AppCompatActivity() {
         privacyLogger.debug(
             SafeErrorCode.of("main_activity_on_create_timing"),
             PrivacyMetadata.of(
-                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - onCreateStartedAt),
+                "durationMs" to PrivacySafeString.count(onCreateStartedAt.elapsedNow().inWholeMilliseconds),
                 "savedState" to PrivacySafeString.flag(savedInstanceState != null)
             )
         )

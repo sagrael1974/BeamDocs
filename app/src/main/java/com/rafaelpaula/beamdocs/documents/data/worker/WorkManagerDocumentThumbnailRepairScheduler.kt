@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
 import javax.inject.Inject
+import kotlin.time.TimeSource
 
 class WorkManagerDocumentThumbnailRepairScheduler @Inject constructor(
     private val workManager: WorkManager,
@@ -15,7 +16,7 @@ class WorkManagerDocumentThumbnailRepairScheduler @Inject constructor(
 ) : DocumentThumbnailRepairScheduler {
 
     override fun enqueue() {
-        val startedAt = System.currentTimeMillis()
+        val startedAt = TimeSource.Monotonic.markNow()
         workManager.enqueueUniqueWork(
             DocumentThumbnailRepairWorker.UNIQUE_WORK_NAME,
             ExistingWorkPolicy.KEEP,
@@ -24,7 +25,7 @@ class WorkManagerDocumentThumbnailRepairScheduler @Inject constructor(
         privacyLogger.debug(
             SafeErrorCode.of("thumbnail_repair_scheduler_timing"),
             PrivacyMetadata.of(
-                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                 "policy" to PrivacySafeString.safe("keep"),
                 "status" to PrivacySafeString.safe("enqueued")
             )

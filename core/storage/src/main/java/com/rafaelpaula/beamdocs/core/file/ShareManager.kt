@@ -18,6 +18,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.io.File
 import java.util.ArrayList
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
@@ -158,7 +159,7 @@ class ShareManager internal constructor(
         )
     )
 
-    private val timing = ShareTimingLog(privacyLogger, clock)
+    private val timing = ShareTimingLog(privacyLogger)
     private val stateLock = Any()
     private val preparedShares = mutableMapOf<ShareDocumentKey, PreparedShare>()
     private val inFlightPreparations = mutableMapOf<ShareDocumentKey, Deferred<Result<PreparedShare>>>()
@@ -201,7 +202,7 @@ class ShareManager internal constructor(
     }
 
     suspend fun prepareShare(document: ShareableDocument): SharePreparationState {
-        val startedAt = clock()
+        val startedAt = TimeSource.Monotonic.markNow()
         val key = ShareDocumentKey.from(document)
         validPreparedShare(document)?.let { preparedShare ->
             timing.logSharePrepareTiming(document, startedAt, "cache", preparedShare.isFastPath)
@@ -393,18 +394,18 @@ class ShareManager internal constructor(
      * [SharePreparation.Ready] carries a freshly published name; a caller that drops it discards it.
      */
     private fun createPreparedShare(document: ShareableDocument, purpose: ReadablePdfPurpose): SharePreparation {
-        val startedAt = clock()
+        val startedAt = TimeSource.Monotonic.markNow()
         val key = ShareDocumentKey.from(document)
         val sourceFingerprint = sourceFingerprint(document.pdfPath) ?: return SharePreparation.FileUnavailable
         val sourceFile = File(document.pdfPath)
         val fastPathFile = sourceFile.takeIf {
             !sourceFingerprint.isSecure && isShareablePdfFile(it)
         }
-        val materializeStartedAt = clock()
+        val materializeStartedAt = TimeSource.Monotonic.markNow()
         val shareFile = fastPathFile ?: documentStore.createShareablePdfCopy(document.pdfPath, purpose)
         timing.logShareMaterializeTiming(
             document = document,
-            startedAtMillis = materializeStartedAt,
+            startedAt = materializeStartedAt,
             purpose = purpose,
             status = if (shareFile == null) "unavailable" else "ready",
             fastPath = fastPathFile != null
@@ -414,7 +415,7 @@ class ShareManager internal constructor(
             timing.logShareCreateTiming(document, startedAt, purpose, status = "file_unavailable", fastPath = fastPathFile != null)
             return SharePreparation.FileUnavailable
         }
-        val uriStartedAt = clock()
+        val uriStartedAt = TimeSource.Monotonic.markNow()
         val shareUri = when (val created = shareUriFactory.create(shareFile, document.displayName)) {
             is PreparedShareUriResult.Created -> created.shareUri
             PreparedShareUriResult.UriUnavailable -> {
