@@ -9,14 +9,14 @@ import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.data.backup.BuildConfig
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
 class RunAutoBackupUseCase @Inject constructor(
     private val settingsRepository: SettingsRepository,
-    private val documentsRepository: DocumentsRepository,
+    private val documentsRepository: DocumentQueries,
     private val foldersRepository: FoldersRepository,
     private val writer: ExternalPdfBackupWriter,
     private val readers: ArtifactReaderGate = ArtifactReaderGate()

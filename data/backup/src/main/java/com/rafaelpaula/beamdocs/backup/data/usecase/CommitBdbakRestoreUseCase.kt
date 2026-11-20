@@ -20,7 +20,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitte
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentCommitResult
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredLearningWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrite
@@ -59,7 +59,7 @@ import javax.inject.Inject
  * archive carries files, not registry rows, so there is no ref to re-verify.
  */
 class CommitBdbakRestoreUseCase internal constructor(
-    private val documentsRepository: DocumentsRepository,
+    private val documentsRepository: DocumentQueries,
     private val restoredWorkspaceRepository: RestoredWorkspaceRepository,
     documentStore: SecureDocumentStore,
     private val committer: DocumentArtifactCommitter,
@@ -68,7 +68,7 @@ class CommitBdbakRestoreUseCase internal constructor(
 ) {
     @Inject
     constructor(
-        documentsRepository: DocumentsRepository,
+        documentsRepository: DocumentQueries,
         restoredWorkspaceRepository: RestoredWorkspaceRepository,
         documentStore: SecureDocumentStore,
         committer: DocumentArtifactCommitter,
