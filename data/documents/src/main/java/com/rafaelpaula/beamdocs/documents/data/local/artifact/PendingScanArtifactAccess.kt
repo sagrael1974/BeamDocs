@@ -104,16 +104,19 @@ class RegistryPendingScanArtifactAccess @Inject constructor(
     private val dispatchers: CoroutineDispatchers
 ) : PendingScanArtifactAccess {
 
-    override suspend fun stagedPdfPath(stored: String?): String? = artifactPaths.stagedPdfPath(stored)
+    /** The resolved path names the store's directory, which the store creates on demand: disk work. */
+    override suspend fun stagedPdfPath(stored: String?): String? =
+        withContext(dispatchers.io) { artifactPaths.stagedPdfPath(stored) }
 
     /**
      * Only a staged ref with a storage key resolves to a path, and promotion copies such a ref
      * without consuming it, so every readable staged PDF is [StagedPreviewSource.Stable].
      *
-     * Nothing is minted or adopted on this path - it answers a read.
+     * Nothing is minted or adopted on this path - it answers a read, on the IO dispatcher like
+     * [stagedPdfPath].
      */
     override suspend fun stagedPreviewSource(stored: String?): StagedPreviewSource =
-        artifactPaths.stagedPdfPath(stored)
+        stagedPdfPath(stored)
             ?.let { path -> StagedPreviewSource.Stable(path) }
             ?: StagedPreviewSource.Unavailable
 
@@ -194,13 +197,12 @@ class RegistryPendingScanArtifactAccess @Inject constructor(
     }
 
     /** Deletes the files [stored] names, leaving every ref as it is; `true` when none is left. */
-    private suspend fun deleteFilesNamedBy(stored: String?, kind: ArtifactKind): Boolean {
-        val files = filesNamedBy(stored, kind)
-        return withContext(dispatchers.io) {
+    private suspend fun deleteFilesNamedBy(stored: String?, kind: ArtifactKind): Boolean =
+        withContext(dispatchers.io) {
+            val files = filesNamedBy(stored, kind)
             files.forEach(documentStore::deleteArtifact)
             files.none(documentStore::exists)
         }
-    }
 
     /**
      * Every file [stored] can name right now: the storage-key file of a ref. A legacy path names
