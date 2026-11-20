@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        A second instrumentation for Hilt graph tests (@HiltAndroidTest). It swaps the application
+        for HiltTestApplication, so it runs only on request:
+        adb shell am instrument -w com.rafaelpaula.beamdocs.test/com.rafaelpaula.beamdocs.HiltGraphTestRunner
+        The default runner keeps ScannerApp and skips those tests.
+    -->
+    <instrumentation
+        android:name="com.rafaelpaula.beamdocs.HiltGraphTestRunner"
+        android:label="BeamDocs Hilt graph tests"
+        android:targetPackage="com.rafaelpaula.beamdocs" />
+</manifest>
