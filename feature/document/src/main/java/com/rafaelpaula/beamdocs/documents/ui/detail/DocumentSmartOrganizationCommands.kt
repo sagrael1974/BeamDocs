@@ -8,7 +8,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.naming.TitleFirstLetter
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderLearningInput
 import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.ResolveTargetFolderUseCase
@@ -39,7 +39,7 @@ import kotlinx.coroutines.CancellationException
  * fingerprint and is written only when the caller passed one — i.e. the user confirmed it.
  */
 class DocumentSmartOrganizationCommands @Inject constructor(
-    private val documentsRepository: DocumentsRepository,
+    private val documentsRepository: DocumentCommands,
     private val correctionMemoryRepository: CorrectionMemoryRepository,
     private val settingsRepository: DocumentSettingsRepository,
     private val resolveTargetFolder: ResolveTargetFolderUseCase,

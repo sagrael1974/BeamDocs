@@ -3,7 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyOutcome
 import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyRejection
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import javax.inject.Inject
@@ -18,7 +18,7 @@ import javax.inject.Inject
  * best effort and must not undo a copy that already committed.
  */
 class CreateA4CopyUseCase @Inject constructor(
-    private val documentsRepository: DocumentsRepository,
+    private val documentsRepository: DocumentQueries,
     private val a4CopyWriter: DocumentA4CopyWriter,
     private val enqueueDocumentOcr: EnqueueDocumentOcrUseCase,
     private val checkDocumentCreationCapacity: CheckDocumentCreationCapacityUseCase

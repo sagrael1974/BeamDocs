@@ -15,7 +15,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
@@ -37,7 +37,7 @@ import kotlinx.coroutines.flow.first
  * offered as a reminder.
  */
 class DocumentDetailEnrichmentLoader @Inject constructor(
-    private val documentsRepository: DocumentsRepository,
+    private val documentsRepository: DocumentOcrState,
     private val foldersRepository: FoldersRepository,
     private val correctionMemoryRepository: CorrectionMemoryRepository,
     private val settingsRepository: DocumentSettingsRepository,
