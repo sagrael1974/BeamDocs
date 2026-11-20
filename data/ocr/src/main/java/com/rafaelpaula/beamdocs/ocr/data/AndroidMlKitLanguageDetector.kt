@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.ocr.data
 
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.languageid.LanguageIdentificationOptions
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -11,7 +12,6 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguage
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguageConfidenceBand
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentLanguageDetector
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -19,7 +19,8 @@ import javax.inject.Singleton
 
 @Singleton
 class AndroidMlKitLanguageDetector @Inject constructor(
-    private val privacyLogger: PrivacyLogger
+    private val privacyLogger: PrivacyLogger,
+    private val dispatchers: CoroutineDispatchers
 ) : DocumentLanguageDetector {
 
     private val languageIdentifier = LanguageIdentification.getClient(
@@ -28,7 +29,7 @@ class AndroidMlKitLanguageDetector @Inject constructor(
             .build()
     )
 
-    override suspend fun detect(text: OcrDocumentText): DetectedLanguage? = withContext(Dispatchers.Default) {
+    override suspend fun detect(text: OcrDocumentText): DetectedLanguage? = withContext(dispatchers.default) {
         val sample = languageSample(text)
         if (sample.isBlank()) return@withContext null
 

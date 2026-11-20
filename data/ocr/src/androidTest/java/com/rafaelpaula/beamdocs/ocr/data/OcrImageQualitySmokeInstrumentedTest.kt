@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionEvent
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionObserver
@@ -47,12 +48,15 @@ import com.rafaelpaula.beamdocs.testutils.common.quality.NameObservation
 import com.rafaelpaula.beamdocs.testutils.common.quality.QualityCorpusGuards
 import java.io.File
 import java.lang.reflect.Proxy
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+
+private val ocrDispatchers = CoroutineDispatchers(main = Dispatchers.Main, io = Dispatchers.IO, default = Dispatchers.Default)
 
 /**
  * Image smoke of the OCR naming quality plan (`docs/codex/OCR_NAMING_FOLDER_QUALITY_PLAN.md`,
@@ -77,9 +81,9 @@ class OcrImageQualitySmokeInstrumentedTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val arguments = InstrumentationRegistry.getArguments()
-    private val manager = OcrManager(PrivacyLogger())
+    private val manager = OcrManager(PrivacyLogger(), ocrDispatchers)
     private val textCleaner = TextCleaner()
-    private val languageDetector = AndroidMlKitLanguageDetector(PrivacyLogger())
+    private val languageDetector = AndroidMlKitLanguageDetector(PrivacyLogger(), ocrDispatchers)
     private val presaveRecognizers = mutableMapOf<String, AndroidPreSaveHeaderRecognizer>()
 
     /**
@@ -210,7 +214,7 @@ class OcrImageQualitySmokeInstrumentedTest {
             DocumentArtifactStore::class.java.classLoader,
             arrayOf(DocumentArtifactStore::class.java)
         ) { _, method, _ -> throw UnsupportedOperationException(method.name) } as DocumentArtifactStore
-        return AndroidPreSaveHeaderRecognizer(store, analyzer, textCleaner, settings(language), PrivacyLogger())
+        return AndroidPreSaveHeaderRecognizer(store, analyzer, textCleaner, settings(language), PrivacyLogger(), ocrDispatchers)
     }
 
     /** "Shown" as PostScan offers a header proposal: a ready result with a name. */

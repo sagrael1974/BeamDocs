@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.ocr.OcrDocumentSource
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionEvent
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionObserver
@@ -32,6 +33,8 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
+private val ocrDispatchers = CoroutineDispatchers(main = Dispatchers.Main, io = Dispatchers.IO, default = Dispatchers.Default)
+
 /**
  * The real `PdfRenderer -> ML Kit` path with per-page source selection (design plan §3, Slices 16c
  * and 16d: page coverage and suspect-encoding triage), on synthetic PDFs built here. Each case records the page outcomes, which pages bitmap OCR
@@ -43,7 +46,7 @@ import org.junit.runner.RunWith
 class OcrManagerPageCoverageInstrumentedTest {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val manager = OcrManager(PrivacyLogger())
+    private val manager = OcrManager(PrivacyLogger(), ocrDispatchers)
     private val files = mutableListOf<File>()
 
     @After

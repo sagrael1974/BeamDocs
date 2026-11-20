@@ -10,10 +10,12 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.ocr.OcrDocumentSource
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -21,6 +23,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+
+private val ocrDispatchers = CoroutineDispatchers(main = Dispatchers.Main, io = Dispatchers.IO, default = Dispatchers.Default)
 
 /**
  * What `PdfRenderer` native text extraction returns for layout shapes that decide how recognized
@@ -35,7 +39,7 @@ import org.junit.runner.RunWith
 class OcrNativeTextShapeInstrumentedTest {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val manager = OcrManager(PrivacyLogger())
+    private val manager = OcrManager(PrivacyLogger(), ocrDispatchers)
     private val files = mutableListOf<File>()
 
     @After
