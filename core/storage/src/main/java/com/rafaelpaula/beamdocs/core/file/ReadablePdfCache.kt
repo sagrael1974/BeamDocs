@@ -8,6 +8,8 @@ import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * The plaintext copies of encrypted documents that a renderer, a share sheet or a signer is allowed
@@ -55,7 +57,7 @@ internal class ReadablePdfCache(
         purpose: ReadablePdfPurpose,
         forceTempCopy: Boolean
     ): PreparedReadablePdf? {
-        val startedAt = now()
+        val startedAt = TimeSource.Monotonic.markNow()
         cleanupExpired()
         val storedFile = File(pdfPath)
         if (!storedFile.exists() || !storedFile.isFile || !storedFile.canRead()) {
@@ -108,7 +110,7 @@ internal class ReadablePdfCache(
 
     /** The shared readable copy of [pdfPath], decrypting it once across concurrent callers. */
     fun prepareReusable(pdfPath: String, purpose: ReadablePdfPurpose): File? {
-        val startedAt = now()
+        val startedAt = TimeSource.Monotonic.markNow()
         cleanupExpired()
         val storedFile = File(pdfPath)
         if (!storedFile.exists() || !storedFile.isFile || !storedFile.canRead()) {
@@ -205,7 +207,7 @@ internal class ReadablePdfCache(
      * post-scan preview does not have to decrypt what the caller already had in hand.
      */
     fun seedFromPlaintext(plainFile: File, secureFile: File) {
-        val startedAt = now()
+        val startedAt = TimeSource.Monotonic.markNow()
         if (!plainFile.exists() || !plainFile.isFile || !plainFile.canRead()) return
         if (!secureFile.exists() || !secureFile.isFile || !secureFile.canRead()) return
 
@@ -358,7 +360,7 @@ internal class ReadablePdfCache(
     }
 
     private fun logMaterializeTiming(
-        startedAt: Long,
+        startedAt: TimeMark,
         purpose: ReadablePdfPurpose,
         status: String,
         encrypted: Boolean,
@@ -368,7 +370,7 @@ internal class ReadablePdfCache(
         privacyLogger.debug(
             SafeErrorCode.of("secure_pdf_materialize_timing"),
             readablePdfMaterializeTimingMetadata(
-                durationMs = now() - startedAt,
+                durationMs = startedAt.elapsedNow().inWholeMilliseconds,
                 purpose = purpose,
                 status = status,
                 encrypted = encrypted,

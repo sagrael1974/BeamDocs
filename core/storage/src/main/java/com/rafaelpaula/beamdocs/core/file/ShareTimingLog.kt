@@ -5,15 +5,15 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
+import kotlin.time.TimeMark
 
 /** Debug timings of [ShareManager]'s preparation steps; metadata carries a document ref, never a title or path. */
 internal class ShareTimingLog(
-    private val privacyLogger: PrivacyLogger,
-    private val clock: () -> Long
+    private val privacyLogger: PrivacyLogger
 ) {
     fun logSharePrepareTiming(
         document: ShareableDocument,
-        startedAtMillis: Long,
+        startedAt: TimeMark,
         status: String,
         isFastPath: Boolean
     ) {
@@ -21,7 +21,7 @@ internal class ShareTimingLog(
             SafeErrorCode.of("share_prepare_timing"),
             PrivacyMetadata.of(
                 "documentRef" to DocumentRef.fromId(document.id).asMetadataValue(),
-                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                 "status" to PrivacySafeString.safe(status),
                 "fastPath" to PrivacySafeString.flag(isFastPath)
             )
@@ -30,7 +30,7 @@ internal class ShareTimingLog(
 
     fun logShareMaterializeTiming(
         document: ShareableDocument,
-        startedAtMillis: Long,
+        startedAt: TimeMark,
         purpose: ReadablePdfPurpose,
         status: String,
         fastPath: Boolean
@@ -39,7 +39,7 @@ internal class ShareTimingLog(
             SafeErrorCode.of("share_materialize_timing"),
             PrivacyMetadata.of(
                 "documentRef" to DocumentRef.fromId(document.id).asMetadataValue(),
-                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                 "purpose" to PrivacySafeString.safe(purpose.name.lowercase()),
                 "status" to PrivacySafeString.safe(status),
                 "fastPath" to PrivacySafeString.flag(fastPath)
@@ -49,7 +49,7 @@ internal class ShareTimingLog(
 
     fun logShareUriTiming(
         document: ShareableDocument,
-        startedAtMillis: Long,
+        startedAt: TimeMark,
         purpose: ReadablePdfPurpose,
         status: String
     ) {
@@ -57,7 +57,7 @@ internal class ShareTimingLog(
             SafeErrorCode.of("share_uri_timing"),
             PrivacyMetadata.of(
                 "documentRef" to DocumentRef.fromId(document.id).asMetadataValue(),
-                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                 "purpose" to PrivacySafeString.safe(purpose.name.lowercase()),
                 "status" to PrivacySafeString.safe(status)
             )
@@ -66,7 +66,7 @@ internal class ShareTimingLog(
 
     fun logShareCreateTiming(
         document: ShareableDocument,
-        startedAtMillis: Long,
+        startedAt: TimeMark,
         purpose: ReadablePdfPurpose,
         status: String,
         fastPath: Boolean
@@ -75,7 +75,7 @@ internal class ShareTimingLog(
             SafeErrorCode.of("share_create_timing"),
             PrivacyMetadata.of(
                 "documentRef" to DocumentRef.fromId(document.id).asMetadataValue(),
-                "durationMs" to PrivacySafeString.count(clock() - startedAtMillis),
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                 "purpose" to PrivacySafeString.safe(purpose.name.lowercase()),
                 "status" to PrivacySafeString.safe(status),
                 "fastPath" to PrivacySafeString.flag(fastPath)
