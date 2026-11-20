@@ -40,6 +40,8 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -71,7 +73,7 @@ class DocumentsRepositoryImpl @Inject constructor(
 
     override fun getDocuments(): Flow<List<DocumentItem>> =
         dao.getAll().map { list ->
-            val startedAt = System.currentTimeMillis()
+            val startedAt = TimeSource.Monotonic.markNow()
             mapDocumentsForDisplay(list).also {
                 logDocumentsMapTiming(
                     startedAt = startedAt,
@@ -84,7 +86,7 @@ class DocumentsRepositoryImpl @Inject constructor(
 
     override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> =
         dao.getRecent(limit.coerceAtLeast(0)).map { list ->
-            val startedAt = System.currentTimeMillis()
+            val startedAt = TimeSource.Monotonic.markNow()
             mapDocumentsForDisplay(list).also {
                 logDocumentsMapTiming(
                     startedAt = startedAt,
@@ -105,7 +107,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         resolveReadableThumbnail: Boolean
     ): DocumentItem? =
         run {
-            val startedAt = System.currentTimeMillis()
+            val startedAt = TimeSource.Monotonic.markNow()
             dao.getById(id)
                 ?.let { mapDocumentForDisplay(it, resolveReadableThumbnail) }
                 .also { document ->
@@ -113,7 +115,7 @@ class DocumentsRepositoryImpl @Inject constructor(
                     SafeErrorCode.of("document_detail_map_timing"),
                     PrivacyMetadata.of(
                         "documentRef" to DocumentRef.fromId(id).asMetadataValue(),
-                        "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                        "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                         "status" to PrivacySafeString.safe(if (document == null) "missing" else "ready"),
                         "hasThumbnail" to PrivacySafeString.flag(
                             if (resolveReadableThumbnail) {
@@ -133,7 +135,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         resolveReadableThumbnail: Boolean
     ): Flow<DocumentItem?> =
         dao.observeById(id).map { entity ->
-            val startedAt = System.currentTimeMillis()
+            val startedAt = TimeSource.Monotonic.markNow()
             entity
                 ?.let { mapDocumentForDisplay(it, resolveReadableThumbnail) }
                 .also { document ->
@@ -141,7 +143,7 @@ class DocumentsRepositoryImpl @Inject constructor(
                     SafeErrorCode.of("document_detail_flow_map_timing"),
                     PrivacyMetadata.of(
                         "documentRef" to DocumentRef.fromId(id).asMetadataValue(),
-                        "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                        "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                         "status" to PrivacySafeString.safe(if (document == null) "missing" else "ready"),
                         "hasThumbnail" to PrivacySafeString.flag(
                             if (resolveReadableThumbnail) {
@@ -493,7 +495,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         }
 
     private fun logDocumentsMapTiming(
-        startedAt: Long,
+        startedAt: TimeMark,
         count: Int,
         thumbnailCount: Int,
         source: String
@@ -501,7 +503,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         privacyLogger.debug(
             SafeErrorCode.of("documents_map_timing"),
             PrivacyMetadata.of(
-                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                 "count" to PrivacySafeString.count(count),
                 "thumbnailCount" to PrivacySafeString.count(thumbnailCount),
                 "source" to PrivacySafeString.safe(source)
