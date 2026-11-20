@@ -12,12 +12,14 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 /**
  * Android platform singletons and process-wide values: system services, the PDF
- * file manager, the dispatcher set and the build's own version info.
+ * file manager, the dispatcher set, the monotonic time source for
+ * measured durations and the build's own version info.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -51,6 +53,10 @@ object PlatformModule {
             default = Dispatchers.Default,
             renderer = Dispatchers.Default.limitedParallelism(2)
         )
+
+    /** Durations a test needs to control; plain log durations read [TimeSource.Monotonic] directly. */
+    @Provides
+    fun provideMonotonicTimeSource(): TimeSource.WithComparableMarks = TimeSource.Monotonic
 
     @Provides
     @Singleton

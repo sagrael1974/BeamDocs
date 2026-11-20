@@ -18,6 +18,7 @@ import java.io.File
 import java.io.FileOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.TimeSource
 import kotlinx.coroutines.withContext
 
 @Singleton
@@ -25,7 +26,8 @@ class AndroidScanPdfOptimizer @Inject constructor(
     private val documentStore: SecureDocumentStore,
     private val policy: ScanPdfOptimizationPolicy,
     private val privacyLogger: PrivacyLogger,
-    private val dispatchers: CoroutineDispatchers
+    private val dispatchers: CoroutineDispatchers,
+    private val timeSource: TimeSource.WithComparableMarks
 ) : ScanPdfOptimizer {
 
     override suspend fun optimizeScannedPdf(inputPath: String): ScanPdfOptimizationResult =
@@ -95,14 +97,12 @@ class AndroidScanPdfOptimizer @Inject constructor(
         renderer: PdfRenderer,
         outputFile: File
     ): RenderOptimizedPdfResult {
-        val startedAt = System.currentTimeMillis()
+        val budget = ScanPdfOptimizationTimeBudget(policy.maxElapsedMs, timeSource)
         val document = PdfDocument()
         val pageSizes = mutableListOf<ScanPdfOptimizationRenderSize>()
         return try {
             for (index in 0 until renderer.pageCount) {
-                if (System.currentTimeMillis() - startedAt > policy.maxElapsedMs) {
-                    return RenderOptimizedPdfResult.Failed(ScanPdfOptimizationReason.TimeBudgetExceeded)
-                }
+                budget.checkBeforeNextPage()?.let { return RenderOptimizedPdfResult.Failed(it) }
                 val page = runCatching { renderer.openPage(index) }.getOrElse {
                     return RenderOptimizedPdfResult.Failed(ScanPdfOptimizationReason.RenderFailed)
                 }
