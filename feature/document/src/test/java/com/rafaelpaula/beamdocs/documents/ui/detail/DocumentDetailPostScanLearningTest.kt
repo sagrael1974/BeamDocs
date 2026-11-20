@@ -70,7 +70,6 @@ class DocumentDetailPostScanLearningTest {
             checkDocumentCreationCapacity = mock<CheckDocumentCreationCapacityUseCase> {
                 onBlocking { resolveLimit() } doReturn DocumentCreationLimit.Unlimited
             },
-            repository = mock(),
             deleteDocument = mock(),
             errorTracker = errorTracker,
             dispatchers = mock()

@@ -437,7 +437,7 @@ class RestoredWorkspaceRepositoryImplTest {
 
         override fun getDocuments(): Flow<List<DocumentItem>> = unsupported()
         override suspend fun getDocument(id: Long): DocumentItem? = unsupported()
-        override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = unsupported()
+        override fun getDocumentFlow(id: Long, resolveReadableThumbnail: Boolean): Flow<DocumentItem?> = unsupported()
         override suspend fun getReadyOcrLayoutJson(id: Long): String? = unsupported()
         override suspend fun saveDocument(
             fileName: String,
@@ -454,36 +454,18 @@ class RestoredWorkspaceRepositoryImplTest {
             newName: String,
             nameSource: DocumentNameSource
         ): Unit = unsupported()
-        override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource): Unit =
-            unsupported()
         override suspend fun deleteDocument(id: Long): Unit = unsupported()
         override suspend fun deleteDocuments(ids: Collection<Long>): Unit = unsupported()
         override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> = unsupported()
         override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean = unsupported()
         override suspend fun cleanupExpiredCaches(): Unit = unsupported()
-        override suspend fun commitPendingDocument(id: Long): Unit = unsupported()
         override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus): Unit = unsupported()
         override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?): Unit = unsupported()
         override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean): Unit = unsupported()
         override suspend fun updateFavorite(id: Long, isFavorite: Boolean): Unit = unsupported()
-        override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = unsupported()
         override suspend fun getDocumentCountByFolder(folderId: Long): Int = unsupported()
         override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?): Unit =
             unsupported()
-        override suspend fun updateOcrSuccessWithAnalysis(
-            id: Long,
-            text: String,
-            category: String?,
-            suggestedName: String?,
-            analysisType: String?,
-            analysisIssuer: String?,
-            analysisDate: String?,
-            analysisConfidence: Float?,
-            analysisSignalFingerprint: String?,
-            namingFinalPrivacyBand: PrivacySafetyBand?,
-            namingSuppressedFieldCount: Int,
-            suggestedNameBasis: SuggestedNameBasis?
-        ): Unit = unsupported()
         override suspend fun updateOcrSuccessWithArtifact(
             id: Long,
             text: String,

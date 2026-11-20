@@ -1062,7 +1062,7 @@ private class FakeDocumentsRepository(
     override fun getDocumentCount(): Flow<Int> = MutableStateFlow(documents.value.size)
 
     override suspend fun getDocument(id: Long): DocumentItem? = documents.value.firstOrNull { it.id == id }
-    override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = emptyFlow()
+    override fun getDocumentFlow(id: Long, resolveReadableThumbnail: Boolean): Flow<DocumentItem?> = emptyFlow()
     override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? {
         resolveCallCount += 1
         val ref = requireNotNull(thumbnailRef)
@@ -1103,7 +1103,6 @@ private class FakeDocumentsRepository(
         newName: String,
         nameSource: DocumentNameSource
     ) = Unit
-    override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource) = Unit
     override suspend fun deleteDocument(id: Long) = Unit
     override suspend fun deleteDocuments(ids: Collection<Long>) = Unit
     override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> {
@@ -1113,7 +1112,6 @@ private class FakeDocumentsRepository(
     override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean =
         throw UnsupportedOperationException("these tests select no expired draft")
     override suspend fun cleanupExpiredCaches() = Unit
-    override suspend fun commitPendingDocument(id: Long) = Unit
     override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) = Unit
     override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) {
         documents.value = documents.value.map { document ->
@@ -1134,23 +1132,8 @@ private class FakeDocumentsRepository(
             }
         }
     }
-    override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = emptyFlow()
     override suspend fun getDocumentCountByFolder(folderId: Long): Int = 0
     override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) = Unit
-    override suspend fun updateOcrSuccessWithAnalysis(
-        id: Long,
-        text: String,
-        category: String?,
-        suggestedName: String?,
-        analysisType: String?,
-        analysisIssuer: String?,
-        analysisDate: String?,
-        analysisConfidence: Float?,
-        analysisSignalFingerprint: String?,
-        namingFinalPrivacyBand: PrivacySafetyBand?,
-        namingSuppressedFieldCount: Int,
-        suggestedNameBasis: SuggestedNameBasis?
-    ) = Unit
 
     override suspend fun updateOcrSuccessWithArtifact(
         id: Long,

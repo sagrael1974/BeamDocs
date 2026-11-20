@@ -114,9 +114,6 @@ class DocumentsRepositoryImpl @Inject constructor(
             }
         }
 
-    override fun getDocumentFlow(id: Long): Flow<DocumentItem?> =
-        getDocumentFlow(id, resolveReadableThumbnail = true)
-
     override fun getDocumentFlow(
         id: Long,
         resolveReadableThumbnail: Boolean
@@ -294,11 +291,6 @@ class DocumentsRepositoryImpl @Inject constructor(
         documentStore.cleanupExpiredCaches()
     }
 
-    override suspend fun commitPendingDocument(id: Long) {
-        dao.markCommitted(id)
-        autoBackupScheduler.enqueueNewPdf(id)
-    }
-
     override suspend fun commitPendingDocumentWithinLimit(
         id: Long,
         limit: DocumentCreationLimit
@@ -330,54 +322,11 @@ class DocumentsRepositoryImpl @Inject constructor(
         dao.updateFavorite(id, isFavorite)
     }
 
-    override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource) {
-        dao.updateNameSource(id, nameSource)
-    }
-
-    override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> {
-        val flow = if (folderId == null) {
-            dao.getUnfiled()
-        } else {
-            dao.getByFolderId(folderId)
-        }
-        return flow.map { list -> list.map { it.toDomainForList() } }
-    }
-
     override suspend fun getDocumentCountByFolder(folderId: Long): Int =
         dao.getDocumentCountByFolder(folderId)
 
     override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) {
         dao.updateSmartMetadata(id, category, suggestedName)
-    }
-
-    override suspend fun updateOcrSuccessWithAnalysis(
-        id: Long,
-        text: String,
-        category: String?,
-        suggestedName: String?,
-        analysisType: String?,
-        analysisIssuer: String?,
-        analysisDate: String?,
-        analysisConfidence: Float?,
-        analysisSignalFingerprint: String?,
-        namingFinalPrivacyBand: PrivacySafetyBand?,
-        namingSuppressedFieldCount: Int,
-        suggestedNameBasis: SuggestedNameBasis?
-    ) {
-        dao.updateOcrSuccessWithAnalysis(
-            id = id,
-            text = text,
-            category = category,
-            suggestedName = suggestedName,
-            analysisType = analysisType,
-            analysisIssuer = analysisIssuer,
-            analysisDate = analysisDate,
-            analysisConfidence = analysisConfidence,
-            analysisSignalFingerprint = analysisSignalFingerprint,
-            namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
-            namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
-            suggestedNameBasis = suggestedNameBasis?.name
-        )
     }
 
     /**

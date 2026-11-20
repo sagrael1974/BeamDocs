@@ -19,11 +19,10 @@ interface DocumentsRepository {
         id: Long,
         resolveReadableThumbnail: Boolean = true
     ): DocumentItem? = getDocument(id)
-    fun getDocumentFlow(id: Long): Flow<DocumentItem?>
     fun getDocumentFlow(
         id: Long,
         resolveReadableThumbnail: Boolean
-    ): Flow<DocumentItem?> = getDocumentFlow(id)
+    ): Flow<DocumentItem?>
     suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = null
     suspend fun getReadyOcrLayoutJson(id: Long): String?
     suspend fun saveDocument(
@@ -45,7 +44,6 @@ interface DocumentsRepository {
     suspend fun renameDocument(id: Long, newName: String) =
         renameDocumentWithNameSource(id, newName, DocumentNameSource.USER)
     suspend fun renameDocumentWithNameSource(id: Long, newName: String, nameSource: DocumentNameSource)
-    suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource)
     suspend fun deleteDocument(id: Long)
     suspend fun deleteDocuments(ids: Collection<Long>)
     /** Ids of drafts (`isPending`) created before [cutoffMillis]. A selection only; deletes nothing. */
@@ -57,7 +55,6 @@ interface DocumentsRepository {
     suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean
     /** Removes readable caches whose lifetime has ended. Touches no document. */
     suspend fun cleanupExpiredCaches()
-    suspend fun commitPendingDocument(id: Long)
     suspend fun commitPendingDocumentWithinLimit(
         id: Long,
         limit: DocumentCreationLimit
@@ -66,23 +63,8 @@ interface DocumentsRepository {
     suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?)
     suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean)
     suspend fun updateFavorite(id: Long, isFavorite: Boolean)
-    fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>>
     suspend fun getDocumentCountByFolder(folderId: Long): Int
     suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?)
-    suspend fun updateOcrSuccessWithAnalysis(
-        id: Long,
-        text: String,
-        category: String?,
-        suggestedName: String?,
-        analysisType: String?,
-        analysisIssuer: String?,
-        analysisDate: String?,
-        analysisConfidence: Float?,
-        analysisSignalFingerprint: String? = null,
-        namingFinalPrivacyBand: PrivacySafetyBand? = null,
-        namingSuppressedFieldCount: Int = 0,
-        suggestedNameBasis: SuggestedNameBasis? = null
-    )
     suspend fun updateOcrSuccessWithArtifact(
         id: Long,
         text: String,

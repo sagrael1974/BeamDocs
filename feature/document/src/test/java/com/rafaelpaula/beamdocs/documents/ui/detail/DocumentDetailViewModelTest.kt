@@ -502,7 +502,6 @@ class DocumentDetailViewModelTest {
             listOf(RenameCall(7L, "Smart name", DocumentNameSource.USER)),
             documentsRepository.renameCalls
         )
-        assertEquals(emptyList<Pair<Long, DocumentNameSource>>(), documentsRepository.nameSourceUpdates)
     }
 
     @Test
@@ -1771,7 +1770,6 @@ class DocumentDetailViewModelTest {
                 ),
                 smartOrganization = smartOrganization,
                 checkDocumentCreationCapacity = checkDocumentCreationCapacity,
-                repository = documentsRepository,
                 deleteDocument = DeleteDocumentUseCase(documentsRepository, ocrScheduler),
                 errorTracker = errorTracker,
                 dispatchers = dispatchers
@@ -1846,7 +1844,6 @@ private class FakeDocumentsRepository(
     val requiresSignatureUpdates = mutableListOf<Pair<Long, Boolean>>()
     val movedFolderIds = mutableListOf<Long?>()
     val renameCalls = mutableListOf<RenameCall>()
-    val nameSourceUpdates = mutableListOf<Pair<Long, DocumentNameSource>>()
     val manualTypeUpdates = mutableListOf<ManualTypeUpdateCall>()
     val smartMetadataUpdates = mutableListOf<Triple<Long, String?, String?>>()
     var readyOcrLayoutJsonRequests = 0
@@ -1854,7 +1851,7 @@ private class FakeDocumentsRepository(
 
     override fun getDocuments(): Flow<List<DocumentItem>> = flowOf(listOf(document))
     override suspend fun getDocument(id: Long): DocumentItem? = document.takeIf { it.id == id }
-    override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = flowOf(document.takeIf { it.id == id })
+    override fun getDocumentFlow(id: Long, resolveReadableThumbnail: Boolean): Flow<DocumentItem?> = flowOf(document.takeIf { it.id == id })
     override suspend fun getReadyOcrLayoutJson(id: Long): String? {
         readyOcrLayoutJsonRequests += 1
         return readyOcrLayoutJson?.await()
@@ -1885,10 +1882,6 @@ private class FakeDocumentsRepository(
         renameCalls += RenameCall(id, newName, nameSource)
     }
 
-    override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource) {
-        nameSourceUpdates += id to nameSource
-    }
-
     override suspend fun deleteDocument(id: Long) = Unit
     override suspend fun deleteDocuments(ids: Collection<Long>) = Unit
     override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> =
@@ -1897,16 +1890,13 @@ private class FakeDocumentsRepository(
         throw UnsupportedOperationException("startup cleanup is not part of these tests")
     override suspend fun cleanupExpiredCaches(): Unit =
         throw UnsupportedOperationException("startup cleanup is not part of these tests")
-    override suspend fun commitPendingDocument(id: Long) {
-        commitPendingDocumentCalls += 1
-        allowCommit.await()
-    }
 
     override suspend fun commitPendingDocumentWithinLimit(
         id: Long,
         limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
     ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult {
-        commitPendingDocument(id)
+        commitPendingDocumentCalls += 1
+        allowCommit.await()
         return com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.Committed(id)
     }
 
@@ -1920,25 +1910,10 @@ private class FakeDocumentsRepository(
         requiresSignatureUpdates += id to requiresSignature
     }
     override suspend fun updateFavorite(id: Long, isFavorite: Boolean) = Unit
-    override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = emptyFlow()
     override suspend fun getDocumentCountByFolder(folderId: Long): Int = 0
     override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) {
         smartMetadataUpdates += Triple(id, category, suggestedName)
     }
-    override suspend fun updateOcrSuccessWithAnalysis(
-        id: Long,
-        text: String,
-        category: String?,
-        suggestedName: String?,
-        analysisType: String?,
-        analysisIssuer: String?,
-        analysisDate: String?,
-        analysisConfidence: Float?,
-        analysisSignalFingerprint: String?,
-        namingFinalPrivacyBand: PrivacySafetyBand?,
-        namingSuppressedFieldCount: Int,
-        suggestedNameBasis: SuggestedNameBasis?
-    ) = Unit
 
     override suspend fun updateOcrSuccessWithArtifact(
         id: Long,

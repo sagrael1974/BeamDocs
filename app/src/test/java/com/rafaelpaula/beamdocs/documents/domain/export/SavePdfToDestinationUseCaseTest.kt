@@ -166,7 +166,7 @@ class SavePdfToDestinationUseCaseTest {
     ) : DocumentsRepository {
         override fun getDocuments(): Flow<List<DocumentItem>> = emptyFlow()
         override suspend fun getDocument(id: Long): DocumentItem? = document
-        override fun getDocumentFlow(id: Long): Flow<DocumentItem?> = emptyFlow()
+        override fun getDocumentFlow(id: Long, resolveReadableThumbnail: Boolean): Flow<DocumentItem?> = emptyFlow()
         override suspend fun getReadyOcrLayoutJson(id: Long): String? = null
         override suspend fun saveDocument(
             fileName: String,
@@ -186,7 +186,6 @@ class SavePdfToDestinationUseCaseTest {
             newName: String,
             nameSource: DocumentNameSource
         ) = Unit
-        override suspend fun updateDocumentNameSource(id: Long, nameSource: DocumentNameSource) = Unit
         override suspend fun deleteDocument(id: Long) = Unit
         override suspend fun deleteDocuments(ids: Collection<Long>) = Unit
         override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> =
@@ -195,28 +194,12 @@ class SavePdfToDestinationUseCaseTest {
             throw UnsupportedOperationException("startup cleanup is not part of these tests")
         override suspend fun cleanupExpiredCaches(): Unit =
             throw UnsupportedOperationException("startup cleanup is not part of these tests")
-        override suspend fun commitPendingDocument(id: Long) = Unit
         override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) = Unit
         override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) = Unit
         override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean) = Unit
         override suspend fun updateFavorite(id: Long, isFavorite: Boolean) = Unit
-        override fun getDocumentsByFolder(folderId: Long?): Flow<List<DocumentItem>> = emptyFlow()
         override suspend fun getDocumentCountByFolder(folderId: Long): Int = 0
         override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) = Unit
-        override suspend fun updateOcrSuccessWithAnalysis(
-            id: Long,
-            text: String,
-            category: String?,
-            suggestedName: String?,
-            analysisType: String?,
-            analysisIssuer: String?,
-            analysisDate: String?,
-            analysisConfidence: Float?,
-            analysisSignalFingerprint: String?,
-            namingFinalPrivacyBand: PrivacySafetyBand?,
-            namingSuppressedFieldCount: Int,
-            suggestedNameBasis: SuggestedNameBasis?
-        ) = Unit
         override suspend fun updateOcrSuccessWithArtifact(
             id: Long,
             text: String,
