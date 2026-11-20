@@ -131,6 +131,10 @@ code.
 - Blocking work such as file access, `SecureDocumentStore`, `ContentResolver`,
   `PdfRenderer` or Room writes runs on the repository-owned IO dispatcher. The
   ViewModel neither selects that dispatcher nor wraps the call itself.
+  That dispatcher is the injected `CoroutineDispatchers` (`io`, `default`):
+  production code names `Dispatchers.IO`/`Default` only where it is built, and a
+  dispatcher-typed constructor parameter takes no default. `DispatcherOwnershipTest`
+  enforces this and lists the exact exceptions with their reasons.
 - A flow that sorts, maps or formats a full list must carry that work off the
   main thread with `flowOn(dispatchers.default)` before `stateIn`.
 - Never assume `Dispatchers.Main` is acceptable for file, database or full-list
