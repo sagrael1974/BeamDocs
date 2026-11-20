@@ -20,6 +20,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import kotlinx.coroutines.Dispatchers
+
+private val testDispatchers = CoroutineDispatchers(Dispatchers.Main, Dispatchers.IO, Dispatchers.Default)
 
 /**
  * Overlay signing must keep the document's text layer — the whole reason for S5. Builds a
@@ -45,7 +49,7 @@ class OverlayTextLayerTest {
         try {
             writeTwoPageTextPdf(source)
 
-            val strategy = OverlaySigningStrategy(PdfBoxInitializer(context, PrivacyLogger()))
+            val strategy = OverlaySigningStrategy(PdfBoxInitializer(context, PrivacyLogger()), testDispatchers)
             // Sign the SECOND page, leaving page 1's text untouched.
             val placement = SignaturePlacement(pageIndex = 1, xPercent = 0.3f, yPercent = 0.6f, widthPercent = 0.3f)
 
@@ -76,7 +80,7 @@ class OverlayTextLayerTest {
         try {
             writeTwoPageTextPdf(source, signedPageRotation = 90)
 
-            val strategy = OverlaySigningStrategy(PdfBoxInitializer(context, PrivacyLogger()))
+            val strategy = OverlaySigningStrategy(PdfBoxInitializer(context, PrivacyLogger()), testDispatchers)
             val placement = SignaturePlacement(pageIndex = 1, xPercent = 0.3f, yPercent = 0.6f, widthPercent = 0.3f)
 
             // The rotated-page transform path must produce a valid PDF (no crash)...

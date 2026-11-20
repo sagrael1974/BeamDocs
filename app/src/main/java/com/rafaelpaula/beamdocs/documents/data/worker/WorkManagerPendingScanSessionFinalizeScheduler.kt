@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.data.worker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeWorkMonitor
@@ -12,12 +13,12 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import javax.inject.Inject
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class WorkManagerPendingScanSessionFinalizeScheduler @Inject constructor(
     private val workManager: WorkManager,
-    private val privacyLogger: PrivacyLogger
+    private val privacyLogger: PrivacyLogger,
+    private val dispatchers: CoroutineDispatchers
 ) : PendingScanSessionFinalizeScheduler, PendingScanSessionFinalizeWorkMonitor {
 
     override fun enqueue(sessionId: String) {
@@ -42,7 +43,7 @@ class WorkManagerPendingScanSessionFinalizeScheduler @Inject constructor(
     }
 
     override suspend fun getState(sessionId: String): PendingScanSessionFinalizeWorkState =
-        withContext(Dispatchers.IO) {
+        withContext(dispatchers.io) {
             // Blocks in Future.get, never suspends. A CancellationException from it belongs to the
             // future, so it is a failed read; this coroutine's own cancellation lands at withContext.
             val workInfos = runCatchingNonSuspending {

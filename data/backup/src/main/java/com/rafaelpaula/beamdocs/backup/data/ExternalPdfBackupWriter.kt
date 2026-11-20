@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import com.rafaelpaula.beamdocs.backup.domain.BackupErrorType
 import com.rafaelpaula.beamdocs.backup.domain.BackupResult
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
@@ -17,7 +18,6 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.RedactedUri
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.OutputStream
@@ -30,25 +30,28 @@ class ExternalPdfBackupWriter internal constructor(
     private val privacyLogger: PrivacyLogger,
     private val documentTree: BackupDocumentTree,
     private val autoManifestReader: AutoBackupManifestReader,
-    private val autoManifestWriter: AutoBackupManifestWriter
+    private val autoManifestWriter: AutoBackupManifestWriter,
+    private val dispatchers: CoroutineDispatchers
 ) {
     @Inject
     constructor(
         @ApplicationContext context: Context,
         pdfAccess: DocumentPdfAccess,
-        privacyLogger: PrivacyLogger
+        privacyLogger: PrivacyLogger,
+        dispatchers: CoroutineDispatchers
     ) : this(
         pdfAccess = pdfAccess,
         privacyLogger = privacyLogger,
         documentTree = AndroidBackupDocumentTree(context.contentResolver),
         autoManifestReader = AutoBackupManifestReader(context.contentResolver),
-        autoManifestWriter = AutoBackupManifestWriter(context.contentResolver, privacyLogger)
+        autoManifestWriter = AutoBackupManifestWriter(context.contentResolver, privacyLogger),
+        dispatchers = dispatchers
     )
 
     suspend fun validateAccess(treeUri: OperationalUri): Boolean =
         validateAccess(treeUri.unwrapForOperation())
 
-    suspend fun validateAccess(treeUri: Uri): Boolean = withContext(Dispatchers.IO) {
+    suspend fun validateAccess(treeUri: Uri): Boolean = withContext(dispatchers.io) {
         documentTree.hasPersistedWritePermission(treeUri) && documentTree.rootDocumentUri(treeUri) != null
     }
 
@@ -56,7 +59,7 @@ class ExternalPdfBackupWriter internal constructor(
         writeManualSnapshot(treeUri.unwrapForOperation(), snapshot)
 
     suspend fun writeManualSnapshot(treeUri: Uri, snapshot: BackupSnapshot): BackupResult =
-        withContext(Dispatchers.IO) {
+        withContext(dispatchers.io) {
             if (!documentTree.hasPersistedWritePermission(treeUri)) {
                 return@withContext BackupResult(0, snapshot.documents.size, 0, BackupErrorType.ACCESS_LOST)
             }
@@ -81,7 +84,7 @@ class ExternalPdfBackupWriter internal constructor(
         writeAutoDocument(treeUri.unwrapForOperation(), backupDocument)
 
     suspend fun writeAutoDocument(treeUri: Uri, backupDocument: AutoBackupDocument): BackupResult =
-        withContext(Dispatchers.IO) {
+        withContext(dispatchers.io) {
             if (!documentTree.hasPersistedWritePermission(treeUri)) {
                 return@withContext BackupResult(0, 1, 0, BackupErrorType.ACCESS_LOST)
             }

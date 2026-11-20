@@ -34,6 +34,7 @@ import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCa
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -51,6 +52,9 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+
+/** The production dispatchers the backup classes hard-coded before B2, so these tests keep their threading. */
+private val backupDispatchers = CoroutineDispatchers(main = Dispatchers.Unconfined, io = Dispatchers.IO, default = Dispatchers.Default)
 
 /**
  * Auto-restore commits ref-first (S0-c4). Each case asserts the three things the journal exists to
@@ -86,7 +90,8 @@ class RunAutoRestoreUseCaseTest {
             documentsRepository = documentsRepository,
             enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, documentsRepository, ocrScheduler)
         ),
-        privacyLogger = privacyLogger
+        privacyLogger = privacyLogger,
+        dispatchers = backupDispatchers
     )
 
     @Test

@@ -6,6 +6,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
@@ -21,7 +22,6 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCle
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionResult
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
@@ -36,12 +36,13 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
     private val analyzer: DocumentIntelligenceAnalyzer,
     private val textCleaner: TextCleaner,
     private val settingsRepository: SettingsRepository,
-    private val privacyLogger: PrivacyLogger
+    private val privacyLogger: PrivacyLogger,
+    private val dispatchers: CoroutineDispatchers
 ) : PreSaveHeaderRecognizer {
 
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
 
-    override suspend fun prewarm(): Unit = withContext(Dispatchers.IO) {
+    override suspend fun prewarm(): Unit = withContext(dispatchers.io) {
         val startedAt = System.currentTimeMillis()
         val bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
         try {
@@ -66,7 +67,7 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
     /**
      * The readable copy is owned by [artifactStore]: it exists for the duration of the block and is
      * cleaned up afterwards, so this recogniser never sees a path and never resolves absence itself.
-     * The render and ML Kit work runs on [Dispatchers.IO].
+     * The render and ML Kit work runs on the injected [CoroutineDispatchers.io].
      */
     override suspend fun recognize(
         ref: ArtifactRef,
@@ -84,7 +85,7 @@ class AndroidPreSaveHeaderRecognizer @Inject constructor(
     internal suspend fun recognizeReadablePdf(
         pdfFile: File,
         createdAtMillis: Long
-    ): PreSaveHeaderRecognitionResult = withContext(Dispatchers.IO) {
+    ): PreSaveHeaderRecognitionResult = withContext(dispatchers.io) {
         val startedAt = System.currentTimeMillis()
         suspendRunCatching {
             val extraction = PreSaveHeaderPageReader.read(pdfFile, recognizer)

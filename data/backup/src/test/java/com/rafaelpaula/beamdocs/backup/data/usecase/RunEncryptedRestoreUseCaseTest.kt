@@ -16,7 +16,9 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakStreamingArchiveWriter
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreError
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreResult
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
@@ -39,6 +41,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
 
+/** The production dispatchers the backup classes hard-coded before B2, so these tests keep their threading. */
+private val backupDispatchers = CoroutineDispatchers(main = Dispatchers.Unconfined, io = Dispatchers.IO, default = Dispatchers.Default)
+
 /**
  * Guard for the decrypted staging of an encrypted restore. The outer `withContext` already hands a
  * cancelled caller its cancellation, so this test pins the cleanup, not the catch's `ensureActive`.
@@ -55,7 +60,8 @@ class RunEncryptedRestoreUseCaseTest {
     private val useCase = RunEncryptedRestoreUseCase(
         context,
         commit,
-        BdbakSavedSignatureAccess(FakeSavedSignatureRepository(), NoSignatureExpectedDecoder)
+        BdbakSavedSignatureAccess(FakeSavedSignatureRepository(), NoSignatureExpectedDecoder),
+        dispatchers = backupDispatchers
     )
 
     @After

@@ -65,6 +65,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceIds
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -82,6 +83,9 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import kotlinx.coroutines.flow.map
+
+/** The production dispatchers the backup classes hard-coded before B2, so these tests keep their threading. */
+private val backupDispatchers = CoroutineDispatchers(main = Dispatchers.Unconfined, io = Dispatchers.IO, default = Dispatchers.Default)
 
 class CommitBdbakRestoreUseCaseTest {
     private val tempDir = Files.createTempDirectory("beamdocs-bdbak-restore").toFile()
@@ -613,7 +617,8 @@ class CommitBdbakRestoreUseCaseTest {
                 settingsRepository = settingsRepository,
                 privacyLogger = PrivacyLogger()
             ),
-            writePayload = { _, _, _ -> error("Archives in this test carry no editable revision.") }
+            writePayload = { _, _, _ -> error("Archives in this test carry no editable revision.") },
+            dispatchers = backupDispatchers
         )
 
     @OptIn(ExperimentalCoroutinesApi::class)

@@ -48,6 +48,7 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElements
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableElementContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -64,6 +65,9 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import java.io.File
 import java.nio.file.Files
+
+/** The production dispatchers the backup classes hard-coded before B2, so these tests keep their threading. */
+private val backupDispatchers = CoroutineDispatchers(main = Dispatchers.Unconfined, io = Dispatchers.IO, default = Dispatchers.Default)
 
 /**
  * D4 / DQ2: `.bdbak` archives written once by historical builds and kept as test resources
@@ -367,7 +371,8 @@ class PreservedBdbakArchiveRestoreTest {
             writePayload = { key, kind, bytes ->
                 payloads[key] = kind to bytes.copyOf()
                 true
-            }
+            },
+            dispatchers = backupDispatchers
         )(staged)
 
     private fun storedPdf(encodedRef: String?): ByteArray {

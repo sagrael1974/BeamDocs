@@ -21,6 +21,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import kotlinx.coroutines.Dispatchers
+
+private val testDispatchers = CoroutineDispatchers(Dispatchers.Main, Dispatchers.IO, Dispatchers.Default)
 
 /**
  * S6: signatures must be encrypted at rest, migrated from the old plaintext file, and
@@ -43,7 +47,7 @@ class SignatureEncryptionTest {
         signaturesDir.deleteRecursively()
         File(context.cacheDir, "signatures-transient").deleteRecursively()
         cacheSignatureTemps().forEach { it.delete() }
-        repo = SignatureRepository(context, DrawnSignatureRenderer(), cipher, PrivacyLogger())
+        repo = SignatureRepository(context, DrawnSignatureRenderer(), cipher, PrivacyLogger(), testDispatchers)
     }
 
     private fun drawn() = SignatureSource.Drawn(

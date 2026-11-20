@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.worker
 
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -14,7 +15,6 @@ import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCa
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FinalizedPendingScanDocumentVerifier
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class FinalizePendingScanSessionUseCase @Inject constructor(
@@ -22,10 +22,11 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
     private val pendingScanDocumentWriter: PendingScanDocumentWriter,
     private val enqueueDocumentOcr: EnqueueDocumentOcrUseCase,
     private val finalizedDocumentVerifier: FinalizedPendingScanDocumentVerifier,
-    private val privacyLogger: PrivacyLogger
+    private val privacyLogger: PrivacyLogger,
+    private val dispatchers: CoroutineDispatchers
 ) {
     suspend operator fun invoke(sessionId: String): FinalizePendingScanSessionResult =
-        withContext(Dispatchers.IO) {
+        withContext(dispatchers.io) {
             finalizeOnIo(sessionId)
         }
 

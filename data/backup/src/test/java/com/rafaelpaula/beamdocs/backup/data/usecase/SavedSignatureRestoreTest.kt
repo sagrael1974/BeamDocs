@@ -49,6 +49,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRep
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -72,6 +73,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
 import java.util.Base64
+
+/** The production dispatchers the backup classes hard-coded before B2, so these tests keep their threading. */
+private val backupDispatchers = CoroutineDispatchers(main = Dispatchers.Unconfined, io = Dispatchers.IO, default = Dispatchers.Default)
 
 /**
  * DQ10 group C (BK2c) on restore, through [RunEncryptedRestoreUseCase] with the real stager,
@@ -218,7 +222,7 @@ class SavedSignatureRestoreTest {
             on { cacheDir } doReturn this@SavedSignatureRestoreTest.cacheDir
             on { contentResolver } doReturn resolver
         }
-        return RunEncryptedRestoreUseCase(context, commit(), BdbakSavedSignatureAccess(signatures, decoder))(
+        return RunEncryptedRestoreUseCase(context, commit(), BdbakSavedSignatureAccess(signatures, decoder), dispatchers = backupDispatchers)(
             OperationalUri.from(mock<Uri>()),
             WipeablePassword.from(PASSWORD.toCharArray())
         )
@@ -289,7 +293,8 @@ class SavedSignatureRestoreTest {
                 },
                 privacyLogger = PrivacyLogger()
             ),
-            writePayload = { _, _, _ -> true }
+            writePayload = { _, _, _ -> true },
+            dispatchers = backupDispatchers
         )
 
     private val documents: SavedSignatureRestoreDocumentRoles = mock<SavedSignatureRestoreDocumentRoles>().also {

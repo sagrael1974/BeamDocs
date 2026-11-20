@@ -11,12 +11,14 @@ import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreResult
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreSignatureOutcome
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.repository.BackupSnapshotRepositoryImpl
 import java.io.File
 import java.security.KeyStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,6 +29,9 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+
+/** The production dispatchers the backup classes hard-coded before B2, so these tests keep their threading. */
+private val backupDispatchers = CoroutineDispatchers(main = Dispatchers.Unconfined, io = Dispatchers.IO, default = Dispatchers.Default)
 
 /**
  * BK4 device proof: a `.bdbak` exported on one install restores the same content after a real
@@ -135,7 +140,8 @@ class BdbakUninstallProofDeviceTest {
             ),
             destinationWriter = BdbakDestinationWriter(tree),
             planner = BdbakBackupPlanner(store, wiring.revisionAssets(database, store, pdfAccess.first)),
-            savedSignatures = wiring.signatureAccess(libraryContext)
+            savedSignatures = wiring.signatureAccess(libraryContext),
+            dispatchers = backupDispatchers
         )(
             treeUri = OperationalUri.from(tree.treeUri),
             password = WipeablePassword.from(PASSWORD.toCharArray()),

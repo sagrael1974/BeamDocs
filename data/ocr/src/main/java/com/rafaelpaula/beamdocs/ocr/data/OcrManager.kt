@@ -10,6 +10,7 @@ import androidx.annotation.RequiresApi
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutContract
@@ -31,7 +32,6 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.tasks.await
@@ -42,7 +42,8 @@ import javax.inject.Singleton
 
 @Singleton
 class OcrManager @Inject constructor(
-    private val privacyLogger: PrivacyLogger
+    private val privacyLogger: PrivacyLogger,
+    private val dispatchers: CoroutineDispatchers
 ) : OcrTextExtractor {
 
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
@@ -58,7 +59,7 @@ class OcrManager @Inject constructor(
     override suspend fun extract(
         pdfPath: String,
         observer: OcrExtractionObserver
-    ): OcrExtractionResult? = withContext(Dispatchers.IO) {
+    ): OcrExtractionResult? = withContext(dispatchers.io) {
         val pdfFile = File(pdfPath)
         if (!pdfFile.exists()) {
             observer.record(OcrExtractionEvent(stage = OcrExtractionStage.PDF_OPEN_FAILED))

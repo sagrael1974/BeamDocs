@@ -20,11 +20,11 @@ import com.rafaelpaula.beamdocs.backup.domain.BackupSnapshotRepository
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.data.backup.BuildConfig
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import java.io.BufferedOutputStream
@@ -59,6 +59,7 @@ class RunEncryptedBackupUseCase @Inject constructor(
     private val destinationWriter: BdbakDestinationWriter,
     private val planner: BdbakBackupPlanner,
     private val savedSignatures: BdbakSavedSignatureAccess,
+    private val dispatchers: CoroutineDispatchers,
     private val readers: ArtifactReaderGate = ArtifactReaderGate()
 ) {
     /**
@@ -72,7 +73,7 @@ class RunEncryptedBackupUseCase @Inject constructor(
         includeSavedSignature: Boolean,
         onProgress: (completed: Int, total: Int) -> Unit = { _, _ -> }
     ): EncryptedBackupResult = password.use {
-        withContext(Dispatchers.IO) {
+        withContext(dispatchers.io) {
             // The whole run is one reader: the files named by the snapshot are read long after it.
             readers.reading { createArchive(treeUri, password, includeSavedSignature, onProgress) }
         }

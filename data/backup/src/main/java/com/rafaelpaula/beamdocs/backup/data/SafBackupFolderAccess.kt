@@ -4,11 +4,11 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupFolderGrant
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,16 +21,18 @@ import javax.inject.Singleton
 @Singleton
 class SafBackupFolderAccess internal constructor(
     private val contentResolver: ContentResolver,
-    private val documentTree: BackupDocumentTree
+    private val documentTree: BackupDocumentTree,
+    private val dispatchers: CoroutineDispatchers
 ) {
     @Inject
-    constructor(@ApplicationContext context: Context) : this(
+    constructor(@ApplicationContext context: Context, dispatchers: CoroutineDispatchers) : this(
         contentResolver = context.contentResolver,
-        documentTree = AndroidBackupDocumentTree(context.contentResolver)
+        documentTree = AndroidBackupDocumentTree(context.contentResolver),
+        dispatchers = dispatchers
     )
 
     suspend fun persist(treeUri: OperationalUri, pickerResultFlags: Int): BackupFolderGrant =
-        withContext(Dispatchers.IO) {
+        withContext(dispatchers.io) {
             val uri = treeUri.unwrapForOperation()
             val flags = persistableFlags(pickerResultFlags)
             val persisted = runCatchingNonSuspending {

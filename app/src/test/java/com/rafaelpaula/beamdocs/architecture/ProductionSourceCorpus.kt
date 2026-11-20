@@ -26,9 +26,12 @@ internal object ProductionSourceCorpus {
         }
     }
 
-    /** `main` and `release`: the source sets that ship. Test sources are deliberately absent. */
-    fun files(): List<File> = includedModules().flatMap { module ->
-        listOf("main", "release")
+    /**
+     * `main` and `release` by default: the source sets that ship. A gate that also holds the debug
+     * build to its rule passes `debug` too. Test sources are deliberately absent.
+     */
+    fun files(sourceSets: List<String> = listOf("main", "release")): List<File> = includedModules().flatMap { module ->
+        sourceSets
             .map { sourceSet -> moduleDir(module).resolve("src/$sourceSet") }
             .filter { it.isDirectory }
             .flatMap { sourceDir ->

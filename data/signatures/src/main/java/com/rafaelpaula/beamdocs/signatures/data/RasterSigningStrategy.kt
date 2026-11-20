@@ -8,12 +8,12 @@ import android.graphics.Rect
 import android.graphics.pdf.PdfDocument
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
 import com.rafaelpaula.beamdocs.core.file.renderPageBitmap
 import com.rafaelpaula.beamdocs.core.file.usePage
 import com.rafaelpaula.beamdocs.core.file.usePdfRenderer
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -26,13 +26,15 @@ import kotlin.coroutines.coroutineContext
  * each page's stamps onto it in list order, decoded only while that page is drawn. Flattens the document (no text layer survives) but
  * handles anything [PdfRenderer] can open — the reliable fallback when overlay can't.
  */
-class RasterSigningStrategy @Inject constructor() : SigningStrategy {
+class RasterSigningStrategy @Inject constructor(
+    private val dispatchers: CoroutineDispatchers
+) : SigningStrategy {
 
     override suspend fun sign(
         source: File,
         output: File,
         stamps: List<StampSource>
-    ) = withContext(Dispatchers.IO) {
+    ) = withContext(dispatchers.io) {
         val pfd = ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY)
         pfd.use {
             PdfRenderer(it).usePdfRenderer { renderer ->

@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupReader
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreErrorType
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreResult
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
@@ -20,7 +21,6 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitte
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentCommitResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreation
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -51,10 +51,11 @@ class RunAutoRestoreUseCase @Inject constructor(
     private val documentStore: SecureDocumentStore,
     private val committer: DocumentArtifactCommitter,
     private val followUp: AutoRestoreFollowUp,
-    private val privacyLogger: PrivacyLogger
+    private val privacyLogger: PrivacyLogger,
+    private val dispatchers: CoroutineDispatchers
 ) {
     suspend operator fun invoke(selectedRef: AutoRestoreSelectedRef): AutoRestoreResult =
-        withContext(Dispatchers.IO) {
+        withContext(dispatchers.io) {
             val dataRef = selectedRef as? DataAutoRestoreSelectedRef
                 ?: return@withContext AutoRestoreResult(
                     restored = 0,

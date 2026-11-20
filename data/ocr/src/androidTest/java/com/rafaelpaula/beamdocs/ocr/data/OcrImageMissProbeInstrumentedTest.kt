@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DetectedLanguage
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisResult
@@ -27,10 +28,13 @@ import com.rafaelpaula.beamdocs.testutils.common.quality.ImageSmokeCorpus
 import com.rafaelpaula.beamdocs.testutils.common.quality.ImageSmokeRevisionTemplates
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+
+private val ocrDispatchers = CoroutineDispatchers(main = Dispatchers.Main, io = Dispatchers.IO, default = Dispatchers.Default)
 
 /**
  * Measurement probe, not a gate: for selected synthetic image-smoke cases, dumps what each naming
@@ -48,9 +52,9 @@ class OcrImageMissProbeInstrumentedTest {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val arguments = InstrumentationRegistry.getArguments()
-    private val manager = OcrManager(PrivacyLogger())
+    private val manager = OcrManager(PrivacyLogger(), ocrDispatchers)
     private val textCleaner = TextCleaner()
-    private val languageDetector = AndroidMlKitLanguageDetector(PrivacyLogger())
+    private val languageDetector = AndroidMlKitLanguageDetector(PrivacyLogger(), ocrDispatchers)
     private val headerRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
 
     private val entityReader = OcrTextEntityReader.default()

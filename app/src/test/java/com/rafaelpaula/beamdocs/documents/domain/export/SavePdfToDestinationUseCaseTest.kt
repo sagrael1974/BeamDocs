@@ -1,10 +1,14 @@
 package com.rafaelpaula.beamdocs.documents.domain.export
 
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
+import java.util.concurrent.Executors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.map
 
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
@@ -20,6 +24,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -27,6 +32,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.mock
 import java.io.File
+
+/** The production io these use cases hard-coded before B2, so these tests keep their threading. */
+private val appDispatchers = CoroutineDispatchers(main = Dispatchers.Unconfined, io = Dispatchers.IO, default = Dispatchers.Default)
 
 class SavePdfToDestinationUseCaseTest {
     @Test
@@ -40,7 +48,8 @@ class SavePdfToDestinationUseCaseTest {
         val useCase = SavePdfToDestinationUseCase(
             documentsRepository = FakeDocumentsRepository(document = document(source.absolutePath)),
             pdfAccess = FakeSecureDocumentStore(readableFile = source),
-            destinationWriter = writer
+            destinationWriter = writer,
+            dispatchers = appDispatchers
         )
 
         val result = useCase(documentId = 7L, destination = destination)
@@ -50,12 +59,40 @@ class SavePdfToDestinationUseCaseTest {
         assertEquals(source, writer.sourcePdf)
     }
 
+    /** B2: the export's file work runs on the injected io, not a hard-coded one. */
+    @Test
+    fun invoke_writesOnTheInjectedIo() = runBlocking {
+        val source = File.createTempFile("beamdocs-export-source", ".pdf").apply {
+            writeBytes(byteArrayOf(1, 2, 3))
+            deleteOnExit()
+        }
+        val io = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, "b2-injected-io") }
+        try {
+            val writer = RecordingWriter(SavePdfToDestinationResult.Success)
+            // Unconfined, not a dispatcher nobody drains: a wrong choice then runs on the test
+            // thread and fails the thread assertion instead of hanging runBlocking.
+            val other = Dispatchers.Unconfined
+            val useCase = SavePdfToDestinationUseCase(
+                documentsRepository = FakeDocumentsRepository(document = document(source.absolutePath)),
+                pdfAccess = FakeSecureDocumentStore(readableFile = source),
+                destinationWriter = writer,
+                dispatchers = CoroutineDispatchers(main = other, io = io.asCoroutineDispatcher(), default = other)
+            )
+
+            assertEquals(SavePdfToDestinationResult.Success, useCase(documentId = 7L, destination = OperationalUri.from(mock())))
+            assertEquals("b2-injected-io", writer.thread)
+        } finally {
+            io.shutdownNow()
+        }
+    }
+
     @Test
     fun invoke_returnsDocumentMissingWithoutOpeningStore() = runTest {
         val useCase = SavePdfToDestinationUseCase(
             documentsRepository = FakeDocumentsRepository(document = null),
             pdfAccess = FakeSecureDocumentStore(readableFile = null),
-            destinationWriter = RecordingWriter(SavePdfToDestinationResult.Success)
+            destinationWriter = RecordingWriter(SavePdfToDestinationResult.Success),
+            dispatchers = appDispatchers
         )
 
         val result = useCase(documentId = 7L, destination = OperationalUri.from(mock()))
@@ -68,7 +105,8 @@ class SavePdfToDestinationUseCaseTest {
         val useCase = SavePdfToDestinationUseCase(
             documentsRepository = FakeDocumentsRepository(document = document("secure/document.bdpdf")),
             pdfAccess = FakeSecureDocumentStore(readableFile = null),
-            destinationWriter = RecordingWriter(SavePdfToDestinationResult.Success)
+            destinationWriter = RecordingWriter(SavePdfToDestinationResult.Success),
+            dispatchers = appDispatchers
         )
 
         val result = useCase(documentId = 7L, destination = OperationalUri.from(mock()))
@@ -82,7 +120,8 @@ class SavePdfToDestinationUseCaseTest {
         val useCase = SavePdfToDestinationUseCase(
             documentsRepository = FakeDocumentsRepository(document = document(path = null)),
             pdfAccess = store,
-            destinationWriter = RecordingWriter(SavePdfToDestinationResult.Success)
+            destinationWriter = RecordingWriter(SavePdfToDestinationResult.Success),
+            dispatchers = appDispatchers
         )
 
         val result = useCase(documentId = 7L, destination = OperationalUri.from(mock()))
@@ -112,8 +151,11 @@ class SavePdfToDestinationUseCaseTest {
     ) : PdfDestinationWriter {
         var destination: OperationalUri? = null
         var sourcePdf: File? = null
+        var thread: String? = null
 
         override fun writePdf(destination: OperationalUri, sourcePdf: File): SavePdfToDestinationResult {
+            // Coroutine debug mode appends " @coroutine#n" to the thread name.
+            thread = Thread.currentThread().name.substringBefore(" @")
             this.destination = destination
             this.sourcePdf = sourcePdf
             return result
