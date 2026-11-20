@@ -16,6 +16,8 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRep
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.ui.reminders.buildReminderUiModels
 import com.rafaelpaula.beamdocs.documents.ui.reminders.reminderSummary
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -126,7 +128,7 @@ class DocumentsListStreams @Inject constructor(
             val docs = source.documents
             val reminders = source.reminders
             val thumbnailMap = source.thumbnails
-            val startedAt = System.currentTimeMillis()
+            val startedAt = TimeSource.Monotonic.markNow()
             val filter = filters.folderFilter
             val identity = DocumentsResultIdentity.Library(
                 topLevelMode = filters.topLevelMode,
@@ -293,7 +295,7 @@ class DocumentsListStreams @Inject constructor(
             folderList: List<FolderItem> ->
             val docs = homeRecent.previewDocs
             val previewThumbnails = inputs.resolvePreviewThumbnails(docs) ?: thumbnailMap
-            val startedAt = System.currentTimeMillis()
+            val startedAt = TimeSource.Monotonic.markNow()
             val folderNamesById = folderList.associate { folder -> folder.id to folder.name }
             val mapped = docs.toListUiModels(folderNamesById, previewThumbnails)
             val allReminderUiModels = buildReminderUiModels(
@@ -365,7 +367,7 @@ class DocumentsListStreams @Inject constructor(
         if (attempt == 0) this else onStart { emit(DocumentsUiState.Loading) }
 
     private fun logUiStateTiming(
-        startedAt: Long,
+        startedAt: TimeMark,
         inputCount: Int,
         finalCount: Int,
         folderCount: Int,
@@ -377,7 +379,7 @@ class DocumentsListStreams @Inject constructor(
         privacyLogger.debug(
             SafeErrorCode.of("documents_ui_state_timing"),
             PrivacyMetadata.of(
-                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                 "inputCount" to PrivacySafeString.count(inputCount),
                 "finalCount" to PrivacySafeString.count(finalCount),
                 "folderCount" to PrivacySafeString.count(folderCount),

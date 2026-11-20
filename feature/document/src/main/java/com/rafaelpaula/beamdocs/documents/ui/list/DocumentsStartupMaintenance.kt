@@ -9,6 +9,8 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentMaintenance
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -42,7 +44,7 @@ class DocumentsStartupMaintenance @Inject constructor(
     }
 
     private suspend fun cleanupStalePendingDrafts() {
-        val startedAt = System.currentTimeMillis()
+        val startedAt = TimeSource.Monotonic.markNow()
         try {
             val cutoffMillis = System.currentTimeMillis() - PENDING_DRAFT_CLEANUP_AGE_MS
             repository.cleanupExpiredCaches()
@@ -87,13 +89,13 @@ class DocumentsStartupMaintenance @Inject constructor(
         }
 
     private fun enqueueThumbnailRepair() {
-        val startedAt = System.currentTimeMillis()
+        val startedAt = TimeSource.Monotonic.markNow()
         try {
             thumbnailRepairScheduler.enqueue()
             privacyLogger.debug(
                 SafeErrorCode.of("thumbnail_repair_enqueue_timing"),
                 PrivacyMetadata.of(
-                    "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                    "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                     "status" to PrivacySafeString.safe("enqueued")
                 )
             )
@@ -102,7 +104,7 @@ class DocumentsStartupMaintenance @Inject constructor(
             privacyLogger.warn(
                 SafeErrorCode.of("thumbnail_repair_enqueue_timing"),
                 PrivacyMetadata.of(
-                    "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                    "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                     "status" to PrivacySafeString.safe("failed")
                 )
             )
@@ -110,14 +112,14 @@ class DocumentsStartupMaintenance @Inject constructor(
     }
 
     private fun logCleanupPendingDraftsTiming(
-        startedAt: Long,
+        startedAt: TimeMark,
         status: String,
         deletedCount: Int
     ) {
         privacyLogger.debug(
             SafeErrorCode.of("pending_drafts_cleanup_timing"),
             PrivacyMetadata.of(
-                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                 "status" to PrivacySafeString.safe(status),
                 "deletedCount" to PrivacySafeString.count(deletedCount)
             )
