@@ -54,7 +54,7 @@ fun DocumentDetailRoute(
     viewModel.workspaceTelemetry.onRouteEntered(
         id = documentId,
         routeKey = args.routeTelemetryKey,
-        enteredAtMillis = args.routeEnteredAtMillis
+        enteredAt = args.routeEnteredAt
     )
     viewModel.workspaceTelemetry.onShellComposed(documentId, args.routeTelemetryKey)
 

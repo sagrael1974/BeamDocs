@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 import androidx.compose.runtime.Stable
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
+import kotlin.time.TimeMark
 
 /**
  * How the document was entered. `openReminderSheet` and `startSigning` are
@@ -15,6 +16,9 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentThumbnailHandoff
  * animated Back. Detail then leaves system Back to the host whenever it has
  * nothing of its own to close, so a Back gesture drags the whole screen and a
  * cancelled one leaves it in place.
+ *
+ * `routeEnteredAt` marks when the host entered the route; every detail-entry duration is measured
+ * from it on its own time source, so start and end cannot come from different clocks.
  */
 @Stable
 data class DocumentDetailRouteArgs(
@@ -24,7 +28,7 @@ data class DocumentDetailRouteArgs(
     val startSigning: Boolean = false,
     val thumbnailHandoff: DocumentThumbnailHandoff? = null,
     val routeTelemetryKey: String = "document-$documentId",
-    val routeEnteredAtMillis: Long = System.currentTimeMillis()
+    val routeEnteredAt: TimeMark
 )
 
 /** Where the detail route can send the user. */

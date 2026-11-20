@@ -5,14 +5,13 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
+import kotlin.time.TimeMark
 
 internal class DocumentWorkspaceTelemetry(
-    private val eventSink: DocumentWorkspaceTelemetryEventSink,
-    private val nowMillis: () -> Long = System::currentTimeMillis
+    private val eventSink: DocumentWorkspaceTelemetryEventSink
 ) {
     constructor(
-        privacyLogger: PrivacyLogger,
-        nowMillis: () -> Long = System::currentTimeMillis
+        privacyLogger: PrivacyLogger
     ) : this(
         eventSink = DocumentWorkspaceTelemetryEventSink { event ->
             privacyLogger.debug(
@@ -26,16 +25,15 @@ internal class DocumentWorkspaceTelemetry(
                     "dispatcher" to PrivacySafeString.safe("ui")
                 )
             )
-        },
-        nowMillis = nowMillis
+        }
     )
 
     private val trackedEventKeys = mutableSetOf<String>()
     private var activeRouteKey: String? = null
-    private var routeEnteredAtMillis: Long = 0L
+    private var routeEnteredAt: TimeMark? = null
 
-    fun onRouteEntered(id: Long, routeKey: String, enteredAtMillis: Long) {
-        if (!resetForRoute(routeKey, enteredAtMillis)) return
+    fun onRouteEntered(id: Long, routeKey: String, enteredAt: TimeMark) {
+        if (!resetForRoute(routeKey, enteredAt)) return
         track(id, "route_entered", phase = "navigation")
     }
 
@@ -72,10 +70,10 @@ internal class DocumentWorkspaceTelemetry(
         logWorkspaceEvent(id, "detail_back_tap", phase = "input")
     }
 
-    fun resetForRoute(key: String, enteredAtMillis: Long = nowMillis()): Boolean {
+    fun resetForRoute(key: String, enteredAt: TimeMark): Boolean {
         if (activeRouteKey == key) return false
         activeRouteKey = key
-        routeEnteredAtMillis = enteredAtMillis
+        routeEnteredAt = enteredAt
         trackedEventKeys.clear()
         return true
     }
@@ -101,9 +99,7 @@ internal class DocumentWorkspaceTelemetry(
         phase: String,
         artifact: String? = null
     ) {
-        val durationMs = (nowMillis() - routeEnteredAtMillis)
-            .takeIf { routeEnteredAtMillis > 0L }
-            ?: 0L
+        val durationMs = routeEnteredAt?.elapsedNow()?.inWholeMilliseconds ?: 0L
         eventSink.log(
             DocumentWorkspaceTelemetryEvent(
                 documentId = documentId,
