@@ -16,6 +16,7 @@ import com.rafaelpaula.beamdocs.documents.domain.usecase.RepairDocumentThumbnail
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
+import kotlin.time.TimeSource
 
 @HiltWorker
 class DocumentThumbnailRepairWorker @AssistedInject constructor(
@@ -26,7 +27,7 @@ class DocumentThumbnailRepairWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val startedAt = System.currentTimeMillis()
+        val startedAt = TimeSource.Monotonic.markNow()
         return suspendRunCatching {
             val repairedCount = repairDocumentThumbnails()
             if (repairedCount > 0) {
@@ -38,7 +39,7 @@ class DocumentThumbnailRepairWorker @AssistedInject constructor(
             privacyLogger.debug(
                 SafeErrorCode.of("thumbnail_repair_worker_timing"),
                 PrivacyMetadata.of(
-                    "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                    "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                     "status" to PrivacySafeString.safe("success"),
                     "repairedCount" to PrivacySafeString.count(repairedCount)
                 )
@@ -48,7 +49,7 @@ class DocumentThumbnailRepairWorker @AssistedInject constructor(
             privacyLogger.warn(
                 SafeErrorCode.of("thumbnail_repair_worker_timing"),
                 PrivacyMetadata.of(
-                    "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                    "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                     "status" to PrivacySafeString.safe("retry"),
                     "repairedCount" to PrivacySafeString.count(0)
                 )

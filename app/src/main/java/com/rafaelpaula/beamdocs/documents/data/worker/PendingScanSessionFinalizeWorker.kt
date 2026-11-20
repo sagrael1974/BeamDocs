@@ -15,6 +15,7 @@ import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
@@ -30,13 +31,13 @@ class PendingScanSessionFinalizeWorker @AssistedInject constructor(
         val sessionId = inputData.getString(PendingScanSessionFinalizeScheduler.INPUT_SESSION_ID)
             ?.takeIf { it.isNotBlank() }
             ?: return Result.failure()
-        val startedAt = System.currentTimeMillis()
+        val startedAt = TimeSource.Monotonic.markNow()
         return try {
             val result = finalizePendingScanSession(sessionId)
             privacyLogger.debug(
                 SafeErrorCode.of("pending_session_finalize_worker_timing"),
                 PrivacyMetadata.of(
-                    "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                    "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                     "status" to PrivacySafeString.safe(result.statusName())
                 )
             )
@@ -47,7 +48,7 @@ class PendingScanSessionFinalizeWorker @AssistedInject constructor(
             privacyLogger.warn(
                 SafeErrorCode.of("pending_session_finalize_worker_timing"),
                 PrivacyMetadata.of(
-                    "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                    "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                     "status" to PrivacySafeString.safe("retry")
                 )
             )

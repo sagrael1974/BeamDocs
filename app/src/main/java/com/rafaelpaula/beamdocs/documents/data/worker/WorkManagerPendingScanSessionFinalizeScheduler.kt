@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import javax.inject.Inject
+import kotlin.time.TimeSource
 import kotlinx.coroutines.withContext
 
 class WorkManagerPendingScanSessionFinalizeScheduler @Inject constructor(
@@ -22,7 +23,7 @@ class WorkManagerPendingScanSessionFinalizeScheduler @Inject constructor(
 ) : PendingScanSessionFinalizeScheduler, PendingScanSessionFinalizeWorkMonitor {
 
     override fun enqueue(sessionId: String) {
-        val startedAt = System.currentTimeMillis()
+        val startedAt = TimeSource.Monotonic.markNow()
         workManager.enqueueUniqueWork(
             PendingScanSessionFinalizeScheduler.uniqueWorkName(sessionId),
             ExistingWorkPolicy.KEEP,
@@ -31,7 +32,7 @@ class WorkManagerPendingScanSessionFinalizeScheduler @Inject constructor(
         privacyLogger.debug(
             SafeErrorCode.of("pending_session_finalize_scheduler_timing"),
             PrivacyMetadata.of(
-                "durationMs" to PrivacySafeString.count(System.currentTimeMillis() - startedAt),
+                "durationMs" to PrivacySafeString.count(startedAt.elapsedNow().inWholeMilliseconds),
                 "policy" to PrivacySafeString.safe("keep"),
                 "status" to PrivacySafeString.safe("enqueued")
             )
