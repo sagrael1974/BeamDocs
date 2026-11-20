@@ -49,7 +49,6 @@ class PrivacyLoggingStaticTest {
             "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/artifact/RoomDocumentThumbnailRows.kt",
             "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/artifact/DocumentThumbnailReplacer.kt",
             "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/DocumentThumbnailRepair.kt",
-            "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/PdfPageRenderer.kt",
             "data/ocr/src/main/java/com/rafaelpaula/beamdocs/ocr/data/OcrManager.kt",
             "data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/AutoBackupManifestWriter.kt",
             "data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/ExternalPdfBackupWriter.kt",
