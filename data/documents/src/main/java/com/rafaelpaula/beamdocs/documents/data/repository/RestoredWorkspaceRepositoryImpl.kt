@@ -7,7 +7,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreation
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
@@ -25,7 +25,7 @@ import javax.inject.Singleton
 @Singleton
 class RestoredWorkspaceRepositoryImpl @Inject constructor(
     private val database: AppDatabase,
-    private val documentsRepository: DocumentsRepository,
+    private val documentsRepository: DocumentCreation,
     private val foldersRepository: FoldersRepository,
     private val remindersRepository: DocumentRemindersRepository,
     private val learningWriter: RestoredLearningWriter,
