@@ -2175,7 +2175,7 @@ Current Smart/OCR baseline:
     the 1:1 canonical OCR artifact store. A full-success write goes from
     `OcrWorkProcessor`, which builds the canonical layout JSON/hash data from
     `OcrExtractionResult`, through
-    `DocumentsRepository.updateOcrSuccessWithArtifact`:
+    `DocumentOcrState.updateOcrSuccessWithArtifact`:
     one Room transaction writes the `documents.extractedText`/Smart snapshot
     and the artifact row (the derived cache row too, until D1b below).
     `documents.extractedText`

@@ -28,7 +28,12 @@ import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentMaintenance
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
+import com.rafaelpaula.beamdocs.documents.domain.repository.PendingDocuments
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreation
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
@@ -55,7 +60,13 @@ class DocumentsRepositoryImpl @Inject constructor(
     private val autoBackupScheduler: AutoBackupScheduler,
     private val documentDeleter: DocumentDeleter,
     private val dispatchers: CoroutineDispatchers
-) : DocumentsRepository, DocumentDeletion {
+) : DocumentQueries,
+    DocumentCommands,
+    DocumentCreation,
+    PendingDocuments,
+    DocumentOcrState,
+    DocumentDeletion,
+    DocumentMaintenance {
     private val privacyLogger: PrivacyLogger = PrivacyLogger()
 
     override fun getDocuments(): Flow<List<DocumentItem>> =

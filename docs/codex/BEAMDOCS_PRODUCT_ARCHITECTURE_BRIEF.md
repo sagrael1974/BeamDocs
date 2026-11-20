@@ -256,7 +256,11 @@ visibility, OCR cancellation on discard, and save-vs-finalize semantics.
 
 ### Documents, Room And Repository Boundary
 
-- `domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/repository/DocumentsRepository.kt`
+- `domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/repository/`:
+  the document roles `DocumentQueries`, `DocumentCommands`, `DocumentCreation`,
+  `PendingDocuments`, `DocumentOcrState`, `DocumentDeletion` and
+  `DocumentMaintenance`, all implemented by the one `@Singleton`
+  `DocumentsRepositoryImpl`
 - `domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/model/DocumentItem.kt`
 - `data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/AppDatabase.kt`
 - `data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/DocumentsDao.kt`

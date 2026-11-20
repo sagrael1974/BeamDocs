@@ -18,7 +18,6 @@ import com.rafaelpaula.beamdocs.documents.data.staging.DataPendingScanSessionCre
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreation
@@ -58,11 +57,6 @@ abstract class RepositoryModule {
      * One [DocumentsRepositoryImpl] behind every document role: the class is the `@Singleton`, so
      * each unscoped binding below hands out that same instance.
      */
-    @Binds
-    abstract fun bindDocumentsRepository(
-        impl: DocumentsRepositoryImpl
-    ): DocumentsRepository
-
     @Binds
     abstract fun bindDocumentQueries(impl: DocumentsRepositoryImpl): DocumentQueries
 

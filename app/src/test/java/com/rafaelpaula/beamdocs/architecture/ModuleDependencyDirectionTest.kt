@@ -978,8 +978,8 @@ class ModuleDependencyDirectionTest {
          * `DocumentFile`; `DocumentDetailViewModel` calls a private function of that name, which
          * delegates to the actions class the gate above already covers. The other four inject
          * `DeleteDocumentUseCase` as a property named `deleteDocument` and invoke it bare; they
-         * used to be judged by their `DocumentsRepository` import, which no longer declares the
-         * deleting members, and they may not import `DocumentDeletion` (see
+         * used to be judged by their import of the old all-in-one document contract, which is gone,
+         * and they may not import `DocumentDeletion` (see
          * [onlyTheOwnersNameTheDeletionRole]).
          *
          * Every other current call site imports the contract and is judged there, so this list

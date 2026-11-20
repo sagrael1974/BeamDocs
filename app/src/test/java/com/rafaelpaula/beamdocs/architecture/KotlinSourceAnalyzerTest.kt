@@ -408,14 +408,14 @@ class KotlinSourceAnalyzerTest {
             """
             package com.example
 
-            import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+            import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
 
             class Subject
             """
         )
 
         assertTrue(
-            "com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository" in model.imports
+            "com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion" in model.imports
         )
     }
 
