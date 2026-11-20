@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRe
 import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -250,13 +251,14 @@ class PostScanReviewSessionViewModel @Inject constructor(
         if (preSaveHeaderRecognitionSessionId == session.sessionId) return
         preSaveHeaderRecognitionJob?.cancel()
         preSaveHeaderRecognitionSessionId = session.sessionId
-        val startedAt = System.currentTimeMillis()
+        val startedAtMillis = System.currentTimeMillis()
+        val startedAt = TimeSource.Monotonic.markNow()
         _uiState.value = _uiState.value.copy(
             preSaveHeaderRecognition = SessionPreSaveHeaderRecognitionState(
                 sessionId = session.sessionId,
                 status = PreSaveHeaderRecognitionStatus.RUNNING,
                 source = PreSaveHeaderRecognitionSource.STAGED,
-                startedAtMillis = startedAt
+                startedAtMillis = startedAtMillis
             )
         )
         preSaveHeaderRecognitionJob = viewModelScope.launch {
@@ -271,7 +273,7 @@ class PostScanReviewSessionViewModel @Inject constructor(
             } catch (_: Exception) {
                 PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.FAILED)
             }
-            val durationMs = System.currentTimeMillis() - startedAt
+            val durationMs = startedAt.elapsedNow().inWholeMilliseconds
             _uiState.value = _uiState.value.takeIf { state ->
                 state.session?.sessionId == session.sessionId &&
                     state.preSaveHeaderRecognition.sessionId == session.sessionId
@@ -281,7 +283,7 @@ class PostScanReviewSessionViewModel @Inject constructor(
                     status = result.status,
                     result = result,
                     source = PreSaveHeaderRecognitionSource.STAGED,
-                    startedAtMillis = startedAt,
+                    startedAtMillis = startedAtMillis,
                     durationMs = durationMs
                 )
             ) ?: return@launch
