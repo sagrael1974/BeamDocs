@@ -1,11 +1,11 @@
 package com.rafaelpaula.beamdocs.backup.domain
 
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
 class EnqueueAutoBackupCatchUpUseCase @Inject constructor(
-    private val documentsRepository: DocumentsRepository,
+    private val documentsRepository: DocumentQueries,
     private val autoBackupScheduler: AutoBackupScheduler
 ) {
     suspend operator fun invoke(): Int {
