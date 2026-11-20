@@ -2,11 +2,11 @@ package com.rafaelpaula.beamdocs.documents.data.scan.cleanup
 
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.usePdfRenderer
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
@@ -15,14 +15,15 @@ import javax.inject.Singleton
 @Singleton
 class AndroidPdfScanEnhancer @Inject constructor(
     private val documentStore: SecureDocumentStore,
-    private val privacyLogger: PrivacyLogger
+    private val privacyLogger: PrivacyLogger,
+    private val dispatchers: CoroutineDispatchers
 ) : PdfScanEnhancer {
 
     private val policy = CleanupPolicy()
     private val renderer = PdfCleanupRenderer(policy)
 
     override suspend fun enhanceScannedPdf(inputPath: String): ScanCleanupResult =
-        withContext(Dispatchers.IO) { enhance(inputPath) }
+        withContext(dispatchers.io) { enhance(inputPath) }
 
     /**
      * The blocking cleanup itself. It is not `suspend` on purpose: nothing in it can suspend, so the
