@@ -2,36 +2,43 @@ package com.rafaelpaula.beamdocs
 
 import android.app.Application
 import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.runner.AndroidJUnitRunner
 import dagger.hilt.android.testing.HiltTestApplication
-import org.junit.Assume.assumeTrue
-import org.junit.rules.TestRule
-import org.junit.runner.Description
-import org.junit.runners.model.Statement
 
 /**
- * Runs `@HiltAndroidTest` graph tests on [HiltTestApplication], which builds its component from the
- * production modules. It is a second instrumentation (see `src/androidTest/AndroidManifest.xml`)
- * because the default runner must keep [ScannerApp]: other instrumented tests rely on it.
+ * The `:app` instrumentation runner. By default it keeps [ScannerApp], which other instrumented
+ * tests rely on. A [HiltGraphTest] run needs [HiltTestApplication], which builds its component from
+ * the production modules. The application is created before the runner sees any `-e` argument, so
+ * that run is requested by a debug property set around it:
+ *
+ * ```
+ * adb shell setprop debug.beamdocs.hiltgraph 1
+ * adb shell am instrument -w -e annotation com.rafaelpaula.beamdocs.HiltGraphTest \
+ *     com.rafaelpaula.beamdocs.test/com.rafaelpaula.beamdocs.HiltGraphTestRunner
+ * adb shell setprop debug.beamdocs.hiltgraph 0
+ * ```
+ *
+ * Gradle runs pass `notAnnotation` for [HiltGraphTest], so those tests never meet [ScannerApp].
  */
 class HiltGraphTestRunner : AndroidJUnitRunner() {
     override fun newApplication(cl: ClassLoader?, className: String?, context: Context?): Application =
-        super.newApplication(cl, HiltTestApplication::class.java.name, context)
-}
+        super.newApplication(
+            cl,
+            if (hiltGraphRequested()) HiltTestApplication::class.java.name else className,
+            context
+        )
 
-/**
- * Skips a Hilt graph test under the default runner, whose application is [ScannerApp]. Order it
- * before `HiltAndroidRule`, which fails on any other application.
- */
-class RequiresHiltGraphRunner : TestRule {
-    override fun apply(base: Statement, description: Description): Statement = object : Statement() {
-        override fun evaluate() {
-            assumeTrue(
-                "runs only under HiltGraphTestRunner",
-                ApplicationProvider.getApplicationContext<Context>() is HiltTestApplication
-            )
-            base.evaluate()
-        }
+    private fun hiltGraphRequested(): Boolean = runCatching {
+        Runtime.getRuntime().exec(arrayOf("getprop", HILT_GRAPH_PROPERTY)).inputStream
+            .bufferedReader().use { it.readText().trim() == "1" }
+    }.getOrDefault(false)
+
+    private companion object {
+        const val HILT_GRAPH_PROPERTY = "debug.beamdocs.hiltgraph"
     }
 }
+
+/** A `@HiltAndroidTest` that needs [HiltTestApplication]; see [HiltGraphTestRunner]. */
+@Retention(AnnotationRetention.RUNTIME)
+@Target(AnnotationTarget.CLASS)
+annotation class HiltGraphTest

@@ -1,6 +1,10 @@
 package com.rafaelpaula.beamdocs.core.di
 
-import com.rafaelpaula.beamdocs.RequiresHiltGraphRunner
+import androidx.test.core.app.ApplicationProvider
+import androidx.work.Configuration
+import androidx.work.testing.SynchronousExecutor
+import androidx.work.testing.WorkManagerTestInitHelper
+import com.rafaelpaula.beamdocs.HiltGraphTest
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreation
@@ -21,15 +25,13 @@ import org.junit.Test
 /**
  * Every document role comes from the production `RepositoryModule` as one instance (B1): the
  * `@Singleton` sits on [DocumentsRepositoryImpl] and each role binding is unscoped. Two instances
- * would split the in-process state the roles share. Runs under `HiltGraphTestRunner`.
+ * would split the in-process state the roles share. Run it as `HiltGraphTestRunner` describes.
  */
 @HiltAndroidTest
+@HiltGraphTest
 class DocumentRolesSingletonInstrumentedTest {
 
-    @get:Rule(order = 0)
-    val requiresHiltGraphRunner = RequiresHiltGraphRunner()
-
-    @get:Rule(order = 1)
+    @get:Rule
     val hilt = HiltAndroidRule(this)
 
     @Inject lateinit var queries: DocumentQueries
@@ -42,6 +44,12 @@ class DocumentRolesSingletonInstrumentedTest {
 
     @Before
     fun inject() {
+        // The graph asks for WorkManager, which ScannerApp configures; the test application does
+        // not, so an in-memory test WorkManager stands in and nothing touches the app's queue.
+        WorkManagerTestInitHelper.initializeTestWorkManager(
+            ApplicationProvider.getApplicationContext(),
+            Configuration.Builder().setExecutor(SynchronousExecutor()).build()
+        )
         hilt.inject()
     }
 
