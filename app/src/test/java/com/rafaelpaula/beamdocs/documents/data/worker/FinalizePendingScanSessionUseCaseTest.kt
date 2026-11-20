@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.worker
 
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
@@ -13,6 +14,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRe
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FinalizedPendingScanDocumentVerifier
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -25,6 +27,9 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
+
+/** The production io these use cases hard-coded before B2, so these tests keep their threading. */
+private val appDispatchers = CoroutineDispatchers(main = Dispatchers.Unconfined, io = Dispatchers.IO, default = Dispatchers.Default)
 
 /**
  * Moved here from `:feature:postscan` together with the class under test.
@@ -53,7 +58,8 @@ class FinalizePendingScanSessionUseCaseTest {
         finalizedDocumentVerifier = object : FinalizedPendingScanDocumentVerifier {
             override suspend fun exists(documentId: Long): Boolean = documentId in existingDocumentIds
         },
-        privacyLogger = PrivacyLogger()
+        privacyLogger = PrivacyLogger(),
+        dispatchers = appDispatchers
     )
 
     @Test
