@@ -21,6 +21,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
 
 /**
  * Startup cleanup of expired drafts: one draft per call through [DeleteDocumentUseCase], an
@@ -28,7 +29,7 @@ import org.mockito.kotlin.verify
  */
 class DocumentsStartupMaintenanceTest {
 
-    private val repository: DocumentsRepository = mock()
+    private val repository: RepositoryWithDeletion = mock()
     private val sessions: PendingScanSessionRepository = mock {
         onBlocking { cleanupExpiredSessions(any()) } doReturn PendingScanSessionCleanupResult(0)
     }
@@ -38,7 +39,7 @@ class DocumentsStartupMaintenanceTest {
     private val maintenance = DocumentsStartupMaintenance(
         repository = repository,
         pendingScanSessionRepository = sessions,
-        deleteDocument = DeleteDocumentUseCase(repository, ocrScheduler),
+        deleteDocument = DeleteDocumentUseCase(repository, repository, ocrScheduler),
         thumbnailRepairScheduler = thumbnailRepair,
         privacyLogger = PrivacyLogger(),
         errorTracker = ErrorTracker(PrivacyLogger())
@@ -111,3 +112,6 @@ class DocumentsStartupMaintenanceTest {
         }
     }
 }
+
+/** One mock for the roles the subject reaches, so stubs and verifications stay on one object. */
+private interface RepositoryWithDeletion : DocumentsRepository, DocumentDeletion

@@ -62,6 +62,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DocumentsViewModelThumbnailTest {
@@ -984,7 +985,7 @@ class DocumentsViewModelThumbnailTest {
             ),
             documentActions = DocumentsDocumentActions(
                 repository = repository,
-                deleteDocument = DeleteDocumentUseCase(repository, FakeOcrScheduler()),
+                deleteDocument = DeleteDocumentUseCase(repository, repository, FakeOcrScheduler()),
                 deleteDocumentReminder = DeleteDocumentReminderUseCase(
                     remindersRepository = remindersRepository,
                     reminderScheduler = FakeReminderScheduler()
@@ -1002,7 +1003,7 @@ class DocumentsViewModelThumbnailTest {
             startupMaintenance = DocumentsStartupMaintenance(
                 repository = repository,
                 pendingScanSessionRepository = FakePendingScanSessionRepository(),
-                deleteDocument = DeleteDocumentUseCase(repository, FakeOcrScheduler()),
+                deleteDocument = DeleteDocumentUseCase(repository, repository, FakeOcrScheduler()),
                 thumbnailRepairScheduler = thumbnailRepairScheduler,
                 privacyLogger = PrivacyLogger(),
                 errorTracker = ErrorTracker(PrivacyLogger())
@@ -1036,7 +1037,7 @@ private class FakeDocumentsRepository(
     initialDocuments: List<DocumentItem>,
     private val expiredDraftIdsResult: CompletableDeferred<List<Long>>? = null,
     var recentDocumentsFailure: Throwable? = null
-) : DocumentsRepository {
+) : DocumentsRepository, DocumentDeletion {
     val documents = MutableStateFlow(initialDocuments)
     private val pendingResolves = mutableMapOf<String, CompletableDeferred<String?>>()
     val recentDocumentLimits = mutableListOf<Int>()
@@ -1152,6 +1153,18 @@ private class FakeDocumentsRepository(
     ) = Unit
 
     override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType) = Unit
+
+    override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? =
+        getDocument(id)
+    override suspend fun createDocumentWithinLimit(
+        request: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest,
+        limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+    ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult = com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.LimitReached
+    override suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? = null
+    override suspend fun commitPendingDocumentWithinLimit(
+        id: Long,
+        limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+    ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult = com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.NotFound
 }
 
 private class FakeDocumentRemindersRepository(

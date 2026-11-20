@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
+import kotlinx.coroutines.flow.map
 
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import android.net.Uri
@@ -186,11 +187,7 @@ class SavePdfToDestinationUseCaseTest {
             newName: String,
             nameSource: DocumentNameSource
         ) = Unit
-        override suspend fun deleteDocument(id: Long) = Unit
-        override suspend fun deleteDocuments(ids: Collection<Long>) = Unit
         override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> =
-            throw UnsupportedOperationException("startup cleanup is not part of these tests")
-        override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean =
             throw UnsupportedOperationException("startup cleanup is not part of these tests")
         override suspend fun cleanupExpiredCaches(): Unit =
             throw UnsupportedOperationException("startup cleanup is not part of these tests")
@@ -216,5 +213,21 @@ class SavePdfToDestinationUseCaseTest {
             artifact: OcrArtifactWrite
         ) = Unit
         override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType) = Unit
+
+        override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> =
+            getDocuments().map { documents -> documents.take(limit.coerceAtLeast(0)) }
+        override fun getDocumentCount(): Flow<Int> = getDocuments().map { documents -> documents.size }
+        override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? =
+            getDocument(id)
+        override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = null
+        override suspend fun createDocumentWithinLimit(
+            request: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest,
+            limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+        ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult = com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.LimitReached
+        override suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? = null
+        override suspend fun commitPendingDocumentWithinLimit(
+            id: Long,
+            limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+        ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult = com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.NotFound
     }
 }

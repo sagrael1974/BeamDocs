@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.ocr.data.worker
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
+import kotlinx.coroutines.flow.map
 
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
@@ -1182,10 +1183,7 @@ class OcrWorkProcessorTest {
             newName: String,
             nameSource: DocumentNameSource
         ): Unit = unsupported()
-        override suspend fun deleteDocument(id: Long): Unit = unsupported()
-        override suspend fun deleteDocuments(ids: Collection<Long>): Unit = unsupported()
         override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> = unsupported()
-        override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean = unsupported()
         override suspend fun cleanupExpiredCaches(): Unit = unsupported()
         override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?): Unit = unsupported()
         override suspend fun updateRequiresSignature(id: Long, requiresSignature: Boolean): Unit = unsupported()
@@ -1195,6 +1193,22 @@ class OcrWorkProcessorTest {
         override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType): Unit = unsupported()
 
         private fun unsupported(): Nothing = throw UnsupportedOperationException("Not used in this test")
+
+        override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> =
+            getDocuments().map { documents -> documents.take(limit.coerceAtLeast(0)) }
+        override fun getDocumentCount(): Flow<Int> = getDocuments().map { documents -> documents.size }
+        override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? =
+            getDocument(id)
+        override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = null
+        override suspend fun createDocumentWithinLimit(
+            request: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest,
+            limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+        ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult = com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.LimitReached
+        override suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? = null
+        override suspend fun commitPendingDocumentWithinLimit(
+            id: Long,
+            limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+        ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult = com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.NotFound
     }
 
     private data class StatusUpdate(

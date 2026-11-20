@@ -45,6 +45,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlinx.coroutines.flow.map
 
 @RunWith(AndroidJUnit4::class)
 class RestoredWorkspaceRepositoryImplTest {
@@ -454,10 +455,7 @@ class RestoredWorkspaceRepositoryImplTest {
             newName: String,
             nameSource: DocumentNameSource
         ): Unit = unsupported()
-        override suspend fun deleteDocument(id: Long): Unit = unsupported()
-        override suspend fun deleteDocuments(ids: Collection<Long>): Unit = unsupported()
         override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> = unsupported()
-        override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean = unsupported()
         override suspend fun cleanupExpiredCaches(): Unit = unsupported()
         override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus): Unit = unsupported()
         override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?): Unit = unsupported()
@@ -485,6 +483,24 @@ class RestoredWorkspaceRepositoryImplTest {
 
         private fun unsupported(): Nothing =
             throw UnsupportedOperationException("Not used in this test")
+
+        override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> =
+            getDocuments().map { documents -> documents.take(limit.coerceAtLeast(0)) }
+        override fun getDocumentCount(): Flow<Int> = getDocuments().map { documents -> documents.size }
+        override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? =
+            getDocument(id)
+        override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = null
+        override suspend fun createDocumentWithinLimit(
+            request: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest,
+            limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+        ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult = com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.LimitReached
+        override suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? = null
+        override suspend fun renameDocument(id: Long, newName: String) =
+            renameDocumentWithNameSource(id, newName, DocumentNameSource.USER)
+        override suspend fun commitPendingDocumentWithinLimit(
+            id: Long,
+            limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+        ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult = com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.NotFound
     }
 
     private class FailingRemindersRepository : DocumentRemindersRepository {

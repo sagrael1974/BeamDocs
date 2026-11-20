@@ -3,6 +3,8 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.SelectedDocumentPdf
+import kotlinx.coroutines.flow.map
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
 
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
@@ -1646,7 +1648,7 @@ class DocumentDetailViewModelTest {
     }
 
     private fun createViewModel(
-        documentsRepository: DocumentsRepository,
+        documentsRepository: FakeDocumentsRepository,
         settingsRepository: DocumentSettingsRepository,
         ocrScheduler: OcrScheduler = FakeOcrScheduler(),
         preSaveHeaderRecognizer: PreSaveHeaderRecognizer = FakePreSaveHeaderRecognizer(),
@@ -1733,7 +1735,7 @@ class DocumentDetailViewModelTest {
                 repository = documentsRepository,
                 smartOrganization = smartOrganization,
                 pdfCommands = pdfCommands,
-                deleteDocument = DeleteDocumentUseCase(documentsRepository, ocrScheduler),
+                deleteDocument = DeleteDocumentUseCase(documentsRepository, documentsRepository, ocrScheduler),
                 errorTracker = errorTracker
             ),
             smartActions = DocumentDetailSmartActions(
@@ -1770,7 +1772,7 @@ class DocumentDetailViewModelTest {
                 ),
                 smartOrganization = smartOrganization,
                 checkDocumentCreationCapacity = checkDocumentCreationCapacity,
-                deleteDocument = DeleteDocumentUseCase(documentsRepository, ocrScheduler),
+                deleteDocument = DeleteDocumentUseCase(documentsRepository, documentsRepository, ocrScheduler),
                 errorTracker = errorTracker,
                 dispatchers = dispatchers
             ),
@@ -1836,7 +1838,7 @@ private data class DocumentTypeCorrectionCall(
 private class FakeDocumentsRepository(
     private val document: DocumentItem,
     private val readyOcrLayoutJson: CompletableDeferred<String?>? = null
-) : DocumentsRepository {
+) : DocumentsRepository, DocumentDeletion {
     val allowCommit = CompletableDeferred<Unit>()
     var commitPendingDocumentCalls = 0
         private set
@@ -1934,6 +1936,18 @@ private class FakeDocumentsRepository(
     override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType) {
         manualTypeUpdates += ManualTypeUpdateCall(id, documentType)
     }
+
+    override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> =
+        getDocuments().map { documents -> documents.take(limit.coerceAtLeast(0)) }
+    override fun getDocumentCount(): Flow<Int> = getDocuments().map { documents -> documents.size }
+    override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? =
+        getDocument(id)
+    override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = null
+    override suspend fun createDocumentWithinLimit(
+        request: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest,
+        limit: com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
+    ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult = com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult.LimitReached
+    override suspend fun getPendingDocumentIdForSession(pendingSessionId: String): Long? = null
 }
 
 private class FakeOcrScheduler : OcrScheduler {

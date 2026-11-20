@@ -3,7 +3,8 @@ package com.rafaelpaula.beamdocs.documents.domain.usecase
 import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -27,13 +28,14 @@ import javax.inject.Inject
  * module's own layer.
  */
 class DeleteDocumentUseCase @Inject constructor(
-    private val documentsRepository: DocumentsRepository,
+    private val documentDeletion: DocumentDeletion,
+    private val documentQueries: DocumentQueries,
     private val ocrScheduler: OcrScheduler
 ) {
     /** Deletes [documentId] and everything it owns, cancelling its OCR work first. */
     suspend operator fun invoke(documentId: Long) {
         ocrScheduler.cancel(documentId)
-        documentsRepository.deleteDocument(documentId)
+        documentDeletion.deleteDocument(documentId)
     }
 
     /**
@@ -46,7 +48,7 @@ class DeleteDocumentUseCase @Inject constructor(
      */
     suspend operator fun invoke(documentIds: Collection<Long>) {
         documentIds.forEach { ocrScheduler.cancel(it) }
-        documentsRepository.deleteDocuments(documentIds)
+        documentDeletion.deleteDocuments(documentIds)
     }
 
     /**
@@ -73,7 +75,7 @@ class DeleteDocumentUseCase @Inject constructor(
     suspend fun deleteExpiredDraft(documentId: Long, cutoffMillis: Long): Boolean {
         ocrScheduler.cancel(documentId)
         val deleted = try {
-            documentsRepository.deleteExpiredPendingDraft(documentId, cutoffMillis)
+            documentDeletion.deleteExpiredPendingDraft(documentId, cutoffMillis)
         } catch (failure: Throwable) {
             // The failure, a cancellation included, is rethrown; catching it here only lets the
             // repair run first and keeps a failed repair from hiding it. The repair's own failure
@@ -91,7 +93,7 @@ class DeleteDocumentUseCase @Inject constructor(
 
     /** Re-enqueues OCR for a surviving row whose OCR the cancel above may have stopped. */
     private suspend fun restoreUnfinishedOcr(documentId: Long) = withContext(NonCancellable) {
-        val survivor = documentsRepository.getDocument(documentId) ?: return@withContext
+        val survivor = documentQueries.getDocument(documentId) ?: return@withContext
         if (survivor.ocrStatus in UNFINISHED_OCR) ocrScheduler.enqueue(documentId)
     }
 

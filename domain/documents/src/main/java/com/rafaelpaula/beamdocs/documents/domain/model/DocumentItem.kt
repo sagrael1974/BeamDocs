@@ -49,8 +49,8 @@ data class DocumentItem(
      * (slice 4C): a legacy column value passes through, a registry ref resolves through its
      * pending back-reference, and anything else resolves to `null`.
      *
-     * Only the single-document reads populate it — [DocumentsRepository.getDocument],
-     * [DocumentsRepository.getDocumentSnapshot] and [DocumentsRepository.getDocumentFlow] — because
+     * Only the single-document reads populate it — [DocumentQueries.getDocument],
+     * [DocumentQueries.getDocumentSnapshot] and [DocumentQueries.getDocumentFlow] — because
      * resolving a whole list would mean one lookup per row once the columns hold refs. It is `null`
      * on list items for that reason, and `null` on a single document whose artifact no longer has a
      * legacy locator; in the latter case [isFileAvailable] is `false` as well, so a consumer that

@@ -27,6 +27,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentsRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
@@ -42,7 +43,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 class DocumentsRepositoryImpl @Inject constructor(
     private val dao: DocumentsDao,
     private val artifactDao: DocumentOcrArtifactDao,
@@ -52,7 +55,7 @@ class DocumentsRepositoryImpl @Inject constructor(
     private val autoBackupScheduler: AutoBackupScheduler,
     private val documentDeleter: DocumentDeleter,
     private val dispatchers: CoroutineDispatchers
-) : DocumentsRepository {
+) : DocumentsRepository, DocumentDeletion {
     private val privacyLogger: PrivacyLogger = PrivacyLogger()
 
     override fun getDocuments(): Flow<List<DocumentItem>> =
@@ -242,6 +245,9 @@ class DocumentsRepositoryImpl @Inject constructor(
         }
         return dao.insertAllAtomically(entities)
     }
+
+    override suspend fun renameDocument(id: Long, newName: String) =
+        renameDocumentWithNameSource(id, newName, DocumentNameSource.USER)
 
     override suspend fun renameDocumentWithNameSource(
         id: Long,
