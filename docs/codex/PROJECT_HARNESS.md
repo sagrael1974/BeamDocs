@@ -36,7 +36,8 @@ Two workflows, with different jobs:
   every module's unit tests, `lintDebug` in every module, and
   `:app:compileReleaseKotlin` plus `lintRelease` in every module. It does **not** run R8 or the shrinker.
   A change that touches only documentation (`*.md` and `docs/**`, never
-  `Privacy_Policy.md` or a source set; `scripts/ci_docs_only_change.sh`)
+  `Privacy_Policy.md`, `AGENTS.md`, the protected-decision registry or a
+  source set; `scripts/ci_docs_only_change.sh`)
   runs the whitespace check and skips the Gradle steps, so the job still
   reports success in well under a minute. Do not replace this with a
   workflow-level `paths-ignore`: a required check that never reports blocks
