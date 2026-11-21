@@ -3197,6 +3197,31 @@ Out of scope: sites already monotonic (`StartupReveal`, `MainActivity`, debug
 probes, `:data:signatures`, `BdbakFormat`), `:benchmark`, schema changes,
 reminder scheduling semantics, test sources beyond the new seams.
 
+**B3b mid-build decisions (2026-11-21, Rafael: "Tak, ruszaj" after a pasted
+review; branch head `4c34a889`).**
+- The injected `Clock` gave `DocumentsRepositoryImpl` 9 `@Inject` dependencies
+  (limit 8; `ModuleDependencyDirectionTest`). No baseline growth: the
+  `DocumentDeletion` role moves to a `@Singleton DocumentDeletionImpl` in
+  `:data:documents` that takes `DocumentDeleter` and `CoroutineDispatchers`
+  and carries the three current method bodies unchanged (each switches to
+  `dispatchers.io`; `deleteDocuments(ids)` stays one call, one coordinator
+  transaction). The repository keeps `Clock` and drops `DocumentDeleter`.
+  `DocumentRoleBindingContractTest` names all seven roles explicitly: six on
+  the shared `DocumentsRepositoryImpl`, `DocumentDeletion` on the new class.
+  `ModuleDependencyDirectionTest` replaces the repository with the new class
+  in `documentDeletionOwners` and moves
+  `theRepositoryReachesTheDeleterOnlyFromItsDeletionMembers` onto it.
+  `PostScanDispatcherOwnershipIntegrationTest` passes a real
+  `DocumentDeletionImpl` to `DeleteDocumentUseCase`, so the discard test
+  proves deletion still runs on the injected IO dispatcher.
+  `DeleteDocumentUseCase` stays the only domain entry and still cancels OCR
+  first.
+- The prepared-share 60 s TTL counts deep sleep (the B3a decision):
+  `ShareManager` gets its own qualified time source backed by
+  `SystemClock.elapsedRealtimeNanos`. The shared
+  `TimeSource.WithComparableMarks` binding (`TimeSource.Monotonic`, used by
+  the optimizer budget and the thumbnail throttle) is unchanged.
+
 **B4. App package hygiene without moving workers.** WorkManager persists a
 worker's fully qualified class name, and `HiltWorkerFactory` resolves it by
 that name. A renamed worker class therefore breaks every work item already
