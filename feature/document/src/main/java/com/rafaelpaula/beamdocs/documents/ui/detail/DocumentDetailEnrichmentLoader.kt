@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepo
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import java.time.Clock
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
@@ -42,7 +43,8 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
     private val correctionMemoryRepository: CorrectionMemoryRepository,
     private val settingsRepository: DocumentSettingsRepository,
     private val dueDateCandidateDetector: DocumentDueDateCandidateDetector,
-    private val a4CopyWriter: DocumentA4CopyWriter
+    private val a4CopyWriter: DocumentA4CopyWriter,
+    private val clock: Clock
 ) {
 
     suspend fun load(doc: DocumentItem): DocumentDetailEnrichment {
@@ -156,7 +158,7 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
 
     private fun DocumentDueDateCandidate.isTodayOrFuture(): Boolean =
         try {
-            !LocalDate.parse(dueDate).isBefore(LocalDate.now())
+            !LocalDate.parse(dueDate).isBefore(LocalDate.now(clock))
         } catch (_: DateTimeParseException) {
             false
         }

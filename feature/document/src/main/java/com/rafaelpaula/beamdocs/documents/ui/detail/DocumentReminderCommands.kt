@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import java.time.Clock
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.currentCoroutineContext
@@ -39,7 +40,8 @@ import kotlinx.coroutines.ensureActive
 class DocumentReminderCommands @Inject constructor(
     private val remindersRepository: DocumentRemindersRepository,
     private val reminderScheduler: ReminderScheduler,
-    private val deleteDocumentReminderUseCase: DeleteDocumentReminderUseCase
+    private val deleteDocumentReminderUseCase: DeleteDocumentReminderUseCase,
+    private val clock: Clock
 ) {
 
     /**
@@ -47,9 +49,9 @@ class DocumentReminderCommands @Inject constructor(
      * An update keeps the original id and creation time.
      */
     suspend fun upsert(
-        request: DocumentReminderRequest,
-        nowMillis: Long = System.currentTimeMillis()
+        request: DocumentReminderRequest
     ): DocumentReminderCommandResult = try {
+        val nowMillis = clock.millis()
         val existingReminder = request.existingReminderId?.let { remindersRepository.getReminder(it) }
         val reminder = DocumentReminder(
             reminderId = existingReminder?.reminderId ?: UUID.randomUUID().toString(),

@@ -6,6 +6,9 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -45,13 +48,15 @@ class DocumentReminderCommandsTest {
             deleteDocumentReminderUseCase = DeleteDocumentReminderUseCase(
                 remindersRepository = remindersRepository,
                 reminderScheduler = reminderScheduler
-            )
+            ),
+            // createdAt and updatedAt come from this clock, not from a parameter of upsert.
+            clock = Clock.fixed(Instant.ofEpochMilli(NOW), ZoneOffset.UTC)
         )
     }
 
     @Test
     fun `new reminder is persisted and scheduled`() = runTest {
-        val result = commands.upsert(request(), nowMillis = NOW)
+        val result = commands.upsert(request())
 
         assertEquals(DocumentReminderCommandResult.Saved, result)
         val saved = captureSaved()
@@ -78,7 +83,7 @@ class DocumentReminderCommandsTest {
             )
         )
 
-        commands.upsert(request(existingReminderId = "reminder-1"), nowMillis = NOW)
+        commands.upsert(request(existingReminderId = "reminder-1"))
 
         val saved = captureSaved()
         assertEquals("reminder-1", saved.reminderId)
@@ -88,28 +93,28 @@ class DocumentReminderCommandsTest {
 
     @Test
     fun `the chosen reminder time is persisted, and its absence stays absent`() = runTest {
-        commands.upsert(request(reminderTime = "07:15"), nowMillis = NOW)
+        commands.upsert(request(reminderTime = "07:15"))
 
         assertEquals("07:15", captureSaved().reminderTime)
     }
 
     @Test
     fun `a reminder without a chosen time is persisted without one`() = runTest {
-        commands.upsert(request(), nowMillis = NOW)
+        commands.upsert(request())
 
         assertNull(captureSaved().reminderTime)
     }
 
     @Test
     fun `a blank title falls back to the document name`() = runTest {
-        commands.upsert(request(title = "   "), nowMillis = NOW)
+        commands.upsert(request(title = "   "))
 
         assertEquals("Invoice", captureSaved().title)
     }
 
     @Test
     fun `a pending document is persisted but not scheduled`() = runTest {
-        val result = commands.upsert(request(isPending = true), nowMillis = NOW)
+        val result = commands.upsert(request(isPending = true))
 
         assertEquals(DocumentReminderCommandResult.Saved, result)
         verify(remindersRepository).upsertReminder(any())
@@ -120,7 +125,7 @@ class DocumentReminderCommandsTest {
     fun `a scheduling failure does not fail the write`() = runTest {
         whenever(reminderScheduler.schedule(any())).thenThrow(IllegalStateException("no alarm slot"))
 
-        val result = commands.upsert(request(), nowMillis = NOW)
+        val result = commands.upsert(request())
 
         assertEquals(DocumentReminderCommandResult.Saved, result)
         verify(remindersRepository).upsertReminder(any())
@@ -131,7 +136,7 @@ class DocumentReminderCommandsTest {
         whenever(remindersRepository.upsertReminder(any()))
             .thenThrow(IllegalStateException("database closed"))
 
-        val result = commands.upsert(request(), nowMillis = NOW)
+        val result = commands.upsert(request())
 
         assertTrue(result is DocumentReminderCommandResult.Failed)
         verify(reminderScheduler, never()).schedule(any())
@@ -142,7 +147,7 @@ class DocumentReminderCommandsTest {
         whenever(remindersRepository.upsertReminder(any()))
             .thenReturn(listOf("stale-1", "stale-2"))
 
-        val result = commands.upsert(request(), nowMillis = NOW)
+        val result = commands.upsert(request())
 
         assertEquals(DocumentReminderCommandResult.Saved, result)
         val saved = captureSaved()
@@ -157,7 +162,7 @@ class DocumentReminderCommandsTest {
         whenever(reminderScheduler.cancel("stale-1"))
             .thenThrow(IllegalStateException("work manager unavailable"))
 
-        val result = commands.upsert(request(), nowMillis = NOW)
+        val result = commands.upsert(request())
 
         assertEquals(DocumentReminderCommandResult.Saved, result)
         val saved = captureSaved()
@@ -168,7 +173,7 @@ class DocumentReminderCommandsTest {
     fun `a pending document still cancels the work it displaced`() = runTest {
         whenever(remindersRepository.upsertReminder(any())).thenReturn(listOf("stale-1"))
 
-        commands.upsert(request(isPending = true), nowMillis = NOW)
+        commands.upsert(request(isPending = true))
 
         verify(reminderScheduler).cancel("stale-1")
         verify(reminderScheduler, never()).schedule(any())
@@ -202,7 +207,7 @@ class DocumentReminderCommandsTest {
             }
         }
 
-        caller = launch { result = commands.upsert(request(), nowMillis = NOW) }
+        caller = launch { result = commands.upsert(request()) }
         caller.join()
 
         assertTrue(caller.isCancelled)
@@ -226,7 +231,7 @@ class DocumentReminderCommandsTest {
             }
         }
 
-        caller = launch { result = commands.upsert(request(), nowMillis = NOW) }
+        caller = launch { result = commands.upsert(request()) }
         caller.join()
 
         assertTrue(caller.isCancelled)

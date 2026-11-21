@@ -9,6 +9,9 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionCl
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -43,7 +46,8 @@ class DocumentsStartupMaintenanceTest {
         deleteDocument = DeleteDocumentUseCase(repository, repository, ocrScheduler),
         thumbnailRepairScheduler = thumbnailRepair,
         privacyLogger = PrivacyLogger(),
-        errorTracker = ErrorTracker(PrivacyLogger())
+        errorTracker = ErrorTracker(PrivacyLogger()),
+        clock = Clock.fixed(Instant.ofEpochMilli(NOW_MILLIS), ZoneOffset.UTC)
     )
 
     @Test
@@ -56,12 +60,13 @@ class DocumentsStartupMaintenanceTest {
 
         inOrder(repository, ocrScheduler, sessions) {
             verify(repository).cleanupExpiredCaches()
-            verify(repository).getExpiredPendingDraftIds(any())
+            // The cutoff is exactly one day before the injected clock's instant.
+            verify(repository).getExpiredPendingDraftIds(eq(EXPECTED_CUTOFF_MILLIS))
             verify(ocrScheduler).cancel(1L)
-            verify(repository).deleteExpiredPendingDraft(eq(1L), any())
+            verify(repository).deleteExpiredPendingDraft(eq(1L), eq(EXPECTED_CUTOFF_MILLIS))
             verify(ocrScheduler).cancel(2L)
-            verify(repository).deleteExpiredPendingDraft(eq(2L), any())
-            verify(sessions).cleanupExpiredSessions(any())
+            verify(repository).deleteExpiredPendingDraft(eq(2L), eq(EXPECTED_CUTOFF_MILLIS))
+            verify(sessions).cleanupExpiredSessions(eq(NOW_MILLIS))
         }
         verify(repository, never()).deleteDocument(any())
         verify(repository, never()).deleteDocuments(any())
@@ -113,6 +118,9 @@ class DocumentsStartupMaintenanceTest {
         }
     }
 }
+
+private const val NOW_MILLIS = 1_800_000_000_000L
+private const val EXPECTED_CUTOFF_MILLIS = NOW_MILLIS - 24 * 60 * 60 * 1000L
 
 /** One mock for the roles the subject reaches, so stubs and verifications stay on one object. */
 private interface RepositoryWithDeletion : DocumentDeletion, DocumentMaintenance, DocumentQueries

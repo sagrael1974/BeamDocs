@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
@@ -981,7 +982,8 @@ class DocumentsViewModelThumbnailTest {
                     clock = java.time.Clock.fixed(java.time.Instant.parse("2026-09-15T10:00:00Z"), java.time.ZoneOffset.UTC)
                 ),
                 privacyLogger = PrivacyLogger(),
-                errorTracker = ErrorTracker(PrivacyLogger())
+                errorTracker = ErrorTracker(PrivacyLogger()),
+                clock = SystemDefaultZoneClock
             ),
             documentActions = DocumentsDocumentActions(
                 documentCommands = repository,
@@ -1000,7 +1002,8 @@ class DocumentsViewModelThumbnailTest {
                     documentQueries = repository
                 ),
                 analytics = AnalyticsTracker(),
-                errorTracker = ErrorTracker(PrivacyLogger())
+                errorTracker = ErrorTracker(PrivacyLogger()),
+                clock = SystemDefaultZoneClock
             ),
             startupMaintenance = DocumentsStartupMaintenance(
                 repository = repository,
@@ -1008,7 +1011,8 @@ class DocumentsViewModelThumbnailTest {
                 deleteDocument = DeleteDocumentUseCase(repository, repository, FakeOcrScheduler()),
                 thumbnailRepairScheduler = thumbnailRepairScheduler,
                 privacyLogger = PrivacyLogger(),
-                errorTracker = ErrorTracker(PrivacyLogger())
+                errorTracker = ErrorTracker(PrivacyLogger()),
+                clock = SystemDefaultZoneClock
             ),
             telemetry = DocumentsListTelemetry(PrivacyLogger()),
             settingsRepository = FakeDocumentSettingsRepository(),

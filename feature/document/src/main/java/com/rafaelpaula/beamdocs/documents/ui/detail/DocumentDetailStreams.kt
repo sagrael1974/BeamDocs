@@ -10,6 +10,8 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.toDetailUiModel
+import java.time.Clock
+import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -35,7 +37,8 @@ class DocumentDetailStreams @Inject constructor(
     private val settingsRepository: DocumentSettingsRepository,
     private val checkDocumentCreationCapacity: CheckDocumentCreationCapacityUseCase,
     private val folderCommands: DocumentDetailFolderCommands,
-    private val dispatchers: CoroutineDispatchers
+    private val dispatchers: CoroutineDispatchers,
+    private val clock: Clock
 ) {
 
     val isProUnlocked: Flow<Boolean> = checkDocumentCreationCapacity.isProUnlockedFlow
@@ -61,7 +64,7 @@ class DocumentDetailStreams @Inject constructor(
             // see it to edit rather than duplicate it. Committed and pending never coexist for one
             // document, so this stays a single reminder either way.
             val activeReminder = reminders.minByOrNull { it.dueDate }
-            emit(DetailDocumentSnapshot.Loaded(doc.toDetailUiModel(reminder = activeReminder)))
+            emit(DetailDocumentSnapshot.Loaded(doc.toDetailUiModel(today = LocalDate.now(clock), reminder = activeReminder)))
             emit(
                 DetailDocumentSnapshot.Enriched(
                     withContext(dispatchers.io) { enrich(doc, activeReminder) }
@@ -75,6 +78,7 @@ class DocumentDetailStreams @Inject constructor(
     ): DocumentDetailUiModel {
         val enrichment = enrichmentLoader.load(doc)
         return doc.toDetailUiModel(
+            today = LocalDate.now(clock),
             preferredFolderName = enrichment.preferredFolderName,
             preferredFolderId = enrichment.preferredFolderId,
             suggestedFolderId = enrichment.suggestedFolderId,

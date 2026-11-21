@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
@@ -62,7 +63,8 @@ class PreSaveHeaderRecognitionCoordinatorTest {
         pdfCommands = mock(),
         errorTracker = errorTracker,
         privacyLogger = PrivacyLogger(),
-        pdfAccess = pdfAccess
+        pdfAccess = pdfAccess,
+        clock = SystemDefaultZoneClock
     )
 
     private class FakePdfAccess(

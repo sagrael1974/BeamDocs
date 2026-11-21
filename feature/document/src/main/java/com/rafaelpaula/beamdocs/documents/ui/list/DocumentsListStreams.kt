@@ -16,6 +16,8 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRep
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.ui.reminders.buildReminderUiModels
 import com.rafaelpaula.beamdocs.documents.ui.reminders.reminderSummary
+import java.time.Clock
+import java.time.LocalDate
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
@@ -51,7 +53,8 @@ class DocumentsListStreams @Inject constructor(
     private val dispatchers: CoroutineDispatchers,
     private val dateContextSource: DocumentListDateContextSource,
     private val privacyLogger: PrivacyLogger,
-    private val errorTracker: ErrorTracker
+    private val errorTracker: ErrorTracker,
+    private val clock: Clock
 ) {
 
     fun dateContexts(refreshRequests: Flow<Unit>): Flow<DocumentListDateContext> =
@@ -144,10 +147,11 @@ class DocumentsListStreams @Inject constructor(
             val allReminderUiModels = buildReminderUiModels(
                 reminders = reminders,
                 documents = mapped,
+                today = LocalDate.now(clock),
                 includeMissingDocuments = true
             )
 
-            val nowMillis = System.currentTimeMillis()
+            val nowMillis = clock.millis()
             val homeViewCounts = HomeViewCounts(
                 all = mapped.size,
                 unfiled = applyQuickFilter(mapped, QuickFilter.Unfiled, nowMillis).size,
@@ -301,9 +305,10 @@ class DocumentsListStreams @Inject constructor(
             val allReminderUiModels = buildReminderUiModels(
                 reminders = reminders,
                 documents = mapped,
+                today = LocalDate.now(clock),
                 includeMissingDocuments = true
             )
-            val nowMillis = System.currentTimeMillis()
+            val nowMillis = clock.millis()
             val state = if (documentCount == 0 && folderList.isEmpty() && allReminderUiModels.isEmpty()) {
                 DocumentsUiState.Empty(DocumentsResultIdentity.HomePreview)
             } else {

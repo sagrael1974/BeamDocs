@@ -47,7 +47,7 @@ data class ReminderGroupUiModel(
 fun buildReminderUiModels(
     reminders: List<DocumentReminder>,
     documents: List<DocumentUiModel>,
-    today: LocalDate = LocalDate.now(),
+    today: LocalDate,
     includeMissingDocuments: Boolean = false
 ): List<DocumentReminderUiModel> {
     val documentsById = documents.associateBy { it.id }

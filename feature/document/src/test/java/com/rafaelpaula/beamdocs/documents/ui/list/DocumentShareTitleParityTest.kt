@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.ui.contract.toDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.toDomainForShare
 import com.rafaelpaula.beamdocs.documents.ui.contract.toShareableDocument
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -33,7 +34,7 @@ class DocumentShareTitleParityTest {
             val listTitle = document.toUiModel().listTitle
 
             assertEquals(listTitle, document.toShareableDocument()?.displayName)
-            assertEquals(listTitle, document.toDetailUiModel().toDomainForShare().toShareableDocument()?.displayName)
+            assertEquals(listTitle, document.toDetailUiModel(today = LocalDate.now()).toDomainForShare().toShareableDocument()?.displayName)
         }
     }
 
