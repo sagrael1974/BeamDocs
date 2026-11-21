@@ -3808,6 +3808,19 @@ confirms, and record the findings' status in
 `gradle.properties` (no Firebase dependency exists). Each phase closes by
 promoting its rules to the owner documents.
 
+*Result (H1-H3, one slice):* merged 2026-11-21 as #309 (`00205a06`, head
+`a2706fae`, base `3254bc05`, CI green) on Rafael's "Scal po zielonym CI".
+H1: 23 closed plans in `docs/codex/` carry the marker; `docs/README.md` splits
+open (Fill and Sign polish only) from closed, adds the missing List Entry Motion
+entry, corrects the Fill and Sign polish status and marks the StrongBox ticket
+as delivered by the envelope plan; `TASK_ROUTING.md` already routed only to
+owner documents and now says when a plan is read. H2: Rafael chose "H1-H3
+razem" after being told the deletion needs his yes; 48 files removed; no
+finding was open (rescan at `3f0a2f85` cleared 1-7, BD-RESCAN-001 fixed and
+test-guarded), recorded in the Security doc's Trust Layer section.
+`PrivacyLoggingStaticTest` keeps `security_scans` in its skip list (harmless).
+H3: comment fixed. Docs and one comment only, no Kotlin gate. Phase H done.
+
 ### Phase K: Module contracts (planned; grows with C0)
 
 **Status:** planned 2026-10-26. K is not a precondition for C0 and does not
