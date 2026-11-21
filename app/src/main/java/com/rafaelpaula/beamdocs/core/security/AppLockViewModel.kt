@@ -31,27 +31,16 @@ class AppLockViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             settingsRepository.appLockEnabledFlow.collect { enabled ->
-                _uiState.value = _uiState.value.withAppLockSetting(
-                    enabled = enabled,
-                    nowMillis = System.currentTimeMillis()
-                )
+                _uiState.value = _uiState.value.withAppLockSetting(enabled = enabled)
             }
         }
     }
 
-    fun refreshLockState(nowMillis: Long = System.currentTimeMillis()) {
-        _uiState.value = _uiState.value.copy(
-            isLocked = BeamSecurityPolicy.shouldRequireUnlock(
-                appLockEnabled = _uiState.value.appLockEnabled,
-                nowMillis = nowMillis,
-                lastUnlockedAtMillis = _uiState.value.lastUnlockedAtMillis,
-                lastBackgroundedAtMillis = _uiState.value.lastBackgroundedAtMillis
-            )
-        )
+    fun refreshLockState() {
+        _uiState.value = _uiState.value.withCurrentLockPolicy()
     }
 
     fun onAppBackgrounded(
-        nowMillis: Long = System.currentTimeMillis(),
         externalScannerActive: Boolean = false,
         configurationChangeInProgress: Boolean = false
     ) {
@@ -60,29 +49,29 @@ class AppLockViewModel @Inject constructor(
         val current = _uiState.value
         if (current.appLockEnabled) {
             _uiState.value = current
-                .copy(lastBackgroundedAtMillis = nowMillis)
-                .withCurrentLockPolicy(nowMillis)
+                .copy(backgroundedSinceUnlock = true)
+                .withCurrentLockPolicy()
             cacheCleaner.clearReadableCaches(includeExternalScannerCache = !externalScannerActive)
         }
     }
 
-    fun onAppForegrounded(nowMillis: Long = System.currentTimeMillis()) {
+    fun onAppForegrounded() {
         if (trustedExternalActivityInProgress) {
             trustedExternalActivityInProgress = false
             return
         }
-        refreshLockState(nowMillis)
+        refreshLockState()
     }
 
     fun onTrustedExternalActivityStarted() {
         trustedExternalActivityInProgress = true
     }
 
-    fun onUnlockSucceeded(nowMillis: Long = System.currentTimeMillis()) {
+    fun onUnlockSucceeded() {
         _uiState.value = _uiState.value.copy(
             isLocked = false,
-            lastUnlockedAtMillis = nowMillis,
-            lastBackgroundedAtMillis = null
+            unlockedInThisProcess = true,
+            backgroundedSinceUnlock = false
         )
     }
 

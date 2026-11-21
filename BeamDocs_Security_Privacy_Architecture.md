@@ -649,12 +649,16 @@ ordered element payloads, original/current PDFs and thumbnails.
   route, including App Lock; revoking consent restores the normal route and
   App Lock policy immediately. This changes display-capture protection only,
   never the App Lock access gate or storage-encryption boundary.
-- Unlock state must clear on timeout/background according to the final product
-  decision. Theme, locale or other configuration changes are not user
-  backgrounding events and must not relock an already-unlocked active session.
-  The timeout policy is evaluated only after a real background timestamp exists;
-  real app backgrounding still locks immediately under the current zero-timeout
-  App Lock policy.
+- App Lock follows a session rule that reads no time (B3b, 2026-11-21): while
+  App Lock is enabled, the app is locked when this process has no successful
+  unlock yet or when the app went to the background after the last unlock. A
+  real background therefore locks immediately, and the return stays locked
+  until authentication succeeds, whatever the device clock says. The former
+  zero timeout compared the device clock with a background timestamp, so a
+  clock set back while BeamDocs was in the background skipped the unlock.
+  Lock state lives in memory: a new process starts locked. Theme, locale or
+  other configuration changes are not user backgrounding events and must not
+  relock an already-unlocked active session.
 - User-initiated trusted external activities from Settings, such as opening the
   privacy policy or Play Store rating page, do not relock an already-unlocked
   active session on immediate return. The trusted-external marker is one-shot
@@ -667,10 +671,10 @@ ordered element payloads, original/current PDFs and thumbnails.
   requires an unlocked device, and App Lock is a UX/security gate, not
   encryption, so a prompt on disable adds friction without closing a threat.
 - A confirmed credential in the enable flow must both persist the setting and
-  report the unlock, so the pending background timestamp from the credential
-  dialog is cleared. Without that, the zero-timeout policy gates the user
-  immediately after they authenticated. A real minimize-and-return after App
-  Lock is on must still lock immediately.
+  report the unlock, so the background the credential dialog caused no longer
+  counts as a background after the last unlock. Without that, the session rule
+  gates the user immediately after they authenticated. A real
+  minimize-and-return after App Lock is on must still lock immediately.
 
 ---
 

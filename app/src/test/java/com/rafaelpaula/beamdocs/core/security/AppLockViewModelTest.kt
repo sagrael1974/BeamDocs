@@ -66,14 +66,14 @@ class AppLockViewModelTest {
         appLockFlow.emit(true)
         runCurrent()
 
-        viewModel.onUnlockSucceeded(nowMillis = 1_000L)
+        viewModel.onUnlockSucceeded()
 
         assertFalse(viewModel.uiState.value.isLocked)
 
-        viewModel.onAppBackgrounded(nowMillis = 2_000L)
+        viewModel.onAppBackgrounded()
 
         assertTrue(viewModel.uiState.value.isLocked)
-        assertEquals(2_000L, viewModel.uiState.value.lastBackgroundedAtMillis)
+        assertTrue(viewModel.uiState.value.backgroundedSinceUnlock)
         assertEquals(listOf(true), cacheCleaner.includeExternalScannerCacheCalls)
     }
 
@@ -90,11 +90,11 @@ class AppLockViewModelTest {
         appLockFlow.emit(false)
         runCurrent()
 
-        viewModel.onUnlockSucceeded(nowMillis = 1_000L)
-        viewModel.onAppBackgrounded(nowMillis = 2_000L)
+        viewModel.onUnlockSucceeded()
+        viewModel.onAppBackgrounded()
 
         assertFalse(viewModel.uiState.value.isLocked)
-        assertEquals(null, viewModel.uiState.value.lastBackgroundedAtMillis)
+        assertFalse(viewModel.uiState.value.backgroundedSinceUnlock)
         assertEquals(emptyList<Boolean>(), cacheCleaner.includeExternalScannerCacheCalls)
     }
 
@@ -110,9 +110,9 @@ class AppLockViewModelTest {
 
         appLockFlow.emit(true)
         runCurrent()
-        viewModel.onUnlockSucceeded(nowMillis = 1_000L)
+        viewModel.onUnlockSucceeded()
 
-        viewModel.onAppBackgrounded(nowMillis = 2_000L, externalScannerActive = true)
+        viewModel.onAppBackgrounded(externalScannerActive = true)
 
         assertTrue(viewModel.uiState.value.isLocked)
         assertEquals(listOf(false), cacheCleaner.includeExternalScannerCacheCalls)
@@ -130,15 +130,14 @@ class AppLockViewModelTest {
 
         appLockFlow.emit(true)
         runCurrent()
-        viewModel.onUnlockSucceeded(nowMillis = 1_000L)
+        viewModel.onUnlockSucceeded()
 
         viewModel.onAppBackgrounded(
-            nowMillis = 2_000L,
             configurationChangeInProgress = true
         )
 
         assertFalse(viewModel.uiState.value.isLocked)
-        assertEquals(null, viewModel.uiState.value.lastBackgroundedAtMillis)
+        assertFalse(viewModel.uiState.value.backgroundedSinceUnlock)
         assertEquals(emptyList<Boolean>(), cacheCleaner.includeExternalScannerCacheCalls)
     }
 
@@ -154,13 +153,13 @@ class AppLockViewModelTest {
 
         appLockFlow.emit(true)
         runCurrent()
-        viewModel.onUnlockSucceeded(nowMillis = 1_000L)
+        viewModel.onUnlockSucceeded()
 
         appLockFlow.emit(true)
         runCurrent()
 
         assertFalse(viewModel.uiState.value.isLocked)
-        assertEquals(null, viewModel.uiState.value.lastBackgroundedAtMillis)
+        assertFalse(viewModel.uiState.value.backgroundedSinceUnlock)
     }
 
     @Test
@@ -175,20 +174,20 @@ class AppLockViewModelTest {
 
         appLockFlow.emit(true)
         runCurrent()
-        viewModel.onUnlockSucceeded(nowMillis = 1_000L)
+        viewModel.onUnlockSucceeded()
 
         viewModel.onTrustedExternalActivityStarted()
-        viewModel.onAppBackgrounded(nowMillis = 2_000L)
+        viewModel.onAppBackgrounded()
 
         assertFalse(viewModel.uiState.value.isLocked)
-        assertEquals(null, viewModel.uiState.value.lastBackgroundedAtMillis)
+        assertFalse(viewModel.uiState.value.backgroundedSinceUnlock)
         assertEquals(emptyList<Boolean>(), cacheCleaner.includeExternalScannerCacheCalls)
 
-        viewModel.onAppForegrounded(nowMillis = 3_000L)
-        viewModel.onAppBackgrounded(nowMillis = 4_000L)
+        viewModel.onAppForegrounded()
+        viewModel.onAppBackgrounded()
 
         assertTrue(viewModel.uiState.value.isLocked)
-        assertEquals(4_000L, viewModel.uiState.value.lastBackgroundedAtMillis)
+        assertTrue(viewModel.uiState.value.backgroundedSinceUnlock)
         assertEquals(listOf(true), cacheCleaner.includeExternalScannerCacheCalls)
     }
 
@@ -206,17 +205,17 @@ class AppLockViewModelTest {
         runCurrent()
 
         // The system credential dialog backgrounds BeamDocs while App Lock is still off.
-        viewModel.onAppBackgrounded(nowMillis = 1_000L)
-        viewModel.onAppForegrounded(nowMillis = 2_000L)
+        viewModel.onAppBackgrounded()
+        viewModel.onAppForegrounded()
 
         // Settings persists the setting and reports the confirmed credential.
-        viewModel.onUnlockSucceeded(nowMillis = 2_000L)
+        viewModel.onUnlockSucceeded()
         appLockFlow.emit(true)
         runCurrent()
 
         assertTrue(viewModel.uiState.value.appLockEnabled)
         assertFalse(viewModel.uiState.value.isLocked)
-        assertEquals(null, viewModel.uiState.value.lastBackgroundedAtMillis)
+        assertFalse(viewModel.uiState.value.backgroundedSinceUnlock)
     }
 
     @Test
@@ -232,20 +231,66 @@ class AppLockViewModelTest {
         appLockFlow.emit(false)
         runCurrent()
 
-        viewModel.onAppBackgrounded(nowMillis = 1_000L)
-        viewModel.onAppForegrounded(nowMillis = 2_000L)
-        viewModel.onUnlockSucceeded(nowMillis = 2_000L)
+        viewModel.onAppBackgrounded()
+        viewModel.onAppForegrounded()
+        viewModel.onUnlockSucceeded()
         appLockFlow.emit(true)
         runCurrent()
 
         assertFalse(viewModel.uiState.value.isLocked)
 
-        viewModel.onAppBackgrounded(nowMillis = 3_000L)
-        viewModel.onAppForegrounded(nowMillis = 4_000L)
+        viewModel.onAppBackgrounded()
+        viewModel.onAppForegrounded()
 
         assertTrue(viewModel.uiState.value.isLocked)
-        assertEquals(3_000L, viewModel.uiState.value.lastBackgroundedAtMillis)
+        assertTrue(viewModel.uiState.value.backgroundedSinceUnlock)
         assertEquals(listOf(true), cacheCleaner.includeExternalScannerCacheCalls)
+    }
+
+    @Test
+    fun `return to the foreground stays locked until authentication succeeds`() = runTest(dispatcher) {
+        val appLockFlow = MutableSharedFlow<Boolean>(replay = 0)
+        val repository: SettingsRepository = mock()
+        val cacheCleaner = RecordingCacheCleaner()
+        whenever(repository.appLockEnabledFlow).thenReturn(appLockFlow)
+
+        val viewModel = AppLockViewModel(repository, cacheCleaner)
+        runCurrent()
+        appLockFlow.emit(true)
+        runCurrent()
+        viewModel.onUnlockSucceeded()
+
+        viewModel.onAppBackgrounded()
+        viewModel.onAppForegrounded()
+
+        // No time input decides this: however long the app was away, and wherever the device
+        // clock was set meanwhile, every re-check before an unlock keeps the lock.
+        assertTrue(viewModel.uiState.value.isLocked)
+        viewModel.refreshLockState()
+        appLockFlow.emit(true)
+        runCurrent()
+        assertTrue(viewModel.uiState.value.isLocked)
+
+        viewModel.onUnlockSucceeded()
+
+        assertFalse(viewModel.uiState.value.isLocked)
+        assertFalse(viewModel.uiState.value.backgroundedSinceUnlock)
+    }
+
+    @Test
+    fun `a new view model with app lock enabled is locked once the setting loads`() = runTest(dispatcher) {
+        val appLockFlow = MutableSharedFlow<Boolean>(replay = 0)
+        val repository: SettingsRepository = mock()
+        whenever(repository.appLockEnabledFlow).thenReturn(appLockFlow)
+
+        val viewModel = AppLockViewModel(repository, RecordingCacheCleaner())
+        runCurrent()
+        appLockFlow.emit(true)
+        runCurrent()
+        viewModel.onAppForegrounded()
+
+        assertTrue(viewModel.uiState.value.isLocked)
+        assertFalse(viewModel.uiState.value.unlockedInThisProcess)
     }
 
     private class RecordingCacheCleaner : SensitiveOperationCacheCleaner {
