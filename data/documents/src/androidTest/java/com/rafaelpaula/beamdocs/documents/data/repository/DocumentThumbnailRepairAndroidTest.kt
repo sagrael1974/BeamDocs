@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.artifact.RandomArtifactIdFactory
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
@@ -39,6 +40,7 @@ import java.util.UUID
 import java.util.concurrent.Executor
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -94,14 +96,14 @@ class DocumentThumbnailRepairAndroidTest {
                 Executor { it.run() }
             )
             .build()
-        pdfFiles = PdfFileManager(context)
+        pdfFiles = PdfFileManager(context, clock = SystemDefaultZoneClock)
         val cipher = DocumentEnvelopeCipher(StaticKey)
-        store = EncryptedSecureDocumentStore(context = context, pdfFileManager = pdfFiles, cipher = cipher)
+        store = EncryptedSecureDocumentStore(context = context, pdfFileManager = pdfFiles, cipher = cipher, monotonic = TimeSource.Monotonic, clock = SystemDefaultZoneClock)
         wire()
     }
 
     private fun wire() {
-        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
+        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock)
         val locators = LegacyArtifactLocatorResolver()
         val paths = DocumentArtifactPaths(
             locators = locators,

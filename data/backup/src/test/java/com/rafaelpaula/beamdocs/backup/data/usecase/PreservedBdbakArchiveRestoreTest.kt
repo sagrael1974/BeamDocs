@@ -14,6 +14,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.EncryptedPayloadKind
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
@@ -343,7 +344,7 @@ class PreservedBdbakArchiveRestoreTest {
             documentStore = store,
             committer = DocumentArtifactCommitter(
                 store = commitStore,
-                recovery = ArtifactCommitJournalRecovery(journal = commitStore, documentStore = store, dispatchers = dispatchers()),
+                recovery = ArtifactCommitJournalRecovery(journal = commitStore, documentStore = store, dispatchers = dispatchers(), clock = SystemDefaultZoneClock),
                 documentStore = store,
                 dispatchers = dispatchers()
             ),
@@ -366,7 +367,8 @@ class PreservedBdbakArchiveRestoreTest {
                 settingsRepository = mock<SettingsRepository>().also {
                     whenever(it.backupSettingsFlow).thenReturn(flowOf(BackupSettings()))
                 },
-                privacyLogger = PrivacyLogger()
+                privacyLogger = PrivacyLogger(),
+                clock = SystemDefaultZoneClock
             ),
             writePayload = { key, kind, bytes ->
                 payloads[key] = kind to bytes.copyOf()

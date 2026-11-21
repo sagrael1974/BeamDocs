@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderCountResult
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderMoveRequest
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderMoveResult
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreateFromQueryPolicy
+import java.time.Clock
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
@@ -28,7 +29,8 @@ import javax.inject.Inject
 class DocumentsFolderActions @Inject constructor(
     private val folderCommands: FolderCommands,
     private val analytics: AnalyticsTracker,
-    private val errorTracker: ErrorTracker
+    private val errorTracker: ErrorTracker,
+    private val clock: Clock
 ) {
 
     fun observeFolders(): Flow<List<FolderItem>> = folderCommands.observeFolders()
@@ -216,7 +218,7 @@ class DocumentsFolderActions @Inject constructor(
                 val folder = result.folder ?: FolderItem(
                     id = result.folderId,
                     name = folderName,
-                    createdAt = System.currentTimeMillis()
+                    createdAt = clock.millis()
                 )
                 events.send(DocumentsEvent.FolderCreatedFromSearch(folder))
             }

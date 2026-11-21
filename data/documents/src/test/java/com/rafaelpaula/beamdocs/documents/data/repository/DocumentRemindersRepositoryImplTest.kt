@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentReminderDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentReminderEntity
 import com.rafaelpaula.beamdocs.documents.data.local.toEntity
@@ -19,7 +20,7 @@ import org.mockito.kotlin.verify
 class DocumentRemindersRepositoryImplTest {
 
     private val dao: DocumentReminderDao = mock()
-    private val repository = DocumentRemindersRepositoryImpl(dao)
+    private val repository = DocumentRemindersRepositoryImpl(dao, clock = SystemDefaultZoneClock)
 
     @Test
     fun `upsert stores pending reminder draft as the document's only reminder`() = runTest {

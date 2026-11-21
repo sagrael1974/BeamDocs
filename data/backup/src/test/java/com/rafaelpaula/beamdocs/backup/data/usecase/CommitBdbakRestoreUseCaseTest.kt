@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.backup.data.usecase
 
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_KIND
@@ -602,7 +603,8 @@ class CommitBdbakRestoreUseCaseTest {
                 recovery = ArtifactCommitJournalRecovery(
                     journal = commitStore,
                     documentStore = store,
-                    dispatchers = testDispatchers()
+                    dispatchers = testDispatchers(),
+                    clock = SystemDefaultZoneClock
                 ),
                 documentStore = store,
                 dispatchers = testDispatchers()
@@ -615,7 +617,8 @@ class CommitBdbakRestoreUseCaseTest {
                     autoBackupScheduler = autoBackupScheduler
                 ),
                 settingsRepository = settingsRepository,
-                privacyLogger = PrivacyLogger()
+                privacyLogger = PrivacyLogger(),
+                clock = SystemDefaultZoneClock
             ),
             writePayload = { _, _, _ -> error("Archives in this test carry no editable revision.") },
             dispatchers = backupDispatchers

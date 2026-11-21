@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.backup.data
 
 import android.net.Uri
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -44,7 +45,8 @@ class ExternalPdfBackupWriterDispatcherTest {
             documentTree = tree,
             autoManifestReader = mock(),
             autoManifestWriter = mock(),
-            dispatchers = dispatchers
+            dispatchers = dispatchers,
+            clock = SystemDefaultZoneClock
         )
 
         assertTrue(writer.validateAccess(mock<Uri>()))

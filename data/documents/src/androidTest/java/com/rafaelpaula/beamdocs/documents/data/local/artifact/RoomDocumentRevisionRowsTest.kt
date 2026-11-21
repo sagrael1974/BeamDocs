@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.core.artifact.DocumentTextArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactRetirementPlan
 import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionPublication
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
@@ -30,7 +31,7 @@ class RoomDocumentRevisionRowsTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
     private val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
-    private val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
+    private val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock)
     private val store = pathOnlyStore()
     private val locators = LegacyArtifactLocatorResolver()
     private val paths = DocumentArtifactPaths(
@@ -44,7 +45,8 @@ class RoomDocumentRevisionRowsTest {
             database.documentsDao(), database.documentOcrArtifactDao(), locators, database.artifactRegistryDao()
         ),
         registry = registry,
-        journalDao = database.artifactCommitJournalDao()
+        journalDao = database.artifactCommitJournalDao(),
+        clock = SystemDefaultZoneClock
     )
 
     private val source = DocumentPdfRef(id(1))

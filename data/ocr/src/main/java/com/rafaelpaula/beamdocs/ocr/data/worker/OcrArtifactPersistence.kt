@@ -14,11 +14,13 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
+import java.time.Clock
 import javax.inject.Inject
 
 class OcrArtifactPersistence @Inject constructor(
     private val repository: DocumentOcrState,
-    private val smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder
+    private val smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder,
+    private val clock: Clock
 ) {
     suspend fun persistSuccess(
         documentId: Long,
@@ -71,7 +73,7 @@ class OcrArtifactPersistence @Inject constructor(
             status = DocumentOcrArtifactStatus.READY,
             errorCode = null,
             needsReprocess = false,
-            lastProcessedAt = System.currentTimeMillis(),
+            lastProcessedAt = clock.millis(),
             sourceKind = source.name,
             engine = source.engineName(),
             engineVersion = source.engineVersion(),

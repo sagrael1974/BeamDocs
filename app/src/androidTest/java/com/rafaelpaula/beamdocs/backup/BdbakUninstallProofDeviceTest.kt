@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreResult
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreSignatureOutcome
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
@@ -141,7 +142,8 @@ class BdbakUninstallProofDeviceTest {
             destinationWriter = BdbakDestinationWriter(tree),
             planner = BdbakBackupPlanner(store, wiring.revisionAssets(database, store, pdfAccess.first)),
             savedSignatures = wiring.signatureAccess(libraryContext),
-            dispatchers = backupDispatchers
+            dispatchers = backupDispatchers,
+            clock = SystemDefaultZoneClock
         )(
             treeUri = OperationalUri.from(tree.treeUri),
             password = WipeablePassword.from(PASSWORD.toCharArray()),

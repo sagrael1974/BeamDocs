@@ -15,6 +15,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSo
 import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionUiState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
+import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,7 +41,8 @@ class PreSaveHeaderRecognitionCoordinator @Inject constructor(
     private val pdfCommands: DocumentPdfCommands,
     private val errorTracker: ErrorTracker,
     private val privacyLogger: PrivacyLogger,
-    private val pdfAccess: DocumentPdfAccess
+    private val pdfAccess: DocumentPdfAccess,
+    private val clock: Clock
 ) {
 
     private val _state = MutableStateFlow(PreSaveHeaderRecognitionUiState.Idle)
@@ -75,7 +77,7 @@ class PreSaveHeaderRecognitionCoordinator @Inject constructor(
                     ?: return@suspendRunCatching PreSaveHeaderRecognitionResult(status = PreSaveHeaderRecognitionStatus.FAILED)
                 pdfCommands.recognizePreSaveHeader(
                     pdfRef = selected.ref,
-                    createdAtMillis = System.currentTimeMillis()
+                    createdAtMillis = clock.millis()
                 )
             }.getOrElse { error ->
                 errorTracker.logNonFatal(error, "presave_header_recognition_failed")

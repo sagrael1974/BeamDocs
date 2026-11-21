@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector
 
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
@@ -17,7 +18,6 @@ import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
-import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
@@ -64,7 +64,6 @@ class DocumentsRepositoryImplTest {
     private lateinit var artifactPaths: DocumentArtifactPaths
     private lateinit var artifactRefs: DocumentArtifactRefs
     private lateinit var autoBackupScheduler: AutoBackupScheduler
-    private lateinit var documentDeleter: DocumentDeleter
     private lateinit var repository: DocumentsRepositoryImpl
 
     @Before
@@ -81,7 +80,6 @@ class DocumentsRepositoryImplTest {
         )
         artifactRefs = DocumentArtifactRefs(locators = locators)
         autoBackupScheduler = mock()
-        documentDeleter = mock()
         whenever(documentStore.exists(any())).thenAnswer { invocation ->
             File(invocation.arguments[0] as String).exists()
         }
@@ -104,8 +102,8 @@ class DocumentsRepositoryImplTest {
             artifactPaths = artifactPaths,
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
-            documentDeleter = documentDeleter,
-            dispatchers = testDispatchers()
+            dispatchers = testDispatchers(),
+            clock = SystemDefaultZoneClock
         )
     }
 
@@ -201,7 +199,8 @@ class DocumentsRepositoryImplTest {
             sourceType = SOURCE_TYPE_RESTORE,
             manualType = null,
             folderId = 7L,
-            isFavorite = true
+            isFavorite = true,
+            createdAt = System.currentTimeMillis()
         )
 
         repository.saveRestoredDocumentsAtomically(listOf(restored))
@@ -225,7 +224,8 @@ class DocumentsRepositoryImplTest {
             nameSource = DocumentNameSource.GENERATED,
             requiresSignature = true,
             sourceType = SOURCE_TYPE_IMPORT,
-            manualType = RestoredManualType(analysisType = "INVOICE", category = "invoices")
+            manualType = RestoredManualType(analysisType = "INVOICE", category = "invoices"),
+            createdAt = System.currentTimeMillis()
         )
 
         repository.saveRestoredDocumentsAtomically(listOf(restored))
@@ -247,7 +247,8 @@ class DocumentsRepositoryImplTest {
             nameSource = DocumentNameSource.USER,
             requiresSignature = false,
             sourceType = SOURCE_TYPE_RESTORE,
-            manualType = null
+            manualType = null,
+            createdAt = System.currentTimeMillis()
         )
         val edited = plain.copy(
             fileName = "Filled.pdf",
@@ -369,8 +370,8 @@ class DocumentsRepositoryImplTest {
             artifactPaths = artifactPaths,
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
-            documentDeleter = documentDeleter,
-            dispatchers = testDispatchers(io = ioDispatcher)
+            dispatchers = testDispatchers(io = ioDispatcher),
+            clock = SystemDefaultZoneClock
         )
         val entity = DocumentEntity(
             id = 1L,
@@ -555,8 +556,8 @@ class DocumentsRepositoryImplTest {
             artifactPaths = artifactPaths,
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
-            documentDeleter = documentDeleter,
-            dispatchers = testDispatchers(io = ioDispatcher)
+            dispatchers = testDispatchers(io = ioDispatcher),
+            clock = SystemDefaultZoneClock
         )
         val thumbnailRef = readableThumbnail("33333333-3333-4333-8333-333333333311", "secure/first.bdthumb")
         whenever(documentStore.readableThumbnailPath("secure/first.bdthumb")).thenReturn("cache/readable-first.jpg")
@@ -769,21 +770,6 @@ class DocumentsRepositoryImplTest {
         org.junit.Assert.assertNull(repository.getDocument(1L)?.currentPdfArtifact)
     }
 
-    /**
-     * What each artifact is, and in which order it is removed, now belongs to
-     * `DocumentDeletionCoordinator` — see `DocumentDeletionCoordinatorTest`. The repository must not
-     * keep a second copy of that decision, so what is left to assert here is that it delegates and
-     * removes nothing itself.
-     */
-    @Test
-    fun `deleteDocument delegates and deletes no artifact of its own`() = runTest {
-        repository.deleteDocument(1L)
-
-        verify(documentDeleter).delete(1L)
-        verify(documentStore, never()).deleteArtifact(any())
-        verify(dao, never()).deleteByIds(any())
-    }
-
     @Test
     fun `a manual rename through the commands role stores the USER name source`() = runTest {
         // B1 moved this default out of the interface: the implementation owns it.
@@ -889,8 +875,8 @@ class DocumentsRepositoryImplTest {
             artifactPaths = artifactPaths,
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
-            documentDeleter = documentDeleter,
-            dispatchers = testDispatchers(io = ioDispatcher)
+            dispatchers = testDispatchers(io = ioDispatcher),
+            clock = SystemDefaultZoneClock
         )
         val entity = DocumentEntity(
             id = 1L,
@@ -930,47 +916,13 @@ class DocumentsRepositoryImplTest {
 
 
     @Test
-    fun `deleteDocument runs storage and database work on io dispatcher`() = runTest {
-        val ioDispatcher = RecordingDispatcher()
-        repository = DocumentsRepositoryImpl(
-            dao = dao,
-            artifactDao = artifactDao,
-            documentStore = documentStore,
-            artifactPaths = artifactPaths,
-            pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
-            autoBackupScheduler = autoBackupScheduler,
-            documentDeleter = documentDeleter,
-            dispatchers = testDispatchers(io = ioDispatcher)
-        )
-        whenever(dao.getById(1L)).thenReturn(null)
-
-        repository.deleteDocument(1L)
-
-        org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
-    }
-
-
-    @Test
     fun `selecting expired drafts deletes nothing`() = runTest {
         whenever(dao.getPendingIdsOlderThan(1_000L)).thenReturn(listOf(10L))
 
         val ids = repository.getExpiredPendingDraftIds(1_000L)
 
         org.junit.Assert.assertEquals(listOf(10L), ids)
-        verifyNoInteractions(documentDeleter)
         verify(documentStore, never()).cleanupExpiredCaches()
-    }
-
-    @Test
-    fun `an expired draft is deleted conditionally, never through the unconditional delete`() = runTest {
-        whenever(documentDeleter.deleteExpiredDraft(10L, 1_000L)).thenReturn(false)
-
-        val deleted = repository.deleteExpiredPendingDraft(10L, 1_000L)
-
-        org.junit.Assert.assertFalse(deleted)
-        verify(documentDeleter).deleteExpiredDraft(10L, 1_000L)
-        verify(documentDeleter, never()).delete(any<Long>())
-        verify(documentStore, never()).deleteArtifact(any())
     }
 
     @Test
@@ -983,8 +935,8 @@ class DocumentsRepositoryImplTest {
             artifactPaths = artifactPaths,
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
-            documentDeleter = documentDeleter,
-            dispatchers = testDispatchers(io = ioDispatcher)
+            dispatchers = testDispatchers(io = ioDispatcher),
+            clock = SystemDefaultZoneClock
         )
         repository.cleanupExpiredCaches()
 
@@ -1094,8 +1046,8 @@ class DocumentsRepositoryImplTest {
             artifactPaths = artifactPaths,
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
-            documentDeleter = documentDeleter,
-            dispatchers = testDispatchers(io = ioDispatcher)
+            dispatchers = testDispatchers(io = ioDispatcher),
+            clock = SystemDefaultZoneClock
         )
         whenever(artifactDao.getByDocumentId(7L)).thenReturn(
             DocumentOcrArtifactEntity(

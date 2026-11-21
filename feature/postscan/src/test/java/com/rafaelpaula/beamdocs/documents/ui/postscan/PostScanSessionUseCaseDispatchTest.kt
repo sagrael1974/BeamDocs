@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
@@ -124,7 +125,8 @@ class PostScanSessionUseCaseDispatchTest {
             pendingScanSessionRepository = sessions,
             documentsRepository = documents,
             deleteDocument = DeleteDocumentUseCase(documents, documents, ocrScheduler),
-            finalizeScheduler = finalizeScheduler
+            finalizeScheduler = finalizeScheduler,
+            clock = SystemDefaultZoneClock
         )
 
     private fun recordingSessions(finalized: Boolean) = mock<PendingScanSessionRepository> {

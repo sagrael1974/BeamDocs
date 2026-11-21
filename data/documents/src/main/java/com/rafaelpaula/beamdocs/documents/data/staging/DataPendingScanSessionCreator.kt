@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
+import java.time.Clock
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -31,7 +32,8 @@ class DataPendingScanSessionCreator @Inject constructor(
     private val pendingScanSessionRepository: PendingScanSessionRepository,
     private val stagedArtifacts: PendingScanArtifactAccess,
     private val privacyLogger: PrivacyLogger,
-    private val dispatchers: CoroutineDispatchers
+    private val dispatchers: CoroutineDispatchers,
+    private val clock: Clock
 ) : PendingScanSessionCreator {
     override suspend fun invoke(
         request: PendingScanSessionCreationRequest
@@ -58,7 +60,7 @@ class DataPendingScanSessionCreator @Inject constructor(
         artifact: PreparedPendingScanArtifact,
         metadata: PendingScanArtifactMetadata
     ): PendingScanSessionCreationResult {
-        val now = System.currentTimeMillis()
+        val now = clock.millis()
         val stagedRef = stagedArtifacts.register(artifact.stagedPdfPath)
         if (stagedRef == null) {
             pipeline.discard(artifact)

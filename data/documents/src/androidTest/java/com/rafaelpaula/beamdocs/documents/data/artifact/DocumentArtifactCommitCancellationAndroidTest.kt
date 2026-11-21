@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.artifact.RandomArtifactIdFactory
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
@@ -25,6 +26,7 @@ import java.util.UUID
 import java.util.concurrent.Executor
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -75,14 +77,16 @@ class DocumentArtifactCommitCancellationAndroidTest {
                 Executor { it.run() }
             )
             .build()
-        pdfFileManager = PdfFileManager(context)
+        pdfFileManager = PdfFileManager(context, clock = SystemDefaultZoneClock)
         documentStore = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = pdfFileManager,
-            cipher = DocumentEnvelopeCipher(StaticKey)
+            cipher = DocumentEnvelopeCipher(StaticKey),
+            monotonic = TimeSource.Monotonic,
+            clock = SystemDefaultZoneClock
         )
         val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
-        registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
+        registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock)
         committer = DocumentArtifactCommitter(
             store = RoomArtifactCommitStore(
                 database = database,

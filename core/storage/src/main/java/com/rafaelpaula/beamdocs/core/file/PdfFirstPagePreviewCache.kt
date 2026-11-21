@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
+import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -25,12 +26,14 @@ import javax.inject.Singleton
 class PdfFirstPagePreviewCache @Inject constructor(
     @ApplicationContext context: Context,
     dispatchers: CoroutineDispatchers,
-    privacyLogger: PrivacyLogger
+    privacyLogger: PrivacyLogger,
+    clock: Clock
 ) : PdfFirstPagePreviewCacheGateway {
     private val delegate = PdfFirstPagePreviewCacheDelegate(
         cacheDir = File(context.cacheDir, CACHE_DIR_NAME),
         ioDispatcher = dispatchers.io,
-        privacyLogger = privacyLogger
+        privacyLogger = privacyLogger,
+        clock = clock::millis
     )
 
     override suspend fun stateFor(
@@ -191,7 +194,7 @@ internal class PdfFirstPagePreviewCacheDelegate(
     private val maxMemoryEntries: Int = DEFAULT_MAX_MEMORY_ENTRIES,
     private val maxDiskBytes: Long = DEFAULT_MAX_DISK_BYTES,
     private val privacyLogger: PrivacyLogger = PrivacyLogger(),
-    private val clock: () -> Long = System::currentTimeMillis
+    private val clock: () -> Long
 ) : PdfFirstPagePreviewCacheGateway {
     private val lock = Any()
     private val memoryCache = object : LinkedHashMap<String, MemoryEntry>(maxMemoryEntries, LOAD_FACTOR, true) {

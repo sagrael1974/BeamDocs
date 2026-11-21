@@ -7,11 +7,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
-import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
@@ -29,6 +29,7 @@ import java.util.UUID
 import java.util.concurrent.Executor
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -243,10 +244,12 @@ class OcrResultWriteCancellationAndroidTest {
     private fun documentsRepository(context: Context): DocumentsRepositoryImpl {
         val store = EncryptedSecureDocumentStore(
             context = context,
-            pdfFileManager = PdfFileManager(context),
-            cipher = DocumentEnvelopeCipher(StaticKey)
+            pdfFileManager = PdfFileManager(context, clock = SystemDefaultZoneClock),
+            cipher = DocumentEnvelopeCipher(StaticKey),
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
-        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
+        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock)
         val locators = LegacyArtifactLocatorResolver()
         val paths = DocumentArtifactPaths(
             locators = locators,
@@ -262,13 +265,8 @@ class OcrResultWriteCancellationAndroidTest {
                 override fun enqueueNewPdf(documentId: Long) = Unit
             },
             // An OCR write never deletes a document; reaching the deleter is a failure.
-            documentDeleter = object : DocumentDeleter {
-                override suspend fun delete(documentId: Long) = error("OCR write must not delete $documentId")
-                override suspend fun delete(documentIds: Collection<Long>) = error("OCR write must not delete $documentIds")
-                override suspend fun deleteExpiredDraft(documentId: Long, cutoffMillis: Long) =
-                    error("OCR write must not delete draft $documentId")
-            },
-            dispatchers = dispatchers
+            dispatchers = dispatchers,
+            clock = SystemDefaultZoneClock
         )
     }
 

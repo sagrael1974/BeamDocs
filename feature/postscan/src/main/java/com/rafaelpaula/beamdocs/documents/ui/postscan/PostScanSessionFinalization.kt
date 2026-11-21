@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FinalizedPendingScanDocumentVerifier
 import dagger.hilt.android.scopes.ViewModelScoped
+import java.time.Clock
 import javax.inject.Inject
 
 /** Why finalization is being started. The three differ in their guard and their status write. */
@@ -39,7 +40,8 @@ class PostScanSessionFinalization @Inject constructor(
     private val sessions: PendingScanSessionRepository,
     private val scheduler: PendingScanSessionFinalizeScheduler,
     private val workMonitor: PendingScanSessionFinalizeWorkMonitor,
-    private val finalizedDocumentVerifier: FinalizedPendingScanDocumentVerifier
+    private val finalizedDocumentVerifier: FinalizedPendingScanDocumentVerifier,
+    private val clock: Clock
 ) {
     private val enqueuedSessions = mutableSetOf<String>()
     private val recoveryStartedSessions = mutableSetOf<String>()
@@ -66,12 +68,14 @@ class PostScanSessionFinalization @Inject constructor(
             PostScanFinalizationTrigger.RECOVERY -> sessions.updateStatus(
                 sessionId = sessionId,
                 status = PendingScanSessionStatus.FINALIZING,
-                errorCode = RECOVERY_RETRY_ENQUEUED
+                errorCode = RECOVERY_RETRY_ENQUEUED,
+                updatedAt = clock.millis()
             )
             PostScanFinalizationTrigger.MANUAL_RETRY -> sessions.updateStatus(
                 sessionId = sessionId,
                 status = PendingScanSessionStatus.FINALIZING,
-                errorCode = null
+                errorCode = null,
+                updatedAt = clock.millis()
             )
         }
         scheduler.enqueue(sessionId)
@@ -140,7 +144,8 @@ class PostScanSessionFinalization @Inject constructor(
         sessions.updateStatus(
             sessionId = session.sessionId,
             status = PendingScanSessionStatus.FINALIZE_FAILED,
-            errorCode = reason
+            errorCode = reason,
+            updatedAt = clock.millis()
         )
         return session.copy(status = PendingScanSessionStatus.FINALIZE_FAILED, errorCode = reason)
     }

@@ -1,26 +1,23 @@
 package com.rafaelpaula.beamdocs.core.security
 
 object BeamSecurityPolicy {
-    const val DEFAULT_APP_LOCK_TIMEOUT_MILLIS: Long = 0L
-
     fun requiresSecureWindow(
         route: String?,
         appLockEnabled: Boolean = false,
         screenshotsAllowed: Boolean = false
     ): Boolean = !screenshotsAllowed && (appLockEnabled || route in secureWindowRoutes)
 
+    /**
+     * The App Lock session rule. No time is read: the app is locked while App Lock is enabled and
+     * either this process has not been unlocked yet or the app went to the background after the
+     * last unlock. A timeout measured on the device clock let a clock set back skip the unlock, and
+     * the timeout was zero anyway. The state lives in memory, so a new process starts locked.
+     */
     fun shouldRequireUnlock(
         appLockEnabled: Boolean,
-        nowMillis: Long,
-        lastUnlockedAtMillis: Long?,
-        lastBackgroundedAtMillis: Long?,
-        timeoutMillis: Long = DEFAULT_APP_LOCK_TIMEOUT_MILLIS
-    ): Boolean {
-        if (!appLockEnabled) return false
-        if (lastUnlockedAtMillis == null) return true
-        val backgroundedAtMillis = lastBackgroundedAtMillis ?: return false
-        return nowMillis - backgroundedAtMillis >= timeoutMillis
-    }
+        unlockedInThisProcess: Boolean,
+        backgroundedSinceUnlock: Boolean
+    ): Boolean = appLockEnabled && (!unlockedInThisProcess || backgroundedSinceUnlock)
 
     private val secureWindowRoutes = setOf(
         BeamSecurityRoutes.DOCUMENT_DETAIL,

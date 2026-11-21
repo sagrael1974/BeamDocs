@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.worker
 
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
@@ -59,7 +60,8 @@ class FinalizePendingScanSessionUseCaseTest {
             override suspend fun exists(documentId: Long): Boolean = documentId in existingDocumentIds
         },
         privacyLogger = PrivacyLogger(),
-        dispatchers = appDispatchers
+        dispatchers = appDispatchers,
+        clock = SystemDefaultZoneClock
     )
 
     @Test

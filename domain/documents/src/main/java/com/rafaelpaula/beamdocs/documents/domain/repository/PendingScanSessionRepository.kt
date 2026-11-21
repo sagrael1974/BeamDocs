@@ -12,7 +12,7 @@ interface PendingScanSessionRepository {
         sessionId: String,
         status: PendingScanSessionStatus,
         errorCode: String? = null,
-        updatedAt: Long = System.currentTimeMillis()
+        updatedAt: Long
     )
     suspend fun markSessionActive(
         sessionId: String,
@@ -21,7 +21,7 @@ interface PendingScanSessionRepository {
     )
     /** Deletes the session row together with the staged artifacts it still owns. */
     suspend fun deleteSession(sessionId: String)
-    suspend fun cleanupExpiredSessions(nowMillis: Long = System.currentTimeMillis()): PendingScanSessionCleanupResult
+    suspend fun cleanupExpiredSessions(nowMillis: Long): PendingScanSessionCleanupResult
 }
 
 data class PendingScanSessionCleanupResult(

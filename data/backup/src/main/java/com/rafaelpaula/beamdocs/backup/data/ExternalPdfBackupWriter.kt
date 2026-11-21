@@ -18,6 +18,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.RedactedUri
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Clock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.OutputStream
@@ -31,21 +32,24 @@ class ExternalPdfBackupWriter internal constructor(
     private val documentTree: BackupDocumentTree,
     private val autoManifestReader: AutoBackupManifestReader,
     private val autoManifestWriter: AutoBackupManifestWriter,
-    private val dispatchers: CoroutineDispatchers
+    private val dispatchers: CoroutineDispatchers,
+    private val clock: Clock
 ) {
     @Inject
     constructor(
         @ApplicationContext context: Context,
         pdfAccess: DocumentPdfAccess,
         privacyLogger: PrivacyLogger,
-        dispatchers: CoroutineDispatchers
+        dispatchers: CoroutineDispatchers,
+        clock: Clock
     ) : this(
         pdfAccess = pdfAccess,
         privacyLogger = privacyLogger,
         documentTree = AndroidBackupDocumentTree(context.contentResolver),
         autoManifestReader = AutoBackupManifestReader(context.contentResolver),
         autoManifestWriter = AutoBackupManifestWriter(context.contentResolver, privacyLogger),
-        dispatchers = dispatchers
+        dispatchers = dispatchers,
+        clock = clock
     )
 
     suspend fun validateAccess(treeUri: OperationalUri): Boolean =
@@ -178,7 +182,7 @@ class ExternalPdfBackupWriter internal constructor(
             val relativeFolder = BackupNamePolicy.folderName(folderName)
             val targetFolder = findOrCreateDirectory(sessionDir, relativeFolder)
                 ?: return@withPdf SingleDocumentWriteOutcome.Failed
-            val backedUpAt = System.currentTimeMillis()
+            val backedUpAt = clock.millis()
             val displayName = BackupNamePolicy.pdfDisplayName(
                 documentId = document.id,
                 originalFileName = document.fileName,

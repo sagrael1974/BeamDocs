@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.architecture
 
 import com.rafaelpaula.beamdocs.core.artifact.*
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.*
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
 import com.rafaelpaula.beamdocs.documents.data.artifact.A4CopyEligibilityInspector
@@ -106,7 +107,7 @@ class DocumentPdfConsumerIntegrationTest {
         val locators = LegacyArtifactLocatorResolver()
         val paths = DocumentArtifactPaths(locators, ArtifactStoragePathResolver(registry, store))
         val selector = DocumentPdfSelector(dao, DocumentArtifactRefs(locators), paths, store, dispatchers)
-        val repository = DocumentsRepositoryImpl(dao, mock(), store, paths, selector, mock(), mock(), dispatchers)
+        val repository = DocumentsRepositoryImpl(dao, mock(), store, paths, selector, mock(), dispatchers, clock = SystemDefaultZoneClock)
         val thumbnailRepair = DocumentThumbnailRepair(dao, store, paths, selector, mock(), dispatchers)
         return Fixture(sourceFile, currentFile, entity, dao, backing, store, opened, selector, repository, thumbnailRepair)
     }

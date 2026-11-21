@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
@@ -1726,12 +1727,14 @@ class DocumentDetailViewModelTest {
                     correctionMemoryRepository = correctionMemoryRepository,
                     settingsRepository = settingsRepository,
                     dueDateCandidateDetector = DocumentDueDateCandidateDetector(OcrTextEntityReader.default()),
-                    a4CopyWriter = a4CopyWriter
+                    a4CopyWriter = a4CopyWriter,
+                    clock = SystemDefaultZoneClock
                 ),
                 settingsRepository = settingsRepository,
                 checkDocumentCreationCapacity = checkDocumentCreationCapacity,
                 folderCommands = folderCommands,
-                dispatchers = dispatchers
+                dispatchers = dispatchers,
+                clock = SystemDefaultZoneClock
             ),
             documentActions = DocumentDetailDocumentActions(
                 repository = documentsRepository,
@@ -1755,7 +1758,8 @@ class DocumentDetailViewModelTest {
                     deleteDocumentReminderUseCase = DeleteDocumentReminderUseCase(
                         remindersRepository = remindersRepository,
                         reminderScheduler = reminderScheduler
-                    )
+                    ),
+                    clock = SystemDefaultZoneClock
                 ),
                 errorTracker = errorTracker
             ),
@@ -1783,7 +1787,8 @@ class DocumentDetailViewModelTest {
                 pdfCommands = pdfCommands,
                 errorTracker = errorTracker,
                 privacyLogger = PrivacyLogger(),
-                pdfAccess = pdfAccess
+                pdfAccess = pdfAccess,
+                clock = SystemDefaultZoneClock
             ),
             telemetry = DocumentDetailTelemetry(
                 analytics = AnalyticsTracker(),

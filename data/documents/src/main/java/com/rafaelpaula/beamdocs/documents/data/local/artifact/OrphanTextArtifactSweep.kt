@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.file.OrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
+import java.time.Clock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -45,14 +46,15 @@ class OrphanTextArtifactSweep internal constructor(
         store: OrphanTextArtifactStore,
         documentsDao: DocumentsDao,
         dispatchers: CoroutineDispatchers,
-        readers: ArtifactReaderGate
+        readers: ArtifactReaderGate,
+        clock: Clock
     ) : this(
         store = store,
         existingDocumentIds = { candidates ->
             if (candidates.isEmpty()) emptySet() else documentsDao.existingIds(candidates.toList()).toSet()
         },
         dispatchers = dispatchers,
-        clock = System::currentTimeMillis,
+        clock = clock::millis,
         graceWindowMillis = DEFAULT_GRACE_WINDOW_MILLIS,
         readers = readers
     )

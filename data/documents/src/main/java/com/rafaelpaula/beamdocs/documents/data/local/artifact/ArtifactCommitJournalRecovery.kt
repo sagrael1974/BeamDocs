@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
+import java.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
@@ -54,12 +55,13 @@ class ArtifactCommitJournalRecovery internal constructor(
         journal: ArtifactCommitJournalStore,
         documentStore: SecureDocumentStore,
         dispatchers: CoroutineDispatchers,
+        clock: Clock,
         readers: ArtifactReaderGate = ArtifactReaderGate()
     ) : this(
         journal = journal,
         documentStore = documentStore,
         dispatchers = dispatchers,
-        clock = System::currentTimeMillis,
+        clock = clock::millis,
         graceWindowMillis = DEFAULT_GRACE_WINDOW_MILLIS,
         readers = readers
     )

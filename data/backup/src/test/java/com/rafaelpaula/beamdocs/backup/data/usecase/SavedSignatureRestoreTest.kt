@@ -28,6 +28,7 @@ import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
@@ -268,7 +269,7 @@ class SavedSignatureRestoreTest {
             documentStore = store,
             committer = DocumentArtifactCommitter(
                 store = commitStore,
-                recovery = ArtifactCommitJournalRecovery(journal = commitStore, documentStore = store, dispatchers = dispatchers()),
+                recovery = ArtifactCommitJournalRecovery(journal = commitStore, documentStore = store, dispatchers = dispatchers(), clock = SystemDefaultZoneClock),
                 documentStore = store,
                 dispatchers = dispatchers()
             ),
@@ -291,7 +292,8 @@ class SavedSignatureRestoreTest {
                 settingsRepository = mock<SettingsRepository>().also {
                     whenever(it.backupSettingsFlow).thenReturn(flowOf(BackupSettings()))
                 },
-                privacyLogger = PrivacyLogger()
+                privacyLogger = PrivacyLogger(),
+                clock = SystemDefaultZoneClock
             ),
             writePayload = { _, _, _ -> true },
             dispatchers = backupDispatchers

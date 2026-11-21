@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.Constants.DOCUMENTS_DIR
+import com.rafaelpaula.beamdocs.core.common.ElapsedRealtime
 import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
@@ -17,7 +18,10 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import java.io.File
+import java.time.Clock
 import java.util.ArrayList
+import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CancellationException
@@ -98,7 +102,8 @@ class ShareManager internal constructor(
     private val documentStore: SecureDocumentStore,
     private val privacyLogger: PrivacyLogger = PrivacyLogger(),
     private val ioDispatcher: CoroutineDispatcher,
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val clock: () -> Long,
+    private val elapsedRealtime: TimeSource.WithComparableMarks,
     private val shareUriFactory: PreparedShareUriFactory,
     private val sendIntentFactory: (
         mimeType: String,
@@ -147,15 +152,19 @@ class ShareManager internal constructor(
         documentStore: SecureDocumentStore,
         privacyLogger: PrivacyLogger,
         dispatchers: CoroutineDispatchers,
-        cipher: DocumentEnvelopeCipher
+        cipher: DocumentEnvelopeCipher,
+        clock: Clock,
+        @ElapsedRealtime elapsedRealtime: TimeSource.WithComparableMarks
     ) : this(
         context = context,
         documentStore = documentStore,
         privacyLogger = privacyLogger,
         ioDispatcher = dispatchers.io,
+        clock = clock::millis,
+        elapsedRealtime = elapsedRealtime,
         shareUriFactory = PreparedShareUriFactory(
             context = context,
-            nameStore = EncryptedShareDisplayNameStore(context.cacheDir, cipher)
+            nameStore = EncryptedShareDisplayNameStore(context.cacheDir, cipher, clock)
         )
     )
 
@@ -439,7 +448,7 @@ class ShareManager internal constructor(
                 shareUri = shareUri,
                 mimeType = PDF_MIME_TYPE,
                 sourceFingerprint = sourceFingerprint,
-                createdAtMillis = clock(),
+                createdAt = elapsedRealtime.markNow(),
                 isFastPath = fastPathFile != null
             )
         )
@@ -455,9 +464,12 @@ class ShareManager internal constructor(
     private fun validPreparedShareLocked(document: ShareableDocument): PreparedShare? {
         val key = ShareDocumentKey.from(document)
         val preparedShare = preparedShares[key] ?: return null
-        val now = clock()
-        if (now - preparedShare.createdAtMillis > PREPARED_SHARE_TTL_MILLIS ||
-            now >= preparedShare.shareUri.expiresAtMillis
+        // Two clocks on purpose: the in-memory TTL is a duration in this process on the
+        // elapsed-realtime source (monotonic, so a clock set back cannot keep a share alive, and
+        // counting deep sleep, so a device asleep for an hour does not keep it alive either), while
+        // the URI's name expires at a wall-clock instant the provider in another process checks too.
+        if (elapsedRealtime.markNow() - preparedShare.createdAt > PREPARED_SHARE_TTL_MILLIS.milliseconds ||
+            clock() >= preparedShare.shareUri.expiresAtMillis
         ) {
             preparedShares.remove(key)
             return null
@@ -535,7 +547,7 @@ class ShareManager internal constructor(
         val shareUri: PreparedShareUri,
         val mimeType: String,
         val sourceFingerprint: SourceFingerprint,
-        val createdAtMillis: Long,
+        val createdAt: ComparableTimeMark,
         val isFastPath: Boolean
     ) {
         val uri: Uri get() = shareUri.uri

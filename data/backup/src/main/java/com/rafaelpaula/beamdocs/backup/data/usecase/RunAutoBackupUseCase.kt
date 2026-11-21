@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.data.backup.BuildConfig
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import java.time.Clock
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
@@ -19,6 +20,7 @@ class RunAutoBackupUseCase @Inject constructor(
     private val documentsRepository: DocumentQueries,
     private val foldersRepository: FoldersRepository,
     private val writer: ExternalPdfBackupWriter,
+    private val clock: Clock,
     private val readers: ArtifactReaderGate = ArtifactReaderGate()
 ) {
     /** One reader from the row read to the copied file, so a concurrent save cannot remove it. */
@@ -44,7 +46,7 @@ class RunAutoBackupUseCase @Inject constructor(
             backupDocument = AutoBackupDocument(
                 document = document,
                 folderName = folderName,
-                createdAt = System.currentTimeMillis(),
+                createdAt = clock.millis(),
                 appVersion = BuildConfig.VERSION_NAME
             )
         )

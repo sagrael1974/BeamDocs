@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRecord
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionCommit
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionPrecondition
 import com.rafaelpaula.beamdocs.documents.data.artifact.TypedArtifactDeletion
@@ -48,7 +49,8 @@ class RoomDocumentDeletionStoreTest {
             documentsDao = database.documentsDao(),
             registry = RoomArtifactRegistry(
                 dao = database.artifactRegistryDao(),
-                dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
+                dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO),
+                clock = SystemDefaultZoneClock
             ),
             journalDao = database.artifactCommitJournalDao(),
             clock = { NOW }

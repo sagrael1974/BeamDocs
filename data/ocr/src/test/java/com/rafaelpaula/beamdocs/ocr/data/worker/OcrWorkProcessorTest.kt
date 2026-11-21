@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.ocr.data.worker
 
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
@@ -897,7 +898,7 @@ class OcrWorkProcessorTest {
             textCleaner = TextCleaner(),
             languageDetector = languageDetector
         ),
-        artifactPersistence = OcrArtifactPersistence(repository, smartNamingShadowStatsRecorder),
+        artifactPersistence = OcrArtifactPersistence(repository, smartNamingShadowStatsRecorder, clock = SystemDefaultZoneClock),
         flowObserver = repository.flowObserver,
         privacyLogger = PrivacyLogger()
     )

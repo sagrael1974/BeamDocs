@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
@@ -33,6 +34,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifa
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import java.io.File
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -74,8 +76,10 @@ class PendingScanSessionCleanupAndroidTest {
             .build()
         documentStore = EncryptedSecureDocumentStore(
             context = context,
-            pdfFileManager = PdfFileManager(context),
-            cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())
+            pdfFileManager = PdfFileManager(context, clock = SystemDefaultZoneClock),
+            cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider()),
+            monotonic = TimeSource.Monotonic,
+            clock = SystemDefaultZoneClock
         )
         val store = object : SecureDocumentStore by documentStore {
             override fun deleteArtifact(path: String) {
@@ -83,7 +87,7 @@ class PendingScanSessionCleanupAndroidTest {
             }
         }
         val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
-        registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
+        registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock)
         val locators = LegacyArtifactLocatorResolver()
         val storagePaths = ArtifactStoragePathResolver(registry, store)
         val artifacts = RegistryPendingScanArtifactAccess(

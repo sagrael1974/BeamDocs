@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.core.file
 
 import android.content.Context
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -83,6 +84,7 @@ class AndroidSensitiveOperationCacheCleanerTest {
                 io = Dispatchers.Unconfined,
                 default = Dispatchers.Unconfined
             ),
-            privacyLogger = com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger()
+            privacyLogger = com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger(),
+            clock = SystemDefaultZoneClock
         )
 }

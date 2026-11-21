@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionMemoryRuleEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceEntity
@@ -38,7 +39,7 @@ class CorrectionMemoryRepositoryImplTest {
     fun setup() {
         dao = mock()
         folderDao = mock()
-        repository = CorrectionMemoryRepositoryImpl(dao, folderDao)
+        repository = CorrectionMemoryRepositoryImpl(dao, folderDao, clock = SystemDefaultZoneClock)
         runBlocking {
             whenever(dao.getRulesForBucket(any(), any())).thenReturn(emptyList())
             whenever(dao.getRulesForAnalysis(any(), any(), any(), any())).thenReturn(emptyList())

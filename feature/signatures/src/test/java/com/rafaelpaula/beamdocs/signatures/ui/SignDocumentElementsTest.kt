@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
 import android.graphics.Bitmap
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
@@ -361,7 +362,8 @@ class SignDocumentElementsTest {
             savedSignatureRepository = mock<SavedSignatureRepository>(),
             stringResourceProvider = stringResourceProvider,
             // One unit of width per character: easy aspects to reason about.
-            textStampImages = TextStampImageUseCase(measurer = { text -> text.length.toFloat() }, previewRenderer = { ByteArray(0) })
+            textStampImages = TextStampImageUseCase(measurer = { text -> text.length.toFloat() }, previewRenderer = { ByteArray(0) }),
+            clock = SystemDefaultZoneClock
         )
 
     private fun loadSuccess() = LoadSigningSessionResult.Success(

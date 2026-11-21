@@ -259,8 +259,9 @@ visibility, OCR cancellation on discard, and save-vs-finalize semantics.
 - `domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/repository/`:
   the document roles `DocumentQueries`, `DocumentCommands`, `DocumentCreation`,
   `PendingDocuments`, `DocumentOcrState`, `DocumentDeletion` and
-  `DocumentMaintenance`, all implemented by the one `@Singleton`
-  `DocumentsRepositoryImpl`
+  `DocumentMaintenance`; all but `DocumentDeletion` are implemented by the one
+  `@Singleton` `DocumentsRepositoryImpl`, and `DocumentDeletion` by the
+  `@Singleton` `DocumentDeletionImpl` beside it
 - `domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/model/DocumentItem.kt`
 - `data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/AppDatabase.kt`
 - `data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/DocumentsDao.kt`

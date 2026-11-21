@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeletionStore
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
+import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -45,13 +46,14 @@ class RoomDocumentDeletionStore internal constructor(
         database: AppDatabase,
         documentsDao: DocumentsDao,
         registry: RoomArtifactRegistry,
-        journalDao: ArtifactCommitJournalDao
+        journalDao: ArtifactCommitJournalDao,
+        clock: Clock
     ) : this(
         database = database,
         documentsDao = documentsDao,
         registry = registry,
         journalDao = journalDao,
-        clock = System::currentTimeMillis
+        clock = clock::millis
     )
 
     override suspend fun commitDeletion(

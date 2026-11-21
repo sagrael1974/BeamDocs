@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.artifact.RandomArtifactIdFactory
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
@@ -22,7 +23,6 @@ import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
-import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
@@ -45,6 +45,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimi
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentResult
 import java.io.File
 import java.util.concurrent.CountDownLatch
+import kotlin.time.TimeSource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.Dispatchers
@@ -88,14 +89,16 @@ class PendingScanDocumentRegistrarAndroidTest {
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        pdfFileManager = PdfFileManager(context)
+        pdfFileManager = PdfFileManager(context, clock = SystemDefaultZoneClock)
         documentStore = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = pdfFileManager,
-            cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())
+            cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider()),
+            monotonic = TimeSource.Monotonic,
+            clock = SystemDefaultZoneClock
         )
         val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
-        registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
+        registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock)
         val locators = LegacyArtifactLocatorResolver()
         val storagePaths = ArtifactStoragePathResolver(registry, documentStore)
         val artifactPaths = DocumentArtifactPaths(locators, storagePaths)
@@ -148,7 +151,8 @@ class PendingScanDocumentRegistrarAndroidTest {
                 dispatchers = dispatchers,
                 privacyLogger = PrivacyLogger()
             ),
-            committer = committer
+            committer = committer,
+            clock = SystemDefaultZoneClock
         )
     }
 
@@ -441,13 +445,8 @@ class PendingScanDocumentRegistrarAndroidTest {
             autoBackupScheduler = object : AutoBackupScheduler {
                 override fun enqueueNewPdf(documentId: Long) = Unit
             },
-            documentDeleter = object : DocumentDeleter {
-                override suspend fun delete(documentId: Long) = Unit
-                override suspend fun delete(documentIds: Collection<Long>) = Unit
-                override suspend fun deleteExpiredDraft(documentId: Long, cutoffMillis: Long) =
-                    error("registration never cleans up drafts")
-            },
-            dispatchers = dispatchers
+            dispatchers = dispatchers,
+            clock = SystemDefaultZoneClock
         )
     }
 

@@ -11,6 +11,6 @@ import androidx.room.PrimaryKey
 data class FolderEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String, // COLLATE NOCASE will be added in migration SQL
-    val createdAt: Long = System.currentTimeMillis(),
+    val createdAt: Long,
     val isPinned: Boolean = false
 )

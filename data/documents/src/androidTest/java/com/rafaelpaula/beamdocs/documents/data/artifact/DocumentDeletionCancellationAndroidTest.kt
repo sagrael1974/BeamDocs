@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRecord
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
@@ -79,7 +80,7 @@ class DocumentDeletionCancellationAndroidTest {
             .build()
 
         val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
-        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
+        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock)
         val files = fileDeletingStore()
         coordinator = DocumentDeletionCoordinator(
             snapshots = RoomDocumentDeletionSnapshotReader(
@@ -107,7 +108,8 @@ class DocumentDeletionCancellationAndroidTest {
                     ownerReferences = database.artifactOwnerReferenceDao()
                 ),
                 documentStore = files,
-                dispatchers = dispatchers
+                dispatchers = dispatchers,
+                clock = SystemDefaultZoneClock
             ),
             documentStore = files,
             newIntentId = { UUID.randomUUID().toString() }

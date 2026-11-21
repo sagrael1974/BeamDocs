@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactTransitionResult
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.ArtifactFailure
 import com.rafaelpaula.beamdocs.core.file.ArtifactReadResult
 import com.rafaelpaula.beamdocs.core.file.ArtifactWriteResult
@@ -98,7 +99,8 @@ class PendingScanDocumentRegistrarTest {
                 documentStore = documentStore,
                 dispatchers = dispatchers(),
                 intentIds = { INTENT_ID }
-            )
+            ),
+            clock = SystemDefaultZoneClock
         )
     }
 

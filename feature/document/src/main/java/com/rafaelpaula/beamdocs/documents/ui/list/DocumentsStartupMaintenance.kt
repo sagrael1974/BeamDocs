@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentMaintenance
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
+import java.time.Clock
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
@@ -32,7 +33,8 @@ class DocumentsStartupMaintenance @Inject constructor(
     private val deleteDocument: DeleteDocumentUseCase,
     private val thumbnailRepairScheduler: DocumentThumbnailRepairScheduler,
     private val privacyLogger: PrivacyLogger,
-    private val errorTracker: ErrorTracker
+    private val errorTracker: ErrorTracker,
+    private val clock: Clock
 ) {
 
     fun schedule(scope: CoroutineScope) {
@@ -46,10 +48,11 @@ class DocumentsStartupMaintenance @Inject constructor(
     private suspend fun cleanupStalePendingDrafts() {
         val startedAt = TimeSource.Monotonic.markNow()
         try {
-            val cutoffMillis = System.currentTimeMillis() - PENDING_DRAFT_CLEANUP_AGE_MS
+            val cutoffMillis = clock.millis() - PENDING_DRAFT_CLEANUP_AGE_MS
             repository.cleanupExpiredCaches()
             val deletedCount = deleteExpiredDrafts(cutoffMillis)
-            val sessionCleanupResult = pendingScanSessionRepository.cleanupExpiredSessions()
+            // Read after the draft cleanup, as before B3b: a session that expires meanwhile goes now.
+            val sessionCleanupResult = pendingScanSessionRepository.cleanupExpiredSessions(clock.millis())
             if (deletedCount > 0) {
                 privacyLogger.debug(
                     SafeErrorCode.of("stale_pending_drafts_cleaned"),

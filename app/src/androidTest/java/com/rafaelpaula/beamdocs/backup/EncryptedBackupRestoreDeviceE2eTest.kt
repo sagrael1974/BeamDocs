@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.backup.data.AndroidSavedSignatureImageDecoder
 import com.rafaelpaula.beamdocs.backup.data.BdbakBackupPlanner
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreSignatureOutcome
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureInkColor
@@ -123,7 +124,8 @@ class EncryptedBackupRestoreDeviceE2eTest {
             destinationWriter = BdbakDestinationWriter(destinationTree),
             planner = BdbakBackupPlanner(sourceStore, wiring.revisionAssets(sourceDatabase, sourceStore, pdfAccess.first)),
             savedSignatures = wiring.signatureAccess(sourceContext),
-            dispatchers = backupDispatchers
+            dispatchers = backupDispatchers,
+            clock = SystemDefaultZoneClock
         )
 
         val backedUp = backup(
@@ -244,7 +246,7 @@ class EncryptedBackupRestoreDeviceE2eTest {
     fun learningRestoredTwiceMergesByMaxRemapsFoldersAndKeepsArchivedDates() = runBlocking {
         val sourceDatabase = wiring.database(sourceContext)
         val sourceStore = wiring.secureStore(sourceContext)
-        val sourceFolder = sourceDatabase.folderDao().insertFolder(FolderEntity(name = "Synthetic invoices"))
+        val sourceFolder = sourceDatabase.folderDao().insertFolder(FolderEntity(name = "Synthetic invoices", createdAt = System.currentTimeMillis()))
         seedDocument(sourceDatabase, sourceStore, sourceContext, folderId = sourceFolder)
         val sourceLearning = sourceDatabase.documentCorrectionPreferenceDao()
         sourceLearning.insertRule(rule(ISSUER_A, FOLDER, "$sourceFolder", positive = 4, negative = 1, createdAt = T + 1_000, lastUsedAt = T + 5_000))
@@ -272,9 +274,9 @@ class EncryptedBackupRestoreDeviceE2eTest {
 
         val restoreDatabase = wiring.database(restoreContext)
         val restoreStore = wiring.secureStore(restoreContext)
-        restoreDatabase.folderDao().insertFolder(FolderEntity(name = "Synthetic other A"))
-        restoreDatabase.folderDao().insertFolder(FolderEntity(name = "Synthetic other B"))
-        val local = restoreDatabase.folderDao().insertFolder(FolderEntity(name = "synthetic INVOICES"))
+        restoreDatabase.folderDao().insertFolder(FolderEntity(name = "Synthetic other A", createdAt = System.currentTimeMillis()))
+        restoreDatabase.folderDao().insertFolder(FolderEntity(name = "Synthetic other B", createdAt = System.currentTimeMillis()))
+        val local = restoreDatabase.folderDao().insertFolder(FolderEntity(name = "synthetic INVOICES", createdAt = System.currentTimeMillis()))
         assertTrue("the local folder id differs from the source id", local != sourceFolder)
         seedDocument(restoreDatabase, restoreStore, restoreContext, folderId = local)
         val localLearning = restoreDatabase.documentCorrectionPreferenceDao()
@@ -353,7 +355,8 @@ class EncryptedBackupRestoreDeviceE2eTest {
             destinationWriter = BdbakDestinationWriter(destinationTree),
             planner = BdbakBackupPlanner(store, wiring.revisionAssets(database, store, pdfAccess.first)),
             savedSignatures = wiring.signatureAccess(sourceContext),
-            dispatchers = backupDispatchers
+            dispatchers = backupDispatchers,
+            clock = SystemDefaultZoneClock
         )(
             treeUri = OperationalUri.from(destinationTree.treeUri),
             password = WipeablePassword.from(PASSWORD.toCharArray()),

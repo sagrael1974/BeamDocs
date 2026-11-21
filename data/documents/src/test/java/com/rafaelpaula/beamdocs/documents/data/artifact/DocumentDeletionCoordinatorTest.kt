@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.data.artifact
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
@@ -55,7 +56,8 @@ class DocumentDeletionCoordinatorTest {
         journalRecovery = ArtifactCommitJournalRecovery(
             journal = journalStore,
             documentStore = documentStore,
-            dispatchers = dispatchers()
+            dispatchers = dispatchers(),
+            clock = SystemDefaultZoneClock
         ),
         documentStore = documentStore,
         newIntentId = { "intent%010d".format(++mintedIds) },

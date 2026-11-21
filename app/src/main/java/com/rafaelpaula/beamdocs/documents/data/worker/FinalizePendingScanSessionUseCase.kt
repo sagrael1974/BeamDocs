@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentW
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FinalizedPendingScanDocumentVerifier
+import java.time.Clock
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -23,7 +24,8 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
     private val enqueueDocumentOcr: EnqueueDocumentOcrUseCase,
     private val finalizedDocumentVerifier: FinalizedPendingScanDocumentVerifier,
     private val privacyLogger: PrivacyLogger,
-    private val dispatchers: CoroutineDispatchers
+    private val dispatchers: CoroutineDispatchers,
+    private val clock: Clock
 ) {
     suspend operator fun invoke(sessionId: String): FinalizePendingScanSessionResult =
         withContext(dispatchers.io) {
@@ -48,7 +50,8 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
 
         pendingScanSessionRepository.updateStatus(
             sessionId = session.sessionId,
-            status = PendingScanSessionStatus.FINALIZING
+            status = PendingScanSessionStatus.FINALIZING,
+            updatedAt = clock.millis()
         )
 
         // Checked before anything is produced rather than in the middle of it: nothing this use
@@ -119,7 +122,8 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
         pendingScanSessionRepository.updateStatus(
             sessionId = sessionId,
             status = PendingScanSessionStatus.FINALIZE_FAILED,
-            errorCode = reason
+            errorCode = reason,
+            updatedAt = clock.millis()
         )
         privacyLogger.warn(
             SafeErrorCode.of("pending_session_finalize_failed"),

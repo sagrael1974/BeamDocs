@@ -8,6 +8,7 @@ import android.provider.OpenableColumns
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.FileProvider
 import com.rafaelpaula.beamdocs.core.common.Constants.PDF_EXTENSION
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 
 /**
  * The app's FileProvider with one difference: the `_display_name` a recipient reads is the name the
@@ -19,7 +20,9 @@ import com.rafaelpaula.beamdocs.core.common.Constants.PDF_EXTENSION
  * the opaque cache file name.
  *
  * The name store is built lazily from the application context: a recipient may query after
- * BeamDocs' process died, and this provider is then the first thing that starts.
+ * BeamDocs' process died, and this provider is then the first thing that starts. For the same
+ * reason it reads [SystemDefaultZoneClock] directly instead of asking Hilt: this is a construction
+ * root outside the graph, and a failure here would silently give the recipient `Scan.pdf`.
  *
  * Open only so the instrumented tests can register it a second time under another component name
  * in a process of its own; [query] is final, so a subclass cannot change what a recipient reads.
@@ -29,7 +32,8 @@ open class BeamDocsFileProvider : FileProvider() {
         val appContext = requireNotNull(context).applicationContext
         EncryptedShareDisplayNameStore(
             cacheDir = appContext.cacheDir,
-            cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())
+            cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider()),
+            clock = SystemDefaultZoneClock
         )
     }
 

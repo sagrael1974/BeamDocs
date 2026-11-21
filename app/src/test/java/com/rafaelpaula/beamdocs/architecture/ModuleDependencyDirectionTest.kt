@@ -233,24 +233,25 @@ class ModuleDependencyDirectionTest {
     /**
      * Startup cleanup used to delete expired drafts inside the repository, through the deleter and
      * past [documentDeletionGoesThroughTheSingleUseCase]: no OCR cancel first, and no eligibility
-     * check inside the deletion transaction, so a draft saved meanwhile was deleted. The repository
-     * implementation may reach the deleter only from the members that use case calls.
+     * check inside the deletion transaction, so a draft saved meanwhile was deleted. The deletion
+     * implementation may reach the deleter only from the members that use case calls. Since B3b
+     * that implementation is `DocumentDeletionImpl`; the repository no longer holds the deleter.
      */
     @Test
-    fun theRepositoryReachesTheDeleterOnlyFromItsDeletionMembers() {
+    fun theDeletionImplReachesTheDeleterOnlyFromItsDeletionMembers() {
         val usages = analyzedProductionSources()
-            .single { model -> model.sourceKey == DOCUMENTS_REPOSITORY_IMPL }
+            .single { model -> model.sourceKey == DOCUMENT_DELETION_IMPL }
             .memberUsages
             .filter { usage -> usage.receiver == DOCUMENT_DELETER_PROPERTY }
 
         assertTrue("the gate found no deleter usage, so it checks nothing", usages.isNotEmpty())
         val violations = usages
             .filterNot { usage -> usage.enclosingFunction in DOCUMENT_DELETION_MEMBERS }
-            .map { usage -> "$DOCUMENTS_REPOSITORY_IMPL:${usage.line} in ${usage.enclosingFunction}" }
+            .map { usage -> "$DOCUMENT_DELETION_IMPL:${usage.line} in ${usage.enclosingFunction}" }
 
         assertTrue(
             buildString {
-                appendLine("DocumentsRepositoryImpl may call $DOCUMENT_DELETER_PROPERTY only from")
+                appendLine("DocumentDeletionImpl may call $DOCUMENT_DELETER_PROPERTY only from")
                 DOCUMENT_DELETION_MEMBERS.sorted().forEach { appendLine("- $it") }
                 violations.forEach { appendLine(it) }
             },
@@ -974,8 +975,8 @@ class ModuleDependencyDirectionTest {
             "deleteExpiredPendingDraft",
         )
 
-        const val DOCUMENTS_REPOSITORY_IMPL =
-            "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/DocumentsRepositoryImpl.kt"
+        const val DOCUMENT_DELETION_IMPL =
+            "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/DocumentDeletionImpl.kt"
 
         const val DOCUMENT_DELETER_PROPERTY = "documentDeleter"
 
@@ -1036,7 +1037,7 @@ class ModuleDependencyDirectionTest {
         val documentDeletionOwners = setOf(
             "domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/repository/DocumentDeletion.kt",
             "domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/usecase/DeleteDocumentUseCase.kt",
-            "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/DocumentsRepositoryImpl.kt",
+            DOCUMENT_DELETION_IMPL,
         )
 
         const val DOCUMENT_LIST_PACKAGE = "com.rafaelpaula.beamdocs.documents.ui.list"

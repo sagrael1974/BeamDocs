@@ -17,5 +17,5 @@ data class FolderPreferenceEntity(
     val category: String,
     val folderId: Long,
     val count: Int = 1,
-    val lastUsedAt: Long = System.currentTimeMillis()
+    val lastUsedAt: Long
 )

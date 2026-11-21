@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactTransitionResult
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
@@ -24,6 +25,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRe
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RegistryPendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentArtifactStore
+import com.rafaelpaula.beamdocs.documents.data.repository.DocumentDeletionImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.PendingScanSessionRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
@@ -86,8 +88,9 @@ class PostScanDispatcherOwnershipIntegrationTest {
         val discard = DiscardPendingScanSessionUseCase(
             pendingScanSessionRepository = f.sessions,
             documentsRepository = f.documents,
-            deleteDocument = DeleteDocumentUseCase(f.documents, f.documents, mock()),
-            finalizeScheduler = mock<PendingScanSessionFinalizeScheduler>()
+            deleteDocument = DeleteDocumentUseCase(f.deletion, f.documents, mock()),
+            finalizeScheduler = mock<PendingScanSessionFinalizeScheduler>(),
+            clock = SystemDefaultZoneClock
         )
 
         val result = withContext(main) { discard(SESSION_ID) }
@@ -105,7 +108,11 @@ class PostScanDispatcherOwnershipIntegrationTest {
         assertEquals(setOf(IO_THREAD), blockingCalls.map { it.second }.toSet())
     }
 
-    private class Fixture(val sessions: PendingScanSessionRepositoryImpl, val documents: DocumentsRepositoryImpl)
+    private class Fixture(
+        val sessions: PendingScanSessionRepositoryImpl,
+        val documents: DocumentsRepositoryImpl,
+        val deletion: DocumentDeletionImpl
+    )
 
     private fun fixture(entity: PendingScanSessionEntity): Fixture {
         val sessionDao = mock<PendingScanSessionDao> { onBlocking { getById(SESSION_ID) } doReturn entity }
@@ -140,7 +147,8 @@ class PostScanDispatcherOwnershipIntegrationTest {
         )
         return Fixture(
             sessions = PendingScanSessionRepositoryImpl(sessionDao, documentsDao, access),
-            documents = DocumentsRepositoryImpl(documentsDao, mock(), store, paths, mock(), mock(), deleter, dispatchers)
+            documents = DocumentsRepositoryImpl(documentsDao, mock(), store, paths, mock(), mock(), dispatchers, clock = SystemDefaultZoneClock),
+            deletion = DocumentDeletionImpl(deleter, dispatchers)
         )
     }
 
