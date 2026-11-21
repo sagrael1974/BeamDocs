@@ -2694,8 +2694,7 @@ Engineering rules:
     of saved-signature image processing and PDF signing implementations.
   - Features: `:feature:document` holds Home/List/Folders/Detail/Reminders and
     the document-facing ViewModels, which share `DocumentsRoute` and
-    `DocumentsViewModel`; `:feature:home`, `:feature:folders` and
-    `:feature:backup` are slice-ready modules for a later split. `:feature:scan`
+    `DocumentsViewModel`. `:feature:scan`
     owns the scan ViewModel and scan cleanup policy; `:feature:postscan` owns
     PostScanReview, which reaches the existing `DocumentDetailViewModel` through
     the `DocumentDetailController` contract; `:ui:document-contract` holds the

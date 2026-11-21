@@ -623,13 +623,9 @@ context" from the nearest `suspend fun`, coroutine builder block or
   behavior comes through `:core:scanner`, and saved-signature/PDF-signing work
   must go through `:core:platform` / `:domain:signatures` contracts rather than
   `:data:signatures`.
-- `:feature:backup` is the reserved backup feature boundary for a later split of
-  backup-specific UI/contracts from Settings. Keep it free of direct
-  `:feature:*` dependencies.
-- `:feature:home` and `:feature:folders` are reserved entry-point boundaries from
-  modularization slice 09. Home and Folders UI stays in `:feature:document` while
-  it shares `DocumentsRoute`/`DocumentsViewModel`; move an entry point here only
-  when it no longer needs a `feature -> feature` dependency.
+- Home and Folders UI live in `:feature:document` (one shared `DocumentsViewModel`,
+  DQ6 2026-11-21) and backup UI in `:feature:settings` (DQ7); there are no reserved
+  empty feature modules.
 - A module in `settings.gradle.kts` must either ship sources or be listed as a
   reserved boundary in `ModuleDependencyDirectionTest.reservedEmptyModules` with
   owner, reason and activation plan. An undocumented empty module is treated as

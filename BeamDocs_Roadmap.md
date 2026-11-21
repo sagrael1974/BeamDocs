@@ -148,8 +148,6 @@ Completed baseline:
 Follow-ups outside Stage 2:
 - Split remaining oversized Compose screens only through dedicated product-area
   slices.
-- Keep `:feature:backup` as a reserved boundary until a focused backup UI split
-  is explicitly scoped.
 - Run release-hardening checks for fake Pro entitlement removal, `.bdbak`
   backup/restore smoke, App Lock resume behavior and final Data Safety review.
 - Do not add new architecture-gate exceptions without a specific decision,
