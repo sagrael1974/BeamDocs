@@ -442,11 +442,46 @@ class ModuleDependencyDirectionTest {
             composables = gatedComposables(),
             fileLimit = MAX_FILE_LINES,
             composableLimit = MAX_COMPOSABLE_LINES,
+            nonUiFiles = nonUiGatedFiles(),
         )
         val target = File(NEAR_LIMIT_REPORT_PATH)
         target.parentFile.mkdirs()
         target.writeText(report)
         println(report)
+    }
+
+    @Test
+    fun nonUiFilesStayWithinSizeLimitBeyondCeilings() {
+        val problems = NonUiFileSizeGate.problems(nonUiGatedFiles(), nonUiSizeBaseline)
+
+        assertTrue(
+            buildString {
+                appendLine("Non-UI production files must stay within ${NonUiFileSizeGate.LIMIT} lines.")
+                appendLine("Baselined files may not grow past their ceiling; an entry at or under the limit is removed:")
+                nonUiSizeBaseline.forEach { entry ->
+                    appendLine(
+                        "- ${entry.sourceKey}, ceiling=${entry.ceiling}, owner=${entry.owner}, " +
+                            "reason=${entry.reason}, removalPlan=${entry.removalPlan}",
+                    )
+                }
+                problems.forEach { appendLine(it) }
+            },
+            problems.isEmpty(),
+        )
+    }
+
+    @Test
+    fun nonUiSizeBaselineEntriesAreDocumented() {
+        val undocumented = nonUiSizeBaseline.filter { entry ->
+            entry.owner.isBlank() || entry.reason.isBlank() || entry.removalPlan.isBlank() ||
+                entry.ceiling <= NonUiFileSizeGate.LIMIT
+        }
+
+        assertTrue(
+            "Non-UI size baseline entries must name an owner, reason, removal plan and a ceiling over the limit: " +
+                "$undocumented",
+            undocumented.isEmpty(),
+        )
     }
 
     @Test
@@ -778,6 +813,17 @@ class ModuleDependencyDirectionTest {
             .map(KotlinSourceModel::sourceKey)
             .toSet()
         return productionKotlinFiles().filter { file -> file.sourceKey() in gatedKeys }
+    }
+
+    /** The non-UI size gate's files with their line counts; the gate and the near-limit report both read this. */
+    private fun nonUiGatedFiles(): List<Pair<String, Int>> {
+        val gatedKeys = analyzedProductionSources()
+            .filter(NonUiFileSizeGate::isGated)
+            .map(KotlinSourceModel::sourceKey)
+            .toSet()
+        return productionKotlinFiles()
+            .filter { file -> file.sourceKey() in gatedKeys }
+            .map { file -> file.sourceKey() to file.lineCount() }
     }
 
     private fun File.lineCount(): Int = useLines { lines -> lines.count() }
@@ -1173,6 +1219,39 @@ class ModuleDependencyDirectionTest {
         // size gates. A new entry needs Rafael's approval — the baseline is a shrinking
         // debt list, not a queue for oversized new code.
         val sizeGateBaseline = emptyList<SizeGateBaseline>()
+        // The 500-line non-UI gate (S2) starts from these four files. The ceiling is the size
+        // measured on 2026-11-21: the gate fails above it, and asks to remove the entry at 500 or
+        // less. A new entry needs Rafael's approval; the list only shrinks.
+        val nonUiSizeBaseline = listOf(
+            NonUiSizeEntry(
+                sourceKey = "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/PdfPageRepository.kt",
+                ceiling = 686,
+                owner = "Viewer rendering",
+                reason = "facade, session delegate, render worker and timing logs share one file",
+                removalPlan = "move the render worker and timing logs out of the delegate at the next viewer-render change",
+            ),
+            NonUiSizeEntry(
+                sourceKey = "data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/BdbakFormat.kt",
+                ceiling = 674,
+                owner = "Backup archive format",
+                reason = "format limits, archive codec and encrypted creator live together so writer and reader cannot drift",
+                removalPlan = "split codec and encrypted creator into files behind the shared format limits",
+            ),
+            NonUiSizeEntry(
+                sourceKey = "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/ShareManager.kt",
+                ceiling = 585,
+                owner = "Export and share",
+                reason = "share, bulk share, view and print intents plus prepared-share validation in one manager",
+                removalPlan = "extract prepared-share validation and the allowed-root checks at the next share slice",
+            ),
+            NonUiSizeEntry(
+                sourceKey = "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/PdfFirstPagePreviewCache.kt",
+                ceiling = 549,
+                owner = "Preview cache",
+                reason = "gateway, memory cache, disk cache and logging share one delegate",
+                removalPlan = "extract the disk store from the render path at the next preview-cache change",
+            ),
+        )
         val architectureExceptions = listOf(
             ArchitectureException(
                 gate = Gate.PackageConvention,
