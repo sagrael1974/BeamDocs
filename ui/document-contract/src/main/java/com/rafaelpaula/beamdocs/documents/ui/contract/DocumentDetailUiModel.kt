@@ -110,6 +110,7 @@ private val fallbackNameFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 private val reminderDateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 
 fun DocumentItem.toDetailUiModel(
+    today: LocalDate,
     preferredFolderName: String? = null,
     preferredFolderId: Long? = null,
     suggestedFolderId: Long? = null,
@@ -175,7 +176,7 @@ fun DocumentItem.toDetailUiModel(
         namingSuppressedFieldCount = namingSuppressedFieldCount.takeIf { smartReady } ?: 0,
         isFavorite = isFavorite,
         dueDateCandidate = dueDateCandidate.takeIf { smartReady },
-        reminder = reminder?.toDetailReminderUiModel(),
+        reminder = reminder?.toDetailReminderUiModel(today),
         canCreateA4Copy = canCreateA4Copy,
         isPending = isPending,
         hasOriginal = revision > 0
@@ -224,7 +225,7 @@ enum class DocumentDetailReminderStatus {
 
 fun documentDetailReminderStatus(
     dueDateIso: String,
-    today: LocalDate = LocalDate.now()
+    today: LocalDate
 ): DocumentDetailReminderStatus? =
     try {
         if (LocalDate.parse(dueDateIso).isBefore(today)) {
@@ -236,7 +237,7 @@ fun documentDetailReminderStatus(
         null
     }
 
-private fun DocumentReminder.toDetailReminderUiModel(): DocumentDetailReminderUiModel? {
+private fun DocumentReminder.toDetailReminderUiModel(today: LocalDate): DocumentDetailReminderUiModel? {
     val dueDate = try {
         LocalDate.parse(dueDate)
     } catch (_: DateTimeParseException) {
@@ -250,7 +251,7 @@ private fun DocumentReminder.toDetailReminderUiModel(): DocumentDetailReminderUi
         reminderOption = reminderOption,
         source = source,
         createdAt = createdAt,
-        status = documentDetailReminderStatus(this.dueDate) ?: return null
+        status = documentDetailReminderStatus(this.dueDate, today) ?: return null
     )
 }
 

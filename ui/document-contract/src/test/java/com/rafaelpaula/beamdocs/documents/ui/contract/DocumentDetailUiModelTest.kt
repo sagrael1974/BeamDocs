@@ -23,7 +23,8 @@ class DocumentDetailUiModelTest {
         ).forEach { status ->
             val uiModel = recognizedDocument(status).toDetailUiModel(
                 preferredFolderName = "Bank",
-                folderName = "Archive"
+                folderName = "Archive",
+                today = LocalDate.now()
             )
 
             assertEquals(status, uiModel.ocrStatus)
@@ -52,7 +53,8 @@ class DocumentDetailUiModelTest {
             preferredFolderName = "Bank",
             learnedTitleProposal = "Smart Name",
             canAutoPrefillLearnedTitle = true,
-            folderName = "Archive"
+            folderName = "Archive",
+            today = LocalDate.now()
         )
 
         assertEquals("bank", uiModel.category)
@@ -73,7 +75,8 @@ class DocumentDetailUiModelTest {
     @Test
     fun `toDetailUiModel keeps A4 copy eligibility independent from OCR smart state`() {
         val uiModel = recognizedDocument(OcrStatus.PROCESSING).toDetailUiModel(
-            canCreateA4Copy = true
+            canCreateA4Copy = true,
+            today = LocalDate.now()
         )
 
         assertEquals(true, uiModel.canCreateA4Copy)
@@ -102,12 +105,12 @@ class DocumentDetailUiModelTest {
 
     @Test
     fun `toDetailUiModel shows a valid document date only when OCR is done and never substitutes the date added`() {
-        val done = recognizedDocument(OcrStatus.DONE).toDetailUiModel()
+        val done = recognizedDocument(OcrStatus.DONE).toDetailUiModel(today = LocalDate.now())
 
         assertEquals(DocumentDayFormat.format(LocalDate.of(2026, 5, 10), Locale.getDefault()), done.formattedDocumentDate)
-        assertNull(recognizedDocument(OcrStatus.PENDING).toDetailUiModel().formattedDocumentDate)
-        assertNull(recognizedDocument(OcrStatus.DONE).copy(analysisDate = "2026-02-30").toDetailUiModel().formattedDocumentDate)
-        assertNull(recognizedDocument(OcrStatus.DONE).copy(analysisDate = null).toDetailUiModel().formattedDocumentDate)
+        assertNull(recognizedDocument(OcrStatus.PENDING).toDetailUiModel(today = LocalDate.now()).formattedDocumentDate)
+        assertNull(recognizedDocument(OcrStatus.DONE).copy(analysisDate = "2026-02-30").toDetailUiModel(today = LocalDate.now()).formattedDocumentDate)
+        assertNull(recognizedDocument(OcrStatus.DONE).copy(analysisDate = null).toDetailUiModel(today = LocalDate.now()).formattedDocumentDate)
         assertEquals(false, done.formattedDate.isBlank())
     }
 
@@ -121,21 +124,21 @@ class DocumentDetailUiModelTest {
             suggestedNameBasis = SuggestedNameBasis.CONCRETE_TITLE
         )
 
-        assertEquals(true, standalone.toDetailUiModel().isStandaloneTitleSuggestion)
+        assertEquals(true, standalone.toDetailUiModel(today = LocalDate.now()).isStandaloneTitleSuggestion)
         assertEquals(
             true,
-            standalone.copy(suggestedNameBasis = SuggestedNameBasis.ISSUER).toDetailUiModel().isStandaloneTitleSuggestion
+            standalone.copy(suggestedNameBasis = SuggestedNameBasis.ISSUER).toDetailUiModel(today = LocalDate.now()).isStandaloneTitleSuggestion
         )
-        assertEquals(false, standalone.copy(suggestedNameBasis = null).toDetailUiModel().isStandaloneTitleSuggestion)
+        assertEquals(false, standalone.copy(suggestedNameBasis = null).toDetailUiModel(today = LocalDate.now()).isStandaloneTitleSuggestion)
         assertEquals(
             false,
-            standalone.copy(ocrStatus = OcrStatus.FAILED).toDetailUiModel().isStandaloneTitleSuggestion
+            standalone.copy(ocrStatus = OcrStatus.FAILED).toDetailUiModel(today = LocalDate.now()).isStandaloneTitleSuggestion
         )
         // A typed suggestion is never treated as stand-alone.
         assertEquals(
             false,
             recognizedDocument(OcrStatus.DONE).copy(suggestedNameBasis = SuggestedNameBasis.CONCRETE_TITLE)
-                .toDetailUiModel().isStandaloneTitleSuggestion
+                .toDetailUiModel(today = LocalDate.now()).isStandaloneTitleSuggestion
         )
     }
 

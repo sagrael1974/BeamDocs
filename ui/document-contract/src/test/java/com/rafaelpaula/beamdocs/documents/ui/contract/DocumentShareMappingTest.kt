@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -73,7 +74,7 @@ class DocumentShareMappingTest {
 
     @Test
     fun `the detail mapper shares under the same stored name`() {
-        val detail = smartDocument().toDetailUiModel()
+        val detail = smartDocument().toDetailUiModel(today = LocalDate.now())
 
         assertEquals("Scan 2026-09-24", detail.toDomainForShare().toShareableDocument()?.displayName)
     }
