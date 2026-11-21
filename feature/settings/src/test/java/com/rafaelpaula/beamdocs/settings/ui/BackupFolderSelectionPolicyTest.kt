@@ -1,7 +1,7 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
-import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
-import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
+import com.rafaelpaula.beamdocs.core.settings.BackupFolderAccessState
+import com.rafaelpaula.beamdocs.core.settings.BackupSettings
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

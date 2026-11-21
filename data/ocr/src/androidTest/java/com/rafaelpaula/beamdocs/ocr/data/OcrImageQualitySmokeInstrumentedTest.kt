@@ -10,7 +10,7 @@ import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionEvent
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionObserver
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionStage
-import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.folders.domain.classifier.FolderDecision
 import com.rafaelpaula.beamdocs.folders.domain.classifier.FolderDecisionPolicy
@@ -30,6 +30,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.Documen
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.OcrTextEntityReader
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingSettings
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
@@ -49,6 +50,7 @@ import com.rafaelpaula.beamdocs.testutils.common.quality.QualityCorpusGuards
 import java.io.File
 import java.lang.reflect.Proxy
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -196,10 +198,10 @@ class OcrImageQualitySmokeInstrumentedTest {
 
     /**
      * The production analysis step with the app language set to the document language, as in
-     * the contract set, and Private naming. Only the two settings it reads are answered.
+     * the contract set, and Private naming. Only the app language is answered by the settings proxy.
      */
     private fun productionAnalysis(language: String): OcrDocumentAnalysis =
-        OcrDocumentAnalysis(analyzer, settings(language), textCleaner, languageDetector)
+        OcrDocumentAnalysis(analyzer, settings(language), PrivateNamingSettings, textCleaner, languageDetector)
 
     /**
      * The production pre-save recognizer with the same analyzer and app language, one per language
@@ -244,10 +246,16 @@ class OcrImageQualitySmokeInstrumentedTest {
         ) { _, method, _ ->
             when (method.name) {
                 "getLanguageFlow" -> flowOf(language)
-                "getDocumentNamingModeFlow" -> flowOf(DocumentNamingMode.PRIVATE)
                 else -> throw UnsupportedOperationException(method.name)
             }
         } as SettingsRepository
+    }
+
+    /** Private naming, as the contract set expects. */
+    private object PrivateNamingSettings : DocumentNamingSettings {
+        override val documentNamingModeFlow: Flow<DocumentNamingMode> = flowOf(DocumentNamingMode.PRIVATE)
+
+        override suspend fun setDocumentNamingMode(mode: DocumentNamingMode) = throw UnsupportedOperationException()
     }
 
     /** "Shown" as in `NameQualityReportTest`: what PostScan may offer. */

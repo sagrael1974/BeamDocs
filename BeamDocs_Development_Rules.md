@@ -527,9 +527,12 @@ context" from the nearest `suspend fun`, coroutine builder block or
   raw paths/URIs beyond existing logical refs and operation boundaries. It must
   not import app/domain document models; app adapters should map to small
   storage-facing models such as `ShareableDocument`.
-- `:core:settings` owns settings-facing contracts and clean settings models:
-  `SettingsRepository`, `BackupSettings`, backup access/outcome states,
-  `ThemeMode` and the user-facing `DocumentNamingMode` setting contract.
+- `:core:settings` owns settings-facing contracts and clean settings models in
+  package `com.rafaelpaula.beamdocs.core.settings`: `SettingsRepository`,
+  `BackupSettings` and backup access/outcome states. `ThemeMode` and
+  `DocumentSettingsRepository` live in `:core:common`; the naming-mode setting
+  contract `DocumentNamingSettings` lives in `:domain:documents`
+  (`documents.domain.naming`).
   DataStore implementation details stay in `:data:settings`; feature modules
   must consume these contracts instead of depending on data settings.
 - `:core:ui` owns shared Compose UI only: BeamDocs theme, color/type/spacing/
@@ -635,9 +638,15 @@ context" from the nearest `suspend fun`, coroutine builder block or
   domain must not depend on app/data/feature/UI contracts, data must not depend
   on app/feature, feature must not depend on app/data/feature, core must not
   depend on app/data/feature/UI contracts, and `:ui:document-contract` must not
-  depend on app/data/feature implementations. There are currently no accepted
-  production dependency-direction exceptions; do not add new exceptions without
-  a specific architecture decision and follow-up split plan.
+  depend on app/data/feature implementations. Core must not depend on domain
+  except the exact pairs `:core:platform -> :domain:backup` and
+  `:core:platform -> :domain:signatures`: their contracts take `OperationalUri`
+  from the Android library `:core:privacy`, while those domain modules are JVM
+  libraries (no removal planned; that needs its own architecture decision).
+  `coreToDomainDependencyExceptionsMatchDeclaredDependencies` pins the pair
+  list in both directions. There are no other accepted production
+  dependency-direction exceptions; do not add new exceptions without a specific
+  architecture decision and follow-up split plan.
 - Do not introduce a package name that already exists in another module.
   Existing split packages are a shrinking baseline: do not add new ones and do
   not widen an existing one.

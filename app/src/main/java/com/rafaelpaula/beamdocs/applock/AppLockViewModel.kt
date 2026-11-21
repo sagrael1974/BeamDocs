@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.applock
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.core.security.AppLockUiState
 import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleaner
 import dagger.hilt.android.lifecycle.HiltViewModel

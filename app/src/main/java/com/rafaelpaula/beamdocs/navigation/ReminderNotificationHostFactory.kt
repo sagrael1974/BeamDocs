@@ -15,7 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.rafaelpaula.beamdocs.core.notifications.DocumentReminderChannel
 import com.rafaelpaula.beamdocs.core.notifications.NotificationPermission
 import com.rafaelpaula.beamdocs.core.notifications.ReminderNotificationSettings
-import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationPolicy
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationState

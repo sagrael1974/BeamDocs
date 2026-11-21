@@ -10,10 +10,10 @@ import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupFolderGrant
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
-import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
-import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
-import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
-import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.settings.BackupFolderAccessState
+import com.rafaelpaula.beamdocs.core.settings.BackupLastOutcomeState
+import com.rafaelpaula.beamdocs.core.settings.BackupSettings
+import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.settings.ui.backup.AutoRestoreCoordinator

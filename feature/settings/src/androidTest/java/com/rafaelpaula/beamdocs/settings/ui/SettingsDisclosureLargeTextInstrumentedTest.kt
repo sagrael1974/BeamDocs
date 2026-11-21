@@ -24,7 +24,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
-import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
+import com.rafaelpaula.beamdocs.core.settings.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.ui.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

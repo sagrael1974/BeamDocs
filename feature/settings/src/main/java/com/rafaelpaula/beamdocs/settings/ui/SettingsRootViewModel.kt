@@ -6,9 +6,10 @@ import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.billing.ProEntitlementDebugController
 import com.rafaelpaula.beamdocs.core.platform.AppVersionInfo
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
-import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingSettings
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsHistory
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,6 +35,7 @@ import javax.inject.Inject
 @HiltViewModel
 class SettingsRootViewModel @Inject constructor(
     private val repository: SettingsRepository,
+    private val namingSettings: DocumentNamingSettings,
     private val proAccessManager: ProAccessManager,
     private val proEntitlementDebugController: ProEntitlementDebugController,
     shadowStatsRepository: SmartNamingShadowStatsRepository,
@@ -69,7 +71,7 @@ class SettingsRootViewModel @Inject constructor(
             initialValue = "system"
         )
 
-    val documentNamingMode: StateFlow<DocumentNamingMode> = repository.documentNamingModeFlow
+    val documentNamingMode: StateFlow<DocumentNamingMode> = namingSettings.documentNamingModeFlow
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -170,7 +172,7 @@ class SettingsRootViewModel @Inject constructor(
 
     fun setDocumentNamingMode(mode: DocumentNamingMode) {
         viewModelScope.launch {
-            repository.setDocumentNamingMode(mode)
+            namingSettings.setDocumentNamingMode(mode)
         }
     }
 

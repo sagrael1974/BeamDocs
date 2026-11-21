@@ -6,7 +6,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelecto
 import com.rafaelpaula.beamdocs.backup.domain.BackupSnapshotRepository
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionCreator
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
-import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.documents.data.repository.BackupSnapshotRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentDeletionImpl
@@ -16,6 +16,7 @@ import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.PendingScanSessionRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.RestoredWorkspaceRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.staging.DataPendingScanSessionCreator
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingSettings
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRepository
 import com.rafaelpaula.beamdocs.folders.domain.repository.CorrectionMemoryRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
@@ -150,6 +151,12 @@ abstract class RepositoryModule {
     abstract fun bindSettingsRepository(
         impl: DataStoreSettingsRepository
     ): SettingsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindDocumentNamingSettings(
+        impl: DataStoreSettingsRepository
+    ): DocumentNamingSettings
 
     @Binds
     @Singleton
