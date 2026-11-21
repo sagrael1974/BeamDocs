@@ -19,6 +19,10 @@ gradlePlugin {
             id = "beamdocs.android.compose.library"
             implementationClass = "com.rafaelpaula.beamdocs.buildlogic.AndroidComposeLibraryConventionPlugin"
         }
+        register("androidLint") {
+            id = "beamdocs.android.lint"
+            implementationClass = "com.rafaelpaula.beamdocs.buildlogic.AndroidLintConventionPlugin"
+        }
         register("androidHilt") {
             id = "beamdocs.android.hilt"
             implementationClass = "com.rafaelpaula.beamdocs.buildlogic.AndroidHiltConventionPlugin"

@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.baselineprofile)
+    id("beamdocs.android.lint")
     id("beamdocs.repository.scanning.tests")
 }
 
