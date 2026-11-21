@@ -14,8 +14,6 @@ import com.rafaelpaula.beamdocs.core.file.RetiredOcrCacheArtifactStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.TextArtifactStorageLayout
 import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleaner
-import com.rafaelpaula.beamdocs.documents.data.export.SafPdfDestinationWriter
-import com.rafaelpaula.beamdocs.documents.domain.export.PdfDestinationWriter
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -24,8 +22,7 @@ import javax.inject.Singleton
 
 /**
  * Encrypted document storage and the boundaries around it: the key provider, the
- * text-artifact layout, orphan text artifacts, the sensitive-cache cleaner and
- * the SAF export writer.
+ * text-artifact layout, orphan text artifacts and the sensitive-cache cleaner.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -66,12 +63,6 @@ abstract class SecureStorageModule {
     abstract fun bindSensitiveOperationCacheCleaner(
         impl: AndroidSensitiveOperationCacheCleaner
     ): SensitiveOperationCacheCleaner
-
-    @Binds
-    @Singleton
-    abstract fun bindPdfDestinationWriter(
-        impl: SafPdfDestinationWriter
-    ): PdfDestinationWriter
 
     @Binds
     @Singleton

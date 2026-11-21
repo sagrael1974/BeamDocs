@@ -236,16 +236,15 @@ composition responsibilities.
 - `core/scanner/src/main/java/com/rafaelpaula/beamdocs/scanner/scannerapi/ScannerOptionsFactory.kt`
 - `feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/ui/ScanViewModel.kt`
 - `feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/usecase/CreatePendingScanSessionUseCase.kt`
-- `app/src/main/java/com/rafaelpaula/beamdocs/documents/data/worker/FinalizePendingScanSessionUseCase.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/worker/FinalizePendingScanSessionUseCase.kt`
 - `domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/model/PendingScanSession.kt`
 - `domain/documents/src/main/java/com/rafaelpaula/beamdocs/documents/domain/repository/PendingScanSessionRepository.kt`
 - `data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/PendingScanSessionRepositoryImpl.kt`
 - `data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/local/PendingScanSessionDao.kt`
 - `app/src/main/java/com/rafaelpaula/beamdocs/documents/data/worker/PendingScanSessionFinalizeWorker.kt`
-- `app/src/main/java/com/rafaelpaula/beamdocs/documents/data/worker/WorkManagerPendingScanSessionFinalizeScheduler.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/worker/WorkManagerPendingScanSessionFinalizeScheduler.kt`
 - `feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewSessionRoute.kt`
 - `feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewSessionViewModel.kt`
-- `feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/FinalizePendingScanSessionUseCase.kt`
 - `feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/DiscardPendingScanSessionUseCase.kt`
 - `feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/CompletePendingScanSessionReviewUseCase.kt`
 - `feature/postscan/src/main/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewHandoffSurface.kt`
@@ -336,7 +335,6 @@ length, stable lazy-list keys and responsive document-heavy layouts.
 - `data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/usecase/RunEncryptedBackupUseCase.kt`
 - `data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/usecase/RunEncryptedRestoreUseCase.kt`
 - `data/backup/src/main/java/com/rafaelpaula/beamdocs/backup/data/usecase/CommitBdbakRestoreUseCase.kt`
-- `app/src/main/java/com/rafaelpaula/beamdocs/documents/domain/export/SavePdfToDestinationUseCase.kt`
 
 Review focus: SAF permission handling, archive bounds, wrong-password/tamper
 behavior, prepare-then-commit restore, merge-as-new semantics, no OCR/entity/
@@ -390,7 +388,7 @@ Start with these when reviewing architecture or release readiness:
 - `data/documents/src/androidTest/java/com/rafaelpaula/beamdocs/documents/data/local/AppDatabaseMigrationTest.kt`
 - `data/documents/src/androidTest/java/com/rafaelpaula/beamdocs/documents/data/local/DocumentsDaoPendingVisibilityTest.kt`
 - `feature/postscan/src/test/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewSessionViewModelTest.kt`
-- `feature/postscan/src/test/java/com/rafaelpaula/beamdocs/documents/ui/postscan/FinalizePendingScanSessionUseCaseTest.kt`
+- `app/src/test/java/com/rafaelpaula/beamdocs/worker/FinalizePendingScanSessionUseCaseTest.kt`
 - `feature/postscan/src/test/java/com/rafaelpaula/beamdocs/documents/ui/postscan/DiscardPendingScanSessionUseCaseTest.kt`
 - `data/ocr/src/test/java/com/rafaelpaula/beamdocs/ocr/data/worker/OcrWorkProcessorTest.kt`
 - `core/storage/src/test/java/com/rafaelpaula/beamdocs/core/file/EncryptedSecureDocumentStoreTest.kt`

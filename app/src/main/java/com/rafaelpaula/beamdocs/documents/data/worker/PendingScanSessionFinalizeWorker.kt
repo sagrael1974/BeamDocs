@@ -13,6 +13,8 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
+import com.rafaelpaula.beamdocs.worker.FinalizePendingScanSessionResult
+import com.rafaelpaula.beamdocs.worker.FinalizePendingScanSessionUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlin.time.TimeSource

@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.documents.data.worker
+package com.rafaelpaula.beamdocs.worker
 
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef

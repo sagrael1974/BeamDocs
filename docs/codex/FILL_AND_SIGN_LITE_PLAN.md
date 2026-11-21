@@ -552,7 +552,7 @@ commit on this stack):
   | Consumer | Reads | Through | Test |
   | --- | --- | --- | --- |
   | Share, open-with, print (Detail, viewer) | current | `getDocument` -> `VIEW` path -> `toShareableDocument` | `DocumentPdfConsumerIntegrationTest` |
-  | Export (Save as) | current | `withPdf(EXPORT)` | `SavePdfToDestinationUseCaseTest` |
+  | Export (Save as) | current | `withPdf(EXPORT)`; no production caller in revision 6bf628de, so B4 deleted the unused `SavePdfToDestinationUseCase` | `DocumentPdfSelectorTest` (purpose matrix only) |
   | A4 eligibility and copy | current | `DocumentItem.currentPdfPath` (`VIEW`) | `DocumentPdfConsumerIntegrationTest` |
   | List thumbnail on save | current | rendered output of the revision | `DocumentRevisionSigningRepositoryTest` (hand-over; seam see below) |
   | Thumbnail repair | current | `storedPdf(THUMBNAIL)` | `DocumentPdfConsumerIntegrationTest` |
