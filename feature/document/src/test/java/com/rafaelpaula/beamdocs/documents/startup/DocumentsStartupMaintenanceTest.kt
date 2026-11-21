@@ -182,6 +182,30 @@ class DocumentsStartupMaintenanceTest {
     }
 
     @Test
+    fun `a short interruption inside the dwell restarts it in full`() = runTest(dispatcher) {
+        selectDrafts()
+        val eligible = MutableStateFlow(true)
+        val dwell = launch { maintenance.startAfterDwell(eligible) }
+
+        // A brief PostScan or lock at 2 000 ms, back on the library 100 ms later.
+        advanceTimeBy(2_000)
+        eligible.value = false
+        runCurrent()
+        advanceTimeBy(100)
+        eligible.value = true
+        runCurrent()
+
+        // The first dwell would have ended at 2 500 ms; the new one ends at 2 100 + 2 500.
+        advanceTimeBy(DWELL_MS - 1)
+        runCurrent()
+        verify(repository, never()).cleanupExpiredCaches()
+        advanceTimeBy(1)
+        runCurrent()
+        verify(repository, times(1)).cleanupExpiredCaches()
+        dwell.cancel()
+    }
+
+    @Test
     fun `a cancelled caller cancels the wait and the next caller dwells in full`() = runTest(dispatcher) {
         selectDrafts()
         // The activity goes away during the dwell; the next one composes its own shell.
