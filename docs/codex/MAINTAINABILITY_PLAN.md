@@ -3256,6 +3256,64 @@ for a package name.
 *Verify:* the kotlin gate; on a device, a reminder scheduled before the
 install of the B4 build still fires after it.
 
+**B4 approved scope (2026-11-21, measured on `origin/main` `6bf628de`;
+Rafael: "tak" after a pasted review).** Findings that changed the plan text:
+D3 already removed the storage-migration scheduler, so three schedulers move,
+not four. `ArtifactMaterializationWorker` and its scheduler have no exception
+because their `package` line is already `com.rafaelpaula.beamdocs.worker`;
+only their files sit in `documents/data/worker/`. That existing package is the
+target, not a new `work`. The export pair is dead: in this revision "Save as"
+has no production caller (`PdfDestinationWriter` is consumed only by
+`SavePdfToDestinationUseCase`, which only its test calls), so it is deleted,
+not moved. Work names (`document_reminder_*`, `document_thumbnail_repair`, the
+pending-session name) are string constants in the workers and the contract,
+not scheduler class names. Light tier with one D0 step, no QA agent.
+
+Acceptance criteria:
+1. `WorkManagerReminderScheduler`, `WorkManagerDocumentThumbnailRepairScheduler`,
+   `WorkManagerPendingScanSessionFinalizeScheduler` and
+   `FinalizePendingScanSessionUseCase`, with their tests, declare
+   `com.rafaelpaula.beamdocs.worker` and live in its directory; only the
+   `package` and `import` lines change. [`git diff -M` shows renames]
+2. The two ArtifactMaterialization files and their two tests move into the
+   `worker/` directory; their `package` lines are unchanged. [diff]
+3. Deleted: `SavePdfToDestinationUseCase.kt` (with `PdfDestinationWriter`),
+   `SafPdfDestinationWriter.kt`, the `bindPdfDestinationWriter` binding in
+   `SecureStorageModule` and `SavePdfToDestinationUseCaseTest`.
+   `DocumentPdfPurpose.EXPORT` stays (the PDF selector and its test name it).
+   [zero hits for the three class names in sources]
+4. `PackageConvention` exceptions go from 10 to 4. The three worker entries
+   (`DocumentReminderWorker`, `DocumentThumbnailRepairWorker`,
+   `PendingScanSessionFinalizeWorker`) get both fields rewritten: the reason is
+   that WorkManager stores the fully qualified class name when work is
+   enqueued; the removal plan allows a rename only once work stored under the
+   old name is still handled. `DocumentAnalyzer` is unchanged.
+   [`ModuleDependencyDirectionTest`, diff]
+5. New gate in its own test file: seven fully qualified worker names written
+   as literals are compared with the set of `ListenableWorker` subclasses
+   discovered independently in every production module. It fails on a
+   rename, a package move, a removal or an eighth worker missing from the
+   list. [JVM; mutations: one worker's package changed, one extra worker
+   added -> red]
+6. Docs: `BEAMDOCS_PRODUCT_ARCHITECTURE_BRIEF.md` paths;
+   `BeamDocs_Project_Memory.md` "hardened SAF export" narrowed to the SAF
+   backup writers, which remain (`ExternalPdfBackupWriter`,
+   `BdbakDestinationWriter`, `AutoBackupManifestWriter`), with "in revision
+   6bf628de Save as has no production caller"; `POSTSCAN_SMART_REVIEW_PLAN.md`
+   link; the `FILL_AND_SIGN_LITE_PLAN.md` Export row. [diff]
+7. D0 update: schedule a reminder on the `origin/main` build, read its
+   WorkManager work UUID from the app's WorkManager database (no
+   `dumpsys jobscheduler` before delivery), install the B4 build with
+   `adb install -r` (no data clear, no reboot, no time change, do not re-save
+   the reminder), then the same UUID ends `SUCCEEDED` and the notification is
+   delivered. `REPLACE` plus the boot/time reschedule receiver would otherwise
+   let a new work item mask the result. [named device steps on `BeamDocs_D0`]
+8. Kotlin gate and full gate pass; `/code-review medium` once.
+
+Out of scope: worker bodies and packages, work names and `inputData` keys,
+`:data:backup` and `:data:ocr` workers, `DocumentAnalyzer`,
+`DocumentPdfPurpose.EXPORT`, B5 packages.
+
 **B5. Split packages.** Move the app-owned `core.billing`, `core.common` and
 `core.security` files into app packages (3). Give `:domain:folders` and
 `:domain:ocr` their own `model`/`repository`/`usecase`/`classifier`
