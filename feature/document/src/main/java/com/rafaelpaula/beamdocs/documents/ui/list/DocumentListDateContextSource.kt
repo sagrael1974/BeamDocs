@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
-import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.platform.SystemTimeChangeSignals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -22,13 +21,10 @@ import javax.inject.Inject
  * midnight. A refresh after the device slept is what corrects a timer that did not run during
  * sleep; nothing here schedules work outside the collection.
  */
-class DocumentListDateContextSource internal constructor(
+class DocumentListDateContextSource @Inject constructor(
     private val systemTimeChanges: SystemTimeChangeSignals,
     private val clock: Clock
 ) {
-    @Inject
-    constructor(systemTimeChanges: SystemTimeChangeSignals) : this(systemTimeChanges, SystemDefaultZoneClock)
-
     @OptIn(ExperimentalCoroutinesApi::class)
     fun contexts(refreshRequests: Flow<Unit>): Flow<DocumentListDateContext> =
         merge(flowOf(Unit), systemTimeChanges.changes(), refreshRequests)
