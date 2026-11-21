@@ -3453,6 +3453,60 @@ test packages (19 entries in `feature/document/src/test/.../ui/list/`). First
 list which state, event, selection and back behaviour of each mode those
 already cover. Then add ViewModel-level tests only for the gaps. They pin
 today's behaviour before F2.
+*Scope pinned 2026-11-21* (Rafael's "Tak, ruszaj", variant A, after a pasted
+review checked on `origin/main` `61d65f0b`). Tests only: no production,
+navigation or androidTest change. Light tier (no behaviour change), Opus
+worker, no QA agent; mutation proofs for the order tests.
+- *Contract (A):* F1 pins what the user can observe, as in
+  `BeamDocs_App_Flow.md` -> "Supersedes the reset of shared list state"
+  (2026-09-17): moving between Start, Foldery, Ulubione and a nested list
+  starts the target with an empty query, empty selection and the filters of
+  that entry; coming back from Detail, Settings or Reminders, and a rotation,
+  keep query, results, filters and selection. Reminders uses the same
+  ViewModel but calls neither `entryResetGuard` nor `enter*`. Sharing one
+  instance (thumbnail cache, folder subscription, one maintenance run) is an
+  implementation detail F2 may change.
+- *Already covered, not repeated:* nested-list entry for `ALL`, `UNASSIGNED`
+  and `RECENT`, and Home entry, in `DocumentsViewModelThumbnailTest`; the
+  reset decision in `RouteEntryResetGuardTest`.
+- *Criteria (JVM tests through `DocumentsViewModel`, new files, shared
+  fixture extracted from `DocumentsViewModelThumbnailTest.createViewModel`
+  without changing its assertions):*
+  1. `enterTopLevel(Folders)` and `enterTopLevel(Favorites)` clear query and
+     selection and set the entry filters of `topLevelEntryView`.
+  2. Successful bulk move: `DocumentsMoved` is emitted before the selection is
+     cleared. The test turns red when `events.send` and `clearSelection` are
+     swapped in `DocumentsFolderActions.moveDocuments` (mutation proof); a
+     check of the event plus the final state after `advanceUntilIdle()` does
+     not count. Same folder (`AlreadyInTarget`): selection cleared, no
+     `DocumentsMoved`. Failure: selection kept, `Error(error_move_failed)`.
+  3. Folder delete: a filter on the deleted folder becomes `All` before
+     `FolderDeleted` is emitted (mutation proof by swapping the order); a
+     filter on another folder stays.
+  4. Document delete: `ConfirmDelete` removes only the deleted ids from the
+     selection before `DocumentsDeleted(count)` is emitted (mutation proof).
+  5. Selection: toggle adds and removes; `ClearSelection`; `DeleteSelected`,
+     `ShareSelected` and `MoveToFolder` act on the selection read at dispatch,
+     not when the coroutine starts.
+  6. Action to event: `DeleteClick` -> `RequestDeleteConfirmation`,
+     `ShareClick` -> `ShareDocument`, `ShareSelected` ->
+     `ShareSelectedDocuments`, `SignNow` -> `NavigateToSignDocument`,
+     `DeleteReminder` -> `ReminderDeleted`, `CreateFolder` ->
+     `FolderCreated`, `CreateFolderFromSearch` -> `FolderCreatedFromSearch`,
+     `RenameFolder` -> `FolderRenamed`, `SetFolderPinned` ->
+     `FolderPinnedChanged` (pinned count read from the current folders),
+     `RequestDeleteFolder` -> `ShowFolderOptions`, `CreateAndMoveToFolder`
+     and `CreateAndMoveDocumentToFolder` -> folder created and documents moved.
+  7. Once per instance: `prewarmFullLibraryState` subscribes once however
+     often it is called; startup maintenance is scheduled once per
+     ViewModel instance.
+  8. Analytics (no-op `AnalyticsTracker`, observed with Mockito): selection
+     started and cleared, bulk and single move opened, each with its count.
+- *Gates:* `:feature:document` unit tests, the full kotlin gate once; each
+  mutation proof reported red-then-green from an unmutated final run.
+- *Out of scope:* any `src/main` change, `sharedDocumentsViewModelOrLocal`
+  (T5b follow-up), Compose and androidTest, the reminders route. A test that
+  shows a behaviour that looks wrong pins it as is and is reported.
 
 **F2. Split `DocumentsViewModel`** into one state holder per destination,
 reusing the already extracted `DocumentsListStreams`, `DocumentsDocumentActions`
@@ -3460,6 +3514,14 @@ and `DocumentsFolderActions`. Route strings and the back stack stay unchanged;
 only the ViewModel per destination in `DocumentListDestinations` changes.
 *Verify:* the F1 tests, the kotlin gate, the device nav smoke, and the list
 entry motion check from `LIST_ENTRY_MOTION_PLAN.md`.
+*Added 2026-11-21 (F1 scope review):* F1 tests one instance, so F2 also
+checks real transitions: Start -> Foldery -> Start shows no old selection or
+query, and list -> Detail -> list keeps them. Visiting another destination
+must not schedule startup maintenance again (its final owner is F4). Decide
+which state holder delivers `ReminderDeleted` to the reminders screen, which
+collects the same `events` today. Thumbnail-cache sharing and the number of
+folder subscriptions are F2's technical choices, judged by the motion check.
+Needs DQ6 first.
 
 **F3. Activate `:feature:home` and `:feature:folders`.** Move each entry point
 together with its own screens. List UI shared by both goes to
