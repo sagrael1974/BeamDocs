@@ -47,6 +47,9 @@ Route documentation updates to the smallest durable source of truth:
   and turn a task into a sliced, verifiable plan (the method behind "plan first").
 - `docs/codex/ACCEPTANCE_CRITERIA.md` - done criteria by change type.
 - `docs/codex/REVIEW_CHECKLIST.md` - practical code review checklist.
+- `docs/codex/PROTECTED_DECISION_REGISTRY.md` - each protected decision's
+  owner, the gate that catches a bypass and the test that proves it; gaps
+  written as `none`.
 - `docs/codex/GIT_WORKFLOW.md` - branches, commits, PRs, tags and stacked PRs.
 - `docs/codex/WORKER_BRIEF.md` - coordinator and workers (subagent by default): brief fields,
   acceptance criteria gate, independent QA agent, slice size, context cap,

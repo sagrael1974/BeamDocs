@@ -211,6 +211,13 @@ tasks.withType<Test>().configureEach {
     )
         .withPropertyName("localizationStringResources")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // `ProtectedDecisionRegistryTest` reads both files: a table-only change must rerun it.
+    inputs.files(
+        rootProject.file("AGENTS.md"),
+        rootProject.file("docs/codex/PROTECTED_DECISION_REGISTRY.md"),
+    )
+        .withPropertyName("protectedDecisionRegistry")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 kotlin {

@@ -83,6 +83,8 @@ implementation from several places is correct; copying its decision logic is
 not. If a protected-area rule is needed somewhere new, extract it into the
 owning module and repoint every caller.
 
+Owners, gates and tests per decision: `docs/codex/PROTECTED_DECISION_REGISTRY.md`.
+
 Never add cloud OCR, cloud PDF processing, document uploads, required accounts,
 tracking SDKs, broad storage permissions or logs containing raw OCR, document
 titles, entity values, folder names, file paths, SAF URIs, signatures or backup
