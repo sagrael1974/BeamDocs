@@ -59,7 +59,7 @@ class MainActivity : AppCompatActivity() {
     lateinit var reminderDeepLinkRequests: ReminderDeepLinkRequests
 
     @Inject
-    lateinit var startupMaintenance: DocumentsStartupMaintenance
+    lateinit var startupMaintenance: dagger.Lazy<DocumentsStartupMaintenance>
 
     /**
      * AppCompat resolves the night mode here, and the framework paints the window from the
@@ -178,7 +178,7 @@ class MainActivity : AppCompatActivity() {
                 StartupStateProbe.reveal(reason.name)
                 // Every reveal reason counts, the cap and LOCKED included; the maintenance itself
                 // keeps it to once per process, so a rotation or a new activity adds nothing.
-                startupMaintenance.startOnce()
+                startupMaintenance.get().startOnce()
                 // A report arrives while Compose lays out inside a draw; the view tree is not
                 // changed from there.
                 startupRevealCap.post {
