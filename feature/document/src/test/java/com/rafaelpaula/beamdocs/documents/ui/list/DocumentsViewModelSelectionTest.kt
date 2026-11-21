@@ -175,7 +175,7 @@ class DocumentsViewModelSelectionTest {
     }
 
     @Test
-    fun `a successful bulk move reports the moved selection as cleared`() = runTest(dispatcher) {
+    fun `a successful bulk move reports the completed move and then the cleared selection`() = runTest(dispatcher) {
         val analytics = mock<AnalyticsTracker>()
         val viewModel = createDocumentsViewModel(dispatcher, FakeDocumentsRepository(threeDocuments()), analytics = analytics)
         viewModel.onAction(DocumentsAction.ToggleSelection(1L))
@@ -186,6 +186,7 @@ class DocumentsViewModelSelectionTest {
 
         inOrder(analytics) {
             verify(analytics).trackSelectionStarted(1)
+            verify(analytics).trackBulkMoveCompleted(2, "folder")
             verify(analytics).trackSelectionCleared(2)
         }
         verifyNoMoreInteractions(analytics)

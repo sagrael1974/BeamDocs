@@ -43,8 +43,9 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
 /**
  * The in-memory wiring of [DocumentsViewModel] shared by the ViewModel tests of this package.
- * Every collaborator is real except the repositories and schedulers below. [analytics] is the
- * ViewModel's own tracker; the folder actions keep a real no-op one.
+ * The action, stream and maintenance classes are real; the repositories, schedulers, string
+ * provider and settings below are fakes. [analytics] is shared by the ViewModel and its folder
+ * actions, as the `@Singleton` tracker is in the app, so a mock sees both streams.
  */
 internal fun createDocumentsViewModel(
     dispatcher: TestDispatcher,
@@ -85,7 +86,7 @@ internal fun createDocumentsViewModel(
                 documentCommands = repository,
                 documentQueries = repository
             ),
-            analytics = AnalyticsTracker(),
+            analytics = analytics,
             errorTracker = ErrorTracker(PrivacyLogger()),
             clock = SystemDefaultZoneClock
         ),

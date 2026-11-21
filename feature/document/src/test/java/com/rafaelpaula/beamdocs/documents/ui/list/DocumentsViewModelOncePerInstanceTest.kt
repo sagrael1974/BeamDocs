@@ -4,10 +4,11 @@ import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -49,7 +50,7 @@ class DocumentsViewModelOncePerInstanceTest {
             viewModel.prewarmFullLibraryState()
             runCurrent()
 
-            assertEquals(before + 1, afterFirst)
+            assertEquals(1, (afterFirst - before).size)
             assertEquals(afterFirst, activeChildren(viewModel))
         } finally {
             stopViewModel(viewModel)
@@ -66,8 +67,7 @@ class DocumentsViewModelOncePerInstanceTest {
             thumbnailRepairScheduler = thumbnailRepairScheduler
         )
 
-        advanceTimeBy(STARTUP_MAINTENANCE_DELAY_MS + 1)
-        runCurrent()
+        advanceUntilIdle()
         assertEquals(1, repository.expiredDraftSelectionCallCount)
         assertEquals(1, thumbnailRepairScheduler.enqueueCallCount)
 
@@ -75,8 +75,7 @@ class DocumentsViewModelOncePerInstanceTest {
         viewModel.enterTopLevel(DocumentsTopLevelMode.Favorites)
         viewModel.enterDocumentList(DocumentListFilter.ALL)
         viewModel.enterTopLevel(DocumentsTopLevelMode.Home)
-        advanceTimeBy(10 * STARTUP_MAINTENANCE_DELAY_MS)
-        runCurrent()
+        advanceUntilIdle()
 
         assertEquals(1, repository.expiredDraftSelectionCallCount)
         assertEquals(1, thumbnailRepairScheduler.enqueueCallCount)
@@ -91,16 +90,11 @@ class DocumentsViewModelOncePerInstanceTest {
     }
 
     /** Direct children of the ViewModel scope; a prewarm collector is one of them. */
-    private fun activeChildren(viewModel: DocumentsViewModel): Int =
-        viewModel.viewModelScope.coroutineContext.job.children.count { it.isActive }
+    private fun activeChildren(viewModel: DocumentsViewModel): Set<Job> =
+        viewModel.viewModelScope.coroutineContext.job.children.filter { it.isActive }.toSet()
 
     private fun documents() = listOf(
         viewModelTestDocument(id = 1L, thumbnailRef = null),
         viewModelTestDocument(id = 2L, thumbnailRef = null)
     )
-
-    private companion object {
-        /** Mirrors the production delay in `DocumentsStartupMaintenance`. */
-        const val STARTUP_MAINTENANCE_DELAY_MS = 2_500L
-    }
 }
