@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedDocumentPayloadStore
@@ -56,6 +57,7 @@ import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCa
 import com.rafaelpaula.beamdocs.signatures.data.DrawnSignatureRenderer
 import com.rafaelpaula.beamdocs.signatures.data.SignatureRepository
 import java.io.File
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -89,8 +91,10 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
 
     fun secureStore(context: Context): EncryptedSecureDocumentStore = EncryptedSecureDocumentStore(
         context = context,
-        pdfFileManager = PdfFileManager(context),
-        cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())
+        pdfFileManager = PdfFileManager(context, clock = SystemDefaultZoneClock),
+        cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider()),
+        clock = SystemDefaultZoneClock,
+        monotonic = TimeSource.Monotonic
     )
 
     fun payloads(store: EncryptedSecureDocumentStore) = EncryptedDocumentPayloadStore(
@@ -104,13 +108,13 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
         selector: DocumentPdfSelector
     ) = DocumentRevisionReader(
         access = selector,
-        registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers),
+        registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock),
         payloads = payloads(store),
         dispatchers = dispatchers
     )
 
     fun pdfAccess(database: AppDatabase, store: EncryptedSecureDocumentStore): Pair<DocumentPdfSelector, DocumentArtifactPaths> {
-        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
+        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock)
         val locators = LegacyArtifactLocatorResolver()
         val paths = DocumentArtifactPaths(locators, ArtifactStoragePathResolver(registry, store))
         return DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators), paths, store, dispatchers) to paths
@@ -137,9 +141,10 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
                     folderDao = database.folderDao(),
                     folderPreferenceDao = database.folderPreferenceDao(),
                     documentsDao = database.documentsDao(),
-                    database = database
+                    database = database,
+                    clock = SystemDefaultZoneClock
                 ),
-                remindersRepository = DocumentRemindersRepositoryImpl(database.documentReminderDao()),
+                remindersRepository = DocumentRemindersRepositoryImpl(database.documentReminderDao(), clock = SystemDefaultZoneClock),
                 learningWriter = RestoredLearningWriter(database.documentCorrectionPreferenceDao(), database.folderPreferenceDao()),
                 dispatchers = dispatchers
             ),
@@ -187,7 +192,7 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
         database: AppDatabase,
         documentStore: EncryptedSecureDocumentStore
     ): DocumentsRepositoryImpl {
-        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
+        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock)
         val locators = LegacyArtifactLocatorResolver()
         val paths = DocumentArtifactPaths(
             locators = locators,
@@ -214,7 +219,8 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
                 override suspend fun deleteExpiredDraft(documentId: Long, cutoffMillis: Long) =
                     error("Backup and restore must not delete draft $documentId.")
             },
-            dispatchers = dispatchers
+            dispatchers = dispatchers,
+            clock = SystemDefaultZoneClock
         )
     }
 
@@ -228,7 +234,8 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
             store = RoomArtifactCommitStore(
                 database = database,
                 registryDao = database.artifactRegistryDao(),
-                journalDao = database.artifactCommitJournalDao()
+                journalDao = database.artifactCommitJournalDao(),
+                clock = SystemDefaultZoneClock
             ),
             recovery = journalRecovery(database, store),
             documentStore = commitStore,
@@ -237,7 +244,7 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
 
     /** BK4: the production revision commit, what saving an edited document publishes through. */
     fun revisionCommitter(database: AppDatabase, store: EncryptedSecureDocumentStore): DocumentRevisionCommitter {
-        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
+        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock)
         return DocumentRevisionCommitter(
             artifacts = committer(database, store),
             rows = RoomDocumentRevisionRows(
@@ -250,7 +257,8 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
                     registryDao = database.artifactRegistryDao()
                 ),
                 registry = registry,
-                journalDao = database.artifactCommitJournalDao()
+                journalDao = database.artifactCommitJournalDao(),
+                clock = SystemDefaultZoneClock
             ),
             payloads = payloads(store),
             journalRecovery = journalRecovery(database, store),
@@ -271,7 +279,8 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
                 ownerReferences = database.artifactOwnerReferenceDao()
             ),
             documentStore = store,
-            dispatchers = dispatchers
+            dispatchers = dispatchers,
+            clock = SystemDefaultZoneClock
         )
 
     private fun followUps(documents: DocumentsRepositoryImpl): RestoreFollowUpScheduler =
@@ -295,7 +304,8 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
                 }
             ),
             settingsRepository = DisabledSettingsRepository,
-            privacyLogger = PrivacyLogger()
+            privacyLogger = PrivacyLogger(),
+            clock = SystemDefaultZoneClock
         )
 
     /** Keeps a test's files and cache inside its own root, away from the app's real data. */

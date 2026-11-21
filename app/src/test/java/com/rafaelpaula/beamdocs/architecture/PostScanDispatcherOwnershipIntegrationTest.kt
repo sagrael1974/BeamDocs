@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactTransitionResult
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
@@ -87,7 +88,8 @@ class PostScanDispatcherOwnershipIntegrationTest {
             pendingScanSessionRepository = f.sessions,
             documentsRepository = f.documents,
             deleteDocument = DeleteDocumentUseCase(f.documents, f.documents, mock()),
-            finalizeScheduler = mock<PendingScanSessionFinalizeScheduler>()
+            finalizeScheduler = mock<PendingScanSessionFinalizeScheduler>(),
+            clock = SystemDefaultZoneClock
         )
 
         val result = withContext(main) { discard(SESSION_ID) }
@@ -140,7 +142,7 @@ class PostScanDispatcherOwnershipIntegrationTest {
         )
         return Fixture(
             sessions = PendingScanSessionRepositoryImpl(sessionDao, documentsDao, access),
-            documents = DocumentsRepositoryImpl(documentsDao, mock(), store, paths, mock(), mock(), deleter, dispatchers)
+            documents = DocumentsRepositoryImpl(documentsDao, mock(), store, paths, mock(), mock(), deleter, dispatchers, clock = SystemDefaultZoneClock)
         )
     }
 
