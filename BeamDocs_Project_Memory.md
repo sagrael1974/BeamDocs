@@ -189,11 +189,12 @@ Current product decisions:
   `DocumentsStartupMaintenance` owns it, not `DocumentsViewModel`. The shell
   (`StartupMaintenanceTrigger.kt`) starts it once Start, Folders or Favorites
   has been visible and active for 2 500 ms without a break: the current
-  route, the splash lifted, the activity resumed, `StartupState.Documents`
-  (not locked, Welcome done) and no acquisition. PostScan, a scan, App Lock,
-  a paused activity or a Start that only sat under the splash (a reminder
-  opening Detail) cancel the wait and reserve nothing; the next library entry
-  dwells again. Only after the dwell is the one attempt per process reserved,
+  route, the splash lifted, no pending reminder deep link, the activity
+  resumed, `StartupState.Documents` (not locked, Welcome done) and no
+  acquisition; eligibility is read again when the dwell ends. PostScan, a
+  scan, App Lock, a paused activity or a Start that only sat under the splash
+  or a pending reminder cancel the wait and reserve nothing; the next library
+  entry dwells again. Only after the dwell is the one attempt per process reserved,
   and it is never released: it runs in the maintenance's own process-lifetime
   scope, so finishing the activity does not cancel it, and a completed, failed
   or cancelled attempt is not repeated in that process. A process without a

@@ -33,7 +33,7 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The application shell. It owns nothing a destination could own: the scan flow
@@ -52,7 +52,7 @@ internal fun NavGraph(
     appLockViewModel: AppLockViewModel = hiltViewModel(),
     startupViewModel: StartupViewModel = hiltViewModel(),
     settingsViewModel: SettingsRootViewModel = hiltViewModel(),
-    runStartupMaintenance: suspend (eligible: Flow<Boolean>) -> Unit = {}
+    runStartupMaintenance: suspend (eligible: StateFlow<Boolean>) -> Unit = {}
 ) {
     val navController = rememberNavController()
     val documentTransitionCoordinator: DocumentTransitionCoordinator = viewModel()

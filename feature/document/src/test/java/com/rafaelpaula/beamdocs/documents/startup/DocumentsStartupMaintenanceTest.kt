@@ -15,6 +15,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -158,6 +159,25 @@ class DocumentsStartupMaintenanceTest {
         advanceTimeBy(1)
         advanceUntilIdle()
         verify(repository, times(1)).cleanupExpiredCaches()
+        dwell.cancel()
+    }
+
+    @Test
+    fun `eligibility lost in the last instant of the dwell, not yet collected, starts nothing`() = runTest(dispatcher) {
+        selectDrafts()
+        val eligible = MutableStateFlow(true)
+        // Queued first at the dwell's end, so it runs before the dwell resumes and before the
+        // collector can hear the change: a scan tapped in the frame the dwell ends.
+        launch {
+            delay(DWELL_MS)
+            eligible.value = false
+        }
+        val dwell = launch { maintenance.startAfterDwell(eligible) }
+
+        advanceTimeBy(DWELL_MS * 4)
+        advanceUntilIdle()
+
+        verify(repository, never()).cleanupExpiredCaches()
         dwell.cancel()
     }
 

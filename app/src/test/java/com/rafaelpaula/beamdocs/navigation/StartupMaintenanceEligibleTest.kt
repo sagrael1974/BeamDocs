@@ -28,6 +28,11 @@ class StartupMaintenanceEligibleTest {
     }
 
     @Test
+    fun aPendingReminderDeepLinkIsNotEligible() {
+        assertFalse(eligible(deepLinkPending = true))
+    }
+
+    @Test
     fun aPausedActivityIsNotEligible() {
         assertFalse(eligible(resumed = false))
     }
@@ -48,12 +53,14 @@ class StartupMaintenanceEligibleTest {
         startupState: StartupState = StartupState.Documents,
         route: RouteResolution = RouteResolution.DocumentsTab(entryId = "start"),
         splashHolding: Boolean = false,
+        deepLinkPending: Boolean = false,
         resumed: Boolean = true,
         acquisitionInProgress: Boolean = false
     ): Boolean = startupMaintenanceEligible(
         startupState = startupState,
         route = route,
         splashHolding = splashHolding,
+        deepLinkPending = deepLinkPending,
         resumed = resumed,
         acquisitionInProgress = acquisitionInProgress
     )

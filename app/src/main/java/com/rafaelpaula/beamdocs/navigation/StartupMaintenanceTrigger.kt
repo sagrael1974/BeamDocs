@@ -2,33 +2,38 @@ package com.rafaelpaula.beamdocs.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Whether the library is on screen and in use, so the startup maintenance may count its dwell:
- * Start, Folders or Favorites is the current route, the splash has lifted, the activity is
- * resumed, App Lock and Welcome are behind (`StartupState.Documents`) and no scan or import is
- * acquiring a document. A Start that only sits under the splash, PostScan, a running scan, the
- * lock and a paused activity all keep the maintenance waiting.
+ * Start, Folders or Favorites is the current route, the splash has lifted, no reminder waits to
+ * open Detail, the activity is resumed, App Lock and Welcome are behind (`StartupState.Documents`)
+ * and no scan or import is acquiring a document. A Start that only sits under the splash or under
+ * a pending reminder, PostScan, a running scan, the lock and a paused activity all keep the
+ * maintenance waiting.
  */
 internal fun startupMaintenanceEligible(
     startupState: StartupState,
     route: RouteResolution,
     splashHolding: Boolean,
+    deepLinkPending: Boolean,
     resumed: Boolean,
     acquisitionInProgress: Boolean
 ): Boolean =
     startupState == StartupState.Documents &&
         route is RouteResolution.DocumentsTab &&
         !splashHolding &&
+        !deepLinkPending &&
         resumed &&
         !acquisitionInProgress
 
@@ -39,19 +44,22 @@ internal fun StartupEffects(
     startupState: StartupState,
     navController: NavHostController,
     acquisitionInProgress: Boolean,
-    runStartupMaintenance: suspend (eligible: Flow<Boolean>) -> Unit
+    runStartupMaintenance: suspend (eligible: StateFlow<Boolean>) -> Unit
 ) {
+    val deepLinkPending = rememberReminderDeepLinkPending()
     StartupRevealEffect(
         gate = gate,
         startupState = startupState,
         navController = navController,
-        acquisitionInProgress = acquisitionInProgress
+        acquisitionInProgress = acquisitionInProgress,
+        deepLinkPending = deepLinkPending
     )
     StartupMaintenanceEffect(
         gate = gate,
         startupState = startupState,
         navController = navController,
         acquisitionInProgress = acquisitionInProgress,
+        deepLinkPending = deepLinkPending,
         runStartupMaintenance = runStartupMaintenance
     )
 }
@@ -67,7 +75,8 @@ private fun StartupMaintenanceEffect(
     startupState: StartupState,
     navController: NavHostController,
     acquisitionInProgress: Boolean,
-    runStartupMaintenance: suspend (eligible: Flow<Boolean>) -> Unit
+    deepLinkPending: Boolean,
+    runStartupMaintenance: suspend (eligible: StateFlow<Boolean>) -> Unit
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
@@ -76,11 +85,13 @@ private fun StartupMaintenanceEffect(
         startupState = startupState,
         route = routeResolutionOf(route = entry?.destination?.route, entryId = entry?.id, hostSettled = true),
         splashHolding = gate.holding,
+        deepLinkPending = deepLinkPending,
         resumed = lifecycleState.isAtLeast(Lifecycle.State.RESUMED),
         acquisitionInProgress = acquisitionInProgress
     )
-    val currentEligible by rememberUpdatedState(eligible)
+    val eligibleFlow = remember { MutableStateFlow(false) }
+    SideEffect { eligibleFlow.value = eligible }
     val currentRun by rememberUpdatedState(runStartupMaintenance)
     // Keyed on nothing: a new lambda from a recomposition must not restart, and so cut, the dwell.
-    LaunchedEffect(Unit) { currentRun(snapshotFlow { currentEligible }) }
+    LaunchedEffect(Unit) { currentRun(eligibleFlow) }
 }

@@ -18,9 +18,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -59,13 +58,14 @@ class DocumentsStartupMaintenance @Inject constructor(
     /**
      * Waits, in the caller's scope, for [eligible] to stay true for [STARTUP_MAINTENANCE_DWELL_MS],
      * then calls [tryStart]. A false value cancels the wait and the next true starts it again;
-     * cancelling the caller cancels it too. Only the started attempt outlives the caller.
+     * cancelling the caller cancels it too. Only the started attempt outlives the caller. The
+     * value is read once more when the dwell ends, so a change not yet collected still counts.
      */
-    suspend fun startAfterDwell(eligible: Flow<Boolean>) {
-        eligible.distinctUntilChanged().collectLatest { isEligible ->
+    suspend fun startAfterDwell(eligible: StateFlow<Boolean>) {
+        eligible.collectLatest { isEligible ->
             if (isEligible && !reserved.get()) {
                 delay(STARTUP_MAINTENANCE_DWELL_MS)
-                tryStart()
+                if (eligible.value) tryStart()
             }
         }
     }

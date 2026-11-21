@@ -21,8 +21,8 @@ import org.junit.Test
 
 /**
  * Characterization of the work [DocumentsViewModel] starts once per instance (maintainability
- * plan F1, criterion 7). Startup maintenance is no longer one of them: since F4 the app runs it
- * once per process after the first reveal, so the list schedules none.
+ * plan F1, criterion 7). Startup maintenance is no longer one of them: since F4 the app shell runs
+ * it once per process after the library has stayed visible and active, so the list schedules none.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DocumentsViewModelOncePerInstanceTest {
