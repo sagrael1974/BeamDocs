@@ -415,8 +415,7 @@ class ModuleDependencyDirectionTest {
     fun composeScreenFilesStayWithinSizeLimitBeyondBaseline() {
         assertSizeGateMatchesBaseline(
             gate = SizeGate.ComposeScreenFile,
-            actual = productionKotlinFiles()
-                .filter(::isComposeScreenFile)
+            actual = gatedComposeFiles()
                 .filter { file -> file.lineCount() > MAX_FILE_LINES }
                 .map { file ->
                     SizeGateViolation(
@@ -426,8 +425,28 @@ class ModuleDependencyDirectionTest {
                         detail = "${file.lineCount()} lines (limit $MAX_FILE_LINES)",
                     )
                 },
-            heading = "Compose screen and route files must stay within $MAX_FILE_LINES lines.",
+            heading = "Compose files (screens, routes, and any file mostly made of @Composable functions) " +
+                "must stay within $MAX_FILE_LINES lines.",
         )
+    }
+
+    /**
+     * Informational, never fails: lists gated files and composables at 90% of their limit or more
+     * and writes the list to `build/reports/size-gate-near-limit.txt`, which `codex_check.ps1` prints
+     * (Gradle hides test stdout).
+     */
+    @Test
+    fun sizeGatesReportNearLimitFilesWithoutFailing() {
+        val report = SizeGateNearLimitReport.render(
+            files = gatedComposeFiles().map { file -> file.sourceKey() to file.lineCount() },
+            composables = gatedComposables(),
+            fileLimit = MAX_FILE_LINES,
+            composableLimit = MAX_COMPOSABLE_LINES,
+        )
+        val target = File(NEAR_LIMIT_REPORT_PATH)
+        target.parentFile.mkdirs()
+        target.writeText(report)
+        println(report)
     }
 
     @Test
@@ -752,9 +771,14 @@ class ModuleDependencyDirectionTest {
             .toList()
     }
 
-    private fun isComposeScreenFile(file: File): Boolean =
-        (file.name.endsWith("Screen.kt") || file.name.endsWith("Route.kt")) &&
-            "@Composable" in file.readText()
+    /** The files the Compose file-size gate covers: `ComposeFileGate` decides, from the parsed model. */
+    private fun gatedComposeFiles(): List<File> {
+        val gatedKeys = analyzedProductionSources()
+            .filter(ComposeFileGate::isGated)
+            .map(KotlinSourceModel::sourceKey)
+            .toSet()
+        return productionKotlinFiles().filter { file -> file.sourceKey() in gatedKeys }
+    }
 
     private fun File.lineCount(): Int = useLines { lines -> lines.count() }
 
@@ -1072,6 +1096,7 @@ class ModuleDependencyDirectionTest {
             "$DOCUMENT_LIST_PACKAGE.DocumentsViewModel",
         )
         const val MAX_FILE_LINES = 400
+        const val NEAR_LIMIT_REPORT_PATH = "build/reports/size-gate-near-limit.txt"
         const val MAX_INJECT_CONSTRUCTOR_PARAMETERS = 8
         const val MAX_COMPOSABLE_LINES = 120
         const val MAX_COMPOSABLE_PARAMETERS = 8
