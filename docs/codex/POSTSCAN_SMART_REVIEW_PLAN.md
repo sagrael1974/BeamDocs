@@ -1,5 +1,7 @@
 # PostScan Smart Review — plan wdrożenia
 
+**Closed — not part of the default read path.** Closed 2026-07-31. Current rules live in the owner documents (`docs/README.md`).
+
 Status: **WSZYSTKIE slice'y (1′–8) + F6 + §20.6 wdrożone i zweryfikowane; F12 zmierzone na urządzeniu i odrzucone (zostaje 720). Plan domknięty.** Punkt wejścia: §0.
 Branch: `codex/document-viewer-flow`
 Data ustaleń: 2026-07-30

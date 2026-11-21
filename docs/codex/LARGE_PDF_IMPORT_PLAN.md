@@ -1,5 +1,7 @@
 # Large PDF import recovery
 
+**Closed — not part of the default read path.** Done 2026-09-13. Current rules live in the owner documents (`docs/README.md`).
+
 Status: implemented, full Kotlin gate and Rafael's device QA passed, 2026-09-13.
 Rafael authorized the heavy-import fix and will
 perform user-facing device QA if needed.

@@ -1,5 +1,7 @@
 # Post-Scan Action Labels & Post-Signing Flow — Implementation Plan
 
+**Closed — not part of the default read path.** Landed 2026-08-08 (`8a46d6e3`). Current rules live in the owner documents (`docs/README.md`).
+
 Status: **landed** — WS1–WS6 committed in `8a46d6e3` (2026-08-08). The progress
 notes below are the original record.
 

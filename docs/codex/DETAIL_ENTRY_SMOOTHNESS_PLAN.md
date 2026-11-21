@@ -1,5 +1,7 @@
 # Płynne wejście PDF → Detail — plan wykonania i przekazania
 
+**Closed — not part of the default read path.** Closed 2026-10-08; slice 3 deferred by Rafael. Current rules live in the owner documents (`docs/README.md`).
+
 ## 1. Cel, stan wyjściowy i granice
 
 **Cel:** zmniejszyć koszt budowania i pomiaru Detail podczas slide, zachowując obecny wygląd, funkcje i animację.

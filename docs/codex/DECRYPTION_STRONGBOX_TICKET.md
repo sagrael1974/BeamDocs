@@ -1,5 +1,7 @@
 # Ticket: wolne otwieranie zaszyfrowanych PDF-ów — bulk-deszyfracja kluczem StrongBox
 
+**Closed — not part of the default read path.** Delivered by `DOCUMENT_DECRYPTION_ENVELOPE_PLAN.md` (E0-E3, 2026-08-02), which started from this ticket. Current rules live in the owner documents (`docs/README.md`).
+
 Status: **rozpoznane 2026-08-01, do realizacji jako osobny plan (poza serią DOCUMENT_OPEN_PERFORMANCE_PLAN).**
 Pochodzenie: finding §11.4 z `DOCUMENT_OPEN_PERFORMANCE_PLAN.md`, potwierdzony podczas Slice 4 (który został wycofany — patrz §7.6 tamtego planu).
 Priorytet: wysoki dla dużych/wielostronicowych dokumentów. Potencjalnie największy pojedynczy zysk czasowy w całej ścieżce otwierania dokumentu.

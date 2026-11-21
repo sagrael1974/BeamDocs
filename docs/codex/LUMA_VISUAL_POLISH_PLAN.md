@@ -1,5 +1,7 @@
 # BeamDocs — plan dopracowania UI po porównaniu z Luma
 
+**Closed — not part of the default read path.** Stages 0-4 merged 2026-09-25 (#121); stage 5 deferred. Current rules live in the owner documents (`docs/README.md`).
+
 Data: 2026-09-25. Status: etapy 0–3 wykonane (kierunek 1–3 zaakceptowany); etap 4 zaakceptowany; etap 5 osobno, później.
 Zakres zlecenia: przygotowanie planu pięciu sugestii z porównania screenów.
 Plan nie zmienia obowiązującego kontraktu UI ani nie oznacza akceptacji wariantów.

@@ -1,5 +1,7 @@
 # BeamDocs — dopracowanie list, liczników i dolnej nawigacji
 
+**Closed — not part of the default read path.** Slices 0-5 done 2026-09-30; the manual TalkBack pass stays open. Current rules live in the owner documents (`docs/README.md`).
+
 ## Cel i ustalone decyzje
 
 Poprawić czytelność ekranów Start i Foldery, zachowując spokojny charakter BeamDocs oraz istniejące zachowanie aplikacji.

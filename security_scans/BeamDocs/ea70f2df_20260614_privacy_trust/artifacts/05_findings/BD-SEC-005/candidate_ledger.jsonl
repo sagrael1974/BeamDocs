@@ -1,3 +1,0 @@
-{"candidate_id":"BD-SEC-005","phase":"discovery","status":"candidate","affected_locations":["app/src/main/java/com/rafaelpaula/beamdocs/backup/domain/RunEncryptedRestoreUseCase.kt:38"],"artifact":"artifacts/02_discovery/finding_discovery_report.md"}
-{"candidate_id":"BD-SEC-005","phase":"validation","status":"reportable","method":"static trace","evidence":"Provider size is optional; when unknown, openInputStream(...).readBytes() allocates before MAX_ARCHIVE_BYTES is enforced.","artifact":"validation_report.md"}
-{"candidate_id":"BD-SEC-005","phase":"attack_path","decision":"reportable","severity":"low","facts":"A malicious or buggy SAF provider can stream excessive data during restore and cause app memory pressure or crash.","artifact":"attack_path_analysis_report.md"}

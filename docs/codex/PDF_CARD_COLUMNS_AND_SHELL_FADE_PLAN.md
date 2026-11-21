@@ -1,5 +1,7 @@
 # Karta PDF w kolumnach i zanikanie pod dolnym shellem — plan wdrożenia
 
+**Closed — not part of the default read path.** Stages 0-2 done 2026-09-15. Current rules live in the owner documents (`docs/README.md`).
+
 Status: etapy 0–2 wdrożone 2026-09-15 (etap 1: PR #84; etap 2:
 `codex/bottom-shell-edge-fade`), QA urządzeniowe Rafaela potwierdzone dla obu. Właściciel: `:feature:document`
 dla karty, `:app` dla shellu. CI na GitHubie wstrzymane do ok. 2026-09-27, więc lokalne

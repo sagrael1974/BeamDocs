@@ -1,5 +1,7 @@
 # BeamDocs — trzecie porównanie z Luma: tytuły, statusy, nagłówek dnia, miniatury
 
+**Closed — not part of the default read path.** Closed 2026-10-01 (#155, #156). Current rules live in the owner documents (`docs/README.md`).
+
 Data: 2026-09-30. Status: zamknięty - S1-S5 scalone 2026-10-01 (#155, #156).
 Podstawa: screenshoty Luma i BeamDocs (dark, DE) od Rafaela z 2026-09-30.
 Rafael wybrał cztery punkty. Dla tytułów wybrał wariant A (reguła działa też przy wyświetlaniu).

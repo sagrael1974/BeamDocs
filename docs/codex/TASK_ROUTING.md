@@ -54,6 +54,11 @@ below are their `##` sections.
 - `docs/codex/REVIEW_CHECKLIST.md` - self-review before reporting a code slice
   done, and every PR review.
 
+Implementation plans are not on this list. Read an open plan (`docs/README.md`
+-> Implementation Plans) only when the task belongs to it. A plan marked
+`Closed — not part of the default read path` is history: read it only to trace
+why a decision was made.
+
 ## Documentation Only
 
 Read:

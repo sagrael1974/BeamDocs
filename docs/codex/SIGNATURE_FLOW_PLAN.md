@@ -1,5 +1,7 @@
 # Flow podpisywania dokumentów — plan wdrożenia poprawek
 
+**Closed — not part of the default read path.** Slices S0-S10 done (table in section 0). Current rules live in the owner documents (`docs/README.md`).
+
 Status: **slice'y S0-S10 wdrożone** (stan w tabeli §0). Punkt wejścia: §0.
 Branch bazowy: `codex/document-viewer-flow`
 Data ustaleń: 2026-08-02

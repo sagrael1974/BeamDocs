@@ -1,5 +1,7 @@
 # OCR: jakość tytułów i sugestii folderów — plan wdrożenia
 
+**Closed — not part of the default read path.** Closed 2026-10-05 with Z1-Z5. Current rules live in the owner documents (`docs/README.md`).
+
 Data: 2026-09-26. Branch: `codex/ocr-naming-quality`.
 Rafael zatwierdził plan poleceniem wdrożenia slice'u 0 (2026-09-26). To jest
 nowy, jawnie zatwierdzony zakres Document Intelligence w rozumieniu zamrożenia
