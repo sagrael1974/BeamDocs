@@ -18,6 +18,7 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -28,7 +29,8 @@ internal val Context.dataStore by preferencesDataStore(name = "settings")
 
 @Singleton
 class DataStoreSettingsRepository @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val clock: Clock
 ) : SettingsRepository, DocumentSettingsRepository {
     private val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
     private val DOCUMENT_NAMING_MODE_KEY = stringPreferencesKey("document_naming_mode")
@@ -261,7 +263,7 @@ class DataStoreSettingsRepository @Inject constructor(
     ) {
         context.dataStore.edit { preferences ->
             preferences[BACKUP_LAST_OUTCOME_KEY] = outcome.name
-            preferences[BACKUP_LAST_OUTCOME_AT_KEY] = System.currentTimeMillis()
+            preferences[BACKUP_LAST_OUTCOME_AT_KEY] = clock.millis()
             preferences[BACKUP_LAST_EXPORTED_COUNT_KEY] = exportedCount
             preferences[BACKUP_LAST_SKIPPED_COUNT_KEY] = skippedCount
             preferences[BACKUP_LAST_FAILED_COUNT_KEY] = failedCount
@@ -285,7 +287,7 @@ class DataStoreSettingsRepository @Inject constructor(
     ) {
         context.dataStore.edit { preferences ->
             preferences[BDBAK_LAST_OUTCOME_KEY] = outcome.name
-            preferences[BDBAK_LAST_OUTCOME_AT_KEY] = System.currentTimeMillis()
+            preferences[BDBAK_LAST_OUTCOME_AT_KEY] = clock.millis()
             preferences[BDBAK_LAST_EXPORTED_COUNT_KEY] = exportedCount
             preferences[BDBAK_LAST_SKIPPED_COUNT_KEY] = skippedCount
             preferences[BDBAK_LAST_SIGNATURE_SKIPPED_KEY] = signatureSkipped

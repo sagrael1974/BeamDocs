@@ -14,6 +14,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRe
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsSchema
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsSnapshot
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
@@ -32,7 +33,8 @@ import javax.inject.Singleton
 class DataStoreSmartNamingShadowStatsRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val recorder: SmartNamingShadowStatsRecorder,
-    dispatchers: CoroutineDispatchers
+    dispatchers: CoroutineDispatchers,
+    private val clock: Clock
 ) : SmartNamingShadowStatsRepository {
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
     private val currentSchema = SmartNamingShadowStatsSchema.V5_ISSUER_EXTRACTION_RULES
@@ -94,7 +96,7 @@ class DataStoreSmartNamingShadowStatsRepository @Inject constructor(
     private fun newPeriod(snapshot: SmartNamingShadowStatsSnapshot) = SmartNamingShadowStatsPeriod(
         statsSchemaVersion = currentSchema.version,
         schemaLabel = currentSchema.label,
-        collectionStartedAtEpochMillis = System.currentTimeMillis(),
+        collectionStartedAtEpochMillis = clock.millis(),
         snapshot = snapshot
     )
 

@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.settings.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -16,12 +17,12 @@ class DataStoreSettingsRepositoryTest {
 
     @After
     fun resetScreenshotPermission() = runBlocking {
-        DataStoreSettingsRepository(context).setScreenshotsAllowed(false)
+        DataStoreSettingsRepository(context, clock = SystemDefaultZoneClock).setScreenshotsAllowed(false)
     }
 
     @Test
     fun screenshotPermission_defaultsToFalse_andPersistsAcrossRepositoryInstances() = runBlocking {
-        val repository = DataStoreSettingsRepository(context)
+        val repository = DataStoreSettingsRepository(context, clock = SystemDefaultZoneClock)
         repository.setScreenshotsAllowed(false)
 
         assertFalse(repository.screenshotsAllowedFlow.first())
@@ -29,7 +30,7 @@ class DataStoreSettingsRepositoryTest {
         repository.setScreenshotsAllowed(true)
         assertTrue(repository.screenshotsAllowedFlow.first())
 
-        val restoredRepository = DataStoreSettingsRepository(context)
+        val restoredRepository = DataStoreSettingsRepository(context, clock = SystemDefaultZoneClock)
         assertTrue(restoredRepository.screenshotsAllowedFlow.first())
 
         restoredRepository.setScreenshotsAllowed(false)
