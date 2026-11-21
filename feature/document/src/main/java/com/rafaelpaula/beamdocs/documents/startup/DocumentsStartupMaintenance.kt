@@ -18,22 +18,28 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The background work the app starts once per process, after its first screen is revealed.
+ * The background work the app starts once per process, after the library has been visible and
+ * active for [STARTUP_MAINTENANCE_DWELL_MS] without a break.
  *
- * Both steps are deferred by [STARTUP_MAINTENANCE_DELAY_MS] so neither competes with the first
- * frame. Only drafts that were never saved are removed, and only after they have been abandoned
- * for [PENDING_DRAFT_CLEANUP_AGE_MS]; a saved document is never touched here.
+ * The dwell keeps the work off the first frame, and it keeps it away from a draft that is still
+ * on screen: a process restored straight into PostScan, a scan, App Lock or a Start that only sat
+ * under the splash never qualifies. Only drafts that were never saved are removed, and only after
+ * they have been abandoned for [PENDING_DRAFT_CLEANUP_AGE_MS]; a saved document is never touched.
  *
- * **Once per process.** [startOnce] reserves the single attempt before it launches, and the
- * reservation is never released: a completed, failed or cancelled attempt is not repeated, and
- * a rotation or a new activity in the same process starts nothing more.
+ * **Once per process.** [tryStart] reserves the single attempt and launches it at once; the
+ * reservation is never released, so a completed, failed or cancelled attempt is not repeated.
+ * [startAfterDwell] reserves nothing while it waits: a dwell cut short leaves the attempt for the
+ * next one.
  *
- * **Scope.** The work runs in this singleton's own process-lifetime scope, so finishing the
+ * **Scope.** The attempt runs in this singleton's own process-lifetime scope, so finishing the
  * activity does not cancel it. The repositories own their IO; the scope only needs to live.
  */
 @Singleton
@@ -50,11 +56,24 @@ class DocumentsStartupMaintenance @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
     private val reserved = AtomicBoolean(false)
 
-    /** Starts the maintenance on the first call in this process; every later call does nothing. */
-    fun startOnce() {
+    /**
+     * Waits, in the caller's scope, for [eligible] to stay true for [STARTUP_MAINTENANCE_DWELL_MS],
+     * then calls [tryStart]. A false value cancels the wait and the next true starts it again;
+     * cancelling the caller cancels it too. Only the started attempt outlives the caller.
+     */
+    suspend fun startAfterDwell(eligible: Flow<Boolean>) {
+        eligible.distinctUntilChanged().collectLatest { isEligible ->
+            if (isEligible && !reserved.get()) {
+                delay(STARTUP_MAINTENANCE_DWELL_MS)
+                tryStart()
+            }
+        }
+    }
+
+    /** Starts the maintenance now on the first call in this process; every later call does nothing. */
+    fun tryStart() {
         if (!reserved.compareAndSet(false, true)) return
         scope.launch {
-            delay(STARTUP_MAINTENANCE_DELAY_MS)
             privacyLogger.debug(SafeErrorCode.of("startup_maintenance_started"))
             cleanupStalePendingDrafts()
             enqueueThumbnailRepair()
@@ -147,4 +166,4 @@ class DocumentsStartupMaintenance @Inject constructor(
 }
 
 private const val PENDING_DRAFT_CLEANUP_AGE_MS = 24 * 60 * 60 * 1000L
-private const val STARTUP_MAINTENANCE_DELAY_MS = 2_500L
+private const val STARTUP_MAINTENANCE_DWELL_MS = 2_500L

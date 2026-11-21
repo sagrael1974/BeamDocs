@@ -15,7 +15,10 @@ import java.time.Instant
 import java.time.ZoneOffset
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -37,8 +40,8 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
 /**
  * Startup cleanup of expired drafts: one draft per call through [DeleteDocumentUseCase], an
  * ordinary failure isolated to its draft, and a cancellation that stops everything. The
- * maintenance runs on [dispatcher], so its delay and the test share one virtual clock; it starts
- * [STARTUP_DELAY_MS] after the first [DocumentsStartupMaintenance.startOnce] and never again.
+ * maintenance and the dwell run on [dispatcher], so they share one virtual clock: an attempt is
+ * reserved only after [DWELL_MS] of uninterrupted eligibility, and never more than once.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DocumentsStartupMaintenanceTest {
@@ -68,7 +71,7 @@ class DocumentsStartupMaintenanceTest {
         selectDrafts(1L, 2L)
         repository.stub { onBlocking { deleteExpiredPendingDraft(any(), any()) } doReturn true }
 
-        maintenance.startOnce()
+        maintenance.tryStart()
         advanceUntilIdle()
 
         inOrder(repository, ocrScheduler, sessions) {
@@ -94,7 +97,7 @@ class DocumentsStartupMaintenanceTest {
             onBlocking { deleteExpiredPendingDraft(eq(2L), any()) } doReturn true
         }
 
-        maintenance.startOnce()
+        maintenance.tryStart()
         advanceUntilIdle()
 
         verify(repository).deleteExpiredPendingDraft(eq(2L), any())
@@ -110,7 +113,7 @@ class DocumentsStartupMaintenanceTest {
             onBlocking { deleteExpiredPendingDraft(eq(2L), any()) } doReturn true
         }
 
-        maintenance.startOnce()
+        maintenance.tryStart()
         advanceUntilIdle()
 
         verify(repository, never()).deleteExpiredPendingDraft(eq(2L), any())
@@ -119,71 +122,116 @@ class DocumentsStartupMaintenanceTest {
     }
 
     @Test
-    fun `the maintenance starts exactly when the delay has passed`() = runTest(dispatcher) {
+    fun `a continuous dwell starts the maintenance exactly at its end`() = runTest(dispatcher) {
         selectDrafts()
+        val eligible = MutableStateFlow(true)
+        val dwell = launch { maintenance.startAfterDwell(eligible) }
 
-        maintenance.startOnce()
-        advanceTimeBy(STARTUP_DELAY_MS - 1)
+        advanceTimeBy(DWELL_MS - 1)
         runCurrent()
-
         verify(repository, never()).cleanupExpiredCaches()
 
         advanceTimeBy(1)
         runCurrent()
-
         verify(repository, times(1)).cleanupExpiredCaches()
+        dwell.cancel()
     }
 
     @Test
-    fun `a second start during the delay or after completion runs nothing more`() = runTest(dispatcher) {
+    fun `a dwell cut short reserves nothing and a later full dwell starts once`() = runTest(dispatcher) {
         selectDrafts()
+        val eligible = MutableStateFlow(true)
+        val dwell = launch { maintenance.startAfterDwell(eligible) }
 
-        maintenance.startOnce()
-        advanceTimeBy(STARTUP_DELAY_MS / 2)
-        // A rotation inside the delay reveals the new activity and starts again.
-        maintenance.startOnce()
-        advanceUntilIdle()
-        maintenance.startOnce()
-        advanceTimeBy(STARTUP_DELAY_MS * 4)
-        advanceUntilIdle()
+        // Back, PostScan, a scan or App Lock just before the end of the dwell.
+        advanceTimeBy(DWELL_MS - 1)
+        eligible.value = false
+        advanceTimeBy(DWELL_MS * 4)
+        runCurrent()
+        verify(repository, never()).cleanupExpiredCaches()
 
+        // The next library entry gets a new chance, and the dwell counts from it.
+        eligible.value = true
+        advanceTimeBy(DWELL_MS - 1)
+        runCurrent()
+        verify(repository, never()).cleanupExpiredCaches()
+        advanceTimeBy(1)
+        advanceUntilIdle()
         verify(repository, times(1)).cleanupExpiredCaches()
+        dwell.cancel()
+    }
+
+    @Test
+    fun `a cancelled caller cancels the wait and the next caller dwells in full`() = runTest(dispatcher) {
+        selectDrafts()
+        // The activity goes away during the dwell; the next one composes its own shell.
+        val first = launch { maintenance.startAfterDwell(MutableStateFlow(true)) }
+        advanceTimeBy(DWELL_MS - 1)
+        first.cancel()
+        advanceTimeBy(DWELL_MS * 4)
+        runCurrent()
+        verify(repository, never()).cleanupExpiredCaches()
+
+        val second = launch { maintenance.startAfterDwell(MutableStateFlow(true)) }
+        advanceTimeBy(DWELL_MS - 1)
+        runCurrent()
+        verify(repository, never()).cleanupExpiredCaches()
+        advanceTimeBy(1)
+        advanceUntilIdle()
+        verify(repository, times(1)).cleanupExpiredCaches()
+        second.cancel()
+    }
+
+    @Test
+    fun `further dwells after a completed attempt start nothing`() = runTest(dispatcher) {
+        selectDrafts()
+        assertNoRunAfterAttempt()
         verify(sessions, times(1)).cleanupExpiredSessions(any())
         assertEquals(1, thumbnailRepair.enqueueCount)
     }
 
     @Test
-    fun `a failed attempt is not repeated`() = runTest(dispatcher) {
+    fun `further dwells after a failed attempt start nothing`() = runTest(dispatcher) {
         selectDrafts()
         repository.stub { onBlocking { cleanupExpiredCaches() } doThrow IllegalStateException("disk") }
-
-        maintenance.startOnce()
-        advanceUntilIdle()
-        maintenance.startOnce()
-        advanceTimeBy(STARTUP_DELAY_MS * 4)
-        advanceUntilIdle()
-
-        verify(repository, times(1)).cleanupExpiredCaches()
+        assertNoRunAfterAttempt()
         // The thumbnail repair is its own step and still goes once after a failed cleanup.
         assertEquals(1, thumbnailRepair.enqueueCount)
     }
 
     @Test
-    fun `a cancelled attempt is not repeated`() = runTest(dispatcher) {
+    fun `further dwells after a cancelled attempt start nothing`() = runTest(dispatcher) {
         selectDrafts(1L)
         repository.stub {
             onBlocking { deleteExpiredPendingDraft(eq(1L), any()) } doThrow CancellationException("stopped")
         }
+        assertNoRunAfterAttempt()
+        verify(repository, times(1)).deleteExpiredPendingDraft(eq(1L), any())
+        assertEquals(0, thumbnailRepair.enqueueCount)
+    }
 
-        maintenance.startOnce()
+    /** One attempt through a full dwell, then a toggled dwell, a new caller and a direct start. */
+    private suspend fun TestScope.assertNoRunAfterAttempt() {
+        val eligible = MutableStateFlow(true)
+        val dwell = launch { maintenance.startAfterDwell(eligible) }
+        advanceTimeBy(DWELL_MS)
         advanceUntilIdle()
-        maintenance.startOnce()
-        advanceTimeBy(STARTUP_DELAY_MS * 4)
+        verify(repository, times(1)).cleanupExpiredCaches()
+
+        eligible.value = false
+        runCurrent()
+        eligible.value = true
+        advanceTimeBy(DWELL_MS * 4)
+        advanceUntilIdle()
+        val again = launch { maintenance.startAfterDwell(MutableStateFlow(true)) }
+        advanceTimeBy(DWELL_MS * 4)
+        advanceUntilIdle()
+        maintenance.tryStart()
         advanceUntilIdle()
 
         verify(repository, times(1)).cleanupExpiredCaches()
-        verify(repository, times(1)).deleteExpiredPendingDraft(eq(1L), any())
-        assertEquals(0, thumbnailRepair.enqueueCount)
+        dwell.cancel()
+        again.cancel()
     }
 
     private fun selectDrafts(vararg ids: Long) {
@@ -201,7 +249,7 @@ class DocumentsStartupMaintenanceTest {
 }
 
 private const val NOW_MILLIS = 1_800_000_000_000L
-private const val STARTUP_DELAY_MS = 2_500L
+private const val DWELL_MS = 2_500L
 private const val EXPECTED_CUTOFF_MILLIS = NOW_MILLIS - 24 * 60 * 60 * 1000L
 
 /** One mock for the roles the subject reaches, so stubs and verifications stay on one object. */

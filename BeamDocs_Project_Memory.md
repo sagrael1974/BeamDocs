@@ -186,14 +186,19 @@ Current product decisions:
   already portrait A4 through privacy-safe timing metadata.
 - Startup maintenance polish from 2026-07-12 keeps Home/List first render ahead
   of non-critical maintenance. Since F4 (2026-11-21) the `@Singleton`
-  `DocumentsStartupMaintenance` owns it, not `DocumentsViewModel`: `MainActivity`
-  starts it from `StartupRevealGate.onRevealed` (any reason, the cap and
-  `LOCKED` included), and it runs once per process, 2 500 ms after the first
-  reveal, in its own process-lifetime scope. The attempt is reserved before it
-  launches and never released, so rotation, a new activity or the list
-  destinations add no second run, and a failed or cancelled run is not
-  retried in that process. A process started without a screen (WorkManager,
-  a receiver) runs none; with App Lock on it runs before unlock. Order:
+  `DocumentsStartupMaintenance` owns it, not `DocumentsViewModel`. The shell
+  (`StartupMaintenanceTrigger.kt`) starts it once Start, Folders or Favorites
+  has been visible and active for 2 500 ms without a break: the current
+  route, the splash lifted, the activity resumed, `StartupState.Documents`
+  (not locked, Welcome done) and no acquisition. PostScan, a scan, App Lock,
+  a paused activity or a Start that only sat under the splash (a reminder
+  opening Detail) cancel the wait and reserve nothing; the next library entry
+  dwells again. Only after the dwell is the one attempt per process reserved,
+  and it is never released: it runs in the maintenance's own process-lifetime
+  scope, so finishing the activity does not cancel it, and a completed, failed
+  or cancelled attempt is not repeated in that process. A process without a
+  screen, or one that never shows the library, runs none; a draft that passes
+  24 h after the attempt goes at the next qualifying process. Order:
   expired caches, expired drafts one per call through
   `DeleteDocumentUseCase.deleteExpiredDraft` (OCR cancelled first), expired
   pending scan sessions, then the WorkManager thumbnail repair enqueue. Debug

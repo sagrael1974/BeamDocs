@@ -33,8 +33,8 @@ import javax.inject.Inject
  * call parameter rather than returning its events, because the order in which an action announces
  * itself is behaviour: a move clears the selection after it has been announced, a folder delete
  * leaves the filter before it is announced, and a document delete leaves the selection before its
- * count is announced. Startup maintenance is not the list's: the app runs it once per process
- * after the first reveal (`DocumentsStartupMaintenance`).
+ * count is announced. Startup maintenance is not the list's: the app shell runs it once per
+ * process after the library has stayed visible and active (`DocumentsStartupMaintenance`).
  */
 @HiltViewModel
 class DocumentsViewModel @Inject constructor(

@@ -147,7 +147,11 @@ class MainActivity : AppCompatActivity() {
                 CompositionLocalProvider(
                     LocalInPlaceSigningUi provides SignaturesInPlaceSigningUi
                 ) {
-                    NavGraph(startupRevealGate = startupRevealGate)
+                    NavGraph(
+                        startupRevealGate = startupRevealGate,
+                        // Runs once per process, after the library stayed visible and active.
+                        runStartupMaintenance = { eligible -> startupMaintenance.get().startAfterDwell(eligible) }
+                    )
                 }
             }
         }
@@ -176,9 +180,6 @@ class MainActivity : AppCompatActivity() {
             onRevealed = { reason ->
                 DebugTimelineLogger.mark("startup.reveal", "reason" to reason.name)
                 StartupStateProbe.reveal(reason.name)
-                // Every reveal reason counts, the cap and LOCKED included; the maintenance itself
-                // keeps it to once per process, so a rotation or a new activity adds nothing.
-                startupMaintenance.get().startOnce()
                 // A report arrives while Compose lays out inside a draw; the view tree is not
                 // changed from there.
                 startupRevealCap.post {
