@@ -48,11 +48,11 @@ class DocumentsStartupMaintenance @Inject constructor(
     private suspend fun cleanupStalePendingDrafts() {
         val startedAt = TimeSource.Monotonic.markNow()
         try {
-            val nowMillis = clock.millis()
-            val cutoffMillis = nowMillis - PENDING_DRAFT_CLEANUP_AGE_MS
+            val cutoffMillis = clock.millis() - PENDING_DRAFT_CLEANUP_AGE_MS
             repository.cleanupExpiredCaches()
             val deletedCount = deleteExpiredDrafts(cutoffMillis)
-            val sessionCleanupResult = pendingScanSessionRepository.cleanupExpiredSessions(nowMillis)
+            // Read after the draft cleanup, as before B3b: a session that expires meanwhile goes now.
+            val sessionCleanupResult = pendingScanSessionRepository.cleanupExpiredSessions(clock.millis())
             if (deletedCount > 0) {
                 privacyLogger.debug(
                     SafeErrorCode.of("stale_pending_drafts_cleaned"),

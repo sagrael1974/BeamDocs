@@ -206,8 +206,6 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
             autoBackupScheduler = object : AutoBackupScheduler {
                 override fun enqueueNewPdf(documentId: Long) = Unit
             },
-            // Nothing in a backup or a restore deletes a document. A no-op would let a future case
-            // that does reach this pass while deleting nothing, so it fails instead.
             dispatchers = dispatchers,
             clock = SystemDefaultZoneClock
         )
