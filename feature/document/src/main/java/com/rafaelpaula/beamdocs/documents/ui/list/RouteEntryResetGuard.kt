@@ -1,7 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 
 /**
  * The documents surfaces share one query, filter and selection state. Entering a surface resets it

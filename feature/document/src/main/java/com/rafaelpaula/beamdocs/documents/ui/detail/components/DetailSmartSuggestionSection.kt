@@ -41,7 +41,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import kotlinx.coroutines.launch
 import java.util.Locale

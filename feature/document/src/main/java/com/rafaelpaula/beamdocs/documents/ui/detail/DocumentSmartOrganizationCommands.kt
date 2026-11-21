@@ -7,12 +7,12 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.naming.TitleFirstLetter
-import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
+import com.rafaelpaula.beamdocs.folders.domain.repository.CorrectionMemoryRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
-import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderLearningInput
-import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUseCase
-import com.rafaelpaula.beamdocs.documents.domain.usecase.ResolveTargetFolderUseCase
-import com.rafaelpaula.beamdocs.documents.domain.usecase.SuggestedExistingFolder
+import com.rafaelpaula.beamdocs.folders.domain.usecase.FolderLearningInput
+import com.rafaelpaula.beamdocs.folders.domain.usecase.RecordFolderLearningUseCase
+import com.rafaelpaula.beamdocs.folders.domain.usecase.ResolveTargetFolderUseCase
+import com.rafaelpaula.beamdocs.folders.domain.usecase.SuggestedExistingFolder
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionFingerprint
 import java.util.Locale

@@ -3,7 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent

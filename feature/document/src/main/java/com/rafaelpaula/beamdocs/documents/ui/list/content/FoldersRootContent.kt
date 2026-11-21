@@ -3,8 +3,8 @@ package com.rafaelpaula.beamdocs.documents.ui.list.content
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.unit.Dp
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListCallbacks

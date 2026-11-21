@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.domain.model
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 
 /**
  * Domain model for a scanned document.

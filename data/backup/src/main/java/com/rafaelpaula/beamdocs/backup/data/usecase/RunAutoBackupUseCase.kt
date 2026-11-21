@@ -10,7 +10,7 @@ import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.data.backup.BuildConfig
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
-import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.folders.domain.repository.FoldersRepository
 import java.time.Clock
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject

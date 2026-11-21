@@ -98,7 +98,7 @@ class FinalizePendingScanSessionUseCase @Inject constructor(
      *
      * Best effort on purpose: a scheduler failure must not fail finalization.
      * No status is written here, so nothing but a worker moves the new row off
-     * [com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus.NONE], and the
+     * [com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus.NONE], and the
      * post-scan save still enqueues OCR whose request here was lost.
      */
     private fun enqueueOcrBestEffort(documentId: Long) {

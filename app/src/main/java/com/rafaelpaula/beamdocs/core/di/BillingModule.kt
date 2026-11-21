@@ -1,7 +1,7 @@
 package com.rafaelpaula.beamdocs.core.di
 
-import com.rafaelpaula.beamdocs.core.billing.LocalProAccessManager
-import com.rafaelpaula.beamdocs.core.billing.LocalProEntitlementDebugController
+import com.rafaelpaula.beamdocs.billing.LocalProAccessManager
+import com.rafaelpaula.beamdocs.billing.LocalProEntitlementDebugController
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.billing.ProEntitlementDebugController
 import dagger.Binds

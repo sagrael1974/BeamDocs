@@ -1,6 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.contract
 
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 
 /** Done, or finished with a user-actionable OCR outcome (no text / failed). */
 fun OcrStatus.isFinished(): Boolean = this == OcrStatus.DONE || needsRecovery

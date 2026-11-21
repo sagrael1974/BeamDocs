@@ -17,7 +17,7 @@ import com.rafaelpaula.beamdocs.documents.data.repository.PendingScanSessionRepo
 import com.rafaelpaula.beamdocs.documents.data.repository.RestoredWorkspaceRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.staging.DataPendingScanSessionCreator
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
+import com.rafaelpaula.beamdocs.folders.domain.repository.CorrectionMemoryRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
@@ -26,7 +26,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.PendingDocuments
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentMaintenance
-import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.folders.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.FinalizedPendingScanDocumentVerifier
@@ -130,13 +130,13 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindStringResourceProvider(
-        impl: com.rafaelpaula.beamdocs.core.common.StringResourceProviderImpl
+        impl: com.rafaelpaula.beamdocs.platform.StringResourceProviderImpl
     ): com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 
     @Binds
     @Singleton
     abstract fun bindSystemTimeChangeSignals(
-        impl: com.rafaelpaula.beamdocs.core.common.SystemTimeChangeSignalsImpl
+        impl: com.rafaelpaula.beamdocs.platform.SystemTimeChangeSignalsImpl
     ): com.rafaelpaula.beamdocs.core.platform.SystemTimeChangeSignals
 
     @Binds

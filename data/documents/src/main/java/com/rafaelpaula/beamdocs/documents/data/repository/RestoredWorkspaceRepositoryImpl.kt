@@ -5,10 +5,10 @@ import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreation
-import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.folders.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredFolderWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredLearningWrite

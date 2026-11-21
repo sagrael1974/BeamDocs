@@ -1,7 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.domain.naming
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 
 /**
  * A name offered without a recognized document type: a concrete title (OCR naming quality plan,

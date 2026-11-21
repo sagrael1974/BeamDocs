@@ -7,7 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationPolicy
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult

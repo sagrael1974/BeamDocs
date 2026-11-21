@@ -8,7 +8,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
-import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
+import com.rafaelpaula.beamdocs.folders.domain.repository.CorrectionMemoryRepository
 import javax.inject.Inject
 import java.util.Locale
 

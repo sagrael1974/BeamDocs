@@ -9,7 +9,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageOpenResult
 import com.rafaelpaula.beamdocs.core.file.PdfPageRenderPriority
 import com.rafaelpaula.beamdocs.core.file.PdfPageResult
 import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerDocument
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerDocumentResolver

@@ -2,15 +2,15 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
-import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
+import com.rafaelpaula.beamdocs.folders.domain.repository.CorrectionMemoryRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
-import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
-import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUseCase
-import com.rafaelpaula.beamdocs.documents.domain.usecase.ResolveTargetFolderUseCase
+import com.rafaelpaula.beamdocs.folders.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.folders.domain.usecase.RecordFolderLearningUseCase
+import com.rafaelpaula.beamdocs.folders.domain.usecase.ResolveTargetFolderUseCase
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionFingerprint
 import kotlinx.coroutines.CancellationException

@@ -3,7 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.contract
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestion
+import com.rafaelpaula.beamdocs.folders.domain.classifier.FolderSuggestion
 
 @Composable
 fun categoryFolderName(category: String): String = stringResource(

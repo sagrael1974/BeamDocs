@@ -4,10 +4,10 @@ import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionMemoryRul
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentCorrectionPreferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.FolderDao
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
-import com.rafaelpaula.beamdocs.documents.domain.classifier.CorrectionMemoryFolderRanking
-import com.rafaelpaula.beamdocs.documents.domain.classifier.MemoryFolderOutcome
-import com.rafaelpaula.beamdocs.documents.domain.classifier.MemoryFolderPreference
-import com.rafaelpaula.beamdocs.documents.domain.classifier.MemoryFolderRule
+import com.rafaelpaula.beamdocs.folders.domain.classifier.CorrectionMemoryFolderRanking
+import com.rafaelpaula.beamdocs.folders.domain.classifier.MemoryFolderOutcome
+import com.rafaelpaula.beamdocs.folders.domain.classifier.MemoryFolderPreference
+import com.rafaelpaula.beamdocs.folders.domain.classifier.MemoryFolderRule
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryKeyNormalizer
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryRuleScore
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemorySignalFingerprint
@@ -16,9 +16,9 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.CorrectionMemoryTy
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.NO_ISSUER_KEY
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.NO_TITLE_KEY
-import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryFolderSuggestion
-import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryTitleSignal
+import com.rafaelpaula.beamdocs.folders.domain.repository.CorrectionMemoryFolderSuggestion
+import com.rafaelpaula.beamdocs.folders.domain.repository.CorrectionMemoryRepository
+import com.rafaelpaula.beamdocs.folders.domain.repository.CorrectionMemoryTitleSignal
 import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton

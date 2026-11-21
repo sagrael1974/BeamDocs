@@ -21,7 +21,7 @@ import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import com.rafaelpaula.beamdocs.core.ui.components.beamImageLoaderBuilder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentThumbnailResolver
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import java.io.File

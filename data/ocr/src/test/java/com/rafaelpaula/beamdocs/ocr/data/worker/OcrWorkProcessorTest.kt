@@ -44,7 +44,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextSource
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNameDecision
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
@@ -57,7 +57,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowEvent
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.documents.domain.naming.SuppressionPolicyResult
-import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrArtifactWrite
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow

@@ -35,7 +35,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
+import com.rafaelpaula.beamdocs.folders.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderNameValidationIssue
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.canSubmitFolderName
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.errorTextRes

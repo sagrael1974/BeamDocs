@@ -4,7 +4,7 @@ import android.net.Uri
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
 import com.rafaelpaula.beamdocs.backup.domain.RestoreBackupSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 
 internal const val BACKUP_SCHEMA_VERSION = 1
 internal const val BACKUP_MIME_TYPE_PDF = "application/pdf"

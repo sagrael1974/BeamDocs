@@ -3,7 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 import androidx.compose.ui.graphics.Color
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 
 /**
  * The inline OCR chip carries one icon for every status, so the non-colour

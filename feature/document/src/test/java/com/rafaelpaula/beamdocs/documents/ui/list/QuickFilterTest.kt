@@ -1,6 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

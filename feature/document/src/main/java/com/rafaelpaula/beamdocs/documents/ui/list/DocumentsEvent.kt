@@ -3,7 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 import androidx.annotation.StringRes
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 
 sealed class DocumentsEvent {
     data class DocumentsDeleted(val count: Int) : DocumentsEvent()

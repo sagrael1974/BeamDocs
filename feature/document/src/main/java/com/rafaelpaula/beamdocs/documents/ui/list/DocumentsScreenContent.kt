@@ -13,7 +13,7 @@ import com.rafaelpaula.beamdocs.core.ui.debug.StartupAnimation
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeAnimation
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeSurface
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupSurface
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.components.ErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.list.components.LoadingContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.DocumentListSurface

@@ -1,7 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.domain.model.findByProposedName
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.findByProposedName
 
 /** What the Smart sheet knows about the folder half of the review. */
 internal data class PostScanSmartSheetFolderInput(

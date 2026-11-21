@@ -13,7 +13,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.rafaelpaula.beamdocs.core.security.AppLockUiState
-import com.rafaelpaula.beamdocs.core.security.AppLockViewModel
+import com.rafaelpaula.beamdocs.applock.AppLockViewModel
 import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
 
 /**

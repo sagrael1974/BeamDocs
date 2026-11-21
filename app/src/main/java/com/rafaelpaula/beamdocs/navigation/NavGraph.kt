@@ -21,8 +21,8 @@ import androidx.navigation.compose.rememberNavController
 import com.rafaelpaula.beamdocs.core.file.PdfHandoffRenderCoordinator
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListOrigin
 import com.rafaelpaula.beamdocs.core.navigation.Routes
-import com.rafaelpaula.beamdocs.core.security.AppLockViewModel
-import com.rafaelpaula.beamdocs.core.security.SecureWindowForRoute
+import com.rafaelpaula.beamdocs.applock.AppLockViewModel
+import com.rafaelpaula.beamdocs.applock.SecureWindowForRoute
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognizer
 import com.rafaelpaula.beamdocs.documents.ui.postscan.POST_SCAN_PREVIEW_RENDER_WIDTH
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient

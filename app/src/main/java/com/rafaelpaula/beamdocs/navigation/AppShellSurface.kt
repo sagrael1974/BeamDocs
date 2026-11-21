@@ -22,10 +22,10 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.navigation.NavHostController
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.navigation.Routes
-import com.rafaelpaula.beamdocs.core.security.AppLockGate
+import com.rafaelpaula.beamdocs.applock.AppLockGate
 import com.rafaelpaula.beamdocs.core.security.AppLockUiState
-import com.rafaelpaula.beamdocs.core.security.AppLockViewModel
-import com.rafaelpaula.beamdocs.core.security.createAppLockCredentialIntent
+import com.rafaelpaula.beamdocs.applock.AppLockViewModel
+import com.rafaelpaula.beamdocs.applock.createAppLockCredentialIntent
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeSurface
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupSurface

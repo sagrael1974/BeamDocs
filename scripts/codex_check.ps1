@@ -88,7 +88,7 @@ switch ($Mode) {
     }
     "release" {
         Run-Step "release billing boundary tests" {
-            Run-Gradle @(":app:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.core.billing.*", "--console=plain")
+            Run-Gradle @(":app:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.billing.*", "--console=plain")
         }
         Run-Step "preserved .bdbak restore suite" {
             # BK1: every preserved archive restores and the directory guard holds. CI skips Gradle

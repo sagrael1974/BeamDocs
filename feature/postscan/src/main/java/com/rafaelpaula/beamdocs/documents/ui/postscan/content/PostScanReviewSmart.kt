@@ -2,12 +2,12 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderDecision
-import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderDecisionPolicy
-import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.folders.domain.classifier.FolderDecision
+import com.rafaelpaula.beamdocs.folders.domain.classifier.FolderDecisionPolicy
+import com.rafaelpaula.beamdocs.folders.domain.classifier.FolderSuggestionConfidence
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.MAX_FOLDER_NAME_LENGTH
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.AnalysisSummaryUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel

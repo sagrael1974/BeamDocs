@@ -41,11 +41,11 @@ sealed class DocumentsAction {
     data class CreateAndMoveDocumentToFolder(val documentId: Long, val name: String) : DocumentsAction()
     data object DeleteSelected : DocumentsAction()
     data object ShareSelected : DocumentsAction()
-    data class SetFilter(val filter: com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter) : DocumentsAction()
+    data class SetFilter(val filter: com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter) : DocumentsAction()
     data class SetCategoryFilter(val category: String?) : DocumentsAction()
     
     // Folder Management
-    data class RequestDeleteFolder(val folder: com.rafaelpaula.beamdocs.documents.domain.model.FolderItem) : DocumentsAction()
+    data class RequestDeleteFolder(val folder: com.rafaelpaula.beamdocs.folders.domain.model.FolderItem) : DocumentsAction()
     data class ConfirmDeleteFolder(val folderId: Long) : DocumentsAction()
     data class RenameFolder(val folderId: Long, val newName: String) : DocumentsAction()
     data class SetFolderPinned(val folderId: Long, val pinned: Boolean) : DocumentsAction()

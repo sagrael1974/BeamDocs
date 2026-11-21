@@ -41,7 +41,7 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanNameField
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartFolderOption
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetActions

@@ -70,15 +70,15 @@ fun DocumentItem.toEntity(fileRef: String): DocumentEntity = DocumentEntity(
 private fun String?.toPrivacySafetyBandOrNull(): PrivacySafetyBand? =
     this?.let { value -> PrivacySafetyBand.entries.find { it.name == value } }
 
-fun FolderEntity.toDomain(): com.rafaelpaula.beamdocs.documents.domain.model.FolderItem =
-    com.rafaelpaula.beamdocs.documents.domain.model.FolderItem(
+fun FolderEntity.toDomain(): com.rafaelpaula.beamdocs.folders.domain.model.FolderItem =
+    com.rafaelpaula.beamdocs.folders.domain.model.FolderItem(
         id = id,
         name = name,
         createdAt = createdAt,
         isPinned = isPinned
     )
 
-fun com.rafaelpaula.beamdocs.documents.domain.model.FolderItem.toEntity(): FolderEntity =
+fun com.rafaelpaula.beamdocs.folders.domain.model.FolderItem.toEntity(): FolderEntity =
     FolderEntity(
         id = id,
         name = name,
