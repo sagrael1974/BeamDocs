@@ -1,5 +1,7 @@
 # Odszyfrowywanie dokumentów — envelope encryption z DEK (plan wdrożenia)
 
+**Closed — not part of the default read path.** Closed 2026-08-02 (E0-E3). Current rules live in the owner documents (`docs/README.md`).
+
 Status: **UKOŃCZONE — E0–E3 zrealizowane i zmierzone (2026-08-02).** E0: format v2 w cipherze (write+read, dual-format, AAD prefix-binding, testy tamper). E1: `encrypt()` pisze v2, store czyta oba. E2: worker wsadowy migruje v1→v2 (batch-on-start; leniwa ścieżka uznana za zbędną — §4.3/§6.4). **E3: zmierzone na urządzeniu — zimne otwarcie dokumentu v2 (36 str., ~10 MB) = 141 ms deszyfr / 205 ms otwarcie sesji vs 16 782 ms dla v1 (§10), ~120× szybciej. Twardy warunek §8 spełniony.** Decyzje kierunkowe zatwierdzone przez Rafaela 2026-08-02 (§9). Do zrobienia przed mergem: review bezpieczeństwa na PR (§9.4).
 Pochodzenie: `docs/codex/DECRYPTION_STRONGBOX_TICKET.md` (rozpoznanie 2026-08-01), finding §11.4 z `DOCUMENT_OPEN_PERFORMANCE_PLAN.md` (seria domknięta 2026-08-02).
 Branch bazowy: `codex/document-viewer-flow`

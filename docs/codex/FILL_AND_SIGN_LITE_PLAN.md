@@ -1,5 +1,7 @@
 # Fill And Sign Lite Plan
 
+**Closed — not part of the default read path.** Closed 2026-10-19 (#199); the checks left open are listed in its status. Current rules live in the owner documents (`docs/README.md`).
+
 Status 2026-10-18: R0-R3g (contract, persisted revisions, save/load,
 lifecycle, backup v3, consumer audit, device run) merged in #198, main
 `0ed1cb71`. R4 (editor activation, see "R4 analysis and slice plan") is

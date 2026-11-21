@@ -1,5 +1,7 @@
 # OCR Text Formatting Plan
 
+**Closed — not part of the default read path.** Landed; device QA still open (see the plan). Current rules live in the owner documents (`docs/README.md`).
+
 **Branch:** `codex/ocr-text-formatting`
 **Owner document for the resulting contract:** `BeamDocs_Project_Memory.md`
 (OCR And Smart Organization) and `BeamDocs_App_Flow.md` (Document Detail).

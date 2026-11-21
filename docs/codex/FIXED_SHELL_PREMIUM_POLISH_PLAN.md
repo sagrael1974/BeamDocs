@@ -1,5 +1,7 @@
 # BeamDocs: stałe paski i dopracowanie listy dokumentów
 
+**Closed — not part of the default read path.** Stages 0-6 done 2026-09-24; open items in section 17. Current rules live in the owner documents (`docs/README.md`).
+
 Data: 2026-09-24. Plan do przekazania innej AI.
 Baseline analizy: `main`, commit `b51ede37`; drzewo robocze było czyste.
 Status: etapy 0-6 wykonane 2026-09-24 (sekcje 10-17); otwarte pozycje w sekcji 17.

@@ -63,13 +63,24 @@ A plan is an implementation reference until its decisions are promoted to an
 owner document (see Authority And Maintenance). Plan files stay in
 `docs/codex/` after they close, because code comments and owner documents link
 to them. Add a new plan at the top of this list with its status, and update the
-status here and in the plan header when the plan closes.
+status here and in the plan header when the plan closes. A closed plan carries
+`Closed — not part of the default read path` under its title: read it only for
+the history of a decision, never as current rules.
+
+Open:
 
 - `docs/codex/FILL_SIGN_UX_POLISH_PLAN.md` - Fill and sign editor polish:
   K2V tool pill, offset frame, multiplicative resize, compact selection bar,
   on-screen size kept while typing (package A), plus the package B spike.
-  Open: R0 and its A065 baseline done 2026-10-23; R1-R6 remain; the
-  package A UX points in section 4b marked P await Rafael.
+  R0-R4 and R6 done (R6 in #237, 2026-10-25); R0S, R5, R6A, R6B and R7-R10
+  are TODO and not scheduled; the package A UX points in section 4b marked P
+  await Rafael.
+
+Closed (history only):
+
+- `docs/codex/LIST_ENTRY_MOTION_PLAN.md` - list arrival at rest, one crossfade
+  for every page change, spinner fix. Closed 2026-10-22 (L0-L4 in #230,
+  Settings sub-screens in #231).
 - `docs/codex/FILL_AND_SIGN_LITE_PLAN.md` - text, date and check-mark elements
   on the in-place signing surface, saved in the one signed copy. Closed
   2026-10-19 (#199); the checks left open are listed in its status.
@@ -133,7 +144,8 @@ status here and in the plan header when the plan closes.
 - `docs/codex/DOCUMENT_DECRYPTION_ENVELOPE_PLAN.md` - v2 document envelope
   format. Closed 2026-08-02 (E0-E3).
 - `docs/codex/DECRYPTION_STRONGBOX_TICKET.md` - multi-page decryption and
-  StrongBox follow-up identified 2026-08-01. Not scheduled.
+  StrongBox follow-up identified 2026-08-01. Delivered by
+  `DOCUMENT_DECRYPTION_ENVELOPE_PLAN.md` (E0-E3).
 - `docs/codex/POSTSCAN_SMART_REVIEW_PLAN.md` - PostScan Smart Review rework
   (slices 1'-8). Closed 2026-07-31; F12 measured and kept at 720.
 

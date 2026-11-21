@@ -1,5 +1,7 @@
 # Przebudowa paska zaznaczania — plan w slice'ach
 
+**Closed — not part of the default read path.** Closed with slices 0-3 (#104 and the accessibility slice). Current rules live in the owner documents (`docs/README.md`).
+
 Status: slice 0 (kontrakt w dokumentach) i slice 1 (powierzchnia paska) wdrożone
 2026-09-19 na `codex/selection-action-bar`; QA urządzeniowe slice'a 1 zaliczone.
 Slice 2 wdrożony, testy biblioteki 4/4 na A065, QA urządzeniowe zaliczone; slice'y 0–2

@@ -1,5 +1,7 @@
 # List Entry Motion Plan
 
+**Closed — not part of the default read path.** Closed 2026-10-22 (L0-L4 in #230, Settings sub-screens in #231). Current rules live in the owner documents (`docs/README.md`).
+
 Status 2026-10-22: **L0 done** (approved by Rafael 2026-10-22; timeline in
 `5888d75f`, results in "L0 results" below). **L1 done** (approved the same
 day; see "L1 - present only a consistent page" for what landed and its

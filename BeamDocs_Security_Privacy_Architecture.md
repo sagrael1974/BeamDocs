@@ -700,6 +700,23 @@ backup encryption, local storage encryption, migration and App Lock in one PR.
 | 11 | Existing Storage Migration | Move existing PDF and thumbnail records into `SecureDocumentStore` with crash resume and rollback through an app-private migration journal. | Migration interruption and plaintext-leftover checks. |
 | 12 | SecurityGate And App Lock | Add unlock gate, timeout/background behavior and sensitive-screen `FLAG_SECURE`. | Lifecycle, route and screenshot-policy checks. |
 
+### June 2026 security scans (closed)
+
+Two scans from 2026-06-14 were kept in `security_scans/` until 2026-11-21 and
+removed from the tree then; git history keeps them (last present at `3254bc05`).
+They describe code that has changed since. No finding is open:
+
+- Privacy trust layer scan at `ea70f2df`, findings 1-7 (stable plaintext PDF
+  cache, `.bdbak` AAD over mutable metadata, content before the App Lock state
+  loads, partial restore commit, raw names/paths/exceptions in logs, unbounded
+  restore read, document metadata in recents snapshots): the rescan at
+  `3f0a2f85` found no issue on each of these surfaces.
+- Rescan finding BD-RESCAN-001 (OCR enqueue failure after the restore commit
+  deleted committed artifacts): fixed. Post-commit work runs best effort in
+  `RestoreFollowUpScheduler`, the rule is under Security Boundaries (restore),
+  and `CommitBdbakRestoreUseCaseTest.invoke_keepsCommittedArtifactsWhenOcrEnqueueFailsAfterAtomicSave`
+  guards it.
+
 ---
 
 ## Secure Backup Format Constraints

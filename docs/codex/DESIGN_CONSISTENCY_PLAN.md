@@ -1,5 +1,7 @@
 # BeamDocs — Design Consistency Plan
 
+**Closed — not part of the default read path.** Delivered; the final audit (section 37) lists the open device checks. Current rules live in the owner documents (`docs/README.md`).
+
 **Status:** delivered; the final audit (Slice 15, §37) records each finding as
 verified or deferred with its evidence and lists the open device checks.
 **Decision owner:** Rafael.

@@ -1,5 +1,7 @@
 # PostScan — intuicyjny przegląd: plan wdrożenia podzielony na slice'y
 
+**Closed — not part of the default read path.** Slices 0-5 done. Current rules live in the owner documents (`docs/README.md`).
+
 Data: 2026-09-25. Branch: `codex/postscan-intuitive-review`.
 Plan zastępuje poprzednią wersję ustaleń dla układu PostScan. Wykonawca wdraża
 poniższy wariant bez ponownego projektowania układu.

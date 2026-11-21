@@ -1,5 +1,7 @@
 # Karty PDF, grupy dat i pływający dół — plan wdrożenia
 
+**Closed — not part of the default read path.** Stages 0-4 merged 2026-09-15 (#81-#83). Current rules live in the owner documents (`docs/README.md`).
+
 Status: etapy 0–2 wdrożone 2026-09-15 (PR #81); etap 3 wdrożony i potwierdzony
 QA urządzeniowym Rafaela 2026-09-15; etap 4 scalony w PR #83. Właściciel: `:feature:document`
 dla prezentacji listy/karty, `:app` dla shellu.

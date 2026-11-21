@@ -1,5 +1,7 @@
 # Zimny start → gotowy Start — plan wykonania
 
+**Closed — not part of the default read path.** Closed 2026-10-13; follow-up candidates in section 8. Current rules live in the owner documents (`docs/README.md`).
+
 Wersja 2 (2026-10-12): po recenzji kolegi i ponownej analizie kodu. Zastępuje
 wersję 1 z commita 7a6977d9 w całości.
 
