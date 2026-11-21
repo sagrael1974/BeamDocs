@@ -185,12 +185,26 @@ Current product decisions:
   explicitly requested internally, and records whether the saved ML Kit PDF is
   already portrait A4 through privacy-safe timing metadata.
 - Startup maintenance polish from 2026-07-12 keeps Home/List first render ahead
-  of non-critical maintenance. `DocumentsViewModel` still performs stale
-  pending draft/session cleanup and enqueues thumbnail repair, but schedules
-  that maintenance after a short post-start delay so an empty or populated
-  Start screen is not competing with cleanup work during first composition.
-  Cleanup semantics, OCR cancellation for deleted pending rows, privacy-safe
-  timing logs and WorkManager thumbnail repair behavior are unchanged.
+  of non-critical maintenance. Since F4 (2026-11-21) the `@Singleton`
+  `DocumentsStartupMaintenance` owns it, not `DocumentsViewModel`. The shell
+  (`StartupMaintenanceTrigger.kt`) starts it once Start, Folders or Favorites
+  has been visible and active for 2 500 ms without a break: the current
+  route, the splash lifted, no pending reminder deep link, the activity
+  resumed, `StartupState.Documents` (not locked, Welcome done) and no
+  acquisition; eligibility is read again when the dwell ends. PostScan, a
+  scan, App Lock, a paused activity or a Start that only sat under the splash
+  or a pending reminder cancel the wait and reserve nothing; the next library
+  entry dwells again. Only after the dwell is the one attempt per process reserved,
+  and it is never released: it runs in the maintenance's own process-lifetime
+  scope, so finishing the activity does not cancel it, and a completed, failed
+  or cancelled attempt is not repeated in that process. A process without a
+  screen, or one that never shows the library, runs none; a draft that passes
+  24 h after the attempt goes at the next qualifying process. Order:
+  expired caches, expired drafts one per call through
+  `DeleteDocumentUseCase.deleteExpiredDraft` (OCR cancelled first), expired
+  pending scan sessions, then the WorkManager thumbnail repair enqueue. Debug
+  markers: `startup_maintenance_started` at the start,
+  `pending_drafts_cleanup_timing` at the end of cleanup.
 - Performance diagnostics from 2026-06-18 add privacy-safe timing logs across
   app startup, document list mapping, readable thumbnail reuse, PDF readable
   materialization, viewer session/renderer/page rendering, share preparation,

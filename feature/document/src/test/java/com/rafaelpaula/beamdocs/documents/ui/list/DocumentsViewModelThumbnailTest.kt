@@ -5,7 +5,6 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -23,7 +22,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -58,40 +56,21 @@ class DocumentsViewModelThumbnailTest {
     }
 
     @Test
-    fun `startup emits document content while maintenance cleanup and thumbnail resolves are pending`() = runTest(dispatcher) {
-        val blockedCleanup = CompletableDeferred<List<Long>>()
+    fun `startup emits document content while thumbnail resolves are pending`() = runTest(dispatcher) {
         val documents = (1L..12L).map { id ->
             document(id = id, thumbnailRef = "secure/document-$id.bdthumb")
         }
-        val repository = FakeDocumentsRepository(
-            initialDocuments = documents,
-            expiredDraftIdsResult = blockedCleanup
-        )
-        val thumbnailRepairScheduler = FakeThumbnailRepairScheduler()
-        val viewModel = createViewModel(repository, thumbnailRepairScheduler = thumbnailRepairScheduler)
+        val repository = FakeDocumentsRepository(initialDocuments = documents)
+        val viewModel = createViewModel(repository)
 
         val state = viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
 
-        assertEquals(0, repository.expiredDraftSelectionCallCount)
-        assertEquals(0, thumbnailRepairScheduler.enqueueCallCount)
-        assertFalse(blockedCleanup.isCompleted)
         assertEquals(0, repository.resolveCallCount)
         assertEquals(documents.size, state.documents.size)
         state.documents.forEach { document ->
             assertNull(document.thumbnailUri)
             assertEquals("secure/document-${document.id}.bdthumb", document.thumbnailRef)
         }
-
-        advanceTimeBy(2_500L)
-        runCurrent()
-
-        assertEquals(1, repository.expiredDraftSelectionCallCount)
-        assertEquals(0, thumbnailRepairScheduler.enqueueCallCount)
-
-        blockedCleanup.complete(emptyList())
-        runCurrent()
-
-        assertEquals(1, thumbnailRepairScheduler.enqueueCallCount)
     }
 
     @Test
@@ -931,13 +910,11 @@ class DocumentsViewModelThumbnailTest {
     private fun createViewModel(
         repository: FakeDocumentsRepository,
         remindersRepository: FakeDocumentRemindersRepository = FakeDocumentRemindersRepository(),
-        thumbnailRepairScheduler: FakeThumbnailRepairScheduler = FakeThumbnailRepairScheduler(),
         foldersRepository: FakeFoldersRepository = FakeFoldersRepository()
     ): DocumentsViewModel = createDocumentsViewModel(
         dispatcher = dispatcher,
         repository = repository,
         remindersRepository = remindersRepository,
-        thumbnailRepairScheduler = thumbnailRepairScheduler,
         foldersRepository = foldersRepository
     )
 

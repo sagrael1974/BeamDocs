@@ -33,6 +33,7 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The application shell. It owns nothing a destination could own: the scan flow
@@ -41,6 +42,8 @@ import dagger.hilt.components.SingletonComponent
  *
  * [startupRevealGate] holds the activity's start-up splash; the shell tells it what
  * owns the screen, and the documents surfaces report their readiness to it.
+ * [runStartupMaintenance] hears whether the library is visible and active; the default runs
+ * nothing, for hosts without the app's start-up.
  */
 @Composable
 internal fun NavGraph(
@@ -48,7 +51,8 @@ internal fun NavGraph(
     scanViewModel: ScanViewModel = hiltViewModel(),
     appLockViewModel: AppLockViewModel = hiltViewModel(),
     startupViewModel: StartupViewModel = hiltViewModel(),
-    settingsViewModel: SettingsRootViewModel = hiltViewModel()
+    settingsViewModel: SettingsRootViewModel = hiltViewModel(),
+    runStartupMaintenance: suspend (eligible: StateFlow<Boolean>) -> Unit = {}
 ) {
     val navController = rememberNavController()
     val documentTransitionCoordinator: DocumentTransitionCoordinator = viewModel()
@@ -129,11 +133,12 @@ internal fun NavGraph(
         documentAcquisitionInProgress = documentAcquisitionInProgress,
         navController = navController
     )
-    StartupRevealEffect(
+    StartupEffects(
         gate = startupRevealGate,
         startupState = startupState,
         navController = navController,
-        acquisitionInProgress = documentAcquisitionInProgress
+        acquisitionInProgress = documentAcquisitionInProgress,
+        runStartupMaintenance = runStartupMaintenance
     )
     ShellBackHandlers(
         scanFlow = scanFlow,

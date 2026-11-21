@@ -34,6 +34,7 @@ import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupStateProbe
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
+import com.rafaelpaula.beamdocs.documents.startup.DocumentsStartupMaintenance
 import com.rafaelpaula.beamdocs.signatures.ui.SignaturesInPlaceSigningUi
 import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
 import dagger.hilt.android.AndroidEntryPoint
@@ -56,6 +57,9 @@ class MainActivity : AppCompatActivity() {
 
     @Inject
     lateinit var reminderDeepLinkRequests: ReminderDeepLinkRequests
+
+    @Inject
+    lateinit var startupMaintenance: dagger.Lazy<DocumentsStartupMaintenance>
 
     /**
      * AppCompat resolves the night mode here, and the framework paints the window from the
@@ -143,7 +147,11 @@ class MainActivity : AppCompatActivity() {
                 CompositionLocalProvider(
                     LocalInPlaceSigningUi provides SignaturesInPlaceSigningUi
                 ) {
-                    NavGraph(startupRevealGate = startupRevealGate)
+                    NavGraph(
+                        startupRevealGate = startupRevealGate,
+                        // Runs once per process, after the library stayed visible and active.
+                        runStartupMaintenance = { eligible -> startupMaintenance.get().startAfterDwell(eligible) }
+                    )
                 }
             }
         }

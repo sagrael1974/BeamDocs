@@ -8,6 +8,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -20,7 +21,8 @@ import org.junit.Test
 
 /**
  * Characterization of the work [DocumentsViewModel] starts once per instance (maintainability
- * plan F1, criterion 7). F2 may move this work elsewhere; until then one instance runs it once.
+ * plan F1, criterion 7). Startup maintenance is no longer one of them: since F4 the app shell runs
+ * it once per process after the library has stayed visible and active, so the list schedules none.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DocumentsViewModelOncePerInstanceTest {
@@ -58,27 +60,20 @@ class DocumentsViewModelOncePerInstanceTest {
     }
 
     @Test
-    fun `startup maintenance runs once per instance however often the list is entered`() = runTest(dispatcher) {
+    fun `the list schedules no startup maintenance however often it is entered`() = runTest(dispatcher) {
         val repository = FakeDocumentsRepository(documents())
-        val thumbnailRepairScheduler = FakeThumbnailRepairScheduler()
-        val viewModel = createDocumentsViewModel(
-            dispatcher,
-            repository,
-            thumbnailRepairScheduler = thumbnailRepairScheduler
-        )
+        val viewModel = createDocumentsViewModel(dispatcher, repository)
 
+        // Well past the maintenance delay: nothing the list owns is waiting for it.
+        advanceTimeBy(STARTUP_MAINTENANCE_WINDOW_MS)
         advanceUntilIdle()
-        assertEquals(1, repository.expiredDraftSelectionCallCount)
-        assertEquals(1, thumbnailRepairScheduler.enqueueCallCount)
-
-        viewModel.enterTopLevel(DocumentsTopLevelMode.Folders)
-        viewModel.enterTopLevel(DocumentsTopLevelMode.Favorites)
-        viewModel.enterDocumentList(DocumentListFilter.ALL)
-        viewModel.enterTopLevel(DocumentsTopLevelMode.Home)
+        DocumentsTopLevelMode.entries.forEach { mode -> viewModel.enterTopLevel(mode) }
+        DocumentListFilter.entries.forEach { filter -> viewModel.enterDocumentList(filter) }
+        advanceTimeBy(STARTUP_MAINTENANCE_WINDOW_MS)
         advanceUntilIdle()
 
-        assertEquals(1, repository.expiredDraftSelectionCallCount)
-        assertEquals(1, thumbnailRepairScheduler.enqueueCallCount)
+        assertEquals(0, repository.expiredCacheCleanupCallCount)
+        assertEquals(0, repository.expiredDraftSelectionCallCount)
     }
 
     /**
@@ -98,3 +93,5 @@ class DocumentsViewModelOncePerInstanceTest {
         viewModelTestDocument(id = 2L, thumbnailRef = null)
     )
 }
+
+private const val STARTUP_MAINTENANCE_WINDOW_MS = 10_000L
