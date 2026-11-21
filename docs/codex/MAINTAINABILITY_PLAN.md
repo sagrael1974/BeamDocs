@@ -3575,6 +3575,48 @@ opens first.
 *Condition (Rafael 2026-11-21):* keep the maintenance deferral, so that after
 the move to app startup it does not compete with the first frame. A separate
 slice from F3.
+*Scope pinned 2026-11-21* (Rafael's "Tak, ruszaj", variant A, after a pasted
+review checked on `origin/main` `40ca991d`). Full tier (startup, expired-draft
+deletion): Opus worker, QA agent, `/code-review medium`, D0.
+- *Trigger (A):* the 2 500 ms delay counts from the first `startup.reveal` in
+  the process (`StartupRevealGate.onRevealed` in `MainActivity`, any reason,
+  the cap and `LOCKED` included). That means the gate let the screen through,
+  not that a fully drawn frame exists. A process started by WorkManager or a
+  receiver without a screen runs no maintenance. With App Lock on, the
+  maintenance runs before unlock (local cleanup, nothing shown).
+- *Once per process:* `DocumentsStartupMaintenance` becomes `@Singleton` and
+  atomically reserves its one attempt before `launch`; the reservation
+  survives completion. It runs in its own process-lifetime scope (injected
+  `CoroutineDispatchers`, no `Dispatchers.*`), so finishing the activity does
+  not cancel it while the process lives. Rotation, a new activity in the same
+  process and the list destinations schedule nothing more.
+- *Semantics unchanged:* expired caches -> drafts older than 24 h (one per
+  call through `DeleteDocumentUseCase.deleteExpiredDraft`: OCR cancelled
+  first, re-checked as an expired draft inside the deletion transaction) ->
+  expired pending scan sessions -> thumbnail repair enqueue; failure and
+  cancellation handling as today.
+- *Criteria:*
+  1. `DocumentsViewModel` no longer depends on the maintenance (constructor
+     8 -> 7); creating it and entering every list mode runs no cleanup and no
+     enqueue (JVM, replaces the F1 once-per-instance maintenance test; the
+     thumbnail test keeps its content-first assertions).
+  2. On a shared test clock: no `cleanupExpiredCaches()` at 2 499 ms after
+     the trigger, exactly one at 2 500 ms, none again after completion or a
+     second trigger (JVM; mutation proofs: delay removed, guard removed).
+  3. The three existing `DocumentsStartupMaintenanceTest` scenarios keep
+     their assertions; only their calls change from `schedule(this)`.
+  4. A debug marker without document data marks the start of the
+     maintenance; `pending_drafts_cleanup_timing` marks the end of cleanup.
+  5. D0, same PID: the start marker comes at least 2 500 ms after the first
+     `startup.reveal`; Back after reveal but before 2.5 s still completes it;
+     rotation and reopening the app in that process add no second start.
+  6. D0: a cold start from a reminder notification runs it exactly once
+     without opening the list by hand; a cold start with App Lock on
+     (`LOCKED`) runs it once.
+  7. Full kotlin gate green; `BeamDocs_Project_Memory.md` startup maintenance
+     paragraph updated.
+- *Out of scope:* the cleanup rules themselves, navigation routes,
+  `sharedDocumentsViewModelOrLocal`, `ScannerApp`, artifact materialization.
 
 ### Phase S: Size and readability
 
