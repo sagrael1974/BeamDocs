@@ -3321,6 +3321,56 @@ namespaces (4 entries). The `core.preferences` split ends with the settings
 contract move in B6. Billing files move without any logic change; that is
 still protected, so the move needs approval.
 
+**B5 approved scope (2026-11-21, measured on `origin/main` `cd9abcff`;
+Rafael: "Tak, ruszaj" after a pasted review, variant A).** Findings that
+changed the plan text: the baseline holds 9 split packages, not 10. Moves are
+31 files (20 production, 11 tests) carrying 48 top-level declarations
+(`FolderItem.kt` alone also declares `FolderFilter`, `FolderException`,
+`findByProposedName`). No fully qualified name of a moved declaration is
+persisted: Room stores `OcrStatus` by `name`/`valueOf`, kotlinx JSON writes
+enum value names, no R8 rule, WorkManager data or saved state names them, so
+there is no device step. `scripts/codex_check.ps1:91` runs the release billing
+step with `--tests "com.rafaelpaula.beamdocs.core.billing.*"`; after the move
+it would match nothing while the kotlin gate stays green. Light tier by
+behaviour (no logic change), but billing, App Lock / secure window and Smart
+Organization code moves, so an Opus worker, `/code-review medium`, no QA agent.
+
+Acceptance criteria:
+1. `:app` moves: `LocalProAccessManager`, `LocalProEntitlementDebugController`
+   and `ReleaseBillingBoundaryTest` to `com.rafaelpaula.beamdocs.billing`;
+   `StringResourceProviderImpl`, `SystemTimeChangeSignalsImpl` to
+   `com.rafaelpaula.beamdocs.platform`; `AppLockGate`, `AppLockViewModel`,
+   `SecureWindowEffect` and `AppLockViewModelTest` to
+   `com.rafaelpaula.beamdocs.applock`. [`git diff -M` renames]
+2. `:domain:folders` moves from `documents.domain.{classifier,model,repository,usecase}`
+   to `com.rafaelpaula.beamdocs.folders.domain.{classifier,model,repository,usecase}`
+   (11 production files, 9 tests). `:domain:ocr` moves `OcrStatus` and
+   `OcrArtifactWrite` into the existing `com.rafaelpaula.beamdocs.documents.domain.ocr`
+   package, owned only by `:domain:ocr`. [diff]
+3. Every moved file and every caller changes only `package` and `import`
+   lines plus mechanical rewrites of fully qualified references in code and
+   KDoc (known: `RepositoryModule.kt:133,139`, `DocumentMappers.kt:73-81`,
+   `DocumentsAction.kt:44,48`, `DocumentDetailFolderCommands.kt:20` KDoc,
+   `FinalizePendingScanSessionUseCase.kt:101` KDoc,
+   `PostScanDraftRestorationInstrumentedTest.kt:47`). [diff; zero hits for the
+   old fully qualified name of each of the 48 declarations in `*.kt`, `*.kts`,
+   `*.ps1`, `*.sh`, `*.pro`, `*.xml`]
+4. `KnownSplitPackage` baseline is exactly `core.preferences` and
+   `documents.domain.intelligence`; the three `core-imports-feature-ui`
+   `AppLockGate` entries in `MonolithPackageBoundaryTest` are removed as
+   resolved. [`ModuleDependencyDirectionTest`, `MonolithPackageBoundaryTest`]
+5. The release billing step filters on `com.rafaelpaula.beamdocs.billing.*`,
+   and that exact command runs `ReleaseBillingBoundaryTest` (test count > 0 in
+   its result XML). [command log]
+6. Docs: moved paths in `BEAMDOCS_PRODUCT_ARCHITECTURE_BRIEF.md` and
+   `docs/design/BACKUP_BEAMDOCS_PLAN.md`. Historical `security_scans/` reports
+   stay as they are. [diff]
+7. Kotlin gate and full gate pass; `/code-review medium` once.
+
+Out of scope: any logic change in billing, App Lock, secure window or folder
+classification; `core.preferences` (B6); `documents.domain.intelligence`;
+`core.ocr` in `:domain:ocr`; the B4 workers.
+
 **B6. core→domain exceptions (optional).** Move the backup and
 saved-signature contracts out of `:core:platform`, and the document-settings
 contracts out of `:core:settings`, so that neither depends on domain.
