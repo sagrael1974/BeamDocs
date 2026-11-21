@@ -1465,10 +1465,10 @@ Current product decisions:
   privacy-safe logging/types, operational URI boundaries, hardened SAF backup
   writers (`ExternalPdfBackupWriter`, `BdbakDestinationWriter`,
   `AutoBackupManifestWriter`; in revision 6bf628de Save as has no production
-  caller, and B4 deleted its unused use case and writer), FileProvider sharing, `SecureDocumentStore`, encrypted local storage for
-  new documents/artifacts, `.bdbak` encrypted backup, staged merge-as-new
-  restore, existing-storage migration (removed in D3 group 3 once drained),
-  readable cache cleanup and App Lock.
+  caller), FileProvider sharing, `SecureDocumentStore`, encrypted local
+  storage for new documents/artifacts, `.bdbak` encrypted backup, staged
+  merge-as-new restore, existing-storage migration (removed in D3 group 3 once
+  drained), readable cache cleanup and App Lock.
   Preserve this baseline and extend it only through small compiling slices; do
   not combine backup format changes, storage encryption, migration, App Lock,
   billing or release hardening in one PR unless Rafael explicitly scopes it.

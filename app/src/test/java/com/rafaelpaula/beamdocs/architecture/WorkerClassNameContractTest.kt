@@ -4,6 +4,8 @@ import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtTypeAlias
+import org.jetbrains.kotlin.psi.KtTypeReference
 import org.jetbrains.kotlin.psi.KtUserType
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -19,12 +21,13 @@ import org.junit.Test
  *
  * The expected names are literals on purpose: they must not be derived from the code they check.
  * The discovered side walks the shipped source sets (`main`, `release`, `debug`) of every production
- * module and collects each concrete class that extends a WorkManager worker base, directly or
- * through another production class.
+ * module and collects each concrete class that extends a WorkManager worker base, directly, through
+ * another production class, or through a type alias or import alias of one.
  *
- * Limits of a parse without type resolution: supertypes are matched by their simple name as
- * written, so an import alias of a worker base would hide a worker, and an unrelated class named
- * `Worker` would be reported as one.
+ * Limits of a parse without type resolution: supertypes are matched by simple name across the whole
+ * corpus, so an unrelated class that shares a simple name with a worker base (`Worker`, or an
+ * intermediate base class) is reported as a worker. That fails closed. Kotlin sources only: there is
+ * no production Java in this repository.
  */
 class WorkerClassNameContractTest {
 
@@ -52,6 +55,7 @@ class WorkerClassNameContractTest {
             import androidx.work.CoroutineWorker
             import androidx.work.ListenableWorker
             import androidx.work.Worker
+            import androidx.work.CoroutineWorker as AliasedBase
 
             class DirectWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params)
             class PlainWorker(context: Context, params: WorkerParameters) : Worker(context, params)
@@ -62,17 +66,26 @@ class WorkerClassNameContractTest {
             class Outer {
                 class NestedWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params)
             }
+            typealias WorkBase = CoroutineWorker
+            class TypeAliasWorker(context: Context, params: WorkerParameters) : WorkBase(context, params)
+            class ImportAliasWorker(context: Context, params: WorkerParameters) : AliasedBase(context, params)
+            fun probe() {
+                class LocalWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params)
+            }
             class NotAWorker : Runnable
             interface WorkerContract
         """.trimIndent()
 
         assertEquals(
             listOf(
+                "local class LocalWorker in Sample.kt",
                 "sample.work.DirectWorker",
+                "sample.work.ImportAliasWorker",
                 "sample.work.IndirectWorker",
                 "sample.work.Outer.NestedWorker",
                 "sample.work.PlainWorker",
                 "sample.work.QualifiedWorker",
+                "sample.work.TypeAliasWorker",
             ),
             discoveredWorkers(listOf(KotlinSourceAnalyzer.parse("Sample.kt", source))).sorted(),
         )
@@ -82,25 +95,37 @@ class WorkerClassNameContractTest {
         val classes = files.flatMap { file ->
             PsiTreeUtil.findChildrenOfType(file, KtClass::class.java).filterNot { it.isInterface() }
         }
+        val typeAliases = files.flatMap { file -> PsiTreeUtil.findChildrenOfType(file, KtTypeAlias::class.java) }
+        val importAliases = files.flatMap { it.importDirectives }.mapNotNull { directive ->
+            val alias = directive.aliasName ?: return@mapNotNull null
+            directive.importedFqName?.shortName()?.asString()?.let { target -> alias to target }
+        }
         val workerTypeNames = WORKER_BASE_TYPES.toMutableSet()
         do {
-            val added = classes
+            val subclasses = classes
                 .filter { klass -> superTypeNamesOf(klass).any(workerTypeNames::contains) }
                 .mapNotNull { it.name }
-                .filter(workerTypeNames::add)
+            val aliases = typeAliases
+                .filter { alias -> simpleNameOf(alias.getTypeReference()) in workerTypeNames }
+                .mapNotNull { it.name }
+            val imported = importAliases.filter { (_, target) -> target in workerTypeNames }.map { (alias, _) -> alias }
+            val added = (subclasses + aliases + imported).filter(workerTypeNames::add)
         } while (added.isNotEmpty())
         return classes
             .filter { klass -> superTypeNamesOf(klass).any(workerTypeNames::contains) }
             .filterNot { klass ->
                 klass.hasModifier(KtTokens.ABSTRACT_KEYWORD) || klass.hasModifier(KtTokens.SEALED_KEYWORD)
             }
-            .map { klass -> checkNotNull(klass.fqName) { "local worker class ${klass.name}" }.asString() }
+            .map { klass ->
+                klass.fqName?.asString() ?: "local class ${klass.name} in ${klass.containingKtFile.name}"
+            }
     }
 
     private fun superTypeNamesOf(klass: KtClass): List<String> =
-        klass.superTypeListEntries.mapNotNull { entry ->
-            (entry.typeReference?.typeElement as? KtUserType)?.referencedName
-        }
+        klass.superTypeListEntries.mapNotNull { entry -> simpleNameOf(entry.typeReference) }
+
+    private fun simpleNameOf(reference: KtTypeReference?): String? =
+        (reference?.typeElement as? KtUserType)?.referencedName
 
     private companion object {
         val SHIPPED_SOURCE_SETS = listOf("main", "release", "debug")
