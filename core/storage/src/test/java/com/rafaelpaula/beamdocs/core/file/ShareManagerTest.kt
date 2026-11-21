@@ -35,7 +35,7 @@ class ShareManagerTest {
     private lateinit var externalFilesDir: File
     private lateinit var shareManager: ShareManager
     private var nowMillis: Long = 1_000L
-    private val monotonic = TestTimeSource()
+    private val elapsedRealtime = TestTimeSource()
     private lateinit var nameStore: RecordingShareDisplayNameStore
     private val uriText = java.util.IdentityHashMap<Uri, String>()
 
@@ -232,14 +232,14 @@ class ShareManagerTest {
         val manager = newShareManager(store)
 
         assertTrue(manager.prepareShare(document(source)) is SharePreparationState.Ready)
-        monotonic += 61_000L.milliseconds
+        elapsedRealtime += 61_000L.milliseconds
         assertNotNull(manager.buildShareIntent(document(source), awaitPrepared = true))
 
         assertEquals(2, store.copyCount.get())
     }
 
     @Test
-    fun `the in-memory TTL is valid at exactly 60000 ms and expired at 60001 ms on the monotonic source`() = runTest {
+    fun `the in-memory TTL is valid at exactly 60000 ms and expired at 60001 ms on the elapsed-realtime source`() = runTest {
         val source = secureSource()
         val store = CountingDocumentStore(cacheDir = cacheDir, secure = true)
         val manager = newShareManager(store)
@@ -247,11 +247,11 @@ class ShareManagerTest {
         assertTrue(manager.prepareShare(document(source)) is SharePreparationState.Ready)
         // A wall clock set back cannot keep the prepared share alive, nor end it early.
         nowMillis -= 3_600_000L
-        monotonic += 60_000L.milliseconds
+        elapsedRealtime += 60_000L.milliseconds
         assertNotNull(manager.buildShareIntent(document(source), awaitPrepared = true))
         assertEquals(1, store.copyCount.get())
 
-        monotonic += 1L.milliseconds
+        elapsedRealtime += 1L.milliseconds
         assertNotNull(manager.buildShareIntent(document(source), awaitPrepared = true))
         assertEquals(2, store.copyCount.get())
     }
@@ -421,7 +421,7 @@ class ShareManagerTest {
         nameStore.ttlMillis = 30_000L
 
         assertTrue(manager.prepareShare(document(source)) is SharePreparationState.Ready)
-        // The name expires at an instant on the wall clock, whatever the monotonic time says.
+        // The name expires at an instant on the wall clock, whatever the elapsed-realtime source says.
         nowMillis += 30_000L
         assertNotNull(manager.buildShareIntent(document(source), awaitPrepared = true))
 
@@ -649,7 +649,7 @@ class ShareManagerTest {
             sendIntentFactory = sendIntentFactory,
             bulkShareIntentFactory = bulkShareIntentFactory,
             viewIntentFactory = viewIntentFactory,
-            monotonic = monotonic
+            elapsedRealtime = elapsedRealtime
         )
 
     private fun uri(text: String): Uri =

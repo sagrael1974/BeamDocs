@@ -217,7 +217,7 @@ class ShareNameRecipientInstrumentedTest {
         documentStore = SecureDocumentStoreFactory.create(context, monotonic = TimeSource.Monotonic, clock = SystemDefaultZoneClock),
         ioDispatcher = Dispatchers.IO,
         shareUriFactory = PreparedShareUriFactory(context, store),
-        monotonic = TimeSource.Monotonic,
+        elapsedRealtime = TimeSource.Monotonic,
         clock = SystemDefaultZoneClock::millis
     )
 
