@@ -3921,6 +3921,29 @@ zero gate).
   among them), K2 wording (a small commit with the next behaviour slice), Q3.
 - One Opus worker, self-review, no QA agent, no device.
 
+*Result:* merged 2026-11-22 as #311 (`4ead93e3`, head `63c2509f`, base
+`64eecdab`, CI green) on Rafael's "Scal". Registry: 49 decisions across the 18
+areas, 28 with a gate that detects a bypass, 31 with a behaviour test, the rest
+`none: <reason>`; partial gates say what they miss.
+`ProtectedDecisionRegistryTest` checks areas, paths, `path#function` targets
+and empty cells (it cannot check that a gate detects what its cell claims; the
+worker read each gate). `PROJECT_HARNESS.md` docs-only sentence updated too.
+Mutations red as specified; table-only change re-ran the test without
+`--rerun-tasks`; the CI script returns a full run for registry-only and
+AGENTS.md-only diffs. One Opus worker, 121 tool uses, ~216k.
+Gaps for later K1/K3 slices: no second-implementation gate for the Pro
+entitlement source, the Free limit, the post-scan save, folder decision and
+learning, backup write and restore commit, the App Lock/secure-window decision
+and `FLAG_SECURE`, signature writer/limits/gestures, reminder notification
+content, the Detail Back handler, the session creator; no gate for broad
+storage permissions or non-Firebase telemetry SDKs; removing the
+`FLAG_DEBUGGABLE` check of the debug Pro override is undetected and untested;
+`LocalProAccessManager` and `PrivacyLogger` have no unit tests; no test for
+which destructive actions confirm, the signature source panel, analytics event
+meaning, a write race against a Save, runtime role identity, scan-to-open end
+to end, or the window flag (device only); migrations, artifact refs, device
+backup and signing gestures are androidTest only (CI compiles them).
+
 **K2. Minimal contracts for touched modules.** Written when a slice first
 changes a module's behavior, in the owner document for its concern: purpose,
 invariants, consumers, and the tests that prove each invariant. Current code
