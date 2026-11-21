@@ -3640,6 +3640,20 @@ deletion): Opus worker, QA agent, `/code-review medium`, D0.
     later library return runs the maintenance exactly once. Full kotlin gate
     on the final PR head before merge. D0 `accelerometer_rotation=0` is the
     state found after the earlier run (original value unknown, not restored).
+*Result:* merged 2026-11-21 as #306 (`3c2a9265`, head `9113dc98`, base
+`40ca991d`, CI green, full kotlin gate green on the head). `DocumentsStartupMaintenance`
+moved to `documents.startup` (`tryStart()` reserves + runs, `startAfterDwell`
+waits 2 500 ms with a final re-read); pure `startupMaintenanceEligible` in
+`app/.../navigation/StartupMaintenanceTrigger.kt` (documents tab, splash lifted,
+no reminder deep link pending, resumed, `StartupState.Documents`, no
+acquisition). Mutations red: delay removed, reservation before the wait,
+locked ignored, re-read removed, `collectLatest` -> `collect`. QA PASS 10/10
+on D0, incl. PostScan restore with a 25 h draft (saved, `deletedCount=0`) and
+App Lock (Rafael set PIN + App Lock, then turned both off). Gaps: S10 "Home
+within 1 s after unlock" has no device evidence (JVM + S7 only). Noted, not
+F4: the cold-start splash often lifts on the 900 ms cap (`CAP_LOADING`)
+before the lock state is known. Two workers (first near the turn cap after
+the variant Z change) + QA.
 
 ### Phase S: Size and readability
 
