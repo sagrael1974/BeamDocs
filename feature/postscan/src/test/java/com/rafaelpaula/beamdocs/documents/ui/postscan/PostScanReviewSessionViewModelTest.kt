@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan
 
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
 import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderResult
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSession
@@ -695,11 +696,13 @@ class PostScanReviewSessionViewModelTest {
             sessions = repository,
             scheduler = finalizeScheduler,
             workMonitor = workMonitor,
-            finalizedDocumentVerifier = documentVerifier
+            finalizedDocumentVerifier = documentVerifier,
+            clock = SystemDefaultZoneClock
         ),
         discardPendingScanSession = discarder,
         completePendingScanSessionReview = completer,
-        stagedPreSaveHeaderRecognition = stagedRecognition
+        stagedPreSaveHeaderRecognition = stagedRecognition,
+        clock = SystemDefaultZoneClock
     )
 
     private fun readySession(sessionId: String): PendingScanSession =

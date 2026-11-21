@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.PreSaveHeaderRecognitionSta
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionSource
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
 import javax.inject.Inject
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
@@ -37,7 +38,8 @@ class PostScanReviewSessionViewModel @Inject constructor(
     private val finalization: PostScanSessionFinalization,
     private val discardPendingScanSession: PendingScanSessionDiscarder,
     private val completePendingScanSessionReview: PendingScanSessionReviewCompleter,
-    private val stagedPreSaveHeaderRecognition: StagedPreSaveHeaderRecognitionUseCase
+    private val stagedPreSaveHeaderRecognition: StagedPreSaveHeaderRecognitionUseCase,
+    private val clock: Clock
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(PostScanReviewSessionUiState())
     val uiState: StateFlow<PostScanReviewSessionUiState> = _uiState.asStateFlow()
@@ -218,7 +220,7 @@ class PostScanReviewSessionViewModel @Inject constructor(
     }
 
     private suspend fun markSessionActive(sessionId: String) {
-        val now = System.currentTimeMillis()
+        val now = clock.millis()
         pendingScanSessionRepository.markSessionActive(
             sessionId = sessionId,
             lastOpenedAt = now,
@@ -251,7 +253,7 @@ class PostScanReviewSessionViewModel @Inject constructor(
         if (preSaveHeaderRecognitionSessionId == session.sessionId) return
         preSaveHeaderRecognitionJob?.cancel()
         preSaveHeaderRecognitionSessionId = session.sessionId
-        val startedAtMillis = System.currentTimeMillis()
+        val startedAtMillis = clock.millis()
         val startedAt = TimeSource.Monotonic.markNow()
         _uiState.value = _uiState.value.copy(
             preSaveHeaderRecognition = SessionPreSaveHeaderRecognitionState(

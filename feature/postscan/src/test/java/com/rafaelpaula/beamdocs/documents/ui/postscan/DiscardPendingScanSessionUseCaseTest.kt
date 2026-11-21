@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.platform.postscan.PendingScanSessionFinalizeScheduler
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
@@ -29,7 +30,8 @@ class DiscardPendingScanSessionUseCaseTest {
         pendingScanSessionRepository = sessionRepository,
         documentsRepository = documentsRepository,
         deleteDocument = DeleteDocumentUseCase(documentsRepository, documentsRepository, ocrScheduler),
-        finalizeScheduler = finalizeScheduler
+        finalizeScheduler = finalizeScheduler,
+        clock = SystemDefaultZoneClock
     )
 
     @Test

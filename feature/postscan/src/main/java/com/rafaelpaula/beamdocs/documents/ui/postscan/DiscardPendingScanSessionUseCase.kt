@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingDocuments
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
+import java.time.Clock
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 
@@ -20,7 +21,8 @@ class DiscardPendingScanSessionUseCase @Inject constructor(
     private val pendingScanSessionRepository: PendingScanSessionRepository,
     private val documentsRepository: PendingDocuments,
     private val deleteDocument: DeleteDocumentUseCase,
-    private val finalizeScheduler: PendingScanSessionFinalizeScheduler
+    private val finalizeScheduler: PendingScanSessionFinalizeScheduler,
+    private val clock: Clock
 ) : PendingScanSessionDiscarder {
     override suspend operator fun invoke(sessionId: String): DiscardPendingScanSessionResult {
         val session = pendingScanSessionRepository.getSession(sessionId)
@@ -29,7 +31,8 @@ class DiscardPendingScanSessionUseCase @Inject constructor(
         return try {
             pendingScanSessionRepository.updateStatus(
                 sessionId = session.sessionId,
-                status = PendingScanSessionStatus.DISCARDED
+                status = PendingScanSessionStatus.DISCARDED,
+                updatedAt = clock.millis()
             )
             finalizeScheduler.cancel(session.sessionId)
             // A session without a document id may still have left a pending row behind;
