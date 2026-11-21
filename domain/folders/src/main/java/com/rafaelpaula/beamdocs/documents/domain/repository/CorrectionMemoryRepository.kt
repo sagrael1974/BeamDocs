@@ -84,5 +84,5 @@ interface CorrectionMemoryRepository {
 
     suspend fun demoteRule(ruleId: String?, reason: String? = null)
 
-    suspend fun pruneWeakRules(now: Long = System.currentTimeMillis())
+    suspend fun pruneWeakRules(now: Long)
 }

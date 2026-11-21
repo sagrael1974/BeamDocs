@@ -25,7 +25,7 @@ data class RestoredDocumentWrite(
     val folderId: Long? = null,
     val isFavorite: Boolean = false,
     val isPending: Boolean = false,
-    val createdAt: Long = System.currentTimeMillis(),
+    val createdAt: Long,
     /** Present for an edited document from a revision-aware archive; [fileRef] is then its source. */
     val revision: RestoredRevisionWrite? = null
 )
