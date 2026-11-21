@@ -3811,7 +3811,7 @@ M1 → C0.1 → C0.1a → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → C0.6 → C0
      then version 34 last) → D4 → D5
    → T0 (done) → T1 (done) → T2 (done) → T3 (done) → T4 (done) → T4b (done) → T6a (done) → T5-test (done) → T5a (done) → T5b (done) → T5c (done) → T6 (done) → T8 (done)
    → B1 (done) → B2 (done) → B3a (done) → B3b (done) → B4 (done) → B5 (done) → B6 (done)
-   → F1 (done) → F2 (struck, DQ6 = no) → F3 (done) → F4
+   → F1 (done) → F2 (struck, DQ6 = no) → F3 (done) → F4 (done)
 S1-S3, Q1-Q3 and H1-H3 can be interleaved after T2; Q4-Q6 and T7 are optional.
 K and SEC grow with C0: each C0 slice adds its K2 contract and its SEC2/SEC3
 tests; the K1 gate lands once two protected decisions are registered, K3 with
