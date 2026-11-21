@@ -3700,6 +3700,13 @@ production change): Sonnet worker, self-review, no QA, no device.
   the limit, the ceiling and the `BeamUi.kt` exception.
 - *Out of scope:* any production file (no extraction in the four baselined
   files), the limits 400/120/8.
+*Result:* merged 2026-11-21 as #308 (`3254bc05`, head `e4742859`, base
+`d36aba89`, CI green, full kotlin gate green on the head). `NonUiFileSizeGate`
++ `nonUiSizeBaseline` (numeric ceilings 686/674/585/549; reasons and removal
+plans written by the worker, shown to Rafael before merge); report section
+"Non-UI files at 450-500" (6 files, as measured). Mutations red: ShareManager
+entry removed, PdfPageRepository.kt at 687. Tests and docs only. One Sonnet
+worker, 35 tool uses, ~106k, self-review.
 
 **S3. Near-limit warning.** The size gates print, without failing, every gated
 file at ≥ 90% of its limit, so a slice that touches one plans the extraction
