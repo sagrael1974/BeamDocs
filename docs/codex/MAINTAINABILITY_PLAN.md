@@ -3889,6 +3889,38 @@ already does for `DocumentDeleter`. It never limits how many callers use the
 owner. *Measured:* protected decisions with a registered owner and a gate;
 target: every protected area listed in `AGENTS.md`.
 
+*K1 first slice (inventory), scope approved 2026-11-21* ("Tak, ruszaj K1",
+after a pasted review whose points were checked on `64eecdab`). No registry
+exists; individual owner gates do (deletion owners in
+`ModuleDependencyDirectionTest`, `DispatcherOwnershipTest`,
+`WallClockOwnershipTest`, `RevisionArtifactOwnershipTest` (a Room behaviour
+test in `:data:documents` androidTest), `DetailBackOwnershipTest`,
+`SharedSurfaceOwnershipTest`, `PostScanPreviewSessionOwnerTest`,
+`WorkerClassNameContractTest`, the release billing boundary, the cancellation
+zero gate).
+- New `docs/codex/PROTECTED_DECISION_REGISTRY.md`, linked from `AGENTS.md`
+  (Protected Areas) and `docs/README.md`. One row per protected decision; one
+  of the 18 areas in `AGENTS.md` may have several rows with different owners.
+  Columns: area, decision, owning implementation, what the gate detects, the
+  test that proves the behaviour, where it runs (JVM, androidTest, manual). A
+  gap is written as `none` with a reason; no shared "covered" label. Bypass
+  protection counts for a decision only when its gate actually detects that
+  violation.
+- A JVM validator next to the `:app` architecture tests: every area in the
+  `AGENTS.md` list has at least one row, every named file and test exists, an
+  empty cell without `none` fails. The registry and `AGENTS.md` are declared
+  as test task inputs, so a table-only change does not leave the test
+  UP-TO-DATE.
+- `scripts/ci_docs_only_change.sh` treats the registry and `AGENTS.md` as
+  read by tests, so a PR that changes only the table runs the full CI.
+- Done when every area is accounted for, every gap is explicit and the named
+  files and tests exist. Mutations, not committed: a removed area row, a
+  missing file or test, an empty cell without `none` turn the validator red;
+  the CI script answers "full run" for a registry-only diff.
+- Out of scope: new gates for the gaps found (later slices, the first K3
+  among them), K2 wording (a small commit with the next behaviour slice), Q3.
+- One Opus worker, self-review, no QA agent, no device.
+
 **K2. Minimal contracts for touched modules.** Written when a slice first
 changes a module's behavior, in the owner document for its concern: purpose,
 invariants, consumers, and the tests that prove each invariant. Current code
@@ -3897,6 +3929,10 @@ document nor Rafael confirms is marked as observed. A check that each listed
 test exists is a completeness check only. *Measured:* C0-touched modules with
 a contract; every invariant backed by a behavior test, and for a bug fix by a
 test that failed before the fix.
+*Status 2026-11-21:* the rule already applies by hand (`ACCEPTANCE_CRITERIA.md`
+Process Completeness, `REVIEW_CHECKLIST.md`), and Development Rules describes
+module responsibilities. Left: add the four fields (purpose, invariants,
+consumers, tests) to that rule and apply it in the next behaviour slice.
 
 **K3. Shared contract tests for test doubles.** One abstract suite per
 contract, run against both the production implementation and the shared fake,
