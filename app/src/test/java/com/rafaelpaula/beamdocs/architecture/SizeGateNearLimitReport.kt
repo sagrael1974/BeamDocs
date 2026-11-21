@@ -19,7 +19,12 @@ internal object SizeGateNearLimitReport {
         composables: List<ComposableDeclaration>,
         fileLimit: Int,
         composableLimit: Int,
+        nonUiFiles: List<Pair<String, Int>> = emptyList(),
+        nonUiLimit: Int = NonUiFileSizeGate.LIMIT,
     ): String {
+        val nearNonUi = nonUiFiles
+            .filter { (_, lines) -> lines in warnFrom(nonUiLimit)..nonUiLimit }
+            .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
         val nearFiles = files
             .filter { (_, lines) -> lines in warnFrom(fileLimit)..fileLimit }
             .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
@@ -37,6 +42,8 @@ internal object SizeGateNearLimitReport {
             nearComposables.forEach { composable ->
                 appendLine("  ${composable.sourceKey} ${composable.name}: ${composable.lineCount} lines")
             }
+            appendLine("Non-UI files at ${warnFrom(nonUiLimit)}-$nonUiLimit lines (limit $nonUiLimit): ${nearNonUi.size}")
+            nearNonUi.forEach { (sourceKey, lines) -> appendLine("  $sourceKey: $lines lines") }
         }
     }
 }

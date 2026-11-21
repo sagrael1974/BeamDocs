@@ -101,6 +101,19 @@ code.
   (90% of the limit, inclusive). One line more is a violation. A slice that
   touches a listed file plans the extraction in its own scope. Parameter counts
   get no warning: at a limit of 8 it would fire only at 8.
+- Non-UI production files (everything the Compose file gate and the
+  `*ViewModel.kt` limit do not cover) should not exceed 500 lines. Four files
+  start above it in a baseline with a numeric ceiling:
+  `PdfPageRepository.kt` 686, `BdbakFormat.kt` 674, `ShareManager.kt` 585,
+  `PdfFirstPagePreviewCache.kt` 549, each with owner, reason and removal plan.
+  The gate enforces the ceiling, not just the key: a baselined file may not
+  grow past it, and one at 500 lines or fewer fails until its entry is
+  removed. A new entry needs Rafael's approval. Exception, by exact path:
+  `core/ui/.../theme/BeamUi.kt`, the token and adaptive layout rules file
+  (`actionColumns`, `layoutFor`, `adaptivePolicyFor`), skipped from this gate
+  without a refactor; the Compose gate still applies if its content changes.
+  Definition: `NonUiFileSizeGate`; gate: `ModuleDependencyDirectionTest`.
+  `codex_check.ps1 -Mode kotlin` also prints non-UI files of 450-500 lines.
 - A file may exceed the line limit only when its decision logic is already
   extracted into pure, independently tested functions or types.
   `DocumentViewer.kt` with `DocumentViewerStateTest` is the reference shape.
