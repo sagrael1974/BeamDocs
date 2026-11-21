@@ -982,7 +982,7 @@ Poprzednia wersja tego paragrafu uznawała F7 za „potwierdzone", bo istnieje p
 
 ### 18.2 Storage fingerprintów — brak przycinania, plan bez zmian
 
-**Kształt** ([`SettingsRepository.kt:44-112`](../../core/settings/src/main/java/com/rafaelpaula/beamdocs/core/settings/SettingsRepository.kt)):
+**Kształt** ([`DataStoreSettingsRepository.kt:59-126`](../../data/settings/src/main/java/com/rafaelpaula/beamdocs/settings/data/DataStoreSettingsRepository.kt)):
 
 | Aspekt | Ustalenie |
 |---|---|

@@ -2663,8 +2663,8 @@ Engineering rules:
     storage, document envelope crypto, PDF validation/rendering helpers and
     share/open/print FileProvider helpers without importing app document
     models (`:app` maps `DocumentItem` to `ShareableDocument`). `:core:ui`
-    owns the design system, theme, tokens, motion constants, `ThemeMode` and
-    proven shared Beam components. `:core:settings` owns `SettingsRepository`
+    owns the design system, theme, tokens, motion constants and proven shared
+    Beam components; `ThemeMode` lives in `:core:common`. `:core:settings` owns `SettingsRepository`
     and `BackupSettings` (package `core.settings`) for Settings UI, App Lock,
     fake billing and backup scheduling; the naming-mode setting is
     `DocumentNamingSettings` in `:domain:documents`. `:core:navigation-contract` owns stable
