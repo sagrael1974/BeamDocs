@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -10,23 +11,32 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRe
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
 import java.time.Clock
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import javax.inject.Singleton
 
 /**
- * The background work the documents list starts once, after it is on screen.
+ * The background work the app starts once per process, after its first screen is revealed.
  *
  * Both steps are deferred by [STARTUP_MAINTENANCE_DELAY_MS] so neither competes with the first
  * frame. Only drafts that were never saved are removed, and only after they have been abandoned
  * for [PENDING_DRAFT_CLEANUP_AGE_MS]; a saved document is never touched here.
  *
- * **Dispatcher.** The repositories own their IO; [schedule] only needs the scope to live for.
+ * **Once per process.** [startOnce] reserves the single attempt before it launches, and the
+ * reservation is never released: a completed, failed or cancelled attempt is not repeated, and
+ * a rotation or a new activity in the same process starts nothing more.
+ *
+ * **Scope.** The work runs in this singleton's own process-lifetime scope, so finishing the
+ * activity does not cancel it. The repositories own their IO; the scope only needs to live.
  */
+@Singleton
 class DocumentsStartupMaintenance @Inject constructor(
     private val repository: DocumentMaintenance,
     private val pendingScanSessionRepository: PendingScanSessionRepository,
@@ -34,12 +44,18 @@ class DocumentsStartupMaintenance @Inject constructor(
     private val thumbnailRepairScheduler: DocumentThumbnailRepairScheduler,
     private val privacyLogger: PrivacyLogger,
     private val errorTracker: ErrorTracker,
-    private val clock: Clock
+    private val clock: Clock,
+    dispatchers: CoroutineDispatchers
 ) {
+    private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
+    private val reserved = AtomicBoolean(false)
 
-    fun schedule(scope: CoroutineScope) {
+    /** Starts the maintenance on the first call in this process; every later call does nothing. */
+    fun startOnce() {
+        if (!reserved.compareAndSet(false, true)) return
         scope.launch {
             delay(STARTUP_MAINTENANCE_DELAY_MS)
+            privacyLogger.debug(SafeErrorCode.of("startup_maintenance_started"))
             cleanupStalePendingDrafts()
             enqueueThumbnailRepair()
         }

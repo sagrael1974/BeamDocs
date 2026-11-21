@@ -34,6 +34,7 @@ import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupStateProbe
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsStartupMaintenance
 import com.rafaelpaula.beamdocs.signatures.ui.SignaturesInPlaceSigningUi
 import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
 import dagger.hilt.android.AndroidEntryPoint
@@ -56,6 +57,9 @@ class MainActivity : AppCompatActivity() {
 
     @Inject
     lateinit var reminderDeepLinkRequests: ReminderDeepLinkRequests
+
+    @Inject
+    lateinit var startupMaintenance: DocumentsStartupMaintenance
 
     /**
      * AppCompat resolves the night mode here, and the framework paints the window from the
@@ -172,6 +176,9 @@ class MainActivity : AppCompatActivity() {
             onRevealed = { reason ->
                 DebugTimelineLogger.mark("startup.reveal", "reason" to reason.name)
                 StartupStateProbe.reveal(reason.name)
+                // Every reveal reason counts, the cap and LOCKED included; the maintenance itself
+                // keeps it to once per process, so a rotation or a new activity adds nothing.
+                startupMaintenance.startOnce()
                 // A report arrives while Compose lays out inside a draw; the view tree is not
                 // changed from there.
                 startupRevealCap.post {

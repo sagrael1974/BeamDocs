@@ -29,11 +29,12 @@ import javax.inject.Inject
  * The documents list workspace: screen state, the event channel and which action runs when.
  *
  * The read side lives in [DocumentsListStreams]; the write side is split by responsibility across
- * [DocumentsDocumentActions], [DocumentsFolderActions] and [DocumentsStartupMaintenance]. Each of
- * them receives [events] as a call parameter rather than returning its events, because the order
- * in which an action announces itself is behaviour: a move clears the selection after it has been
- * announced, a folder delete leaves the filter before it is announced, and a document delete
- * leaves the selection before its count is announced.
+ * [DocumentsDocumentActions] and [DocumentsFolderActions]. Each of them receives [events] as a
+ * call parameter rather than returning its events, because the order in which an action announces
+ * itself is behaviour: a move clears the selection after it has been announced, a folder delete
+ * leaves the filter before it is announced, and a document delete leaves the selection before its
+ * count is announced. Startup maintenance is not the list's: the app runs it once per process
+ * after the first reveal (`DocumentsStartupMaintenance`).
  */
 @HiltViewModel
 class DocumentsViewModel @Inject constructor(
@@ -41,15 +42,10 @@ class DocumentsViewModel @Inject constructor(
     private val listStreams: DocumentsListStreams,
     private val documentActions: DocumentsDocumentActions,
     private val folderActions: DocumentsFolderActions,
-    private val startupMaintenance: DocumentsStartupMaintenance,
     private val telemetry: DocumentsListTelemetry,
     private val settingsRepository: DocumentSettingsRepository,
     private val analytics: AnalyticsTracker
 ) : ViewModel() {
-
-    init {
-        startupMaintenance.schedule(viewModelScope)
-    }
 
     private val emitter = DocumentsListEventEmitter()
     val events = emitter.events

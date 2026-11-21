@@ -11,8 +11,6 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
-import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSession
-import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
@@ -21,10 +19,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentMaintenance
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionCleanupResult
-import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanSessionRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
-import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.folders.domain.repository.FoldersRepository
@@ -43,7 +38,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
 /**
  * The in-memory wiring of [DocumentsViewModel] shared by the ViewModel tests of this package.
- * The action, stream and maintenance classes are real; the repositories, schedulers, string
+ * The action and stream classes are real; the repositories, schedulers, string
  * provider and settings below are fakes. [analytics] is shared by the ViewModel and its folder
  * actions, as the `@Singleton` tracker is in the app, so a mock sees both streams.
  */
@@ -51,7 +46,6 @@ internal fun createDocumentsViewModel(
     dispatcher: TestDispatcher,
     repository: FakeDocumentsRepository,
     remindersRepository: FakeDocumentRemindersRepository = FakeDocumentRemindersRepository(),
-    thumbnailRepairScheduler: FakeThumbnailRepairScheduler = FakeThumbnailRepairScheduler(),
     foldersRepository: FakeFoldersRepository = FakeFoldersRepository(),
     analytics: AnalyticsTracker = AnalyticsTracker()
 ): DocumentsViewModel {
@@ -90,15 +84,6 @@ internal fun createDocumentsViewModel(
             errorTracker = ErrorTracker(PrivacyLogger()),
             clock = SystemDefaultZoneClock
         ),
-        startupMaintenance = DocumentsStartupMaintenance(
-            repository = repository,
-            pendingScanSessionRepository = FakePendingScanSessionRepository(),
-            deleteDocument = DeleteDocumentUseCase(repository, repository, FakeOcrScheduler()),
-            thumbnailRepairScheduler = thumbnailRepairScheduler,
-            privacyLogger = PrivacyLogger(),
-            errorTracker = ErrorTracker(PrivacyLogger()),
-            clock = SystemDefaultZoneClock
-        ),
         telemetry = DocumentsListTelemetry(PrivacyLogger()),
         settingsRepository = FakeDocumentSettingsRepository(),
         analytics = analytics
@@ -125,7 +110,6 @@ internal fun viewModelTestDocument(
 
 internal class FakeDocumentsRepository(
     initialDocuments: List<DocumentItem>,
-    private val expiredDraftIdsResult: CompletableDeferred<List<Long>>? = null,
     var recentDocumentsFailure: Throwable? = null
 ) : DocumentQueries, DocumentCommands, DocumentMaintenance, DocumentDeletion {
     val documents = MutableStateFlow(initialDocuments)
@@ -136,7 +120,10 @@ internal class FakeDocumentsRepository(
     var resolveCallCount = 0
         private set
     val resolveRequests = mutableListOf<String>()
+    /** Startup maintenance calls; the list never makes them (F4). */
     var expiredDraftSelectionCallCount = 0
+        private set
+    var expiredCacheCleanupCallCount = 0
         private set
 
     override fun getDocuments(): Flow<List<DocumentItem>> {
@@ -183,14 +170,16 @@ internal class FakeDocumentsRepository(
     override suspend fun deleteDocuments(ids: Collection<Long>) = Unit
     override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> {
         expiredDraftSelectionCallCount += 1
-        return expiredDraftIdsResult?.await() ?: emptyList()
+        return emptyList()
     }
     override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean {
         val draft = documents.value.firstOrNull { it.id == id && it.isPending } ?: return false
         documents.value = documents.value - draft
         return true
     }
-    override suspend fun cleanupExpiredCaches() = Unit
+    override suspend fun cleanupExpiredCaches() {
+        expiredCacheCleanupCallCount += 1
+    }
     /** When set, the next moves throw it, as a failing database write would. */
     var moveFailure: Throwable? = null
 
@@ -237,28 +226,6 @@ internal class FakeDocumentRemindersRepository(
     override suspend fun deleteReminder(reminderId: String) = Unit
 }
 
-internal class FakePendingScanSessionRepository : PendingScanSessionRepository {
-    override suspend fun upsertSession(session: PendingScanSession) = Unit
-    override suspend fun getSession(sessionId: String): PendingScanSession? = null
-    override fun observeSession(sessionId: String): Flow<PendingScanSession?> = emptyFlow()
-    override suspend fun updateStatus(
-        sessionId: String,
-        status: PendingScanSessionStatus,
-        errorCode: String?,
-        updatedAt: Long
-    ) = Unit
-
-    override suspend fun markSessionActive(
-        sessionId: String,
-        lastOpenedAt: Long,
-        activeLeaseUntil: Long
-    ) = Unit
-
-    override suspend fun deleteSession(sessionId: String) = Unit
-    override suspend fun cleanupExpiredSessions(nowMillis: Long): PendingScanSessionCleanupResult =
-        PendingScanSessionCleanupResult(deletedSessionCount = 0)
-}
-
 internal class FakeFoldersRepository(
     private val folders: Flow<List<FolderItem>> = MutableStateFlow(emptyList()),
     /** What a read-back by id finds; a created folder always gets id 1. */
@@ -297,15 +264,6 @@ internal class FakeOcrScheduler : OcrScheduler {
 internal class FakeReminderScheduler : ReminderScheduler {
     override fun schedule(reminder: DocumentReminder) = Unit
     override fun cancel(reminderId: String) = Unit
-}
-
-internal class FakeThumbnailRepairScheduler : DocumentThumbnailRepairScheduler {
-    var enqueueCallCount = 0
-        private set
-
-    override fun enqueue() {
-        enqueueCallCount += 1
-    }
 }
 
 /** One delivered event with the list state its collector saw at the moment it arrived. */

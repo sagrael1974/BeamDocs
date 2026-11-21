@@ -185,12 +185,20 @@ Current product decisions:
   explicitly requested internally, and records whether the saved ML Kit PDF is
   already portrait A4 through privacy-safe timing metadata.
 - Startup maintenance polish from 2026-07-12 keeps Home/List first render ahead
-  of non-critical maintenance. `DocumentsViewModel` still performs stale
-  pending draft/session cleanup and enqueues thumbnail repair, but schedules
-  that maintenance after a short post-start delay so an empty or populated
-  Start screen is not competing with cleanup work during first composition.
-  Cleanup semantics, OCR cancellation for deleted pending rows, privacy-safe
-  timing logs and WorkManager thumbnail repair behavior are unchanged.
+  of non-critical maintenance. Since F4 (2026-11-21) the `@Singleton`
+  `DocumentsStartupMaintenance` owns it, not `DocumentsViewModel`: `MainActivity`
+  starts it from `StartupRevealGate.onRevealed` (any reason, the cap and
+  `LOCKED` included), and it runs once per process, 2 500 ms after the first
+  reveal, in its own process-lifetime scope. The attempt is reserved before it
+  launches and never released, so rotation, a new activity or the list
+  destinations add no second run, and a failed or cancelled run is not
+  retried in that process. A process started without a screen (WorkManager,
+  a receiver) runs none; with App Lock on it runs before unlock. Order:
+  expired caches, expired drafts one per call through
+  `DeleteDocumentUseCase.deleteExpiredDraft` (OCR cancelled first), expired
+  pending scan sessions, then the WorkManager thumbnail repair enqueue. Debug
+  markers: `startup_maintenance_started` at the start,
+  `pending_drafts_cleanup_timing` at the end of cleanup.
 - Performance diagnostics from 2026-06-18 add privacy-safe timing logs across
   app startup, document list mapping, readable thumbnail reuse, PDF readable
   materialization, viewer session/renderer/page rendering, share preparation,
