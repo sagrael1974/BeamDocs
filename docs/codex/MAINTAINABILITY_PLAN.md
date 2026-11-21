@@ -3617,6 +3617,29 @@ deletion): Opus worker, QA agent, `/code-review medium`, D0.
      paragraph updated.
 - *Out of scope:* the cleanup rules themselves, navigation routes,
   `sharedDocumentsViewModelOrLocal`, `ScannerApp`, artifact materialization.
+- *Changed 2026-11-21: variant Z replaces the reveal trigger* (Rafael's
+  "zatwierdzam wariant Z", after `/code-review medium` on PR #306 head
+  `8eb8a224`). Why: the draft query is `isPending = 1 AND createdAt < cutoff`
+  (`DocumentsDao.kt:47`); an active lease protects the pending scan session,
+  not its document row. A process restored straight into PostScan reveals as
+  `OTHER_ROUTE`/`ACQUISITION`; before F4 no list ViewModel existed there, with
+  A the cleanup would delete the draft on screen after 2.5 s.
+  - Start, Folders or Favorites visible and active (resumed, not locked, no
+    acquisition) for 2 500 ms continuously -> only then the one attempt per
+    process is reserved and the maintenance runs (process scope from then on).
+    PostScan, a scan starting, App Lock or leaving the app before that cancels
+    the wait; the next library entry gets a new chance.
+  - A reminder that opens Detail with Start only under the splash: the
+    maintenance waits for the return to the library; Back at 0.92 s likewise.
+    Criteria 5 and 6 above change accordingly (no run in those cases).
+  - A draft passing 24 h after the attempt in a long-lived process goes at
+    the next qualifying process start (accepted). DAO deletion rules stay out
+    of F4.
+  - Decisive checks: process restored into PostScan with a draft > 24 h,
+    wait > 2.5 s, Save, open the saved PDF; a transient Start < 2.5 s, then a
+    later library return runs the maintenance exactly once. Full kotlin gate
+    on the final PR head before merge. D0 `accelerometer_rotation=0` is the
+    state found after the earlier run (original value unknown, not restored).
 
 ### Phase S: Size and readability
 
