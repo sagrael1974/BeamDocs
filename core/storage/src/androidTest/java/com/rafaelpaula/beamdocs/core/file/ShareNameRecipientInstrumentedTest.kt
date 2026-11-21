@@ -11,10 +11,12 @@ import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import java.io.File
 import java.security.SecureRandom
 import java.util.concurrent.atomic.AtomicInteger
 import javax.crypto.SecretKey
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -38,7 +40,7 @@ class ShareNameRecipientInstrumentedTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = instrumentation.targetContext
     private val cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())
-    private val store = EncryptedShareDisplayNameStore(context.cacheDir, cipher)
+    private val store = EncryptedShareDisplayNameStore(context.cacheDir, cipher, SystemDefaultZoneClock)
     private val createdFiles = mutableListOf<File>()
     private val grantedUris = mutableListOf<Uri>()
     private val createdTokens = mutableListOf<String>()
@@ -204,7 +206,7 @@ class ShareNameRecipientInstrumentedTest {
         val keys = CountingKeyProvider(AndroidKeystoreDocumentEncryptionKeyProvider())
         // A fresh instance, as in a cold-started provider: no state beyond the files on disk.
         mainProvider().nameStoreOverride =
-            EncryptedShareDisplayNameStore(context.cacheDir, DocumentEnvelopeCipher(keys))
+            EncryptedShareDisplayNameStore(context.cacheDir, DocumentEnvelopeCipher(keys), SystemDefaultZoneClock)
 
         assertEquals("qa-a.pdf", recipientDisplayName(share.uri))
         assertEquals(1, keys.fetches.get())
@@ -212,9 +214,11 @@ class ShareNameRecipientInstrumentedTest {
 
     private fun shareManager(): ShareManager = ShareManager(
         context = context,
-        documentStore = SecureDocumentStoreFactory.create(context),
+        documentStore = SecureDocumentStoreFactory.create(context, monotonic = TimeSource.Monotonic, clock = SystemDefaultZoneClock),
         ioDispatcher = Dispatchers.IO,
-        shareUriFactory = PreparedShareUriFactory(context, store)
+        shareUriFactory = PreparedShareUriFactory(context, store),
+        monotonic = TimeSource.Monotonic,
+        clock = SystemDefaultZoneClock::millis
     )
 
     private fun document(id: Long, file: File, title: String) = ShareableDocument(

@@ -8,6 +8,7 @@ import java.security.KeyStoreException
 import java.security.ProviderException
 import java.security.SecureRandom
 import java.security.UnrecoverableKeyException
+import java.time.Clock
 import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.AEADBadTagException
 
@@ -97,10 +98,10 @@ class EncryptedShareDisplayNameStore internal constructor(
     private val maxEntries: Int
 ) : ShareDisplayNameStore {
 
-    constructor(cacheDir: File, cipher: DocumentEnvelopeCipher) : this(
+    constructor(cacheDir: File, cipher: DocumentEnvelopeCipher, clock: Clock) : this(
         cacheDir = cacheDir,
         cipher = cipher,
-        now = System::currentTimeMillis,
+        now = clock::millis,
         random = SecureRandom(),
         syncFile = ::fsync,
         maxEntries = MAX_ENTRIES

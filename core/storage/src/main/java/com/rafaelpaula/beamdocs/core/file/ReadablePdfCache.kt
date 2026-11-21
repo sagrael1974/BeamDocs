@@ -39,7 +39,7 @@ internal class ReadablePdfCache(
     private val ttlMillis: Long,
     private val copyBufferBytes: Int,
     private val onCacheSwept: () -> Unit = {},
-    private val now: () -> Long = System::currentTimeMillis
+    private val now: () -> Long
 ) {
     private val lock = Any()
     private val cacheBySecurePath = mutableMapOf<String, ReadablePdfCacheEntry>()

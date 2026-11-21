@@ -5,6 +5,8 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import java.io.File
+import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
@@ -19,7 +21,11 @@ import kotlin.time.TimeSource
  * may not outlive its purpose: every read sweeps expired files, throttled so that scrolling does
  * not turn into a directory listing per frame.
  *
- * [now] is a seam. The throttle is otherwise only observable by waiting 30 seconds.
+ * Two time bases. [now] is the wall clock: file ages are `lastModified` stamps, which only the wall
+ * clock can be compared with. The cleanup throttle is a duration inside this process, so it runs
+ * on [monotonic]; the first read after start sweeps at once, and setting the device clock back
+ * cannot hold off the next sweep. Both are seams; the throttle is otherwise only observable by
+ * waiting 30 seconds.
  */
 internal class ReadableThumbnailCache(
     private val cacheDir: File,
@@ -27,12 +33,13 @@ internal class ReadableThumbnailCache(
     private val privacyLogger: PrivacyLogger,
     private val ttlMillis: Long,
     private val cleanupThrottleMillis: Long,
-    private val now: () -> Long = System::currentTimeMillis
+    private val now: () -> Long,
+    private val monotonic: TimeSource.WithComparableMarks
 ) {
     private val lock = Any()
     private val cacheBySecurePath = mutableMapOf<String, File>()
     private val locksBySecurePath = mutableMapOf<String, Any>()
-    private var lastCleanupAtMillis = 0L
+    private var lastCleanupAt: ComparableTimeMark? = null
 
     private val readableDir: File
         get() = File(cacheDir, DIRECTORY).also { it.mkdirs() }
@@ -56,7 +63,7 @@ internal class ReadableThumbnailCache(
     /** Deletes expired readable copies and restarts the throttle window. */
     fun cleanupExpired() {
         deleteCacheFiles(expiredOnly = true)
-        synchronized(lock) { lastCleanupAtMillis = now() }
+        synchronized(lock) { lastCleanupAt = monotonic.markNow() }
     }
 
     /** Drops map entries whose files are gone. Runs with the PDF cache sweep, which owns the schedule. */
@@ -150,10 +157,11 @@ internal class ReadableThumbnailCache(
     }
 
     private fun cleanupIfDue() {
-        val nowMillis = now()
+        val checkedAt = monotonic.markNow()
         val shouldCleanup = synchronized(lock) {
-            if (nowMillis - lastCleanupAtMillis >= cleanupThrottleMillis) {
-                lastCleanupAtMillis = nowMillis
+            val last = lastCleanupAt
+            if (last == null || checkedAt - last >= cleanupThrottleMillis.milliseconds) {
+                lastCleanupAt = checkedAt
                 true
             } else {
                 false

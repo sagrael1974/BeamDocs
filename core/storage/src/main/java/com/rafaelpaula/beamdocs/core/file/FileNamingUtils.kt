@@ -23,7 +23,7 @@ object FileNamingUtils {
     /**
      * Generates a timestamp-based filename.
      */
-    fun generateFileName(isPro: Boolean = false, date: Date = Date()): String {
+    fun generateFileName(isPro: Boolean, date: Date): String {
         val pattern = if (isPro) PRO_FILE_NAME_PATTERN else FREE_FILE_NAME_PATTERN
         val formatter = SimpleDateFormat(pattern, Locale.getDefault())
         return formatter.format(date) + PDF_EXTENSION

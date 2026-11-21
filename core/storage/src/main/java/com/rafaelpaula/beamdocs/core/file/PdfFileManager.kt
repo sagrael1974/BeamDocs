@@ -12,6 +12,8 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import java.io.File
 import java.io.FileOutputStream
+import java.time.Clock
+import java.util.Date
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -38,7 +40,8 @@ sealed interface PdfValidationResult {
 
 class PdfFileManager(
     private val context: Context,
-    private val privacyLogger: PrivacyLogger = PrivacyLogger()
+    private val privacyLogger: PrivacyLogger = PrivacyLogger(),
+    private val clock: Clock
 ) {
 
     val documentsDir: File
@@ -49,7 +52,7 @@ class PdfFileManager(
 
     /** Generate a default file name based on current timestamp and tier. */
     fun generateFileName(isPro: Boolean = false): String {
-        return FileNamingUtils.generateFileName(isPro)
+        return FileNamingUtils.generateFileName(isPro, Date(clock.millis()))
     }
 
     /**

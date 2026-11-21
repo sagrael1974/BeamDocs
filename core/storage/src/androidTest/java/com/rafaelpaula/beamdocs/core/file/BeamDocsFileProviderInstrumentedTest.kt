@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import java.io.File
 import java.security.SecureRandom
 import org.junit.After
@@ -28,7 +29,7 @@ class BeamDocsFileProviderInstrumentedTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val resolver: ContentResolver = context.contentResolver
     private val cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())
-    private val store = EncryptedShareDisplayNameStore(context.cacheDir, cipher)
+    private val store = EncryptedShareDisplayNameStore(context.cacheDir, cipher, SystemDefaultZoneClock)
     private val factory = PreparedShareUriFactory(context, store)
     private val createdFiles = mutableListOf<File>()
     private val createdShares = mutableListOf<PreparedShareUri>()

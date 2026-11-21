@@ -7,15 +7,19 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.time.Clock
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.TimeSource
 
 @Singleton
 class EncryptedSecureDocumentStore @Inject constructor(
     @ApplicationContext private val context: Context,
     private val pdfFileManager: PdfFileManager,
     private val cipher: DocumentEnvelopeCipher,
+    clock: Clock,
+    monotonic: TimeSource.WithComparableMarks,
     private val privacyLogger: PrivacyLogger = PrivacyLogger()
 ) : SecureDocumentStore {
     private val thumbnailCache = ReadableThumbnailCache(
@@ -23,7 +27,9 @@ class EncryptedSecureDocumentStore @Inject constructor(
         cipher = cipher,
         privacyLogger = privacyLogger,
         ttlMillis = READABLE_CACHE_TTL_MILLIS,
-        cleanupThrottleMillis = READABLE_THUMBNAIL_CLEANUP_THROTTLE_MILLIS
+        cleanupThrottleMillis = READABLE_THUMBNAIL_CLEANUP_THROTTLE_MILLIS,
+        now = clock::millis,
+        monotonic = monotonic
     )
     private val pdfCache = ReadablePdfCache(
         cacheDir = context.cacheDir,
@@ -31,7 +37,8 @@ class EncryptedSecureDocumentStore @Inject constructor(
         privacyLogger = privacyLogger,
         ttlMillis = READABLE_CACHE_TTL_MILLIS,
         copyBufferBytes = READABLE_CACHE_COPY_BUFFER_BYTES,
-        onCacheSwept = thumbnailCache::pruneStaleEntries
+        onCacheSwept = thumbnailCache::pruneStaleEntries,
+        now = clock::millis
     )
     private val textArtifacts = SecureTextArtifactFiles(
         filesDir = context.filesDir,
@@ -39,7 +46,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
         cipher = cipher,
         privacyLogger = privacyLogger
     )
-    private val shareDisplayNames = EncryptedShareDisplayNameStore(context.cacheDir, cipher)
+    private val shareDisplayNames = EncryptedShareDisplayNameStore(context.cacheDir, cipher, clock)
 
     private val secureDocumentsDir: File
         get() = File(context.filesDir, SECURE_DOCUMENTS_DIR).also { it.mkdirs() }

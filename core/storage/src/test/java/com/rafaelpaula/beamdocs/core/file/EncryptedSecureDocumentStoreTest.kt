@@ -2,6 +2,8 @@ package com.rafaelpaula.beamdocs.core.file
 
 import android.content.Context
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
+import kotlin.time.TimeSource
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,7 +56,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = mock(),
-            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider),
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
 
         assertTrue(expiredPdf.exists())
@@ -80,7 +84,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = mock(),
-            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider),
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
 
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
@@ -117,7 +123,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = mock(),
-            cipher = cipher
+            cipher = cipher,
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
 
         assertEquals(DocumentEnvelopeFormat.V1, cipher.formatVersion(legacy))
@@ -181,7 +189,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = mock(),
-            cipher = cipher
+            cipher = cipher,
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
 
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
@@ -210,7 +220,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = mock(),
-            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider),
+            monotonic = TimeSource.Monotonic,
+            clock = SystemDefaultZoneClock
         )
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
         val seededCacheFile = root.resolve("cache/SecureDocumentRead").listFiles().orEmpty().single()
@@ -241,7 +253,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = mock(),
-            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider),
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
 
@@ -276,7 +290,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = mock(),
-            cipher = cipher
+            cipher = cipher,
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
         val firstSecurePath = requireNotNull(store.securePdf(firstSource.absolutePath))
         val secondSecurePath = requireNotNull(store.securePdf(secondSource.absolutePath))
@@ -314,7 +330,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = mock(),
-            cipher = cipher
+            cipher = cipher,
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
         val originalCacheFile = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.POST_SCAN_PREVIEW))
@@ -347,7 +365,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = mock(),
-            cipher = cipher
+            cipher = cipher,
+            monotonic = TimeSource.Monotonic,
+            clock = SystemDefaultZoneClock
         )
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
 
@@ -372,7 +392,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = mock(),
-            cipher = cipher
+            cipher = cipher,
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
         val seededCacheFile = root.resolve("cache/SecureDocumentRead").listFiles().orEmpty().single()
@@ -398,7 +420,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = mock(),
-            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider),
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
 
@@ -424,7 +448,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = mock(),
-            cipher = cipher
+            cipher = cipher,
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
 
@@ -458,7 +484,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = mock(),
-            cipher = cipher
+            cipher = cipher,
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
         root.resolve("cache/SecureDocumentRead").listFiles().orEmpty().forEach { file -> file.delete() }
@@ -505,7 +533,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = mock(),
-            cipher = cipher
+            cipher = cipher,
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
         root.resolve("cache/SecureDocumentRead").listFiles().orEmpty().forEach { file -> file.delete() }
@@ -548,7 +578,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = pdfFileManager,
-            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider),
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
 
@@ -580,7 +612,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = pdfFileManager,
-            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider),
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
         val thumbnailPath = requireNotNull(store.generateThumbnail(securePath))
@@ -615,7 +649,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = pdfFileManager,
-            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider),
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
         val thumbnailPath = requireNotNull(store.generateThumbnail(securePath))
@@ -664,7 +700,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = pdfFileManager,
-            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider),
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
         val securePath = requireNotNull(store.securePdf(source.absolutePath))
         val thumbnailPath = requireNotNull(store.generateThumbnail(securePath))
@@ -699,7 +737,9 @@ class EncryptedSecureDocumentStoreTest {
         val firstStore = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = pdfFileManager,
-            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider),
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
         val securePath = requireNotNull(firstStore.securePdf(source.absolutePath))
         val thumbnailPath = requireNotNull(firstStore.generateThumbnail(securePath))
@@ -707,7 +747,9 @@ class EncryptedSecureDocumentStoreTest {
         val secondStore = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = pdfFileManager,
-            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider),
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
 
         secondStore.deleteArtifact(thumbnailPath)
@@ -727,7 +769,9 @@ class EncryptedSecureDocumentStoreTest {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = mock(),
-            cipher = DocumentEnvelopeCipher(StaticKeyProvider)
+            cipher = DocumentEnvelopeCipher(StaticKeyProvider),
+            clock = SystemDefaultZoneClock,
+            monotonic = TimeSource.Monotonic
         )
 
         val ref = requireNotNull(
@@ -753,7 +797,7 @@ class EncryptedSecureDocumentStoreTest {
             on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
         }
         whenever(context.applicationContext).thenReturn(context)
-        return EncryptedSecureDocumentStore(context = context, pdfFileManager = mock(), cipher = cipher)
+        return EncryptedSecureDocumentStore(context = context, pdfFileManager = mock(), cipher = cipher, clock = SystemDefaultZoneClock, monotonic = TimeSource.Monotonic)
     }
 
     private object StaticKeyProvider : DocumentEncryptionKeyProvider {

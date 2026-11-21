@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.core.file
 
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TestTimeSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -16,13 +18,15 @@ class ReadableThumbnailCacheTest {
     private val cacheDir = File(root, "cache").also { it.mkdirs() }
     private val cipher = DocumentEnvelopeCipher(StaticKeyProvider)
     private var nowMillis = 1_000_000L
+    private val monotonic = TestTimeSource()
     private val cache = ReadableThumbnailCache(
         cacheDir = cacheDir,
         cipher = cipher,
         privacyLogger = PrivacyLogger(),
         ttlMillis = TTL_MILLIS,
         cleanupThrottleMillis = THROTTLE_MILLIS,
-        now = { nowMillis }
+        now = { nowMillis },
+        monotonic = monotonic
     )
 
     @Test
@@ -53,7 +57,7 @@ class ReadableThumbnailCacheTest {
         cache.readablePath(encryptedThumbnail().absolutePath)
         val expired = expiredJunkFile()
 
-        nowMillis += THROTTLE_MILLIS - 1
+        monotonic += (THROTTLE_MILLIS - 1).milliseconds
         cache.readablePath(encryptedThumbnail("second").absolutePath)
 
         assertTrue(expired.exists())
@@ -64,10 +68,46 @@ class ReadableThumbnailCacheTest {
         cache.readablePath(encryptedThumbnail().absolutePath)
         val expired = expiredJunkFile()
 
-        nowMillis += THROTTLE_MILLIS
+        monotonic += THROTTLE_MILLIS.milliseconds
         cache.readablePath(encryptedThumbnail("second").absolutePath)
 
         assertFalse(expired.exists())
+    }
+
+    @Test
+    fun `the first read after start sweeps at once`() {
+        val expired = expiredJunkFile()
+
+        cache.readablePath(encryptedThumbnail().absolutePath)
+
+        assertFalse("the throttle has no mark before the first sweep", expired.exists())
+    }
+
+    @Test
+    fun `the throttle runs on the monotonic source, not the wall clock`() {
+        cache.readablePath(encryptedThumbnail().absolutePath)
+        val expired = expiredJunkFile()
+
+        // The device clock jumps forward past the window; no monotonic time passed.
+        nowMillis += THROTTLE_MILLIS * 10
+        expired.setLastModified(nowMillis - TTL_MILLIS - 1)
+        cache.readablePath(encryptedThumbnail("second").absolutePath)
+
+        assertTrue(expired.exists())
+    }
+
+    @Test
+    fun `file age is read from the wall clock`() {
+        val expired = expiredJunkFile()
+        val young = File(readableDir(), "young-junk.jpg").also { file ->
+            file.writeBytes(byteArrayOf(9))
+            file.setLastModified(nowMillis - TTL_MILLIS + 1_000L)
+        }
+
+        cache.cleanupExpired()
+
+        assertFalse(expired.exists())
+        assertTrue(young.exists())
     }
 
     @Test
