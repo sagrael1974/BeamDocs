@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.documents.data.worker
+package com.rafaelpaula.beamdocs.worker
 
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkManager
@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
+import com.rafaelpaula.beamdocs.documents.data.worker.DocumentThumbnailRepairWorker
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepairScheduler
 import javax.inject.Inject
 import kotlin.time.TimeSource

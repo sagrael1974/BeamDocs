@@ -1,9 +1,10 @@
-package com.rafaelpaula.beamdocs.documents.data.worker
+package com.rafaelpaula.beamdocs.worker
 
 import androidx.work.ExistingWorkPolicy
 import androidx.work.Operation
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
+import com.rafaelpaula.beamdocs.documents.data.worker.DocumentReminderWorker
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource

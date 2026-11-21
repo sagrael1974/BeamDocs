@@ -1,11 +1,9 @@
-package com.rafaelpaula.beamdocs.documents.data.worker
+package com.rafaelpaula.beamdocs.worker
 
 import androidx.work.ListenableWorker
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitRecoveryResult
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OcrDerivedCacheCleanupResult
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OrphanTextArtifactSweepResult
-import com.rafaelpaula.beamdocs.worker.ArtifactMaterializationWorker
-import com.rafaelpaula.beamdocs.worker.ArtifactMaterializationWorkerResultPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

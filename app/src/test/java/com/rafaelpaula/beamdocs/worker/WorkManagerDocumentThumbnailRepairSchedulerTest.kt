@@ -1,9 +1,10 @@
-package com.rafaelpaula.beamdocs.documents.data.worker
+package com.rafaelpaula.beamdocs.worker
 
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.Operation
 import androidx.work.WorkManager
+import com.rafaelpaula.beamdocs.documents.data.worker.DocumentThumbnailRepairWorker
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq

@@ -1462,8 +1462,10 @@ Current product decisions:
   remaining `Enable Pro access` control is debug-only, in-memory and never a
   purchase source.
 - BeamDocs now has a dedicated privacy-first trust-layer baseline:
-  privacy-safe logging/types, operational URI boundaries, hardened SAF export
-  and FileProvider sharing, `SecureDocumentStore`, encrypted local storage for
+  privacy-safe logging/types, operational URI boundaries, hardened SAF backup
+  writers (`ExternalPdfBackupWriter`, `BdbakDestinationWriter`,
+  `AutoBackupManifestWriter`; in revision 6bf628de Save as has no production
+  caller, and B4 deleted its unused use case and writer), FileProvider sharing, `SecureDocumentStore`, encrypted local storage for
   new documents/artifacts, `.bdbak` encrypted backup, staged merge-as-new
   restore, existing-storage migration (removed in D3 group 3 once drained),
   readable cache cleanup and App Lock.
