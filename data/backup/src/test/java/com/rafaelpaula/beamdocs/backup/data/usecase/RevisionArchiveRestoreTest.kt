@@ -39,6 +39,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.EncryptedPayloadKind
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
@@ -414,7 +415,7 @@ class RevisionArchiveRestoreTest {
         documentStore = store,
         committer = DocumentArtifactCommitter(
             store = commitStore,
-            recovery = ArtifactCommitJournalRecovery(journal = commitStore, documentStore = store, dispatchers = dispatchers()),
+            recovery = ArtifactCommitJournalRecovery(journal = commitStore, documentStore = store, dispatchers = dispatchers(), clock = SystemDefaultZoneClock),
             documentStore = store,
             dispatchers = dispatchers()
         ),
@@ -437,7 +438,8 @@ class RevisionArchiveRestoreTest {
             settingsRepository = mock<SettingsRepository>().also {
                 whenever(it.backupSettingsFlow).thenReturn(flowOf(BackupSettings()))
             },
-            privacyLogger = PrivacyLogger()
+            privacyLogger = PrivacyLogger(),
+            clock = SystemDefaultZoneClock
         ),
         writePayload = writePayload,
         dispatchers = backupDispatchers

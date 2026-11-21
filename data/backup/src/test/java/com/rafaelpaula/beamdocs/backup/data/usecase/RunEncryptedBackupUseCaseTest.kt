@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.backup.data.usecase
 
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRevisionSnapshot
 
 import android.content.Context
@@ -78,7 +79,8 @@ class RunEncryptedBackupUseCaseTest {
         val useCase = RunEncryptedBackupUseCase(mock<Context> { on { cacheDir }.thenReturn(root) },
             object : BackupSnapshotRepository {
                 override suspend fun snapshot(): BackupWorkspaceSnapshot = throw kotlinx.coroutines.CancellationException("cancel")
-            }, BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root), NoRevisionAssets), noSignatures(), dispatchers = backupDispatchers)
+            }, BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root), NoRevisionAssets), noSignatures(), dispatchers = backupDispatchers,
+            clock = SystemDefaultZoneClock)
         try {
             useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from("password123".toCharArray()))
             org.junit.Assert.fail("Snapshot cancellation must reach caller")
@@ -93,7 +95,8 @@ class RunEncryptedBackupUseCaseTest {
         val useCase = RunEncryptedBackupUseCase(mock<Context> { on { cacheDir }.thenReturn(root) },
             object : BackupSnapshotRepository {
                 override suspend fun snapshot(): BackupWorkspaceSnapshot = error("never reached")
-            }, BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root), NoRevisionAssets), noSignatures(), dispatchers = backupDispatchers)
+            }, BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root), NoRevisionAssets), noSignatures(), dispatchers = backupDispatchers,
+            clock = SystemDefaultZoneClock)
         val password = WipeablePassword.from("password123".toCharArray())
 
         val worker = launch {
@@ -118,7 +121,8 @@ class RunEncryptedBackupUseCaseTest {
                     idleAtSnapshot = readers.isIdle
                     throw kotlinx.coroutines.CancellationException("cancel")
                 }
-            }, BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root), NoRevisionAssets), noSignatures(), readers = readers, dispatchers = backupDispatchers)
+            }, BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root), NoRevisionAssets), noSignatures(), readers = readers, dispatchers = backupDispatchers,
+            clock = SystemDefaultZoneClock)
 
         runCatching { useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from("password123".toCharArray())) }
 
@@ -175,7 +179,8 @@ class RunEncryptedBackupUseCaseTest {
         )
         val useCase = RunEncryptedBackupUseCase(mock<Context> { on { cacheDir }.thenReturn(root) },
             object : BackupSnapshotRepository { override suspend fun snapshot() = snapshot },
-            BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root, availableByDefault = true), FakeRevisionAssets()), noSignatures(), dispatchers = backupDispatchers)
+            BdbakDestinationWriter(tree), BdbakBackupPlanner(FakeSecureDocumentStore(root, availableByDefault = true), FakeRevisionAssets()), noSignatures(), dispatchers = backupDispatchers,
+            clock = SystemDefaultZoneClock)
 
         val result = useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from(PASSWORD.toCharArray()))
 
@@ -237,7 +242,8 @@ class RunEncryptedBackupUseCaseTest {
             destinationWriter = BdbakDestinationWriter(tree),
             planner = BdbakBackupPlanner(FakeSecureDocumentStore(root, availableByDefault = true), NoRevisionAssets),
             savedSignatures = noSignatures(),
-            dispatchers = backupDispatchers
+            dispatchers = backupDispatchers,
+            clock = SystemDefaultZoneClock
         )
 
         val result = useCase(
@@ -262,7 +268,8 @@ class RunEncryptedBackupUseCaseTest {
             destinationWriter = BdbakDestinationWriter(tree),
             planner = BdbakBackupPlanner(FakeSecureDocumentStore(root, availableByDefault = true), NoRevisionAssets),
             savedSignatures = noSignatures(),
-            dispatchers = backupDispatchers
+            dispatchers = backupDispatchers,
+            clock = SystemDefaultZoneClock
         )
 
         val result = useCase(
@@ -294,7 +301,8 @@ class RunEncryptedBackupUseCaseTest {
             destinationWriter = BdbakDestinationWriter(tree),
             planner = BdbakBackupPlanner(store, NoRevisionAssets),
             savedSignatures = noSignatures(),
-            dispatchers = backupDispatchers
+            dispatchers = backupDispatchers,
+            clock = SystemDefaultZoneClock
         )
 
         val result = useCase(
@@ -331,7 +339,8 @@ class RunEncryptedBackupUseCaseTest {
             destinationWriter = BdbakDestinationWriter(tree),
             planner = BdbakBackupPlanner(FakeSecureDocumentStore(root, availableByDefault = true), NoRevisionAssets),
             savedSignatures = noSignatures(),
-            dispatchers = backupDispatchers
+            dispatchers = backupDispatchers,
+            clock = SystemDefaultZoneClock
         )
 
         val result = useCase(
@@ -421,7 +430,8 @@ class RunEncryptedBackupUseCaseTest {
             destinationWriter = BdbakDestinationWriter(tree),
             planner = BdbakBackupPlanner(FakeSecureDocumentStore(root, availableByDefault = true), NoRevisionAssets),
             savedSignatures = noSignatures(),
-            dispatchers = backupDispatchers
+            dispatchers = backupDispatchers,
+            clock = SystemDefaultZoneClock
         )
 
         val result = useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from(PASSWORD.toCharArray()))
@@ -461,7 +471,8 @@ class RunEncryptedBackupUseCaseTest {
             mock<Context> { on { cacheDir }.thenReturn(root) },
             object : BackupSnapshotRepository { override suspend fun snapshot() = snapshot },
             BdbakDestinationWriter(tree), BdbakBackupPlanner(store, assets), signatures,
-            dispatchers = backupDispatchers
+            dispatchers = backupDispatchers,
+            clock = SystemDefaultZoneClock
         )
     }
 

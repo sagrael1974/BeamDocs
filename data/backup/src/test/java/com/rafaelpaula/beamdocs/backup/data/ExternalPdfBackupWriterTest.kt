@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.backup.data
 
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
@@ -190,7 +191,8 @@ class ExternalPdfBackupWriterTest {
             documentTree = tree,
             autoManifestReader = AutoBackupManifestReader(mock<ContentResolver>()),
             autoManifestWriter = AutoBackupManifestWriter(mock(), PrivacyLogger()),
-            dispatchers = backupDispatchers
+            dispatchers = backupDispatchers,
+            clock = SystemDefaultZoneClock
         )
 
     private fun document(

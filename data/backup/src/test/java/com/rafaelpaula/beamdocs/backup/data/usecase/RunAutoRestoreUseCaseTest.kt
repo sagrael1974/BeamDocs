@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.backup.domain.RestoreBackupSourceType
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfFileSizeLimitExceededException
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
@@ -80,7 +81,8 @@ class RunAutoRestoreUseCaseTest {
             recovery = ArtifactCommitJournalRecovery(
                 journal = commitStore,
                 documentStore = documentStore,
-                dispatchers = dispatchers()
+                dispatchers = dispatchers(),
+                clock = SystemDefaultZoneClock
             ),
             documentStore = documentStore,
             dispatchers = dispatchers()

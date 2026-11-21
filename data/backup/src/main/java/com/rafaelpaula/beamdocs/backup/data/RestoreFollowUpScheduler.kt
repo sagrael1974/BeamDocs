@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceIds
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
+import java.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
@@ -34,7 +35,8 @@ class RestoreFollowUpScheduler @Inject constructor(
     private val reminderScheduler: ReminderScheduler,
     private val enqueueAutoBackupCatchUp: EnqueueAutoBackupCatchUpUseCase,
     private val settingsRepository: SettingsRepository,
-    private val privacyLogger: PrivacyLogger
+    private val privacyLogger: PrivacyLogger,
+    private val clock: Clock
 ) {
 
     suspend fun afterRestore(workspaceIds: RestoredWorkspaceIds) {
@@ -62,7 +64,7 @@ class RestoreFollowUpScheduler @Inject constructor(
 
     /** A reminder whose due date has already passed is restored as data but never re-fired. */
     private fun scheduleReminders(reminders: List<DocumentReminder>) {
-        val today = LocalDate.now()
+        val today = LocalDate.now(clock)
         reminders.forEach { reminder ->
             val dueDate = runCatching { LocalDate.parse(reminder.dueDate) }.getOrNull()
             if (dueDate != null && !dueDate.isBefore(today)) {

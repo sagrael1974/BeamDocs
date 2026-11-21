@@ -25,6 +25,7 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.data.backup.BuildConfig
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import java.io.BufferedOutputStream
@@ -60,6 +61,7 @@ class RunEncryptedBackupUseCase @Inject constructor(
     private val planner: BdbakBackupPlanner,
     private val savedSignatures: BdbakSavedSignatureAccess,
     private val dispatchers: CoroutineDispatchers,
+    private val clock: Clock,
     private val readers: ArtifactReaderGate = ArtifactReaderGate()
 ) {
     /**
@@ -177,7 +179,7 @@ class RunEncryptedBackupUseCase @Inject constructor(
     ): EncryptedBackupResult {
         val skipped = prePass.skipped
         val documents = prePass.documentRefById.size
-        val createdAt = System.currentTimeMillis()
+        val createdAt = clock.millis()
         // The workspace entry goes first so a reader has the library's organization before the
         // payloads it describes. It occupies the slot MAX_DOCUMENT_ENTRY_COUNT leaves free.
         val plan = listOf(
