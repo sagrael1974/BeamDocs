@@ -3668,6 +3668,38 @@ drops out after D3. `DocumentsRepositoryImpl` stays in the baseline: B1 splits
 the contract, not the implementation, so the file does not shrink unless a
 later slice splits the implementation by role. `BeamUi` (token table) gets a
 recorded exception, because tokens are data.
+*Scope pinned 2026-11-21* (Rafael's "ruszać z S2" after a pasted review
+checked on `origin/main` `d36aba89`). Light tier (test gates and docs, no
+production change): Sonnet worker, self-review, no QA, no device.
+- *Corpus:* `ProductionSourceCorpus` (`main` and `release`); a file is in the
+  S2 gate when `ComposeFileGate.isGated` is false, its name does not end in
+  `ViewModel.kt`, and it is not the `BeamUi.kt` exception. The gate and the S3
+  near-limit report use the same list. Limit 500 lines.
+- *Baseline with a numeric ceiling:* `PdfPageRepository.kt` 686,
+  `BdbakFormat.kt` 674, `ShareManager.kt` 585, `PdfFirstPagePreviewCache.kt`
+  549, each with owner, reason and removal plan. The ceiling is a number the
+  gate enforces (key matching alone does not): e.g. `PdfPageRepository.kt` at
+  686 or 680 passes, 687 fails, at 500 or less the gate asks to remove the
+  entry; going 680 -> 686 still passes (accepted for S2). Other size gates
+  keep their key-only baseline (empty today).
+- *`BeamUi.kt` exception:* exact path, S2 gate only, described as the existing
+  token and adaptive layout rules file (`actionColumns`, `layoutFor`,
+  `adaptivePolicyFor`), skipped without refactor; S1 may still gate it if its
+  content changes.
+- *S3:* the near-limit report lists S2 files of 450-500 lines inclusive
+  (today 6: `DocumentsRepositoryImpl.kt` 493, `SignatureRepository.kt` 485,
+  `DocumentEntityExtractor.kt` 480, `LayoutAwareFieldExtractors.kt` 467,
+  `ReadablePdfCache.kt` 455, `DocumentTypeClassifier.kt` 451 — checks the
+  first report only; the count may change later).
+- *Criteria:* (1) JVM tests pin the boundaries 449 (nothing), 450 and 500
+  (warn), 501 (violation needing an entry), and the ceiling cases above;
+  (2) mutations red then green from an unmutated final run: a baseline entry
+  removed, and a baselined file grown past its ceiling; (3) a stale entry (file
+  at or under 500) fails with "remove the entry"; (4) the full kotlin gate
+  passes and its console shows the 450-500 list; (5) Development Rules state
+  the limit, the ceiling and the `BeamUi.kt` exception.
+- *Out of scope:* any production file (no extraction in the four baselined
+  files), the limits 400/120/8.
 
 **S3. Near-limit warning.** The size gates print, without failing, every gated
 file at ≥ 90% of its limit, so a slice that touches one plans the extraction
