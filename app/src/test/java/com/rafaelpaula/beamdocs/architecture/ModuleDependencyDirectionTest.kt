@@ -1191,26 +1191,7 @@ class ModuleDependencyDirectionTest {
                 removalPlan = "move Android model runtime adapters to a data/platform package if the model graduates beyond shadow usage",
             ),
         )
-        val reservedEmptyModules = listOf(
-            ReservedEmptyModule(
-                module = ":feature:backup",
-                owner = "Backup feature boundary",
-                reason = "reserved boundary for a later split of backup UI/contracts out of Settings; backup UI still lives behind the Settings route",
-                activationPlan = "move the backup settings route and its contracts here when the backup UI is split from :feature:settings",
-            ),
-            ReservedEmptyModule(
-                module = ":feature:folders",
-                owner = "Documents entry-point split",
-                reason = "reserved boundary from modularization slice 09; the folders UI still shares DocumentsRoute/DocumentsViewModel with :feature:document",
-                activationPlan = "move the folders entry point here once folder state leaves DocumentsViewModel, without introducing a feature -> feature dependency",
-            ),
-            ReservedEmptyModule(
-                module = ":feature:home",
-                owner = "Documents entry-point split",
-                reason = "reserved boundary from modularization slice 09; the home UI still shares DocumentsRoute/DocumentsViewModel with :feature:document",
-                activationPlan = "move the home entry point here once the shared documents state holder is split, without introducing a feature -> feature dependency",
-            ),
-        )
+        val reservedEmptyModules = emptyList<ReservedEmptyModule>()
         const val BACKUP_SIGNATURE_CONTRACTS_REASON =
             "the contracts BackupRepository, BackupFolderGrant, SavedSignatureRepository and SignatureSource take " +
                 "OperationalUri from the Android library :core:privacy (it wraps android.net.Uri), while " +

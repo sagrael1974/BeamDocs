@@ -49,10 +49,7 @@
             <option value="$PROJECT_DIR$/domain/ocr" />
             <option value="$PROJECT_DIR$/domain/signatures" />
             <option value="$PROJECT_DIR$/feature" />
-            <option value="$PROJECT_DIR$/feature/backup" />
             <option value="$PROJECT_DIR$/feature/document" />
-            <option value="$PROJECT_DIR$/feature/folders" />
-            <option value="$PROJECT_DIR$/feature/home" />
             <option value="$PROJECT_DIR$/feature/postscan" />
             <option value="$PROJECT_DIR$/feature/scan" />
             <option value="$PROJECT_DIR$/feature/settings" />
