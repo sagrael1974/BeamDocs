@@ -30,7 +30,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRe
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorResolver
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
@@ -41,7 +41,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredRevisionWrit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
-import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrArtifactWrite
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers

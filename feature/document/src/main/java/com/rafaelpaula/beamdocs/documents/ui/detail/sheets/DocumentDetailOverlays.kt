@@ -10,7 +10,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
 import com.rafaelpaula.beamdocs.documents.ui.contract.onSaveRequested

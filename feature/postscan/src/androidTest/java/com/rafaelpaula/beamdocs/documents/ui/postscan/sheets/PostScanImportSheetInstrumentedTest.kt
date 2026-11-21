@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetInput

@@ -1162,20 +1162,6 @@ class ModuleDependencyDirectionTest {
         )
         val knownSplitPackages = listOf(
             KnownSplitPackage(
-                packageName = "com.rafaelpaula.beamdocs.core.billing",
-                modules = listOf(":app", ":core:common"),
-                owner = "Monetization boundary",
-                reason = "app still hosts billing wiring in the core billing package while the contracts live in core:common",
-                removalPlan = "move the app-owned billing adapters into an app package when :app feature internals are pulled out",
-            ),
-            KnownSplitPackage(
-                packageName = "com.rafaelpaula.beamdocs.core.common",
-                modules = listOf(":app", ":core:common"),
-                owner = "App composition root",
-                reason = "legacy app-owned helpers still declare the shared core.common package",
-                removalPlan = "move the app-owned helpers to an app package when :app feature internals are pulled out",
-            ),
-            KnownSplitPackage(
                 packageName = "com.rafaelpaula.beamdocs.core.preferences",
                 modules = listOf(":core:common", ":core:settings"),
                 owner = "Settings contract boundary",
@@ -1183,46 +1169,11 @@ class ModuleDependencyDirectionTest {
                 removalPlan = "give core:settings its own package once the settings contract split is finished",
             ),
             KnownSplitPackage(
-                packageName = "com.rafaelpaula.beamdocs.core.security",
-                modules = listOf(":app", ":core:security"),
-                owner = "App Lock platform boundary",
-                reason = "AppLockGate remains app-owned in the core.security package, mirroring the monolith baseline entry",
-                removalPlan = "move the App Lock Compose gate to an app UI package when the legacy app-owned core package is split",
-            ),
-            KnownSplitPackage(
-                packageName = "com.rafaelpaula.beamdocs.documents.domain.classifier",
-                modules = listOf(":domain:documents", ":domain:folders"),
-                owner = "Documents domain split",
-                reason = "folder classification was extracted into domain:folders but kept the documents classifier package",
-                removalPlan = "rename the folders-owned classifier package when the folders domain gets its own namespace",
-            ),
-            KnownSplitPackage(
                 packageName = "com.rafaelpaula.beamdocs.documents.domain.intelligence",
                 modules = listOf(":app", ":domain:documents"),
                 owner = "Smart Recognition runtime boundary",
                 reason = "the Android model adapter mirrors the domain intelligence package for DI/runtime compatibility",
                 removalPlan = "move Android model runtime adapters to a data/platform package if the model graduates beyond shadow usage",
-            ),
-            KnownSplitPackage(
-                packageName = "com.rafaelpaula.beamdocs.documents.domain.model",
-                modules = listOf(":domain:documents", ":domain:folders", ":domain:ocr"),
-                owner = "Documents domain split",
-                reason = "the shared documents model package is declared by all three domain modules after the domain split",
-                removalPlan = "give folders and ocr their own model packages when their domain namespaces are finalized",
-            ),
-            KnownSplitPackage(
-                packageName = "com.rafaelpaula.beamdocs.documents.domain.repository",
-                modules = listOf(":domain:documents", ":domain:folders", ":domain:ocr"),
-                owner = "Documents domain split",
-                reason = "repository contracts for folders and ocr were extracted but kept the documents repository package",
-                removalPlan = "give folders and ocr their own repository packages when their domain namespaces are finalized",
-            ),
-            KnownSplitPackage(
-                packageName = "com.rafaelpaula.beamdocs.documents.domain.usecase",
-                modules = listOf(":domain:documents", ":domain:folders"),
-                owner = "Documents domain split",
-                reason = "folder use cases were extracted into domain:folders but kept the documents usecase package",
-                removalPlan = "give folders its own usecase package when the folders domain gets its own namespace",
             ),
         )
         val reservedEmptyModules = listOf(

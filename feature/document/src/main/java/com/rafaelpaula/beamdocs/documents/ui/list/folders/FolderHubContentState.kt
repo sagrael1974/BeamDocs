@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter

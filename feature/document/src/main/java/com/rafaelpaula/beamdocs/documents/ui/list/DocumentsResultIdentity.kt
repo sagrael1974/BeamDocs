@@ -1,6 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 
 /**
  * The query inputs a documents result was computed from: the "result identity" of

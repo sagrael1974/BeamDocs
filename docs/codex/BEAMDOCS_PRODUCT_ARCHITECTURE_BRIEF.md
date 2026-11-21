@@ -348,13 +348,13 @@ signature/billing/DataStore leakage in manifests, and no data loss on failure.
 - `core/privacy/src/main/java/com/rafaelpaula/beamdocs/core/privacy/OperationalUri.kt`
 - `core/security/src/main/java/com/rafaelpaula/beamdocs/core/security/BeamSecurityPolicy.kt`
 - `core/security/src/main/java/com/rafaelpaula/beamdocs/core/security/SensitiveOperationCacheCleaner.kt`
-- `app/src/main/java/com/rafaelpaula/beamdocs/core/security/AppLockGate.kt`
-- `app/src/main/java/com/rafaelpaula/beamdocs/core/security/AppLockViewModel.kt`
-- `app/src/main/java/com/rafaelpaula/beamdocs/core/security/SecureWindowEffect.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/applock/AppLockGate.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/applock/AppLockViewModel.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/applock/SecureWindowEffect.kt`
 - `core/common/src/main/java/com/rafaelpaula/beamdocs/core/billing/ProAccessManager.kt`
 - `core/common/src/main/java/com/rafaelpaula/beamdocs/core/billing/ProEntitlementDebugController.kt`
-- `app/src/main/java/com/rafaelpaula/beamdocs/core/billing/LocalProAccessManager.kt`
-- `app/src/main/java/com/rafaelpaula/beamdocs/core/billing/LocalProEntitlementDebugController.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/billing/LocalProAccessManager.kt`
+- `app/src/main/java/com/rafaelpaula/beamdocs/billing/LocalProEntitlementDebugController.kt`
 - `app/src/main/java/com/rafaelpaula/beamdocs/paywall/ui/PaywallScreen.kt`
 
 Review focus: privacy-safe logs, App Lock lifecycle behavior, secure-window
@@ -384,7 +384,7 @@ Start with these when reviewing architecture or release readiness:
 - `app/src/test/java/com/rafaelpaula/beamdocs/core/privacy/PrivacyBaselineConfigTest.kt`
 - `app/src/test/java/com/rafaelpaula/beamdocs/core/privacy/FileProviderHardeningConfigTest.kt`
 - `app/src/test/java/com/rafaelpaula/beamdocs/core/privacy/SecureDocumentStoreBoundaryTest.kt`
-- `app/src/test/java/com/rafaelpaula/beamdocs/core/billing/ReleaseBillingBoundaryTest.kt`
+- `app/src/test/java/com/rafaelpaula/beamdocs/billing/ReleaseBillingBoundaryTest.kt`
 - `data/documents/src/androidTest/java/com/rafaelpaula/beamdocs/documents/data/local/AppDatabaseMigrationTest.kt`
 - `data/documents/src/androidTest/java/com/rafaelpaula/beamdocs/documents/data/local/DocumentsDaoPendingVisibilityTest.kt`
 - `feature/postscan/src/test/java/com/rafaelpaula/beamdocs/documents/ui/postscan/PostScanReviewSessionViewModelTest.kt`

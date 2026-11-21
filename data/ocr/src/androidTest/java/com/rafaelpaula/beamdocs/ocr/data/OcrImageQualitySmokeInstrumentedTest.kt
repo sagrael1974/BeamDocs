@@ -12,9 +12,9 @@ import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionObserver
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionStage
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
-import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderDecision
-import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderDecisionPolicy
-import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderSuggestionConfidence
+import com.rafaelpaula.beamdocs.folders.domain.classifier.FolderDecision
+import com.rafaelpaula.beamdocs.folders.domain.classifier.FolderDecisionPolicy
+import com.rafaelpaula.beamdocs.folders.domain.classifier.FolderSuggestionConfidence
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisRequest
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentAnalysisResult
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentIntelligenceAnalyzer

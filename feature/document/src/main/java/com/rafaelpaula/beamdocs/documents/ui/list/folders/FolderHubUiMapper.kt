@@ -1,6 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders
 
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus

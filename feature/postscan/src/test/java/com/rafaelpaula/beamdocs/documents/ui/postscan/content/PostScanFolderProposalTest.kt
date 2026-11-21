@@ -1,8 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 
-import com.rafaelpaula.beamdocs.documents.domain.classifier.FolderDecision
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.folders.domain.classifier.FolderDecision
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import org.junit.Assert.assertEquals
 import org.junit.Test

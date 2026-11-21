@@ -1,7 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders
 
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.MAX_FOLDER_NAME_LENGTH
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

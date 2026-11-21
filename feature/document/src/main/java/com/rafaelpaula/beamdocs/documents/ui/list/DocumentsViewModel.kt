@@ -6,8 +6,8 @@ import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.BufferOverflow

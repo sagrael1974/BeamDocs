@@ -7,7 +7,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageResult
 import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries

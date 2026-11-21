@@ -5,7 +5,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemKind
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubRootGroupHeader

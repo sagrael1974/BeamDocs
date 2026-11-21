@@ -6,10 +6,10 @@ import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
-import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderLearningInput
-import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewInput
-import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewResult
-import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanSmartOutcome
+import com.rafaelpaula.beamdocs.folders.domain.usecase.FolderLearningInput
+import com.rafaelpaula.beamdocs.folders.domain.usecase.PostScanReviewInput
+import com.rafaelpaula.beamdocs.folders.domain.usecase.PostScanReviewResult
+import com.rafaelpaula.beamdocs.folders.domain.usecase.PostScanSmartOutcome
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel

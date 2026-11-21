@@ -1,17 +1,17 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingDocuments
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
-import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewInput
-import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewResult
-import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewSaved
-import com.rafaelpaula.beamdocs.documents.domain.usecase.SavePostScanReviewUseCase
+import com.rafaelpaula.beamdocs.folders.domain.usecase.PostScanReviewInput
+import com.rafaelpaula.beamdocs.folders.domain.usecase.PostScanReviewResult
+import com.rafaelpaula.beamdocs.folders.domain.usecase.PostScanReviewSaved
+import com.rafaelpaula.beamdocs.folders.domain.usecase.SavePostScanReviewUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest

@@ -3,7 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentDate
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.core.file.DisplayNameFormatter
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentDisplayNameResolver
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand

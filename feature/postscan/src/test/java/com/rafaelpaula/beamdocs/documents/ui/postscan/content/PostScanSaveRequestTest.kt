@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartOutcome
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartStripRole
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSuggestion

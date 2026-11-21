@@ -1,9 +1,9 @@
 package com.rafaelpaula.beamdocs.backup.data
 
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderException
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
-import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.folders.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first

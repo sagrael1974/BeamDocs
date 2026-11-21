@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan
 
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.PreSaveHeaderRecognitionUiState

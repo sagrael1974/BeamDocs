@@ -4,9 +4,9 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.*
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRecorder
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
-import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryFolderSuggestion
-import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
-import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryTitleSignal
+import com.rafaelpaula.beamdocs.folders.domain.repository.CorrectionMemoryFolderSuggestion
+import com.rafaelpaula.beamdocs.folders.domain.repository.CorrectionMemoryRepository
+import com.rafaelpaula.beamdocs.folders.domain.repository.CorrectionMemoryTitleSignal
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive

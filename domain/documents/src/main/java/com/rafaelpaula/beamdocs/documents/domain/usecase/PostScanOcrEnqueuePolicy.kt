@@ -1,6 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.domain.usecase
 
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 
 /** Preserves completed OCR analysis when a post-scan review is saved. */
 object PostScanOcrEnqueuePolicy {

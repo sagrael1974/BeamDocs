@@ -1,8 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

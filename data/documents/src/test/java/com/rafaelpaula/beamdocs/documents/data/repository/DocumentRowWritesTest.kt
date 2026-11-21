@@ -13,7 +13,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRe
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorResolver
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

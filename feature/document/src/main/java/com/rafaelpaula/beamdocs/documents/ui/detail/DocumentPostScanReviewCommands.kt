@@ -2,9 +2,9 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
-import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewInput
-import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewResult
-import com.rafaelpaula.beamdocs.documents.domain.usecase.SavePostScanReviewUseCase
+import com.rafaelpaula.beamdocs.folders.domain.usecase.PostScanReviewInput
+import com.rafaelpaula.beamdocs.folders.domain.usecase.PostScanReviewResult
+import com.rafaelpaula.beamdocs.folders.domain.usecase.SavePostScanReviewUseCase
 import javax.inject.Inject
 
 /**

@@ -1,6 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 
 internal enum class DocumentsContentState {
     Loading,

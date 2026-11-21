@@ -3,7 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderFilter
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.components.InlineSearchBackHandler
 
 /** Route-driven side effects of the documents screen: bulk move, filter entry and root reporting. */

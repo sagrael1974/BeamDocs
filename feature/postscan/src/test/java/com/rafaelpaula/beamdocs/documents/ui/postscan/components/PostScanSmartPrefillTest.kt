@@ -1,6 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartOutcome
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionFingerprint
 import com.rafaelpaula.beamdocs.documents.ui.contract.SmartSuggestionUiInput

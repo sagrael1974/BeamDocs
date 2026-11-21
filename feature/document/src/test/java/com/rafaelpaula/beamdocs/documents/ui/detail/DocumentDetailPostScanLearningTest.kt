@@ -1,11 +1,11 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
-import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewResult
-import com.rafaelpaula.beamdocs.documents.domain.usecase.PostScanReviewSaved
+import com.rafaelpaula.beamdocs.folders.domain.usecase.PostScanReviewResult
+import com.rafaelpaula.beamdocs.folders.domain.usecase.PostScanReviewSaved
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import kotlinx.coroutines.currentCoroutineContext

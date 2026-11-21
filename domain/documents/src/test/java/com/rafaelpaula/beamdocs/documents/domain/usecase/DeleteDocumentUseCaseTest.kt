@@ -1,7 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.domain.usecase
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext

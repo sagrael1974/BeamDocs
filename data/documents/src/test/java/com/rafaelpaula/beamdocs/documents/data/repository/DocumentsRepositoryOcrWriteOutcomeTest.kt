@@ -16,7 +16,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelecto
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorResolver
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
-import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrArtifactWrite
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

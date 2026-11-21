@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list.folders
 
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
+import com.rafaelpaula.beamdocs.folders.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import java.text.Collator
 import java.util.Locale

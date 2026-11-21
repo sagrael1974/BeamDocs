@@ -1,7 +1,7 @@
 package com.rafaelpaula.beamdocs.backup.data
 
 import com.rafaelpaula.beamdocs.backup.domain.BackupWorkspaceSnapshot
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderSchedulePolicy
 
 /**

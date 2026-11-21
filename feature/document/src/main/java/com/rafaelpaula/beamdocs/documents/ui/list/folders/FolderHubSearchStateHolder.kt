@@ -7,9 +7,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
-import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.folders.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListDateContext
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListDateContextSource
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListGrouping

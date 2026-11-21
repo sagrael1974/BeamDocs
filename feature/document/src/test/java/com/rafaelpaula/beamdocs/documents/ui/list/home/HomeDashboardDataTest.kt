@@ -1,6 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListDateContext
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListGrouping
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem

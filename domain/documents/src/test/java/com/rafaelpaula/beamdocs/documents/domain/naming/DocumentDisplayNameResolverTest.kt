@@ -2,7 +2,7 @@ package com.rafaelpaula.beamdocs.documents.domain.naming
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
-import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

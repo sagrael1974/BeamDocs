@@ -1,10 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
-import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
-import com.rafaelpaula.beamdocs.documents.domain.usecase.FolderLearningInput
-import com.rafaelpaula.beamdocs.documents.domain.usecase.RecordFolderLearningUseCase
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderException
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.folders.domain.repository.FoldersRepository
+import com.rafaelpaula.beamdocs.folders.domain.usecase.FolderLearningInput
+import com.rafaelpaula.beamdocs.folders.domain.usecase.RecordFolderLearningUseCase
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -17,7 +17,7 @@ import javax.inject.Inject
  * **Smart Organization.** Every move here goes through [RecordFolderLearningUseCase], which records
  * the folder preference *and* correction memory, and can demote a corrected rule. That is
  * deliberately more than the document list does through
- * [com.rafaelpaula.beamdocs.documents.domain.usecase.FolderCommands], which records preference only:
+ * [com.rafaelpaula.beamdocs.folders.domain.usecase.FolderCommands], which records preference only:
  * a bulk move of many documents must not weigh as many corrections. The two paths stay distinct.
  *
  * An explicit move from the detail screen never demotes before the move

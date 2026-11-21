@@ -44,5 +44,5 @@ class PostScanDraftRestorationInstrumentedTest {
     }
 
     private fun document() = DocumentDetailUiModel(id = 7L, fileName = "original-uuid.pdf",
-        displayName = "original-uuid", pageCount = 1, formattedDate = "", thumbnailUri = null, fileUri = "", extractedText = null, sourceType = "import", ocrStatus = com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus.PENDING)
+        displayName = "original-uuid", pageCount = 1, formattedDate = "", thumbnailUri = null, fileUri = "", extractedText = null, sourceType = "import", ocrStatus = com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus.PENDING)
 }
