@@ -3768,6 +3768,32 @@ in CI) and a one-time `lint-baseline.xml` that may only shrink.
 `warningsAsErrors` for a short list (new API, missing translations, wrong
 thread).
 
+*Q1 remainder, scope approved 2026-11-21* ("zatwierdzam Q1 z pięcioma
+wskazanymi regułami", with two corrections from a pasted review, both checked
+in the code). #290 already lints every module in `codex_check` (`-Mode ui`,
+`release`, `all`) and CI (`lintDebug`, `lintRelease`), so no
+`checkDependencies`. Measured on `00205a06`, 22 Android modules: 0 errors, 119
+warnings, 6 hints; no `lint {}`, baseline or `lint.xml` anywhere.
+- One convention plugin in `build-logic`, applied by the library convention
+  and by `:app`. Exactly five rules become errors: `NewApi`, `InlinedApi`,
+  `MissingTranslation`, `MissingQuantity`, `WrongThread`. Every other rule keeps
+  its current severity; no `checkOnly`, no global `warningsAsErrors`.
+- `LintBaselineFixed` is an error, so a fixed entry that stays in a baseline
+  fails the build. A hand-added entry is still caught only by diff review.
+- Baselines hold only today's violations of the five rules: 24
+  `MissingQuantity` in `:core:ui` (`many` missing in es/fr/it/pt) and 1
+  `InlinedApi` in `:core:notifications`. Two files, no others. The six
+  `TrustAllX509TrustManager` from the bouncycastle jar and all other warnings
+  stay visible as warnings.
+- Acceptance: `lintDebug` and `lintRelease` green in every module (`-Mode
+  kotlin` skips lint), the full kotlin gate, CI. Mutations, not committed:
+  a `NewApi` violation and a plural without `many` turn lint red; fixing one
+  baselined issue turns it red with id `LintBaselineFixed`, and removing exactly
+  that entry turns it green again.
+- Out of scope: fixing the existing warnings (the `many` forms are a
+  translation change, a separate slice), `:benchmark`, CI and `codex_check`.
+- One Sonnet worker, self-review, no QA agent, no device.
+
 **Q2. Dropped (2026-10-25).** CI already runs what `-Mode kotlin` runs:
 `compileDebugUnitTestKotlin compileTestKotlin compileDebugAndroidTestKotlin`
 (`.github/workflows/ci.yml`:76-77) and `testDebugUnitTest test` in every
