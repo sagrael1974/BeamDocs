@@ -23,7 +23,6 @@ import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
-import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
@@ -445,12 +444,6 @@ class PendingScanDocumentRegistrarAndroidTest {
             pdfSelector = com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators), DocumentArtifactPaths(locators, storagePaths), documentStore, dispatchers),
             autoBackupScheduler = object : AutoBackupScheduler {
                 override fun enqueueNewPdf(documentId: Long) = Unit
-            },
-            documentDeleter = object : DocumentDeleter {
-                override suspend fun delete(documentId: Long) = Unit
-                override suspend fun delete(documentIds: Collection<Long>) = Unit
-                override suspend fun deleteExpiredDraft(documentId: Long, cutoffMillis: Long) =
-                    error("registration never cleans up drafts")
             },
             dispatchers = dispatchers,
             clock = SystemDefaultZoneClock

@@ -28,7 +28,6 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
-import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionCommitter
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionReader
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
@@ -209,16 +208,6 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
             },
             // Nothing in a backup or a restore deletes a document. A no-op would let a future case
             // that does reach this pass while deleting nothing, so it fails instead.
-            documentDeleter = object : DocumentDeleter {
-                override suspend fun delete(documentId: Long) =
-                    error("Backup and restore must not delete document $documentId.")
-
-                override suspend fun delete(documentIds: Collection<Long>) =
-                    error("Backup and restore must not delete documents $documentIds.")
-
-                override suspend fun deleteExpiredDraft(documentId: Long, cutoffMillis: Long) =
-                    error("Backup and restore must not delete draft $documentId.")
-            },
             dispatchers = dispatchers,
             clock = SystemDefaultZoneClock
         )

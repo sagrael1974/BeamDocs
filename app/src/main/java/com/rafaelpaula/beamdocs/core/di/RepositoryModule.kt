@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
 import com.rafaelpaula.beamdocs.documents.data.repository.BackupSnapshotRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.DocumentDeletionImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentRemindersRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
@@ -54,8 +55,9 @@ abstract class RepositoryModule {
     ): DocumentPdfAccess
 
     /**
-     * One [DocumentsRepositoryImpl] behind every document role: the class is the `@Singleton`, so
-     * each unscoped binding below hands out that same instance.
+     * One [DocumentsRepositoryImpl] behind every document role except [DocumentDeletion], which
+     * [DocumentDeletionImpl] owns: each class is a `@Singleton`, so each unscoped binding below
+     * hands out that same instance.
      */
     @Binds
     abstract fun bindDocumentQueries(impl: DocumentsRepositoryImpl): DocumentQueries
@@ -73,7 +75,7 @@ abstract class RepositoryModule {
     abstract fun bindDocumentOcrState(impl: DocumentsRepositoryImpl): DocumentOcrState
 
     @Binds
-    abstract fun bindDocumentDeletion(impl: DocumentsRepositoryImpl): DocumentDeletion
+    abstract fun bindDocumentDeletion(impl: DocumentDeletionImpl): DocumentDeletion
 
     @Binds
     abstract fun bindDocumentMaintenance(impl: DocumentsRepositoryImpl): DocumentMaintenance

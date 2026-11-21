@@ -27,7 +27,6 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
 import com.rafaelpaula.beamdocs.documents.domain.model.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentMaintenance
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
@@ -36,7 +35,6 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreation
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
-import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
@@ -61,7 +59,6 @@ class DocumentsRepositoryImpl @Inject constructor(
     private val artifactPaths: DocumentArtifactPaths,
     private val pdfSelector: DocumentPdfSelector,
     private val autoBackupScheduler: AutoBackupScheduler,
-    private val documentDeleter: DocumentDeleter,
     private val dispatchers: CoroutineDispatchers,
     private val clock: Clock
 ) : DocumentQueries,
@@ -69,7 +66,6 @@ class DocumentsRepositoryImpl @Inject constructor(
     DocumentCreation,
     PendingDocuments,
     DocumentOcrState,
-    DocumentDeletion,
     DocumentMaintenance {
     private val privacyLogger: PrivacyLogger = PrivacyLogger()
 
@@ -276,37 +272,8 @@ class DocumentsRepositoryImpl @Inject constructor(
         dao.updateFileName(id, pdfFileName(newName), nameSource)
     }
 
-    /**
-     * Both deletion entries now go through [DocumentDeletionCoordinator], which removes the row and
-     * the record of the outstanding file work in one transaction and sweeps the files afterwards.
-     * The previous order — files, then row — could not survive a process death between the two, and
-     * left nothing behind that said a file was missing.
-     */
-    override suspend fun deleteDocument(id: Long) = withContext(dispatchers.io) {
-        documentDeleter.delete(id)
-    }
-
-    /**
-     * A multi-select is one call, not a loop over [deleteDocument]: the coordinator commits the
-     * whole selection in a single transaction, so a failure leaves every selected document in place
-     * instead of half of them gone.
-     */
-    override suspend fun deleteDocuments(ids: Collection<Long>) = withContext(dispatchers.io) {
-        documentDeleter.delete(ids)
-    }
-
     override suspend fun getExpiredPendingDraftIds(cutoffMillis: Long): List<Long> =
         dao.getPendingIdsOlderThan(cutoffMillis)
-
-    /**
-     * The eligibility is re-checked inside the deletion transaction, not here: a Save can land
-     * between [getExpiredPendingDraftIds] and this call, and a check outside the transaction would
-     * still lose to one that lands after it.
-     */
-    override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean =
-        withContext(dispatchers.io) {
-            documentDeleter.deleteExpiredDraft(id, cutoffMillis)
-        }
 
     override suspend fun cleanupExpiredCaches() = withContext(dispatchers.io) {
         documentStore.cleanupExpiredCaches()

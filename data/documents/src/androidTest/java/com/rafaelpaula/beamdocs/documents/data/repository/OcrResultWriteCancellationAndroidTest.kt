@@ -12,7 +12,6 @@ import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
-import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
@@ -266,12 +265,6 @@ class OcrResultWriteCancellationAndroidTest {
                 override fun enqueueNewPdf(documentId: Long) = Unit
             },
             // An OCR write never deletes a document; reaching the deleter is a failure.
-            documentDeleter = object : DocumentDeleter {
-                override suspend fun delete(documentId: Long) = error("OCR write must not delete $documentId")
-                override suspend fun delete(documentIds: Collection<Long>) = error("OCR write must not delete $documentIds")
-                override suspend fun deleteExpiredDraft(documentId: Long, cutoffMillis: Long) =
-                    error("OCR write must not delete draft $documentId")
-            },
             dispatchers = dispatchers,
             clock = SystemDefaultZoneClock
         )
