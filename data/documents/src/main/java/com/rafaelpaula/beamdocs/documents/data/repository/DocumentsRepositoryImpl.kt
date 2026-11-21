@@ -40,6 +40,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
+import java.time.Clock
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
@@ -61,7 +62,8 @@ class DocumentsRepositoryImpl @Inject constructor(
     private val pdfSelector: DocumentPdfSelector,
     private val autoBackupScheduler: AutoBackupScheduler,
     private val documentDeleter: DocumentDeleter,
-    private val dispatchers: CoroutineDispatchers
+    private val dispatchers: CoroutineDispatchers,
+    private val clock: Clock
 ) : DocumentQueries,
     DocumentCommands,
     DocumentCreation,
@@ -195,7 +197,7 @@ class DocumentsRepositoryImpl @Inject constructor(
             nameSource = sourceType.toInitialNameSource(),
             fileUri = fileUri,
             thumbnailUri = thumbnailUri,
-            createdAt = System.currentTimeMillis(),
+            createdAt = clock.millis(),
             pageCount = pageCount,
             fileSizeBytes = fileSizeBytes,
             requiresSignature = requiresSignature,
@@ -214,7 +216,7 @@ class DocumentsRepositoryImpl @Inject constructor(
             nameSource = request.sourceType.toInitialNameSource(),
             fileUri = request.fileUri,
             thumbnailUri = request.thumbnailUri,
-            createdAt = System.currentTimeMillis(),
+            createdAt = clock.millis(),
             pageCount = request.pageCount,
             fileSizeBytes = request.fileSizeBytes,
             requiresSignature = request.requiresSignature,
@@ -371,7 +373,7 @@ class DocumentsRepositoryImpl @Inject constructor(
         suggestedNameBasis: SuggestedNameBasis?,
         artifact: OcrArtifactWrite
     ) {
-        val now = System.currentTimeMillis()
+        val now = clock.millis()
         val previousArtifact = artifactDao.getByDocumentId(id)
         val newArtifactRefs = mutableListOf<String>()
         fun secureText(kind: SecureTextArtifactKind, text: String): String =

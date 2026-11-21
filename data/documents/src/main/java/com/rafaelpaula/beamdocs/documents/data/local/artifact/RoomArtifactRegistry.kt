@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactTransitionRejection
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactTransitionResult
 import com.rafaelpaula.beamdocs.core.artifact.RandomArtifactIdFactory
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import java.time.Clock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -31,11 +32,11 @@ class RoomArtifactRegistry internal constructor(
 ) : ArtifactRegistry {
 
     @Inject
-    constructor(dao: ArtifactRegistryDao, dispatchers: CoroutineDispatchers) : this(
+    constructor(dao: ArtifactRegistryDao, dispatchers: CoroutineDispatchers, clock: Clock) : this(
         dao = dao,
         dispatchers = dispatchers,
         idFactory = RandomArtifactIdFactory,
-        clock = System::currentTimeMillis
+        clock = clock::millis
     )
 
     override suspend fun mint(kind: ArtifactKind): ArtifactRef = withContext(dispatchers.io) {

@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
+import java.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -22,7 +23,8 @@ class FoldersRepositoryImpl @Inject constructor(
     private val folderDao: FolderDao,
     private val folderPreferenceDao: FolderPreferenceDao,
     private val documentsDao: DocumentsDao,
-    private val database: AppDatabase
+    private val database: AppDatabase,
+    private val clock: Clock
 ) : FoldersRepository {
 
     override fun getFolders(): Flow<List<FolderItem>> = 
@@ -45,7 +47,7 @@ class FoldersRepositoryImpl @Inject constructor(
         }
 
         return try {
-            folderDao.insertFolder(FolderEntity(name = normalizedName))
+            folderDao.insertFolder(FolderEntity(name = normalizedName, createdAt = clock.millis()))
         } catch (e: android.database.sqlite.SQLiteConstraintException) {
             throw FolderException.FolderAlreadyExists(normalizedName)
         }
@@ -100,7 +102,7 @@ class FoldersRepositoryImpl @Inject constructor(
     override suspend fun recordFolderPreference(category: String?, folderId: Long?) {
         val normalizedCategory = category?.trim()?.takeIf { it.isNotBlank() } ?: return
         val targetFolderId = folderId ?: return
-        val now = System.currentTimeMillis()
+        val now = clock.millis()
         val current = folderPreferenceDao.getPreference(normalizedCategory, targetFolderId)
 
         folderPreferenceDao.upsertPreference(
@@ -117,7 +119,7 @@ class FoldersRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getPreferredFolderForCategory(category: String): FolderItem? {
-        val minLastUsedAt = System.currentTimeMillis() - PREFERENCE_MAX_AGE_MS
+        val minLastUsedAt = clock.millis() - PREFERENCE_MAX_AGE_MS
         val preference = folderPreferenceDao.getBestPreference(
             category = category,
             minCount = PREFERENCE_MIN_COUNT,

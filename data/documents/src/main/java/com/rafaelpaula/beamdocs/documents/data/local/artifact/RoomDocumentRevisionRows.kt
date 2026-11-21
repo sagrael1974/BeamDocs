@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionRow
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionRows
 import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionPublication
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
+import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -32,13 +33,14 @@ class RoomDocumentRevisionRows internal constructor(
         selector: DocumentPdfSelector,
         artifacts: RoomDocumentDeletionSnapshotReader,
         registry: RoomArtifactRegistry,
-        journalDao: ArtifactCommitJournalDao
+        journalDao: ArtifactCommitJournalDao,
+        clock: Clock
     ) : this(
         dao = dao,
         selector = selector,
         artifacts = artifacts,
         retirementJournal = RoomArtifactRetirementJournal(registry, journalDao),
-        clock = System::currentTimeMillis
+        clock = clock::millis
     )
 
     override suspend fun read(documentId: Long): DocumentRevisionRow? {

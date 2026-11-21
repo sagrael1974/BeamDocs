@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.artifact.RandomArtifactIdFactory
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
@@ -16,6 +17,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.ReservedArtifact
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import java.io.File
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -50,11 +52,13 @@ class ArtifactRecoveryClaimRaceTest {
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        pdfFileManager = PdfFileManager(context)
+        pdfFileManager = PdfFileManager(context, clock = SystemDefaultZoneClock)
         documentStore = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = pdfFileManager,
-            cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())
+            cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider()),
+            monotonic = TimeSource.Monotonic,
+            clock = SystemDefaultZoneClock
         )
         commitStore = RoomArtifactCommitStore(
             database = database,

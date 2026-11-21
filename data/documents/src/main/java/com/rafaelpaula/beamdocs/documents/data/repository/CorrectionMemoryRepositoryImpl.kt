@@ -19,13 +19,15 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.NO_TITLE_KEY
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryFolderSuggestion
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.CorrectionMemoryTitleSignal
+import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class CorrectionMemoryRepositoryImpl @Inject constructor(
     private val dao: DocumentCorrectionPreferenceDao,
-    private val folderDao: FolderDao
+    private val folderDao: FolderDao,
+    private val clock: Clock
 ) : CorrectionMemoryRepository {
 
     companion object {
@@ -63,7 +65,7 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
             return
         }
 
-        val now = System.currentTimeMillis()
+        val now = clock.millis()
         val ruleId = CorrectionMemoryRuleId.of(type, issuerKey, titleKey, safeTargetKind, safeTargetKey)
         dao.incrementRule(
             ruleId = ruleId,
@@ -97,7 +99,7 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
             return
         }
 
-        val now = System.currentTimeMillis()
+        val now = clock.millis()
         dao.incrementPreference(
             analysisType = type,
             issuerKey = issuerKey,
@@ -153,7 +155,7 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
             return
         }
 
-        val now = System.currentTimeMillis()
+        val now = clock.millis()
         dao.deleteRulesForAnalysisExceptTarget(
             analysisType = type,
             issuerKey = issuerKey,
@@ -346,7 +348,7 @@ class CorrectionMemoryRepositoryImpl @Inject constructor(
 
     override suspend fun demoteRule(ruleId: String?, reason: String?) {
         if (ruleId.isNullOrBlank()) return
-        dao.incrementRuleNegative(ruleId, System.currentTimeMillis())
+        dao.incrementRuleNegative(ruleId, clock.millis())
     }
 
     override suspend fun pruneWeakRules(now: Long) {

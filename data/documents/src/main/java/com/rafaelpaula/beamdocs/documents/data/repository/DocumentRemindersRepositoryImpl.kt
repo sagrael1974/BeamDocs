@@ -5,12 +5,14 @@ import com.rafaelpaula.beamdocs.documents.data.local.toDomain
 import com.rafaelpaula.beamdocs.documents.data.local.toEntity
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
+import java.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 class DocumentRemindersRepositoryImpl @Inject constructor(
-    private val dao: DocumentReminderDao
+    private val dao: DocumentReminderDao,
+    private val clock: Clock
 ) : DocumentRemindersRepository {
 
     override fun observeCommittedReminders(): Flow<List<DocumentReminder>> =
@@ -32,7 +34,7 @@ class DocumentRemindersRepositoryImpl @Inject constructor(
         dao.replaceForDocument(reminder.toEntity())
 
     override suspend fun commitPendingReminders(documentId: Long) {
-        dao.commitPendingForDocument(documentId, System.currentTimeMillis())
+        dao.commitPendingForDocument(documentId, clock.millis())
     }
 
     override suspend fun deleteReminder(reminderId: String) {

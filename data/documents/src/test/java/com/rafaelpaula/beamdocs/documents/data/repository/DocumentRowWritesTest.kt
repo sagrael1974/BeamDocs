@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.data.repository
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentDeleter
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
@@ -69,7 +70,8 @@ class DocumentRowWritesTest {
             pdfSelector = DocumentPdfSelector(dao, DocumentArtifactRefs(locators), paths, documentStore, dispatchers),
             autoBackupScheduler = mock<AutoBackupScheduler>(),
             documentDeleter = mock<DocumentDeleter>(),
-            dispatchers = dispatchers
+            dispatchers = dispatchers,
+            clock = SystemDefaultZoneClock
         )
     }
 

@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.core.artifact.RandomArtifactIdFactory
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactCommitStore
 import com.rafaelpaula.beamdocs.documents.data.artifact.ReservedArtifact
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
+import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -35,13 +36,14 @@ class RoomArtifactCommitStore internal constructor(
     constructor(
         database: AppDatabase,
         registryDao: ArtifactRegistryDao,
-        journalDao: ArtifactCommitJournalDao
+        journalDao: ArtifactCommitJournalDao,
+        clock: Clock
     ) : this(
         database = database,
         registryDao = registryDao,
         journalDao = journalDao,
         idFactory = RandomArtifactIdFactory,
-        clock = System::currentTimeMillis
+        clock = clock::millis
     )
 
     override suspend fun reserve(

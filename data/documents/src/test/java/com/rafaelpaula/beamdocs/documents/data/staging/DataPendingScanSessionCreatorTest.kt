@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
 import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationFailureReason
 import com.rafaelpaula.beamdocs.core.file.PdfA4NormalizationResult
@@ -111,7 +112,8 @@ class DataPendingScanSessionCreatorTest {
             pendingScanSessionRepository = sessions,
             stagedArtifacts = stagedArtifacts,
             privacyLogger = PrivacyLogger(),
-            dispatchers = dispatchers
+            dispatchers = dispatchers,
+            clock = SystemDefaultZoneClock
         )
     }
 

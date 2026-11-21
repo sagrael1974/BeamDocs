@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.model.FolderException
 import com.rafaelpaula.beamdocs.documents.domain.model.MAX_FOLDER_NAME_LENGTH
@@ -67,9 +68,10 @@ class RestoredWorkspaceRepositoryImplTest {
             folderDao = database.folderDao(),
             folderPreferenceDao = database.folderPreferenceDao(),
             documentsDao = database.documentsDao(),
-            database = database
+            database = database,
+            clock = SystemDefaultZoneClock
         )
-        remindersRepository = DocumentRemindersRepositoryImpl(database.documentReminderDao())
+        remindersRepository = DocumentRemindersRepositoryImpl(database.documentReminderDao(), clock = SystemDefaultZoneClock)
         repository = RestoredWorkspaceRepositoryImpl(
             database = database,
             documentsRepository = documentsRepository,
@@ -121,7 +123,7 @@ class RestoredWorkspaceRepositoryImplTest {
     @Test
     fun restoreMergesFoldersPreservesExistingPinAndWritesReminderAtomically() = runBlocking {
         val existingFolderId = database.folderDao().insertFolder(
-            FolderEntity(name = "Faktury", isPinned = false)
+            FolderEntity(name = "Faktury", isPinned = false, createdAt = System.currentTimeMillis())
         )
 
         val result = repository.saveRestoredWorkspaceAtomically(
@@ -144,7 +146,8 @@ class RestoredWorkspaceRepositoryImplTest {
                     sourceType = "restore",
                     manualType = null,
                     folderRef = "folder-1",
-                    isFavorite = true
+                    isFavorite = true,
+                    createdAt = System.currentTimeMillis()
                 )
             ),
             reminders = listOf(
@@ -217,7 +220,8 @@ class RestoredWorkspaceRepositoryImplTest {
         sourceType = "restore",
         manualType = null,
         folderRef = null,
-        isFavorite = false
+        isFavorite = false,
+        createdAt = System.currentTimeMillis()
     )
 
     private fun restoredReminder(
@@ -250,7 +254,8 @@ class RestoredWorkspaceRepositoryImplTest {
                     requiresSignature = false,
                     sourceType = "restore",
                     manualType = null,
-                    folderRef = "folder-1"
+                    folderRef = "folder-1",
+                    createdAt = System.currentTimeMillis()
                 )
             ),
             reminders = emptyList(),
@@ -278,7 +283,8 @@ class RestoredWorkspaceRepositoryImplTest {
                     nameSource = DocumentNameSource.USER,
                     requiresSignature = false,
                     sourceType = "restore",
-                    manualType = null
+                    manualType = null,
+                    createdAt = System.currentTimeMillis()
                 )
             ),
             reminders = emptyList(),
@@ -325,7 +331,8 @@ class RestoredWorkspaceRepositoryImplTest {
                         requiresSignature = false,
                         sourceType = "restore",
                         manualType = null,
-                        folderRef = "folder-1"
+                        folderRef = "folder-1",
+                        createdAt = System.currentTimeMillis()
                     )
                 ),
                 reminders = listOf(

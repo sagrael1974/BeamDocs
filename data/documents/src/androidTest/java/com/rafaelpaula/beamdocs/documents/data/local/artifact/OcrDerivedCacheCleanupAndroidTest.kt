@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.AndroidTextArtifactStorageLayout
 import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
@@ -21,6 +22,7 @@ import java.util.UUID
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
 import kotlin.random.Random
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -52,8 +54,10 @@ class OcrDerivedCacheCleanupAndroidTest {
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         store = EncryptedSecureDocumentStore(
             context = context,
-            pdfFileManager = PdfFileManager(context),
-            cipher = DocumentEnvelopeCipher(StaticKey)
+            pdfFileManager = PdfFileManager(context, clock = SystemDefaultZoneClock),
+            cipher = DocumentEnvelopeCipher(StaticKey),
+            monotonic = TimeSource.Monotonic,
+            clock = SystemDefaultZoneClock
         )
         val layout = AndroidTextArtifactStorageLayout(context)
         textArtifacts = layout.textArtifactDir()
@@ -126,7 +130,7 @@ class OcrDerivedCacheCleanupAndroidTest {
     )
 
     private fun snapshotReader(): RoomDocumentDeletionSnapshotReader {
-        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
+        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock)
         return RoomDocumentDeletionSnapshotReader(
             dao = database.documentsDao(),
             artifactDao = database.documentOcrArtifactDao(),

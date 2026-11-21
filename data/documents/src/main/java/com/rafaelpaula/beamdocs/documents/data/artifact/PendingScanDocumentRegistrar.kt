@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.toDocumentSourceType
 import com.rafaelpaula.beamdocs.documents.data.local.toInitialNameSource
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentWriter
+import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.NonCancellable
@@ -46,7 +47,8 @@ class PendingScanDocumentRegistrar @Inject constructor(
     private val sessionDao: PendingScanSessionDao,
     private val artifacts: PendingScanArtifactAccess,
     private val thumbnails: PendingScanThumbnailRenderer,
-    private val committer: DocumentArtifactCommitter
+    private val committer: DocumentArtifactCommitter,
+    private val clock: Clock
 ) : PendingScanDocumentWriter {
 
     override suspend fun savePendingDocument(pendingSessionId: String): PendingScanDocumentResult {
@@ -77,7 +79,7 @@ class PendingScanDocumentRegistrar @Inject constructor(
                     sessionId = session.sessionId,
                     documentId = insertedId,
                     thumbnailRef = thumbnailRef,
-                    updatedAt = System.currentTimeMillis()
+                    updatedAt = clock.millis()
                 ) == 1) {
                     PendingScanDocumentResult.Created(insertedId)
                 } else {
@@ -123,7 +125,7 @@ class PendingScanDocumentRegistrar @Inject constructor(
             nameSource = sourceType.toInitialNameSource(),
             fileUri = documentPdfLocator,
             thumbnailUri = thumbnailRef,
-            createdAt = System.currentTimeMillis(),
+            createdAt = clock.millis(),
             pageCount = session.pageCount,
             fileSizeBytes = session.fileSizeBytes,
             requiresSignature = session.requiresSignature,

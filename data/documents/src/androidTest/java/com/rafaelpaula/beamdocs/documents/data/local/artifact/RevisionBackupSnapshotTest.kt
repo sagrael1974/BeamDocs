@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelpaula.beamdocs.core.artifact.*
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.repository.BackupSnapshotRepositoryImpl
@@ -23,7 +24,7 @@ class RevisionBackupSnapshotTest {
             val signature = DocumentThumbnailRef(id(4))
             val store = pathOnlyStore(mapOf("current-key" to "/current.pdf", "source-key" to "/source.pdf"))
             val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
-            val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
+            val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock)
             database.artifactRegistryDao().insert(ArtifactRegistryEntity(current.id.value, "dpdf", "AVAILABLE", "current-key", updatedAt = 1))
             database.artifactRegistryDao().insert(ArtifactRegistryEntity(source.id.value, "dpdf", "AVAILABLE", "source-key", updatedAt = 1))
             database.documentsDao().insert(DocumentEntity(

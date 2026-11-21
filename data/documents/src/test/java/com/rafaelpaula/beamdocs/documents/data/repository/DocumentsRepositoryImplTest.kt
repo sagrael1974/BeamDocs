@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector
 
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
@@ -105,7 +106,8 @@ class DocumentsRepositoryImplTest {
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
             documentDeleter = documentDeleter,
-            dispatchers = testDispatchers()
+            dispatchers = testDispatchers(),
+            clock = SystemDefaultZoneClock
         )
     }
 
@@ -201,7 +203,8 @@ class DocumentsRepositoryImplTest {
             sourceType = SOURCE_TYPE_RESTORE,
             manualType = null,
             folderId = 7L,
-            isFavorite = true
+            isFavorite = true,
+            createdAt = System.currentTimeMillis()
         )
 
         repository.saveRestoredDocumentsAtomically(listOf(restored))
@@ -225,7 +228,8 @@ class DocumentsRepositoryImplTest {
             nameSource = DocumentNameSource.GENERATED,
             requiresSignature = true,
             sourceType = SOURCE_TYPE_IMPORT,
-            manualType = RestoredManualType(analysisType = "INVOICE", category = "invoices")
+            manualType = RestoredManualType(analysisType = "INVOICE", category = "invoices"),
+            createdAt = System.currentTimeMillis()
         )
 
         repository.saveRestoredDocumentsAtomically(listOf(restored))
@@ -247,7 +251,8 @@ class DocumentsRepositoryImplTest {
             nameSource = DocumentNameSource.USER,
             requiresSignature = false,
             sourceType = SOURCE_TYPE_RESTORE,
-            manualType = null
+            manualType = null,
+            createdAt = System.currentTimeMillis()
         )
         val edited = plain.copy(
             fileName = "Filled.pdf",
@@ -370,7 +375,8 @@ class DocumentsRepositoryImplTest {
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
             documentDeleter = documentDeleter,
-            dispatchers = testDispatchers(io = ioDispatcher)
+            dispatchers = testDispatchers(io = ioDispatcher),
+            clock = SystemDefaultZoneClock
         )
         val entity = DocumentEntity(
             id = 1L,
@@ -556,7 +562,8 @@ class DocumentsRepositoryImplTest {
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
             documentDeleter = documentDeleter,
-            dispatchers = testDispatchers(io = ioDispatcher)
+            dispatchers = testDispatchers(io = ioDispatcher),
+            clock = SystemDefaultZoneClock
         )
         val thumbnailRef = readableThumbnail("33333333-3333-4333-8333-333333333311", "secure/first.bdthumb")
         whenever(documentStore.readableThumbnailPath("secure/first.bdthumb")).thenReturn("cache/readable-first.jpg")
@@ -890,7 +897,8 @@ class DocumentsRepositoryImplTest {
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
             documentDeleter = documentDeleter,
-            dispatchers = testDispatchers(io = ioDispatcher)
+            dispatchers = testDispatchers(io = ioDispatcher),
+            clock = SystemDefaultZoneClock
         )
         val entity = DocumentEntity(
             id = 1L,
@@ -940,7 +948,8 @@ class DocumentsRepositoryImplTest {
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
             documentDeleter = documentDeleter,
-            dispatchers = testDispatchers(io = ioDispatcher)
+            dispatchers = testDispatchers(io = ioDispatcher),
+            clock = SystemDefaultZoneClock
         )
         whenever(dao.getById(1L)).thenReturn(null)
 
@@ -984,7 +993,8 @@ class DocumentsRepositoryImplTest {
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
             documentDeleter = documentDeleter,
-            dispatchers = testDispatchers(io = ioDispatcher)
+            dispatchers = testDispatchers(io = ioDispatcher),
+            clock = SystemDefaultZoneClock
         )
         repository.cleanupExpiredCaches()
 
@@ -1095,7 +1105,8 @@ class DocumentsRepositoryImplTest {
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
             autoBackupScheduler = autoBackupScheduler,
             documentDeleter = documentDeleter,
-            dispatchers = testDispatchers(io = ioDispatcher)
+            dispatchers = testDispatchers(io = ioDispatcher),
+            clock = SystemDefaultZoneClock
         )
         whenever(artifactDao.getByDocumentId(7L)).thenReturn(
             DocumentOcrArtifactEntity(

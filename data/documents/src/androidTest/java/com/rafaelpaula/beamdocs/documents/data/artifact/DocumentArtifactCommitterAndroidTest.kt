@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.artifact.RandomArtifactIdFactory
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
@@ -23,6 +24,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommit
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactCommitStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
 import java.io.File
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -59,14 +61,16 @@ class DocumentArtifactCommitterAndroidTest {
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        pdfFileManager = PdfFileManager(context)
+        pdfFileManager = PdfFileManager(context, clock = SystemDefaultZoneClock)
         documentStore = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = pdfFileManager,
-            cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())
+            cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider()),
+            monotonic = TimeSource.Monotonic,
+            clock = SystemDefaultZoneClock
         )
         val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
-        registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers)
+        registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock)
         committer = DocumentArtifactCommitter(
             store = RoomArtifactCommitStore(
                 database = database,
