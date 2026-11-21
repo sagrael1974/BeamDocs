@@ -23,8 +23,8 @@ import com.rafaelpaula.beamdocs.core.ocr.OcrExtractedTextLine
 import com.rafaelpaula.beamdocs.core.ocr.OcrPageCoverage
 import com.rafaelpaula.beamdocs.core.ocr.OcrPageOutcome
 import com.rafaelpaula.beamdocs.core.ocr.OcrTextExtractor
-import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
-import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.settings.BackupSettings
+import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
@@ -46,6 +46,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingSettings
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNameDecision
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyEvaluator
@@ -649,9 +650,9 @@ class OcrWorkProcessorTest {
             )
         )
         val analyzer = FakeAnalyzer()
-        val settingsRepository = FakeSettingsRepository(DocumentNamingMode.DETAILED)
+        val namingSettings = FakeDocumentNamingSettings(DocumentNamingMode.DETAILED)
 
-        processor(repository, extractor, analyzer, settingsRepository).process(DOCUMENT_ID, runAttemptCount = 0)
+        processor(repository, extractor, analyzer, namingSettings = namingSettings).process(DOCUMENT_ID, runAttemptCount = 0)
 
         assertEquals(DocumentNamingMode.DETAILED, analyzer.receivedNamingMode)
     }
@@ -876,6 +877,7 @@ class OcrWorkProcessorTest {
         extractor: FakeOcrTextExtractor,
         analyzer: FakeAnalyzer = FakeAnalyzer(),
         settingsRepository: SettingsRepository = FakeSettingsRepository(),
+        namingSettings: DocumentNamingSettings = FakeDocumentNamingSettings(),
         languageDetector: DocumentLanguageDetector = FakeLanguageDetector(),
         smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder()
     ) = OcrWorkProcessor(
@@ -895,6 +897,7 @@ class OcrWorkProcessorTest {
         analysis = OcrDocumentAnalysis(
             analyzer = analyzer,
             settingsRepository = settingsRepository,
+            namingSettings = namingSettings,
             textCleaner = TextCleaner(),
             languageDetector = languageDetector
         ),
@@ -1057,14 +1060,20 @@ class OcrWorkProcessorTest {
         }
     }
 
+    private class FakeDocumentNamingSettings(
+        initialNamingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE
+    ) : DocumentNamingSettings {
+        override val documentNamingModeFlow: Flow<DocumentNamingMode> = MutableStateFlow(initialNamingMode)
+
+        override suspend fun setDocumentNamingMode(mode: DocumentNamingMode) = Unit
+    }
+
     private class FakeSettingsRepository(
-        initialNamingMode: DocumentNamingMode = DocumentNamingMode.PRIVATE,
         language: String = "system"
     ) : SettingsRepository {
         override val languageFlow: Flow<String> = MutableStateFlow(language)
         override val isProUnlockedFlow: Flow<Boolean> = MutableStateFlow(false)
         override val themeModeFlow: Flow<ThemeMode> = MutableStateFlow(ThemeMode.SYSTEM)
-        override val documentNamingModeFlow: Flow<DocumentNamingMode> = MutableStateFlow(initialNamingMode)
         override val appLockEnabledFlow: Flow<Boolean> = MutableStateFlow(false)
         override val hasSeenWelcomeValueFlow: Flow<Boolean> = MutableStateFlow(true)
         override val backupSettingsFlow: Flow<BackupSettings> = MutableStateFlow(BackupSettings())
@@ -1074,7 +1083,6 @@ class OcrWorkProcessorTest {
 
         override suspend fun setLanguage(language: String) = Unit
         override suspend fun setThemeMode(mode: ThemeMode) = Unit
-        override suspend fun setDocumentNamingMode(mode: DocumentNamingMode) = Unit
         override suspend fun setAppLockEnabled(enabled: Boolean) = Unit
         override suspend fun markWelcomeValueSeen() = Unit
         override suspend fun saveBackupFolder(
@@ -1085,10 +1093,10 @@ class OcrWorkProcessorTest {
         ) = Unit
         override suspend fun setAutoBackupEnabled(enabled: Boolean) = Unit
         override suspend fun updateBackupFolderAccessState(
-            state: com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
+            state: com.rafaelpaula.beamdocs.core.settings.BackupFolderAccessState
         ) = Unit
         override suspend fun updateBackupOutcome(
-            outcome: com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState,
+            outcome: com.rafaelpaula.beamdocs.core.settings.BackupLastOutcomeState,
             exportedCount: Int,
             skippedCount: Int,
             failedCount: Int,
@@ -1096,7 +1104,7 @@ class OcrWorkProcessorTest {
             initialFullBackupCompleted: Boolean
         ) = Unit
         override suspend fun updateEncryptedBackupOutcome(
-            outcome: com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState,
+            outcome: com.rafaelpaula.beamdocs.core.settings.BackupLastOutcomeState,
             exportedCount: Int,
             skippedCount: Int,
             signatureSkipped: Boolean,

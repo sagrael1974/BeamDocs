@@ -42,6 +42,25 @@ class ModuleDependencyDirectionTest {
     }
 
     @Test
+    fun coreToDomainDependencyExceptionsMatchDeclaredDependencies() {
+        val declared = projectDependencies()
+            .filter { it.source.startsWith(":core:") && it.target.startsWith(":domain:") }
+            .map { "${it.source} -> ${it.target}" }
+            .toSortedSet()
+        val allowed = coreToDomainDependencyExceptions.map(CoreToDomainDependencyException::pair).toSortedSet()
+
+        assertEquals(
+            buildString {
+                appendLine("Core -> domain dependencies must match the allowed pair list exactly.")
+                appendLine("Allowed but no longer declared: ${allowed - declared}")
+                appendLine("Declared but not allowed: ${declared - allowed}")
+            },
+            allowed,
+            declared,
+        )
+    }
+
+    @Test
     fun featureProductionSourcesDoNotImportDataPackages() {
         val violations = includedModules()
             .filter { it.startsWith(":feature:") }
@@ -668,7 +687,7 @@ class ModuleDependencyDirectionTest {
             source.startsWith(":core:") && target.startsWith(":ui:") ->
                 reasons += "core-must-not-depend-on-ui-contracts"
             source.startsWith(":core:") && target.startsWith(":domain:") &&
-                coreToDomainDependencyExceptions.none { it.matches(source) } ->
+                coreToDomainDependencyExceptions.none { it.matches(source, target) } ->
                 reasons += "core-must-not-depend-on-domain"
 
             target.startsWith(":test-utils:") ->
@@ -935,14 +954,17 @@ class ModuleDependencyDirectionTest {
 
     private data class CoreToDomainDependencyException(
         val source: String,
+        val target: String,
         val owner: String,
         val reason: String,
         val removalPlan: String,
     ) {
-        fun matches(source: String): Boolean = this.source == source
+        val pair: String = "$source -> $target"
+
+        fun matches(source: String, target: String): Boolean = this.source == source && this.target == target
 
         fun describe(): String =
-            "- $source -> :domain:*, owner=$owner, reason=$reason, removalPlan=$removalPlan"
+            "- $pair, owner=$owner, reason=$reason, removalPlan=$removalPlan"
     }
 
     private enum class Gate {
@@ -1162,13 +1184,6 @@ class ModuleDependencyDirectionTest {
         )
         val knownSplitPackages = listOf(
             KnownSplitPackage(
-                packageName = "com.rafaelpaula.beamdocs.core.preferences",
-                modules = listOf(":core:common", ":core:settings"),
-                owner = "Settings contract boundary",
-                reason = "settings contracts sit in core:settings while the theme and document settings contracts moved to core:common",
-                removalPlan = "give core:settings its own package once the settings contract split is finished",
-            ),
-            KnownSplitPackage(
                 packageName = "com.rafaelpaula.beamdocs.documents.domain.intelligence",
                 modules = listOf(":app", ":domain:documents"),
                 owner = "Smart Recognition runtime boundary",
@@ -1196,18 +1211,26 @@ class ModuleDependencyDirectionTest {
                 activationPlan = "move the home entry point here once the shared documents state holder is split, without introducing a feature -> feature dependency",
             ),
         )
+        const val BACKUP_SIGNATURE_CONTRACTS_REASON =
+            "the contracts BackupRepository, BackupFolderGrant, SavedSignatureRepository and SignatureSource take " +
+                "OperationalUri from the Android library :core:privacy (it wraps android.net.Uri), while " +
+                ":domain:backup and :domain:signatures are JVM libraries that cannot depend on it"
+        const val BACKUP_SIGNATURE_CONTRACTS_REMOVAL_PLAN = "none planned; needs its own architecture decision"
+
         val coreToDomainDependencyExceptions = listOf(
             CoreToDomainDependencyException(
                 source = ":core:platform",
+                target = ":domain:backup",
                 owner = "Platform contract boundary",
-                reason = "core platform exposes backup and saved-signature contracts consumed by Android-facing adapters",
-                removalPlan = "split those contracts into core-owned boundaries before removing the domain dependencies",
+                reason = BACKUP_SIGNATURE_CONTRACTS_REASON,
+                removalPlan = BACKUP_SIGNATURE_CONTRACTS_REMOVAL_PLAN,
             ),
             CoreToDomainDependencyException(
-                source = ":core:settings",
-                owner = "Settings contract boundary",
-                reason = "core settings exposes document setting contracts to feature modules",
-                removalPlan = "move document settings contracts to a core-owned boundary before removing the domain dependency",
+                source = ":core:platform",
+                target = ":domain:signatures",
+                owner = "Platform contract boundary",
+                reason = BACKUP_SIGNATURE_CONTRACTS_REASON,
+                removalPlan = BACKUP_SIGNATURE_CONTRACTS_REMOVAL_PLAN,
             ),
         )
     }

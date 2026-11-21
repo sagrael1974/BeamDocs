@@ -21,8 +21,8 @@ import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
-import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
-import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.settings.BackupSettings
+import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
@@ -49,7 +49,6 @@ import com.rafaelpaula.beamdocs.documents.data.repository.RestoredLearningWriter
 import com.rafaelpaula.beamdocs.documents.data.repository.RestoredWorkspaceRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
-import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
@@ -305,7 +304,6 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
         override val languageFlow: Flow<String> = flowOf("en")
         override val isProUnlockedFlow: Flow<Boolean> = flowOf(false)
         override val themeModeFlow: Flow<ThemeMode> = flowOf(ThemeMode.SYSTEM)
-        override val documentNamingModeFlow: Flow<DocumentNamingMode> = flowOf(DocumentNamingMode.PRIVATE)
         override val appLockEnabledFlow: Flow<Boolean> = flowOf(false)
         override val screenshotsAllowedFlow: Flow<Boolean> = flowOf(false)
         override val hasSeenWelcomeValueFlow: Flow<Boolean> = flowOf(true)
@@ -314,15 +312,14 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
         override val reminderPermissionPromptedFlow: Flow<Boolean> = flowOf(false)
         override suspend fun setLanguage(language: String) = Unit
         override suspend fun setThemeMode(mode: ThemeMode) = Unit
-        override suspend fun setDocumentNamingMode(mode: DocumentNamingMode) = Unit
         override suspend fun setAppLockEnabled(enabled: Boolean) = Unit
         override suspend fun setScreenshotsAllowed(enabled: Boolean) = Unit
         override suspend fun markWelcomeValueSeen() = Unit
         override suspend fun saveBackupFolder(uri: OperationalUri, persistableFlags: Int, folderDisplayName: String?, releasePreviousPermission: Boolean) = Unit
         override suspend fun setAutoBackupEnabled(enabled: Boolean) = Unit
-        override suspend fun updateBackupFolderAccessState(state: com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState) = Unit
-        override suspend fun updateBackupOutcome(outcome: com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState, exportedCount: Int, skippedCount: Int, failedCount: Int, errorType: String?, initialFullBackupCompleted: Boolean) = Unit
-        override suspend fun updateEncryptedBackupOutcome(outcome: com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState, exportedCount: Int, skippedCount: Int, signatureSkipped: Boolean, errorType: String?) = Unit
+        override suspend fun updateBackupFolderAccessState(state: com.rafaelpaula.beamdocs.core.settings.BackupFolderAccessState) = Unit
+        override suspend fun updateBackupOutcome(outcome: com.rafaelpaula.beamdocs.core.settings.BackupLastOutcomeState, exportedCount: Int, skippedCount: Int, failedCount: Int, errorType: String?, initialFullBackupCompleted: Boolean) = Unit
+        override suspend fun updateEncryptedBackupOutcome(outcome: com.rafaelpaula.beamdocs.core.settings.BackupLastOutcomeState, exportedCount: Int, skippedCount: Int, signatureSkipped: Boolean, errorType: String?) = Unit
         override suspend fun setAnalyticsEnabled(enabled: Boolean) = Unit
         override suspend fun markReminderPermissionPrompted() = Unit
     }

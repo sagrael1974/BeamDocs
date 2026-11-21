@@ -4,9 +4,9 @@ import com.rafaelpaula.beamdocs.backup.data.AutoBackupDocument
 import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupWriter
 import com.rafaelpaula.beamdocs.backup.domain.BackupErrorType
 import com.rafaelpaula.beamdocs.backup.domain.BackupResult
-import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
-import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
-import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.settings.BackupFolderAccessState
+import com.rafaelpaula.beamdocs.core.settings.BackupLastOutcomeState
+import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.data.backup.BuildConfig
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries

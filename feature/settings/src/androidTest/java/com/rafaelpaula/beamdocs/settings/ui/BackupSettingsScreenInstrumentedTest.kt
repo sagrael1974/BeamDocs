@@ -32,9 +32,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
-import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
-import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
+import com.rafaelpaula.beamdocs.core.settings.BackupFolderAccessState
+import com.rafaelpaula.beamdocs.core.settings.BackupLastOutcomeState
+import com.rafaelpaula.beamdocs.core.settings.BackupSettings
 import com.rafaelpaula.beamdocs.core.ui.R
 import org.junit.Assert.assertEquals
 import org.junit.Rule

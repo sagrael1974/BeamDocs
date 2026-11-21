@@ -1,6 +1,6 @@
 package com.rafaelpaula.beamdocs.applock
 
-import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleanupResult
 import kotlinx.coroutines.Dispatchers

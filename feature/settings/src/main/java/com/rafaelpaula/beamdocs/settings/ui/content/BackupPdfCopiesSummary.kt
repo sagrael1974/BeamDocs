@@ -1,8 +1,8 @@
 package com.rafaelpaula.beamdocs.settings.ui.content
 
-import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
-import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
-import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
+import com.rafaelpaula.beamdocs.core.settings.BackupFolderAccessState
+import com.rafaelpaula.beamdocs.core.settings.BackupLastOutcomeState
+import com.rafaelpaula.beamdocs.core.settings.BackupSettings
 
 /**
  * What the automatic PDF copies are doing, checked in this order: a folder that is missing or no

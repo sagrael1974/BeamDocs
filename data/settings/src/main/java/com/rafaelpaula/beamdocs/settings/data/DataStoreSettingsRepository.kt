@@ -8,15 +8,16 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
-import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
-import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
+import com.rafaelpaula.beamdocs.core.settings.BackupFolderAccessState
+import com.rafaelpaula.beamdocs.core.settings.BackupLastOutcomeState
+import com.rafaelpaula.beamdocs.core.settings.BackupSettings
 import com.rafaelpaula.beamdocs.core.preferences.DocumentSettingsRepository
-import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
 import kotlinx.coroutines.flow.Flow
@@ -31,7 +32,7 @@ internal val Context.dataStore by preferencesDataStore(name = "settings")
 class DataStoreSettingsRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val clock: Clock
-) : SettingsRepository, DocumentSettingsRepository {
+) : SettingsRepository, DocumentSettingsRepository, DocumentNamingSettings {
     private val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
     private val DOCUMENT_NAMING_MODE_KEY = stringPreferencesKey("document_naming_mode")
     private val LANGUAGE_KEY = stringPreferencesKey("app_language")

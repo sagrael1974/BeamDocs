@@ -1,8 +1,8 @@
-package com.rafaelpaula.beamdocs.core.preferences
+package com.rafaelpaula.beamdocs.core.settings
 
+import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
-import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import kotlinx.coroutines.flow.Flow
 
 enum class BackupFolderAccessState {
@@ -47,7 +47,6 @@ interface SettingsRepository {
     val languageFlow: Flow<String>
     val isProUnlockedFlow: Flow<Boolean>
     val themeModeFlow: Flow<ThemeMode>
-    val documentNamingModeFlow: Flow<DocumentNamingMode>
     val appLockEnabledFlow: Flow<Boolean>
     val screenshotsAllowedFlow: Flow<Boolean>
     val hasSeenWelcomeValueFlow: Flow<Boolean>
@@ -62,7 +61,6 @@ interface SettingsRepository {
 
     suspend fun setLanguage(language: String)
     suspend fun setThemeMode(mode: ThemeMode)
-    suspend fun setDocumentNamingMode(mode: DocumentNamingMode)
     suspend fun setAppLockEnabled(enabled: Boolean)
     suspend fun setScreenshotsAllowed(enabled: Boolean)
     suspend fun markWelcomeValueSeen()

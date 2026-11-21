@@ -527,9 +527,12 @@ context" from the nearest `suspend fun`, coroutine builder block or
   raw paths/URIs beyond existing logical refs and operation boundaries. It must
   not import app/domain document models; app adapters should map to small
   storage-facing models such as `ShareableDocument`.
-- `:core:settings` owns settings-facing contracts and clean settings models:
-  `SettingsRepository`, `BackupSettings`, backup access/outcome states,
-  `ThemeMode` and the user-facing `DocumentNamingMode` setting contract.
+- `:core:settings` owns settings-facing contracts and clean settings models in
+  package `com.rafaelpaula.beamdocs.core.settings`: `SettingsRepository`,
+  `BackupSettings` and backup access/outcome states. `ThemeMode` and
+  `DocumentSettingsRepository` live in `:core:common`; the naming-mode setting
+  contract `DocumentNamingSettings` lives in `:domain:documents`
+  (`documents.domain.naming`).
   DataStore implementation details stay in `:data:settings`; feature modules
   must consume these contracts instead of depending on data settings.
 - `:core:ui` owns shared Compose UI only: BeamDocs theme, color/type/spacing/

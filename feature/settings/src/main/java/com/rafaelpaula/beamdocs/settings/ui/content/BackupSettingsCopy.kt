@@ -2,9 +2,9 @@ package com.rafaelpaula.beamdocs.settings.ui.content
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import com.rafaelpaula.beamdocs.core.preferences.BackupFolderAccessState
-import com.rafaelpaula.beamdocs.core.preferences.BackupLastOutcomeState
-import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
+import com.rafaelpaula.beamdocs.core.settings.BackupFolderAccessState
+import com.rafaelpaula.beamdocs.core.settings.BackupLastOutcomeState
+import com.rafaelpaula.beamdocs.core.settings.BackupSettings
 import com.rafaelpaula.beamdocs.core.ui.R
 import java.text.DateFormat
 import java.util.Date

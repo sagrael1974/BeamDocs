@@ -2664,9 +2664,10 @@ Engineering rules:
     share/open/print FileProvider helpers without importing app document
     models (`:app` maps `DocumentItem` to `ShareableDocument`). `:core:ui`
     owns the design system, theme, tokens, motion constants, `ThemeMode` and
-    proven shared Beam components. `:core:settings` owns `SettingsRepository`,
-    `BackupSettings` and `ThemeMode` contracts for Settings UI, App Lock, fake
-    billing and backup scheduling. `:core:navigation-contract` owns stable
+    proven shared Beam components. `:core:settings` owns `SettingsRepository`
+    and `BackupSettings` (package `core.settings`) for Settings UI, App Lock,
+    fake billing and backup scheduling; the naming-mode setting is
+    `DocumentNamingSettings` in `:domain:documents`. `:core:navigation-contract` owns stable
     route strings/builders; `:core:scanner` owns the shared ML Kit scanner
     wrapper. Small contracts such as `PaywallSource`, billing gates, local
     trackers and document settings live in core modules so features need

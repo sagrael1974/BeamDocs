@@ -4,9 +4,10 @@ import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.billing.ProEntitlementDebugController
 import com.rafaelpaula.beamdocs.core.platform.AppVersionInfo
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
-import com.rafaelpaula.beamdocs.core.preferences.SettingsRepository
+import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingSettings
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsHistory
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsPeriod
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRepository
@@ -68,7 +69,6 @@ class SettingsRootViewModelTest {
         savedSignatureFlow = MutableStateFlow(null)
         repository = mock {
             on { themeModeFlow }.thenReturn(this@SettingsRootViewModelTest.themeModeFlow)
-            on { documentNamingModeFlow }.thenReturn(this@SettingsRootViewModelTest.documentNamingModeFlow)
             on { languageFlow }.thenReturn(this@SettingsRootViewModelTest.languageFlow)
             on { analyticsEnabledFlow }.thenReturn(MutableStateFlow(false))
             on { appLockEnabledFlow }.thenReturn(this@SettingsRootViewModelTest.appLockFlow)
@@ -232,10 +232,19 @@ class SettingsRootViewModelTest {
     private fun createViewModel(): SettingsRootViewModel =
         SettingsRootViewModel(
             repository = repository,
+            namingSettings = FakeDocumentNamingSettings(documentNamingModeFlow),
             proAccessManager = proAccessManager,
             proEntitlementDebugController = proEntitlementDebugController,
             signatureRepository = signatureRepository,
             shadowStatsRepository = shadowStatsRepository,
             appVersion = fakeAppVersion,
         )
+
+    private class FakeDocumentNamingSettings(
+        override val documentNamingModeFlow: MutableStateFlow<DocumentNamingMode>
+    ) : DocumentNamingSettings {
+        override suspend fun setDocumentNamingMode(mode: DocumentNamingMode) {
+            documentNamingModeFlow.value = mode
+        }
+    }
 }

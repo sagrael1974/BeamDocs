@@ -1,7 +1,7 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
 import com.rafaelpaula.beamdocs.backup.domain.AutoRestoreSelectedRef
-import com.rafaelpaula.beamdocs.core.preferences.BackupSettings
+import com.rafaelpaula.beamdocs.core.settings.BackupSettings
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 
 /**
