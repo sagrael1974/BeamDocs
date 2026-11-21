@@ -126,7 +126,7 @@ Rejected alternatives:
 | DQ3 | Approve the cancellation ratchet as a baseline that shrinks to 0, so slices C1a-C1c can land one module family at a time? | Yes, as an exact-match list of identifiable sites (file, declaration, kind, ordinal), not a count (changed 2026-10-28 after the C1 review: a count lets a fixed site hide a new one). Applied in C1.0: 84 sites. | A zero gate would force all 48 files into one large slice. |
 | DQ4 | Expired pending drafts: delete them through `DeleteDocumentUseCase` as one batch transaction (all-or-nothing), or one draft per call? | One per call: the same order rule, and a failure leaves only that draft. | A batch rolls back every draft when one fails, so stale drafts stay longer. |
 | DQ5 | Toolchain target: AGP 9.x and Kotlin 2.4.x now (phase T), or only what libraries force? | Full current stable before release. | Hilt 2.59+ already needs AGP 9, and every month on 8.x widens the jump. |
-| DQ6 | Supersede the "split only at the ninth dependency" rule for `DocumentsViewModel`, so Home and Folders can move into their reserved modules (phase F)? | Yes, for this one class, with the reason recorded. | Otherwise `:feature:home` and `:feature:folders` stay empty indefinitely. In that case F3 should delete them instead. |
+| DQ6 | Supersede the "split only at the ninth dependency" rule for `DocumentsViewModel`, so Home and Folders can move into their reserved modules (phase F)? | **Decided 2026-11-21: no (variant B).** One `DocumentsViewModel` stays; F2 is struck from this plan. At 351 lines and 8 dependencies the class is inside both limits, no planned slice needs a ninth dependency, and F1 pinned the list contract (tab switch resets, return from Detail keeps). Separate ViewModels could keep that contract too, but today the rebuild cost and regression risk outweigh the gain. Revisit when a concrete feature shows a responsibility boundary or needs a ninth dependency. F3 deletes `:feature:home` and `:feature:folders` instead. | Otherwise `:feature:home` and `:feature:folders` stay empty indefinitely. In that case F3 should delete them instead. |
 | DQ7 | `:feature:backup`: activate it, or delete the reservation? | Delete it. Backup UI lives in Settings, and no split is planned. | An empty module costs a gate entry and confuses the module map. |
 | DQ8 | New tooling: lint for every module with a baseline (Q1), Dependabot (T8), a screenshot-test plugin (Q4), coverage (Q5)? | Q1 and T8 yes. Q4 and Q5 as separate, later decisions. | Each adds a dependency or an external service, so each needs its own yes. |
 | DQ9 | Dependency vulnerability scanning (SEC4): GitHub Dependabot security alerts, an OSV-Scanner job in CI, or neither? | Dependabot security alerts, together with T8. | Without it a known CVE in a library is noticed only by chance. An extra scanner job adds CI minutes and a second report for the same data. |
@@ -3519,7 +3519,8 @@ deselected but not moved; `SetFolderPinned` reads the pin count from
 read the count another way; a prewarm collector keeps the date-context loop
 running until `viewModelScope` is cancelled.
 
-**F2. Split `DocumentsViewModel`** into one state holder per destination,
+**F2. Split `DocumentsViewModel`** (**struck 2026-11-21, DQ6 = no**; kept
+for the record and for a later revisit) into one state holder per destination,
 reusing the already extracted `DocumentsListStreams`, `DocumentsDocumentActions`
 and `DocumentsFolderActions`. Route strings and the back stack stay unchanged;
 only the ViewModel per destination in `DocumentListDestinations` changes.
@@ -3534,16 +3535,21 @@ collects the same `events` today. Thumbnail-cache sharing and the number of
 folder subscriptions are F2's technical choices, judged by the motion check.
 Needs DQ6 first.
 
-**F3. Activate `:feature:home` and `:feature:folders`.** Move each entry point
-together with its own screens. List UI shared by both goes to
-`:ui:document-contract`, never feature→feature. Delete the `:feature:backup`
-reservation (DQ7). Reserved empty modules reach 0.
+**F3. Delete the empty `:feature:home` and `:feature:folders`** (changed
+2026-11-21 after DQ6 = no; was "activate"). Home and Folders UI stays in
+`:feature:document`. Remove both modules, their `settings.gradle.kts` and
+`:app` entries and their `reservedEmptyModules` entries, and update the owner
+documents that describe them as reserved. `:feature:backup` stays until DQ7
+is decided separately.
 
 **F4. Startup maintenance out of the list ViewModel.** Run
 `DocumentsStartupMaintenance` from the app startup path, once per process
 after the first frame, with the same delay and the same semantics. It no
 longer runs from `DocumentsViewModel.init`, so it stops depending on which tab
 opens first.
+*Condition (Rafael 2026-11-21):* keep the maintenance deferral, so that after
+the move to app startup it does not compete with the first frame. A separate
+slice from F3.
 
 ### Phase S: Size and readability
 
@@ -3701,7 +3707,7 @@ M1 → C0.1 → C0.1a → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → C0.6 → C0
      then version 34 last) → D4 → D5
    → T0 (done) → T1 (done) → T2 (done) → T3 (done) → T4 (done) → T4b (done) → T6a (done) → T5-test (done) → T5a (done) → T5b (done) → T5c (done) → T6 (done) → T8 (done)
    → B1 (done) → B2 (done) → B3a (done) → B3b (done) → B4 (done) → B5 (done) → B6 (done)
-   → F1 (done) → F2 → F3 → F4
+   → F1 (done) → F2 (struck, DQ6 = no) → F3 → F4
 S1-S3, Q1-Q3 and H1-H3 can be interleaved after T2; Q4-Q6 and T7 are optional.
 K and SEC grow with C0: each C0 slice adds its K2 contract and its SEC2/SEC3
 tests; the K1 gate lands once two protected decisions are registered, K3 with
@@ -3734,7 +3740,7 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | Navigation library changes back behaviour | T5 | Device back-stack smoke; the navigation family is its own commit. |
 | targetSdk behaviour changes (notifications, permissions, edge-to-edge) | T6 | QA rows per change; protected-scope approval. |
 | Repository role split hides a behaviour change | B1 | One implementation class, binding only; the kotlin gate. |
-| ViewModel split breaks list motion or state restore | F2 | F1 characterization tests plus device QA; revert the slice. |
+| ViewModel split breaks list motion or state restore | F2 (struck) | F1 characterization tests plus device QA; revert the slice. |
 | The cancellation fix changes failure UI | C1 | Only the cancellation path changes; tests prove that ordinary failures still show their error. |
 
 ## 10. Verification Per Slice
