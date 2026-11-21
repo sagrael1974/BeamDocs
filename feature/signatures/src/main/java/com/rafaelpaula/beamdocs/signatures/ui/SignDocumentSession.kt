@@ -17,13 +17,10 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
-import com.rafaelpaula.beamdocs.signatures.domain.model.DateStampFormat
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.SigningAddKind
-import java.time.Clock
-import java.time.ZoneId
 
 /**
  * State + callbacks of one signing session. It is what the host-facing
@@ -183,7 +180,7 @@ internal fun rememberSignDocumentSession(
                 textDraft = SigningTextDraftActions(
                     onOpen = { request ->
                         viewModel.elements.openDraft(request) {
-                            DateStampFormat.today(locale, Clock.systemUTC(), ZoneId.systemDefault())
+                            viewModel.todayStamp(locale)
                         }
                     },
                     onTextChange = viewModel.elements::typeDraft,

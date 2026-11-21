@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.signatures.domain.model.DateStampFormat
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionSaveOutcome
@@ -22,6 +23,8 @@ import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureResult
 import com.rafaelpaula.beamdocs.signatures.usecase.SelectSigningSignatureUseCase
 import com.rafaelpaula.beamdocs.signatures.usecase.TextStampImageUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -39,7 +42,8 @@ class SignDocumentViewModel @Inject constructor(
     private val saveDocumentRevisionUseCase: SaveDocumentRevisionUseCase,
     private val savedSignatureRepository: SavedSignatureRepository,
     private val stringResourceProvider: StringResourceProvider,
-    private val textStampImages: TextStampImageUseCase
+    private val textStampImages: TextStampImageUseCase,
+    private val clock: Clock
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SignDocumentUiState())
     val uiState: StateFlow<SignDocumentUiState> = _uiState.asStateFlow()
@@ -151,6 +155,9 @@ class SignDocumentViewModel @Inject constructor(
 
     /** The image a text element shows, rendered by the save's own renderer off the main thread. */
     suspend fun textPreview(text: String): Bitmap? = textStampImages.preview(text)
+
+    /** A Date stamp's prefill: today in the device's current zone, from the injected clock. */
+    fun todayStamp(locale: Locale): String = DateStampFormat.today(locale, clock, clock.zone)
 
     /**
      * Saves the elements as the next revision of the same document. Saving what was opened does
