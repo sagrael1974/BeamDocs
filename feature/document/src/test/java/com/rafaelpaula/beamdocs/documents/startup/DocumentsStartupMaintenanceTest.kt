@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.documents.ui.list
+package com.rafaelpaula.beamdocs.documents.startup
 
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker

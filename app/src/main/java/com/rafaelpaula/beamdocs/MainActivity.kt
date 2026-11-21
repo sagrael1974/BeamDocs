@@ -34,7 +34,7 @@ import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupStateProbe
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
-import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsStartupMaintenance
+import com.rafaelpaula.beamdocs.documents.startup.DocumentsStartupMaintenance
 import com.rafaelpaula.beamdocs.signatures.ui.SignaturesInPlaceSigningUi
 import com.rafaelpaula.beamdocs.signing.ui.LocalInPlaceSigningUi
 import dagger.hilt.android.AndroidEntryPoint
