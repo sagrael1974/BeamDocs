@@ -195,15 +195,22 @@ class ColorMigrationGuardTest {
             )
         }
 
+        // The viewer was split: the sheet (and the highlight colour it passes down) stays in
+        // OcrTextViewer.kt, the recognized-text surface (and its refresh chip) moved out.
         val ocrViewer = source(
             "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/OcrTextViewer.kt"
         )
-        assertDoesNotContain(ocrViewer, "highlightColor = palette.primary")
-        assertDoesNotContain(ocrViewer, "contentColor = palette.primary")
-        assertDoesNotContain(ocrViewer, "color = palette.primary")
-        assertNoMaterialColorRoles(ocrViewer, "primary", "primaryContainer", "onPrimary")
+        val ocrSurface = source(
+            "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/OcrRecognizedTextSurface.kt"
+        )
+        listOf(ocrViewer, ocrSurface).forEach { ocrSource ->
+            assertDoesNotContain(ocrSource, "highlightColor = palette.primary")
+            assertDoesNotContain(ocrSource, "contentColor = palette.primary")
+            assertDoesNotContain(ocrSource, "color = palette.primary")
+            assertNoMaterialColorRoles(ocrSource, "primary", "primaryContainer", "onPrimary")
+        }
         assertContains(ocrViewer, "highlightColor = palette.secondary")
-        assertContains(ocrViewer, "contentColor = palette.secondary")
+        assertContains(ocrSurface, "contentColor = palette.secondary")
     }
 
     /**

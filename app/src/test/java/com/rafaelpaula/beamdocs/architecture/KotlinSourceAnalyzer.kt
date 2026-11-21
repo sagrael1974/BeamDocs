@@ -63,6 +63,8 @@ internal object KotlinSourceAnalyzer {
             imports = importsIn(file),
             injectedConstructors = injectedConstructorsIn(sourceKey, file),
             composables = composablesIn(sourceKey, file, lineStarts),
+            topLevel = topLevelCountsIn(file),
+            mentionsComposable = COMPOSABLE_MARKER in normalized,
             sqlStatements = sqlStatementsIn(sourceKey, file, lineStarts),
             roomFunctions = roomFunctionsIn(sourceKey, file),
             memberUsages = memberUsagesIn(sourceKey, file, lineStarts),
@@ -290,6 +292,25 @@ internal object KotlinSourceAnalyzer {
     }
 
     /**
+     * Top-level declarations counted for the name-independent Compose file gate. `@Preview`
+     * functions are left out of both counts, so adding a preview never moves a file across the line.
+     */
+    private fun topLevelCountsIn(file: KtFile): TopLevelCounts {
+        val counted = file.declarations.filterNot { declaration ->
+            declaration is KtNamedFunction && declaration.isPreviewFunction()
+        }
+        return TopLevelCounts(
+            total = counted.size,
+            composableFunctions = counted.count { declaration ->
+                declaration is KtNamedFunction && declaration.hasAnnotationNamed(COMPOSABLE_ANNOTATION)
+            },
+        )
+    }
+
+    private fun KtNamedFunction.isPreviewFunction(): Boolean =
+        annotationEntries.any { entry -> entry.shortName?.asString()?.contains(PREVIEW_ANNOTATION) == true }
+
+    /**
      * Physical lines from the `fun` keyword to the end of the body, per ADR-7. A function without a
      * body (expected only in interfaces) measures its declaration.
      */
@@ -335,6 +356,7 @@ internal object KotlinSourceAnalyzer {
     private const val INJECT_ANNOTATION = "Inject"
     private const val COMPOSABLE_ANNOTATION = "Composable"
     private const val PREVIEW_ANNOTATION = "Preview"
+    private const val COMPOSABLE_MARKER = "@Composable"
 
     private val disposable: Disposable = Disposer.newDisposable("BeamDocsArchitectureGate")
 
@@ -369,6 +391,8 @@ internal data class KotlinSourceModel(
     val imports: Set<String> = emptySet(),
     val injectedConstructors: List<InjectedConstructorDeclaration>,
     val composables: List<ComposableDeclaration>,
+    val topLevel: TopLevelCounts = TopLevelCounts(),
+    val mentionsComposable: Boolean = false,
     val sqlStatements: List<SqlStatementDeclaration> = emptyList(),
     val roomFunctions: List<RoomFunctionDeclaration> = emptyList(),
     val memberUsages: List<MemberUsage> = emptyList(),
@@ -417,6 +441,15 @@ internal data class InjectedConstructorDeclaration(
     val sourceKey: String,
     val className: String,
     val parameterCount: Int,
+)
+
+/**
+ * Top-level declarations of one file, `@Preview` functions excluded: all of them, and how many are
+ * `@Composable` functions.
+ */
+internal data class TopLevelCounts(
+    val total: Int = 0,
+    val composableFunctions: Int = 0,
 )
 
 internal data class ComposableDeclaration(

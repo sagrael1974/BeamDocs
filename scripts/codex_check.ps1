@@ -45,6 +45,18 @@ function Run-Gradle {
     }
 }
 
+# The size gates list gated files and composables at 90% of their limit without failing. Gradle
+# hides test stdout, so the gate test writes the list to this file and the script prints it.
+function Show-SizeGateNearLimit {
+    $report = Join-Path $PSScriptRoot "..\app\build\reports\size-gate-near-limit.txt"
+    Write-Host ""
+    if (Test-Path $report) {
+        Get-Content $report | ForEach-Object { Write-Host $_ }
+    } else {
+        Write-Host "Size gate near-limit report not found: $report"
+    }
+}
+
 Run-Step "git diff whitespace check" {
     git diff --check
 }
@@ -57,6 +69,7 @@ switch ($Mode) {
         Run-Step "architecture boundary tests" {
             Run-Gradle @(":app:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.architecture.*", "--console=plain")
         }
+        Show-SizeGateNearLimit
         Run-Step "compile debug Kotlin" {
             Run-Gradle @(":app:compileDebugKotlin", "--console=plain")
         }
@@ -111,6 +124,7 @@ switch ($Mode) {
         Run-Step "architecture boundary tests" {
             Run-Gradle @(":app:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.architecture.*", "--console=plain")
         }
+        Show-SizeGateNearLimit
         Run-Step "core privacy tests" {
             Run-Gradle @(":core:privacy:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.core.privacy.*", "--console=plain")
         }

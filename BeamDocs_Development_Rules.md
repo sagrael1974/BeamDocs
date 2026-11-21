@@ -89,6 +89,18 @@ code.
 - A handwritten Compose screen file should not exceed 400 lines, a single
   handwritten `@Composable` 120 lines, and a composable parameter list 8
   parameters. Past the parameter limit, pass a state or parameter object.
+- The file limit covers every production file that is either named `*Screen.kt`
+  or `*Route.kt` and contains `@Composable`, or has more than half of its
+  top-level declarations as `@Composable` functions (counted by PSI, `@Preview`
+  functions left out of both counts), whatever the file is called. Exactly half
+  is not gated. A file with no `@Composable` function, such as a token table,
+  is not gated. Definition: `ComposeFileGate`; gate:
+  `ModuleDependencyDirectionTest`.
+- Near-limit warning: `codex_check.ps1 -Mode kotlin` prints, without failing,
+  every gated file of 360-400 lines and every gated composable of 108-120 lines
+  (90% of the limit, inclusive). One line more is a violation. A slice that
+  touches a listed file plans the extraction in its own scope. Parameter counts
+  get no warning: at a limit of 8 it would fire only at 8.
 - A file may exceed the line limit only when its decision logic is already
   extracted into pure, independently tested functions or types.
   `DocumentViewer.kt` with `DocumentViewerStateTest` is the reference shape.
