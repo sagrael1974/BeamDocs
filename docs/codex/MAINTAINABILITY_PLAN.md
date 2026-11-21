@@ -3111,6 +3111,92 @@ direction agreed so far:
   reminder.
 - Kotlin gate and full gate pass, separately for each PR.
 
+**B3b approved scope (2026-11-21, Rafael: "Tak, ruszaj B3b" after a pasted
+review; base `99ece1f6`).** This supersedes the B3b direction above where they
+differ. Inventory on `99ece1f6`: 53 `currentTimeMillis` lines (calls and
+references) in 38 production files, 51 in 36 files without
+`SystemDefaultZoneClock` and `Migration33To34`; 11 wall-clock `() -> Long`
+parameters; `Date()` in `FileNamingUtils`; `LocalDate.now()` in
+`RestoreFollowUpScheduler`, `DocumentDetailEnrichmentLoader` and the `today`
+defaults of `buildReminderUiModels` and `documentDetailReminderStatus`;
+`Clock.systemUTC()` in `SignDocumentSession`. One PR, one commit per module;
+App Lock gets its own commit with its tests and the contract change.
+
+Decisions:
+- **App Lock, variant A: the lock decision uses no time.** Locked when App Lock
+  is enabled and either this process has no unlock yet or the app went to the
+  background after the last unlock. `timeoutMillis` and the `nowMillis`
+  parameters go. The timeout is fixed at 0 (zero-timeout policy), so the
+  subtraction only added a hole: `refreshLockState()` recomputes on foreground
+  from the device clock, and setting the clock back while BeamDocs is in the
+  background returned without unlock. Lock state lives in memory, so a new
+  process starts locked.
+- `rememberReminderSheetState` keeps its `SystemDefaultZoneClock` default as a
+  recorded exception: a composable has no injection seam, and
+  `confirmSelection()` re-reads the clock.
+- `BeamDocsFileProvider` builds its `EncryptedShareDisplayNameStore` with
+  `SystemDefaultZoneClock` directly. It is a construction root outside Hilt
+  that a recipient cold-starts, and a failure there silently yields
+  `Scan.pdf`; a Hilt entry point would add a dependency on that silent path.
+  `EncryptedSecureDocumentStore` and `ShareManager` are Hilt-built and get the
+  injected `Clock`.
+- From B3a: thumbnail cleanup throttle monotonic with a nullable first mark,
+  file age on `Clock`; prepared share 60 s TTL monotonic, `expiresAtMillis` on
+  `Clock`; share-name sweep stays on `Clock`.
+
+Acceptance (check in brackets):
+1. `Clock` is provided once, in `PlatformModule`, as `SystemDefaultZoneClock`.
+   The second `@Inject` constructors of `WorkManagerReminderScheduler` and
+   `DocumentListDateContextSource` are gone. No `Clock` parameter has a default
+   except the reminder sheet's. [JVM test on the provider; gate]
+2. PSI gate on `ProductionSourceCorpus`: no `System.currentTimeMillis()` call
+   or `System::currentTimeMillis` reference; no zero-argument `now()` on
+   `Instant`, `LocalDate`, `LocalDateTime` or `ZonedDateTime`; no
+   `Clock.system*`; no `Date()`; `SystemDefaultZoneClock` referenced only in
+   its own file, `PlatformModule`, the `rememberReminderSheetState` default and
+   `BeamDocsFileProvider`. Exception: the one call in `Migration33To34` (that
+   call, not the file). [JVM gate; mutation: a forbidden read added to a
+   production file turns it red]
+3. App Lock: after background and return to the foreground the app stays
+   locked until a successful authentication. A configuration change, the
+   one-shot trusted external return from Settings and the return after
+   credential confirmation do not relock; caches are still cleared on
+   background; a new ViewModel with App Lock enabled is locked once the setting
+   loads. [JVM tests on `AppLockViewModel`/`AppLockUiState`, existing ones
+   kept; mutation: the foreground return clears the lock → red] Both
+   timestamp-based App Lock descriptions in
+   `BeamDocs_Security_Privacy_Architecture.md` are rewritten to the session
+   rule.
+4. Share recipient cold start: `recipientColdStartsTheProviderAfterItsProcessDied`
+   passes (the recipient reads the prepared name, not `Scan.pdf`).
+   [instrumented, `:core:storage`, D0]
+5. Prepared share, with the monotonic source and `Clock` moved independently:
+   valid at exactly 60 000 ms, expired at 60 001 ms; expired at
+   `expiresAtMillis` on `Clock` whatever the monotonic time. [JVM; mutation
+   `>`→`>=` red]
+6. Thumbnail cache: the first cleanup after start runs immediately; another
+   within the throttle is skipped and one after it runs (monotonic); a file
+   older than the TTL by `Clock` is removed and a younger one kept. [JVM;
+   mutation on the throttle comparison red]
+7. `DocumentsStartupMaintenanceTest` checks the exact cutoff from a fake clock
+   instead of `any()`; `DocumentReminderCommands` writes `createdAt` and
+   `updatedAt` from a fake clock. [JVM]
+8. Clock-built default arguments in domain interfaces and Room entities are
+   gone; callers pass `clock.millis()`; the Room schema JSON is unchanged.
+   [diff of `schemas/`]
+9. Log keys and units unchanged; privacy gates green.
+   [`PrivacyLoggingStaticTest` and the privacy gate]
+10. D0: (a) App Lock on, background, return → locked; (b) App Lock on,
+    background, set the emulator clock back, return → locked; (c) with a saved
+    reminder, change the time zone → the detail screen still shows the saved
+    date and time and the reminder is not lost. [named device steps on
+    `BeamDocs_D0`]
+11. Kotlin gate and full gate pass.
+
+Out of scope: sites already monotonic (`StartupReveal`, `MainActivity`, debug
+probes, `:data:signatures`, `BdbakFormat`), `:benchmark`, schema changes,
+reminder scheduling semantics, test sources beyond the new seams.
+
 **B4. App package hygiene without moving workers.** WorkManager persists a
 worker's fully qualified class name, and `HiltWorkerFactory` resolves it by
 that name. A renamed worker class therefore breaks every work item already
