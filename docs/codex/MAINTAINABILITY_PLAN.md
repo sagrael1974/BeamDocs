@@ -3673,6 +3673,44 @@ recorded exception, because tokens are data.
 file at ≥ 90% of its limit, so a slice that touches one plans the extraction
 in its own scope.
 
+*S1 + S3 scope pinned 2026-11-21* (Rafael's "Tak, ruszaj" after a pasted
+review checked on `origin/main` `3c2a9265`). One cycle, one PR, Light tier:
+Sonnet worker, `/code-review medium` (production UI code moves), no QA agent,
+no device. Measured: S1 newly catches only `OcrTextViewer.kt` (532 lines,
+10 of 14 top-level declarations `@Composable`); `BeamUi.kt` has no
+`@Composable` function and stays out.
+- *S1 rule:* a production file is gated when (a) as today its name ends in
+  `Screen.kt` or `Route.kt` and its text contains `@Composable`, or (b) more
+  than half of its top-level declarations are `@Composable` functions, counted
+  by PSI with `@Preview` functions left out of numerator and denominator.
+  The definition goes into `BeamDocs_Development_Rules.md` -> Compose Rules.
+- *Split:* `OcrRecognizedTextSurface`, `OcrTextBlockView`,
+  `ocrEmptyBodyForStatus` and `buildHighlightedBlockText` move to a new file
+  in the same package; `ocrViewerSubstatus` (one caller, `DocumentTextPanel`)
+  stays `private` in `OcrTextViewer.kt`. Pure move, `internal` only where a
+  cross-file call needs it, no behaviour or string change.
+  `ColorMigrationGuardTest` (reads only `OcrTextViewer.kt`, asserts
+  `highlightColor = palette.secondary` and `contentColor = palette.secondary`)
+  assigns each assertion to the file that holds it and checks the forbidden
+  colour roles in both files.
+- *S3:* gated files of 360-400 lines and gated composables of 108-120 lines,
+  inclusive, are listed without failing in the output of
+  `codex_check.ps1 -Mode kotlin`; one line more is a violation. No warning for
+  parameter counts: at a limit of 8 it would fire only at 8, with no lead time.
+- *Criteria:* (1) JVM classification tests on inline sources: non-screen file
+  mostly `@Composable` -> gated; `*Screen.kt` with `@Composable` -> gated;
+  `*Route.kt` without `@Composable` -> not gated; exactly 50% -> not gated; a
+  `BeamUi`-like file -> not gated; adding a `@Preview` does not change the
+  result. (2) Mutation: restore the original viewer and delete the new file ->
+  the gate fails with exactly `OcrTextViewer.kt` 532 > 400; green after the
+  split, from an unmutated final run. (3) Existing `buildHighlightedBlockText`
+  / OCR viewer tests and `ColorMigrationGuardTest` green. (4) The full kotlin
+  gate passes and its console shows the near-limit list (expected today:
+  `BottomNavScanAction.kt` 399, `PostScanReviewSessionRoute.kt` 390,
+  `DocumentDetailRoute.kt` 389, `BulkActionBar.kt` 371, the remaining
+  `OcrTextViewer.kt` if ≥ 360).
+- *Out of scope:* the limits (400/120/8), the empty size baseline, S2.
+
 ### Phase Q: Quality and CI
 
 **Q1. Lint for every module (DQ8).** Add a `lint {}` convention in
