@@ -127,7 +127,7 @@ Rejected alternatives:
 | DQ4 | Expired pending drafts: delete them through `DeleteDocumentUseCase` as one batch transaction (all-or-nothing), or one draft per call? | One per call: the same order rule, and a failure leaves only that draft. | A batch rolls back every draft when one fails, so stale drafts stay longer. |
 | DQ5 | Toolchain target: AGP 9.x and Kotlin 2.4.x now (phase T), or only what libraries force? | Full current stable before release. | Hilt 2.59+ already needs AGP 9, and every month on 8.x widens the jump. |
 | DQ6 | Supersede the "split only at the ninth dependency" rule for `DocumentsViewModel`, so Home and Folders can move into their reserved modules (phase F)? | **Decided 2026-11-21: no (variant B).** One `DocumentsViewModel` stays; F2 is struck from this plan. At 351 lines and 8 dependencies the class is inside both limits, no planned slice needs a ninth dependency, and F1 pinned the list contract (tab switch resets, return from Detail keeps). Separate ViewModels could keep that contract too, but today the rebuild cost and regression risk outweigh the gain. Revisit when a concrete feature shows a responsibility boundary or needs a ninth dependency. F3 deletes `:feature:home` and `:feature:folders` instead. | Otherwise `:feature:home` and `:feature:folders` stay empty indefinitely. In that case F3 should delete them instead. |
-| DQ7 | `:feature:backup`: activate it, or delete the reservation? | Delete it. Backup UI lives in Settings, and no split is planned. | An empty module costs a gate entry and confuses the module map. |
+| DQ7 | `:feature:backup`: activate it, or delete the reservation? | **Decided 2026-11-21: delete it**, in F3 together with `:feature:home` and `:feature:folders` (Rafael: "Tak, usuń wszystkie trzy"). Backup UI lives in Settings, and no split is planned. | An empty module costs a gate entry and confuses the module map. |
 | DQ8 | New tooling: lint for every module with a baseline (Q1), Dependabot (T8), a screenshot-test plugin (Q4), coverage (Q5)? | Q1 and T8 yes. Q4 and Q5 as separate, later decisions. | Each adds a dependency or an external service, so each needs its own yes. |
 | DQ9 | Dependency vulnerability scanning (SEC4): GitHub Dependabot security alerts, an OSV-Scanner job in CI, or neither? | Dependabot security alerts, together with T8. | Without it a known CVE in a library is noticed only by chance. An extra scanner job adds CI minutes and a second report for the same data. |
 | DQ10 | Which data must a new `.bdbak` keep (phase BK)? | **Approved 2026-11-07** (after an external review, checked on `main` `3999dcee`). Kept today: PDFs, titles, folders, favourites, reminders, editable revisions; the thumbnail is regenerated from the current PDF. Added: **A** `nameSource`, `requiresSignature`, the original `sourceType` (restore writes `restore` today, which loses the A4 copy and import naming rules) and a manual document type with a provenance marker (schema 35: today a manual choice and the analysis share `category`/`analysisType`, and the OCR result write overwrites both; existing rows count as unknown provenance and migration 34 -> 35 keeps their `analysisType` and `category` and marks them `AUTO`, decided 2026-11-07: a later OCR may therefore replace even a real manual correction made before the migration, because correction memory records a rule only under conditions (a signal fingerprint) and never restores the choice for one document); **B** correction-memory rules, correction preferences and folder preferences, only in the encrypted workspace entry, folder ids remapped also inside `targetKey`, a second import of the same archive does not raise learning counters again; **C** the saved signature only when the user opts in at export ("include saved signature", off by default, because the UI promises it stays on this device); a local signature wins, restore reports the skip, and a failed or interrupted restore keeps the existing one. Excluded: **D** OCR text and analysis (restore queues OCR after the commit, best effort, so the message promises an attempt to recognise the text again, not reprocessing or an identical result); **E** app preferences; **F** drafts and pending sessions; never permissions, device keys, biometrics, App Lock or purchase state. The export shows this scope before the archive is written. New archives are format v4; v1-v3 restore by their existing rules; an older app refuses v4 as unsupported before writing anything. | Without a fixed list the BK criteria cannot be tested, and every later field becomes an ad-hoc format change. |
@@ -3541,6 +3541,29 @@ Needs DQ6 first.
 `:app` entries and their `reservedEmptyModules` entries, and update the owner
 documents that describe them as reserved. `:feature:backup` stays until DQ7
 is decided separately.
+*Scope pinned 2026-11-21* (DQ7 = delete, "Tak, usuń wszystkie trzy"; base
+`origin/main` `559edb9a`). All three modules hold only a `build.gradle.kts`.
+Light tier (build config and docs, no behaviour change): Sonnet worker, no QA,
+no device, self-review.
+- *Changes:* delete `feature/home/`, `feature/folders/`, `feature/backup/`;
+  the three `include` lines in `settings.gradle.kts`; the three
+  `implementation(project(...))` lines in `app/build.gradle.kts`; the three
+  `reservedEmptyModules` entries in `ModuleDependencyDirectionTest` (the list
+  becomes empty, the gate and its rule stay); the three entries in the tracked
+  `.idea/gradle.xml`. Owner docs: `BeamDocs_Development_Rules.md` (the two
+  reservation bullets become one line saying Home and Folders UI live in
+  `:feature:document` and backup UI in `:feature:settings`, DQ6/DQ7),
+  `BeamDocs_Project_Memory.md` (no "slice-ready" modules),
+  `BeamDocs_Roadmap.md` (drop the "keep `:feature:backup` reserved" follow-up).
+- *Criteria:* (1) no hit for `:feature:home`, `:feature:folders`,
+  `:feature:backup` or `feature.home|folders|backup` outside the closed
+  `ARCHITECTURE_CLEANUP_PLAN.md`, `ARCHITECTURE_REVISION_PLAN.md` and this plan;
+  (2) `includedModulesEitherShipSourcesOrAreDocumentedReservations` proven
+  both ways: red with a module removed but its entry kept (stale), red with an
+  empty module included without an entry, green on the final unmutated run;
+  (3) the full kotlin gate green and `:app:assembleDebug` passes.
+- *Out of scope:* any production source, the empty-module rule in Dev Rules,
+  the closed historical plans.
 
 **F4. Startup maintenance out of the list ViewModel.** Run
 `DocumentsStartupMaintenance` from the app startup path, once per process
