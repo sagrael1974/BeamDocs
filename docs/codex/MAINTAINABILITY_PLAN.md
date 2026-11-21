@@ -3710,6 +3710,16 @@ no device. Measured: S1 newly catches only `OcrTextViewer.kt` (532 lines,
   `DocumentDetailRoute.kt` 389, `BulkActionBar.kt` 371, the remaining
   `OcrTextViewer.kt` if ≥ 360).
 - *Out of scope:* the limits (400/120/8), the empty size baseline, S2.
+*Result:* merged 2026-11-21 as #307 (`d36aba89`, head `8dbd3058`, base
+`3c2a9265`, CI green, full kotlin gate green on the head). `ComposeFileGate`
+(+ `TopLevelCounts` in `KotlinSourceAnalyzer`), `OcrTextViewer.kt` 532 -> 353
++ `OcrRecognizedTextSurface.kt` 202 (verbatim move, one `private` ->
+`internal`), `SizeGateNearLimitReport` writes
+`app/build/reports/size-gate-near-limit.txt`, printed by `codex_check.ps1`.
+First list: 4 files (`BottomNavScanAction.kt` 399 — next change there needs an
+extraction) and 12 composables at 108-120 lines. Mutation: exactly
+`OcrTextViewer.kt` 532 > 400 red. Review: 4 nits, all rejected with reasons.
+One Sonnet worker, 52 tool uses, ~144k.
 
 ### Phase Q: Quality and CI
 
