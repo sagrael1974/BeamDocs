@@ -3794,6 +3794,19 @@ warnings, 6 hints; no `lint {}`, baseline or `lint.xml` anywhere.
   translation change, a separate slice), `:benchmark`, CI and `codex_check`.
 - One Sonnet worker, self-review, no QA agent, no device.
 
+*Result:* merged 2026-11-21 as #310 (`64eecdab`, head `4e92cba3`, base
+`00205a06`, CI green) on Rafael's "Scal". `AndroidLintConventionPlugin`
+(`beamdocs.android.lint`) applied by the library convention and `:app`; AGP 9
+exposes `lint` as a property, so the plugin uses `lint.apply {}`. Baselines
+`core/ui` (24 `MissingQuantity`) and `core/notifications` (1 `InlinedApi`),
+set only where the file exists; lint does not create a missing baseline by
+itself, so they were seeded empty, generated with `updateLintBaseline` and
+filtered to the five ids. After: 0 errors, 94 warnings, 8 hints (two new
+`LintBaseline` information hints), the same for `lintDebug` and `lintRelease`.
+Full kotlin gate green. Mutations red as specified (M1 `NewApi`, M2 four
+`MissingQuantity`, M3 `LintBaselineFixed`, green again after removing exactly
+that entry). One Sonnet worker, 59 tool uses, ~105k. Q1 done.
+
 **Q2. Dropped (2026-10-25).** CI already runs what `-Mode kotlin` runs:
 `compileDebugUnitTestKotlin compileTestKotlin compileDebugAndroidTestKotlin`
 (`.github/workflows/ci.yml`:76-77) and `testDebugUnitTest test` in every
