@@ -150,7 +150,7 @@ Rejected alternatives:
 | `DocumentsRepository` methods / test fakes / `unsupported()` stubs | 34 / 23 / 113 | role contracts, < 20 stubs | B |
 | Files with hard-coded `Dispatchers.IO` | 24 | composition root only | B |
 | Files reading the wall clock directly | 37 (versus 33 using an injected `() -> Long` or `Clock`) | clock implementation only | B |
-| `PackageConvention` exceptions / split packages / core→domain exceptions | 13 / 10 / 2 | 4 (3 workers kept by WorkManager, `DocumentAnalyzer`) / ≤ 4 / 0 | B |
+| `PackageConvention` exceptions / split packages / core→domain exceptions | 13 / 10 / 2 | 4 (3 workers kept by WorkManager, `DocumentAnalyzer`) / ≤ 4 / 0; B6 approved 1 source with 2 pinned pairs (`:core:platform`, see B6) | B |
 | `:feature:document` size | 23.3k lines; `list/` 13.9k in 113 files | Home and Folders in their own modules | F |
 | Reserved empty modules | 3 | 0 | F |
 | Production non-UI files over 500 lines (no gate today) | 7 (`BeamUi` 899, `AppDatabase` 703, `PdfPageRepository` 685, `DocumentsRepositoryImpl` 674, `BdbakFormat` 652, `ShareManager` 571, `PdfFirstPagePreviewCache` 543) | gated | S |
@@ -3374,6 +3374,74 @@ classification; `core.preferences` (B6); `documents.domain.intelligence`;
 **B6. core→domain exceptions (optional).** Move the backup and
 saved-signature contracts out of `:core:platform`, and the document-settings
 contracts out of `:core:settings`, so that neither depends on domain.
+
+**B6 approved scope (2026-11-21, measured on `origin/main` `f5fca7bc`;
+Rafael: "Tak, ruszaj" after a pasted review, variant A).** Findings that
+changed the plan text: `:core:settings` depends on `:domain:documents` only
+for `DocumentNamingMode` in two `SettingsRepository` members
+(`documentNamingModeFlow`, `setDocumentNamingMode`);
+`DocumentSettingsRepository` already lives in `:core:common`. The
+`:core:platform` contracts (`BackupRepository`, `BackupFolderGrant`,
+`SavedSignatureRepository`, `SignatureSource`) take `OperationalUri` from the
+Android library `:core:privacy` (it wraps `android.net.Uri`), while
+`:domain:backup` and `:domain:signatures` are JVM libraries, so they cannot
+move without Android domain modules or a change to the privacy boundary; that
+is its own architecture decision, and the signature repository is protected.
+The gate matched an exception by source module only
+(`ModuleDependencyDirectionTest.kt:670`), so `:core:platform` could add any
+`:domain:*` dependency unnoticed. No fully qualified name moved here is
+persisted: DataStore stores the naming mode by `name`. Light tier (no
+behaviour change), one Opus worker, `/code-review medium`, no QA agent, no
+device run.
+
+Acceptance criteria:
+1. New domain-owned contract `DocumentNamingSettings` in
+   `com.rafaelpaula.beamdocs.documents.domain.naming` (`:domain:documents`)
+   with `documentNamingModeFlow: Flow<DocumentNamingMode>` and
+   `suspend fun setDocumentNamingMode(mode: DocumentNamingMode)`; both members
+   leave `SettingsRepository`. `DataStoreSettingsRepository` implements it and
+   `RepositoryModule` binds it with `@Binds` to the same implementation.
+   Callers (`OcrDocumentAnalysis`, `SettingsRootViewModel`) inject the new
+   contract. [diff]
+2. Data compatibility unchanged: key `document_naming_mode`, write
+   `mode.name`, read `PRIVATE` when the value is missing or unknown. [diff of
+   `DataStoreSettingsRepository` limited to the interface list and imports]
+3. Gradle: `:core:settings` drops `api(project(":domain:documents"))`;
+   `:feature:settings` declares its own `:domain:documents` dependency; no
+   other module loses a type it used transitively. [kotlin gate]
+4. Tests use typed fakes of the new contract, not name-based dispatch:
+   `OcrWorkProcessorTest`, `SettingsRootViewModelTest`,
+   `BdbakDeviceRestoreWiring` and `OcrImageQualitySmokeInstrumentedTest`
+   (its `Proxy` answers `"getDocumentNamingModeFlow"` by name; the
+   `OcrDocumentAnalysis` constructor change gives it a typed fake). [diff;
+   0 hits for `DocumentNamingMode` members on `SettingsRepository` fakes]
+5. `SettingsRepository.kt` moves from package
+   `com.rafaelpaula.beamdocs.core.preferences` to
+   `com.rafaelpaula.beamdocs.core.settings` (the module namespace). Callers
+   change only `package`/`import` lines and mechanical fully qualified
+   references. Zero hits for the old fully qualified names of
+   `SettingsRepository`, `BackupSettings`, `BackupFolderAccessState` and
+   `BackupLastOutcomeState` in `*.kt`, `*.kts`, `*.ps1`, `*.sh`, `*.pro`,
+   `*.xml`. `ThemeMode` and `DocumentSettingsRepository` stay in
+   `core.preferences` (`:core:common`). `KnownSplitPackage` baseline is exactly
+   `documents.domain.intelligence`. [diff; `ModuleDependencyDirectionTest`]
+6. The core→domain gate compares actual `source → target` pairs with an
+   allowed pair list and fails on a difference in either direction (an
+   allowed pair no longer declared, or an undeclared new pair). Allowed list
+   is exactly `:core:platform → :domain:backup` and
+   `:core:platform → :domain:signatures`, with the real reason
+   (`OperationalUri` from Android `:core:privacy`, JVM domain modules) and
+   "no removal planned; needs its own architecture decision". Proven by a
+   temporary mutation of each direction. [test log]
+7. Docs: moved path in owner documents that cite `SettingsRepository`;
+   historical `security_scans/` reports stay. [diff]
+8. Full gate `codex_check.ps1 -Mode kotlin` (architecture, unit tests,
+   `androidTest` compile) and `git diff --check` pass; `/code-review medium`
+   once.
+
+Out of scope: moving the `:core:platform` contracts, `OperationalUri`,
+`ThemeMode`, `DocumentSettingsRepository`, `documents.domain.intelligence`,
+any naming or Smart Organization logic, DataStore keys.
 
 ### Phase F: Feature structure (DQ6, DQ7; protected: startup, navigation wiring)
 
