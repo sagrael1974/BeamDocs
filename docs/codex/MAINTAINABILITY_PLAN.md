@@ -4350,8 +4350,8 @@ androidTest) unless stated:
   (Opus, medium) with scenarios before the build, `/code-review medium`,
   emulator D0 only, never A065.
 
-*SEC2a built 2026-11-22* as PR #318 (head `adcbdb0a`, base `3459d50d`), not
-merged. Production change: `finalizeIfUnclaimed` sets `thumbnailRef = NULL`;
+*SEC2a merged 2026-11-22* as PR #318 (`e0f6970f`, head `a86d9d6d`, base
+`3459d50d`, CI green) on Rafael's "Sprawdź CI i scal". Production change: `finalizeIfUnclaimed` sets `thumbnailRef = NULL`;
 the owner query is `stagedPdfRef = :ref OR (thumbnailRef = :ref AND documentId
 IS NULL)`. New `FinalizedSessionThumbnailOwnershipAndroidTest`: on unchanged
 code 3 of 5 red (both A1 paths, the A4 rule), green after; A2 guards green
