@@ -4098,6 +4098,26 @@ Two ways to keep the evidence (the decision for Rafael):
 - One Sonnet worker (A: mutations and docs only) or Opus (B: code), self-review
   for A, `/code-review medium` for B; no QA agent, no device.
 
+*K1b done 2026-11-22* (trials on detached `origin/main` `3459d50d`, nothing
+committed; every trial green -> red -> green; evidence `BeamDocs/tmp/k1b-worker`):
+- u1 unresolvable `com.example:missing:1.0`: the build stops at
+  `:app:processReleaseMainManifest` ("Could not find ..."), before the gate.
+  Release proven blocked; u1 alone does not verify the gate's message. u1b
+  (same dependency, manifest input repointed to a copy of the real merged
+  manifest) reaches the gate: "dependency com.example:missing:1.0 is unresolved
+  (rule: the release graph must resolve completely)". Verified.
+- r1 malformed XML and r2 DOCTYPE: "unreadable: SAXParseException (rule: fail
+  closed)"; the JDK parser also prints "[Fatal Error] <basename>:line:col" to
+  stderr (basename only). r3 wrong root and r4 permission without name: the
+  gate's own `require` messages. No absolute path or user name in any of them.
+- r5 missing file: Gradle's input validation fails `:app:verifyReleasePrivacy`
+  before the task action runs, and prints the absolute path (with the user
+  name) plus a problems-report link. Source is Gradle, not the gate; it only
+  appears when the AGP merged-manifest output is missing, i.e. an already
+  broken build. Recorded, not fixed.
+- No defect found, so B (build-logic tests) is not needed; the registry is
+  unchanged. One Sonnet worker, 22 tool uses.
+
 **K2. Minimal contracts for touched modules.** Written when a slice first
 changes a module's behavior, in the owner document for its concern: purpose,
 invariants, consumers, and the tests that prove each invariant. Current code
