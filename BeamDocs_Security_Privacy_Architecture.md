@@ -38,7 +38,9 @@ Core security promise:
   on what ships: the merged release manifest holds exactly the allow-listed
   permissions, Firebase, DataTransport and Play services are pinned to the
   artifacts ML Kit brings today, only ML Kit may depend on Firebase or
-  DataTransport, and every other dependency group is allow-listed.
+  DataTransport, and every other dependency group is allow-listed. It sees
+  resolved modules only: a local `files(...)` dependency and a new artifact
+  inside an allowed group need review.
 - Free remains useful; Pro adds speed, scale, signatures and organization power
   without dark patterns.
 - Sensitive data must not leak through logs, UI state, navigation, persistence,
