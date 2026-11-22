@@ -196,6 +196,15 @@ fingerprint taken before the export (`docs/codex/COMMANDS.md` -> `.bdbak`
 Uninstall Proof). It runs once per release build and after any change to
 `.bdbak` export, restore or the archived data set.
 
+**Not built yet: instrumented smoke on `BeamDocs_D0` (maintainability plan
+Q3).** Build it shortly before the release, then run it here: a small
+androidTest suite on the synthetic emulator (never a physical device) for a
+fresh install at the current schema, migration on a populated database with
+its refusal of non-empty transitional data, the deletion transaction, a
+`.bdbak` round trip and scan-save. Before scoping it, re-check each item
+against current `main` (the plan's list predates schema 35) and confirm on D0
+that no library androidTest is known red.
+
 When release assembly is too expensive for a visual-only precheck, run the
 standard UI/code gate first and record why the release gate is deferred:
 
@@ -315,6 +324,8 @@ Restored device settings:
       Paywall, Sign and Settings.
 - [ ] Backup/App Lock smoke was completed or blocked with a concrete reason.
 - [ ] Release build gate passed or is explicitly deferred by Rafael.
+- [ ] The Q3 instrumented smoke on `BeamDocs_D0` exists and passed on the
+      candidate.
 - [ ] Both release-only behaviors were checked on a minified build, or the
       deferral names which one was skipped.
 - [ ] Every Target SDK Behavior Changes row was checked on Android 16+ or is
