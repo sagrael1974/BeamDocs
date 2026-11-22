@@ -4091,7 +4091,8 @@ not an encrypted file is returned as stored text) stays unchanged. No shared
 fake and no `testFixtures` until several tests need the same behaviour. The
 other defaulted members are counted in the K3a scope, not assumed.
 
-*K3a scope proposed 2026-11-22* (Rafael: "Tak, spisz K3a"; not yet approved).
+*K3a scope approved 2026-11-22* (Rafael: "Zatwierdzam K3a do budowy", with
+the three refinements below; base `4fe21321`).
 Measured on `origin/main` `4fe21321`:
 - `SecureDocumentStore` has 9 members with a default body:
   `saveTextArtifact = text`, `readTextArtifact = ref`, `deleteTextArtifact =
@@ -4148,6 +4149,22 @@ Scope:
   the subject of a PDF-only double, e.g. `ShareManager` (that test fails with
   the message); `DocumentDeletionCoordinatorTest`'s double made a no-op on
   delete (an existing deletion test fails, or the gap is reported).
+- Refinements at approval:
+  - Behaviour is chosen per member, not per double. The
+    `DocumentDeletionCoordinatorTest` double keeps its recording
+    `deleteTextArtifact` (`textDeleted`); its save and read fail as unexpected.
+    The no-op-delete mutation must turn red a named test there (for example
+    `every OCR value goes to deleteTextArtifact and none to deleteArtifact`).
+  - The guard test is first run against the unchanged interface and must be
+    red, naming all three members; only then are the defaults removed. If it
+    is green on today's code, the detection (`Method.isDefault` under this
+    project's Kotlin JVM-default mode) is fixed before going on.
+  - The registry row names the exact violation the gate detects: "a default
+    body restored on one of the three text members". The behaviour column
+    stays the production store test; legacy inline values are already covered
+    by `SecureTextArtifactFilesTest#an inline value is returned unchanged`.
+  - The other 6 stay out: the production store overrides all of them
+    (`plaintextSizeOf`'s default would return the on-disk, encrypted length).
 - Out of scope: the other 6 defaults, a shared fake, `testFixtures`, Mockito
   mocks, delegating doubles, K1b.
 - Protected area: privacy (OCR text at rest), tests and interface only. One
