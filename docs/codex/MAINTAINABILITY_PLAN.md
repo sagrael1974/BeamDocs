@@ -4091,6 +4091,64 @@ not an encrypted file is returned as stored text) stays unchanged. No shared
 fake and no `testFixtures` until several tests need the same behaviour. The
 other defaulted members are counted in the K3a scope, not assumed.
 
+*K3a scope proposed 2026-11-22* (Rafael: "Tak, spisz K3a"; not yet approved).
+Measured on `origin/main` `4fe21321`:
+- `SecureDocumentStore` has 9 members with a default body:
+  `saveTextArtifact = text`, `readTextArtifact = ref`, `deleteTextArtifact =
+  Unit`, `cleanupExpiredCaches = Unit`, `openReadablePdfScope = null`,
+  `artifactPath = null`, `copyArtifactToStorageKey = Failed`,
+  `plaintextSizeOf` = file length, `readableThumbnailPath` = identity. One
+  production implementation, `EncryptedSecureDocumentStore`, overrides all 9.
+- Production calls the text members only from `DocumentsRepositoryImpl`
+  (save, read via `documentStore::readTextArtifact`, delete) and
+  `DocumentDeletionCoordinator` (delete).
+- 12 hand-written test doubles implement the interface directly:
+  `PdfViewerSessionManagerTest`, `ShareManagerTest` (2),
+  `ExternalPdfBackupWriterTest`, `CommitBdbakRestoreUseCaseTest`,
+  `RunAutoRestoreUseCaseTest`, `RunEncryptedBackupUseCaseTest`,
+  `A4CopyRegistrarTest`, `DocumentDeletionCoordinatorTest`,
+  `data/documents` `FakeSecureDocumentStore.kt`, `OcrWorkProcessorTest`,
+  `DocumentDetailViewModelTest`. Only `DocumentDeletionCoordinatorTest`
+  overrides a text member today (`deleteTextArtifact`). 3 doubles delegate
+  (`object : SecureDocumentStore by store`) and about 18 test files use a
+  Mockito mock; neither needs a change.
+- Overrides of the other 6 defaults among the 12 doubles: `artifactPath` 6,
+  `copyArtifactToStorageKey` 5, `openReadablePdfScope` 1, `plaintextSizeOf` 1,
+  `cleanupExpiredCaches` 0, `readableThumbnailPath` 0.
+
+Scope:
+1. `saveTextArtifact`, `readTextArtifact` and `deleteTextArtifact` lose their
+   default body. `EncryptedSecureDocumentStore` and the legacy read path in
+   `SecureTextArtifactFiles.read` stay unchanged; no production behaviour
+   change.
+2. Each of the 12 doubles implements the three members in the same slice. A
+   double whose subject never stores text fails the test on any call with one
+   clear message ("text artifact call on a PDF-only test double"). A double
+   whose subject does use text gets an explicit in-memory implementation whose
+   ref is not the text. Which doubles need which is found by running their
+   tests, not assumed.
+3. A small guard test in `:core:storage` fails when any of the three members
+   gets a default body again (JVM reflection: the interface method is not a
+   default method).
+4. The other 6 defaults stay. Making them abstract would add about 50
+   throwing stubs, against B1's stub reduction, and their defaults fail safe
+   for the current single implementation. Two are recorded as risks for any
+   future second store: `cleanupExpiredCaches = Unit` would leave decrypted
+   readable copies, and `readableThumbnailPath` = identity would hand out the
+   encrypted file.
+5. Registry: the privacy row for OCR text at rest names the guard test.
+- Acceptance: the kotlin gate green once; the guard test green; test count
+  not lower than on `main`. Mutations, not committed, each red: a default body
+  restored on `saveTextArtifact` (guard test); a temporary text call added in
+  the subject of a PDF-only double, e.g. `ShareManager` (that test fails with
+  the message); `DocumentDeletionCoordinatorTest`'s double made a no-op on
+  delete (an existing deletion test fails, or the gap is reported).
+- Out of scope: the other 6 defaults, a shared fake, `testFixtures`, Mockito
+  mocks, delegating doubles, K1b.
+- Protected area: privacy (OCR text at rest), tests and interface only. One
+  Opus worker (medium), independent `/code-review medium`, no QA agent (no
+  production behaviour change; the mutations are the evidence), no device.
+
 ### Phase SEC: Security and lifecycle evidence (planned; grows with C0)
 
 **Status:** planned 2026-10-26, on the same terms as phase K: grown by the C0
