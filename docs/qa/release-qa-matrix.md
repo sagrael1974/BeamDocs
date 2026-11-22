@@ -44,6 +44,35 @@ Minimum coverage is not the full Cartesian product for every screen. Use the
 screen matrix below: every screen needs light/dark and PL/DE at 1.0; layout-
 sensitive screens also need PL/DE at 1.5 and 2.0 on the 360dp-class width.
 
+## Real Phone Or Emulator
+
+Decided 2026-11-22 (Rafael): what needs real hardware is tested on a real
+phone. Everything else runs on the synthetic emulators, because they can be
+wiped, reinstalled and seeded without risk.
+
+| Check | Where | Why |
+| --- | --- | --- |
+| Camera scan (ML Kit document scanner), focus, low light, glare | Real phone | An emulator camera is a virtual scene; edge detection and image quality cannot be judged there. |
+| Import through the system picker from real providers (Downloads, OEM file manager, cloud-drive provider) | Real phone | OEM and Google SAF providers differ from the emulator's. |
+| Share, open-with and print into real apps; the received file still carries the signature | Real phone | The receiving app must be the real one. |
+| App Lock unlock through the system device-credential screen (fingerprint or PIN), background/resume, recents | Real phone | Real sensor and OEM lock-screen behavior. |
+| Reminders and background OCR/backup under doze and OEM battery limits (Xiaomi, Samsung) | Real phone | OEM background killing does not exist on an AOSP emulator. |
+| Large PDF, many pages, OCR time, memory, heat on a mid-range phone | Real phone | Emulator speed says nothing about a real CPU. |
+| Fresh install, upgrade from the previous release, schema migration, uninstall/restore (`.bdbak` proof) | Emulator (`BeamDocs_D0`, `BeamDocs_D1`) | Needs uninstall and wiping data. |
+| Interrupted save or OCR (process killed mid-write) | Emulator | `adb root`, then `adb shell kill -9 <pid>` during the save. `am force-stop` is a different scenario: it also cancels scheduled work. |
+| Target SDK behavior rows, layout axes (width, font scale, PL/DE, themes) | Emulator first, then one pass on a real phone | Deterministic and repeatable. |
+
+Real-phone rules:
+
+- Rafael's daily phone holds private documents and the App Lock Keystore key.
+  Never uninstall the app, clear its data or run destructive steps there. Use
+  synthetic documents created for the test and delete only those.
+- Destructive steps on a physical device run only on a phone confirmed to hold
+  no private BeamDocs data.
+- Cover both ends of the supported range: one phone at the low end of the API
+  range (minSdk 29-30) and one recent Android. Name the device, Android version
+  and OEM skin in the result.
+
 ## Setup Checklist
 
 - [ ] Pull/build the exact candidate commit.
@@ -205,6 +234,45 @@ full scan → review → save → open in Detail → sign → share pass on the 
 build. R8 failures show up as a `ClassNotFoundException` or a silently missing
 feature, not as a build error.
 
+## Staged Release
+
+Tests before release cannot catch everything. The second half of release
+safety is limiting how many people a missed bug reaches, and seeing it early.
+BeamDocs has no telemetry or crash SDK by design, so Google Play's own tools
+are the only signal after release.
+
+1. **Archive the exact build.** Keep the uploaded AAB, the matching
+   `mapping.txt` and the commit hash for every build that reaches testers.
+   From the second release on, the upgrade check installs the previous archived
+   build, seeds a library, then installs the candidate over it. A rebuilt "old
+   version" is not the shipped one.
+2. **Internal testing track.** Upload the candidate first to internal testing
+   and install it from Play on the real phones. This tests the Play-delivered
+   (split APK) install, not the local build.
+3. **Pre-launch report.** Read the Play Console pre-launch report for the
+   upload: crashes, ANRs, accessibility and screenshot issues on devices you do
+   not own. Its crawler cannot pass the camera scan, so it covers launch and
+   reachable screens only.
+4. **Closed testing.** A few trusted testers for several days before
+   production. A personal developer account created after November 2023 must
+   run a closed test with at least 12 opted-in testers for 14 days before
+   production access is granted; check the current Play Console requirement
+   before planning the first release.
+5. **Staged production rollout.** Start at a small percentage (for example
+   5-10%), watch for a few days, then widen. If Android vitals or tester
+   reports show a data-loss, privacy or scan/save failure, halt the rollout.
+   A halted rollout stops new installs of that version; it does not roll back
+   users who already updated, so the fix ships as a new version.
+6. **Android vitals.** Crash and ANR rates come from devices that share usage
+   and diagnostics with Google; no SDK is added to the app. Upload the
+   deobfuscation mapping (the AAB carries it) so stack traces are readable.
+   Play's bad-behavior thresholds:
+   https://developer.android.com/topic/performance/vitals.
+
+What blocks widening a rollout: any data loss, document exposure, a backup that
+does not restore, or a broken scan/import/save path. Cosmetic issues do not
+block; they go to the next version.
+
 ## Result Template
 
 Copy this into the QA note, PR, release issue or project memory entry:
@@ -251,5 +319,8 @@ Restored device settings:
       deferral names which one was skipped.
 - [ ] Every Target SDK Behavior Changes row was checked on Android 16+ or is
       marked not applicable.
+- [ ] Every real-phone row in Real Phone Or Emulator was checked on a real
+      phone, or is deferred with a reason.
+- [ ] The candidate's AAB, `mapping.txt` and commit are archived.
 - [ ] Device overrides were restored.
 - [ ] Follow-up fixes are tracked separately from the matrix result.

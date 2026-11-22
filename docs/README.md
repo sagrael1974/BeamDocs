@@ -204,9 +204,10 @@ Historical (closed, implemented or superseded; kept for reasoning and history):
 
 ## QA
 
-- `docs/qa/release-qa-matrix.md` - repeatable Slice 7 / release QA checklist
-  for top-level screens, search, PostScanReview, Detail/OCR, Paywall, Sign,
-  Settings, backup and App Lock.
+- `docs/qa/release-qa-matrix.md` - repeatable release QA checklist for
+  top-level screens, search, PostScanReview, Detail/OCR, Paywall, Sign,
+  Settings, backup and App Lock; real-phone vs emulator split; staged Play
+  release.
 - `docs/qa/pdf-list-visual-polish-fixtures.md` - stable, non-sensitive fixture
   identifiers for PDF-list visual-polish tests and device QA.
 - `docs/qa/share-display-name-qa.md` - recipient-side instrumented tests and
