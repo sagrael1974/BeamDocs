@@ -1,16 +1,16 @@
 package com.rafaelpaula.beamdocs.architecture
 
-import org.jetbrains.kotlin.cli.common.messages.MessageCollector
-import org.jetbrains.kotlin.cli.extensionsStorage
-import org.jetbrains.kotlin.cli.jvm.compiler.EnvironmentConfigFiles
-import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreEnvironment
+import org.jetbrains.kotlin.cli.jvm.compiler.IdeaStandaloneExecutionSetup
+import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreApplicationEnvironment
+import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreApplicationEnvironmentMode
+import org.jetbrains.kotlin.cli.jvm.compiler.KotlinCoreProjectEnvironment
 import org.jetbrains.kotlin.com.intellij.openapi.Disposable
 import org.jetbrains.kotlin.com.intellij.openapi.util.Disposer
 import org.jetbrains.kotlin.com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil
-import org.jetbrains.kotlin.config.CommonConfigurationKeys
-import org.jetbrains.kotlin.config.CompilerConfiguration
+import org.jetbrains.kotlin.idea.KotlinFileType
 import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.parsing.KotlinParserDefinition
 import org.jetbrains.kotlin.psi.KtAnnotated
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -360,29 +360,19 @@ internal object KotlinSourceAnalyzer {
 
     private val disposable: Disposable = Disposer.newDisposable("BeamDocsArchitectureGate")
 
-    // The test-only PSI parser needs a K1 KotlinCoreEnvironment; it only parses
-    // syntax and does no analysis, so the K1 deprecation does not affect it.
-    // Kotlin 2.4 marks this environment API for rework (follow-up in the plan).
-    @OptIn(
-        org.jetbrains.kotlin.K1Deprecation::class,
-        org.jetbrains.kotlin.CoreEnvironmentDeprecation::class,
-        org.jetbrains.kotlin.config.CompilerConfiguration.Internals::class,
-        org.jetbrains.kotlin.config.MessageCollectorAccess::class,
-        org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi::class,
-    )
+    // Parser-only IntelliJ core environment: a Kotlin application/project environment with the
+    // `.kt` file type and parser definition registered, and no compiler configuration, analysis
+    // or plugin extensions. It only builds syntax trees, which is all the gates read.
     private val psiFactory: KtPsiFactory by lazy {
-        val configuration = CompilerConfiguration().apply {
-            put(CommonConfigurationKeys.MESSAGE_COLLECTOR_KEY, MessageCollector.NONE)
-            put(CommonConfigurationKeys.MODULE_NAME, "beamdocs-architecture-gate")
-            extensionsStorage =
-                org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar.ExtensionStorage()
-        }
-        val environment = KotlinCoreEnvironment.createForProduction(
+        IdeaStandaloneExecutionSetup.doSetup()
+        val application = KotlinCoreApplicationEnvironment.create(
             disposable,
-            configuration,
-            EnvironmentConfigFiles.JVM_CONFIG_FILES,
+            KotlinCoreApplicationEnvironmentMode.Production,
         )
-        KtPsiFactory(environment.project, markGenerated = false)
+        application.registerFileType(KotlinFileType.INSTANCE, "kt")
+        application.registerParserDefinition(KotlinParserDefinition())
+        val project = KotlinCoreProjectEnvironment(disposable, application).project
+        KtPsiFactory(project, markGenerated = false)
     }
 }
 
