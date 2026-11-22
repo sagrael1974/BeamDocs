@@ -74,8 +74,7 @@ class DocumentThumbnailReplacer internal constructor(
     }
 
     private suspend fun release(rendered: String) = withContext(NonCancellable) {
-        documentStore.deleteArtifact(rendered)
-        if (documentStore.exists(rendered)) {
+        if (!documentStore.deleteArtifact(rendered)) {
             privacyLogger.error(SafeErrorCode.of("thumbnail_repair_release_failed"))
         }
     }

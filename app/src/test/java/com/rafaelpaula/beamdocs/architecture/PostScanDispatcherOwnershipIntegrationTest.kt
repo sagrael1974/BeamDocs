@@ -128,7 +128,7 @@ class PostScanDispatcherOwnershipIntegrationTest {
         }
         val store = mock<SecureDocumentStore> {
             on { artifactPath(any(), any()) } doAnswer { record("artifactPath"); "secure/${it.getArgument<String>(0)}" }
-            on { deleteArtifact(any()) } doAnswer { record("deleteArtifact"); Unit }
+            on { deleteArtifact(any()) } doAnswer { record("deleteArtifact"); true }
         }
         val deleter = mock<DocumentDeleter> {
             onBlocking { delete(42L) } doAnswer { record("deleteDocument"); Unit }

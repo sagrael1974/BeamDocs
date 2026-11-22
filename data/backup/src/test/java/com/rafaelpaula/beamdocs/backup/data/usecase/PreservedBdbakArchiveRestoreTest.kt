@@ -410,8 +410,9 @@ class PreservedBdbakArchiveRestoreTest {
         }
         whenever(store.artifactPath(any(), any())).doAnswer { call -> File(storage, call.getArgument<String>(0)).path }
         whenever(store.deleteArtifact(any())).doAnswer { call ->
-            File(call.getArgument<String>(0)).delete()
-            Unit
+            val file = File(call.getArgument<String>(0))
+            file.delete()
+            !file.exists()
         }
     }
 

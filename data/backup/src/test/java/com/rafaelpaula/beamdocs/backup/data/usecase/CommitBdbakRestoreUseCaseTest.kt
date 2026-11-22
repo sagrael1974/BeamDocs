@@ -883,9 +883,10 @@ class CommitBdbakRestoreUseCaseTest {
         override fun createDocumentFile(fileName: String): File =
             error("restore must not materialise a plaintext document copy any more")
 
-        override fun deleteArtifact(path: String) {
+        override fun deleteArtifact(path: String): Boolean {
             deletedPaths += path
             File(path).takeIf { it.exists() }?.delete()
+            return !File(path).exists()
         }
 
         /** Everything the store holds under a storage key, i.e. what a committed row can still read. */

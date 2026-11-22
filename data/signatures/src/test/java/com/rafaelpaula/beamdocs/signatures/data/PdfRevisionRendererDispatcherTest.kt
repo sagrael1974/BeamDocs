@@ -51,7 +51,7 @@ class PdfRevisionRendererDispatcherTest {
     @Test
     fun `discarded paths are deleted on the injected io`() = runBlocking {
         val store = mock<SecureDocumentStore> {
-            on { deleteArtifact(any()) } doAnswer { record(); Unit }
+            on { deleteArtifact(any()) } doAnswer { record(); true }
         }
 
         renderer(store).discard(listOf("a", "b"))

@@ -191,10 +191,7 @@ class AndroidScanPdfOptimizer @Inject constructor(
     }
 
     private fun cleanupPartial(file: File) {
-        if (file.exists()) {
-            documentStore.deleteArtifact(file.absolutePath)
-        }
-        if (file.exists()) {
+        if (file.exists() && !documentStore.deleteArtifact(file.absolutePath)) {
             privacyLogger.debug(SafeErrorCode.of("scan_pdf_optimization_failed_temp_file_cleanup_failed"))
         }
     }

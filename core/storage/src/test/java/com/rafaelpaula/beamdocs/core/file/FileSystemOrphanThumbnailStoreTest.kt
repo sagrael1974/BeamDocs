@@ -19,8 +19,7 @@ class FileSystemOrphanThumbnailStoreTest {
     private val deletedPaths = mutableListOf<String>()
     private val store = FileSystemOrphanThumbnailStore(
         thumbnailDir = { thumbnails },
-        deleteArtifact = { path -> deletedPaths += path; File(path).delete() },
-        exists = { path -> File(path).exists() }
+        deleteArtifact = { path -> deletedPaths += path; File(path).delete(); !File(path).exists() }
     )
 
     @Test
@@ -98,8 +97,7 @@ class FileSystemOrphanThumbnailStoreTest {
     fun `a deletion that leaves the file behind is not confirmed`() {
         val keeping = FileSystemOrphanThumbnailStore(
             thumbnailDir = { thumbnails },
-            deleteArtifact = {},
-            exists = { path -> File(path).exists() }
+            deleteArtifact = { false }
         )
         val file = thumbnail("dthumb-${UUID.randomUUID()}.bdthumb")
 

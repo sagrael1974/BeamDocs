@@ -158,9 +158,8 @@ class ArtifactCommitJournalRecovery internal constructor(
     private fun deleteArtifact(storageKey: String, kind: ArtifactKind): Boolean {
         val path = documentStore.artifactPath(storageKey, kind) ?: return true
         if (!documentStore.exists(path)) return true
-        documentStore.deleteArtifact(path)
-        // The store swallows its own IO failure, so looking again is the only honest confirmation.
-        return !documentStore.exists(path)
+        // The store answers by end state: a file that stays keeps the journal row open for a retry.
+        return documentStore.deleteArtifact(path)
     }
 
     companion object {

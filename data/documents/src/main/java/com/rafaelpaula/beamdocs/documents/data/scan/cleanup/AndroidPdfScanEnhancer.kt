@@ -102,10 +102,7 @@ class AndroidPdfScanEnhancer @Inject constructor(
     }
 
     private fun cleanupPartial(file: File) {
-        if (file.exists()) {
-            documentStore.deleteArtifact(file.absolutePath)
-        }
-        if (file.exists()) {
+        if (file.exists() && !documentStore.deleteArtifact(file.absolutePath)) {
             privacyLogger.debug(cleanupCode("scan_cleanup_failed", ScanCleanupReason.TempFileCleanupFailed))
         }
     }

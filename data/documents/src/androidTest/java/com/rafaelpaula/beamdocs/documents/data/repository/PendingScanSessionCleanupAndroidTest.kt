@@ -62,7 +62,7 @@ class PendingScanSessionCleanupAndroidTest {
     private lateinit var registry: RoomArtifactRegistry
     private lateinit var repository: PendingScanSessionRepositoryImpl
 
-    /** Paths whose deletion silently does nothing, as `deleteArtifact` may. */
+    /** Paths whose deletion leaves the file behind; the store answers `false` for them. */
     private val undeletable = mutableSetOf<String>()
 
     /** Runs between the claim and the first file deletion of a cleanup release. */
@@ -82,9 +82,8 @@ class PendingScanSessionCleanupAndroidTest {
             clock = SystemDefaultZoneClock
         )
         val store = object : SecureDocumentStore by documentStore {
-            override fun deleteArtifact(path: String) {
-                if (path !in undeletable) documentStore.deleteArtifact(path)
-            }
+            override fun deleteArtifact(path: String): Boolean =
+                if (path in undeletable) false else documentStore.deleteArtifact(path)
         }
         val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
         registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock)
