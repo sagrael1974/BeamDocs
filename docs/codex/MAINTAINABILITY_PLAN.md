@@ -4053,7 +4053,15 @@ dependencies and a new artifact inside an allowed group. Evidence
 *Follow-up K1b (small, not started):* negative cases for an unresolved
 dependency and an unreadable manifest in the release gate.
 
-*K1b scope proposed 2026-11-22* (Rafael: "Tak, spisz K1b"; not yet approved).
+*K1b scope approved 2026-11-22: variant A* (Rafael: six separate real-build
+trials, green -> red -> green, are enough evidence; return to B only if a trial
+finds a defect or shows a gate path cannot be checked reliably through Gradle).
+Recording rules from the approval: if u1 stops at manifest merging, the release
+is proven blocked but the gate's own "dependency X is unresolved" message stays
+unverified and is reported so; for r1-r5 the full log is searched for an
+absolute path and the user name, and a path printed by Gradle before the parser
+runs (e.g. r5) is a separate finding with the source of the message. Results
+go in this plan; the registry changes only if a finding needs it.
 Read on `origin/main` `3459d50d`: both paths exist but were never exercised.
 `ReleasePrivacyRules.readManifestPermissions` returns a `Result` (namespace
 aware, DOCTYPE disallowed, secure processing; `require` for a missing
