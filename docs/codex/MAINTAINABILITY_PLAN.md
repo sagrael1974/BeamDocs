@@ -4422,6 +4422,27 @@ Acceptance:
   caches, registry pruning.
 - Protected areas: destructive flow and data safety. Full tier: Opus worker
   (medium), QA agent (Opus, medium), `/code-review medium`, emulator only.
+- Refinements before the build (from the QA agent's read of `e0f6970f`,
+  checked; all make deletion stricter or the sweep actually reach orphans):
+  - Only `DELETED` counts as retired for a thumbnail: `ArtifactRecord` allows
+    `EXPIRED` only for `STAGED_PDF`, so a thumbnail row in `EXPIRED` is corrupt
+    and is kept and counted, never deleted.
+  - The batch limit applies to deletions, not to the listing. Taking the first
+    24 key-shaped files would reach only live thumbnails in a library with 24
+    or more documents. A test with more live thumbnails than the limit must
+    still remove the orphan.
+  - Name parsing is exact: `dthumb-<uuid>.bdthumb` only; temp copies
+    (`dthumb-<uuid>.bdthumb.<uuid>.tmp`) and other names are not candidates.
+  - The owner check gets the codec form of the ref (`dthumb:<uuid>`), never the
+    file stem; a mutation passing the stem must turn a test red.
+  - Kept and counted as well: a registry row of another kind; a persisted
+    `storageKey` that differs from the file stem.
+  - The journal check needs a new query: an open row for this artifact under
+    any intent.
+  - Deletion goes through `SecureDocumentStore.deleteArtifact` (which also
+    forgets the readable-cache entry) and is confirmed with `exists()`.
+  - Counts reach the worker output only on a successful run; a retried run
+    carries none.
 
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
