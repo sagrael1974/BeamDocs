@@ -4371,6 +4371,58 @@ production writer). Thumbnail repair is not a replacement path (it returns
 early for a registered ref). Evidence `BeamDocs/tmp/sec2a-worker`,
 `BeamDocs/tmp/sec2a-qa`.
 
+*SEC2b scope proposed 2026-11-22* (Rafael: "Tak, spisz zakres"; not yet
+approved): remove the thumbnail files earlier builds orphaned. Read on
+`origin/main` `e0f6970f`:
+- `SecureThumbnails` holds two name shapes. An adopted artifact is
+  `<storageKey>.bdthumb`, and the key is `dthumb-<artifactId>`
+  (`ArtifactStorageKeys.of`). `generateThumbnail` writes encrypted render
+  sources as `<sanitized base name>.bdthumb`, deleted after a commit only best
+  effort; an interrupted copy can leave `*.tmp`.
+- A SEC2a orphan is a `dthumb-<id>.bdthumb` file whose registry row is
+  `DELETED`, that no owner column names and that has no open journal row.
+- Retired registry rows are never pruned today (`pruneRetired` has no
+  production caller), so the `DELETED` row is still there as evidence.
+- Pattern to follow: `OrphanTextArtifactSweep` (store listing in `:core:storage`,
+  grace window 5 min, batch 24, `ArtifactReaderGate`, counts only), run by
+  `ArtifactMaterializationWorker`.
+
+Scope:
+1. `OrphanThumbnailSweep` next to `OrphanTextArtifactSweep`, run by the same
+   worker after commit recovery. It lists only `dthumb-<id>.bdthumb` files
+   written before now minus the grace window and deletes a file only when all
+   hold: the registry row exists and is retired (`DELETED`/`EXPIRED`); no owner
+   names the ref (the same `ArtifactOwnerReferenceDao` checks, SEC2a rule); no
+   open journal row for the artifact; the reader gate is idle. Deletion is
+   confirmed by `exists()` afterwards.
+2. Everything else stays and is only counted: a key-shaped file with no
+   registry row or a live state, a name-shaped render source, a `*.tmp`.
+   Whether those go is a later decision, made from the counts.
+3. Output is counts only (removed, kept per reason) in the worker's `Data`;
+   no file names, paths or ids in logs (render-source names can derive from
+   document names).
+4. A note in Development Rules (or the artifact doc) that pruning retired
+   registry rows must not land before this sweep has run, because a pruned row
+   turns an orphan into "unknown".
+Acceptance:
+- JVM tests per decision branch; `:data:documents` androidTest on an emulator
+  with real Room and the encrypted store: an old `DELETED`, unowned, unjournalled
+  thumbnail is physically removed; each kept case stays on disk (owned by a
+  document, owned by a session without `documentId`, `REGISTERED`, open
+  journal row, younger than the grace window, no registry row, name-shaped,
+  `*.tmp`) and is counted under its reason.
+- Mutations, not committed, each red: state check dropped; owner check
+  dropped; journal check dropped; grace window dropped.
+- Kotlin gate green; connected `:data:documents` green on the emulator.
+- Phone step, only on Rafael's separate OK after the merge: install the debug
+  build on A065 the usual way, let the worker run, compare on-device counts of
+  `dthumb-*.bdthumb`, other `*.bdthumb` and `*.tmp` before and after (counts
+  computed on the device, never a file listing). No automated test on A065.
+- Out of scope: deleting name-shaped or `*.tmp` files, orphan PDFs, readable
+  caches, registry pruning.
+- Protected areas: destructive flow and data safety. Full tier: Opus worker
+  (medium), QA agent (Opus, medium), `/code-review medium`, emulator only.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
