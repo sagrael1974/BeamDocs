@@ -214,6 +214,13 @@ class SuspendCatchAllCancellationTest {
         assertEquals(sites.map { it.baselineKey }, sitesOf("\n\n$source").map { it.baselineKey })
     }
 
+    @Test
+    fun lineNumbersHoldForABomPrefixedCrlfSourceWhenASiteStartsAtColumnZero() {
+        val source = "\uFEFFsuspend fun run() {\r\nrunCatching { first() }\r\n}\r\n"
+
+        assertEquals(listOf(2), sitesOf(source).map { it.line })
+    }
+
     private fun sitesOf(source: String): List<SuspendCatchAllSite> =
         SuspendCatchAllScanner.sitesIn("Subject.kt", source)
 
