@@ -4053,6 +4053,43 @@ dependencies and a new artifact inside an allowed group. Evidence
 *Follow-up K1b (small, not started):* negative cases for an unresolved
 dependency and an unreadable manifest in the release gate.
 
+*K1b scope proposed 2026-11-22* (Rafael: "Tak, spisz K1b"; not yet approved).
+Read on `origin/main` `3459d50d`: both paths exist but were never exercised.
+`ReleasePrivacyRules.readManifestPermissions` returns a `Result` (namespace
+aware, DOCTYPE disallowed, secure processing; `require` for a missing
+`<manifest>` root or an empty `android:name`), and `verify()` turns a failure
+into "merged release manifest is unreadable: <reason> (rule: fail closed)",
+where the reason is our own `require` message or only the exception class name,
+because parser and I/O messages can carry absolute paths.
+`toReleaseGraph` collects `UnresolvedDependencyResult`, and
+`dependencyViolations` reports "dependency X is unresolved".
+Open question the slice answers: with an unresolvable coordinate, Gradle may
+fail earlier (manifest merging resolves the same graph), so the gate's own
+message may never show. The build is red either way; the slice records which
+failure fires.
+
+Cases, each red, each green again after revert:
+- u1: an unresolvable coordinate (for example `com.example:missing:1.0`)
+  added to `:app` release; record whether the gate or an earlier task fails.
+- r1: malformed XML; r2: a DOCTYPE declaration; r3: a root other than
+  `<manifest>`; r4: a `<uses-permission>` without `android:name`; r5: the
+  manifest file missing. Each fails with the fail-closed message, and no
+  failure output contains an absolute path or a user name (privacy check).
+
+Two ways to keep the evidence (the decision for Rafael):
+- **A (recommended):** temporary mutations only, as in K1 (same fixture
+  approach as m6), logged under `tmp/`, results recorded here and in the
+  registry row note. No code change unless a case does not fail closed or
+  leaks a path; such a fix is reported first.
+- **B:** permanent JVM tests for `ReleasePrivacyRules` in `build-logic`
+  (r1-r5 as unit tests, u1 as a graph-model test), plus running build-logic
+  tests in CI and `codex_check`. Lasting coverage, but new test
+  infrastructure for a path that only fires when the build is already broken.
+- Out of scope: new rules, changes to the allow-lists, `files(...)`
+  dependencies, new artifacts inside allowed groups.
+- One Sonnet worker (A: mutations and docs only) or Opus (B: code), self-review
+  for A, `/code-review medium` for B; no QA agent, no device.
+
 **K2. Minimal contracts for touched modules.** Written when a slice first
 changes a module's behavior, in the owner document for its concern: purpose,
 invariants, consumers, and the tests that prove each invariant. Current code
