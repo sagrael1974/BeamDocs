@@ -232,6 +232,12 @@ code.
   `SecureDocumentStore`. Room should keep the returned refs; do not persist
   canonical OCR layout JSON, OCR text snapshots, OCR quality summaries or
   derived Smart JSON inline for new writes.
+- Retired artifact registry rows (`DELETED`, `EXPIRED`) are evidence, not
+  garbage. `OrphanThumbnailSweep` (SEC2b) removes a thumbnail file earlier
+  builds left behind only when its `DELETED` row is still there; a file with
+  no row is unknown and kept. Pruning retired rows (`pruneRetired` has no
+  production caller today) must not land before this sweep has run on
+  devices, because a pruned row turns an orphan into an unknown file.
 - Avoid logic based on localized strings. Use stable keys, enums or IDs.
 - Treat OCR text and FTS content as sensitive document content.
 

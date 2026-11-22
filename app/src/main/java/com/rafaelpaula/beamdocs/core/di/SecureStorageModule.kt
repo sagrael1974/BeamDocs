@@ -6,8 +6,10 @@ import com.rafaelpaula.beamdocs.core.file.AndroidTextArtifactStorageLayout
 import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanTextArtifactStore
+import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanThumbnailStore
 import com.rafaelpaula.beamdocs.core.file.FileSystemRetiredOcrCacheArtifactStore
 import com.rafaelpaula.beamdocs.core.file.OrphanTextArtifactStore
+import com.rafaelpaula.beamdocs.core.file.OrphanThumbnailStore
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionGateway
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionManager
 import com.rafaelpaula.beamdocs.core.file.RetiredOcrCacheArtifactStore
@@ -45,6 +47,12 @@ abstract class SecureStorageModule {
     abstract fun bindOrphanTextArtifactStore(
         impl: FileSystemOrphanTextArtifactStore
     ): OrphanTextArtifactStore
+
+    @Binds
+    @Singleton
+    abstract fun bindOrphanThumbnailStore(
+        impl: FileSystemOrphanThumbnailStore
+    ): OrphanThumbnailStore
 
     @Binds
     @Singleton
