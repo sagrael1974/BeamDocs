@@ -4040,6 +4040,19 @@ Scope:
   Tightened at start from "Sonnet, self-review": `WORKER_BRIEF.md` puts
   privacy work in the Full tier and never lets a model below Opus write it.
 
+*K1 release gate built 2026-11-22* as PR #316 (head `98771e5f`, base
+`c725a5f8`); merge approved by Rafael once the required CI is green on that
+head. Variant A (Rafael: "Zatwierdzam wariant A"): `ProtectedDecisionRegistryTest`
+accepts a Gradle gate only through an explicit file list (today only
+`ReleasePrivacyRules.kt`), and an unrelated file in the same directory is still
+rejected. The task runs in the CI release step and in `codex_check` `privacy`,
+`release` and `all` (once); not in `kotlin` (Rafael: keep it that way).
+Mutations m1-m6 red, green after revert. Documented as undetected: `files(...)`
+dependencies and a new artifact inside an allowed group. Evidence
+`BeamDocs/tmp/k1-release-privacy-worker`. One Opus worker, ~55 turns.
+*Follow-up K1b (small, not started):* negative cases for an unresolved
+dependency and an unreadable manifest in the release gate.
+
 **K2. Minimal contracts for touched modules.** Written when a slice first
 changes a module's behavior, in the owner document for its concern: purpose,
 invariants, consumers, and the tests that prove each invariant. Current code
