@@ -3969,6 +3969,74 @@ to end, or the window flag (device only); migrations, artifact refs, device
 backup and signing gestures are androidTest only (CI compiles them).
 *Decided 2026-11-22* (Rafael, "Odłóż do wydania"): the debug Pro override gap is not closed by a test. The override will not be in the release build: at release preparation it is removed from release or moved to `src/debug` (with a release no-op binding covering `benchmarkRelease`/`nonMinifiedRelease`), together with the pending Free/Pro plan. Until then `LocalProEntitlementDebugController` stays in `src/main` and its runtime `FLAG_DEBUGGABLE` check is the only guard; nothing has shipped. Release-preparation item, next to SEC4/DQ9.
 
+*K1 release privacy gate, scope proposed 2026-11-22* (Rafael: "Tak, spisz
+zakres K1"; not yet approved). Closes the registry gaps "no gate for broad
+storage permissions or non-Firebase telemetry SDKs" by checking what actually
+ships, not only the source files.
+Measured on `c725a5f8` (temporary detached worktree, removed):
+- Merged release manifest
+  (`processReleaseMainManifest`): exactly 5 permissions: `POST_NOTIFICATIONS`,
+  `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `FOREGROUND_SERVICE`,
+  `com.rafaelpaula.beamdocs.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. The last
+  three come from libraries (expected: WorkManager and `androidx.core`; the
+  worker confirms the source of each). No storage permission, no `INTERNET`,
+  no `ACCESS_NETWORK_STATE`. Registry row "No broad storage permission; the
+  manifest declares only notification and boot permissions" is therefore
+  imprecise about the merged manifest and is corrected in this slice.
+- `releaseRuntimeClasspath`: Firebase (`firebase-annotations`,
+  `firebase-components`, `firebase-encoders`, `firebase-encoders-json`) and
+  DataTransport (`transport-api`, `transport-backend-cct`, `transport-runtime`)
+  are present, entered only from ML Kit (`com.google.mlkit:common`,
+  `language-id`, `language-id-common`, `vision-common`,
+  `play-services-mlkit-document-scanner`,
+  `play-services-mlkit-text-recognition-common`). This is the documented
+  exception (Security and Privacy Architecture, Roadmap "ML Kit is the only
+  accepted source"), so a plain group ban would be red on day one. Google Play
+  services artifacts: `play-services-base`, `-basement`, `-tasks`,
+  `-mlkit-document-scanner`, `-mlkit-text-recognition`,
+  `-mlkit-text-recognition-common`. 26 non-`androidx` groups in total; no
+  OkHttp on `main` (Coil 3 without a network module).
+
+Scope:
+1. A build-logic convention plugin (`beamdocs.release.privacy`) applied by
+   `:app`, registering one verification task for the `release` variant that
+   reads the variant's merged manifest through the AGP artifacts API and the
+   resolved `releaseRuntimeClasspath` graph. One implementation site for the
+   rules; each allow-list entry carries a reason.
+2. Permissions: the merged release manifest's permission set must equal an
+   allow-list (the 5 above). Exact match, so a new permission from any library
+   is red, and a gate that reads an empty or wrong file is red too.
+3. Dependencies, also fail-closed:
+   - every resolved module's group is in a group allow-list (the 26 groups
+     plus `androidx.*`), so an unknown SDK is red without naming it in advance;
+   - inside `com.google.firebase`, `com.google.android.datatransport` and
+     `com.google.android.gms`, the artifact set must equal the lists above;
+   - every edge into a Firebase or DataTransport artifact from outside those
+     two groups comes from `com.google.mlkit:*` or
+     `com.google.android.gms:play-services-mlkit-*`.
+4. Wiring: the CI step "Compile and lint the release variant" and the
+   `codex_check` `privacy` and `release` modes run the task. It needs only
+   manifest merging and dependency resolution, no R8.
+5. Docs: registry rows for network permissions, cloud telemetry and broad
+   storage permissions point at the new gate (and the storage row is corrected);
+   Security and Privacy Architecture names the gate in the ML Kit paragraph;
+   COMMANDS lists the task. A dependency-day note: an ML Kit or Play services
+   update that changes the restricted sets turns the gate red on purpose and
+   needs a reviewed allow-list change.
+- Mutations, not committed, each red: a storage permission added in a library
+  module's manifest; `tools:node="remove"` dropped from `INTERNET`;
+  `firebase-analytics` added to `:app`; an unknown-group SDK (for example
+  `io.sentry:sentry-android`) added; a Firebase artifact added directly to
+  `:app` (bypassing ML Kit); the task pointed at an empty manifest. Each green
+  again after the revert.
+- Out of scope: K3a; `debug`, `benchmarkRelease` and `nonMinifiedRelease` (not
+  shipped); what ML Kit does with DataTransport at runtime (documented
+  exception, unchanged); removing any existing dependency or permission;
+  `PrivacyBaselineConfigTest` stays as the source-level check.
+- Protected areas touched: privacy/security behaviour and permission flows,
+  as a gate only; no app behaviour change.
+- One Sonnet worker, self-review, no QA agent, no device.
+
 **K2. Minimal contracts for touched modules.** Written when a slice first
 changes a module's behavior, in the owner document for its concern: purpose,
 invariants, consumers, and the tests that prove each invariant. Current code
@@ -3987,6 +4055,25 @@ contract, run against both the production implementation and the shared fake,
 so a fake cannot drift from production. Starts with the `DocumentsRepository`
 roles in B1. *Measured:* fakes covered by a contract suite out of all fakes
 of that contract.
+
+*Re-planned 2026-11-22* (Rafael chose the K1 release privacy gate first, after
+a pasted review checked on `c725a5f8`). B1 kept fakes local to their tests, so
+the `DocumentsRepository` start is gone. The first K3 candidate is
+`SecureDocumentStore` (one production implementation, about 19 test doubles in
+14 files and 6 modules by a rough grep), but its risk is smaller than first
+stated: `EncryptedSecureDocumentStoreTest` already proves a text artifact is
+encrypted, readable and deletable by ref, and `DocumentsRepositoryImplTest`
+already fails if raw text instead of the ref reaches the DAO. The real gap is
+the interface defaults (`saveTextArtifact(...) = text`,
+`readTextArtifact(ref) = ref`, and the other defaulted members) that a new
+store would inherit silently. **K3a, narrow, after the K1 release gate:**
+text-artifact save, read and delete become abstract; every direct test double
+is adjusted in the same slice so it compiles on its own; a double used only
+for PDFs fails the test with a clear message on an unexpected text-artifact
+call; the legacy read path in `SecureTextArtifactFiles.read` (a value that is
+not an encrypted file is returned as stored text) stays unchanged. No shared
+fake and no `testFixtures` until several tests need the same behaviour. The
+other defaulted members are counted in the K3a scope, not assumed.
 
 ### Phase SEC: Security and lifecycle evidence (planned; grows with C0)
 
