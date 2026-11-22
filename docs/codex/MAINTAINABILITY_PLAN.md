@@ -3840,7 +3840,11 @@ non-empty transitional data), deletion transaction,
 job for now. The repository is private, so Actions minutes count against the
 plan limit. Q3 becomes a local smoke script on the synthetic emulator
 `BeamDocs_D0` (never A065) for the same small suite, run as a step of the
-release gate. Before the script is scoped, re-check on D0 that no library
+release gate. *Deferred 2026-11-22* (Rafael: "wdrożymy krótko przed
+wydaniem"): built shortly before the release, not now; it is an item of the
+release gate and an exit criterion in `docs/qa/release-qa-matrix.md` on
+`codex/release-rollout-plan`. The suite list above predates schema 35.
+Before the script is scoped, re-check on D0 that no library
 androidTest is known red (none known since 2026-10-18) and re-check each suite
 item against current `main`. Revisit a CI emulator job when the repository
 becomes public or minutes stop being a constraint.
