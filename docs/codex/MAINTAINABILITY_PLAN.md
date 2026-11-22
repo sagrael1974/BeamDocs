@@ -4171,6 +4171,18 @@ Scope:
   Opus worker (medium), independent `/code-review medium`, no QA agent (no
   production behaviour change; the mutations are the evidence), no device.
 
+*K3a built 2026-11-22* as PR #317 (head `04556c40`, base `4fe21321`), not
+merged. Guard `SecureDocumentStoreTextContractTest` (checks `Method.isDefault`
+and `DefaultImpls`) was red on the unchanged interface naming all three
+members, green after. All 12 doubles throw on every text member except
+`DocumentDeletionCoordinatorTest`, which keeps its recording delete: no
+subject under test calls a text member, so no in-memory implementation was
+needed. Mutations m1-m3 red (m3: 3 of 23 tests, including the named one).
+Kotlin gate green; `@Test` count 3412 -> 3413. Review: two nits rejected
+(owner file, `unsupported()` helper), `plaintextSizeOf`/`readableThumbnailPath`
+fail-open defaults noted as pre-existing. Evidence `BeamDocs/tmp/k3a-worker`.
+One Opus worker, ~30 turns.
+
 ### Phase SEC: Security and lifecycle evidence (planned; grows with C0)
 
 **Status:** planned 2026-10-26, on the same terms as phase K: grown by the C0
