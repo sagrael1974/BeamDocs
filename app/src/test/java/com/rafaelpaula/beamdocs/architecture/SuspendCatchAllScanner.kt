@@ -47,8 +47,7 @@ import org.jetbrains.kotlin.psi.KtValueArgument
 internal object SuspendCatchAllScanner {
 
     fun sitesIn(sourceKey: String, source: String): List<SuspendCatchAllSite> {
-        val normalized = source.replace("\r\n", "\n").replace('\r', '\n')
-        val file = KotlinSourceAnalyzer.parse(sourceKey, normalized)
+        val file = KotlinSourceAnalyzer.parse(sourceKey, source)
 
         val catches = PsiTreeUtil.findChildrenOfType(file, KtCatchClause::class.java)
             .filter { clause -> clause.caughtTypeName() in CATCH_ALL_TYPES }
@@ -69,7 +68,7 @@ internal object SuspendCatchAllScanner {
                 }
                 SuspendCatchAllSite(
                     sourceKey = sourceKey,
-                    line = normalized.substring(0, element.textRange.startOffset).count { it == '\n' } + 1,
+                    line = file.text.substring(0, element.textRange.startOffset).count { it == '\n' } + 1,
                     function = function,
                     kind = kind,
                     ordinal = ordinals.merge(function, 1, Int::plus) ?: 1,
