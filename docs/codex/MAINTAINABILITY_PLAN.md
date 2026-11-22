@@ -4130,6 +4130,9 @@ test that failed before the fix.
 Process Completeness, `REVIEW_CHECKLIST.md`), and Development Rules describes
 module responsibilities. Left: add the four fields (purpose, invariants,
 consumers, tests) to that rule and apply it in the next behaviour slice.
+*Done 2026-11-22* (`codex/close-maintenance-docs`, `16fced98`): the four
+fields are in `ACCEPTANCE_CRITERIA.md` Process Completeness and in
+`REVIEW_CHECKLIST.md`. Not checkable automatically; review applies it.
 
 **K3. Shared contract tests for test doubles.** One abstract suite per
 contract, run against both the production implementation and the shared fake,
@@ -4471,6 +4474,9 @@ thumbnail plus one more live ref), and none of the 20 `DELETED` thumbnail rows
 has a file. The phone held no SEC2a orphan (the B2 orphans were on the D0
 emulator), so nothing was there to remove; whether the worker has run on the
 phone yet was not observed.
+*Struck 2026-11-22:* deleting name-shaped render sources and `*.tmp` (scope
+point 2) is dropped, because the phone count was 0 for both. Revisit only if
+a later count shows such files.
 
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
@@ -4586,5 +4592,6 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | F1 Characterization | merged 2026-11-21 as #304 (`559edb9a`, head `5eb221bd`, base `61d65f0b`, CI green) on Rafael's "scal i posprzątaj". Tests only, no `src/main` change. New `DocumentsViewModelTestFixture` (fakes and factory moved from `DocumentsViewModelThumbnailTest`, which keeps 36 = 36 test IDs with unchanged bodies; `recordDeliveredEvents` snapshots selection and filter at emission); `DocumentsViewModelSelectionTest` (11), `DocumentsViewModelEventsTest` (18), `DocumentsViewModelOncePerInstanceTest` (2). Mutations red, then green unmutated: send/clear swap in bulk move (re-run red by the coordinator: 2 of 18), folder-delete announce before filter reset, document-delete announce before selection update, selection read inside `launch`, prewarm guard removed. Kotlin gate green; `/code-review medium` once: shared analytics tracker (exposed `trackBulkMoveCompleted`), prewarm test by child-job set, maintenance test without the copied delay, fixture KDoc fixed; two rejected (moved fakes verbatim, thin wrappers keep test bodies). No device, no QA (no behaviour change). One Opus worker, 98 tool uses, ~220k tokens. | — |
 | F3 Delete empty feature modules | merged 2026-11-21 as #305 (`40ca991d`, head `997fb541`, base `559edb9a`, CI green) on Rafael's "zielone scal i posprzątaj". `:feature:home`, `:feature:folders`, `:feature:backup` deleted (DQ6 = no, DQ7 = delete): directories, `settings.gradle.kts`, `app/build.gradle.kts`, `.idea/gradle.xml`; `reservedEmptyModules` empty (gate and rule kept); Development Rules, Project Memory and Roadmap updated. Remaining name hits only in the closed `ARCHITECTURE_CLEANUP_PLAN.md` and `ARCHITECTURE_REVISION_PLAN.md`. Gate proven both ways (stale entry red, undocumented empty module red, unmutated green); kotlin gate green, `:app:assembleDebug` passes. Self-review (Light tier). One Sonnet worker, 37 tool uses, ~82k tokens. | — |
 | TK1 Test PSI parser environment | merged 2026-11-22 as #312 (`18b1bfc3`, head `129ee0c3`, base `4ead93e3`, CI green): `KotlinCoreEnvironment` + `ExtensionStorage` replaced by the parser-only `KotlinCoreApplicationEnvironment`/`KotlinCoreProjectEnvironment`, five opt-ins removed, one test file; Light tier, `/code-review medium` | PSI dumps of 1538 files equal (sha256, analyzer excluded); test IDs 6008 = 6008; `WallClockOwnershipTest` seeded red/green; Kotlin 2.5.0-RC not checked; BOM follow-up merged as #313 (`e4ae9d8e`), scanner line numbers as #314 (`197c7425`) |
+| Closing docs | 2026-11-22 on `codex/close-maintenance-docs` (`16fced98`, base `9afff3fa`, PR pending). OCR at finalization: Rafael confirmed the code ("Tak, kod jest prawdą"); Development Rules (OCR And Smart Rules) and App Flow (post-scan contract, review-flow contract) now say finalization enqueues OCR best-effort and Save re-enqueues only when there would be no OCR, as Project Memory already did. K2 four fields added | docs only; SEC2b render-source/`*.tmp` deletion struck (phone 0); Q4-Q6 and T7 stay optional until a reason appears |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
 | all others | waiting for Rafael | — |
