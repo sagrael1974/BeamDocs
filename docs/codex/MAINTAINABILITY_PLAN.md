@@ -4455,6 +4455,11 @@ state and owner on the head: red. QA FAIL 1/10: S8 has no test pinning the
 worker order (backup check -> recovery -> text sweep -> thumbnail sweep), and
 `PrivacyLoggingStaticTest` does not list the two new files; both sent back to
 the worker. Evidence `BeamDocs/tmp/sec2b-worker`, `BeamDocs/tmp/sec2b-qa`.
+Fixed at head `f3b1509f`: the step sequence moved into
+`ArtifactMaintenancePass.run` (no behaviour change) with
+`ArtifactMaintenancePassTest` (order and backup-in-progress; a swap of
+recovery and the thumbnail sweep turns it red), and `PrivacyLoggingStaticTest`
+lists both new files. QA re-check: PASS 10/10.
 
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
