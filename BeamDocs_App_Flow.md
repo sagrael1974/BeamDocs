@@ -447,16 +447,16 @@ repairs itself with one re-resolve, whose budget every start gives back.
 
 Current contract after the 2026-06-23 post-scan stabilization: scan/import
 creates a validated app-private `PendingScanSession`; technical finalization
-creates the secure PDF, thumbnail best-effort and hidden pending document row.
-The document is not shown in library lists/search/folder counts until
-PostScanReview commits it. `Save document` commits the row, starts OCR
-best-effort and counts scan quota at that point for scanned documents.
+creates the secure PDF, thumbnail best-effort and hidden pending document row,
+and enqueues OCR best-effort for that row. The document is not shown in
+library lists/search/folder counts until PostScanReview commits it.
+`Save document` commits the row, re-enqueues OCR only when none ran, and
+counts scan quota at that point for scanned documents.
 `Discard` returns the user to Home immediately after confirmation, while the
 pending file/thumbnail/row and session artifacts are cleaned in a
 non-cancellable local cleanup path. Cleanup failures are logged as safe cleanup
 failures instead of showing a stale file-missing screen after the user has left
-review. OCR must not start during the normal first-review handoff, because it
-can compete with immediate save and preview rendering on constrained devices.
+review. OCR status must not block preview or save during the first review.
 
 OCR enqueue/cancel goes through `OcrScheduler`. Explicit discard/delete cancels
 unique OCR work before file deletion when such work exists, and Home/list
@@ -636,8 +636,9 @@ Planned long-term review-flow contract:
   The session route marks the session active and schedules technical
   finalization as unique WorkManager work by session ID; it creates the hidden
   pending document row, stores the secure PDF and thumbnail ref, and marks the
-  session `FINALIZED` with `documentId`. OCR is queued only after
-  `Save document` commits that hidden row. In the normal scan/import happy path,
+  session `FINALIZED` with `documentId`. It enqueues OCR best-effort once the
+  row is attached; `Save document` re-enqueues OCR only when none ran. In the
+  normal scan/import happy path,
   the session route may render the staged PDF
   first page only as a hidden handoff bitmap for `ScanFlowShell`, using the same
   target width as the final review preview. It must not expose its own

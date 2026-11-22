@@ -22,7 +22,10 @@ proves that the behavior is correct, cleans up or is secure.
   affected data, boundaries, failure modes and the verification chosen, or one
   line on why no relevant impact is expected.
 - A missing contract is written down in its owner document in the same slice,
-  at minimum size. Current code is not automatically the intended contract:
+  at minimum size, with four fields: purpose, invariants, consumers, and the
+  tests that prove each invariant (for a bug fix, a test that failed before
+  the fix). A check that each listed test exists proves completeness only.
+  Current code is not automatically the intended contract:
   behavior that neither an owner document nor Rafael confirms is marked as
   observed, and a conflict is flagged, not documented as intended.
 - A protected decision still has one implementation site. Several callers are
