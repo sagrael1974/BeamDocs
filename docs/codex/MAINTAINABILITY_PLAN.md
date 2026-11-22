@@ -4302,8 +4302,53 @@ session is still kept (`FINALIZED_RETENTION_MILLIS` = 1 day), and plausibly to
 a thumbnail replaced within that day (revision save, repair). The PDF is not
 affected: the session holds only its staged ref. The orphan is the encrypted
 copy (written by `copyArtifactToStorageKey`), so it is unreadable without the
-Keystore key, but a deleted document leaves data on the device. Fix not
-scoped yet.
+Keystore key, but a deleted document leaves data on the device.
+
+*SEC2a scope proposed 2026-11-22* (from a colleague's review that Rafael
+passed on, points checked on `3459d50d`; not yet approved). A release
+precondition: a deleted document must not leave its thumbnail behind.
+One ownership rule: **a session owns its thumbnail only while `documentId` is
+null.** The condition uses `documentId`, not the status, because a discard
+sets `DISCARDED` (`updateStatus` leaves `documentId` alone) before the
+document is deleted.
+1. `PendingScanSessionDao.finalizeIfUnclaimed` stops copying the adopted
+   thumbnail ref into the session: it sets `thumbnailRef = NULL`;
+   `PendingScanDocumentRegistrar` no longer passes it. The document is the only
+   owner. No schema change; the column stays.
+2. `ArtifactOwnerReferenceDao.pendingScanSessionsReference` becomes
+   `stagedPdfRef = :ref OR (thumbnailRef = :ref AND documentId IS NULL)`, so
+   sessions written by an earlier build (both columns naming the same ref)
+   no longer block deletion. This query is the only owner check
+   (`RoomArtifactCommitJournalStore.claim`); its KDoc is updated.
+3. Session cleanup is unchanged (`deleteSession` / `releaseExpired` already
+   leave the thumbnail to the document when `documentId != null`).
+Acceptance, on `BeamDocs_D0` with real Room (`:data:documents`
+androidTest) unless stated:
+- A1 (red before the fix): an old-shape row pair (session with `documentId`
+  and `thumbnailRef` = the document's `thumbnailUri`, a synthetic encrypted
+  thumbnail on disk, its path recorded before the call). Deleting the
+  document through `DocumentDeletionCoordinator` while the session exists,
+  then deleting the session, leaves no file at that path. `DELETED` in the
+  registry is not enough: it already passes today.
+- A2 (regression guard): cleanup of a `FINALIZED` session whose document
+  still exists keeps the document's thumbnail file and `thumbnailUri`.
+- A3: a new finalization writes `documents.thumbnailUri` and leaves
+  `pending_scan_sessions.thumbnailRef` null (`PendingScanDocumentRegistrar`
+  androidTest).
+- A4: the owner check still protects a session's staged PDF and a thumbnail
+  of a session without `documentId` (DAO test).
+- Mutations, not committed: the old owner query restored -> A1 red; the
+  `documentId IS NULL` condition dropped so a session never owns a thumbnail
+  -> A4 red; finalize writing the ref again -> A3 red.
+- Kotlin gate green; `connectedDebugAndroidTest` for `:data:documents` on D0
+  green.
+- Out of scope: removing files already orphaned on devices (own, checkable
+  step later), dropping the column (schema), the staged-PDF rules, a
+  `SecureThumbnails` sweep.
+- Protected areas: destructive flow and scan/save semantics, behaviour
+  change. Full tier per `WORKER_BRIEF.md`: Opus worker (medium), QA agent
+  (Opus, medium) with scenarios before the build, `/code-review medium`,
+  emulator D0 only, never A065.
 
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
