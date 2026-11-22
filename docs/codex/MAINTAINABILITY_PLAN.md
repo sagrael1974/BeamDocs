@@ -4041,8 +4041,8 @@ Scope:
   privacy work in the Full tier and never lets a model below Opus write it.
 
 *K1 release gate built 2026-11-22* as PR #316 (head `98771e5f`, base
-`c725a5f8`); merge approved by Rafael once the required CI is green on that
-head. Variant A (Rafael: "Zatwierdzam wariant A"): `ProtectedDecisionRegistryTest`
+`c725a5f8`); merged 2026-11-22 as `4fe21321` on Rafael's "Sprawdź CI i
+scal" after CI was green on that head. Variant A (Rafael: "Zatwierdzam wariant A"): `ProtectedDecisionRegistryTest`
 accepts a Gradle gate only through an explicit file list (today only
 `ReleasePrivacyRules.kt`), and an unrelated file in the same directory is still
 rejected. The task runs in the CI release step and in `codex_check` `privacy`,
