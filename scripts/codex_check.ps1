@@ -95,6 +95,11 @@ switch ($Mode) {
         Run-Step "app privacy tests" {
             Run-Gradle @(":app:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.core.privacy.*", "--console=plain")
         }
+        Run-Step "release privacy gate" {
+            # Merged release manifest permissions and release runtime classpath against the
+            # allow-lists in build-logic ReleasePrivacyRules; needs no R8.
+            Run-Gradle @(":app:verifyReleasePrivacy", "--console=plain")
+        }
         Run-Step "compile debug Kotlin" {
             Run-Gradle @(":app:compileDebugKotlin", "--console=plain")
         }
@@ -109,6 +114,11 @@ switch ($Mode) {
             # cannot pass without running. The device half (PreservedBdbakRestoreDeviceTest)
             # stays a release QA step: docs/qa/release-qa-matrix.md.
             Run-Gradle @(":data:backup:testDebugUnitTest", "--tests", "*.PreservedBdbak*", "--rerun", "--console=plain")
+        }
+        Run-Step "release privacy gate" {
+            # Merged release manifest permissions and release runtime classpath against the
+            # allow-lists in build-logic ReleasePrivacyRules; needs no R8.
+            Run-Gradle @(":app:verifyReleasePrivacy", "--console=plain")
         }
         Run-Step "lint release variant, every module" {
             Run-Gradle @("lintRelease", "--console=plain")
@@ -127,6 +137,9 @@ switch ($Mode) {
         Show-SizeGateNearLimit
         Run-Step "core privacy tests" {
             Run-Gradle @(":core:privacy:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.core.privacy.*", "--console=plain")
+        }
+        Run-Step "release privacy gate" {
+            Run-Gradle @(":app:verifyReleasePrivacy", "--console=plain")
         }
         Run-Step "compile debug Kotlin" {
             Run-Gradle @(":app:compileDebugKotlin", "--console=plain")

@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.baselineprofile)
     id("beamdocs.android.lint")
+    id("beamdocs.release.privacy")
     id("beamdocs.repository.scanning.tests")
 }
 

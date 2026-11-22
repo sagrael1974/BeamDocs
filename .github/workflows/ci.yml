@@ -112,11 +112,12 @@ jobs:
         if: steps.scope.outputs.docs_only != 'true'
         run: ./gradlew --no-daemon lintDebug --console=plain
 
-      # Compiles src/release and lints the release variant. This is NOT an R8 or
-      # shrinker gate: neither task runs minification. The release bundle is
-      # built by the release-verify workflow instead.
+      # Compiles src/release, lints the release variant and runs the release
+      # privacy gate (merged manifest permissions and runtime classpath against
+      # allow-lists). This is NOT an R8 or shrinker gate: none of these tasks runs
+      # minification. The release bundle is built by the release-verify workflow.
       - name: Compile and lint the release variant
         if: steps.scope.outputs.docs_only != 'true'
         run: >-
           ./gradlew --no-daemon :app:compileReleaseKotlin lintRelease
-          --console=plain
+          :app:verifyReleasePrivacy --console=plain

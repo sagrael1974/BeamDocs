@@ -36,6 +36,8 @@ class ProtectedDecisionRegistryTest {
         val files = mapOf(
             "app/src/main/Owner.kt" to "class Owner",
             "app/src/test/GateTest.kt" to "class GateTest { @Test fun detects() = Unit\n @Test fun `with spaces`() = Unit }",
+            GRADLE_GATE to "object Rules { fun check() = Unit }",
+            UNLISTED_BUILD_LOGIC to "class Plugin { fun apply() = Unit }",
         )
         val read: (String) -> String? = files::get
         val good = listOf(
@@ -45,6 +47,8 @@ class ProtectedDecisionRegistryTest {
         )
         val none = listOf("beta", "decision", "none: no code", "none: no gate", "none: no test", "manual")
         assertEquals(emptyList<String>(), problems(listOf("alpha", "beta"), listOf(good, none), read))
+        val gradleGate = good.replaceAt(3, "detects x: `$GRADLE_GATE#check`")
+        assertEquals(emptyList<String>(), problems(listOf("alpha"), listOf(gradleGate), read))
 
         fun reported(areas: List<String>, row: List<String>, expected: String) {
             val found = problems(areas, listOf(row), read)
@@ -62,6 +66,8 @@ class ProtectedDecisionRegistryTest {
         reported(listOf("alpha"), good.replaceAt(3, "x: `app/src/test/GateTest.kt`"), "names no test function")
         reported(listOf("alpha"), good.replaceAt(4, "`app/src/main/Owner.kt`"), "not a test source")
         reported(listOf("alpha"), good.replaceAt(2, "`app/src/test/GateTest.kt`"), "is a test source")
+        reported(listOf("alpha"), good.replaceAt(3, "x: `$UNLISTED_BUILD_LOGIC#apply`"), "not a test source")
+        reported(listOf("alpha"), good.replaceAt(4, "`$GRADLE_GATE`"), "not a test source")
         reported(listOf("alpha"), good.dropLast(1), "has 5 cells")
     }
 
@@ -92,6 +98,19 @@ class ProtectedDecisionRegistryTest {
         val PATH_REFERENCE = Regex("""^[\w.-]+(/[\w.-]+)+\.\w+(#.+)?$""")
         val NONE_WITH_REASON = Regex("""^none: \S.*""")
         val TEST_SOURCE_SETS = listOf("/src/test/", "/src/androidTest/", "/src/sharedTest/")
+
+        /**
+         * Production files that implement a Gradle verification task and count as a gate, one by one.
+         * A directory prefix would let any build-logic file pass as a gate.
+         */
+        val GRADLE_GATE_FILES = setOf(
+            // :app:verifyReleasePrivacy (plugin beamdocs.release.privacy), run by the CI release step.
+            "build-logic/src/main/kotlin/com/rafaelpaula/beamdocs/buildlogic/ReleasePrivacyRules.kt",
+        )
+        val GRADLE_GATE = GRADLE_GATE_FILES.single()
+
+        /** A real build-logic file next to the gate that implements no verification task. */
+        const val UNLISTED_BUILD_LOGIC = "build-logic/src/main/kotlin/com/rafaelpaula/beamdocs/buildlogic/AndroidLintConventionPlugin.kt"
 
         /** The semicolon-separated list in the paragraph that opens `AGENTS.md` -> Protected Areas. */
         fun protectedAreas(agents: String): List<String> {
@@ -147,7 +166,7 @@ class ProtectedDecisionRegistryTest {
             val path = reference.substringBefore('#')
             val function = reference.substringAfter('#', missingDelimiterValue = "")
             val text = read(path) ?: return listOf("$label: $name path $path does not exist")
-            val isTestSource = TEST_SOURCE_SETS.any { it in "/$path" }
+            val isTestSource = TEST_SOURCE_SETS.any { it in "/$path" } || (column == GATE && path in GRADLE_GATE_FILES)
             return listOfNotNull(
                 "$label: $name $path is not a test source".takeIf { column != OWNER && !isTestSource },
                 "$label: $name $path is a test source".takeIf { column == OWNER && isTestSource },

@@ -35,6 +35,10 @@ gradlePlugin {
             id = "beamdocs.kotlin.jvm.library"
             implementationClass = "com.rafaelpaula.beamdocs.buildlogic.KotlinJvmLibraryConventionPlugin"
         }
+        register("releasePrivacy") {
+            id = "beamdocs.release.privacy"
+            implementationClass = "com.rafaelpaula.beamdocs.buildlogic.ReleasePrivacyConventionPlugin"
+        }
         register("repositoryScanningTests") {
             id = "beamdocs.repository.scanning.tests"
             implementationClass = "com.rafaelpaula.beamdocs.buildlogic.RepositoryScanningTestsConventionPlugin"
