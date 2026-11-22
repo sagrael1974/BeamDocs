@@ -4460,6 +4460,17 @@ Fixed at head `f3b1509f`: the step sequence moved into
 `ArtifactMaintenancePassTest` (order and backup-in-progress; a swap of
 recovery and the thumbnail sweep turns it red), and `PrivacyLoggingStaticTest`
 lists both new files. QA re-check: PASS 10/10.
+*SEC2b merged 2026-11-22* as PR #319 (`9afff3fa`, head `f3b1509f`, CI
+green) on Rafael's "Sprawdź CI i scal". Phone step on A065 (his "Tak, po
+scaleniu"): app data backed up by `run-as tar` (no uninstall), main debug
+installed with `adb install -r`, DB migrated 34 -> 35, app opened. Counts on
+the device: `SecureThumbnails` 12 files before and 12 after, all
+`dthumb-<uuid>.bdthumb`, none name-shaped or `*.tmp`. The backup copy explains
+it: all 12 files map to `REGISTERED` registry rows (11 documents with a
+thumbnail plus one more live ref), and none of the 20 `DELETED` thumbnail rows
+has a file. The phone held no SEC2a orphan (the B2 orphans were on the D0
+emulator), so nothing was there to remove; whether the worker has run on the
+phone yet was not observed.
 
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
