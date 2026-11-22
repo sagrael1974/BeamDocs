@@ -130,7 +130,7 @@ allow-listed permissions, and the release runtime classpath may only contain
 allow-listed groups, the pinned Firebase, DataTransport and Play services
 artifacts, and Firebase or DataTransport only behind ML Kit. It needs manifest
 merging and dependency resolution only, no R8. CI runs it in the release
-compile-and-lint step; `-Mode privacy` and `-Mode release` run it.
+compile-and-lint step; `-Mode privacy`, `-Mode release` and `-Mode all` run it.
 
 OCR and Smart Recognition:
 

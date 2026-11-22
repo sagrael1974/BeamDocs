@@ -138,6 +138,9 @@ switch ($Mode) {
         Run-Step "core privacy tests" {
             Run-Gradle @(":core:privacy:testDebugUnitTest", "--tests", "com.rafaelpaula.beamdocs.core.privacy.*", "--console=plain")
         }
+        Run-Step "release privacy gate" {
+            Run-Gradle @(":app:verifyReleasePrivacy", "--console=plain")
+        }
         Run-Step "compile debug Kotlin" {
             Run-Gradle @(":app:compileDebugKotlin", "--console=plain")
         }
