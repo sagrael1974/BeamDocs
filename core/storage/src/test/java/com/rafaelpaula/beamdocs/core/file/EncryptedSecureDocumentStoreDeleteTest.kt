@@ -4,6 +4,7 @@ import android.content.Context
 import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import kotlin.time.TimeSource
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -27,6 +28,11 @@ class EncryptedSecureDocumentStoreDeleteTest {
     private val root = Files.createTempDirectory("beamdocs-delete").toFile()
     private val logger = mock<PrivacyLogger>()
     private val pdfFileManager = mock<PdfFileManager>()
+
+    @After
+    fun deleteRoot() {
+        root.deleteRecursively()
+    }
 
     @Test
     fun `a source missing on entry is gone without a log`() {
