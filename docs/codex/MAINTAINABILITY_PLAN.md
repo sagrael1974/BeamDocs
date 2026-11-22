@@ -4304,8 +4304,8 @@ affected: the session holds only its staged ref. The orphan is the encrypted
 copy (written by `copyArtifactToStorageKey`), so it is unreadable without the
 Keystore key, but a deleted document leaves data on the device.
 
-*SEC2a scope proposed 2026-11-22* (from a colleague's review that Rafael
-passed on, points checked on `3459d50d`; not yet approved). A release
+*SEC2a scope approved 2026-11-22* (Rafael: "Tak, ruszaj SEC2a"; from a colleague's review that Rafael
+passed on, points checked on `3459d50d`). A release
 precondition: a deleted document must not leave its thumbnail behind.
 One ownership rule: **a session owns its thumbnail only while `documentId` is
 null.** The condition uses `documentId`, not the status, because a discard
