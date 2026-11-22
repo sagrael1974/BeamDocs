@@ -56,9 +56,10 @@ interface PendingScanSessionDao {
     )
 
     /**
-     * Hands the session over to [documentId]. The thumbnail goes with it: the document is its only
-     * owner from here on, so the session's column is cleared rather than left naming the same ref
-     * (SEC2a; `ArtifactOwnerReferenceDao.pendingScanSessionsReference` ignores it either way).
+     * Hands the session over to [documentId]. The thumbnail the registrar adopted is written to the
+     * document only, its one owner from here on (SEC2a), so the session's column is cleared rather
+     * than left naming the same ref. Whatever the column held before is dropped without a release;
+     * no current write path puts a ref there before finalization.
      */
     @Query("""
         UPDATE pending_scan_sessions

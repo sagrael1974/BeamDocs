@@ -150,6 +150,8 @@ class FinalizedSessionThumbnailOwnershipAndroidTest {
         sessions.deleteSession(SESSION_ID)
 
         assertFalse("no file is left at the thumbnail's path", thumbnailFile.exists())
+        assertFalse("the session's staged file goes too", pair.staged.file().exists())
+        assertEquals(ArtifactState.DELETED, registry.recordOf(pair.staged.ref)?.state)
         assertEquals(ArtifactState.DELETED, registry.recordOf(pair.thumbnail.ref)?.state)
         assertEquals("no journal row waits", 0, database.artifactCommitJournalDao().openCount())
         assertNull(database.pendingScanSessionDao().getById(SESSION_ID))
@@ -173,33 +175,30 @@ class FinalizedSessionThumbnailOwnershipAndroidTest {
         assertNull(database.pendingScanSessionDao().getById(SESSION_ID))
     }
 
-    /** A2: releasing a finalized session never takes its living document's thumbnail. */
+    /*
+     * A2, regression guards: releasing a finalized session never takes its living document's
+     * thumbnail, whichever shape the session row has. They were green before SEC2a too; the owner
+     * rule itself is proved by the two deletion tests above and the DAO test below.
+     */
     @Test
-    fun deletingAFinalizedSessionKeepsItsLivingDocumentsThumbnail() = runBlocking {
-        for (oldShape in listOf(true, false)) {
-            val pair = givenPair(sessionNamesThumbnail = oldShape)
-            val thumbnailFile = pair.thumbnail.file()
+    fun deletingAnOldShapeFinalizedSessionKeepsItsLivingDocumentsThumbnail() =
+        assertReleaseKeepsThumbnail(sessionNamesThumbnail = true) { sessions.deleteSession(SESSION_ID) }
 
-            sessions.deleteSession(SESSION_ID)
-
-            assertThumbnailKept(pair, thumbnailFile, "deleteSession, oldShape=$oldShape")
-            assertFalse(pair.staged.file().exists())
-        }
-    }
-
-    /** A2 on the expiry path. */
     @Test
-    fun expiryCleanupOfAFinalizedSessionKeepsItsLivingDocumentsThumbnail() = runBlocking {
-        for (oldShape in listOf(true, false)) {
-            val pair = givenPair(sessionNamesThumbnail = oldShape)
-            val thumbnailFile = pair.thumbnail.file()
+    fun deletingANewShapeFinalizedSessionKeepsItsLivingDocumentsThumbnail() =
+        assertReleaseKeepsThumbnail(sessionNamesThumbnail = false) { sessions.deleteSession(SESSION_ID) }
 
+    @Test
+    fun expiryOfAnOldShapeFinalizedSessionKeepsItsLivingDocumentsThumbnail() =
+        assertReleaseKeepsThumbnail(sessionNamesThumbnail = true) {
             assertEquals(1, sessions.cleanupExpiredSessions(LATER).deletedSessionCount)
-
-            assertThumbnailKept(pair, thumbnailFile, "expiry, oldShape=$oldShape")
-            assertFalse(pair.staged.file().exists())
         }
-    }
+
+    @Test
+    fun expiryOfANewShapeFinalizedSessionKeepsItsLivingDocumentsThumbnail() =
+        assertReleaseKeepsThumbnail(sessionNamesThumbnail = false) {
+            assertEquals(1, sessions.cleanupExpiredSessions(LATER).deletedSessionCount)
+        }
 
     /** A4: the owner check still protects what a session does own. */
     @Test
@@ -219,16 +218,19 @@ class FinalizedSessionThumbnailOwnershipAndroidTest {
         assertFalse(owners.pendingScanSessionsReference("tmb:unknown"))
     }
 
-    private suspend fun assertThumbnailKept(pair: SavedScan, thumbnailFile: File, label: String) {
-        assertTrue("$label: the document's thumbnail file stays", thumbnailFile.exists())
-        assertEquals(label, ArtifactState.REGISTERED, registry.recordOf(pair.thumbnail.ref)?.state)
-        assertEquals(
-            label,
-            pair.thumbnail.locator,
-            database.documentsDao().getById(pair.documentId)?.thumbnailUri
-        )
-        assertNull(label, database.pendingScanSessionDao().getById(SESSION_ID))
-    }
+    private fun assertReleaseKeepsThumbnail(sessionNamesThumbnail: Boolean, release: suspend () -> Unit) =
+        runBlocking {
+            val pair = givenPair(sessionNamesThumbnail)
+            val thumbnailFile = pair.thumbnail.file()
+
+            release()
+
+            assertTrue("the document's thumbnail file stays", thumbnailFile.exists())
+            assertEquals(ArtifactState.REGISTERED, registry.recordOf(pair.thumbnail.ref)?.state)
+            assertEquals(pair.thumbnail.locator, database.documentsDao().getById(pair.documentId)?.thumbnailUri)
+            assertFalse("the session's staged file goes", pair.staged.file().exists())
+            assertNull(database.pendingScanSessionDao().getById(SESSION_ID))
+        }
 
     private suspend fun givenOldShapePair(): SavedScan = givenPair(sessionNamesThumbnail = true)
 
