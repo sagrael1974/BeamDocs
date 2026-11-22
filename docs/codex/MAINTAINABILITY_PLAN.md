@@ -4350,6 +4350,24 @@ androidTest) unless stated:
   (Opus, medium) with scenarios before the build, `/code-review medium`,
   emulator D0 only, never A065.
 
+*SEC2a built 2026-11-22* as PR #318 (head `adcbdb0a`, base `3459d50d`), not
+merged. Production change: `finalizeIfUnclaimed` sets `thumbnailRef = NULL`;
+the owner query is `stagedPdfRef = :ref OR (thumbnailRef = :ref AND documentId
+IS NULL)`. New `FinalizedSessionThumbnailOwnershipAndroidTest`: on unchanged
+code 3 of 5 red (both A1 paths, the A4 rule), green after; A2 guards green
+before and after. Mutations m1-m3 red. Kotlin gate green and
+`:data:documents:connectedDebugAndroidTest` 132/132 on `BeamDocs_D0` (on
+`903d8fa4`, before a review commit touching a KDoc and the test file; affected
+classes 14/14 after it). QA PASS 10/10 on `adcbdb0a`; S3 (recovery after a
+killed tail) and S4 (cancellation after the deletion commit) proved only by a
+throwaway QA test (`BeamDocs/tmp/sec2a-qa/check/QaSec2aThrowawayAndroidTest.kt`),
+S10 (revision save within retention) only through the shared claim path.
+Not fixed: thumbnails orphaned by earlier builds; a session that held its own
+thumbnail before finalization loses it unreleased (pre-existing, no
+production writer). Thumbnail repair is not a replacement path (it returns
+early for a registered ref). Evidence `BeamDocs/tmp/sec2a-worker`,
+`BeamDocs/tmp/sec2a-qa`.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
