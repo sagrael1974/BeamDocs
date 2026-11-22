@@ -176,6 +176,16 @@ before/after numbers from it.
 *Verify:* the test prints the table and the values match section 6, give or
 take what landed since. *Done:* numbers in section 9.
 
+*Struck 2026-11-22* (Rafael: "ok m1 mozna skreslic"). M1 never landed, and
+every slice since measured its own before/after numbers by a recorded command.
+Most section 6 metrics are now held by failing gates, which is stronger than a
+printed report: cancellation catch-alls (exact-match ratchet to 0), hard-coded
+dispatchers (`DispatcherOwnershipTest`), wall-clock reads
+(`WallClockOwnershipTest`), file sizes and near-limit warnings (S1-S3, S2
+ceilings), deletion owners and the OCR enqueue site (C2, C3), lint (Q1),
+protected owners (K1 registry). Migrations, "legacy", toolchain and empty
+modules were closed by phases D, T and F. No code.
+
 ### Phase C0: Data-safety fixes (from the 2026-10-25 review)
 
 Source: an external data-safety review of 3887d89e (2026-10-25, report and
@@ -3826,6 +3836,15 @@ Gradle Managed Device for a small suite: a fresh install creating v34, the
 non-empty transitional data), deletion transaction,
 `.bdbak` round trip and scan-save. Nightly, not per PR, because of minutes.
 
+*Decided 2026-11-22* (Rafael: "q3, pasuje twoja sugestia"): no CI emulator
+job for now. The repository is private, so Actions minutes count against the
+plan limit. Q3 becomes a local smoke script on the synthetic emulator
+`BeamDocs_D0` (never A065) for the same small suite, run as a step of the
+release gate. Before the script is scoped, re-check on D0 that no library
+androidTest is known red (none known since 2026-10-18) and re-check each suite
+item against current `main`. Revisit a CI emulator job when the repository
+becomes public or minutes stop being a constraint.
+
 **Q4. Screenshot tests for shared components (optional, DQ8).** Compose
 Preview Screenshot Testing on `:core:ui` and the document card, in light and
 dark, PL and DE, at 100/150/200% font scale. It replaces part of the manual
@@ -4010,7 +4029,7 @@ C0.1, C0.3 and C0.4. *Measured:* concurrency fixes with a forced-order test.
 ## 8. Sequence
 
 ```text
-M1 → C0.1 → C0.1a → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → C0.6 → C0.7 → C0.8
+M1 (struck) → C0.1 → C0.1a → C0.2 → C0.3 (= C2) → C0.4 → C0.5 → C0.6 → C0.7 → C0.8
    → C1.0 → C0.9 → C1a-c → C3 → (DQ1 approved) D0 → D1 → D1a → D1b → D2 (drain, proven) → D3 (bridges,
      then version 34 last) → D4 → D5
    → T0 (done) → T1 (done) → T2 (done) → T3 (done) → T4 (done) → T4b (done) → T6a (done) → T5-test (done) → T5a (done) → T5b (done) → T5c (done) → T6 (done) → T8 (done)
