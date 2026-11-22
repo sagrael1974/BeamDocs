@@ -22,7 +22,8 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     fun toWorkResult_succeedsWhenNeitherTheJournalNorTheQueueHasWorkLeft() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(recovered = 2),
-            orphanText = orphanText()
+            orphanText = orphanText(),
+            orphanThumbnails = OrphanThumbnailSweepResult.NOTHING
         )
 
         assertTrue(result is ListenableWorker.Result.Success)
@@ -38,7 +39,8 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     fun toWorkResult_retriesWhenRecoveryFailedAndNothingIsPending() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(failed = 1, remaining = 1),
-            orphanText = orphanText()
+            orphanText = orphanText(),
+            orphanThumbnails = OrphanThumbnailSweepResult.NOTHING
         )
 
         assertTrue(result is ListenableWorker.Result.Retry)
@@ -48,7 +50,8 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     fun toWorkResult_retriesWhenTheOnlyJournalWorkIsDeferredByTheGraceWindow() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(deferred = 1, remaining = 1),
-            orphanText = orphanText()
+            orphanText = orphanText(),
+            orphanThumbnails = OrphanThumbnailSweepResult.NOTHING
         )
 
         assertTrue(result is ListenableWorker.Result.Retry)
@@ -58,7 +61,8 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     fun toWorkResult_reportsTheOrphanTextSweepAndDropsTheLegacyDeletionCounters() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(),
-            orphanText = orphanText(removed = 3)
+            orphanText = orphanText(removed = 3),
+            orphanThumbnails = OrphanThumbnailSweepResult.NOTHING
         )
 
         assertTrue(result is ListenableWorker.Result.Success)
@@ -80,7 +84,8 @@ class ArtifactMaterializationWorkerResultPolicyTest {
     fun toWorkResult_retriesWhenTheOrphanTextSweepFoundAReaderInside() {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(),
-            orphanText = OrphanTextArtifactSweepResult.READER_BUSY
+            orphanText = OrphanTextArtifactSweepResult.READER_BUSY,
+            orphanThumbnails = OrphanThumbnailSweepResult.NOTHING
         )
 
         assertTrue(result is ListenableWorker.Result.Retry)
@@ -91,6 +96,7 @@ class ArtifactMaterializationWorkerResultPolicyTest {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(),
             orphanText = orphanText(),
+            orphanThumbnails = OrphanThumbnailSweepResult.NOTHING,
             derivedCacheCleanup = OcrDerivedCacheCleanupResult(
                 filesRemoved = 4,
                 filesFailed = 1,
@@ -108,6 +114,7 @@ class ArtifactMaterializationWorkerResultPolicyTest {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(),
             orphanText = orphanText(),
+            orphanThumbnails = OrphanThumbnailSweepResult.NOTHING,
             derivedCacheCleanup = OcrDerivedCacheCleanupResult(
                 filesRemoved = 64,
                 filesFailed = 0,
@@ -123,6 +130,7 @@ class ArtifactMaterializationWorkerResultPolicyTest {
         val result = ArtifactMaterializationWorkerResultPolicy.toWorkResult(
             recovery = recovery(recovered = 1),
             orphanText = orphanText(removed = 1),
+            orphanThumbnails = OrphanThumbnailSweepResult.NOTHING,
             derivedCacheCleanup = OcrDerivedCacheCleanupResult(
                 filesRemoved = 1,
                 filesFailed = 0,

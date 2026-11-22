@@ -215,6 +215,23 @@ class OrphanThumbnailSweepTest {
         assertFalse(result.needsRetry)
     }
 
+    /** Failed deletions count against the limit too, and a full batch still reports owners. */
+    @Test
+    fun `the batch limit bounds deletion attempts and keeps the owner reason after it is full`() = runTest {
+        val stuck = (1..3).map { store.add().also { evidence.row(it, ArtifactState.DELETED) } }
+        store.undeletable += stuck
+        val owned = store.add()
+        evidence.row(owned, ArtifactState.DELETED)
+        evidence.owned += "dthumb:${owned.artifactId.value}"
+        evidence.row(store.add(), ArtifactState.DELETED)
+
+        val result = sweep.run(limit = 3)
+
+        assertEquals(0, result.removed)
+        assertEquals(3, result.keptFor(OrphanThumbnailKeptReason.DELETE_FAILED))
+        assertEquals(1, result.keptFor(OrphanThumbnailKeptReason.OWNED))
+        assertEquals(1, result.keptFor(OrphanThumbnailKeptReason.BATCH_FULL))
+    }
     /** More live thumbnails than one batch, listed first, must not hide the orphan behind them. */
     @Test
     fun `live thumbnails beyond the batch limit do not starve an orphan`() = runTest {

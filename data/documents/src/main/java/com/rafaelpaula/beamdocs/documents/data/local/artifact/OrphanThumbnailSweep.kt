@@ -36,8 +36,9 @@ import javax.inject.Singleton
  * file without one is unknown, not orphaned, which is why retired rows must not be pruned before
  * this sweep has run on a device.
  *
- * The batch limit bounds deletions, not the listing: a library with more live thumbnails than one
- * batch must still reach its orphans.
+ * The batch limit bounds deletion attempts, not the listing: a library with more live thumbnails
+ * than one batch must still reach its orphans. The price is that every pass stats each thumbnail
+ * file and asks the registry about every key-shaped one, in chunks; the cost grows with the library.
  *
  * As with [OrphanTextArtifactSweep], a busy gate asks to come back and a failure of the sweep itself
  * is housekeeping, never the reason the worker comes back.
@@ -93,7 +94,7 @@ class OrphanThumbnailSweep internal constructor(
             .flatMap { ids -> evidence.registryRows(ids) }
             .associateBy { it.artifactId }
         for (candidate in listing.candidates) {
-            val reason = keepReason(candidate, rows[candidate.artifactId.value], tally.removed >= limit)
+            val reason = keepReason(candidate, rows[candidate.artifactId.value], tally.attempts >= limit)
             if (reason != null) {
                 tally.keep(reason)
                 continue
@@ -103,6 +104,7 @@ class OrphanThumbnailSweep internal constructor(
                 tally.readerBusy = true
                 return
             }
+            tally.attempts++
             if (store.delete(candidate)) tally.removed++ else tally.keep(OrphanThumbnailKeptReason.DELETE_FAILED)
         }
     }
@@ -126,15 +128,18 @@ class OrphanThumbnailSweep internal constructor(
             in LIVE_STATES -> return OrphanThumbnailKeptReason.LIVE_STATE
             else -> return OrphanThumbnailKeptReason.CORRUPT_STATE
         }
-        if (batchFull) return OrphanThumbnailKeptReason.BATCH_FULL
         val encodedRef = ArtifactRefCodec.encode(DocumentThumbnailRef(candidate.artifactId))
         if (evidence.isOwned(encodedRef)) return OrphanThumbnailKeptReason.OWNED
         if (evidence.hasOpenJournalRow(candidate.artifactId.value)) return OrphanThumbnailKeptReason.OPEN_JOURNAL
+        if (batchFull) return OrphanThumbnailKeptReason.BATCH_FULL
         return null
     }
 
     private class Tally {
         var removed = 0
+
+        /** Deletions tried, failed ones included: the batch limit bounds the work, not the successes. */
+        var attempts = 0
         var readerBusy = false
         val kept = mutableMapOf<OrphanThumbnailKeptReason, Int>()
 

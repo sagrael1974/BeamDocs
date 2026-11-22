@@ -237,7 +237,8 @@ code.
   builds left behind only when its `DELETED` row is still there; a file with
   no row is unknown and kept. Pruning retired rows (`pruneRetired` has no
   production caller today) must not land before this sweep has run on
-  devices, because a pruned row turns an orphan into an unknown file.
+  devices, because a pruned row turns an orphan into an unknown file. No
+  automated check enforces this; review must.
 - Avoid logic based on localized strings. Use stable keys, enums or IDs.
 - Treat OCR text and FTS content as sensitive document content.
 

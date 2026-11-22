@@ -95,7 +95,7 @@ internal object ArtifactMaterializationWorkerResultPolicy {
     fun toWorkResult(
         recovery: ArtifactCommitRecoveryResult,
         orphanText: OrphanTextArtifactSweepResult,
-        orphanThumbnails: OrphanThumbnailSweepResult = OrphanThumbnailSweepResult.NOTHING,
+        orphanThumbnails: OrphanThumbnailSweepResult,
         derivedCacheCleanup: OcrDerivedCacheCleanupResult =
             OcrDerivedCacheCleanupResult(filesRemoved = 0, filesFailed = 0, needsRetry = false)
     ): ListenableWorker.Result {
