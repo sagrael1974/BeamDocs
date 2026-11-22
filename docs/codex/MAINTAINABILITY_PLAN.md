@@ -4362,6 +4362,9 @@ classes 14/14 after it). QA PASS 10/10 on `adcbdb0a`; S3 (recovery after a
 killed tail) and S4 (cancellation after the deletion commit) proved only by a
 throwaway QA test (`BeamDocs/tmp/sec2a-qa/check/QaSec2aThrowawayAndroidTest.kt`),
 S10 (revision save within retention) only through the shared claim path.
+On Rafael's "Tak, dodaj do PR" S3 and S4 became committed tests in
+`FinalizedSessionThumbnailOwnershipAndroidTest` (head `a86d9d6d`): with the
+old owner query 5 of 9 red (S3, S4, both A1, A4), 9/9 green on D0 after.
 Not fixed: thumbnails orphaned by earlier builds; a session that held its own
 thumbnail before finalization loses it unreleased (pre-existing, no
 production writer). Thumbnail repair is not a replacement path (it returns
