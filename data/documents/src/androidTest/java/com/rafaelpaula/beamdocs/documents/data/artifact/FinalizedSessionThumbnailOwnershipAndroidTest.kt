@@ -32,10 +32,17 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeleti
 import com.rafaelpaula.beamdocs.documents.data.repository.PendingScanSessionRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import java.io.File
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Proxy
 import java.util.UUID
+import java.util.concurrent.Executor
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -65,13 +72,27 @@ class FinalizedSessionThumbnailOwnershipAndroidTest {
     private lateinit var registry: RoomArtifactRegistry
     private lateinit var sessions: PendingScanSessionRepositoryImpl
     private lateinit var coordinator: DocumentDeletionCoordinator
+    private val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
     private val written = mutableListOf<File>()
+
+    /** The caller to cancel when the deletion transaction ends, after every write. */
+    @Volatile private var cancelAtEnd: Job? = null
+    @Volatile private var insideDeletion = false
 
     @Before
     fun setUp() {
         context = InstrumentationRegistry.getInstrumentation().targetContext
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
+            .setQueryCallback(
+                { sql, _ ->
+                    if (insideDeletion && sql.startsWith("END TRANSACTION")) {
+                        insideDeletion = false
+                        cancelAtEnd?.cancel()
+                    }
+                },
+                Executor { it.run() }
+            )
             .build()
         documentStore = EncryptedSecureDocumentStore(
             context = context,
@@ -80,7 +101,6 @@ class FinalizedSessionThumbnailOwnershipAndroidTest {
             monotonic = TimeSource.Monotonic,
             clock = SystemDefaultZoneClock
         )
-        val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
         registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock)
         val locators = LegacyArtifactLocatorResolver()
         val storagePaths = ArtifactStoragePathResolver(registry, documentStore)
@@ -102,40 +122,107 @@ class FinalizedSessionThumbnailOwnershipAndroidTest {
                 dispatchers = dispatchers
             )
         )
-        coordinator = DocumentDeletionCoordinator(
-            snapshots = RoomDocumentDeletionSnapshotReader(
-                dao = database.documentsDao(),
-                artifactDao = database.documentOcrArtifactDao(),
-                locators = locators,
-                registryDao = database.artifactRegistryDao()
-            ),
-            deletionStore = RoomDocumentDeletionStore(
-                database = database,
-                documentsDao = database.documentsDao(),
-                registry = registry,
-                journalDao = database.artifactCommitJournalDao(),
-                clock = { NOW }
-            ),
-            journalRecovery = ArtifactCommitJournalRecovery(
-                journal = RoomArtifactCommitJournalStore(
-                    database = database,
-                    journalDao = database.artifactCommitJournalDao(),
-                    registryDao = database.artifactRegistryDao(),
-                    ownerReferences = database.artifactOwnerReferenceDao()
-                ),
-                documentStore = documentStore,
-                dispatchers = dispatchers,
-                clock = SystemDefaultZoneClock
-            ),
-            documentStore = documentStore,
-            newIntentId = { UUID.randomUUID().toString() }
-        )
+        coordinator = coordinatorOn(documentStore)
     }
 
     @After
     fun tearDown() {
         database.close()
         written.forEach { it.delete() }
+    }
+
+    private fun recoveryOn(store: SecureDocumentStore) = ArtifactCommitJournalRecovery(
+        journal = RoomArtifactCommitJournalStore(
+            database = database,
+            journalDao = database.artifactCommitJournalDao(),
+            registryDao = database.artifactRegistryDao(),
+            ownerReferences = database.artifactOwnerReferenceDao()
+        ),
+        documentStore = store,
+        dispatchers = dispatchers,
+        clock = SystemDefaultZoneClock
+    )
+
+    /** The deletion store's clock runs inside the transaction, so it marks where the deletion is. */
+    private fun coordinatorOn(store: SecureDocumentStore) = DocumentDeletionCoordinator(
+        snapshots = RoomDocumentDeletionSnapshotReader(
+            dao = database.documentsDao(),
+            artifactDao = database.documentOcrArtifactDao(),
+            locators = LegacyArtifactLocatorResolver(),
+            registryDao = database.artifactRegistryDao()
+        ),
+        deletionStore = RoomDocumentDeletionStore(
+            database = database,
+            documentsDao = database.documentsDao(),
+            registry = registry,
+            journalDao = database.artifactCommitJournalDao(),
+            clock = {
+                insideDeletion = true
+                NOW
+            }
+        ),
+        journalRecovery = recoveryOn(store),
+        documentStore = store,
+        newIntentId = { UUID.randomUUID().toString() }
+    )
+
+    /**
+     * The real store, except that a delete does nothing: the deletion tail stops before the file
+     * goes, as if the process died there, and its journal row stays open for the recovery pass.
+     */
+    private fun storeWhoseTailDies(): SecureDocumentStore =
+        Proxy.newProxyInstance(
+            SecureDocumentStore::class.java.classLoader,
+            arrayOf(SecureDocumentStore::class.java)
+        ) { _, method, args ->
+            if (method.name == "deleteArtifact") {
+                null
+            } else {
+                try {
+                    method.invoke(documentStore, *(args ?: emptyArray()))
+                } catch (failure: InvocationTargetException) {
+                    throw failure.targetException
+                }
+            }
+        } as SecureDocumentStore
+
+    /** S3: before SEC2a the recovery's claim answered OWNED, closed the row and kept the file. */
+    @Test
+    fun recoveryAfterAKilledDeletionTailRemovesTheOldShapeThumbnailFile() = runBlocking {
+        val pair = givenOldShapePair()
+        val thumbnailFile = pair.thumbnail.file()
+        coordinatorOn(storeWhoseTailDies()).delete(pair.documentId)
+        assertTrue("precondition: the killed tail left the file", thumbnailFile.exists())
+        assertTrue(
+            "precondition: the killed tail left its journal row open",
+            database.artifactCommitJournalDao().openCount() >= 1
+        )
+
+        recoveryOn(documentStore).recover()
+
+        assertFalse("recovery removed the thumbnail file", thumbnailFile.exists())
+        assertEquals("recovery closed the journal", 0, database.artifactCommitJournalDao().openCount())
+        assertEquals(ArtifactState.DELETED, registry.recordOf(pair.thumbnail.ref)?.state)
+        assertTrue(
+            "the kept session is not recovery's to remove",
+            database.pendingScanSessionDao().getById(SESSION_ID) != null
+        )
+    }
+
+    /** S4: the caller is cancelled as the deletion transaction ends; the tail still runs. */
+    @Test
+    fun aCancellationAsTheDeletionEndsStillRemovesTheOldShapeThumbnailFile() = runBlocking {
+        val pair = givenOldShapePair()
+        val thumbnailFile = pair.thumbnail.file()
+        val caller = launch(Dispatchers.Default, start = CoroutineStart.LAZY) { coordinator.delete(pair.documentId) }
+        cancelAtEnd = caller
+        caller.start()
+        caller.join()
+
+        assertTrue("the cancellation still reaches the caller", caller.isCancelled)
+        assertNull("the row is gone", database.documentsDao().getById(pair.documentId))
+        assertFalse("the tail removed the thumbnail file", thumbnailFile.exists())
+        assertEquals("the tail closed the journal", 0, database.artifactCommitJournalDao().openCount())
     }
 
     /** The PostScan discard order: DISCARDED, then the document, then the session. */
