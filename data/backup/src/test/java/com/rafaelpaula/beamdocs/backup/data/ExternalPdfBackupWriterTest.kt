@@ -14,6 +14,7 @@ import com.rafaelpaula.beamdocs.backup.domain.BackupResult
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
@@ -213,6 +214,15 @@ class ExternalPdfBackupWriterTest {
     private class FakeSecureDocumentStore(
         private val readablePdfs: Map<String, File>
     ) : SecureDocumentStore {
+        override fun saveTextArtifact(documentId: Long, kind: SecureTextArtifactKind, text: String): String? =
+            error("text artifact call on a PDF-only test double")
+
+        override fun readTextArtifact(ref: String?): String? = error("text artifact call on a PDF-only test double")
+
+        override fun deleteTextArtifact(ref: String?) {
+            error("text artifact call on a PDF-only test double")
+        }
+
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
         override fun securePdf(plainPdfPath: String): String? = null
 

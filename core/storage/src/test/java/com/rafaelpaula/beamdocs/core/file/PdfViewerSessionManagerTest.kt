@@ -173,6 +173,15 @@ class PdfViewerSessionManagerTest {
 private class FakeSecureDocumentStore(
     private val readableFile: File? = Files.createTempFile("beamdocs-viewer", ".pdf").toFile()
 ) : SecureDocumentStore {
+    override fun saveTextArtifact(documentId: Long, kind: SecureTextArtifactKind, text: String): String? =
+        error("text artifact call on a PDF-only test double")
+
+    override fun readTextArtifact(ref: String?): String? = error("text artifact call on a PDF-only test double")
+
+    override fun deleteTextArtifact(ref: String?) {
+        error("text artifact call on a PDF-only test double")
+    }
+
     val openScopePurposes = mutableListOf<ReadablePdfPurpose>()
 
     override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null

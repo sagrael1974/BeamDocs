@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
@@ -292,6 +293,15 @@ class A4CopyRegistrarTest {
      * the distinction every rollback branch turns on.
      */
     private class FakeSecureDocumentStore : SecureDocumentStore {
+        override fun saveTextArtifact(documentId: Long, kind: SecureTextArtifactKind, text: String): String? =
+            error("text artifact call on a PDF-only test double")
+
+        override fun readTextArtifact(ref: String?): String? = error("text artifact call on a PDF-only test double")
+
+        override fun deleteTextArtifact(ref: String?) {
+            error("text artifact call on a PDF-only test double")
+        }
+
         private val root = Files.createTempDirectory("beamdocs-a4-copy-test").toFile()
         val sourceFile = File(root, "source.pdf").also { it.writeText("%PDF") }
         val createdOutput = File(root, "Invoice - A4.pdf")

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.map
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionCoverage
 import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionResult
@@ -973,6 +974,15 @@ class OcrWorkProcessorTest {
     }
 
     private object FakeSecureDocumentStore : SecureDocumentStore {
+        override fun saveTextArtifact(documentId: Long, kind: SecureTextArtifactKind, text: String): String? =
+            error("text artifact call on a PDF-only test double")
+
+        override fun readTextArtifact(ref: String?): String? = error("text artifact call on a PDF-only test double")
+
+        override fun deleteTextArtifact(ref: String?) {
+            error("text artifact call on a PDF-only test double")
+        }
+
         override fun savePdf(sourceUri: com.rafaelpaula.beamdocs.core.privacy.OperationalUri, fileName: String): String? =
             unsupported()
 

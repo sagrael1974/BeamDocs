@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactClaimOutcome
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
@@ -525,6 +526,11 @@ class DocumentDeletionCoordinatorTest {
     }
 
     private class FakeDocumentStore : SecureDocumentStore {
+        override fun saveTextArtifact(documentId: Long, kind: SecureTextArtifactKind, text: String): String? =
+            error("text artifact call on a PDF-only test double")
+
+        override fun readTextArtifact(ref: String?): String? = error("text artifact call on a PDF-only test double")
+
         val deleted = mutableListOf<String>()
         val textDeleted = mutableListOf<String>()
         val pathsByStorageKey = mutableMapOf<String, String>()

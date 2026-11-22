@@ -656,6 +656,15 @@ class ShareManagerTest {
         mock<Uri> { on { toString() }.thenReturn(text) }.also { uriText[it] = text }
 
     private object PlaintextTestDocumentStore : SecureDocumentStore {
+        override fun saveTextArtifact(documentId: Long, kind: SecureTextArtifactKind, text: String): String? =
+            error("text artifact call on a PDF-only test double")
+
+        override fun readTextArtifact(ref: String?): String? = error("text artifact call on a PDF-only test double")
+
+        override fun deleteTextArtifact(ref: String?) {
+            error("text artifact call on a PDF-only test double")
+        }
+
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
         override fun securePdf(plainPdfPath: String): String? = plainPdfPath
         override fun <T> withReadablePdf(
@@ -683,6 +692,15 @@ class ShareManagerTest {
         private val cacheDir: File,
         private val secure: Boolean
     ) : SecureDocumentStore {
+        override fun saveTextArtifact(documentId: Long, kind: SecureTextArtifactKind, text: String): String? =
+            error("text artifact call on a PDF-only test double")
+
+        override fun readTextArtifact(ref: String?): String? = error("text artifact call on a PDF-only test double")
+
+        override fun deleteTextArtifact(ref: String?) {
+            error("text artifact call on a PDF-only test double")
+        }
+
         val copyCount = AtomicInteger(0)
 
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null

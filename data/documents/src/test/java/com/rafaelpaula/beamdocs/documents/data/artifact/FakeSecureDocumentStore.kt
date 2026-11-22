@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import java.io.File
 
@@ -14,6 +15,15 @@ import java.io.File
  * turns on.
  */
 internal class FakeSecureDocumentStore : SecureDocumentStore {
+    override fun saveTextArtifact(documentId: Long, kind: SecureTextArtifactKind, text: String): String? =
+        error("text artifact call on a PDF-only test double")
+
+    override fun readTextArtifact(ref: String?): String? = error("text artifact call on a PDF-only test double")
+
+    override fun deleteTextArtifact(ref: String?) {
+        error("text artifact call on a PDF-only test double")
+    }
+
     val copiedKinds = mutableListOf<ArtifactKind>()
     val deleted = mutableListOf<String>()
     private val files = mutableSetOf<String>()
