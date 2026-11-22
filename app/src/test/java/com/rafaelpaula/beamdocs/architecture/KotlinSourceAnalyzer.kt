@@ -48,13 +48,17 @@ internal object KotlinSourceAnalyzer {
      * carry. Normalization matches [analyze] so a CRLF source parses the same way.
      */
     fun parse(sourceKey: String, source: String): KtFile =
-        psiFactory.createFile(
-            sourceKey.substringAfterLast('/'),
-            source.replace("\r\n", "\n").replace('\r', '\n'),
-        )
+        psiFactory.createFile(sourceKey.substringAfterLast('/'), normalize(source))
+
+    /**
+     * Line endings become `\n` and one leading UTF-8 BOM is dropped: the Kotlin lexer reads
+     * U+FEFF as a bad character and loses the `package` header. A U+FEFF elsewhere is content.
+     */
+    private fun normalize(source: String): String =
+        source.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n')
 
     fun analyze(sourceKey: String, source: String): KotlinSourceModel {
-        val normalized = source.replace("\r\n", "\n").replace('\r', '\n')
+        val normalized = normalize(source)
         val file = psiFactory.createFile(sourceKey.substringAfterLast('/'), normalized)
         val lineStarts = lineStartsOf(normalized)
 
