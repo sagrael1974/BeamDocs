@@ -14,6 +14,10 @@ interface ArtifactRegistryDao {
     @Query("SELECT * FROM artifact_registry WHERE artifactId = :artifactId")
     suspend fun getById(artifactId: String): ArtifactRegistryEntity?
 
+    /** Rows for a bounded set of ids; callers chunk below SQLite's bound-variable limit. */
+    @Query("SELECT * FROM artifact_registry WHERE artifactId IN (:artifactIds)")
+    suspend fun getByIds(artifactIds: List<String>): List<ArtifactRegistryEntity>
+
     @Query(
         "SELECT * FROM artifact_registry WHERE ownerType = :ownerType AND ownerId = :ownerId"
     )

@@ -181,4 +181,7 @@ object SecureTextArtifactNaming {
 object SecureDocumentNaming {
     const val DOCUMENTS_DIRECTORY = "SecureDocuments"
     const val THUMBNAILS_DIRECTORY = "SecureThumbnails"
+
+    /** Extension of every encrypted thumbnail, key-addressed or a render source. */
+    const val THUMBNAIL_EXTENSION = "bdthumb"
 }

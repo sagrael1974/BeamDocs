@@ -51,6 +51,13 @@ interface ArtifactCommitJournalDao {
     )
     suspend fun registeredCount(intentId: String): Int
 
+    /**
+     * Whether any commit, under any intent, still holds this artifact open. The orphan thumbnail
+     * sweep leaves such a file to recovery: an open row is a decision recovery has not made yet.
+     */
+    @Query("SELECT EXISTS(SELECT 1 FROM artifact_commit_journal WHERE artifactId = :artifactId)")
+    suspend fun hasOpenRow(artifactId: String): Boolean
+
     /** Closes every artifact of one commit at once, for the transaction that writes the owning row. */
     @Query("DELETE FROM artifact_commit_journal WHERE intentId = :intentId")
     suspend fun deleteIntent(intentId: String): Int

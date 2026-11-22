@@ -42,3 +42,13 @@ interface ArtifactOwnerReferenceDao {
     )
     suspend fun ocrArtifactsReference(ref: String): Boolean
 }
+
+/**
+ * Whether any owner column names [encodedRef] (the `ArtifactRefCodec` form, never a storage key).
+ * The one owner check: commit recovery's claim and the orphan thumbnail sweep both ask it, so a new
+ * owner column added to this DAO reaches both.
+ */
+internal suspend fun ArtifactOwnerReferenceDao.isReferencedByOwner(encodedRef: String): Boolean =
+    documentsReference(encodedRef) ||
+        pendingScanSessionsReference(encodedRef) ||
+        ocrArtifactsReference(encodedRef)

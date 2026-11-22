@@ -41,7 +41,7 @@ class RoomArtifactCommitJournalStore @Inject constructor(
         encodedRef: String,
         updatedAt: Long
     ): ArtifactClaimOutcome = database.withTransaction {
-        if (isReferencedByOwner(encodedRef)) return@withTransaction ArtifactClaimOutcome.OWNED
+        if (ownerReferences.isReferencedByOwner(encodedRef)) return@withTransaction ArtifactClaimOutcome.OWNED
         when (retireRegistered(artifactId, updatedAt)) {
             ArtifactRetireOutcome.RETIRED -> ArtifactClaimOutcome.CLAIMED
             ArtifactRetireOutcome.ALREADY_RETIRED -> ArtifactClaimOutcome.ALREADY_RETIRED
@@ -55,11 +55,6 @@ class RoomArtifactCommitJournalStore @Inject constructor(
     override suspend fun close(intentId: String, artifactId: String) {
         journalDao.delete(intentId, artifactId)
     }
-
-    private suspend fun isReferencedByOwner(encodedRef: String): Boolean =
-        ownerReferences.documentsReference(encodedRef) ||
-            ownerReferences.pendingScanSessionsReference(encodedRef) ||
-            ownerReferences.ocrArtifactsReference(encodedRef)
 
     private suspend fun retireRegistered(artifactId: String, updatedAt: Long): ArtifactRetireOutcome {
         val applied = registryDao.updateState(

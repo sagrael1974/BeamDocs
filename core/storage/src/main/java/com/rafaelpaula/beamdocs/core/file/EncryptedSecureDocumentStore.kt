@@ -299,7 +299,7 @@ class EncryptedSecureDocumentStore @Inject constructor(
         val SECURE_DOCUMENTS_DIR = SecureDocumentNaming.DOCUMENTS_DIRECTORY
         val SECURE_THUMBNAILS_DIR = SecureDocumentNaming.THUMBNAILS_DIRECTORY
         const val SECURE_DOCUMENT_EXTENSION = "bdpdf"
-        const val SECURE_THUMBNAIL_EXTENSION = "bdthumb"
+        const val SECURE_THUMBNAIL_EXTENSION = SecureDocumentNaming.THUMBNAIL_EXTENSION
         const val READABLE_CACHE_TTL_MILLIS = 10 * 60 * 1000L
         const val READABLE_THUMBNAIL_CLEANUP_THROTTLE_MILLIS = 30 * 1000L
         const val READABLE_CACHE_COPY_BUFFER_BYTES = 256 * 1024
