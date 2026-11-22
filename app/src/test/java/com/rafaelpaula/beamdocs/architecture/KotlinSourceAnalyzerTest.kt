@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.architecture
 
+import org.jetbrains.kotlin.com.intellij.psi.PsiErrorElement
+import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -417,6 +419,27 @@ class KotlinSourceAnalyzerTest {
         assertTrue(
             "com.rafaelpaula.beamdocs.documents.domain.repository.DocumentDeletion" in model.imports
         )
+    }
+
+    @Test
+    fun leadingBomAndCrlfAreNormalizedByBothEntryPoints() {
+        val source = "package a.b\r\n\r\nimport x.Y\r\n\r\nclass C\r\n"
+        val withBom = "\uFEFF$source"
+
+        val file = KotlinSourceAnalyzer.parse("Subject.kt", withBom)
+        assertEquals("a.b", file.packageFqName.asString())
+        assertTrue(PsiTreeUtil.findChildrenOfType(file, PsiErrorElement::class.java).isEmpty())
+
+        val model = KotlinSourceAnalyzer.analyze("Subject.kt", withBom)
+        assertEquals(setOf("x.Y"), model.imports)
+        assertEquals(KotlinSourceAnalyzer.analyze("Subject.kt", source), model)
+    }
+
+    @Test
+    fun bomAwayFromTheStartIsKept() {
+        val file = KotlinSourceAnalyzer.parse("Subject.kt", "package a.b\n\nval x = 1 // \uFEFFkept\n")
+
+        assertTrue("\uFEFFkept" in file.text)
     }
 
     private fun analyze(source: String) =
