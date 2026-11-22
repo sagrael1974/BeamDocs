@@ -4278,6 +4278,33 @@ failure fails, and logs `thumbnail_repair_release_failed` when a release does
 not take), and `deleteArtifact()` confirms nothing, so callers must check
 `exists()` themselves. Both belong to the thumbnail family's lifecycle suite.
 
+*Diagnosis 2026-11-22 (read-only, `origin/main` `3459d50d`)* of the B2 device
+finding "after a PostScan discard the pending thumbnail file stays on disk
+although its registry row is `DELETED`" (B2 device steps (b); a second such
+file from 2026-11-19). Mechanism from the code, not yet reproduced by a test:
+1. Finalization (`PendingScanDocumentRegistrar` -> `finalizeIfUnclaimed`)
+   writes the adopted thumbnail ref into both `documents.thumbnailUri` and
+   `pending_scan_sessions.thumbnailRef`. No production code reads the session
+   column afterwards except cleanup (which skips it when `documentId != null`)
+   and the owner check below.
+2. `DiscardPendingScanSessionUseCase` deletes the document first and the
+   session second. The deletion transaction moves the thumbnail ref to
+   `DELETED` and journals it; the tail calls
+   `ArtifactCommitJournalRecovery.retireReserved`, whose `claim` asks
+   `ArtifactOwnerReferenceDao`, which also counts
+   `pending_scan_sessions.thumbnailRef`. The session still names the ref, so
+   the answer is `OWNED`: the journal row is closed and the file is left.
+3. `deleteSession` then keeps the thumbnail because `documentId != null`
+   ("the document owns it"). Nothing names the file any more; no sweep exists
+   for `SecureThumbnails` (the known gap above).
+The same path applies to deleting any scanned document while its `FINALIZED`
+session is still kept (`FINALIZED_RETENTION_MILLIS` = 1 day), and plausibly to
+a thumbnail replaced within that day (revision save, repair). The PDF is not
+affected: the session holds only its staged ref. The orphan is the encrypted
+copy (written by `copyArtifactToStorageKey`), so it is unreadable without the
+Keystore key, but a deleted document leaves data on the device. Fix not
+scoped yet.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
