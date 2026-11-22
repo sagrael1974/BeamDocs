@@ -4482,6 +4482,62 @@ phone yet was not observed.
 point 2) is dropped, because the phone count was 0 for both. Revisit only if
 a later count shows such files.
 
+*SEC2c scope approved 2026-11-22* (Rafael: "Tak, ruszaj", after a colleague's
+review he passed on; all four points checked on `origin/main` `fe6f743d`):
+`SecureDocumentStore.deleteArtifact` confirms its result (the known gap from
+C0.1). Today it returns `Unit`, logs only a thrown exception, and ignores
+`File.delete() == false`; callers that need the truth look again themselves.
+1. `deleteArtifact(path): Boolean` means "the file is gone afterwards". Result
+   and log follow the **end state**, not `File.delete()`: a file missing on
+   entry, or one another cleaner removed while `delete()` returned `false`,
+   gives `true` without `secure_document_delete_failed`; a file still present,
+   or a failing end-state check, gives `false` and that safe code (no path).
+2. Readable-cache invalidation keeps today's boundary: for a source recognised
+   as encrypted on entry (`cipher.isEncrypted` before the attempt),
+   `forgetDeletedArtifact` runs on both caches even when the deletion fails;
+   a source missing on entry is not encrypted by that check, so nothing is
+   forgotten.
+3. Callers that look again use the result instead, each keeping its own
+   diagnostics: `ArtifactCommitJournalRecovery.deleteArtifact` (a file that
+   stays keeps the journal row open for a retry), `DocumentThumbnailReplacer.release`
+   (`thumbnail_repair_release_failed`), `RunAutoRestoreUseCase.discardSources`
+   (still counts the files that *remain*), `FileSystemOrphanThumbnailStore.delete`
+   (`OrphanThumbnailSweep` already gets a `Boolean` from it, no change there),
+   `AndroidPdfScanEnhancer.cleanupPartial` and `AndroidScanPdfOptimizer.cleanupPartial`
+   (their own debug codes). Best-effort callers (committer source cleanup, A4
+   discard, revision signing) ignore the result explicitly; their behaviour
+   does not change.
+4. The 13 test implementations (one in `androidTest`) implement the new
+   signature explicitly; no interface default.
+Acceptance:
+- JVM or store-level tests: missing source -> `true`, no log;
+  `delete() == false` but the file is gone -> `true`, no log (this separates
+  the contract from returning `File.delete()`); file remains -> `false` and the
+  safe code; end-state check throws -> `false` and the safe code; encrypted
+  source whose deletion fails -> both caches forgotten; missing source -> no
+  cache call.
+- Recovery: when the store reports the file remaining, `retireReserved`
+  returns `false` and the journal row stays open (test).
+- `discardSources` counts remaining files exactly as before (test).
+- Mutations, not committed, each red: return `File.delete()`; always `true`;
+  skip the end-state check.
+- Kotlin gate green; connected tests for touched androidTest classes on D0.
+- Out of scope: `deleteTextArtifact` (same gap, goes to the SEC2d inventory),
+  any change to what gets deleted or when.
+- Protected areas: data safety, destructive flow (contract only, no behaviour
+  change intended). Full tier: Opus worker (medium), QA agent (Opus, medium),
+  `/code-review medium`, emulator only.
+
+*SEC2d scope approved 2026-11-22* (same answer): docs only, an inventory of
+file families with the SEC2 lifecycle phases. One row per family that has a
+different owner or a different safe moment of deletion (the starting list of
+about 11 will change). Per row: directory or name shape, writer, cleaner, and
+for each phase (write, abandon, cancel, failure, restart, cleanup, files in use
+survive) a concrete test, a gap, or a justified "n/a". The late OCR
+`persistSuccess` after document deletion (C0.3 open hypothesis) and the
+`deleteTextArtifact` gap are recorded as items to check. It gives the SEC2
+metric its denominator; later code slices are picked from its gaps.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
