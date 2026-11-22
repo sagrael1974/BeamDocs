@@ -400,7 +400,6 @@ class PendingScanSessionCleanupTest {
         override suspend fun finalizeIfUnclaimed(
             sessionId: String,
             documentId: Long,
-            thumbnailRef: String?,
             updatedAt: Long
         ): Int = error("not used by cleanup")
 

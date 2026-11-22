@@ -33,7 +33,8 @@ class RoomArtifactCommitJournalStore @Inject constructor(
     /**
      * The owner check and the state change share one transaction, so no owning write can land
      * between them. `RoomArtifactCommitStore.commitRow` checks the other side: a ref this claim moved
-     * to `DELETED` can no longer be committed.
+     * to `DELETED` can no longer be committed. A finalized session does not count as its thumbnail's
+     * owner ([ArtifactOwnerReferenceDao.pendingScanSessionsReference]): the document is.
      */
     override suspend fun claim(
         artifactId: String,

@@ -55,11 +55,16 @@ interface PendingScanSessionDao {
         activeLeaseUntil: Long
     )
 
+    /**
+     * Hands the session over to [documentId]. The thumbnail goes with it: the document is its only
+     * owner from here on, so the session's column is cleared rather than left naming the same ref
+     * (SEC2a; `ArtifactOwnerReferenceDao.pendingScanSessionsReference` ignores it either way).
+     */
     @Query("""
         UPDATE pending_scan_sessions
         SET status = 'FINALIZED',
             documentId = :documentId,
-            thumbnailRef = :thumbnailRef,
+            thumbnailRef = NULL,
             errorCode = NULL,
             updatedAt = :updatedAt
         WHERE sessionId = :sessionId
@@ -69,7 +74,6 @@ interface PendingScanSessionDao {
     suspend fun finalizeIfUnclaimed(
         sessionId: String,
         documentId: Long,
-        thumbnailRef: String?,
         updatedAt: Long
     ): Int
 
