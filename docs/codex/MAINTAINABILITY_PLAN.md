@@ -4444,6 +4444,18 @@ Acceptance:
   - Counts reach the worker output only on a successful run; a retried run
     carries none.
 
+*SEC2b built 2026-11-22* as PR #319 (head `8de1a8f9`, base `e0f6970f`), not
+merged. `OrphanThumbnailSweep` + `OrphanThumbnailStore`; owner check
+extracted to `ArtifactOwnerReferenceDao.isReferencedByOwner` (also used by
+`claim`); new `hasOpenRow` and `getByIds` queries; 12 kept reasons, counts
+only. JVM 19 + 9 + worker policy tests; device matrix and starvation (48 live
++ 1 orphan) green; kotlin gate and `:data:documents` connected 138/138 on D0.
+Worker mutations m1-m6 red (on the first commit); QA re-ran listing-limit,
+state and owner on the head: red. QA FAIL 1/10: S8 has no test pinning the
+worker order (backup check -> recovery -> text sweep -> thumbnail sweep), and
+`PrivacyLoggingStaticTest` does not list the two new files; both sent back to
+the worker. Evidence `BeamDocs/tmp/sec2b-worker`, `BeamDocs/tmp/sec2b-qa`.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
