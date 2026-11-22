@@ -58,8 +58,9 @@ Use this for self-review and PR review.
   doubles?
 - Is there an impact note for privacy, security and data safety, or a reason
   why none is expected?
-- Was a missing contract written down, with behavior taken from current code
-  marked as observed unless an owner document or Rafael confirms it?
+- Was a missing contract written down with purpose, invariants, consumers and
+  a test for each invariant, with behavior taken from current code marked as
+  observed unless an owner document or Rafael confirms it?
 - Does each protected decision still have one implementation site, with no
   copied policy and no bypass of the owner?
 

@@ -342,10 +342,12 @@ context" from the nearest `suspend fun`, coroutine builder block or
 - OCR remains on device.
 - OCR status must not block preview, share, print, discard or save in
   PostScanReview.
-- In the `PendingScanSession` scan/import path, do not enqueue OCR during
-  technical finalization. Queue OCR best-effort only after `Save document`
-  commits the hidden pending row, so first-review rendering and immediate save
-  stay responsive.
+- In the `PendingScanSession` scan/import path, technical finalization
+  enqueues OCR best-effort right after the hidden pending row is attached, so
+  the analysis can be ready while the user is still in PostScanReview. It
+  writes no OCR status, and a scheduler failure must not fail finalization.
+  `Save document` re-enqueues OCR only when the document would otherwise have
+  no OCR, so a lost request is still covered.
 - Pre-save header recognition is allowed only as a lightweight, in-memory
   PostScan helper. It may render the first-page header ROI for a safe suggestion,
   but `Save document` must never wait for it, and it must be cancelled on Save,
