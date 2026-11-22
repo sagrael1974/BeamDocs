@@ -47,27 +47,17 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
     private val workManager: WorkManager
 ) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result {
-        val backupInProgress = workManager.getWorkInfosByTagFlow(BackupWorkContracts.WRITE_TAG)
-            .first()
-            .any { info -> info.state == WorkInfo.State.RUNNING || info.state == WorkInfo.State.ENQUEUED }
-        if (backupInProgress) return Result.retry()
-        // Recovery runs first: an unfinished commit owns bytes, and its journal must drain even in a
-        // library with nothing else to do.
-        val recovery = commitRecovery.recover()
-        // A process death between a deleting transaction and its tail leaves OCR text files no
-        // journal names; their file names are what this sweep reads back.
-        val orphanText = orphanTextSweep.run()
-        // Thumbnails earlier builds left with a DELETED row and no owner (SEC2b); after recovery, so
-        // a commit recovery can still decide is never taken from it.
-        val orphanThumbnails = orphanThumbnailSweep.run()
-        return ArtifactMaterializationWorkerResultPolicy.toWorkResult(
-            recovery = recovery,
-            orphanText = orphanText,
-            orphanThumbnails = orphanThumbnails,
-            derivedCacheCleanup = derivedCacheCleanup.runBatch()
-        )
-    }
+    override suspend fun doWork(): Result = ArtifactMaintenancePass.run(
+        backupInProgress = {
+            workManager.getWorkInfosByTagFlow(BackupWorkContracts.WRITE_TAG)
+                .first()
+                .any { info -> info.state == WorkInfo.State.RUNNING || info.state == WorkInfo.State.ENQUEUED }
+        },
+        recoverCommits = { commitRecovery.recover() },
+        sweepOrphanText = { orphanTextSweep.run() },
+        sweepOrphanThumbnails = { orphanThumbnailSweep.run() },
+        cleanDerivedCache = { derivedCacheCleanup.runBatch() }
+    )
 
     companion object {
         const val UNIQUE_WORK_NAME = "artifact_materialization"
@@ -91,6 +81,34 @@ class ArtifactMaterializationWorker @AssistedInject constructor(
     }
 }
 
+/**
+ * The order of one maintenance pass, split out of [ArtifactMaterializationWorker.doWork] so a JVM
+ * test can pin it. A backup in progress wins and nothing else runs. Recovery runs first: an
+ * unfinished commit owns bytes, and its journal must drain even in a library with nothing else to
+ * do. The orphan sweeps come after it, so a file recovery can still decide about is never taken
+ * from it: OCR text files no journal names, then thumbnails earlier builds left with a DELETED row
+ * and no owner (SEC2b). The derived-cache retirement runs last.
+ */
+internal object ArtifactMaintenancePass {
+    suspend fun run(
+        backupInProgress: suspend () -> Boolean,
+        recoverCommits: suspend () -> ArtifactCommitRecoveryResult,
+        sweepOrphanText: suspend () -> OrphanTextArtifactSweepResult,
+        sweepOrphanThumbnails: suspend () -> OrphanThumbnailSweepResult,
+        cleanDerivedCache: suspend () -> OcrDerivedCacheCleanupResult
+    ): ListenableWorker.Result {
+        if (backupInProgress()) return ListenableWorker.Result.retry()
+        val recovery = recoverCommits()
+        val orphanText = sweepOrphanText()
+        val orphanThumbnails = sweepOrphanThumbnails()
+        return ArtifactMaterializationWorkerResultPolicy.toWorkResult(
+            recovery = recovery,
+            orphanText = orphanText,
+            orphanThumbnails = orphanThumbnails,
+            derivedCacheCleanup = cleanDerivedCache()
+        )
+    }
+}
 internal object ArtifactMaterializationWorkerResultPolicy {
     fun toWorkResult(
         recovery: ArtifactCommitRecoveryResult,
