@@ -4371,8 +4371,8 @@ production writer). Thumbnail repair is not a replacement path (it returns
 early for a registered ref). Evidence `BeamDocs/tmp/sec2a-worker`,
 `BeamDocs/tmp/sec2a-qa`.
 
-*SEC2b scope proposed 2026-11-22* (Rafael: "Tak, spisz zakres"; not yet
-approved): remove the thumbnail files earlier builds orphaned. Read on
+*SEC2b scope approved 2026-11-22* (Rafael: "Tak, ruszaj SEC2b"; base
+`e0f6970f`): remove the thumbnail files earlier builds orphaned. Read on
 `origin/main` `e0f6970f`:
 - `SecureThumbnails` holds two name shapes. An adopted artifact is
   `<storageKey>.bdthumb`, and the key is `dthumb-<artifactId>`
