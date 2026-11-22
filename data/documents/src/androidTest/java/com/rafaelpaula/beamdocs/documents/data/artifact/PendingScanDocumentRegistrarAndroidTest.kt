@@ -183,6 +183,10 @@ class PendingScanDocumentRegistrarAndroidTest {
             ArtifactRefCodec.looksLikeRef(row.fileUri)
         )
         assertCommittedBytesExist(thumbnail)
+        val session = requireNotNull(database.pendingScanSessionDao().getById(SESSION_ID))
+        assertEquals(PendingScanSessionStatus.FINALIZED, session.status)
+        assertEquals(result.documentId, session.documentId)
+        assertNull("SEC2a: the document is the thumbnail's only owner", session.thumbnailRef)
         assertEquals(
             "a committed thumbnail closes its journal row in the same transaction",
             0,
@@ -236,6 +240,10 @@ class PendingScanDocumentRegistrarAndroidTest {
         val result = assertCreated(registrar.savePendingDocument(SESSION_ID))
 
         val row = requireNotNull(database.documentsDao().getById(result.documentId))
+        assertNull(
+            "the legacy session thumbnail is not carried over",
+            database.pendingScanSessionDao().getById(SESSION_ID)?.thumbnailRef
+        )
         assertTrue(ArtifactRefCodec.looksLikeRef(row.fileUri))
         assertTrue(ArtifactRefCodec.looksLikeRef(row.thumbnailUri))
     }

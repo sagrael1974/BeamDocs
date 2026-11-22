@@ -55,11 +55,17 @@ interface PendingScanSessionDao {
         activeLeaseUntil: Long
     )
 
+    /**
+     * Hands the session over to [documentId]. The thumbnail the registrar adopted is written to the
+     * document only, its one owner from here on (SEC2a), so the session's column is cleared rather
+     * than left naming the same ref. Whatever the column held before is dropped without a release;
+     * no current write path puts a ref there before finalization.
+     */
     @Query("""
         UPDATE pending_scan_sessions
         SET status = 'FINALIZED',
             documentId = :documentId,
-            thumbnailRef = :thumbnailRef,
+            thumbnailRef = NULL,
             errorCode = NULL,
             updatedAt = :updatedAt
         WHERE sessionId = :sessionId
@@ -69,7 +75,6 @@ interface PendingScanSessionDao {
     suspend fun finalizeIfUnclaimed(
         sessionId: String,
         documentId: Long,
-        thumbnailRef: String?,
         updatedAt: Long
     ): Int
 

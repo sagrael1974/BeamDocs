@@ -45,7 +45,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
@@ -249,7 +248,7 @@ class PendingScanDocumentRegistrarTest {
 
     private suspend fun givenSession() {
         whenever(sessionDao.getById(SESSION_ID)).thenReturn(session())
-        whenever(sessionDao.finalizeIfUnclaimed(any(), any(), anyOrNull(), any())).thenReturn(1)
+        whenever(sessionDao.finalizeIfUnclaimed(any(), any(), any())).thenReturn(1)
     }
 
     private suspend fun captureWrittenEntity(): () -> DocumentEntity {
@@ -258,7 +257,7 @@ class PendingScanDocumentRegistrarTest {
             captured = invocation.arguments[0] as DocumentEntity
             DOCUMENT_ID
         }
-        whenever(sessionDao.finalizeIfUnclaimed(any(), any(), anyOrNull(), any())).thenReturn(1)
+        whenever(sessionDao.finalizeIfUnclaimed(any(), any(), any())).thenReturn(1)
         return { requireNotNull(captured) { "the row was never written" } }
     }
 

@@ -78,7 +78,6 @@ class PendingScanDocumentRegistrar @Inject constructor(
                 if (sessionDao.finalizeIfUnclaimed(
                     sessionId = session.sessionId,
                     documentId = insertedId,
-                    thumbnailRef = thumbnailRef,
                     updatedAt = clock.millis()
                 ) == 1) {
                     PendingScanDocumentResult.Created(insertedId)

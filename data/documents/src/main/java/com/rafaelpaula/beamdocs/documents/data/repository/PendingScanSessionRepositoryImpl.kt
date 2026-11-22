@@ -62,8 +62,9 @@ class PendingScanSessionRepositoryImpl @Inject constructor(
 
     /**
      * The staged PDF always goes with the row. The pending thumbnail only goes when no document
-     * claimed it: a finalized session hands its thumbnail to `documents.thumbnailUri`, and deleting
-     * it here would strip the saved document of its preview.
+     * claimed it: a finalized session hands its thumbnail to `documents.thumbnailUri`, which is its
+     * only owner from then on (SEC2a), and deleting it here would strip the saved document of its
+     * preview. A session from an earlier build may still name that ref; it is ignored the same way.
      */
     override suspend fun deleteSession(sessionId: String) {
         dao.getById(sessionId)?.let { releaseArtifacts(it) }
