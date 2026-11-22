@@ -4171,8 +4171,8 @@ Scope:
   Opus worker (medium), independent `/code-review medium`, no QA agent (no
   production behaviour change; the mutations are the evidence), no device.
 
-*K3a built 2026-11-22* as PR #317 (head `04556c40`, base `4fe21321`), not
-merged. Guard `SecureDocumentStoreTextContractTest` (checks `Method.isDefault`
+*K3a merged 2026-11-22* as PR #317 (`3459d50d`, head `04556c40`, base
+`4fe21321`, CI green) on Rafael's "Sprawdź CI i scal". Guard `SecureDocumentStoreTextContractTest` (checks `Method.isDefault`
 and `DefaultImpls`) was red on the unchanged interface naming all three
 members, green after. All 12 doubles throw on every text member except
 `DocumentDeletionCoordinatorTest`, which keeps its recording delete: no
