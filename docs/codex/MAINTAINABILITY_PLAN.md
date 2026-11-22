@@ -3948,6 +3948,7 @@ which destructive actions confirm, the signature source panel, analytics event
 meaning, a write race against a Save, runtime role identity, scan-to-open end
 to end, or the window flag (device only); migrations, artifact refs, device
 backup and signing gestures are androidTest only (CI compiles them).
+*Decided 2026-11-22* (Rafael, "Odłóż do wydania"): the debug Pro override gap is not closed by a test. The override will not be in the release build: at release preparation it is removed from release or moved to `src/debug` (with a release no-op binding covering `benchmarkRelease`/`nonMinifiedRelease`), together with the pending Free/Pro plan. Until then `LocalProEntitlementDebugController` stays in `src/main` and its runtime `FLAG_DEBUGGABLE` check is the only guard; nothing has shipped. Release-preparation item, next to SEC4/DQ9.
 
 **K2. Minimal contracts for touched modules.** Written when a slice first
 changes a module's behavior, in the owner document for its concern: purpose,
