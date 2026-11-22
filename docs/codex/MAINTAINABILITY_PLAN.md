@@ -4136,7 +4136,12 @@ Scope:
    future second store: `cleanupExpiredCaches = Unit` would leave decrypted
    readable copies, and `readableThumbnailPath` = identity would hand out the
    encrypted file.
-5. Registry: the privacy row for OCR text at rest names the guard test.
+5. Registry: no row covers OCR text at rest today (the nearest, "PDF storage
+   writes go through the encrypted document store", is about PDFs). Add one
+   privacy row: OCR text artifacts are stored encrypted through explicit store
+   members; owner `EncryptedSecureDocumentStore`; gate = the guard test;
+   behaviour = `EncryptedSecureDocumentStoreTest#text artifacts are encrypted
+   readable and deletable by ref`.
 - Acceptance: the kotlin gate green once; the guard test green; test count
   not lower than on `main`. Mutations, not committed, each red: a default body
   restored on `saveTextArtifact` (guard test); a temporary text call added in
