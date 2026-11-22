@@ -3969,8 +3969,8 @@ to end, or the window flag (device only); migrations, artifact refs, device
 backup and signing gestures are androidTest only (CI compiles them).
 *Decided 2026-11-22* (Rafael, "Odłóż do wydania"): the debug Pro override gap is not closed by a test. The override will not be in the release build: at release preparation it is removed from release or moved to `src/debug` (with a release no-op binding covering `benchmarkRelease`/`nonMinifiedRelease`), together with the pending Free/Pro plan. Until then `LocalProEntitlementDebugController` stays in `src/main` and its runtime `FLAG_DEBUGGABLE` check is the only guard; nothing has shipped. Release-preparation item, next to SEC4/DQ9.
 
-*K1 release privacy gate, scope proposed 2026-11-22* (Rafael: "Tak, spisz
-zakres K1"; not yet approved). Closes the registry gaps "no gate for broad
+*K1 release privacy gate, scope approved 2026-11-22* (Rafael: "Tak, ruszaj
+K1", base `c725a5f8`). Closes the registry gaps "no gate for broad
 storage permissions or non-Firebase telemetry SDKs" by checking what actually
 ships, not only the source files.
 Measured on `c725a5f8` (temporary detached worktree, removed):
@@ -4035,7 +4035,10 @@ Scope:
   `PrivacyBaselineConfigTest` stays as the source-level check.
 - Protected areas touched: privacy/security behaviour and permission flows,
   as a gate only; no app behaviour change.
-- One Sonnet worker, self-review, no QA agent, no device.
+- One Opus worker (medium), independent `/code-review medium`, no QA agent
+  (no app behaviour change; the mutations are the evidence), no device.
+  Tightened at start from "Sonnet, self-review": `WORKER_BRIEF.md` puts
+  privacy work in the Full tier and never lets a model below Opus write it.
 
 **K2. Minimal contracts for touched modules.** Written when a slice first
 changes a module's behavior, in the owner document for its concern: purpose,
