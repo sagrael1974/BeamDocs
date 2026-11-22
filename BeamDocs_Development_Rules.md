@@ -517,6 +517,11 @@ context" from the nearest `suspend fun`, coroutine builder block or
     criteria.
   - Kotlin, KSP, AGP and Gradle move together in their own slice.
   - A `targetSdk` change remains a separate protected decision.
+  - An ML Kit or Play services update that changes the Firebase,
+    DataTransport or Play services artifacts, or their entry points, turns
+    `:app:verifyReleasePrivacy` red on purpose. Change the allow-list in
+    `ReleasePrivacyRules` only as a reviewed privacy decision in that slice,
+    never to make the update pass.
   - Not automated: there is no Dependabot or other update service until
     release preparation decides otherwise. Nothing checks the cadence
     automatically; when a quarter's first month has no recorded dependency

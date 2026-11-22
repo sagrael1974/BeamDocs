@@ -121,7 +121,16 @@ Privacy gate:
 ```powershell
 .\gradlew.bat :core:privacy:test --tests "com.rafaelpaula.beamdocs.core.privacy.*" --console=plain
 .\gradlew.bat :app:testDebugUnitTest --tests "com.rafaelpaula.beamdocs.core.privacy.*" --console=plain
+.\gradlew.bat :app:verifyReleasePrivacy --console=plain
 ```
+
+`:app:verifyReleasePrivacy` (build-logic plugin `beamdocs.release.privacy`) checks
+what the release ships: the merged release manifest must hold exactly the
+allow-listed permissions, and the release runtime classpath may only contain
+allow-listed groups, the pinned Firebase, DataTransport and Play services
+artifacts, and Firebase or DataTransport only behind ML Kit. It needs manifest
+merging and dependency resolution only, no R8. CI runs it in the release
+compile-and-lint step; `-Mode privacy` and `-Mode release` run it.
 
 OCR and Smart Recognition:
 
@@ -207,15 +216,15 @@ UI/layout gate:
 powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode ui
 ```
 
-Privacy/security gate:
+Privacy/security gate (privacy unit tests and `:app:verifyReleasePrivacy`):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode privacy
 ```
 
-Release-oriented gate. Runs the billing boundary tests, `lintRelease` in every module and
-`:app:bundleRelease` - the only local gate that exercises R8 and the resource
-shrinker. `-Mode all` deliberately leaves release out; it is the slow one.
+Release-oriented gate. Runs the billing boundary tests, the release privacy gate,
+`lintRelease` in every module and `:app:bundleRelease` - the only local gate that
+exercises R8 and the resource shrinker. `-Mode all` deliberately leaves release out; it is the slow one.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode release
