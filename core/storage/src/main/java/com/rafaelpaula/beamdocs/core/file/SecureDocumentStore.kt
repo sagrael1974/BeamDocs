@@ -69,11 +69,11 @@ interface SecureDocumentStore {
 
     fun readableThumbnailPath(thumbnailPath: String): String = thumbnailPath
 
-    fun saveTextArtifact(documentId: Long, kind: SecureTextArtifactKind, text: String): String? = text
+    fun saveTextArtifact(documentId: Long, kind: SecureTextArtifactKind, text: String): String?
 
-    fun readTextArtifact(ref: String?): String? = ref
+    fun readTextArtifact(ref: String?): String?
 
-    fun deleteTextArtifact(ref: String?) = Unit
+    fun deleteTextArtifact(ref: String?)
 
     fun renamePdf(currentPath: String, newName: String): String?
 

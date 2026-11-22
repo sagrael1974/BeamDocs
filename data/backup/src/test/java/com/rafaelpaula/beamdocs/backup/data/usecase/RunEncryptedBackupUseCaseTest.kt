@@ -38,6 +38,7 @@ import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.artifact.DocumentTextArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
@@ -535,6 +536,15 @@ class RunEncryptedBackupUseCaseTest {
         private val root: File,
         private val availableByDefault: Boolean = false
     ) : SecureDocumentStore {
+        override fun saveTextArtifact(documentId: Long, kind: SecureTextArtifactKind, text: String): String? =
+            error("text artifact call on a PDF-only test double")
+
+        override fun readTextArtifact(ref: String?): String? = error("text artifact call on a PDF-only test double")
+
+        override fun deleteTextArtifact(ref: String?) {
+            error("text artifact call on a PDF-only test double")
+        }
+
         private val files = mutableMapOf<String, File>()
         val missing = mutableSetOf<String>()
 
