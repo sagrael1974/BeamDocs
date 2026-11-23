@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import kotlinx.coroutines.CancellationException
@@ -15,6 +16,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.Mockito.mockingDetails
+import org.mockito.kotlin.mock
 
 /**
  * Who owns what after each exit of a thumbnail replacement, proved without a device: the column, the
@@ -30,6 +33,7 @@ class DocumentThumbnailReplacerTest {
     private val documentStore = FakeSecureDocumentStore()
     private val rows = FakeRows()
     private val readers = ArtifactReaderGate()
+    private val logger = mock<PrivacyLogger>()
     private var minted = 0
 
     private val recovery = ArtifactCommitJournalRecovery(
@@ -49,7 +53,8 @@ class DocumentThumbnailReplacerTest {
             intentIds = { "commit-${++minted}" }
         ),
         rows = rows,
-        documentStore = documentStore
+        documentStore = documentStore,
+        privacyLogger = logger
     )
 
     @Test
@@ -139,6 +144,35 @@ class DocumentThumbnailReplacerTest {
         assertEquals(listOf(ArtifactState.REGISTERED), database.states())
         assertFalse(documentStore.exists(RENDERED))
     }
+
+    @Test
+    fun `a release that leaves the render behind reports it once`() = runTest(dispatcher) {
+        documentStore.produce(RENDERED)
+        documentStore.refuseDeletionOf(RENDERED)
+        rows.failBeforeWrite = CancellationException("left the screen")
+
+        runCatching { replacer.replace(row(), RENDERED) }
+
+        assertTrue(documentStore.exists(RENDERED))
+        assertEquals(listOf("thumbnail_repair_release_failed"), loggedErrors())
+    }
+
+    @Test
+    fun `a release that removes the render reports nothing`() = runTest(dispatcher) {
+        documentStore.produce(RENDERED)
+        rows.failBeforeWrite = CancellationException("left the screen")
+
+        runCatching { replacer.replace(row(), RENDERED) }
+
+        assertFalse(documentStore.exists(RENDERED))
+        assertEquals(emptyList<String>(), loggedErrors())
+    }
+
+    /** Raw codes of every `error` call: [com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode] is a value class. */
+    private fun loggedErrors(): List<String> =
+        mockingDetails(logger).invocations
+            .filter { it.method.name.startsWith("error") }
+            .map { it.arguments[0].toString() }
 
     private fun assertEverythingTakenBack() {
         assertEquals("the reserved ref is retired", listOf(ArtifactState.DELETED), database.states())
