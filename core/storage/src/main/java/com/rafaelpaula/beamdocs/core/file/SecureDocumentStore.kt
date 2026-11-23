@@ -79,7 +79,13 @@ interface SecureDocumentStore {
 
     fun createDocumentFile(fileName: String): File
 
-    fun deleteArtifact(path: String)
+    /**
+     * Deletes the artifact at [path] and answers whether the file is gone afterwards. The answer
+     * follows the end state, not the delete call: a file that was already missing, or that another
+     * cleaner removed first, is gone. A failed delete, or an end state that cannot be read, gives
+     * `false`.
+     */
+    fun deleteArtifact(path: String): Boolean
 }
 
 sealed interface SecureArtifactCopyResult {

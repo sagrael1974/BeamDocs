@@ -411,6 +411,27 @@ class RunAutoRestoreUseCaseTest {
         )
     }
 
+    /** SEC2c: the store's answer replaces a second look, and a file that stays is still counted. */
+    @Test
+    fun `a source the store reports as remaining is counted as left over`() = runTest {
+        val selectedRef = restoreRef(entryCount = 2)
+        acceptManifest(selectedRef)
+        whenever(foldersRepository.createFolder("Receipts")).thenReturn(7L)
+        stubSave()
+        documentStore.thumbnailFailures["plain/document-1.pdf"] = IllegalStateException("render failed")
+        documentStore.keptOnDelete += "plain/document-1.pdf"
+
+        val result = useCase(selectedRef)
+
+        assertEquals(1, result.restored)
+        assertEquals(1, result.failed)
+        assertTrue("plain/document-1.pdf" in documentStore.existing())
+        assertEquals(
+            listOf("auto_restore_source_cleanup_failed leftoverCount=1"),
+            loggedWarnings()
+        )
+    }
+
     @Test
     fun `a cleanup that throws during cancellation does not replace the cancellation`() = runTest {
         val selectedRef = restoreRef(entryCount = 1)
@@ -589,6 +610,8 @@ private class FakeRestoreDocumentStore : SecureDocumentStore {
     val thumbnailFailures = mutableMapOf<String, Throwable>()
     /** A path whose delete throws and leaves the file where it was. */
     val deleteFailures = mutableMapOf<String, Throwable>()
+    /** A path whose delete answers `false` without throwing and leaves the file where it was. */
+    val keptOnDelete = mutableSetOf<String>()
     var securePdfCalls = 0
         private set
 
@@ -647,9 +670,10 @@ private class FakeRestoreDocumentStore : SecureDocumentStore {
 
     override fun createDocumentFile(fileName: String): File = File("plain/$fileName")
 
-    override fun deleteArtifact(path: String) {
+    override fun deleteArtifact(path: String): Boolean {
         deleteFailures[path]?.let { throw it }
-        files -= path
+        if (path !in keptOnDelete) files -= path
+        return path !in files
     }
 
     fun existing(): Set<String> = files.toSet()

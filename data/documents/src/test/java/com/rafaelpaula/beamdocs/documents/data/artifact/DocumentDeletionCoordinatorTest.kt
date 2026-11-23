@@ -540,9 +540,10 @@ class DocumentDeletionCoordinatorTest {
 
         override fun exists(path: String): Boolean = File(path).exists()
 
-        override fun deleteArtifact(path: String) {
+        override fun deleteArtifact(path: String): Boolean {
             deleted += path
             File(path).delete()
+            return !File(path).exists()
         }
 
         override fun deleteTextArtifact(ref: String?) {

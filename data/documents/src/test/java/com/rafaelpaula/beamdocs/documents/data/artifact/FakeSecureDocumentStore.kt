@@ -75,11 +75,11 @@ internal class FakeSecureDocumentStore : SecureDocumentStore {
 
     override fun exists(path: String): Boolean = path in files
 
-    override fun deleteArtifact(path: String) {
+    override fun deleteArtifact(path: String): Boolean {
         deleted += path
-        // The real store swallows its own IO failure and reports nothing, which is why recovery
-        // confirms a deletion by looking again rather than by a return value.
+        // Like the real store, the answer is the end state: an undeletable path stays and says so.
         if (path !in undeletable) files -= path
+        return path !in files
     }
 
     override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null

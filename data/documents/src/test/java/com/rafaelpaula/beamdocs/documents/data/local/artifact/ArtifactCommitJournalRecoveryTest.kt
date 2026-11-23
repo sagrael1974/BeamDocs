@@ -40,7 +40,7 @@ class ArtifactCommitJournalRecoveryTest {
         doAnswer { invocation ->
             val path = invocation.getArgument<String>(0)
             if (path !in undeletable) files -= path
-            Unit
+            path !in files
         }.whenever(documentStore).deleteArtifact(any())
     }
 

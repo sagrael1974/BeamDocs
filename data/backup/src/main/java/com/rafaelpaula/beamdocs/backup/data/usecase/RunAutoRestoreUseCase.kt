@@ -164,14 +164,13 @@ class RunAutoRestoreUseCase @Inject constructor(
      * Tries to delete the plaintext sources this class produced and returns how many are still on
      * disk. A committed entry has already had them deleted by the committer, so this runs on the
      * failing branches alone. It never throws: a cleanup failure must neither stop the batch nor
-     * replace a cancellation that is already on its way out. The store swallows some of its own IO
-     * failures, so looking again is the only honest confirmation.
+     * replace a cancellation that is already on its way out. The store answers whether each file
+     * is gone afterwards; a delete that throws counts as a file that stays.
      */
     private fun discardSources(pdfPath: String, thumbnailPath: String?): Int =
         listOfNotNull(pdfPath, thumbnailPath).count { path ->
             try {
-                documentStore.deleteArtifact(path)
-                documentStore.exists(path)
+                !documentStore.deleteArtifact(path)
             } catch (_: Exception) {
                 true
             }

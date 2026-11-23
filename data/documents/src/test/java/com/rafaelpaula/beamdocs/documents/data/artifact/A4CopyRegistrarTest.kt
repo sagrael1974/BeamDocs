@@ -372,9 +372,10 @@ class A4CopyRegistrarTest {
             return createdOutput
         }
 
-        override fun deleteArtifact(path: String) {
+        override fun deleteArtifact(path: String): Boolean {
             deletedArtifacts += path
             files -= path
+            return true
         }
     }
 }

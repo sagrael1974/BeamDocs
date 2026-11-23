@@ -220,7 +220,7 @@ class DocumentDeletionCancellationAndroidTest {
                 "exists" -> File(args!![0] as String).exists()
                 "deleteArtifact" -> {
                     File(args!![0] as String).delete()
-                    null
+                    !File(args[0] as String).exists()
                 }
                 else -> if (method.returnType == java.lang.Boolean.TYPE) false else null
             }

@@ -27,7 +27,7 @@ import javax.inject.Singleton
  * - the whole directory is listed, never the first N files: a library with more live thumbnails
  *   than one batch would otherwise never reach its orphans
  * - deletion goes through [SecureDocumentStore.deleteArtifact], so the readable-cache entry is
- *   forgotten too, and is confirmed by looking again
+ *   forgotten too, and its answer is the end state of the file
  * - never a path or a name in a log, an exception or a `toString`
  */
 interface OrphanThumbnailStore {
@@ -74,8 +74,7 @@ class OrphanThumbnailCandidate(
 @Singleton
 class FileSystemOrphanThumbnailStore internal constructor(
     private val thumbnailDir: () -> File,
-    private val deleteArtifact: (String) -> Unit,
-    private val exists: (String) -> Boolean
+    private val deleteArtifact: (String) -> Boolean
 ) : OrphanThumbnailStore {
 
     @Inject
@@ -84,8 +83,7 @@ class FileSystemOrphanThumbnailStore internal constructor(
         secureDocumentStore: SecureDocumentStore
     ) : this(
         thumbnailDir = { File(context.filesDir, SecureDocumentNaming.THUMBNAILS_DIRECTORY) },
-        deleteArtifact = secureDocumentStore::deleteArtifact,
-        exists = secureDocumentStore::exists
+        deleteArtifact = secureDocumentStore::deleteArtifact
     )
 
     override fun list(writtenBefore: Long): OrphanThumbnailListing {
@@ -122,10 +120,7 @@ class FileSystemOrphanThumbnailStore internal constructor(
     }
 
     override fun delete(candidate: OrphanThumbnailCandidate): Boolean =
-        runCatching {
-            deleteArtifact(candidate.path)
-            !exists(candidate.path)
-        }.getOrDefault(false)
+        runCatching { deleteArtifact(candidate.path) }.getOrDefault(false)
 
     private companion object {
         val KEY_PREFIX = "${ArtifactKind.DOCUMENT_THUMBNAIL.token}-"

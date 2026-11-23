@@ -1018,7 +1018,7 @@ class OcrWorkProcessorTest {
         override fun createDocumentFile(fileName: String): File =
             unsupported()
 
-        override fun deleteArtifact(path: String) = Unit
+        override fun deleteArtifact(path: String): Boolean = true
 
         private fun unsupported(): Nothing = throw UnsupportedOperationException("Not used in this test")
     }

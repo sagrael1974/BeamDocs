@@ -2004,7 +2004,7 @@ Settings:
   cannot be recreated, keeps the document restored, counts it once in
   `followUpFailed` and never stops the batch. A failure before the commit
   (validation, thumbnail, row) fails only that entry and the batch continues;
-  source cleanup is attempted per file, confirmed by looking again, and never
+  source cleanup is attempted per file, confirmed by the store's end-state answer, and never
   throws. Cancellation propagates, and Settings then reports nothing, because
   documents may already be committed. A finished run satisfies
   `restored + skipped + failed == entries` and `followUpFailed <= restored`.

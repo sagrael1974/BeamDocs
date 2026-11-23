@@ -176,7 +176,7 @@ class FinalizedSessionThumbnailOwnershipAndroidTest {
             arrayOf(SecureDocumentStore::class.java)
         ) { _, method, args ->
             if (method.name == "deleteArtifact") {
-                null
+                false // the file stays, and the store answers by end state
             } else {
                 try {
                     method.invoke(documentStore, *(args ?: emptyArray()))

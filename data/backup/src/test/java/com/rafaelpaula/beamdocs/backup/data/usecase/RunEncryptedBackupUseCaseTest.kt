@@ -589,7 +589,7 @@ class RunEncryptedBackupUseCaseTest {
         override fun generateThumbnail(pdfPath: String): String? = null
         override fun renamePdf(currentPath: String, newName: String): String? = null
         override fun createDocumentFile(fileName: String): File = root.resolve(fileName)
-        override fun deleteArtifact(path: String) = Unit
+        override fun deleteArtifact(path: String): Boolean = true
     }
 
     private class InMemoryDocumentTree : BackupDocumentTree {

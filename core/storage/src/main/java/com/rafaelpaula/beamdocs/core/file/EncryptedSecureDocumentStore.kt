@@ -14,14 +14,28 @@ import javax.inject.Singleton
 import kotlin.time.TimeSource
 
 @Singleton
-class EncryptedSecureDocumentStore @Inject constructor(
-    @ApplicationContext private val context: Context,
+class EncryptedSecureDocumentStore internal constructor(
+    private val context: Context,
     private val pdfFileManager: PdfFileManager,
     private val cipher: DocumentEnvelopeCipher,
     clock: Clock,
     monotonic: TimeSource.WithComparableMarks,
-    private val privacyLogger: PrivacyLogger = PrivacyLogger()
+    private val privacyLogger: PrivacyLogger,
+    /** Test seams for [deleteArtifact] only: the real filesystem cannot fake a lost race. */
+    private val deleteFile: (File) -> Boolean,
+    private val fileExists: (File) -> Boolean
 ) : SecureDocumentStore {
+
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        pdfFileManager: PdfFileManager,
+        cipher: DocumentEnvelopeCipher,
+        clock: Clock,
+        monotonic: TimeSource.WithComparableMarks,
+        privacyLogger: PrivacyLogger = PrivacyLogger()
+    ) : this(context, pdfFileManager, cipher, clock, monotonic, privacyLogger, File::delete, File::exists)
+
     private val thumbnailCache = ReadableThumbnailCache(
         cacheDir = context.cacheDir,
         cipher = cipher,
@@ -247,15 +261,19 @@ class EncryptedSecureDocumentStore @Inject constructor(
     override fun createDocumentFile(fileName: String): File =
         pdfFileManager.createDocumentFile(fileName)
 
-    override fun deleteArtifact(path: String) {
+    override fun deleteArtifact(path: String): Boolean {
         val file = File(path)
+        // A missing file is not encrypted by this check, so it has no readable cache to forget.
         val wasSecure = cipher.isEncrypted(file)
-        runCatching { file.takeIf { it.exists() }?.delete() }
-            .onFailure { privacyLogger.error(SafeErrorCode.of("secure_document_delete_failed")) }
+        runCatching { if (fileExists(file)) deleteFile(file) }
+        // The answer is the end state: delete() also says false when another cleaner won the race.
+        val gone = runCatching { !fileExists(file) }.getOrDefault(false)
+        if (!gone) privacyLogger.error(SafeErrorCode.of("secure_document_delete_failed"))
         if (wasSecure) {
             pdfCache.forgetDeletedArtifact(file)
             thumbnailCache.forgetDeletedArtifact(file)
         }
+        return gone
     }
 
     private fun secureGeneratedThumbnail(plainThumbnailPath: String): String? {
