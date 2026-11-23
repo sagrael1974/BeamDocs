@@ -4528,6 +4528,23 @@ Acceptance:
   change intended). Full tier: Opus worker (medium), QA agent (Opus, medium),
   `/code-review medium`, emulator only.
 
+*SEC2c built 2026-11-22/23* as PR #321 (base `fe6f743d`), not merged.
+`EncryptedSecureDocumentStore.deleteArtifact` answers by end state through an
+internal `deleteFile`/`fileExists` seam (Hilt keeps the public `@Inject`
+constructor); recovery, thumbnail replacer, auto-restore `discardSources`,
+orphan-thumbnail store, enhancer and optimizer use the result with their own
+codes; 13 doubles, 7 Mockito `Unit` answers and 2 androidTest proxies return an
+explicit end state. New `EncryptedSecureDocumentStoreDeleteTest` (10) and a
+`RunAutoRestoreUseCaseTest` remaining-count case. Kotlin gate green; worker
+mutations M1-M5 red; `:data:documents` connected on D0 18/18 (QA 28/28).
+QA PASS 11/11 on `1253fbbd`, CI green there. On Rafael's "Tak, dodaj test"
+(2026-11-23) the coordinator added two `DocumentThumbnailReplacerTest` cases
+pinning `thumbnail_repair_release_failed` (head `57a17746`; a log-only mutation
+and an always-log mutation each turn exactly one new test red). Open note, no
+code change: best-effort callers drop the `Boolean` implicitly rather than
+"explicitly" as criterion 3 says; behaviour unchanged. Evidence
+`BeamDocs/tmp/sec2c-worker`, `BeamDocs/tmp/sec2c-qa`, `BeamDocs/tmp/sec2c-coord`.
+
 *SEC2d scope approved 2026-11-22* (same answer): docs only, an inventory of
 file families with the SEC2 lifecycle phases. One row per family that has a
 different owner or a different safe moment of deletion (the starting list of
