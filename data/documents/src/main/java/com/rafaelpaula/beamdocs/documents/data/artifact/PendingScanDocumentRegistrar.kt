@@ -116,9 +116,11 @@ class PendingScanDocumentRegistrar @Inject constructor(
      * The staged artifact is deliberately absent here: it is the session's, and it stays.
      *
      * The render is a plaintext file no row ever names (a committed row owns its encrypted copy),
-     * so it always goes. The promoted PDF goes only when no committed row owns it. An owner check
-     * that fails keeps the file: a file nothing names is recoverable, a document without its PDF
-     * is not.
+     * so it always goes; after a commit the committer has already deleted it, and a second delete
+     * of a missing file is a no-op. The promoted PDF goes only when no committed row owns it. An
+     * owner check that fails keeps the file - an accepted trade: nothing sweeps an unowned
+     * document PDF yet, so it stays on disk as a leak, which is strictly better than a document
+     * whose PDF is gone.
      */
     private suspend fun discardProduced(rendered: String?, promotedLocator: String) {
         withContext(NonCancellable) {

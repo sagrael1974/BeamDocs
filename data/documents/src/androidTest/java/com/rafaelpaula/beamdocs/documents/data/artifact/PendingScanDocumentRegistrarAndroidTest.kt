@@ -14,16 +14,19 @@ import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
+import com.rafaelpaula.beamdocs.core.file.ArtifactReadResult
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
 import com.rafaelpaula.beamdocs.core.file.PdfA4Normalizer
 import com.rafaelpaula.beamdocs.core.file.PdfPageFormatInspector
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
+import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
@@ -43,8 +46,6 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyOutcome
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentResult
-import com.rafaelpaula.beamdocs.core.file.ArtifactReadResult
-import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import java.io.File
 import java.time.Clock
 import java.time.Instant
@@ -55,9 +56,10 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -357,25 +359,50 @@ class PendingScanDocumentRegistrarAndroidTest {
     }
 
     /**
-     * SEC2h-0: a worker stop that lands while the row commits. The registrar reads the row's clock
-     * inside the committing transaction, so cancelling the caller there delivers the cancellation
-     * after a real Room commit. The cancellation still propagates, and the document it committed
-     * keeps a PDF that opens.
+     * SEC2h-0: a worker stop that lands while the row commits. Every clock read the registrar
+     * makes happens inside the committing transaction, so cancelling the caller there delivers the
+     * cancellation during a real Room commit. The cancellation still propagates, and the document
+     * it committed keeps a PDF that opens. Path (a): with a thumbnail.
      */
     @Test
     fun aCancellationAfterTheRowCommittedKeepsTheDocumentPdfReadable() = runBlocking {
         givenSession(stagedLocator = ArtifactRefCodec.encode(registeredStagedPdf()))
+
+        val row = cancelDuringTheCommit()
+
+        assertNotNull("path (a) adopts a thumbnail", row.thumbnailUri)
+    }
+
+    /**
+     * Path (b): bytes no renderer can read give no thumbnail, so the committer takes its
+     * empty-sources path. The transaction still runs to its end before the cancellation arrives.
+     */
+    @Test
+    fun aCancellationAfterTheRowCommittedWithoutAThumbnailKeepsTheDocumentPdfReadable() = runBlocking {
+        givenSession(
+            stagedLocator = ArtifactRefCodec.encode(registeredStagedPdf { it.writeText("not a pdf") })
+        )
+
+        val row = cancelDuringTheCommit()
+
+        assertNull("path (b) adopts nothing", row.thumbnailUri)
+    }
+
+    /** Runs the save with a clock that stops it during the commit; returns the committed row. */
+    private suspend fun cancelDuringTheCommit(): DocumentEntity {
         lateinit var caller: Job
         val stopping = registrarWith(CancellingClock { caller.cancel() })
-        caller = launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
-            stopping.savePendingDocument(SESSION_ID)
+        coroutineScope {
+            caller = launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+                stopping.savePendingDocument(SESSION_ID)
+            }
+            caller.start()
+            caller.join()
         }
-        caller.start()
-        caller.join()
 
         assertTrue("the cancellation still reaches the caller", caller.isCancelled)
         val row = requireNotNull(database.documentsDao().getPendingBySessionId(SESSION_ID)) {
-            "the row was committed before the cancellation arrived"
+            "no row: either the commit lost its row, or a clock read moved out of the transaction"
         }
         val pdf = requireNotNull(ArtifactRefCodec.decodeOrNull(row.fileUri, ArtifactKind.DOCUMENT_PDF))
         val opened = artifactStore.withReadableArtifact(pdf, ReadablePdfPurpose.VIEW) { file ->
@@ -389,6 +416,7 @@ class PendingScanDocumentRegistrarAndroidTest {
             PendingScanSessionStatus.FINALIZED,
             requireNotNull(database.pendingScanSessionDao().getById(SESSION_ID)).status
         )
+        return row
     }
 
     @Test
@@ -448,9 +476,9 @@ class PendingScanDocumentRegistrarAndroidTest {
         return result as PendingScanDocumentResult.Created
     }
 
-    private suspend fun registeredStagedPdf(): StagedPdfRef {
+    private suspend fun registeredStagedPdf(write: (File) -> Unit = { writeOnePagePdf(it) }): StagedPdfRef {
         val plaintext = File(context.cacheDir, "staged-source.pdf")
-        writeOnePagePdf(plaintext)
+        write(plaintext)
         val ref = registry.mint(ArtifactKind.STAGED_PDF) as StagedPdfRef
         val storageKey = requireNotNull(registry.recordOf(ref)?.storageKey)
         val copied = documentStore.copyArtifactToStorageKey(
