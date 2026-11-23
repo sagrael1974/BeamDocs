@@ -1,18 +1,56 @@
 package com.rafaelpaula.beamdocs.core.file
 
 import android.content.Context
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleanupResult
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * The cache-side half of the plaintext boundary: [clearReadableCaches] wipes every readable cache
+ * when the app backgrounds into App Lock, and [sweep] removes, once per process, the plaintext temps
+ * a killed earlier process left behind. For the sweep it only coordinates: each
+ * [ProcessLeftoverOwner] names its own temps, and one owner's ordinary failure is counted without
+ * stopping the others.
+ */
 @Singleton
-class AndroidSensitiveOperationCacheCleaner @Inject constructor(
-    @ApplicationContext private val context: Context,
-    private val firstPagePreviewCache: PdfFirstPagePreviewCache
-) : SensitiveOperationCacheCleaner {
+class AndroidSensitiveOperationCacheCleaner internal constructor(
+    private val context: Context,
+    private val firstPagePreviewCache: PdfFirstPagePreviewCache,
+    private val leftoverOwners: Set<ProcessLeftoverOwner>,
+    private val dispatchers: CoroutineDispatchers,
+    deleteFile: (File) -> Boolean
+) : SensitiveOperationCacheCleaner, ProcessLeftoverSweep {
+
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        firstPagePreviewCache: PdfFirstPagePreviewCache,
+        leftoverOwners: Set<@JvmSuppressWildcards ProcessLeftoverOwner>,
+        dispatchers: CoroutineDispatchers
+    ) : this(context, firstPagePreviewCache, leftoverOwners, dispatchers, File::delete)
+
+    private val directorySweep = ProcessLeftoverDirectorySweep(deleteFile)
+
+    override suspend fun sweep(processStartMillis: Long): ProcessLeftoverSweepResult =
+        withContext(dispatchers.io) {
+            leftoverOwners.fold(ProcessLeftoverSweepResult.NONE) { total, owner ->
+                ensureActive()
+                total + try {
+                    directorySweep.sweep(owner, context.cacheDir, processStartMillis)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    ProcessLeftoverSweepResult(removed = 0, kept = 0, failed = 1)
+                }
+            }
+        }
 
     override fun clearReadableCaches(includeExternalScannerCache: Boolean): SensitiveOperationCacheCleanupResult {
         var deleted = 0

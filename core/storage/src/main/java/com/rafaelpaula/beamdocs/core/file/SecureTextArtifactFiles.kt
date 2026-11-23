@@ -3,7 +3,6 @@ package com.rafaelpaula.beamdocs.core.file
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import java.io.File
-import java.util.UUID
 
 /**
  * The encrypted files behind a document's OCR text, entities and segments.
@@ -27,7 +26,7 @@ internal class SecureTextArtifactFiles(
     fun save(documentId: Long, kind: SecureTextArtifactKind, text: String): String? {
         if (text.isBlank()) return null
         val secureFile = artifactFileFor(documentId, kind)
-        val plainTemp = File(cacheDir, "${secureFile.name}.plain")
+        val plainTemp = File(cacheDir, SecureTextArtifactNaming.plaintextTempName(secureFile.name))
         return runCatching {
             plainTemp.writeText(text, Charsets.UTF_8)
             cipher.encrypt(plainTemp, secureFile)
@@ -44,7 +43,7 @@ internal class SecureTextArtifactFiles(
         if (ref.isNullOrBlank()) return null
         val artifactFile = File(ref)
         if (!cipher.isEncrypted(artifactFile)) return ref
-        val plainTemp = File(cacheDir, "${artifactFile.name}-${UUID.randomUUID()}.txt")
+        val plainTemp = File(cacheDir, SecureTextArtifactNaming.plaintextTempName(artifactFile.name))
         return runCatching {
             cipher.decrypt(artifactFile, plainTemp)
             plainTemp.readText(Charsets.UTF_8)

@@ -314,7 +314,7 @@ internal class PdfFirstPagePreviewCacheDelegate(
             }
             val cacheFile = cacheFile(identity)
             val metaFile = metadataFile(identity)
-            val tempFile = File(cacheDir, "${cacheFile.nameWithoutExtension}-${clock()}.tmp")
+            val tempFile = File(cacheDir, FirstPagePreviewTempName.of(cacheFile, clock()))
             val result = runCatchingNonSuspending {
                 cacheDir.mkdirs()
                 traceCacheSection("FirstPagePreviewCache.Write.IO") {

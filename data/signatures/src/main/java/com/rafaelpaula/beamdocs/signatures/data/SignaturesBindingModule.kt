@@ -1,9 +1,11 @@
 package com.rafaelpaula.beamdocs.signatures.data
 
+import com.rafaelpaula.beamdocs.core.file.ProcessLeftoverOwner
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
 import javax.inject.Singleton
 
 @Module
@@ -26,6 +28,10 @@ abstract class SignaturesBindingModule {
     abstract fun bindDocumentRevisionRepository(
         impl: DocumentRevisionSigningRepository
     ): com.rafaelpaula.beamdocs.signatures.domain.repository.DocumentRevisionRepository
+
+    @Binds
+    @IntoSet
+    abstract fun bindSignatureWriteTempOwner(impl: SignatureWriteTempOwner): ProcessLeftoverOwner
 
     @Binds
     abstract fun bindRevisionPublisher(impl: DefaultRevisionPublisher): RevisionPublisher

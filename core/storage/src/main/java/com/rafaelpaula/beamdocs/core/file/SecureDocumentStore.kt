@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import java.io.Closeable
 import java.io.File
+import java.util.UUID
 
 interface SecureDocumentStore {
     /**
@@ -173,6 +174,27 @@ object SecureTextArtifactNaming {
         return fileName.substring(PREFIX.length).substringAfter('_').startsWith(OCR_DERIVED_KIND_PREFIX)
     }
 
+    /**
+     * A plaintext temp name for the artifact [artifactName] in `cacheDir`, unique per call so no two
+     * writers or readers ever share one: `<artifact name>-<uuid>.txt`.
+     */
+    fun plaintextTempName(artifactName: String): String = "$artifactName-${UUID.randomUUID()}.txt"
+
+    /**
+     * Whether [fileName] is a plaintext temp of a stored text artifact: a name
+     * [plaintextTempName] gives, or the `<artifact name>.plain` write temp of builds before SEC2e.
+     * The artifact part must be a name [documentIdOf] accepts.
+     */
+    fun isPlaintextTempName(fileName: String): Boolean {
+        if (fileName.endsWith(LEGACY_WRITE_TEMP_SUFFIX)) {
+            return documentIdOf(fileName.removeSuffix(LEGACY_WRITE_TEMP_SUFFIX)) != null
+        }
+        val match = PLAINTEXT_TEMP_NAME.matchEntire(fileName) ?: return false
+        return documentIdOf(match.groupValues[1]) != null
+    }
+
+    private const val LEGACY_WRITE_TEMP_SUFFIX = ".plain"
+    private val PLAINTEXT_TEMP_NAME = Regex("(.+)-$RANDOM_UUID_PATTERN\\.txt")
     private const val MAX_ID_DIGITS = 19
     private const val OCR_DERIVED_KIND_PREFIX = "ocr_derived_"
 }
