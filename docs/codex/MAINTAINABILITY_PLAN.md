@@ -4610,7 +4610,7 @@ Phases: **W** write, **A** abandon, **C** cancel, **F** failure, **R** restart (
 | 10 | EncryptedSecureDocumentStoreTest `secure pdf seeds reusable readable cache from plaintext source` | n/a: cache | n/a: blocking decrypt | EncryptedSecureDocumentStoreTest `failed readable pdf materialization clears inflight and cache file` | GAP (a kill leaves `<base>-<uuid>.tmp`; TTL sweep deletes `.pdf` only; wiped only by App Lock). TTL part: EncryptedSecureDocumentStoreTest `expired readable pdf cache is materialized again` | EncryptedSecureDocumentStoreTest `deleting one secure artifact preserves other readable pdf cache entries`; AndroidSensitiveOperationCacheCleanerTest `clears readable document thumbnail and text artifact temp caches`; DocumentsStartupMaintenanceTest (verifies `cleanupExpiredCaches`) | GAP (TTL sweep is mtime-only; no test of sweep vs open viewer/share recipient). Only EncryptedSecureDocumentStoreTest `readable pdf scope uses seeded cache without deleting it after OCR read` |
 | 11 | EncryptedShareDisplayNameStoreTest `a new instance reads a name published by another` | ShareManagerTest `clearing a preparation that is still running discards its name`, `open-with discards its name when the intent cannot be built and print keeps it` | ShareManagerTest `cancelled bulk share discards its names and rethrows` | EncryptedShareDisplayNameStoreTest `an interrupted write publishes no token and leaves no file`; ShareManagerTest `bulk share rolls back its own names when the third name fails` | EncryptedShareDisplayNameStoreTest `the first write of a process sweeps expired entries and interrupted writes` | EncryptedShareDisplayNameStoreTest `maintenance sweep removes expired entries and keeps live ones`, `discard removes only its own entry and ignores malformed tokens` | EncryptedShareDisplayNameStoreTest `live entries are never evicted to make room`; AndroidSensitiveOperationCacheCleanerTest (share name survives the lock wipe) |
 | 12 | ReadableThumbnailCacheTest `decrypts once and reuses the readable copy` | n/a: cache | n/a: blocking decrypt | GAP (partial jpg removal in the catch at `materializeSingleFlight` has no test) | ReadableThumbnailCacheTest `the first read after start sweeps at once` | ReadableThumbnailCacheTest `cleanupExpired sweeps immediately and restarts the window`, `forgetDeletedArtifact removes the readable copy` | GAP (TTL sweep vs a reader holding the path untested; only `concurrent readable thumbnail requests share one cache file` in EncryptedSecureDocumentStoreTest) |
-| 13 | GAP (delegate disk write untested; PdfPageRepositoryTest `fresh first page render populates versioned preview cache` uses a fake gateway) | n/a: cache | GAP | GAP (tmp/meta cleanup on write failure :337-339) | GAP (`*.tmp` after kill only reaches `enforceDiskLimit`) | AndroidSensitiveOperationCacheCleanerTest `clears readable document thumbnail and text artifact temp caches` (FirstPagePreviewCache dir; lock only) | n/a: a vanished file is a cache miss |
+| 13 | GAP (delegate disk write untested; PdfPageRepositoryTest `fresh first page render populates versioned preview cache` uses a fake gateway) | n/a: cache | GAP | GAP (tmp/meta cleanup on write failure :337-339) | GAP (`*.tmp` after kill is never removed: `enforceDiskLimit` takes `.jpg`/`.meta` only; corrected 2026-11-23) | AndroidSensitiveOperationCacheCleanerTest `clears readable document thumbnail and text artifact temp caches` (FirstPagePreviewCache dir; lock only) | n/a: a vanished file is a cache miss |
 | 14 | n/a: synthetic content | n/a | n/a | n/a | n/a: overwritten by next prewarm | n/a: holds no user data | n/a |
 | 15 | SecureTextArtifactFilesTest `leaves no plaintext behind after a write or a read` | n/a: sync | n/a: blocking | SecureTextArtifactFilesTest `a failed read cleans up its temporary file too` | GAP (kill leaves plaintext OCR; only the App Lock wipe cleans, no startup sweep) | AndroidSensitiveOperationCacheCleanerTest `clears readable document thumbnail and text artifact temp caches` | n/a: private to the call |
 | 16 | BdbakRestoreStagerTest `stage_decryptsEntriesToStagingFilesInsteadOfMemory` | n/a: nothing staged before a restore starts | RunEncryptedRestoreUseCaseTest `a cancelled restore still wipes the staging and the password`; PopulatedLibraryRestoreFailureTest `cancellationDuringStagingLeavesTheLibraryUnchangedAndNoStagedPlaintext` | BdbakRestoreStagerTest `stage_rejectsWrongPasswordWithoutPartialStage`, `stage_reportsDamageWhenALaterPdfFailsAuthenticationWithoutPartialStage` | GAP (kill leaves plaintext PDFs until the NEXT restore; not in lock cleaner) | AT EncryptedBackupRestoreDeviceE2eTest (assert "staging is wiped on successful restore", name not listed here); RunEncryptedRestoreUseCaseTest (cancel case) | n/a: single restore run |
@@ -4647,6 +4647,65 @@ Phases: **W** write, **A** abandon, **C** cancel, **F** failure, **R** restart (
 **SEC2d 4. Summary**
 
 21 families, 6 with all phases covered (test or justified n/a): #1, #4, #7, #11, #18 and #14 (all n/a, synthetic file). 30 GAP cells in total. Per phase: W 1, A 3, C 5, F 5, R 13, CL 1, U 2. Restart (R) is the weak phase: #2, 3, 5, 6 (living doc), 8, 9, 10, 13, 15, 16, 19, 20, 21.
+
+*SEC2e scope approved 2026-11-23* (Rafael: "Tak, ruszaj SEC2e", after a
+colleague's review he passed on; every point checked on `origin/main`
+`3625676e`): plaintext temps that a killed process leaves in `cacheDir` are
+removed at startup. Only families whose names are never reused; the restore
+staging (`entry_<n>.pdf`, reused) is SEC2e2, because qualification and deletion
+there must be coordinated with the restore.
+Families (writer -> name shape):
+- readable PDF decrypt temps, `ReadablePdfCache:168/219` ->
+  `SecureDocumentRead/<base>-<uuid>.tmp`;
+- first-page preview temps, `PdfFirstPagePreviewCacheDelegate:317` ->
+  `FirstPagePreviewCache/fpv-<slotKey>-<ms>.tmp`;
+- signature write temp, `SignatureRepository.writePng` ->
+  `cacheDir/sig-write-<nanoTime>.png`;
+- OCR text read temps, `SecureTextArtifactFiles.read` ->
+  `cacheDir/<artifact name>-<uuid>.txt`;
+- OCR text write temp, `SecureTextArtifactFiles.save`: today
+  `cacheDir/<artifact name>.plain`, reused per document and kind. It becomes
+  unique (`<artifact name>-<uuid>.plain`), so no reuse race exists; the old
+  shape is written only by older builds and may be removed.
+Rules:
+1. Each writer recognises and removes its own names (artifact names through
+   `SecureTextArtifactNaming`; signatures in `:data:signatures`, which
+   `:core:storage` cannot depend on). `AndroidSensitiveOperationCacheCleaner`
+   coordinates: it collects the owners' sweeps (Hilt set) and hands them the
+   boundary. No new module dependency direction.
+2. The boundary is fixed once per process at `Application.onCreate` (no IO).
+   A file is removed only when its last-modified time is readable and earlier
+   than the boundary minus a 10-minute margin. Equal, later, future or
+   unreadable (0) times keep the file. A fresh orphan after a quick restart
+   therefore waits for the next qualifying start (accepted).
+3. Called once per process from `DocumentsStartupMaintenance` (the existing
+   attempt after the 2.5 s library dwell). An ordinary failure lets the draft
+   cleanup and the thumbnail-repair enqueue still run; cancellation propagates.
+4. Output: one fixed event code with counts (removed, kept, failed); no names
+   or paths.
+5. Unchanged: `.pdf` in `SecureDocumentRead` (TTL), `ShareDisplayNames`,
+   `SecureThumbnailRead`, the App Lock wipe, the ML Kit cache.
+Acceptance:
+- JVM tests on a real temp directory per family: a file older than the
+  boundary minus margin is removed; equal, newer, future and unreadable times
+  are kept; foreign names, `ShareDisplayNames` entries and `.pdf` cache entries
+  are kept; a failed deletion is counted.
+- A deterministic test of a file in use after the wall clock moved back
+  (within the margin): kept.
+- OCR write temp: `save` writes a unique name and still leaves no plaintext;
+  an old-shape `.bdtxt.plain` from an earlier process is removed.
+- Wiring test: maintenance runs the sweep once per process; a thrown ordinary
+  exception still lets draft cleanup and thumbnail repair run; a cancellation
+  propagates.
+- Mutations, not committed, each red: time condition dropped; margin dropped;
+  pattern widened (e.g. any `*.tmp`/`*.png`); sweep not called; boundary taken
+  lazily at sweep time.
+- Kotlin gate green.
+- Out of scope: restore staging (SEC2e2), ML Kit cache, `Documents/` and
+  `Thumbnails/` (SEC2f candidate), `spdf-*` orphans, encrypted `*.tmp` in the
+  Secure* dirs, the App Lock wipe list.
+- Protected areas: privacy/security, destructive flow. Full tier: Opus worker
+  (medium), QA agent (Opus, medium), `/code-review medium`, emulator only.
 
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
