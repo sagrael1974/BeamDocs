@@ -234,6 +234,19 @@ class DocumentEnvelopeCipherTest {
     }
 
     @Test
+    fun `encryptStreaming leaves an existing file alone when the key fails before it is opened`() {
+        val dir = tempDir("beamdocs-cipher-streaming-keyfail")
+        val existing = dir.resolve("secure.bdpdf").also { it.writeBytes(sampleBytes(16)) }
+        val failingKey = DocumentEnvelopeCipher(object : DocumentEncryptionKeyProvider {
+            override fun getOrCreateKey(): SecretKey = throw IllegalStateException("key unavailable")
+        })
+
+        assertTrue(runCatching { failingKey.encryptStreaming(existing) { it.write(1) } }.isFailure)
+
+        assertArrayEquals(sampleBytes(16), existing.readBytes())
+    }
+
+    @Test
     fun `encryptStreaming rethrows cancellation unchanged and leaves no output`() {
         val dir = tempDir("beamdocs-cipher-streaming-cancel")
         val encrypted = dir.resolve("secure.bdpdf")

@@ -87,16 +87,13 @@ class DocumentEnvelopeCipher @Inject constructor(
      * streams (a bitmap compressing itself, say) never needs a plaintext file or a buffer of known
      * size. [write] must not keep the stream after it returns.
      *
-     * If [write] or the encryption throws, [outputFile] is deleted and the failure propagates
-     * unchanged, cancellation included: no partial envelope is left behind.
+     * If [write] or the encryption throws once [outputFile] is opened, it is deleted and the
+     * failure propagates unchanged, cancellation included: no partial envelope is left behind. A
+     * failure before that (the Keystore key, say) leaves whatever was at [outputFile] alone. A
+     * failed [write] never finalizes the cipher, so a truncated payload never gets a valid tag.
      */
     fun encryptStreaming(outputFile: File, write: (OutputStream) -> Unit) {
-        try {
-            encryptV2Into(outputFile, write)
-        } catch (failure: Throwable) {
-            outputFile.delete()
-            throw failure
-        }
+        encryptV2Into(outputFile, deletePartialOnFailure = true, write = write)
     }
 
     /**
@@ -224,12 +221,12 @@ class DocumentEnvelopeCipher @Inject constructor(
     }
 
     private fun encryptV2Stream(input: InputStream, outputFile: File) {
-        encryptV2Into(outputFile) { encryptedOutput ->
+        encryptV2Into(outputFile, deletePartialOnFailure = false) { encryptedOutput ->
             input.copyTo(encryptedOutput, bufferSize = IO_BUFFER_BYTES)
         }
     }
 
-    private fun encryptV2Into(outputFile: File, write: (OutputStream) -> Unit) {
+    private fun encryptV2Into(outputFile: File, deletePartialOnFailure: Boolean, write: (OutputStream) -> Unit) {
         val dekBytes = ByteArray(DEK_BYTES).also { SecureRandom().nextBytes(it) }
         try {
             // Wrap the DEK with the Keystore key. AAD_wrap = HEADER || dekNonce.
@@ -251,12 +248,20 @@ class DocumentEnvelopeCipher @Inject constructor(
             contentCipher.updateAAD(aadContent(dekNonce, wrappedDek, contentNonce))
 
             outputFile.parentFile?.mkdirs()
-            FileOutputStream(outputFile).use { rawOutput ->
-                rawOutput.write(HEADER_V2)
-                rawOutput.write(dekNonce)
-                rawOutput.write(wrappedDek)
-                rawOutput.write(contentNonce)
-                CipherOutputStream(rawOutput, contentCipher).use(write)
+            try {
+                FileOutputStream(outputFile).use { rawOutput ->
+                    rawOutput.write(HEADER_V2)
+                    rawOutput.write(dekNonce)
+                    rawOutput.write(wrappedDek)
+                    rawOutput.write(contentNonce)
+                    // Closed (and so finalized with its tag) only after [write] succeeds.
+                    val encryptedOutput = CipherOutputStream(rawOutput, contentCipher)
+                    write(encryptedOutput)
+                    encryptedOutput.close()
+                }
+            } catch (failure: Throwable) {
+                if (deletePartialOnFailure) outputFile.delete()
+                throw failure
             }
         } finally {
             dekBytes.fill(0)

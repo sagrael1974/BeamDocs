@@ -43,7 +43,10 @@ private val PNG_MAGIC = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A,
  *
  * Limit: the scan covers files under the app's `cacheDir` and `filesDir`. Plaintext in RAM (the
  * bitmap, the cipher's buffers) and remnants in the filesystem journal or freed flash blocks are
- * out of reach of this test.
+ * out of reach of this test. The scan recognises a file by the PNG magic at its start, so a copy
+ * wrapped in some other framing would pass it. Conscrypt's AES-GCM buffers the plaintext until the
+ * stream closes, so mid-write the staging file holds the envelope header only; the scan still
+ * proves no other file holds the PNG.
  */
 @RunWith(AndroidJUnit4::class)
 class SignaturePlaintextFreeWriteTest {

@@ -15,10 +15,8 @@ class SignatureWriteTempOwner @Inject constructor() : ProcessLeftoverOwner {
 
     override fun isLeftoverName(fileName: String): Boolean = PATTERN.matches(fileName)
 
-    internal companion object {
-        fun newFile(cacheDir: File, nanoTime: Long): File = File(cacheDir, "$PREFIX$nanoTime.png")
-
-        private const val PREFIX = "sig-write-"
-        private val PATTERN = Regex("$PREFIX-?[0-9]+\\.png")
+    private companion object {
+        const val PREFIX = "sig-write-"
+        val PATTERN = Regex("$PREFIX-?[0-9]+\\.png")
     }
 }
