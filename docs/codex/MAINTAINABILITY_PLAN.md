@@ -4854,7 +4854,7 @@ working area) declined for now. Built by Rafael's colleague as `8df2c350`
 `PlaintextStartupSweepWriterGuardTest`. Independent QA PASS 10/10 (scenarios
 from base code before the diff; mutations red; D0 sweep and an import right
 after a cold start). Local full gate passed on `8df2c350` (CI minutes out until
-12-01, required check off). PR #325 opened, not merged. Limits: the guard picks
+12-01, required check off). PR #325 merged 2026-11-23 as `9b9a6b83` on Rafael's "Scal" ([skip ci] merge subject). Limits: the guard picks
 writers by file list and allocation calls; uppercase `.PDF`/`.JPG` leftovers are
 not swept. Evidence `BeamDocs/tmp/sec2f-qa`.
 
