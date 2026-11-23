@@ -4878,6 +4878,55 @@ and the `copyBufferBytes` parameter only they used. Test fixtures go through
 `EncryptedSeedSupport.kt`). Removed tests: only those of the removed behaviour
 (cache seeding from plaintext, rename). Evidence `BeamDocs/tmp/sec2g-worker`.
 
+*SEC2h scope approved 2026-11-23* (Rafael: "Tak, w tej kolejności", after a
+colleague's review; every point checked on `23dad234`). Three PRs in this order.
+Phone copy of 2026-11-22 (counts only): 0 orphan `spdf`, every `SecureDocuments`
+file has a registry row, 5 `dpdf` registry rows REGISTERED without owner and
+without a file (2026-10-21/22) - out of scope for all three.
+
+SEC2h-0, finalize must not delete a committed document's PDF (data loss).
+`PendingScanDocumentRegistrar.savePendingDocument`: `committer.commitThumbnail`
+writes the document row (`fileUri` = promoted `dpdf`) and finalizes the session in
+one transaction, then `ensureActive()` delivers a cancellation that arrived during
+the commit. The registrar's `catch (Throwable)` then calls `discardProduced`, whose
+`artifacts.remove(promoted, DOCUMENT_PDF)` deletes without an owner check: the saved
+document points at a deleted PDF, and the staged copy goes with the FINALIZED
+session after a day. Finalize runs in a worker, so a WorkManager/system stop can
+land there. Code-derived, not reproduced on a device.
+- On a failure or cancellation the promoted PDF (and the rendered thumbnail source)
+  is removed only when no committed row owns it; cancellation still propagates.
+- Siblings: check every `DocumentArtifactCommitter` caller for the same pattern
+  (cleanup after a cancellation that arrives after the commit) and fix those that
+  delete a file a committed row owns.
+- Acceptance: regression test through `savePendingDocument` with a cancellation
+  delivered after the row is committed: the document row exists and its PDF still
+  opens; a cancellation or failure before the commit still removes the promoted PDF;
+  mutation back to the unconditional `remove` is red. Local full gate. Tier Full:
+  Opus worker, QA Opus, `/code-review medium`; device run only if the test needs
+  real Room (`:data:documents` androidTest on D0).
+
+SEC2h-a, scan session through the commit journal. `DataPendingScanSessionCreator.persist`
+adopts the staged PDF with `committer.commitArtifacts([File(STAGED_PDF, path)]) { upsertSession }`
+instead of `register` plus a separate upsert; `register` goes. Recovery already
+checks `pending_scan_sessions.stagedPdfRef` owners. Acceptance:
+- Cancellation has two correct outcomes: transaction rolled back -> no session, the
+  reserved copy is taken back; Room already committed -> the cancellation reaches
+  the caller and the session and its readable PDF survive. Either way the
+  pipeline's intermediate files (`obsoletePlainArtifacts`) are cleaned. Copy
+  failure stays `SAVE_IO_ERROR`, session write failure `SESSION_SAVE_FAILED`.
+- Kill test reproduces the post-restart state (after the copy, before the owner
+  write), not a thrown exception: with a controlled clock the file stays before
+  the 5-minute window, the first recovery pass after it deletes the unowned copy
+  and closes the journal row.
+- Real Room test forces the journal close to fail after `upsertSession` and asserts
+  the session write rolled back too.
+- Mutations red: journal close outside the transaction, back to `register`.
+  D0 scan/import smoke. Local full gate. Tier Full.
+
+SEC2h-b, promotion at finalize through the journal (dpdf copy and thumbnail in one
+commit, a source kind that copies the encrypted staged file without deleting it).
+Scoped after SEC2h-a; the SEC2h-0 regression test moves with it.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
