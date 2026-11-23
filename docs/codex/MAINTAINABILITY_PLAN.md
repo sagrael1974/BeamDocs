@@ -4544,6 +4544,8 @@ and an always-log mutation each turn exactly one new test red). Open note, no
 code change: best-effort callers drop the `Boolean` implicitly rather than
 "explicitly" as criterion 3 says; behaviour unchanged. Evidence
 `BeamDocs/tmp/sec2c-worker`, `BeamDocs/tmp/sec2c-qa`, `BeamDocs/tmp/sec2c-coord`.
+*SEC2c merged 2026-11-23* as PR #321 (`3625676e`, head `57a17746`, CI green)
+on Rafael's "Sprawdź CI i scal".
 
 *SEC2d scope approved 2026-11-22* (same answer): docs only, an inventory of
 file families with the SEC2 lifecycle phases. One row per family that has a
