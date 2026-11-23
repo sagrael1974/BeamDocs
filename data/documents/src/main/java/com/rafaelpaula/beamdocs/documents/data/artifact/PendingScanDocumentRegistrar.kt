@@ -4,6 +4,8 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
@@ -58,6 +60,7 @@ class PendingScanDocumentRegistrar @Inject constructor(
     private val thumbnails: PendingScanThumbnailRenderer,
     private val committer: DocumentArtifactCommitter,
     private val ownerReferences: ArtifactOwnerReferenceDao,
+    private val privacyLogger: PrivacyLogger,
     private val clock: Clock
 ) : PendingScanDocumentWriter {
 
@@ -128,7 +131,11 @@ class PendingScanDocumentRegistrar @Inject constructor(
                 thumbnails.discard(rendered)
             } finally {
                 val owned = suspendRunCatching { ownerReferences.isReferencedByOwner(promotedLocator) }
-                    .getOrDefault(true)
+                    .getOrElse {
+                        // The code only: no ref, locator or exception message reaches the log.
+                        privacyLogger.warn(SafeErrorCode.of("pending_finalize_owner_check_failed"))
+                        true
+                    }
                 if (!owned) {
                     artifacts.remove(promotedLocator, ArtifactKind.DOCUMENT_PDF)
                 }

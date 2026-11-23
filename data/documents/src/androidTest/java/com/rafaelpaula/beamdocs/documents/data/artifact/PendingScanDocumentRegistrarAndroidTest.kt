@@ -171,6 +171,7 @@ class PendingScanDocumentRegistrarAndroidTest {
         thumbnails = thumbnails,
         committer = committer,
         ownerReferences = database.artifactOwnerReferenceDao(),
+        privacyLogger = PrivacyLogger(),
         clock = clock
     )
 
@@ -370,7 +371,16 @@ class PendingScanDocumentRegistrarAndroidTest {
 
         val row = cancelDuringTheCommit()
 
-        assertNotNull("path (a) adopts a thumbnail", row.thumbnailUri)
+        val thumbnail = requireNotNull(
+            ArtifactRefCodec.decodeOrNull(row.thumbnailUri, ArtifactKind.DOCUMENT_THUMBNAIL)
+                as? com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
+        ) { "path (a) adopts a thumbnail" }
+        assertCommittedBytesExist(thumbnail)
+        assertEquals(
+            "the commit closed its journal row; nothing is left for recovery to take back",
+            0,
+            database.artifactCommitJournalDao().openCount()
+        )
     }
 
     /**

@@ -49,6 +49,7 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.mockingDetails
 import org.mockito.kotlin.whenever
 
 /**
@@ -67,6 +68,7 @@ class PendingScanDocumentRegistrarTest {
     private lateinit var artifactStore: FakeDocumentArtifactStore
     private lateinit var artifacts: FakePendingScanArtifactAccess
     private lateinit var owners: FakeOwnerReferences
+    private val logger = mock<PrivacyLogger>()
     private lateinit var dao: DocumentsDao
     private lateinit var sessionDao: PendingScanSessionDao
     private lateinit var registrar: PendingScanDocumentRegistrar
@@ -92,6 +94,7 @@ class PendingScanDocumentRegistrarTest {
                 privacyLogger = PrivacyLogger()
             ),
             ownerReferences = owners,
+            privacyLogger = logger,
             committer = DocumentArtifactCommitter(
                 store = database,
                 recovery = ArtifactCommitJournalRecovery(
@@ -337,6 +340,17 @@ class PendingScanDocumentRegistrarTest {
             artifacts.removed
         )
         assertTrue(artifacts.isReadable(PROMOTED_PDF))
+        val warnings = mockingDetails(logger).invocations.filter { it.method.name.startsWith("warn") }
+        assertEquals(
+            "one code-only warning",
+            listOf("pending_finalize_owner_check_failed"),
+            warnings.map { it.arguments[0].toString() }
+        )
+        val logged = warnings.flatMap { invocation -> invocation.arguments.map { it.toString() } }
+        assertTrue(
+            "the warning carries no ref, locator or exception message",
+            logged.none { "dpdf:" in it || PROMOTED_PDF in it || "database closed" in it }
+        )
     }
 
     private fun assertCreated(result: PendingScanDocumentResult): PendingScanDocumentResult.Created {
