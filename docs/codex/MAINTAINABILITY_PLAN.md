@@ -4816,8 +4816,31 @@ the `CipherOutputStream` on a failure and tagged a truncated payload).
 removed. Mutations red: old temp-file `writePng`, ignored `false`. Limits: the
 check covers files only; Conscrypt buffers the GCM plaintext in RAM until close
 (same as `encrypt`/`encryptBytes` before). Follow-up candidate: no `fsync` before
-the signature's atomic move (pre-existing). Evidence `BeamDocs/tmp/sec2e3-qa`;
-worker evidence in its worktree `tmp/sec2e3-worker`.
+the signature's atomic move (pre-existing). Evidence `BeamDocs/tmp/sec2e3-qa`
+and `BeamDocs/tmp/sec2e3-worker`.
+
+*SEC2e2 merged 2026-11-23* as PR #324 (`7fb649ed`, head `3bc5cee5`, CI green,
+QA PASS 11/11 on `5b092480`) on Rafael's "scal i posprzątaj". `RestoreStagingRuns`
+(`:data:backup`, @Singleton, one lock) registers a UUID run before the first byte,
+names entries `<runId>-<n>.pdf`, `end()` deletes by run id, `sweepDeadRuns()`
+removes files of inactive runs and old `entry_<n>.pdf` under the lock, log
+`restore_staging_sweep` with counts. `:core:storage` gained `LiveRunLeftoverOwner`
+(Hilt set) and `ProcessLeftoverSweep.sweep(Long?)`: with no boundary the
+time-based families are skipped, the liveness sweep still runs
+(`timeFamilies=skipped|swept` in the log). Mutations red (worker and QA):
+registry check dropped, list-based delete, registration after first write.
+D0: planted files (worker) and a real kill during a restore of a 57 MB synthetic
+`.bdbak` with 8 staged entries (QA): `removed=8` after the cold start, a new
+restore succeeded and the killed run committed nothing. Decision A test added by
+Rafael's colleague (`3bc5cee5`, `AndroidSensitiveOperationCacheCleanerTest`).
+Minor: `end()` does not count a failed delete (the next sweep takes the file).
+D0 now holds 16 extra synthetic restored documents. Evidence
+`BeamDocs/tmp/sec2e2-qa`, `BeamDocs/tmp/sec2e2-worker`.
+Next SEC2 candidates (SEC2d extra findings, not re-verified): SEC2f plaintext
+`Documents/`/`Thumbnails/` sweep; `spdf-*` register without a journal row;
+encrypted `*.tmp` in Secure* dirs; ML Kit/first-page caches never wiped without
+App Lock; late OCR write leaking a living document's text files; dead
+`securePdf`/`renamePdf`, unused `CREATING`.
 
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
