@@ -65,7 +65,7 @@ artifacts and documentation.
 | User metadata | Titles, folder names, reminders, correction memory. | Avoid logs and crash/debug strings. |
 | Notifications | Due-date notification titles, body text, lock-screen previews. | Privacy-aware copy only; no raw OCR, entity values, paths, URIs, backup details or technical errors. |
 | SAF URIs and local paths | Source/destination URIs, internal files, share targets. | Operational boundary only; do not persist raw values. |
-| Signatures | Saved signature images, placement artifacts, signed-copy temp data. | Local/private; Pro gate must remain stable; feature UI uses contracts while `:data:signatures` owns Android storage/processing. Every signature file write runs under one lock in `SignatureFileWriter` and replaces its target atomically from an encrypted staging file, so a failed or cancelled replacement keeps the previous saved signature. |
+| Signatures | Saved signature images, placement artifacts, signed-copy temp data. | Local/private; Pro gate must remain stable; feature UI uses contracts while `:data:signatures` owns Android storage/processing. Every signature file write runs under one lock in `SignatureFileWriter` and replaces its target atomically from an encrypted staging file, so a failed or cancelled replacement keeps the previous saved signature. A new signature's PNG is encrypted while it is being compressed and is never written to disk in plaintext. |
 | Backup material | Manifests, salts, nonces, password-derived keys, archive entries. | Versioned, bounded, validated and privacy-safe. |
 | Error details | Exceptions, parser failures, crypto failures, restore failures. | Map to safe error codes and user-safe copy. |
 

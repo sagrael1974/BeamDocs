@@ -4,10 +4,12 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.CancellationException
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
 
@@ -195,6 +197,70 @@ class DocumentEnvelopeCipherTest {
         encrypted.writeBytes(bytes)
 
         cipher.decrypt(encrypted, dir.resolve("readable.pdf"))
+    }
+
+    @Test
+    fun `encryptStreaming writes the same v2 envelope that decrypts to what the writer wrote`() {
+        val dir = tempDir("beamdocs-cipher-streaming")
+        val plaintext = sampleBytes(300)
+        val encrypted = dir.resolve("secure.bdpdf")
+
+        cipher.encryptStreaming(encrypted) { out ->
+            out.write(plaintext, 0, 100)
+            out.write(plaintext, 100, 200)
+        }
+
+        val bytes = encrypted.readBytes()
+        assertEquals(DocumentEnvelopeFormat.V2, cipher.formatVersion(encrypted))
+        assertEquals(6 + 12 + 48 + 12 + 300 + 16, bytes.size)
+        assertArrayEquals(plaintext, cipher.decryptBytes(encrypted))
+    }
+
+    @Test
+    fun `encryptStreaming deletes the partial output and rethrows when the writer fails`() {
+        val dir = tempDir("beamdocs-cipher-streaming-fail")
+        val encrypted = dir.resolve("secure.bdpdf")
+        val failure = IllegalStateException("writer failed")
+
+        val thrown = runCatching {
+            cipher.encryptStreaming(encrypted) { out ->
+                out.write(sampleBytes(4096))
+                throw failure
+            }
+        }.exceptionOrNull()
+
+        assertSame(failure, thrown)
+        assertFalse("no partial envelope may remain", encrypted.exists())
+    }
+
+    @Test
+    fun `encryptStreaming leaves an existing file alone when the key fails before it is opened`() {
+        val dir = tempDir("beamdocs-cipher-streaming-keyfail")
+        val existing = dir.resolve("secure.bdpdf").also { it.writeBytes(sampleBytes(16)) }
+        val failingKey = DocumentEnvelopeCipher(object : DocumentEncryptionKeyProvider {
+            override fun getOrCreateKey(): SecretKey = throw IllegalStateException("key unavailable")
+        })
+
+        assertTrue(runCatching { failingKey.encryptStreaming(existing) { it.write(1) } }.isFailure)
+
+        assertArrayEquals(sampleBytes(16), existing.readBytes())
+    }
+
+    @Test
+    fun `encryptStreaming rethrows cancellation unchanged and leaves no output`() {
+        val dir = tempDir("beamdocs-cipher-streaming-cancel")
+        val encrypted = dir.resolve("secure.bdpdf")
+        val cancellation = CancellationException("cancelled")
+
+        val thrown = runCatching {
+            cipher.encryptStreaming(encrypted) { out ->
+                out.write(sampleBytes(64))
+                throw cancellation
+            }
+        }.exceptionOrNull()
+
+        assertSame(cancellation, thrown)
+        assertFalse(encrypted.exists())
     }
 
     private fun tamperV2Byte(offset: Int) {
