@@ -4742,6 +4742,71 @@ Evidence `BeamDocs/tmp/sec2e-worker`, `BeamDocs/tmp/sec2e-qa`.
 *SEC2e merged 2026-11-23* as PR #322 (`3b8eb999`, head `30dd7151`, CI green)
 on Rafael's "Sprawdź CI i scal".
 
+*SEC2e3 and SEC2e2 scope approved 2026-11-23* (Rafael: "Tak, ruszaj", after a
+colleague's review of the first proposal; its four points were checked on
+`origin/main` `3b8eb999` and all held). Two PRs, SEC2e3 first.
+
+SEC2e3, signature write without a plaintext file. Today `SignatureRepository.writePng`
+(:251) writes `cacheDir/sig-write-<nanoTime>.png` in plaintext, encrypts it and
+wipes it in `finally`; the App Lock wipe does not know the name. Instead of adding
+it to the wipe, the file goes away:
+- `DocumentEnvelopeCipher` gains an encrypt entry point that hands the caller the
+  encrypting stream (same v2 envelope as `encryptV2Stream`). `writePng` calls
+  `Bitmap.compress` straight into it, inside the existing atomic `replace`.
+  `compress` returning `false` aborts the replacement and keeps the previous
+  default or transient. No in-memory PNG accumulator: `WipeableByteArrayOutputStream.wipe()`
+  zeroes only the current array, and the PNG length is unknown before compression.
+- `SignatureWriteTempOwner` stays (leftovers of older builds); its KDoc says so.
+- Acceptance: for `saveAsDefault` and `prepareTransient`, no plaintext PNG exists
+  on disk at any moment of the write (checked while the encrypting stream is
+  being written, not after return; `signatures-transient/transient_signature.enc`
+  is expected), and the decrypted signature equals the expected PNG; reverting
+  to the old `writePng` turns that test red (mutation, not committed);
+  `compress` returning `false` keeps the previous signature. Instrumented tests
+  in `:data:signatures` (existing home of `SignatureEncryptionTest`). Kotlin gate.
+- Unchanged: the App Lock wipe list, the startup sweep, signature formats.
+- Tier: Opus worker (protected: signatures), independent QA (Sonnet, ~5
+  scenarios), `/code-review medium`, no manual device run.
+
+SEC2e2, restore staging. Today every restore uses `cacheDir/BdbakRestoreStaging/entry_<n>.pdf`,
+wipes the whole directory at start and in `finally`, and only the settings
+ViewModel's `isBusy()` keeps restores apart. A cancelled run still in blocking IO
+can wipe a newer run's files; the newer run then fails as a whole (the commit is
+one intent, all or nothing) or is refused by validation. `BdbakRestoreStager:106-110`
+writes a file before adding it to `staged`, so list-based cleanup misses a
+half-written file.
+- Each run gets a `runId`, registered in a process-wide registry of active runs
+  (`:data:backup`, one lock) before its first byte; files are `<runId>-<n>.pdf`.
+  Its `finally` deletes its files by `runId` prefix, on every path, including a
+  half-written one, and unregisters. The directory itself stays.
+- Liveness instead of a time boundary: a staging file whose run is not active in
+  this process is dead (the app has one process; only an androidTest manifest in
+  `:core:storage` declares another), so it is removed at restore start and in the
+  once-per-process startup maintenance (SEC2e), without the 10-minute margin. Old
+  `entry_<n>.pdf` names count as dead. Listing and the liveness check run under
+  the registry lock, so a run registering meanwhile is never touched. Needs a
+  small extension point in `:core:storage` next to `ProcessLeftoverOwner`; the
+  worker picks the narrowest one (no new module dependency direction).
+- App Lock (decision A): the background wipe does not touch restore staging, so a
+  restore keeps running when the app goes to the background.
+- Acceptance (forced-order JVM tests unless noted): two overlapping restores,
+  the older cancelled one's `finally` leaves the newer one's files and the newer
+  one succeeds; a failure halfway through writing one entry leaves no file of
+  that run; a sweep between registration and first write leaves the active run
+  alone; a leftover of a dead run (new or old shape) is removed at the next start
+  without waiting 10 minutes, and at the next restore start; foreign names are
+  kept; one fixed log code with counts only. Tests that asserted the directory is
+  gone now assert no files remain. Mutations red: registry check dropped, prefix
+  deletion back to list, registration after first write. D0: kill during restore,
+  immediate restart, leftover gone after the library dwell; a new restore succeeds.
+  Kotlin gate.
+- Docs: `BeamDocs_Security_Privacy_Architecture.md` gets the staging rule and the
+  App Lock decision A.
+- Out of scope: encrypted staging or restore straight into the secure store
+  (changes the commit), the App Lock wipe list.
+- Tier: Full. Opus worker (medium), QA agent (Opus, medium), `/code-review
+  medium`, emulator D0 only.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
