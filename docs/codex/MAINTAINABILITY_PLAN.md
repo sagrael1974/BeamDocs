@@ -4858,6 +4858,19 @@ after a cold start). Local full gate passed on `8df2c350` (CI minutes out until
 writers by file list and allocation calls; uppercase `.PDF`/`.JPG` leftovers are
 not swept. Evidence `BeamDocs/tmp/sec2f-qa`.
 
+*SEC2g scope 2026-11-23* (Rafael: "ok usuń martwy kod"; Light tier, no behaviour
+change). Checked on `9b9a6b83`: `SecureDocumentStore.securePdf` and `renamePdf`
+have no production caller; `PdfFileManager.renameFile` is reached only from
+`renamePdf`. Remove the three, their overrides in every test fake, the rename
+tests, and the `never().renamePdf` verifications; tests that used `securePdf` as a
+fixture get a test-source helper that creates an encrypted document through the
+store's real API (no new production API for tests). The SEC2f guard keeps its
+"no rename path" test as a regression guard, its rename exceptions go; the privacy
+doc's SEC2f sentence about the inactive rename path is updated.
+`PendingScanSessionStatus.CREATING` is NOT dead: `Converters.toPendingScanSessionStatus`
+maps any unknown stored status to it, and cleanup never releases it (SEC2d item 8),
+so it stays; a later protected-scope decision.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
