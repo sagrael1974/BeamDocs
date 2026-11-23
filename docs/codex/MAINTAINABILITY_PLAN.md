@@ -4739,6 +4739,8 @@ only). Residual: removing `record()` from `ScannerApp` turns no JVM test red
 (`:app` has no Robolectric); only the D0 run proves it. Follow-ups: the App
 Lock wipe misses `sig-write-*.png` (pre-existing); SEC2e2 restore staging.
 Evidence `BeamDocs/tmp/sec2e-worker`, `BeamDocs/tmp/sec2e-qa`.
+*SEC2e merged 2026-11-23* as PR #322 (`3b8eb999`, head `30dd7151`, CI green)
+on Rafael's "Sprawdź CI i scal".
 
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
