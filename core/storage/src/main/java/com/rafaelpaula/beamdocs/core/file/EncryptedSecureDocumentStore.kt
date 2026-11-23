@@ -50,7 +50,6 @@ class EncryptedSecureDocumentStore internal constructor(
         cipher = cipher,
         privacyLogger = privacyLogger,
         ttlMillis = READABLE_CACHE_TTL_MILLIS,
-        copyBufferBytes = READABLE_CACHE_COPY_BUFFER_BYTES,
         onCacheSwept = thumbnailCache::pruneStaleEntries,
         now = clock::millis
     )
@@ -276,7 +275,6 @@ class EncryptedSecureDocumentStore internal constructor(
         const val SECURE_THUMBNAIL_EXTENSION = SecureDocumentNaming.THUMBNAIL_EXTENSION
         const val READABLE_CACHE_TTL_MILLIS = 10 * 60 * 1000L
         const val READABLE_THUMBNAIL_CLEANUP_THROTTLE_MILLIS = 30 * 1000L
-        const val READABLE_CACHE_COPY_BUFFER_BYTES = 256 * 1024
         val STORAGE_KEY_PATTERN = Regex("[a-z0-9-]{1,96}")
     }
 }

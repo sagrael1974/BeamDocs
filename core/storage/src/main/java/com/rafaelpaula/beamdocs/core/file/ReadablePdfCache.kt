@@ -37,7 +37,6 @@ internal class ReadablePdfCache(
     private val cipher: DocumentEnvelopeCipher,
     private val privacyLogger: PrivacyLogger,
     private val ttlMillis: Long,
-    private val copyBufferBytes: Int,
     private val onCacheSwept: () -> Unit = {},
     private val now: () -> Long
 ) {
@@ -202,56 +201,6 @@ internal class ReadablePdfCache(
         return result
     }
 
-    /**
-     * Populates the cache from the plaintext original at the moment it is encrypted, so the first
-     * post-scan preview does not have to decrypt what the caller already had in hand.
-     */
-    fun seedFromPlaintext(plainFile: File, secureFile: File) {
-        val startedAt = TimeSource.Monotonic.markNow()
-        if (!plainFile.exists() || !plainFile.isFile || !plainFile.canRead()) return
-        if (!secureFile.exists() || !secureFile.isFile || !secureFile.canRead()) return
-
-        val fingerprint = secureFile.readablePdfFingerprint(secure = true)
-        val cacheFile = cacheFileFor(secureFile)
-        synchronized(lock) {
-            runCatching {
-                cacheFile.parentFile?.mkdirs()
-                val tempFile = File(cacheFile.parentFile, decryptTempName(cacheFile))
-                try {
-                    plainFile.copyTo(tempFile, overwrite = true, bufferSize = copyBufferBytes)
-                    tempFile.renameTo(cacheFile).also { renamed ->
-                        if (!renamed) tempFile.copyTo(cacheFile, overwrite = true, bufferSize = copyBufferBytes)
-                    }
-                } finally {
-                    tempFile.delete()
-                }
-                cacheFile.setLastModified(now())
-                cacheBySecurePath[secureFile.absolutePath] = ReadablePdfCacheEntry(
-                    file = cacheFile,
-                    fingerprint = fingerprint
-                )
-                logMaterializeTiming(
-                    startedAt,
-                    ReadablePdfPurpose.POST_SCAN_PREVIEW,
-                    status = "seeded",
-                    encrypted = true,
-                    fileSizeBytes = secureFile.length()
-                )
-            }.onFailure {
-                cacheFile.delete()
-                cacheBySecurePath.remove(secureFile.absolutePath)
-                privacyLogger.debug(SafeErrorCode.of("secure_pdf_cache_seed_failed"))
-                logMaterializeTiming(
-                    startedAt,
-                    ReadablePdfPurpose.POST_SCAN_PREVIEW,
-                    status = "failed",
-                    encrypted = true,
-                    fileSizeBytes = secureFile.length()
-                )
-            }
-        }
-    }
-
     /** Deletes expired readable copies and the map entries that pointed at them. */
     fun cleanupExpired() {
         sweep(expiredOnly = true)
@@ -264,41 +213,6 @@ internal class ReadablePdfCache(
         synchronized(lock) {
             cacheBySecurePath.remove(source.absolutePath)
             inflightBySecurePath.remove(source.absolutePath)
-        }
-    }
-
-    /**
-     * Follows a renamed document, so a rename does not force the next open to decrypt again.
-     * The cache file is keyed by source path, so it has to move with the source.
-     */
-    fun onArtifactRenamed(oldSource: File, newSource: File) {
-        val newFingerprint = newSource.readablePdfFingerprint(secure = true)
-        val newCacheFile = cacheFileFor(newSource)
-        synchronized(lock) {
-            val oldEntry = cacheBySecurePath.remove(oldSource.absolutePath)
-            inflightBySecurePath.remove(oldSource.absolutePath)
-            if (oldEntry == null || !oldEntry.file.exists() || !oldEntry.file.isFile) return
-
-            runCatching {
-                newCacheFile.parentFile?.mkdirs()
-                if (oldEntry.file != newCacheFile) {
-                    oldEntry.file.renameTo(newCacheFile).also { renamed ->
-                        if (!renamed) {
-                            oldEntry.file.copyTo(newCacheFile, overwrite = true, bufferSize = copyBufferBytes)
-                            oldEntry.file.delete()
-                        }
-                    }
-                }
-                newCacheFile.setLastModified(now())
-                cacheBySecurePath[newSource.absolutePath] = ReadablePdfCacheEntry(
-                    file = newCacheFile,
-                    fingerprint = newFingerprint
-                )
-            }.onFailure {
-                newCacheFile.delete()
-                cacheBySecurePath.remove(newSource.absolutePath)
-                privacyLogger.debug(SafeErrorCode.of("secure_pdf_cache_rename_migrate_failed"))
-            }
         }
     }
 
