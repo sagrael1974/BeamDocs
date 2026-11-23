@@ -249,7 +249,7 @@ class SignatureRepository internal constructor(
 
     /** Compresses [bitmap] to PNG and writes it to [targetFile] encrypted at rest (S6). */
     private fun writePng(bitmap: Bitmap, targetFile: File) {
-        val plainTemp = File(context.cacheDir, "sig-write-${System.nanoTime()}.png")
+        val plainTemp = SignatureWriteTempOwner.newFile(context.cacheDir, System.nanoTime())
         try {
             FileOutputStream(plainTemp).use { out ->
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)

@@ -6,6 +6,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.spy
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
 import java.io.File
 import java.nio.file.Files
 import javax.crypto.SecretKey
@@ -40,6 +45,28 @@ class SecureTextArtifactFilesTest {
         val ref = requireNotNull(artifacts.save(1L, SecureTextArtifactKind.OCR_TEXT_SNAPSHOT, "sensitive body text"))
         artifacts.read(ref)
 
+        assertEquals(emptyList<String>(), cacheDir.listFiles().orEmpty().map { it.name })
+    }
+
+    @Test
+    fun `each write goes through its own uniquely named plaintext temp and leaves none behind`() {
+        // SEC2e: a never-reused name is what lets the startup sweep remove a killed write's temp
+        // without racing a later write of the same document and kind.
+        val cipher = spy(DocumentEnvelopeCipher(StaticKeyProvider))
+        val recording = SecureTextArtifactFiles(filesDir, cacheDir, cipher, PrivacyLogger())
+
+        val first = requireNotNull(recording.save(9L, SecureTextArtifactKind.OCR_LAYOUT, "first"))
+        recording.delete(first)
+        requireNotNull(recording.save(9L, SecureTextArtifactKind.OCR_LAYOUT, "second"))
+
+        val temps = argumentCaptor<File>()
+        verify(cipher, times(2)).encrypt(temps.capture(), any())
+        val names = temps.allValues.map { it.name }
+        assertEquals(2, names.toSet().size)
+        names.forEach { name ->
+            assertTrue(name, name.matches(Regex("document_9_ocr_layout\\.bdtxt-[0-9a-f-]{36}\\.txt")))
+            assertTrue(name, SecureTextArtifactNaming.isPlaintextTempName(name))
+        }
         assertEquals(emptyList<String>(), cacheDir.listFiles().orEmpty().map { it.name })
     }
 

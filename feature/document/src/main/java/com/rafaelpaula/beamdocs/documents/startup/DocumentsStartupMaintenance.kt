@@ -2,6 +2,8 @@ package com.rafaelpaula.beamdocs.documents.startup
 
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
+import com.rafaelpaula.beamdocs.core.file.ProcessLeftoverSweep
+import com.rafaelpaula.beamdocs.core.file.ProcessStartBoundary
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
@@ -32,6 +34,9 @@ import javax.inject.Singleton
  * on screen: a process restored straight into PostScan, a scan, App Lock or a Start that only sat
  * under the splash never qualifies. Only drafts that were never saved are removed, and only after
  * they have been abandoned for [PENDING_DRAFT_CLEANUP_AGE_MS]; a saved document is never touched.
+ * First, the plaintext temps a killed earlier process left in the cache are swept, against the
+ * boundary [ProcessStartBoundary] fixed at process start; its ordinary failure does not stop the
+ * rest.
  *
  * **Once per process.** [tryStart] reserves the single attempt and launches it at once; the
  * reservation is never released, so a completed, failed or cancelled attempt is not repeated.
@@ -47,6 +52,8 @@ class DocumentsStartupMaintenance @Inject constructor(
     private val pendingScanSessionRepository: PendingScanSessionRepository,
     private val deleteDocument: DeleteDocumentUseCase,
     private val thumbnailRepairScheduler: DocumentThumbnailRepairScheduler,
+    private val leftoverSweep: ProcessLeftoverSweep,
+    private val processStartBoundary: ProcessStartBoundary,
     private val privacyLogger: PrivacyLogger,
     private val errorTracker: ErrorTracker,
     private val clock: Clock,
@@ -75,8 +82,29 @@ class DocumentsStartupMaintenance @Inject constructor(
         if (!reserved.compareAndSet(false, true)) return
         scope.launch {
             privacyLogger.debug(SafeErrorCode.of("startup_maintenance_started"))
+            sweepProcessLeftovers()
             cleanupStalePendingDrafts()
             enqueueThumbnailRepair()
+        }
+    }
+
+    /** Counts only, under one fixed code: no name or path of a swept file is ever logged. */
+    private suspend fun sweepProcessLeftovers() {
+        val processStartMillis = processStartBoundary.millisOrNull() ?: return
+        try {
+            val result = leftoverSweep.sweep(processStartMillis)
+            privacyLogger.debug(
+                SafeErrorCode.of("process_leftover_sweep"),
+                PrivacyMetadata.of(
+                    "removed" to PrivacySafeString.count(result.removed),
+                    "kept" to PrivacySafeString.count(result.kept),
+                    "failed" to PrivacySafeString.count(result.failed)
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            errorTracker.logNonFatal(e, "process_leftover_sweep_failed")
         }
     }
 

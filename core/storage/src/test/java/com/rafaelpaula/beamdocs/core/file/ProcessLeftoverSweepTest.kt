@@ -1,0 +1,245 @@
+package com.rafaelpaula.beamdocs.core.file
+
+import android.content.Context
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
+import java.io.File
+import java.nio.file.Files
+
+/**
+ * SEC2e: the startup sweep of plaintext temps a killed process left, on a real temp directory,
+ * through the production owners of `:core:storage` and the coordinator that runs them.
+ */
+class ProcessLeftoverSweepTest {
+
+    private val root = Files.createTempDirectory("beamdocs-leftover-sweep").toFile()
+    private val cacheDir = File(root, "cache").also { it.mkdirs() }
+    private val readableDir = File(cacheDir, "SecureDocumentRead").also { it.mkdirs() }
+    private val previewDir = File(cacheDir, "FirstPagePreviewCache").also { it.mkdirs() }
+
+    @After
+    fun tearDown() {
+        root.deleteRecursively()
+    }
+
+    @Test
+    fun `readable PDF decrypt temps older than the boundary minus margin go, all others stay`() {
+        val names = ageFamily(readableDir) { "pdf-0a1b2c3d4e5f60718293a4b5-${uuid(it)}.tmp" }
+
+        val result = sweep(owners = setOf(ReadablePdfDecryptTempOwner()))
+
+        assertAgedFamily(names, result)
+    }
+
+    @Test
+    fun `first-page preview temps older than the boundary minus margin go, all others stay`() {
+        val names = ageFamily(previewDir) { "fpv-00112233445566778899aabbccddeeff-17000000000$it.tmp" }
+
+        val result = sweep(owners = setOf(FirstPagePreviewTempOwner()))
+
+        assertAgedFamily(names, result)
+    }
+
+    @Test
+    fun `OCR text read and write temps older than the boundary minus margin go, all others stay`() {
+        val names = ageFamily(cacheDir) { "document_${it}_ocr_layout.bdtxt-${uuid(it)}.txt" }
+
+        val result = sweep(owners = setOf(SecureTextArtifactTempOwner()))
+
+        assertAgedFamily(names, result)
+    }
+
+    @Test
+    fun `an old-shape OCR write temp from an earlier build is removed`() {
+        val legacy = file(cacheDir, "document_12_ocr_text_snapshot.bdtxt.plain", OLD)
+        val legacySuffixed = file(cacheDir, "document_12_ocr_layout_1.bdtxt.plain", OLD)
+
+        val result = sweep(owners = setOf(SecureTextArtifactTempOwner()))
+
+        assertFalse(legacy.exists())
+        assertFalse(legacySuffixed.exists())
+        assertEquals(ProcessLeftoverSweepResult(removed = 2, kept = 0, failed = 0), result)
+    }
+
+    @Test
+    fun `the names the writers produce are the names their owners recognise`() {
+        assertTrue(ReadablePdfCache.isDecryptTempName(ReadablePdfCache.decryptTempName(File("pdf-0a1b2c.pdf"))))
+        assertTrue(FirstPagePreviewTempName.matches(FirstPagePreviewTempName.of(File("fpv-0a1b2c.jpg"), 1_700_000_000_123L)))
+        val artifactTemp = SecureTextArtifactNaming.plaintextTempName("document_7_ocr_layout.bdtxt")
+        assertTrue(SecureTextArtifactNaming.isPlaintextTempName(artifactTemp))
+        // The App Lock wipe predicate (`.bdtxt-*.txt`) covers the write temp without a change.
+        assertTrue(artifactTemp.contains(".bdtxt-") && artifactTemp.endsWith(".txt"))
+        assertTrue(artifactTemp != SecureTextArtifactNaming.plaintextTempName("document_7_ocr_layout.bdtxt"))
+    }
+
+    @Test
+    fun `foreign names, live cache entries and other directories are kept and not counted`() {
+        val keptFiles = listOf(
+            file(cacheDir, "regular.tmp", OLD),
+            file(cacheDir, "photo.png", OLD),
+            file(cacheDir, "beamdocs_pdf_renderer_warmup.pdf", OLD),
+            file(cacheDir, "notes-${uuid(1)}.txt", OLD),
+            file(cacheDir, "document_1_ocr_layout.bdtxt", OLD),
+            file(cacheDir, "document_x_ocr_layout.bdtxt-${uuid(2)}.txt", OLD),
+            file(cacheDir, "document_1_ocr_layout.bdtxt-1234.txt", OLD),
+            file(cacheDir, "pdf-0a1b-${uuid(3)}.tmp", OLD),
+            file(File(cacheDir, "ShareDisplayNames"), "${"a".repeat(32)}.bdname", OLD),
+            file(readableDir, "pdf-0a1b2c3d4e5f60718293a4b5.pdf", OLD),
+            file(readableDir, "scan-${uuid(4)}.pdf", OLD),
+            file(readableDir, "other-${uuid(5)}.tmp", OLD),
+            file(readableDir, "pdf-0a1b2c3d4e5f60718293a4b5.tmp", OLD),
+            file(previewDir, "fpv-00112233445566778899aabbccddeeff.jpg", OLD),
+            file(previewDir, "fpv-00112233445566778899aabbccddeeff.meta", OLD),
+            file(previewDir, "scratch.tmp", OLD),
+            file(File(cacheDir, "SecureThumbnailRead"), "thumb-${uuid(6)}.tmp", OLD),
+            file(File(cacheDir, "mlkit_docscan_ui_client"), "scan-cache.tmp", OLD),
+            // Direct children only: no recursion into a subdirectory, even under an owner's name.
+            file(File(readableDir, "nested"), "pdf-0a1b2c3d4e5f60718293a4b5-${uuid(7)}.tmp", OLD),
+            file(File(cacheDir, "nested"), "document_1_ocr_layout.bdtxt-${uuid(8)}.txt", OLD)
+        )
+        // A directory carrying an owner's name is not a regular file.
+        val directoryNamedLikeTemp = File(readableDir, "pdf-0a1b2c3d4e5f60718293a4b5-${uuid(9)}.tmp").also {
+            it.mkdirs()
+            it.setLastModified(OLD)
+        }
+
+        val result = sweep(owners = productionOwners())
+
+        keptFiles.forEach { assertTrue("${it.name} must stay", it.exists()) }
+        assertTrue(directoryNamedLikeTemp.isDirectory)
+        assertEquals(ProcessLeftoverSweepResult.NONE, result)
+    }
+
+    @Test
+    fun `a failed deletion is counted and the file stays`() {
+        val leftover = file(readableDir, "pdf-0a1b2c3d4e5f60718293a4b5-${uuid(1)}.tmp", OLD)
+
+        val result = sweep(owners = setOf(ReadablePdfDecryptTempOwner()), deleteFile = { false })
+
+        assertTrue(leftover.exists())
+        assertEquals(ProcessLeftoverSweepResult(removed = 0, kept = 0, failed = 1), result)
+    }
+
+    @Test
+    fun `a deletion that throws is counted as failed`() {
+        file(readableDir, "pdf-0a1b2c3d4e5f60718293a4b5-${uuid(1)}.tmp", OLD)
+
+        val result = sweep(
+            owners = setOf(ReadablePdfDecryptTempOwner()),
+            deleteFile = { throw SecurityException("denied") }
+        )
+
+        assertEquals(ProcessLeftoverSweepResult(removed = 0, kept = 0, failed = 1), result)
+    }
+
+    @Test
+    fun `an ordinary failure in one owner leaves the others to run`() {
+        val leftover = file(readableDir, "pdf-0a1b2c3d4e5f60718293a4b5-${uuid(1)}.tmp", OLD)
+        val failing = object : ProcessLeftoverOwner {
+            override fun directoryIn(cacheDir: File): File = throw IllegalStateException("broken owner")
+            override fun isLeftoverName(fileName: String): Boolean = true
+        }
+
+        val result = sweep(owners = linkedSetOf(failing, ReadablePdfDecryptTempOwner()))
+
+        assertFalse(leftover.exists())
+        assertEquals(ProcessLeftoverSweepResult(removed = 1, kept = 0, failed = 1), result)
+    }
+
+    @Test
+    fun `a cancellation in one owner propagates and stops the rest`() {
+        val leftover = file(readableDir, "pdf-0a1b2c3d4e5f60718293a4b5-${uuid(1)}.tmp", OLD)
+        val cancelling = object : ProcessLeftoverOwner {
+            override fun directoryIn(cacheDir: File): File = throw CancellationException("stopped")
+            override fun isLeftoverName(fileName: String): Boolean = true
+        }
+
+        try {
+            sweep(owners = linkedSetOf(cancelling, ReadablePdfDecryptTempOwner()))
+            fail("the cancellation must propagate")
+        } catch (expected: CancellationException) {
+            // propagated
+        }
+        assertTrue(leftover.exists())
+    }
+
+    @Test
+    fun `the process start boundary keeps the first recorded value`() {
+        val boundary = ProcessStartBoundary()
+        assertNull(boundary.millisOrNull())
+
+        boundary.record(BOUNDARY)
+        boundary.record(BOUNDARY + 60_000L)
+
+        assertEquals(BOUNDARY, boundary.millisOrNull())
+    }
+
+    /**
+     * One file of the family per age: older than the cutoff (removed), exactly at it, written by
+     * this process after the wall clock moved back inside the margin, at the boundary, in the
+     * future, and with an unreadable (0) time. All but the first are kept.
+     */
+    private fun ageFamily(directory: File, name: (Int) -> String): Map<String, File> =
+        mapOf(
+            "old" to file(directory, name(1), OLD),
+            "atCutoff" to file(directory, name(2), BOUNDARY - PROCESS_LEFTOVER_MARGIN_MILLIS),
+            "clockMovedBack" to file(directory, name(3), BOUNDARY - 5 * 60 * 1000L),
+            "atBoundary" to file(directory, name(4), BOUNDARY),
+            "future" to file(directory, name(5), BOUNDARY + 24 * 60 * 60 * 1000L),
+            "unreadable" to file(directory, name(6), 0L)
+        )
+
+    private fun assertAgedFamily(files: Map<String, File>, result: ProcessLeftoverSweepResult) {
+        assertFalse("old must go", files.getValue("old").exists())
+        (files - "old").forEach { (age, file) -> assertTrue("$age must stay", file.exists()) }
+        assertEquals(ProcessLeftoverSweepResult(removed = 1, kept = 5, failed = 0), result)
+    }
+
+    private fun sweep(
+        owners: Set<ProcessLeftoverOwner>,
+        deleteFile: (File) -> Boolean = File::delete
+    ): ProcessLeftoverSweepResult {
+        val context = mock<Context> { on { cacheDir }.thenReturn(cacheDir) }
+        whenever(context.applicationContext).thenReturn(context)
+        val dispatchers = CoroutineDispatchers(Dispatchers.Unconfined, Dispatchers.Unconfined, Dispatchers.Unconfined)
+        val cleaner = AndroidSensitiveOperationCacheCleaner(
+            context = context,
+            firstPagePreviewCache = PdfFirstPagePreviewCache(context, dispatchers, PrivacyLogger(), SystemDefaultZoneClock),
+            leftoverOwners = owners,
+            dispatchers = dispatchers,
+            deleteFile = deleteFile
+        )
+        return runBlocking { cleaner.sweep(BOUNDARY) }
+    }
+
+    private fun productionOwners(): Set<ProcessLeftoverOwner> =
+        setOf(ReadablePdfDecryptTempOwner(), FirstPagePreviewTempOwner(), SecureTextArtifactTempOwner())
+
+    private fun file(directory: File, name: String, lastModified: Long): File {
+        directory.mkdirs()
+        return File(directory, name).also { file ->
+            file.writeText("plaintext")
+            assertTrue(file.setLastModified(lastModified))
+        }
+    }
+
+    private fun uuid(seed: Int): String = "%08x-0000-4000-8000-%012x".format(seed, seed)
+
+    private companion object {
+        const val BOUNDARY = 1_800_000_000_000L
+        const val OLD = BOUNDARY - PROCESS_LEFTOVER_MARGIN_MILLIS - 1L
+    }
+}

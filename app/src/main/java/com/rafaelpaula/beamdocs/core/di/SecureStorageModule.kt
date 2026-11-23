@@ -8,23 +8,31 @@ import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanThumbnailStore
 import com.rafaelpaula.beamdocs.core.file.FileSystemRetiredOcrCacheArtifactStore
+import com.rafaelpaula.beamdocs.core.file.FirstPagePreviewTempOwner
 import com.rafaelpaula.beamdocs.core.file.OrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.core.file.OrphanThumbnailStore
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionGateway
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionManager
+import com.rafaelpaula.beamdocs.core.file.ProcessLeftoverOwner
+import com.rafaelpaula.beamdocs.core.file.ProcessLeftoverSweep
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfDecryptTempOwner
 import com.rafaelpaula.beamdocs.core.file.RetiredOcrCacheArtifactStore
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactTempOwner
 import com.rafaelpaula.beamdocs.core.file.TextArtifactStorageLayout
 import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleaner
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
 import javax.inject.Singleton
 
 /**
  * Encrypted document storage and the boundaries around it: the key provider, the
- * text-artifact layout, orphan text artifacts and the sensitive-cache cleaner.
+ * text-artifact layout, orphan text artifacts and the sensitive-cache cleaner, which also sweeps
+ * the plaintext temps a killed process left behind. Each `:core:storage` temp family joins that
+ * sweep here; the signature temp joins it from `SignaturesBindingModule`.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -71,6 +79,24 @@ abstract class SecureStorageModule {
     abstract fun bindSensitiveOperationCacheCleaner(
         impl: AndroidSensitiveOperationCacheCleaner
     ): SensitiveOperationCacheCleaner
+
+    @Binds
+    @Singleton
+    abstract fun bindProcessLeftoverSweep(
+        impl: AndroidSensitiveOperationCacheCleaner
+    ): ProcessLeftoverSweep
+
+    @Binds
+    @IntoSet
+    abstract fun bindReadablePdfDecryptTempOwner(impl: ReadablePdfDecryptTempOwner): ProcessLeftoverOwner
+
+    @Binds
+    @IntoSet
+    abstract fun bindFirstPagePreviewTempOwner(impl: FirstPagePreviewTempOwner): ProcessLeftoverOwner
+
+    @Binds
+    @IntoSet
+    abstract fun bindSecureTextArtifactTempOwner(impl: SecureTextArtifactTempOwner): ProcessLeftoverOwner
 
     @Binds
     @Singleton

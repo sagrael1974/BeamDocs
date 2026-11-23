@@ -153,6 +153,17 @@ Out of scope unless explicitly approved:
   cleared when the app backgrounds into App Lock, not only by TTL cleanup. ML
   Kit scanner cache cleanup is skipped while a scanner flow is active so the
   external scan activity is not disrupted.
+- Plaintext temps a killed process left behind (SEC2e) are swept once per
+  process by the startup maintenance, for families whose names are never
+  reused: `SecureDocumentRead/pdf-<key>-<uuid>.tmp`,
+  `FirstPagePreviewCache/fpv-<slot>-<ms>.tmp`, `cacheDir/sig-write-<n>.png`
+  and the OCR text temps `cacheDir/<artifact>-<uuid>.txt` (plus the older
+  `<artifact>.plain`). Each writer recognises its own names
+  (`ProcessLeftoverOwner`); `AndroidSensitiveOperationCacheCleaner` runs them.
+  A file goes only when its last-modified time is readable and earlier than
+  the process start fixed in `ScannerApp.onCreate` minus 10 minutes; direct
+  children and regular files only. The log carries one code with counts.
+  Restore staging is not covered (SEC2e2).
 - There is no storage migration any more (D3 group 3). The plaintext/v1
   migration worker, its prepared-entry journal and its migration store were
   removed after the D2 drain report showed, on the only two installs, no

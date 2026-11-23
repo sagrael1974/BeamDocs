@@ -7,6 +7,7 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import com.rafaelpaula.beamdocs.core.ui.components.beamImageLoaderBuilder
+import com.rafaelpaula.beamdocs.core.file.ProcessStartBoundary
 import com.rafaelpaula.beamdocs.core.notifications.DocumentReminderChannel
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsRepository
@@ -16,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.time.Clock
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -30,6 +32,12 @@ class ScannerApp : Application(), Configuration.Provider, SingletonImageLoader.F
     @Inject
     lateinit var smartNamingShadowStatsRepository: SmartNamingShadowStatsRepository
 
+    @Inject
+    lateinit var processStartBoundary: ProcessStartBoundary
+
+    @Inject
+    lateinit var clock: Clock
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override val workManagerConfiguration: Configuration
@@ -42,6 +50,9 @@ class ScannerApp : Application(), Configuration.Provider, SingletonImageLoader.F
 
     override fun onCreate() {
         super.onCreate()
+        // Fixed before anything else runs (no IO): the startup sweep of a killed process's
+        // plaintext temps (SEC2e) only removes files older than this moment minus its margin.
+        processStartBoundary.record(clock.millis())
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         }

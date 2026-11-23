@@ -165,7 +165,7 @@ internal class ReadablePdfCache(
         val result = runCatching {
             traceStorageSection("PdfCache.Write.IO") {
                 cacheFile.parentFile?.mkdirs()
-                val tempFile = File(cacheFile.parentFile, "${cacheFile.nameWithoutExtension}-${UUID.randomUUID()}.tmp")
+                val tempFile = File(cacheFile.parentFile, decryptTempName(cacheFile))
                 try {
                     cipher.decrypt(storedFile, tempFile)
                     tempFile.renameTo(cacheFile).also { renamed ->
@@ -216,7 +216,7 @@ internal class ReadablePdfCache(
         synchronized(lock) {
             runCatching {
                 cacheFile.parentFile?.mkdirs()
-                val tempFile = File(cacheFile.parentFile, "${cacheFile.nameWithoutExtension}-${UUID.randomUUID()}.tmp")
+                val tempFile = File(cacheFile.parentFile, decryptTempName(cacheFile))
                 try {
                     plainFile.copyTo(tempFile, overwrite = true, bufferSize = copyBufferBytes)
                     tempFile.renameTo(cacheFile).also { renamed ->
@@ -382,6 +382,15 @@ internal class ReadablePdfCache(
 
     internal companion object {
         const val DIRECTORY = "SecureDocumentRead"
+
+        /** `<cache entry>-<uuid>.tmp`: never reused, renamed into place or deleted by its writer. */
+        fun decryptTempName(cacheFile: File): String =
+            "${cacheFile.nameWithoutExtension}-${UUID.randomUUID()}.tmp"
+
+        /** Whether [fileName] is a name [decryptTempName] gives; a `.pdf` cache entry never is. */
+        fun isDecryptTempName(fileName: String): Boolean = DECRYPT_TEMP_NAME.matches(fileName)
+
+        private val DECRYPT_TEMP_NAME = Regex("pdf-[0-9a-f]+-$RANDOM_UUID_PATTERN\\.tmp")
     }
 }
 

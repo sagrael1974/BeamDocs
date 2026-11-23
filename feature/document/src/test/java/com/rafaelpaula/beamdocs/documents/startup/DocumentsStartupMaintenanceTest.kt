@@ -2,6 +2,9 @@ package com.rafaelpaula.beamdocs.documents.startup
 
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
+import com.rafaelpaula.beamdocs.core.file.ProcessLeftoverSweep
+import com.rafaelpaula.beamdocs.core.file.ProcessLeftoverSweepResult
+import com.rafaelpaula.beamdocs.core.file.ProcessStartBoundary
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentMaintenance
@@ -55,17 +58,66 @@ class DocumentsStartupMaintenanceTest {
     }
     private val ocrScheduler: OcrScheduler = mock()
     private val thumbnailRepair = CountingThumbnailRepairScheduler()
+    private val leftoverSweep = RecordingLeftoverSweep()
+    private val processStartBoundary = ProcessStartBoundary().also { it.record(PROCESS_START_MILLIS) }
 
     private val maintenance = DocumentsStartupMaintenance(
         repository = repository,
         pendingScanSessionRepository = sessions,
         deleteDocument = DeleteDocumentUseCase(repository, repository, ocrScheduler),
         thumbnailRepairScheduler = thumbnailRepair,
+        leftoverSweep = leftoverSweep,
+        processStartBoundary = processStartBoundary,
         privacyLogger = PrivacyLogger(),
         errorTracker = ErrorTracker(PrivacyLogger()),
         clock = Clock.fixed(Instant.ofEpochMilli(NOW_MILLIS), ZoneOffset.UTC),
         dispatchers = CoroutineDispatchers(dispatcher, dispatcher, dispatcher)
     )
+
+    @Test
+    fun `the leftover sweep runs once per process against the boundary fixed at process start`() =
+        runTest(dispatcher) {
+            selectDrafts()
+
+            maintenance.tryStart()
+            advanceUntilIdle()
+            maintenance.tryStart()
+            advanceUntilIdle()
+
+            // The boundary stored at process start, never the clock read when the sweep runs.
+            assertEquals(listOf(PROCESS_START_MILLIS), leftoverSweep.boundaries)
+            verify(repository, times(1)).cleanupExpiredCaches()
+            assertEquals(1, thumbnailRepair.enqueueCount)
+        }
+
+    @Test
+    fun `an ordinary sweep failure still lets the draft cleanup and the thumbnail repair run`() =
+        runTest(dispatcher) {
+            selectDrafts(1L)
+            repository.stub { onBlocking { deleteExpiredPendingDraft(any(), any()) } doReturn true }
+            leftoverSweep.failure = IllegalStateException("cache unreadable")
+
+            maintenance.tryStart()
+            advanceUntilIdle()
+
+            assertEquals(listOf(PROCESS_START_MILLIS), leftoverSweep.boundaries)
+            verify(repository).deleteExpiredPendingDraft(eq(1L), any())
+            verify(sessions).cleanupExpiredSessions(any())
+            assertEquals(1, thumbnailRepair.enqueueCount)
+        }
+
+    @Test
+    fun `a cancelled sweep propagates and stops the rest of the maintenance`() = runTest(dispatcher) {
+        selectDrafts(1L)
+        leftoverSweep.failure = CancellationException("stopped")
+
+        maintenance.tryStart()
+        advanceUntilIdle()
+
+        verify(repository, never()).cleanupExpiredCaches()
+        verify(sessions, never()).cleanupExpiredSessions(any())
+        assertEquals(0, thumbnailRepair.enqueueCount)
+    }
 
     @Test
     fun `each expired draft is deleted on its own, its OCR cancelled first`() = runTest(dispatcher) {
@@ -282,6 +334,17 @@ class DocumentsStartupMaintenanceTest {
         repository.stub { onBlocking { getExpiredPendingDraftIds(any()) } doReturn ids.toList() }
     }
 
+    private class RecordingLeftoverSweep : ProcessLeftoverSweep {
+        val boundaries = mutableListOf<Long>()
+        var failure: Exception? = null
+
+        override suspend fun sweep(processStartMillis: Long): ProcessLeftoverSweepResult {
+            boundaries += processStartMillis
+            failure?.let { throw it }
+            return ProcessLeftoverSweepResult.NONE
+        }
+    }
+
     private class CountingThumbnailRepairScheduler : DocumentThumbnailRepairScheduler {
         var enqueueCount = 0
             private set
@@ -293,6 +356,7 @@ class DocumentsStartupMaintenanceTest {
 }
 
 private const val NOW_MILLIS = 1_800_000_000_000L
+private const val PROCESS_START_MILLIS = NOW_MILLIS - 60 * 60 * 1000L
 private const val DWELL_MS = 2_500L
 private const val EXPECTED_CUTOFF_MILLIS = NOW_MILLIS - 24 * 60 * 60 * 1000L
 
