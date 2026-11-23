@@ -4706,6 +4706,21 @@ Acceptance:
   Secure* dirs, the App Lock wipe list.
 - Protected areas: privacy/security, destructive flow. Full tier: Opus worker
   (medium), QA agent (Opus, medium), `/code-review medium`, emulator only.
+Coordinator rulings before the build (from the QA agent's scenario pass):
+- The OCR write temp becomes `<artifact name>-<uuid>.txt`, not `.plain`: the
+  App Lock wipe predicate (`.bdtxt-*.txt`) already matches it, so the wipe
+  list stays unchanged and does not lose the write temp. Still unique, so no
+  reuse race.
+- Sweeps look only at direct children of their own directory (`cacheDir` root,
+  `SecureDocumentRead`, `FirstPagePreviewCache`), regular files only, never
+  recursing or following links.
+- Deletion goes through an injectable seam so a failed deletion is testable
+  OS-neutrally; it is counted as failed.
+- Each owner's sweep is isolated: an ordinary failure in one does not stop the
+  others; cancellation propagates.
+- "Kept" counts only the app's own name shapes; foreign names are not counted.
+- The boundary is a value stored in `ScannerApp.onCreate`; the sweep receives
+  it, never reads the clock for it.
 
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
