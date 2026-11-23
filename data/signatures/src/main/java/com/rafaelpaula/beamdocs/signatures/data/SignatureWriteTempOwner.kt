@@ -5,9 +5,10 @@ import java.io.File
 import javax.inject.Inject
 
 /**
- * `cacheDir/sig-write-<nanoTime>.png`, the plaintext PNG [SignatureRepository] encrypts a signature
- * from. Its writer wipes it in a `finally`; this names it for the startup sweep of a killed
- * process's leftovers. `:core:storage` cannot see this module, so the name lives here.
+ * `cacheDir/sig-write-<nanoTime>.png`, the plaintext PNG older builds of [SignatureRepository]
+ * encrypted a signature from. Current builds compress straight into the encrypting stream and never
+ * write it (SEC2e3); this stays so the startup sweep still removes one an older build's killed
+ * process left behind. `:core:storage` cannot see this module, so the name lives here.
  */
 class SignatureWriteTempOwner @Inject constructor() : ProcessLeftoverOwner {
     override fun directoryIn(cacheDir: File): File = cacheDir

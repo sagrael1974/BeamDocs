@@ -82,6 +82,24 @@ class DocumentEnvelopeCipher @Inject constructor(
     }
 
     /**
+     * Encrypts whatever [write] puts into the stream it is handed straight into [outputFile], in the
+     * same v2 envelope as [encrypt]. The plaintext only passes through memory, so a producer that
+     * streams (a bitmap compressing itself, say) never needs a plaintext file or a buffer of known
+     * size. [write] must not keep the stream after it returns.
+     *
+     * If [write] or the encryption throws, [outputFile] is deleted and the failure propagates
+     * unchanged, cancellation included: no partial envelope is left behind.
+     */
+    fun encryptStreaming(outputFile: File, write: (OutputStream) -> Unit) {
+        try {
+            encryptV2Into(outputFile, write)
+        } catch (failure: Throwable) {
+            outputFile.delete()
+            throw failure
+        }
+    }
+
+    /**
      * Decrypts [inputFile] into memory, the read-side counterpart of [encryptBytes]. The plaintext
      * never reaches the filesystem, so it is bounded by the caller's own payload size.
      *
@@ -206,6 +224,12 @@ class DocumentEnvelopeCipher @Inject constructor(
     }
 
     private fun encryptV2Stream(input: InputStream, outputFile: File) {
+        encryptV2Into(outputFile) { encryptedOutput ->
+            input.copyTo(encryptedOutput, bufferSize = IO_BUFFER_BYTES)
+        }
+    }
+
+    private fun encryptV2Into(outputFile: File, write: (OutputStream) -> Unit) {
         val dekBytes = ByteArray(DEK_BYTES).also { SecureRandom().nextBytes(it) }
         try {
             // Wrap the DEK with the Keystore key. AAD_wrap = HEADER || dekNonce.
@@ -232,9 +256,7 @@ class DocumentEnvelopeCipher @Inject constructor(
                 rawOutput.write(dekNonce)
                 rawOutput.write(wrappedDek)
                 rawOutput.write(contentNonce)
-                CipherOutputStream(rawOutput, contentCipher).use { encryptedOutput ->
-                    input.copyTo(encryptedOutput, bufferSize = IO_BUFFER_BYTES)
-                }
+                CipherOutputStream(rawOutput, contentCipher).use(write)
             }
         } finally {
             dekBytes.fill(0)

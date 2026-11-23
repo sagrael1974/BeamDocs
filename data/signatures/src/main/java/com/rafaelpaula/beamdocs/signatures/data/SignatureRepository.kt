@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -45,7 +46,9 @@ class SignatureRepository internal constructor(
     private val cipher: DocumentEnvelopeCipher,
     private val privacyLogger: PrivacyLogger,
     private val files: SignatureFileWriter,
-    private val dispatchers: CoroutineDispatchers
+    private val dispatchers: CoroutineDispatchers,
+    /** Writes [Bitmap] as PNG into the stream; `false` means it could not. A seam for tests. */
+    private val compressPng: (Bitmap, OutputStream) -> Boolean = ::compressLosslessPng
 ) : SavedSignatureRepository {
 
     @Inject
@@ -247,18 +250,18 @@ class SignatureRepository internal constructor(
         }
     }
 
-    /** Compresses [bitmap] to PNG and writes it to [targetFile] encrypted at rest (S6). */
+    /**
+     * Compresses [bitmap] to PNG straight into the encrypting stream of [targetFile] (S6, SEC2e3):
+     * the PNG never exists as a plaintext file. A failed compression throws, so the enclosing
+     * [SignatureFileScope.replace] keeps the previous signature.
+     */
     private fun writePng(bitmap: Bitmap, targetFile: File) {
-        val plainTemp = SignatureWriteTempOwner.newFile(context.cacheDir, System.nanoTime())
         try {
-            FileOutputStream(plainTemp).use { out ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            cipher.encryptStreaming(targetFile) { out ->
+                check(compressPng(bitmap, out)) { "signature_png_compress_failed" }
             }
-            targetFile.parentFile?.mkdirs()
-            cipher.encrypt(plainTemp, targetFile)
         } finally {
             bitmap.recycle()
-            secureDelete(plainTemp)
         }
     }
 
@@ -483,3 +486,6 @@ class SignatureRepository internal constructor(
         const val DEFAULT_WIPE_CHUNK = 64 * 1024
     }
 }
+
+private fun compressLosslessPng(bitmap: Bitmap, out: OutputStream): Boolean =
+    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
