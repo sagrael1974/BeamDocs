@@ -4842,6 +4842,22 @@ encrypted `*.tmp` in Secure* dirs; ML Kit/first-page caches never wiped without
 App Lock; late OCR write leaking a living document's text files; dead
 `securePdf`/`renamePdf`, unused `CREATING`.
 
+*SEC2f* (2026-11-23). Scope checked on `7fb649ed`: `filesDir/Documents/` and
+`Thumbnails/` are the live plaintext working area of scan import, enhancer,
+optimizer, A4 normalization/copy, auto restore and `generateThumbnail`; every
+flow adopts its output within one call; no row, journal or worker input names a
+path there (legacy pending paths resolve to nothing since D3). Variant A
+(startup sweep with the SEC2e time rule) proposed; variant B (moving the
+working area) declined for now. Built by Rafael's colleague as `8df2c350`
+(base `7fb649ed`): `PlaintextPdfLeftoverOwner`/`PlaintextThumbnailLeftoverOwner`,
+`directoryIn(cacheDir, filesDir)`, owner directory must not be a symlink,
+`PlaintextStartupSweepWriterGuardTest`. Independent QA PASS 10/10 (scenarios
+from base code before the diff; mutations red; D0 sweep and an import right
+after a cold start). Local full gate passed on `8df2c350` (CI minutes out until
+12-01, required check off). PR #325 opened, not merged. Limits: the guard picks
+writers by file list and allocation calls; uppercase `.PDF`/`.JPG` leftovers are
+not swept. Evidence `BeamDocs/tmp/sec2f-qa`.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
