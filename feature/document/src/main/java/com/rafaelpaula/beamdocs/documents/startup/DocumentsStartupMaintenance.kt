@@ -96,7 +96,8 @@ class DocumentsStartupMaintenance @Inject constructor(
                 PrivacyMetadata.of(
                     "removed" to PrivacySafeString.count(result.removed),
                     "kept" to PrivacySafeString.count(result.kept),
-                    "failed" to PrivacySafeString.count(result.failed)
+                    "failed" to PrivacySafeString.count(result.failed),
+                    "timeFamilies" to PrivacySafeString.safe(if (processStartMillis == null) "skipped" else "swept")
                 )
             )
         } catch (e: CancellationException) {
