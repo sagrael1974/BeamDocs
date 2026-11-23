@@ -4807,6 +4807,18 @@ half-written file.
 - Tier: Full. Opus worker (medium), QA agent (Opus, medium), `/code-review
   medium`, emulator D0 only.
 
+*SEC2e3 merged 2026-11-23* as PR #323 (`94408e47`, head `638709eb`, CI green,
+QA PASS 5/5) on Rafael's "Scal #323". `DocumentEnvelopeCipher.encryptStreaming`
+(shared `encryptV2Into`); a failed write deletes the output and never finalizes
+the tag, which now also holds for `encrypt`/`encryptBytes` (before, `use` closed
+the `CipherOutputStream` on a failure and tagged a truncated payload).
+`SignatureRepository` seam `compressPng`; `SignatureWriteTempOwner.newFile`
+removed. Mutations red: old temp-file `writePng`, ignored `false`. Limits: the
+check covers files only; Conscrypt buffers the GCM plaintext in RAM until close
+(same as `encrypt`/`encryptBytes` before). Follow-up candidate: no `fsync` before
+the signature's atomic move (pre-existing). Evidence `BeamDocs/tmp/sec2e3-qa`;
+worker evidence in its worktree `tmp/sec2e3-worker`.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
