@@ -4870,6 +4870,13 @@ doc's SEC2f sentence about the inactive rename path is updated.
 `PendingScanSessionStatus.CREATING` is NOT dead: `Converters.toPendingScanSessionStatus`
 maps any unknown stored status to it, and cleanup never releases it (SEC2d item 8),
 so it stays; a later protected-scope decision.
+*SEC2g merged 2026-11-23* as PR #326 (`23dad234`, head `fd483433`, local full gate
+green, [skip ci] merge subject) on Rafael's "Scal i posprzątaj". Also removed
+`ReadablePdfCache.seedFromPlaintext`/`onArtifactRenamed` (dead through this slice)
+and the `copyBufferBytes` parameter only they used. Test fixtures go through
+`copyArtifactToStorageKey` helpers in test sources (`EncryptedStoreTestSupport.kt`,
+`EncryptedSeedSupport.kt`). Removed tests: only those of the removed behaviour
+(cache seeding from plaintext, rename). Evidence `BeamDocs/tmp/sec2g-worker`.
 
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
