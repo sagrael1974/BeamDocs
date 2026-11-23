@@ -58,6 +58,7 @@ class PrivacyLoggingStaticTest {
             "app/src/main/java/com/rafaelpaula/beamdocs/documents/domain/intelligence/DocumentAnalyzer.kt",
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsViewModel.kt",
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/startup/DocumentsStartupMaintenance.kt",
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/startup/StalePendingDraftCleanup.kt",
             "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/scan/cleanup/AndroidPdfScanEnhancer.kt",
             "core/scanner/src/main/java/com/rafaelpaula/beamdocs/scanner/scannerapi/ScannerClient.kt",
             "feature/scan/src/main/java/com/rafaelpaula/beamdocs/scanner/ui/ScanViewModel.kt",

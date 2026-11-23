@@ -62,15 +62,19 @@ class DocumentsStartupMaintenanceTest {
     private val processStartBoundary = ProcessStartBoundary().also { it.record(PROCESS_START_MILLIS) }
 
     private val maintenance = DocumentsStartupMaintenance(
-        repository = repository,
-        pendingScanSessionRepository = sessions,
-        deleteDocument = DeleteDocumentUseCase(repository, repository, ocrScheduler),
+        staleDraftCleanup = StalePendingDraftCleanup(
+            repository = repository,
+            pendingScanSessionRepository = sessions,
+            deleteDocument = DeleteDocumentUseCase(repository, repository, ocrScheduler),
+            privacyLogger = PrivacyLogger(),
+            errorTracker = ErrorTracker(PrivacyLogger()),
+            clock = Clock.fixed(Instant.ofEpochMilli(NOW_MILLIS), ZoneOffset.UTC)
+        ),
         thumbnailRepairScheduler = thumbnailRepair,
         leftoverSweep = leftoverSweep,
         processStartBoundary = processStartBoundary,
         privacyLogger = PrivacyLogger(),
         errorTracker = ErrorTracker(PrivacyLogger()),
-        clock = Clock.fixed(Instant.ofEpochMilli(NOW_MILLIS), ZoneOffset.UTC),
         dispatchers = CoroutineDispatchers(dispatcher, dispatcher, dispatcher)
     )
 
