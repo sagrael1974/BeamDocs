@@ -12,14 +12,13 @@ import kotlin.time.ComparableTimeMark
 import kotlin.time.TimeSource
 
 /**
- * Removes the plaintext temps that an earlier, killed process left in `cacheDir` (SEC2e).
+ * Removes plaintext operation files that an earlier process left in private app storage.
  *
- * Every writer deletes its own temp in a `finally`, so a temp outlives its writer only when the
- * process dies in between. Only families whose names are never reused are swept by time, and only
- * files whose last-modified time is readable and earlier than [processStartMillis] minus
- * [PROCESS_LEFTOVER_MARGIN_MILLIS]: a file written by this process, even after the wall clock moved
- * back inside the margin, is kept. A `null` boundary (the wall clock moved back past the margin)
- * skips those families.
+ * A file may outlive its operation because of process death or incomplete cleanup. Time-based
+ * families must leave existing files intact and give new writes fresh modification times. The
+ * sweep deletes only files with a readable last-modified time earlier than [processStartMillis]
+ * minus [PROCESS_LEFTOVER_MARGIN_MILLIS]. That margin protects writes made after a small clock
+ * rollback. A `null` boundary (the wall clock moved back past the margin) skips those families.
  *
  * Families whose writer tracks its runs in this process ([LiveRunLeftoverOwner], SEC2e2) are swept
  * by liveness instead, whatever the boundary: they need no clock.
@@ -54,11 +53,11 @@ data class ProcessLeftoverSweepResult(
 }
 
 /**
- * One writer's never-reused plaintext temp names. The writer recognises its own names; the sweep
+ * One writer's plaintext operation files. The writer recognises its own names; the sweep
  * looks only at direct children of [directoryIn] that [isLeftoverName] accepts.
  */
 interface ProcessLeftoverOwner {
-    fun directoryIn(cacheDir: File): File
+    fun directoryIn(cacheDir: File, filesDir: File): File
     fun isLeftoverName(fileName: String): Boolean
 }
 
@@ -103,9 +102,18 @@ class ProcessStartBoundary @Inject constructor(
 internal class ProcessLeftoverDirectorySweep(
     private val deleteFile: (File) -> Boolean
 ) {
-    fun sweep(owner: ProcessLeftoverOwner, cacheDir: File, processStartMillis: Long): ProcessLeftoverSweepResult {
+    fun sweep(
+        owner: ProcessLeftoverOwner,
+        cacheDir: File,
+        filesDir: File,
+        processStartMillis: Long
+    ): ProcessLeftoverSweepResult {
         val cutoff = processStartMillis - PROCESS_LEFTOVER_MARGIN_MILLIS
-        val children = owner.directoryIn(cacheDir).listFiles() ?: return ProcessLeftoverSweepResult.NONE
+        val directory = owner.directoryIn(cacheDir, filesDir)
+        if (!Files.isDirectory(directory.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            return ProcessLeftoverSweepResult.NONE
+        }
+        val children = directory.listFiles() ?: return ProcessLeftoverSweepResult.NONE
         var removed = 0
         var kept = 0
         var failed = 0

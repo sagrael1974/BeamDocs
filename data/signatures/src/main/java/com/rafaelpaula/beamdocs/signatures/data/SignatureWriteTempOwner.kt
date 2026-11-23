@@ -11,7 +11,7 @@ import javax.inject.Inject
  * process left behind. `:core:storage` cannot see this module, so the name lives here.
  */
 class SignatureWriteTempOwner @Inject constructor() : ProcessLeftoverOwner {
-    override fun directoryIn(cacheDir: File): File = cacheDir
+    override fun directoryIn(cacheDir: File, filesDir: File): File = cacheDir
 
     override fun isLeftoverName(fileName: String): Boolean = PATTERN.matches(fileName)
 

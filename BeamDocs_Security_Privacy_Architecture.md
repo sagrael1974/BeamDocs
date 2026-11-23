@@ -166,6 +166,22 @@ Out of scope unless explicitly approved:
   children and regular files only; a wall clock moved back past the margin
   since then skips these time-based families. The log carries one code with
   counts.
+- SEC2f extends the same startup sweep to the processing files left in
+  app-private `filesDir/Documents/*.pdf` and `filesDir/Thumbnails/*.jpg`.
+  Only direct regular files with the lowercase writer extensions qualify.
+  Linked files and linked owner directories are skipped. The D2 drain found
+  no document rows naming legacy paths on the two checked installs. Legacy
+  pending-scan paths no longer resolve to a file. Current scan, import,
+  normalization, signing, restore and thumbnail flows adopt their output
+  into secure storage before persisting a reference. The plaintext
+  allocators reuse a name only after its old file is gone. New writes must
+  have fresh modification times.
+  The A4 move publishes a freshly written temp, and the inactive plaintext
+  rename path must stay unreachable from production callers. These families
+  share SEC2e's cutoff, clock rollback handling and count-only aggregate.
+  `ProcessLeftoverSweepTest` covers the filesystem rules and name reuse,
+  `ProcessLeftoverOwnerBindingTest` pins the bindings, and
+  `PlaintextStartupSweepWriterGuardTest` checks the writer invariant.
 - Restore staging (SEC2e2) is swept by liveness, not by time. Each restore is
   a run registered in the process-wide `RestoreStagingRuns` (`:data:backup`,
   one lock) before its first byte, and writes its decrypted entries as

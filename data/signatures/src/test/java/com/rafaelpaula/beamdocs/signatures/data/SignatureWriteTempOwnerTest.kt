@@ -19,7 +19,7 @@ class SignatureWriteTempOwnerTest {
     fun `the write temp name older builds used is recognised, in the cache root`() {
         assertTrue(owner.isLeftoverName("sig-write-123456789.png"))
         assertTrue(owner.isLeftoverName("sig-write--42.png"))
-        assertEquals(cacheDir, owner.directoryIn(cacheDir))
+        assertEquals(cacheDir, owner.directoryIn(cacheDir, File("files")))
     }
 
     @Test
