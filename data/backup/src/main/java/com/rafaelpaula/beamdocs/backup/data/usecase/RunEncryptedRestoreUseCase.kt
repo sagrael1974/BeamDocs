@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStager
 import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignatureAccess
 import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignaturePng
+import com.rafaelpaula.beamdocs.backup.data.RestoreStagingRuns
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreSignatureOutcome
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import kotlinx.coroutines.CancellationException
@@ -22,15 +23,16 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
-import java.io.File
 import javax.inject.Inject
 
 /**
  * Restores an encrypted `.bdbak` archive.
  *
  * The archive is read sequentially and each entry is decrypted straight to a staging file, so
- * neither the archive nor the decrypted library is ever held in memory. The staging directory is
- * wiped in `finally` on every path, including success and cancellation.
+ * neither the archive nor the decrypted library is ever held in memory. Each call is its own
+ * [RestoreStagingRuns] run: its staged files are deleted by run in `finally` on every path,
+ * including success and cancellation, and a cancelled run never touches a newer run's files. Dead
+ * runs' leftovers (a killed process) are swept at the start (SEC2e2).
  *
  * [password] belongs to this call and is closed on every exit, including a caller cancelled before
  * the restore starts: `withContext` refuses such a caller before its block, so the close sits
@@ -45,6 +47,7 @@ class RunEncryptedRestoreUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
     private val commitBdbakRestore: CommitBdbakRestoreUseCase,
     private val savedSignatures: BdbakSavedSignatureAccess,
+    private val stagingRuns: RestoreStagingRuns,
     private val dispatchers: CoroutineDispatchers
 ) {
     suspend operator fun invoke(
@@ -56,10 +59,12 @@ class RunEncryptedRestoreUseCase @Inject constructor(
         source: OperationalUri,
         password: WipeablePassword
     ): EncryptedRestoreResult = withContext(dispatchers.io) {
-        val stagingDir = File(context.cacheDir, STAGING_DIR)
+        // Registered before its first byte, so no sweep ever takes this run's files for dead ones.
+        val run = stagingRuns.begin(context.cacheDir)
         var stagedCount = 0
         var staged: BdbakRestoreStageResult.Success? = null
         try {
+            stagingRuns.sweepDeadRuns(context.cacheDir)
             val sourceUri = source.unwrapForOperation()
             val archiveSize = querySize(sourceUri = source)
             if (archiveSize != null && archiveSize > BdbakFormatLimits.MAX_ARCHIVE_BYTES) {
@@ -70,10 +75,9 @@ class RunEncryptedRestoreUseCase @Inject constructor(
                 )
             }
 
-            stagingDir.wipe()
             val stageResult = context.contentResolver.openInputStream(sourceUri)?.use { input ->
                 BufferedInputStream(input, STREAM_BUFFER_BYTES).use { buffered ->
-                    BdbakRestoreStager(stagingDir).stage(buffered, password)
+                    BdbakRestoreStager(run).stage(buffered, password)
                 }
             } ?: return@withContext EncryptedRestoreResult(
                 restored = 0,
@@ -129,7 +133,7 @@ class RunEncryptedRestoreUseCase @Inject constructor(
             )
         } finally {
             staged?.wipeWorkspace()
-            stagingDir.wipe()
+            stagingRuns.end(run)
         }
     }
 
@@ -144,13 +148,6 @@ class RunEncryptedRestoreUseCase @Inject constructor(
             EncryptedRestoreSignatureOutcome.FAILED
         } finally {
             png.wipe()
-        }
-    }
-
-    private fun File.wipe() {
-        runCatching {
-            listFiles()?.forEach { file -> file.delete() }
-            delete()
         }
     }
 
@@ -185,7 +182,6 @@ class RunEncryptedRestoreUseCase @Inject constructor(
         }
 
     private companion object {
-        const val STAGING_DIR = "BdbakRestoreStaging"
         const val STREAM_BUFFER_BYTES = 256 * 1024
     }
 }

@@ -76,7 +76,7 @@ class BdbakWorkspaceEntryRestoreTest {
         )
         val stagingDir = Files.createTempDirectory("bdbak-workspace").toFile()
 
-        val result = BdbakRestoreStager(stagingDir).stage(ByteArrayInputStream(output.toByteArray()), password())
+        val result = stagerFor(stagingDir).stage(ByteArrayInputStream(output.toByteArray()), password())
 
         assertEquals(BdbakRestoreStageResult.Invalid(BdbakRestoreStageError.WORKSPACE_TOO_LARGE), result)
         assertEquals(0, stagingDir.listFiles().orEmpty().size)
@@ -141,7 +141,7 @@ class BdbakWorkspaceEntryRestoreTest {
         archive: ByteArray,
         stagingDir: File = Files.createTempDirectory("bdbak-workspace").toFile()
     ): BdbakRestoreStageResult.Success =
-        BdbakRestoreStager(stagingDir)
+        stagerFor(stagingDir)
             .stage(ByteArrayInputStream(archive), password()) as BdbakRestoreStageResult.Success
 
     private fun stageResult(

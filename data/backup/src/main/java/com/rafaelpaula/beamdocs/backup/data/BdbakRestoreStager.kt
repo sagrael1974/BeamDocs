@@ -7,11 +7,12 @@ import java.util.Base64
 import javax.crypto.AEADBadTagException
 
 /**
- * Decrypts an archive entry by entry and stages each payload as a file under [stagingDir].
+ * Decrypts an archive entry by entry and stages each payload as a file of [run].
  *
  * Staging on disk rather than in RAM is what keeps a whole-library restore inside the Android heap:
- * only one entry is decrypted at a time. The staging directory is caller-owned — it must be wiped in
- * a `finally` on every path, including success.
+ * only one entry is decrypted at a time. The run is caller-owned — the caller ends it through
+ * [RestoreStagingRuns.end] in a `finally` on every path, including success, which also removes a
+ * file whose write failed halfway and so never reached the staged list.
  *
  * The workspace entry is the exception (BK2c): it holds titles, learning rules and possibly the
  * saved signature, so it is kept in memory, bounded by [BdbakFormatLimits.MAX_WORKSPACE_ENTRY_BYTES],
@@ -22,7 +23,7 @@ import javax.crypto.AEADBadTagException
  * key (BK4b, [bdbakDecryptFailureError]); the first entry failing stays ambiguous.
  */
 internal class BdbakRestoreStager(
-    private val stagingDir: File
+    private val run: RestoreStagingRun
 ) {
     fun stage(
         input: InputStream,
@@ -54,7 +55,6 @@ internal class BdbakRestoreStager(
                 )
             }
 
-        stagingDir.mkdirs()
         val staged = mutableListOf<BdbakStagedRestoreEntry>()
         var workspace: BdbakStagedWorkspace? = null
         var earlierEntryAuthenticated = false
@@ -103,8 +103,7 @@ internal class BdbakRestoreStager(
                     if (plainBytes.size.toLong() != manifestEntry.byteSize) {
                         return invalid(BdbakRestoreStageError.SIZE_MISMATCH)
                     }
-                    val stagedFile = File(stagingDir, "entry_${staged.size}.pdf")
-                    stagedFile.writeBytes(plainBytes)
+                    val stagedFile = run.writeEntry(staged.size, plainBytes)
                     staged += BdbakStagedRestoreEntry(
                         manifestEntry = manifestEntry,
                         plainFile = stagedFile

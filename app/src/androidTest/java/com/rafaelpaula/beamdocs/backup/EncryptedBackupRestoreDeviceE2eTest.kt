@@ -156,7 +156,7 @@ class EncryptedBackupRestoreDeviceE2eTest {
         val restoredBytes = wiring.restoredPdfBytes(restoreDatabase, restoreStore, row.fileUri)
         assertArrayEquals(originalBytes, restoredBytes)
         assertEquals("workspace row and artifacts commit together", 0, restoreDatabase.artifactCommitJournalDao().openCount())
-        assertNull("staging is wiped on successful restore", File(restoreContext.cacheDir, "BdbakRestoreStaging").takeIf(File::exists))
+        assertTrue("no staged file survives a successful restore", File(restoreContext.cacheDir, "BdbakRestoreStaging").listFiles().isNullOrEmpty())
         assertFalse("clean target contains no loose source PDF", File(restoreContext.filesDir, "synthetic.pdf").exists())
     }
 

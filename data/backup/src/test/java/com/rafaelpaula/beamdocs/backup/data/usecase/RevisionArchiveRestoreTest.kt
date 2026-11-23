@@ -14,7 +14,7 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakHeader
 import com.rafaelpaula.beamdocs.backup.data.BdbakKdfParams
 import com.rafaelpaula.beamdocs.backup.data.BdbakManualType
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
-import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStager
+import com.rafaelpaula.beamdocs.backup.data.stagerFor
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamWriteResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamingArchiveWriter
 import com.rafaelpaula.beamdocs.backup.data.BdbakLearningCorrectionPreference
@@ -491,7 +491,7 @@ class RevisionArchiveRestoreTest {
             )
         }
         assertTrue(written is BdbakStreamWriteResult.Success)
-        return BdbakRestoreStager(File(root, "staging-${System.nanoTime()}"))
+        return stagerFor(File(root, "staging-${System.nanoTime()}"))
             .stage(ByteArrayInputStream(output.toByteArray()), WipeablePassword.from(PASSWORD.toCharArray()))
             as BdbakRestoreStageResult.Success
     }

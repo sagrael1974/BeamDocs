@@ -7,12 +7,41 @@ import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import java.nio.file.Files
 
 class AndroidSensitiveOperationCacheCleanerTest {
+
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
+    @Test
+    fun `app lock clears readable PDFs and preserves restore staging`() {
+        val cacheRoot = temporaryFolder.newFolder("cache")
+        val context = mock<Context> { on { cacheDir }.thenReturn(cacheRoot) }
+        whenever(context.applicationContext).thenReturn(context)
+        val staging = cacheRoot.resolve("BdbakRestoreStaging").also { it.mkdir() }
+        val current = staging.resolve("0f1e2d3c-4b5a-4968-8776-655443322110-0.pdf").also { it.writeText("current") }
+        val legacy = staging.resolve("entry_0.pdf").also { it.writeText("legacy") }
+        val readableDir = cacheRoot.resolve("SecureDocumentRead").also { it.mkdir() }
+        val readablePdf = readableDir.resolve("document.pdf").also { it.writeText("readable") }
+        val restoreOwner = mock<LiveRunLeftoverOwner>()
+        val cleaner = AndroidSensitiveOperationCacheCleaner(
+            context, firstPagePreviewCache(context), emptySet(), setOf(restoreOwner), unconfined
+        )
+
+        cleaner.clearReadableCaches(includeExternalScannerCache = true)
+
+        assertFalse(readablePdf.exists())
+        assertEquals("current", current.readText())
+        assertEquals("legacy", legacy.readText())
+        verifyNoInteractions(restoreOwner)
+    }
 
     @Test
     fun `clears readable document thumbnail and text artifact temp caches`() {
@@ -38,7 +67,7 @@ class AndroidSensitiveOperationCacheCleanerTest {
             it.writeText("encrypted")
         }
 
-        val cleaner = AndroidSensitiveOperationCacheCleaner(context, firstPagePreviewCache(context), emptySet(), unconfined)
+        val cleaner = AndroidSensitiveOperationCacheCleaner(context, firstPagePreviewCache(context), emptySet(), emptySet(), unconfined)
         val result = cleaner.clearReadableCaches(includeExternalScannerCache = true)
 
         assertEquals(6, result.deletedFiles)
@@ -67,7 +96,7 @@ class AndroidSensitiveOperationCacheCleanerTest {
         val pdf = documentCache.resolve("document.pdf").also { it.writeText("pdf") }
         val scannerTemp = scannerCache.resolve("scan-cache.tmp").also { it.writeText("scan") }
 
-        val cleaner = AndroidSensitiveOperationCacheCleaner(context, firstPagePreviewCache(context), emptySet(), unconfined)
+        val cleaner = AndroidSensitiveOperationCacheCleaner(context, firstPagePreviewCache(context), emptySet(), emptySet(), unconfined)
         val result = cleaner.clearReadableCaches(includeExternalScannerCache = false)
 
         assertEquals(1, result.deletedFiles)

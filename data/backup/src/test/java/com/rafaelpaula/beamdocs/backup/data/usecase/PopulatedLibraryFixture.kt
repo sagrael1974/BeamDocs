@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakLearningCorrectionPreference
 import com.rafaelpaula.beamdocs.backup.data.BdbakLearningFolderPreference
 import com.rafaelpaula.beamdocs.backup.data.BdbakLearningRule
 import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignatureAccess
+import com.rafaelpaula.beamdocs.backup.data.RestoreStagingRuns
 import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignaturePng
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamWriteResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamingArchiveWriter
@@ -181,7 +182,7 @@ internal class PopulatedLibrary(root: File) : RestoredWorkspaceRepository {
             on { cacheDir } doReturn this@PopulatedLibrary.cacheDir
             on { contentResolver } doReturn resolver
         }
-        return RunEncryptedRestoreUseCase(context, commit(), BdbakSavedSignatureAccess(signatures, FakeSignatureDecoder()), dispatchers = backupDispatchers)(
+        return RunEncryptedRestoreUseCase(context, commit(), BdbakSavedSignatureAccess(signatures, FakeSignatureDecoder()), RestoreStagingRuns(PrivacyLogger()), dispatchers = backupDispatchers)(
             OperationalUri.from(mock<Uri>()),
             WipeablePassword.from(password.toCharArray())
         )

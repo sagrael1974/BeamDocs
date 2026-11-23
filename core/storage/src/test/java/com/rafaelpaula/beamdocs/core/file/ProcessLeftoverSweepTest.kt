@@ -248,9 +248,51 @@ class ProcessLeftoverSweepTest {
         assertEquals(ProcessLeftoverSweepResult(removed = 1, kept = 5, failed = 0), result)
     }
 
+    @Test
+    fun `live-run owners are swept with the boundary and without one, the timed families only with one`() {
+        val leftover = file(readableDir, "pdf-0a1b2c3d4e5f60718293a4b5-${uuid(1)}.tmp", OLD)
+        val liveRuns = RecordingLiveRunOwner(ProcessLeftoverSweepResult(removed = 2, kept = 1, failed = 0))
+
+        val withoutBoundary = sweep(setOf(ReadablePdfDecryptTempOwner()), liveRunOwners = setOf(liveRuns), boundary = null)
+
+        assertTrue("no boundary, no timed sweep", leftover.exists())
+        assertEquals(ProcessLeftoverSweepResult(removed = 2, kept = 1, failed = 0), withoutBoundary)
+
+        val withBoundary = sweep(setOf(ReadablePdfDecryptTempOwner()), liveRunOwners = setOf(liveRuns))
+
+        assertFalse(leftover.exists())
+        assertEquals(ProcessLeftoverSweepResult(removed = 3, kept = 1, failed = 0), withBoundary)
+        assertEquals(listOf(cacheDir, cacheDir), liveRuns.cacheDirs)
+    }
+
+    @Test
+    fun `an ordinary failure in a live-run owner is counted and the others still run`() {
+        val leftover = file(readableDir, "pdf-0a1b2c3d4e5f60718293a4b5-${uuid(1)}.tmp", OLD)
+        val failing = object : LiveRunLeftoverOwner {
+            override fun sweepDeadRuns(cacheDir: File): ProcessLeftoverSweepResult = throw IllegalStateException("broken")
+        }
+        val liveRuns = RecordingLiveRunOwner(ProcessLeftoverSweepResult(removed = 1, kept = 0, failed = 0))
+
+        val result = sweep(setOf(ReadablePdfDecryptTempOwner()), liveRunOwners = linkedSetOf(failing, liveRuns))
+
+        assertFalse(leftover.exists())
+        assertEquals(ProcessLeftoverSweepResult(removed = 2, kept = 0, failed = 1), result)
+    }
+
+    private class RecordingLiveRunOwner(private val result: ProcessLeftoverSweepResult) : LiveRunLeftoverOwner {
+        val cacheDirs = mutableListOf<File>()
+
+        override fun sweepDeadRuns(cacheDir: File): ProcessLeftoverSweepResult {
+            cacheDirs += cacheDir
+            return result
+        }
+    }
+
     private fun sweep(
         owners: Set<ProcessLeftoverOwner>,
-        deleteFile: (File) -> Boolean = File::delete
+        deleteFile: (File) -> Boolean = File::delete,
+        liveRunOwners: Set<LiveRunLeftoverOwner> = emptySet(),
+        boundary: Long? = BOUNDARY
     ): ProcessLeftoverSweepResult {
         val context = mock<Context> { on { cacheDir }.thenReturn(cacheDir) }
         whenever(context.applicationContext).thenReturn(context)
@@ -259,10 +301,11 @@ class ProcessLeftoverSweepTest {
             context = context,
             firstPagePreviewCache = PdfFirstPagePreviewCache(context, dispatchers, PrivacyLogger(), SystemDefaultZoneClock),
             leftoverOwners = owners,
+            liveRunOwners = liveRunOwners,
             dispatchers = dispatchers,
             deleteFile = deleteFile
         )
-        return runBlocking { cleaner.sweep(BOUNDARY) }
+        return runBlocking { cleaner.sweep(boundary) }
     }
 
     private fun productionOwners(): Set<ProcessLeftoverOwner> =

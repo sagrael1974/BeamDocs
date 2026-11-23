@@ -16,14 +16,17 @@ import javax.inject.Singleton
  * The cache-side half of the plaintext boundary: [clearReadableCaches] wipes every readable cache
  * when the app backgrounds into App Lock, and [sweep] removes, once per process, the plaintext temps
  * a killed earlier process left behind. For the sweep it only coordinates: each
- * [ProcessLeftoverOwner] names its own temps, and one owner's ordinary failure is counted without
- * stopping the others.
+ * [ProcessLeftoverOwner] names its own temps and each [LiveRunLeftoverOwner] sweeps its dead runs;
+ * one owner's ordinary failure is counted without stopping the others. Restore staging (a
+ * [LiveRunLeftoverOwner]) is deliberately not in [clearReadableCaches]: a restore keeps running
+ * while the app is in the background (SEC2e2, App Lock decision A).
  */
 @Singleton
 class AndroidSensitiveOperationCacheCleaner internal constructor(
     private val context: Context,
     private val firstPagePreviewCache: PdfFirstPagePreviewCache,
     private val leftoverOwners: Set<ProcessLeftoverOwner>,
+    private val liveRunOwners: Set<LiveRunLeftoverOwner>,
     private val dispatchers: CoroutineDispatchers,
     deleteFile: (File) -> Boolean
 ) : SensitiveOperationCacheCleaner, ProcessLeftoverSweep {
@@ -33,17 +36,25 @@ class AndroidSensitiveOperationCacheCleaner internal constructor(
         @ApplicationContext context: Context,
         firstPagePreviewCache: PdfFirstPagePreviewCache,
         leftoverOwners: Set<@JvmSuppressWildcards ProcessLeftoverOwner>,
+        liveRunOwners: Set<@JvmSuppressWildcards LiveRunLeftoverOwner>,
         dispatchers: CoroutineDispatchers
-    ) : this(context, firstPagePreviewCache, leftoverOwners, dispatchers, File::delete)
+    ) : this(context, firstPagePreviewCache, leftoverOwners, liveRunOwners, dispatchers, File::delete)
 
     private val directorySweep = ProcessLeftoverDirectorySweep(deleteFile)
 
-    override suspend fun sweep(processStartMillis: Long): ProcessLeftoverSweepResult =
+    override suspend fun sweep(processStartMillis: Long?): ProcessLeftoverSweepResult =
         withContext(dispatchers.io) {
-            leftoverOwners.fold(ProcessLeftoverSweepResult.NONE) { total, owner ->
+            val timed: List<() -> ProcessLeftoverSweepResult> = if (processStartMillis == null) {
+                emptyList()
+            } else {
+                leftoverOwners.map { owner -> { directorySweep.sweep(owner, context.cacheDir, processStartMillis) } }
+            }
+            val live: List<() -> ProcessLeftoverSweepResult> =
+                liveRunOwners.map { owner -> { owner.sweepDeadRuns(context.cacheDir) } }
+            (timed + live).fold(ProcessLeftoverSweepResult.NONE) { total, sweepOwner ->
                 ensureActive()
                 total + try {
-                    directorySweep.sweep(owner, context.cacheDir, processStartMillis)
+                    sweepOwner()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

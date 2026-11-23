@@ -15,13 +15,28 @@ import kotlin.time.TimeSource
  * Removes the plaintext temps that an earlier, killed process left in `cacheDir` (SEC2e).
  *
  * Every writer deletes its own temp in a `finally`, so a temp outlives its writer only when the
- * process dies in between. Only families whose names are never reused are swept, and only files
- * whose last-modified time is readable and earlier than [processStartMillis] minus
+ * process dies in between. Only families whose names are never reused are swept by time, and only
+ * files whose last-modified time is readable and earlier than [processStartMillis] minus
  * [PROCESS_LEFTOVER_MARGIN_MILLIS]: a file written by this process, even after the wall clock moved
- * back inside the margin, is kept.
+ * back inside the margin, is kept. A `null` boundary (the wall clock moved back past the margin)
+ * skips those families.
+ *
+ * Families whose writer tracks its runs in this process ([LiveRunLeftoverOwner], SEC2e2) are swept
+ * by liveness instead, whatever the boundary: they need no clock.
  */
 interface ProcessLeftoverSweep {
-    suspend fun sweep(processStartMillis: Long): ProcessLeftoverSweepResult
+    suspend fun sweep(processStartMillis: Long?): ProcessLeftoverSweepResult
+}
+
+/**
+ * A writer that registers each of its runs in this process before the run's first byte (SEC2e2).
+ * A file of a run that is not active in this process is dead: the app has one process, so no other
+ * process can own it. The owner lists its directory and checks liveness under its own lock, so a
+ * run registering meanwhile is never touched; no time boundary is involved.
+ */
+interface LiveRunLeftoverOwner {
+    /** Removes the owner's files whose run is not active; counts only, [ProcessLeftoverSweepResult.kept] for live runs. */
+    fun sweepDeadRuns(cacheDir: File): ProcessLeftoverSweepResult
 }
 
 /** Counts only: no name or path ever leaves the sweep. [kept] counts the app's own names only. */
