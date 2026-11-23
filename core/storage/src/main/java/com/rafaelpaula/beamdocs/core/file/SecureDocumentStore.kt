@@ -17,8 +17,6 @@ interface SecureDocumentStore {
 
     fun savePdf(sourceUri: OperationalUri, fileName: String): String?
 
-    fun securePdf(plainPdfPath: String): String?
-
     fun <T> withReadablePdf(
         pdfPath: String,
         purpose: ReadablePdfPurpose,
@@ -75,8 +73,6 @@ interface SecureDocumentStore {
     fun readTextArtifact(ref: String?): String?
 
     fun deleteTextArtifact(ref: String?)
-
-    fun renamePdf(currentPath: String, newName: String): String?
 
     fun createDocumentFile(fileName: String): File
 

@@ -666,7 +666,6 @@ class ShareManagerTest {
         }
 
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
-        override fun securePdf(plainPdfPath: String): String? = plainPdfPath
         override fun <T> withReadablePdf(
             pdfPath: String,
             purpose: ReadablePdfPurpose,
@@ -683,7 +682,6 @@ class ShareManagerTest {
         override fun validatePdf(pdfPath: String): PdfValidationResult =
             PdfValidationResult.Valid(pageCount = 1, sizeBytes = File(pdfPath).length())
         override fun generateThumbnail(pdfPath: String): String? = null
-        override fun renamePdf(currentPath: String, newName: String): String? = currentPath
         override fun createDocumentFile(fileName: String): File = File(fileName)
         override fun deleteArtifact(path: String): Boolean = true
     }
@@ -704,7 +702,6 @@ class ShareManagerTest {
         val copyCount = AtomicInteger(0)
 
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
-        override fun securePdf(plainPdfPath: String): String? = plainPdfPath
         override fun <T> withReadablePdf(
             pdfPath: String,
             purpose: ReadablePdfPurpose,
@@ -728,7 +725,6 @@ class ShareManagerTest {
         override fun validatePdf(pdfPath: String): PdfValidationResult =
             PdfValidationResult.Valid(pageCount = 1, sizeBytes = File(pdfPath).length())
         override fun generateThumbnail(pdfPath: String): String? = null
-        override fun renamePdf(currentPath: String, newName: String): String? = currentPath
         override fun createDocumentFile(fileName: String): File = File(fileName)
         override fun deleteArtifact(path: String): Boolean = true
     }

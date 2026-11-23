@@ -9,7 +9,7 @@ class SecureDocumentStoreBoundaryTest {
     @Test
     fun `pdf storage writes go through secure document store boundary`() {
         val directCallPattern = Regex(
-            """pdfFileManager\.(savePdf|generateThumbnail|deleteFile|renameFile|createDocumentFile|validatePdfFile)\("""
+            """pdfFileManager\.(savePdf|generateThumbnail|deleteFile|createDocumentFile|validatePdfFile)\("""
         )
         val sources = ProductionSourceCorpus.files().associateBy { file ->
             file.relativeTo(ProductionSourceCorpus.rootDir).invariantSeparatorsPath

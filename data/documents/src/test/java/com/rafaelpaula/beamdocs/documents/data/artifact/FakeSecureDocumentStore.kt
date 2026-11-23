@@ -83,7 +83,6 @@ internal class FakeSecureDocumentStore : SecureDocumentStore {
     }
 
     override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
-    override fun securePdf(plainPdfPath: String): String? = null
     override fun <T> withReadablePdf(
         pdfPath: String,
         purpose: ReadablePdfPurpose,
@@ -104,6 +103,5 @@ internal class FakeSecureDocumentStore : SecureDocumentStore {
     /** What a render of [pdfPath] produces, and the file it leaves behind when it does. */
     override fun generateThumbnail(pdfPath: String): String? =
         thumbnails[File(pdfPath).absolutePath]?.also { files += it }
-    override fun renamePdf(currentPath: String, newName: String): String? = null
     override fun createDocumentFile(fileName: String): File = File(fileName)
 }

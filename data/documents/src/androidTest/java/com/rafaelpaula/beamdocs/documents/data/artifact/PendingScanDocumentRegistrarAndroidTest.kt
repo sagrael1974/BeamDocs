@@ -292,7 +292,7 @@ class PendingScanDocumentRegistrarAndroidTest {
     fun a4CopyKeepsOriginalAndCommitsReadableA4PdfWithThumbnail() = runBlocking {
         val original = File(pdfFileManager.documentsDir, "a4-original.pdf")
         writeOnePagePdf(original)
-        val secureOriginal = requireNotNull(documentStore.securePdf(original.absolutePath))
+        val secureOriginal = documentStore.encryptedDocumentFrom(original)
         val copy = A4CopyRegistrar(
             documentsRepository = documentsRepository(),
             documentStore = documentStore,
@@ -456,6 +456,15 @@ class PendingScanDocumentRegistrarAndroidTest {
             dispatchers = dispatchers,
             clock = SystemDefaultZoneClock
         )
+    }
+
+    /** Creates an encrypted document through the store's key-addressed API; the plaintext is removed. */
+    private fun EncryptedSecureDocumentStore.encryptedDocumentFrom(plain: File): String {
+        val key = java.util.UUID.randomUUID().toString()
+        val result = copyArtifactToStorageKey(plain.absolutePath, key, ArtifactKind.DOCUMENT_PDF)
+        check(result == SecureArtifactCopyResult.Created) { "the original was not secured: $result" }
+        plain.delete()
+        return requireNotNull(artifactPath(key, ArtifactKind.DOCUMENT_PDF))
     }
 
     private fun writeOnePagePdf(target: File) {

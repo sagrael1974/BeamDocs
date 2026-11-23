@@ -108,7 +108,7 @@ class EncryptedSecureDocumentStoreDeleteTest {
     @Test
     fun `an encrypted pdf whose deletion fails still forgets its readable pdf cache`() {
         val store = store(deleteFile = { false })
-        val securePath = securePdf(store, "kept-pdf")
+        val securePath = securedPdf(store, "kept-pdf")
         val readable = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.POST_SCAN_PREVIEW))
         assertTrue("precondition: a readable copy exists", readable.exists())
 
@@ -134,7 +134,7 @@ class EncryptedSecureDocumentStoreDeleteTest {
     @Test
     fun `a source missing on entry forgets no readable cache`() {
         val store = store()
-        val securePath = securePdf(store, "gone-first")
+        val securePath = securedPdf(store, "gone-first")
         val readable = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.POST_SCAN_PREVIEW))
         assertTrue(File(securePath).delete())
 
@@ -144,16 +144,16 @@ class EncryptedSecureDocumentStoreDeleteTest {
         assertEquals(emptyList<String>(), loggedErrors())
     }
 
-    private fun securePdf(store: EncryptedSecureDocumentStore, name: String): String {
+    private fun securedPdf(store: EncryptedSecureDocumentStore, name: String): String {
         val plain = File(root, "$name.pdf").also { it.writeBytes(byteArrayOf(1, 2, 3, 4)) }
-        return requireNotNull(store.securePdf(plain.absolutePath))
+        return store.encryptedDocumentFrom(plain)
     }
 
     private fun secureThumbnail(store: EncryptedSecureDocumentStore): String {
         whenever(pdfFileManager.generateThumbnail(any())).thenAnswer {
             File(root, "plain-thumb.jpg").also { it.writeBytes(byteArrayOf(1, 3, 5, 7)) }.absolutePath
         }
-        return requireNotNull(store.generateThumbnail(securePdf(store, "thumb-source")))
+        return requireNotNull(store.generateThumbnail(securedPdf(store, "thumb-source")))
     }
 
     private fun store(

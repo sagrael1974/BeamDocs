@@ -318,7 +318,6 @@ class A4CopyRegistrarTest {
         fun storageKeyFilesLeft(): List<String> = storageKeyPaths.filter { it in files }.sorted()
 
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
-        override fun securePdf(plainPdfPath: String): String? = null
         override fun <T> withReadablePdf(
             pdfPath: String,
             purpose: ReadablePdfPurpose,
@@ -363,8 +362,6 @@ class A4CopyRegistrarTest {
             files += THUMBNAIL_PATH
             return THUMBNAIL_PATH
         }
-
-        override fun renamePdf(currentPath: String, newName: String): String? = null
 
         /** The normalizer is a mock, so registering the output here is what "it wrote the file" means. */
         override fun createDocumentFile(fileName: String): File {

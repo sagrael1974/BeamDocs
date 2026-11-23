@@ -803,7 +803,7 @@ class CommitBdbakRestoreUseCaseTest {
 
     /**
      * Files as real files on disk, so "what survived the commit" is an observation, not a claim.
-     * `securePdf` is deliberately fatal: S0-c4b must never encrypt in place again.
+     * The store has no in-place encryption member any more: S0-c4b must never encrypt in place again.
      */
     private class FakeSecureDocumentStore(
         private val tempDir: File
@@ -825,9 +825,6 @@ class CommitBdbakRestoreUseCaseTest {
             get() = deletedPaths.map { it.substringAfterLast(File.separator).substringAfterLast('/') }
 
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
-
-        override fun securePdf(plainPdfPath: String): String? =
-            error("restore must not encrypt in place any more")
 
         override fun <T> withReadablePdf(
             pdfPath: String,
@@ -877,8 +874,6 @@ class CommitBdbakRestoreUseCaseTest {
                 .also { it.writeBytes(byteArrayOf(9)) }
                 .path
         }
-
-        override fun renamePdf(currentPath: String, newName: String): String? = null
 
         override fun createDocumentFile(fileName: String): File =
             error("restore must not materialise a plaintext document copy any more")

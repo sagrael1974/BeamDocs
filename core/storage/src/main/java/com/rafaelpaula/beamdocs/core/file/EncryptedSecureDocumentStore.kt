@@ -74,26 +74,6 @@ class EncryptedSecureDocumentStore internal constructor(
     override fun savePdf(sourceUri: OperationalUri, fileName: String): String? =
         pdfFileManager.savePdf(sourceUri.unwrapForOperation(), fileName)
 
-    override fun securePdf(plainPdfPath: String): String? {
-        val plainFile = File(plainPdfPath)
-        if (!plainFile.exists() || !plainFile.isFile || !plainFile.canRead()) return null
-        if (cipher.isEncrypted(plainFile)) return plainFile.absolutePath
-
-        val encryptedFile = createSecureDocumentFile(plainFile.nameWithoutExtension)
-        return runCatching {
-            cipher.encrypt(plainFile, encryptedFile)
-            pdfCache.seedFromPlaintext(plainFile, encryptedFile)
-            if (!plainFile.delete()) {
-                encryptedFile.delete()
-                return null
-            }
-            encryptedFile.absolutePath
-        }.onFailure {
-            encryptedFile.delete()
-            privacyLogger.error(SafeErrorCode.of("secure_document_encrypt_failed"))
-        }.getOrNull()
-    }
-
     override fun <T> withReadablePdf(
         pdfPath: String,
         purpose: ReadablePdfPurpose,
@@ -243,21 +223,6 @@ class EncryptedSecureDocumentStore internal constructor(
         textArtifacts.delete(ref)
     }
 
-    override fun renamePdf(currentPath: String, newName: String): String? {
-        val currentFile = File(currentPath)
-        if (!cipher.isEncrypted(currentFile)) return pdfFileManager.renameFile(currentPath, newName)
-
-        val newFile = createSecureDocumentFile(newName.removeSuffix(".pdf"))
-        return runCatching {
-            if (currentFile.renameTo(newFile)) {
-                pdfCache.onArtifactRenamed(currentFile, newFile)
-                newFile.absolutePath
-            } else {
-                null
-            }
-        }.getOrNull()
-    }
-
     override fun createDocumentFile(fileName: String): File =
         pdfFileManager.createDocumentFile(fileName)
 
@@ -302,15 +267,6 @@ class EncryptedSecureDocumentStore internal constructor(
             File(dir, name).exists()
         }
         return File(dir, uniqueName)
-    }
-
-    private fun createSecureDocumentFile(baseName: String): File {
-        val safePdfName = FileNamingUtils.sanitizePdfFileName(baseName)
-        val safeBaseName = safePdfName.removeSuffix(".pdf").ifBlank { "document" }
-        val uniqueName = FileNamingUtils.getUniqueName("$safeBaseName.$SECURE_DOCUMENT_EXTENSION") { name ->
-            File(secureDocumentsDir, name).exists()
-        }
-        return File(secureDocumentsDir, uniqueName)
     }
 
     private companion object {

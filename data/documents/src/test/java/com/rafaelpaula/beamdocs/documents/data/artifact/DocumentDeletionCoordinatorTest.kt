@@ -551,7 +551,6 @@ class DocumentDeletionCoordinatorTest {
         }
 
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = unsupported()
-        override fun securePdf(plainPdfPath: String): String? = unsupported()
         override fun <T> withReadablePdf(
             pdfPath: String,
             purpose: ReadablePdfPurpose,
@@ -570,7 +569,6 @@ class DocumentDeletionCoordinatorTest {
         override fun isSecurePath(path: String): Boolean = unsupported()
         override fun validatePdf(pdfPath: String): PdfValidationResult = unsupported()
         override fun generateThumbnail(pdfPath: String): String? = unsupported()
-        override fun renamePdf(currentPath: String, newName: String): String? = unsupported()
         override fun createDocumentFile(fileName: String): File = unsupported()
 
         private fun unsupported(): Nothing =

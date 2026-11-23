@@ -91,7 +91,7 @@ class EncryptedBackupRestoreDeviceE2eTest {
         val sourceDatabase = wiring.database(sourceContext)
         val sourceStore = wiring.secureStore(sourceContext)
         val originalBytes = onePagePdf(File(sourceContext.filesDir, "synthetic.pdf"))
-        val encryptedSource = requireNotNull(sourceStore.securePdf(File(sourceContext.filesDir, "synthetic.pdf").absolutePath))
+        val encryptedSource = sourceStore.encryptedDocumentFrom(File(sourceContext.filesDir, "synthetic.pdf"))
         // Seeded the way a save writes it: the PDF is adopted under a fresh artifact ref and the row
         // names that ref. A raw store path in `fileUri` resolves to nothing since the D3 legacy removal.
         val seeded = wiring.committer(sourceDatabase, sourceStore).commit(encryptedSource, thumbnailSourcePath = null) { pdfRef, _ ->
@@ -186,7 +186,7 @@ class EncryptedBackupRestoreDeviceE2eTest {
         ).forEachIndexed { index, row ->
             val plain = File(sourceContext.filesDir, "synthetic-$index.pdf")
             onePagePdf(plain)
-            val secured = requireNotNull(sourceStore.securePdf(plain.absolutePath))
+            val secured = sourceStore.encryptedDocumentFrom(plain)
             val seeded = committer.commit(secured, thumbnailSourcePath = null) { pdfRef, _ ->
                 sourceDatabase.documentsDao().insert(row.copy(fileUri = pdfRef))
             }
@@ -323,7 +323,7 @@ class EncryptedBackupRestoreDeviceE2eTest {
     private suspend fun seedDocument(database: AppDatabase, store: EncryptedSecureDocumentStore, context: Context, folderId: Long) {
         val plain = File(context.filesDir, "learning-${UUID.randomUUID()}.pdf")
         onePagePdf(plain)
-        val secured = requireNotNull(store.securePdf(plain.absolutePath))
+        val secured = store.encryptedDocumentFrom(plain)
         val seeded = wiring.committer(database, store).commit(secured, thumbnailSourcePath = null) { pdfRef, _ ->
             database.documentsDao().insert(
                 DocumentEntity(
@@ -431,7 +431,7 @@ class EncryptedBackupRestoreDeviceE2eTest {
     private suspend fun seedPlainDocument(database: AppDatabase, store: EncryptedSecureDocumentStore, context: Context) {
         val plain = File(context.filesDir, "signature-${UUID.randomUUID()}.pdf")
         onePagePdf(plain)
-        val secured = requireNotNull(store.securePdf(plain.absolutePath))
+        val secured = store.encryptedDocumentFrom(plain)
         val seeded = wiring.committer(database, store).commit(secured, thumbnailSourcePath = null) { pdfRef, _ ->
             database.documentsDao().insert(
                 DocumentEntity(fileName = "Signature sample.pdf", fileUri = pdfRef, thumbnailUri = null, createdAt = CREATED_AT, pageCount = 1)

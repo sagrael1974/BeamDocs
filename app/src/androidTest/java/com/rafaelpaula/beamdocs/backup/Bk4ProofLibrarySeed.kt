@@ -199,7 +199,7 @@ internal class Bk4ProofLibrarySeed(
         document.finishPage(page)
         plain.outputStream().use(document::writeTo)
         document.close()
-        return requireNotNull(store.securePdf(plain.absolutePath)) { "a seeded PDF was not secured" }
+        return store.encryptedDocumentFrom(plain)
     }
 
     private fun embeddedSignaturePng(): ByteArray {
