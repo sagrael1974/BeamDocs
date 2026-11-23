@@ -75,6 +75,15 @@ internal object KotlinSourceAnalyzer {
         )
     }
 
+    fun nameReferences(sourceKey: String, source: String, name: String): List<Int> {
+        val normalized = normalize(source)
+        val file = psiFactory.createFile(sourceKey.substringAfterLast('/'), normalized)
+        val lineStarts = lineStartsOf(normalized)
+        return PsiTreeUtil.findChildrenOfType(file, KtNameReferenceExpression::class.java)
+            .filter { it.getReferencedName() == name }
+            .map { lineOf(it.textRange.startOffset, lineStarts) }
+    }
+
     private fun importsIn(file: KtFile): Set<String> =
         file.importDirectives.mapNotNull { it.importedFqName?.asString() }.toSet()
 

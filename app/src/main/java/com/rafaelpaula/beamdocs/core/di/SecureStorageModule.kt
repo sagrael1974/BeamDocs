@@ -13,6 +13,8 @@ import com.rafaelpaula.beamdocs.core.file.OrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.core.file.OrphanThumbnailStore
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionGateway
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionManager
+import com.rafaelpaula.beamdocs.core.file.PlaintextPdfLeftoverOwner
+import com.rafaelpaula.beamdocs.core.file.PlaintextThumbnailLeftoverOwner
 import com.rafaelpaula.beamdocs.core.file.ProcessLeftoverOwner
 import com.rafaelpaula.beamdocs.core.file.ProcessLeftoverSweep
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfDecryptTempOwner
@@ -97,6 +99,14 @@ abstract class SecureStorageModule {
     @Binds
     @IntoSet
     abstract fun bindSecureTextArtifactTempOwner(impl: SecureTextArtifactTempOwner): ProcessLeftoverOwner
+
+    @Binds
+    @IntoSet
+    abstract fun bindPlaintextPdfLeftoverOwner(impl: PlaintextPdfLeftoverOwner): ProcessLeftoverOwner
+
+    @Binds
+    @IntoSet
+    abstract fun bindPlaintextThumbnailLeftoverOwner(impl: PlaintextThumbnailLeftoverOwner): ProcessLeftoverOwner
 
     @Binds
     @Singleton

@@ -47,7 +47,9 @@ class AndroidSensitiveOperationCacheCleaner internal constructor(
             val timed: List<() -> ProcessLeftoverSweepResult> = if (processStartMillis == null) {
                 emptyList()
             } else {
-                leftoverOwners.map { owner -> { directorySweep.sweep(owner, context.cacheDir, processStartMillis) } }
+                leftoverOwners.map { owner ->
+                    { directorySweep.sweep(owner, context.cacheDir, context.filesDir, processStartMillis) }
+                }
             }
             val live: List<() -> ProcessLeftoverSweepResult> =
                 liveRunOwners.map { owner -> { owner.sweepDeadRuns(context.cacheDir) } }

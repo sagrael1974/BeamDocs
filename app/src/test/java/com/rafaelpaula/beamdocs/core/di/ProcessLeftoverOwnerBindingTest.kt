@@ -10,6 +10,8 @@ import com.rafaelpaula.beamdocs.core.file.FirstPagePreviewTempOwner
 import com.rafaelpaula.beamdocs.core.file.LiveRunLeftoverOwner
 import com.rafaelpaula.beamdocs.core.file.PROCESS_LEFTOVER_MARGIN_MILLIS
 import com.rafaelpaula.beamdocs.core.file.PdfFirstPagePreviewCache
+import com.rafaelpaula.beamdocs.core.file.PlaintextPdfLeftoverOwner
+import com.rafaelpaula.beamdocs.core.file.PlaintextThumbnailLeftoverOwner
 import com.rafaelpaula.beamdocs.core.file.ProcessLeftoverOwner
 import com.rafaelpaula.beamdocs.core.file.ProcessLeftoverSweep
 import com.rafaelpaula.beamdocs.core.file.ProcessLeftoverSweepResult
@@ -46,6 +48,8 @@ class ProcessLeftoverOwnerBindingTest {
     private val root = Files.createTempDirectory("beamdocs-leftover-owners").toFile()
     private val cacheDir = File(root, "cache").also { it.mkdirs() }
 
+    private val privateFilesDir = File(root, "files").also { it.mkdirs() }
+
     @After
     fun tearDown() {
         root.deleteRecursively()
@@ -60,11 +64,13 @@ class ProcessLeftoverOwnerBindingTest {
                 ReadablePdfDecryptTempOwner::class.java,
                 FirstPagePreviewTempOwner::class.java,
                 SecureTextArtifactTempOwner::class.java,
+                PlaintextPdfLeftoverOwner::class.java,
+                PlaintextThumbnailLeftoverOwner::class.java,
                 SignatureWriteTempOwner::class.java
             ),
             owners.toSet()
         )
-        assertEquals("one binding per owner", 4, owners.size)
+        assertEquals("one binding per owner", 6, owners.size)
     }
 
     @Test
@@ -138,6 +144,7 @@ class ProcessLeftoverOwnerBindingTest {
     private fun cleaner(): AndroidSensitiveOperationCacheCleaner {
         val context = mock<Context> { on { cacheDir }.thenReturn(cacheDir) }
         whenever(context.applicationContext).thenReturn(context)
+        whenever(context.filesDir).thenReturn(privateFilesDir)
         val dispatchers = CoroutineDispatchers(Dispatchers.Unconfined, Dispatchers.Unconfined, Dispatchers.Unconfined)
         return AndroidSensitiveOperationCacheCleaner(
             context,
@@ -146,6 +153,8 @@ class ProcessLeftoverOwnerBindingTest {
                 ReadablePdfDecryptTempOwner(),
                 FirstPagePreviewTempOwner(),
                 SecureTextArtifactTempOwner(),
+                PlaintextPdfLeftoverOwner(),
+                PlaintextThumbnailLeftoverOwner(),
                 SignatureWriteTempOwner()
             ),
             setOf(RestoreStagingRuns(PrivacyLogger())),

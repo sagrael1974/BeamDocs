@@ -8,6 +8,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assume.assumeNoException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -17,6 +18,7 @@ import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.time.Clock
 import java.time.Instant
@@ -33,6 +35,7 @@ import kotlin.time.TestTimeSource
 class ProcessLeftoverSweepTest {
 
     private val root = Files.createTempDirectory("beamdocs-leftover-sweep").toFile()
+    private val privateFilesDir = File(root, "files").also { it.mkdirs() }
     private val cacheDir = File(root, "cache").also { it.mkdirs() }
     private val readableDir = File(cacheDir, "SecureDocumentRead").also { it.mkdirs() }
     private val previewDir = File(cacheDir, "FirstPagePreviewCache").also { it.mkdirs() }
@@ -79,6 +82,113 @@ class ProcessLeftoverSweepTest {
         assertFalse(legacy.exists())
         assertFalse(legacySuffixed.exists())
         assertEquals(ProcessLeftoverSweepResult(removed = 2, kept = 0, failed = 0), result)
+    }
+
+    @Test
+    fun `the PDF and thumbnail families share the process age cutoff`() {
+        val pdf = ageFamily(File(privateFilesDir, "Documents")) { "Scan $it.pdf" }
+        val jpg = ageFamily(File(privateFilesDir, "Thumbnails")) { "Scan $it.jpg" }
+
+        val result = sweep(owners = productionOwners())
+
+        (listOf(pdf, jpg)).forEach { family ->
+            assertFalse(family.getValue("old").exists())
+            (family - "old").forEach { (age, file) -> assertTrue("$age must stay", file.exists()) }
+        }
+        assertEquals(ProcessLeftoverSweepResult(removed = 2, kept = 10, failed = 0), result)
+    }
+
+    @Test
+    fun `only direct children of the two private files directories with writer extensions are swept`() {
+        val kept = listOf(
+            file(File(privateFilesDir, "Documents"), "Scan.PDF", OLD),
+            file(File(privateFilesDir, "Documents"), "Scan.jpg", OLD),
+            file(File(privateFilesDir, "Documents"), "Scan.pdf.tmp", OLD),
+            file(File(privateFilesDir, "Documents/nested"), "Scan.pdf", OLD),
+            file(File(privateFilesDir, "Thumbnails"), "Scan.JPG", OLD),
+            file(File(privateFilesDir, "Thumbnails"), "Scan.jpeg", OLD),
+            file(File(privateFilesDir, "Thumbnails"), "Scan.pdf", OLD),
+            file(File(privateFilesDir, "Thumbnails/nested.jpg"), "Scan.jpg", OLD),
+            file(File(cacheDir, "Documents"), "Scan.pdf", OLD),
+            file(File(cacheDir, "Thumbnails"), "Scan.jpg", OLD),
+            file(File(root, "external/Documents"), "Scan.pdf", OLD),
+            file(File(privateFilesDir, "SecureDocuments"), "Scan.pdf", OLD),
+            file(File(privateFilesDir, "SecureThumbnails"), "Scan.jpg", OLD),
+            file(privateFilesDir, "document_12_ocr_text_snapshot.bdtxt.plain", OLD)
+        )
+
+        val result = sweep(owners = productionOwners())
+
+        kept.forEach { assertTrue("${it.name} must stay", it.exists()) }
+        assertEquals(ProcessLeftoverSweepResult.NONE, result)
+    }
+
+    @Test
+    fun `neither a linked owner directory nor a linked child is followed`() {
+        val outside = File(root, "outside")
+        val pdf = file(outside, "Scan.pdf", OLD)
+        val jpg = file(outside, "Scan.jpg", OLD)
+        val linkedDirectory = File(privateFilesDir, "Documents")
+        val linkedChild = File(privateFilesDir, "Thumbnails/Scan.jpg")
+        linkedChild.parentFile.mkdirs()
+
+        try {
+            symlink(linkedDirectory, outside)
+            symlink(linkedChild, jpg)
+
+            assertEquals(ProcessLeftoverSweepResult.NONE, sweep(owners = productionOwners()))
+            assertTrue(pdf.exists())
+            assertTrue(jpg.exists())
+            assertTrue(Files.isSymbolicLink(linkedDirectory.toPath()))
+            assertTrue(Files.isSymbolicLink(linkedChild.toPath()))
+        } finally {
+            Files.deleteIfExists(linkedChild.toPath())
+            Files.deleteIfExists(linkedDirectory.toPath())
+        }
+    }
+
+    @Test
+    fun `writers avoid a busy name until the sweep unlinks it and can then reuse it`() {
+        val pdf = file(File(privateFilesDir, "Documents"), "Scan.pdf", OLD)
+        val jpg = file(File(privateFilesDir, "Thumbnails"), "Scan.jpg", OLD)
+        val context = mock<Context>()
+        whenever(context.filesDir).thenReturn(privateFilesDir)
+        val manager = PdfFileManager(context, clock = SystemDefaultZoneClock)
+
+        val result = sweep(owners = productionOwners(), deleteFile = { candidate ->
+            val allocate = when (candidate) {
+                pdf -> { { manager.createDocumentFile("Scan.PDF") } }
+                jpg -> { { manager.createThumbnailFile("Scan.jpg") } }
+                else -> error("Unexpected deletion")
+            }
+            val alternative = allocate()
+            assertTrue("writer must avoid the busy name", candidate != alternative)
+            alternative.writeText("parallel write")
+            assertEquals("plaintext", candidate.readText())
+            assertTrue(candidate.delete())
+
+            assertEquals(candidate, allocate())
+            candidate.writeText("new write")
+            assertTrue(candidate.setLastModified(BOUNDARY))
+            true
+        })
+
+        assertEquals(ProcessLeftoverSweepResult(removed = 2, kept = 0, failed = 0), result)
+        assertEquals("new write", pdf.readText())
+        assertEquals("new write", jpg.readText())
+    }
+
+    @Test
+    fun `a clock rollback past the margin skips both private files families`() {
+        val pdf = file(File(privateFilesDir, "Documents"), "Scan.pdf", OLD)
+        val jpg = file(File(privateFilesDir, "Thumbnails"), "Scan.jpg", OLD)
+        val clock = MutableClock(BOUNDARY)
+        val boundary = ProcessStartBoundary(clock, TestTimeSource()).also { it.record() }
+        clock.millis = OLD
+
+        assertEquals(ProcessLeftoverSweepResult.NONE, sweep(owners = productionOwners(), boundary = boundary.millisOrNull()))
+        assertTrue(pdf.exists())
+        assertTrue(jpg.exists())
     }
 
     @Test
@@ -156,7 +266,7 @@ class ProcessLeftoverSweepTest {
     fun `an ordinary failure in one owner leaves the others to run`() {
         val leftover = file(readableDir, "pdf-0a1b2c3d4e5f60718293a4b5-${uuid(1)}.tmp", OLD)
         val failing = object : ProcessLeftoverOwner {
-            override fun directoryIn(cacheDir: File): File = throw IllegalStateException("broken owner")
+            override fun directoryIn(cacheDir: File, filesDir: File): File = throw IllegalStateException("broken owner")
             override fun isLeftoverName(fileName: String): Boolean = true
         }
 
@@ -170,7 +280,7 @@ class ProcessLeftoverSweepTest {
     fun `a cancellation in one owner propagates and stops the rest`() {
         val leftover = file(readableDir, "pdf-0a1b2c3d4e5f60718293a4b5-${uuid(1)}.tmp", OLD)
         val cancelling = object : ProcessLeftoverOwner {
-            override fun directoryIn(cacheDir: File): File = throw CancellationException("stopped")
+            override fun directoryIn(cacheDir: File, filesDir: File): File = throw CancellationException("stopped")
             override fun isLeftoverName(fileName: String): Boolean = true
         }
 
@@ -296,6 +406,7 @@ class ProcessLeftoverSweepTest {
     ): ProcessLeftoverSweepResult {
         val context = mock<Context> { on { cacheDir }.thenReturn(cacheDir) }
         whenever(context.applicationContext).thenReturn(context)
+        whenever(context.filesDir).thenReturn(privateFilesDir)
         val dispatchers = CoroutineDispatchers(Dispatchers.Unconfined, Dispatchers.Unconfined, Dispatchers.Unconfined)
         val cleaner = AndroidSensitiveOperationCacheCleaner(
             context = context,
@@ -309,7 +420,23 @@ class ProcessLeftoverSweepTest {
     }
 
     private fun productionOwners(): Set<ProcessLeftoverOwner> =
-        setOf(ReadablePdfDecryptTempOwner(), FirstPagePreviewTempOwner(), SecureTextArtifactTempOwner())
+        setOf(
+            ReadablePdfDecryptTempOwner(),
+            FirstPagePreviewTempOwner(),
+            SecureTextArtifactTempOwner(),
+            PlaintextPdfLeftoverOwner(),
+            PlaintextThumbnailLeftoverOwner()
+        )
+
+    private fun symlink(link: File, target: File) {
+        try {
+            Files.createSymbolicLink(link.toPath(), target.toPath())
+        } catch (e: IOException) {
+            // Windows without developer mode or SeCreateSymbolicLinkPrivilege cannot create links.
+            if (!System.getProperty("os.name").startsWith("Windows")) throw e
+            assumeNoException(e)
+        }
+    }
 
     private fun file(directory: File, name: String, lastModified: Long): File {
         directory.mkdirs()
