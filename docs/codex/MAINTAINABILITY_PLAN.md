@@ -4927,6 +4927,24 @@ SEC2h-b, promotion at finalize through the journal (dpdf copy and thumbnail in o
 commit, a source kind that copies the encrypted staged file without deleting it).
 Scoped after SEC2h-a; the SEC2h-0 regression test moves with it.
 
+*SEC2h-0 merged 2026-11-23* as PR #327 (`f05e3549`, head `22200d0a`, local full
+gate green on the head, [skip ci] merge subject) on Rafael's "Scal i posprzątaj".
+Independent QA PASS 9/9 on `6de1648b` (JVM fresh run + D0). The data loss was
+reproduced on real Room on D0 (unconditional remove -> committed PDF `Missing`).
+Fix: `discardProduced` removes the promoted PDF only when
+`ArtifactOwnerReferenceDao.isReferencedByOwner` finds no owner after the
+transaction; a failing check keeps the file and logs
+`pending_finalize_owner_check_failed` (code only). Second path found by QA:
+`commitThumbnail(null)`/`commitArtifacts(emptyList())` now run through
+`commitRowOnly` (NonCancellable `commitRow` + row capture, then `ensureActive`),
+so an empty-sources commit always finishes before a cancellation reaches the
+caller (also affects `Reset(null)` and an empty `.bdbak` workspace; QA found no
+caller harmed). Sibling audit: Replacer, A4, bdbak/auto restore delete only
+plaintext/generated files; RevisionCommitter `Reset(null)` safe (2 JVM tests).
+Registrar now has 8 constructor dependencies (limit). Follow-up: nothing sweeps
+an unowned `dpdf` left by a failed owner check. Evidence `BeamDocs/tmp/sec2h0-qa`,
+`BeamDocs/tmp/sec2h0-worker`.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
