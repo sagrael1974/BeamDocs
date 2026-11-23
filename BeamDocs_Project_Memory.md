@@ -2792,6 +2792,16 @@ Engineering rules:
   cannot explain keeps both file and journal row. The grace window only keeps
   recovery out of the way of a commit in flight; correctness does not rest on
   it.
+- A scan/import session adopts its staged PDF through the same commit
+  (SEC2h-a, 2026-11-23). `DataPendingScanSessionCreator` passes the pipeline's
+  staged file to `DocumentArtifactCommitter.commitArtifacts` and writes the
+  session inside the committing transaction, so the `STAGED_PDF` ref is
+  journalled before the copy and the journal closes with the session row. The
+  session stores exactly `ArtifactRefCodec.encode` of that ref, the string
+  recovery's owner check compares. The creator never removes a ref itself: the
+  committer takes back an uncommitted copy, and a cancellation after the commit
+  keeps the session and its PDF. Only the pipeline's plaintext files are the
+  creator's to delete, on every path.
 - The deletion commit runs `NonCancellable` once started (C0.6, 2026-10-27),
   because Room can commit and still report the caller's cancellation; the
   coordinator checks for cancellation right before the commit, runs the

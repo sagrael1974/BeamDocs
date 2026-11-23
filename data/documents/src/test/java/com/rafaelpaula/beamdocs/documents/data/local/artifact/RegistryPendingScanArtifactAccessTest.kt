@@ -13,7 +13,6 @@ import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
-import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.domain.model.StagedPreviewSource
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -32,7 +31,7 @@ import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 
 /**
- * The staged half of dual-read: registration, promotion into a saved document, and the removal
+ * The staged half of dual-read: promotion into a saved document, and the removal
  * paths a discarded or expired session runs. Every failure exit here deletes a file or retires a
  * row, so each one is pinned.
  */
@@ -73,28 +72,6 @@ class RegistryPendingScanArtifactAccessTest {
         storageKey = storageKey,
         updatedAtMillis = 1L
     )
-
-    @Test
-    fun `registration returns the ref the copy landed under`() = runTest {
-        whenever(registry.mint(ArtifactKind.STAGED_PDF)).thenReturn(stagedRef)
-        whenever(registry.recordOf(stagedRef)).thenReturn(registeredStaged())
-        whenever(documentStore.copyArtifactToStorageKey("staged.pdf", storageKey, ArtifactKind.STAGED_PDF))
-            .thenReturn(SecureArtifactCopyResult.Created)
-
-        assertEquals(stagedLocator, access(testScheduler).register("staged.pdf"))
-    }
-
-    /** A copy that never landed must retire its row rather than leave a ref pointing at nothing. */
-    @Test
-    fun `a failed copy retires the minted ref`() = runTest {
-        whenever(registry.mint(ArtifactKind.STAGED_PDF)).thenReturn(stagedRef)
-        whenever(registry.recordOf(stagedRef)).thenReturn(registeredStaged())
-        whenever(documentStore.copyArtifactToStorageKey(any(), any(), any()))
-            .thenReturn(SecureArtifactCopyResult.Failed)
-
-        assertNull(access(testScheduler).register("staged.pdf"))
-        verify(registry).updateState(stagedRef, ArtifactState.DELETED)
-    }
 
     @Test
     fun `a registered staged pdf is promoted through the artifact store`() = runTest {
