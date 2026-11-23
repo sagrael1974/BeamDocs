@@ -43,10 +43,19 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.A4CopyOutcome
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentResult
+import com.rafaelpaula.beamdocs.core.file.ArtifactReadResult
+import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import java.io.File
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.concurrent.CountDownLatch
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -82,6 +91,8 @@ class PendingScanDocumentRegistrarAndroidTest {
     private lateinit var artifacts: RegistryPendingScanArtifactAccess
     private lateinit var registrar: PendingScanDocumentRegistrar
     private lateinit var committer: DocumentArtifactCommitter
+    private lateinit var artifactStore: RoomDocumentArtifactStore
+    private lateinit var thumbnails: PendingScanThumbnailRenderer
 
     @Before
     fun setUp() {
@@ -140,21 +151,26 @@ class PendingScanDocumentRegistrarAndroidTest {
                 documentStore = documentStore,
                 dispatchers = dispatchers
             )
-        registrar = PendingScanDocumentRegistrar(
-            dao = database.documentsDao(),
-            sessionDao = database.pendingScanSessionDao(),
-            artifacts = artifacts,
-            thumbnails = PendingScanThumbnailRenderer(
-                artifactStore = artifactStore,
-                artifactPaths = artifactPaths,
-                documentStore = documentStore,
-                dispatchers = dispatchers,
-                privacyLogger = PrivacyLogger()
-            ),
-            committer = committer,
-            clock = SystemDefaultZoneClock
+        this.artifactStore = artifactStore
+        thumbnails = PendingScanThumbnailRenderer(
+            artifactStore = artifactStore,
+            artifactPaths = artifactPaths,
+            documentStore = documentStore,
+            dispatchers = dispatchers,
+            privacyLogger = PrivacyLogger()
         )
+        registrar = registrarWith(SystemDefaultZoneClock)
     }
+
+    private fun registrarWith(clock: Clock) = PendingScanDocumentRegistrar(
+        dao = database.documentsDao(),
+        sessionDao = database.pendingScanSessionDao(),
+        artifacts = artifacts,
+        thumbnails = thumbnails,
+        committer = committer,
+        ownerReferences = database.artifactOwnerReferenceDao(),
+        clock = clock
+    )
 
     @After
     fun tearDown() {
@@ -340,6 +356,41 @@ class PendingScanDocumentRegistrarAndroidTest {
         Unit
     }
 
+    /**
+     * SEC2h-0: a worker stop that lands while the row commits. The registrar reads the row's clock
+     * inside the committing transaction, so cancelling the caller there delivers the cancellation
+     * after a real Room commit. The cancellation still propagates, and the document it committed
+     * keeps a PDF that opens.
+     */
+    @Test
+    fun aCancellationAfterTheRowCommittedKeepsTheDocumentPdfReadable() = runBlocking {
+        givenSession(stagedLocator = ArtifactRefCodec.encode(registeredStagedPdf()))
+        lateinit var caller: Job
+        val stopping = registrarWith(CancellingClock { caller.cancel() })
+        caller = launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+            stopping.savePendingDocument(SESSION_ID)
+        }
+        caller.start()
+        caller.join()
+
+        assertTrue("the cancellation still reaches the caller", caller.isCancelled)
+        val row = requireNotNull(database.documentsDao().getPendingBySessionId(SESSION_ID)) {
+            "the row was committed before the cancellation arrived"
+        }
+        val pdf = requireNotNull(ArtifactRefCodec.decodeOrNull(row.fileUri, ArtifactKind.DOCUMENT_PDF))
+        val opened = artifactStore.withReadableArtifact(pdf, ReadablePdfPurpose.VIEW) { file ->
+            file.length()
+        }
+        assertTrue(
+            "the committed document's PDF must still open, was $opened",
+            opened is ArtifactReadResult.Success && opened.value > 0L
+        )
+        assertEquals(
+            PendingScanSessionStatus.FINALIZED,
+            requireNotNull(database.pendingScanSessionDao().getById(SESSION_ID)).status
+        )
+    }
+
     @Test
     fun twoConcurrentFinalizersLeaveOneCanonicalDocumentAndNoLosingArtifacts() = runBlocking {
         givenSession(stagedLocator = ArtifactRefCodec.encode(registeredStagedPdf()))
@@ -474,6 +525,20 @@ class PendingScanDocumentRegistrarAndroidTest {
         document.finishPage(page)
         target.outputStream().use(document::writeTo)
         document.close()
+    }
+
+    /** The wall clock, running [onRead] on every read: the registrar reads it inside the commit. */
+    private class CancellingClock(private val onRead: () -> Unit) : Clock() {
+        override fun getZone(): ZoneId = ZoneOffset.UTC
+
+        override fun withZone(zone: ZoneId): Clock = this
+
+        override fun instant(): Instant = Instant.ofEpochMilli(millis())
+
+        override fun millis(): Long {
+            onRead()
+            return System.currentTimeMillis()
+        }
     }
 
     private companion object {
