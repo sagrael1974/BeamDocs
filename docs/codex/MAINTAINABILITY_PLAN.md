@@ -4722,6 +4722,24 @@ Coordinator rulings before the build (from the QA agent's scenario pass):
 - The boundary is a value stored in `ScannerApp.onCreate`; the sweep receives
   it, never reads the clock for it.
 
+*SEC2e built 2026-11-23* as PR #322 (head `30dd7151`, base `3625676e`), not
+merged. Owners (`ReadablePdfDecryptTempOwner`, `FirstPagePreviewTempOwner`,
+`SecureTextArtifactTempOwner` in `:core:storage`, `SignatureWriteTempOwner` in
+`:data:signatures`) join a Hilt set; `ProcessLeftoverSweep` /
+`ProcessStartBoundary` in `:core:storage` (not `:core:security`: no new gradle
+edge); `AndroidSensitiveOperationCacheCleaner` coordinates; one
+`process_leftover_sweep` code with counts. Deviations: the draft cleanup moved
+verbatim into `StalePendingDraftCleanup` (8-dependency gate); after review the
+boundary also tracks elapsed real time and gives no sweep when the wall clock
+fell back more than the margin. Kotlin gate green on `21eebd4b` (later commits:
+review fixes, affected tests re-run); worker mutations red. QA PASS 14/14 on
+`30dd7151`, incl. D0 end to end (5 old owned files removed, fresh, `.pdf`,
+`ShareDisplayNames` and foreign files kept; symlinks not followed; logcat counts
+only). Residual: removing `record()` from `ScannerApp` turns no JVM test red
+(`:app` has no Robolectric); only the D0 run proves it. Follow-ups: the App
+Lock wipe misses `sig-write-*.png` (pre-existing); SEC2e2 restore staging.
+Evidence `BeamDocs/tmp/sec2e-worker`, `BeamDocs/tmp/sec2e-qa`.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
