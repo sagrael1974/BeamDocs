@@ -108,13 +108,7 @@ class DocumentArtifactCommitter internal constructor(
         thumbnailSourcePath: String?,
         writeRow: suspend (thumbnailRef: String?) -> T?
     ): DocumentCommitResult<T> {
-        if (thumbnailSourcePath == null) {
-            val written = withContext(dispatchers.io) {
-                store.commitRow(intentIds(), 0) { writeRow(null) }
-            }
-                ?: return DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN)
-            return DocumentCommitResult.Committed(written)
-        }
+        if (thumbnailSourcePath == null) return commitRowOnly { writeRow(null) }
         val sources = listOf(CommitArtifactSource.File(ArtifactKind.DOCUMENT_THUMBNAIL, thumbnailSourcePath))
         return commitSources(sources) { refs -> writeRow(ArtifactRefCodec.encode(refs.first())) }
     }
@@ -132,15 +126,25 @@ class DocumentArtifactCommitter internal constructor(
         sources: List<CommitArtifactSource>,
         writeRow: suspend (refs: List<ArtifactRef>) -> T?
     ): DocumentCommitResult<T> {
-        if (sources.isEmpty()) {
-            val written = withContext(dispatchers.io) {
-                store.commitRow(intentIds(), 0) { writeRow(emptyList()) }
-            }
-                ?: return DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN)
-            return DocumentCommitResult.Committed(written)
-        }
+        if (sources.isEmpty()) return commitRowOnly { writeRow(emptyList()) }
         return commitSources(sources, writeRow)
     }
+
+    /**
+     * The commit with nothing to adopt: no reservation, no journal row, only the transaction - run
+     * through the same [commitRow] as every other commit (SEC2h-0). Without it, a cancellation could
+     * abort the transaction half-way or reach the caller before Room finished committing, and a
+     * caller cleaning up after that cancellation would read the database before the row it owns
+     * is visible. Here the transaction always runs to its end first, and a cancellation that arrived
+     * meanwhile reaches the caller after it, as from [commitSources].
+     */
+    private suspend fun <T : Any> commitRowOnly(writeRow: suspend () -> T?): DocumentCommitResult<T> =
+        withContext(dispatchers.io) {
+            val row = commitRow(intentIds(), emptyList(), writeRow)
+                ?: return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN)
+            ensureActive()
+            DocumentCommitResult.Committed(row)
+        }
 
     private suspend fun <T : Any> commitSources(
         sources: List<CommitArtifactSource>,

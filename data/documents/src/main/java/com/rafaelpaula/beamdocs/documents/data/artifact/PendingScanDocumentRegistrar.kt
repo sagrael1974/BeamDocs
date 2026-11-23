@@ -3,11 +3,16 @@ package com.rafaelpaula.beamdocs.documents.data.artifact
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionDao
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionEntity
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactOwnerReferenceDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.PendingScanArtifactAccess
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.isReferencedByOwner
 import com.rafaelpaula.beamdocs.documents.data.local.toDocumentSourceType
 import com.rafaelpaula.beamdocs.documents.data.local.toInitialNameSource
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingScanDocumentResult
@@ -39,6 +44,12 @@ import kotlinx.coroutines.withContext
  * that no row ended up owning. The staged artifact is never touched - it belongs to the session,
  * and it is what makes a failed finalization retryable.
  *
+ * **A failure is not proof that nothing was committed (SEC2h-0).** A cancellation can reach this
+ * call after the transaction wrote the row: the committer's `ensureActive()` after a commit, or
+ * Room handing a cancelled caller the exception for a row it already wrote. Whether the promoted
+ * PDF goes is therefore read from the database after the transaction, through the one owner check,
+ * never from what the row callback did: a callback that inserted can still be rolled back.
+ *
  * **Dispatcher:** every collaborator owns the IO dispatcher for its own work; this class adds none.
  */
 @Singleton
@@ -48,6 +59,8 @@ class PendingScanDocumentRegistrar @Inject constructor(
     private val artifacts: PendingScanArtifactAccess,
     private val thumbnails: PendingScanThumbnailRenderer,
     private val committer: DocumentArtifactCommitter,
+    private val ownerReferences: ArtifactOwnerReferenceDao,
+    private val privacyLogger: PrivacyLogger,
     private val clock: Clock
 ) : PendingScanDocumentWriter {
 
@@ -87,7 +100,7 @@ class PendingScanDocumentRegistrar @Inject constructor(
             }
         } catch (failure: Throwable) {
             // Cancellation included: the committer took back what it adopted, the rest is this
-            // call's to undo.
+            // call's to undo - unless the row was committed before the failure reached this call.
             discardProduced(rendered, promoted)
             throw failure
         }
@@ -102,13 +115,30 @@ class PendingScanDocumentRegistrar @Inject constructor(
         }
     }
 
-    /** The staged artifact is deliberately absent here: it is the session's, and it stays. */
+    /**
+     * The staged artifact is deliberately absent here: it is the session's, and it stays.
+     *
+     * The render is a plaintext file no row ever names (a committed row owns its encrypted copy),
+     * so it always goes; after a commit the committer has already deleted it, and a second delete
+     * of a missing file is a no-op. The promoted PDF goes only when no committed row owns it. An
+     * owner check that fails keeps the file - an accepted trade: nothing sweeps an unowned
+     * document PDF yet, so it stays on disk as a leak, which is strictly better than a document
+     * whose PDF is gone.
+     */
     private suspend fun discardProduced(rendered: String?, promotedLocator: String) {
         withContext(NonCancellable) {
             try {
                 thumbnails.discard(rendered)
             } finally {
-                artifacts.remove(promotedLocator, ArtifactKind.DOCUMENT_PDF)
+                val owned = suspendRunCatching { ownerReferences.isReferencedByOwner(promotedLocator) }
+                    .getOrElse {
+                        // The code only: no ref, locator or exception message reaches the log.
+                        privacyLogger.warn(SafeErrorCode.of("pending_finalize_owner_check_failed"))
+                        true
+                    }
+                if (!owned) {
+                    artifacts.remove(promotedLocator, ArtifactKind.DOCUMENT_PDF)
+                }
             }
         }
     }

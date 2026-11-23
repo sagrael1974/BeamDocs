@@ -254,6 +254,69 @@ class DocumentRevisionCommitterTest {
     }
 
     /**
+     * SEC2h-0 sibling audit: a reset without a thumbnail adopts nothing, so it takes the committer's
+     * short path, where the store can commit and still hand the caller its cancellation. What the
+     * retirement then takes back is only what the published row superseded.
+     */
+    @Test
+    fun `a reset without a thumbnail cancelled after its commit retires only what it superseded`() =
+        runTest(dispatcher) {
+            documentStore.produce(CURRENT_PDF)
+            committer.commit(edited(RevisionSignature.New(PNG)) { _, _ -> ELEMENTS.copyOf() })
+            val edited = rows.row
+            lateinit var caller: Job
+            rows.onPublished = { caller.cancel() }
+
+            caller = launch {
+                committer.commit(
+                    DocumentRevisionCommit(DOCUMENT_ID, 1, DocumentRevisionOutput.Reset(null), false)
+                )
+            }
+            caller.join()
+
+            assertTrue(caller.isCancelled)
+            assertEquals(2L, rows.row.revision)
+            assertRetired(edited.currentPdf!!, edited.payload!!, edited.signature!!)
+            assertTrue(
+                "nothing the committed row owns is retired",
+                database.retiredRefs().none { retired -> ArtifactRefCodec.encode(retired) in database.ownerColumns }
+            )
+            assertEquals(emptyList<String>(), database.openIntents())
+        }
+
+    /**
+     * The other half of the same audit: the publication ran but its transaction rolled back, and a
+     * cancellation reached the caller. The `published` flag is set inside the row callback, so the
+     * retirement still runs - and the owner check inside each claim keeps every artifact the
+     * unchanged row still owns.
+     */
+    @Test
+    fun `a reset without a thumbnail whose publication rolled back retires nothing the row still owns`() =
+        runTest(dispatcher) {
+            documentStore.produce(CURRENT_PDF)
+            committer.commit(edited(RevisionSignature.New(PNG)) { _, _ -> ELEMENTS.copyOf() })
+            val edited = rows.row
+            rows.onPublished = { throw CancellationException("stopped before the commit") }
+
+            val thrown = runCatching {
+                committer.commit(
+                    DocumentRevisionCommit(DOCUMENT_ID, 1, DocumentRevisionOutput.Reset(null), false)
+                )
+            }.exceptionOrNull()
+
+            assertTrue(thrown is CancellationException)
+            listOfNotNull(edited.currentPdf, edited.payload, edited.signature).forEach { owned ->
+                assertTrue("the transaction rolled back, so the row still owns $owned", ArtifactRefCodec.encode(owned) in database.ownerColumns)
+                // Only the files are asserted: unlike Room, the fake does not roll the registry
+                // states of a journalled retirement back with the transaction.
+                assertTrue(
+                    "$owned is still owned, so its file stays",
+                    documentStore.exists(documentStore.artifactPath(storageKeyOf(owned), owned.kind))
+                )
+            }
+        }
+
+    /**
      * The retirement after a cancelled publication runs to its end: each step may suspend, and one
      * failed step neither stops the next nor replaces the caller's cancellation.
      */

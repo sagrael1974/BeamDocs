@@ -13,6 +13,8 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJour
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -213,6 +215,38 @@ class DocumentArtifactCommitterTest {
                 "the plaintext sources are duplicates once the row owns the copies",
                 documentStore.deleted.containsAll(listOf(PDF_SOURCE, THUMBNAIL_SOURCE))
             )
+        }
+
+    /**
+     * SEC2h-0: a commit with nothing to adopt runs its transaction to the end like every other
+     * commit. A cancellation that arrives inside it - here observed at the row's next suspension
+     * point, as a Room DAO call would - neither aborts the row nor overtakes it: the caller gets the
+     * cancellation only once the row is committed, so its cleanup reads a database that shows it.
+     */
+    @Test
+    fun `an empty commit cancelled inside the transaction commits the row before the cancellation`() =
+        runTest(dispatcher) {
+            val emptyCommits = listOf<suspend (writeRow: suspend () -> Long?) -> Unit>(
+                { writeRow -> committer.commitArtifacts(emptyList()) { writeRow() } },
+                { writeRow -> committer.commitThumbnail(null) { writeRow() } }
+            )
+            emptyCommits.forEachIndexed { index, emptyCommit ->
+                val owner = "row-$index"
+                lateinit var caller: Job
+                caller = launch {
+                    emptyCommit {
+                        caller.cancel()
+                        currentCoroutineContext().ensureActive()
+                        database.ownerColumns += owner
+                        DOCUMENT_ID
+                    }
+                }
+                caller.join()
+
+                assertTrue("the cancellation still reaches the caller", caller.isCancelled)
+                assertTrue("empty commit $index must commit its row", owner in database.ownerColumns)
+            }
+            assertEquals(emptyList<ArtifactState>(), database.states())
         }
 
     @Test
