@@ -24,7 +24,7 @@ class BdbakStreamingArchiveTest {
 
         assertEquals(BdbakStreamWriteResult.Success(written = 2), result)
         val stagingDir = Files.createTempDirectory("bdbak-stream").toFile()
-        val staged = BdbakRestoreStager(stagingDir)
+        val staged = stagerFor(stagingDir)
             .stage(ByteArrayInputStream(output.toByteArray()), password()) as BdbakRestoreStageResult.Success
         assertEquals(
             listOf("first pdf bytes", "second pdf bytes"),
@@ -122,7 +122,7 @@ class BdbakStreamingArchiveTest {
         write(output, mapOf("document_1_pdf" to ByteArray(200) { 3 }))
         val truncated = output.toByteArray().copyOf(output.size() - 50)
 
-        val staged = BdbakRestoreStager(Files.createTempDirectory("bdbak-truncated").toFile())
+        val staged = stagerFor(Files.createTempDirectory("bdbak-truncated").toFile())
             .stage(ByteArrayInputStream(truncated), password())
 
         assertEquals(

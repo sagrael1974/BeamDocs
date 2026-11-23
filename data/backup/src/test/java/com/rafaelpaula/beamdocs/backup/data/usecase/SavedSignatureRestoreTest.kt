@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakEntryPlan
 import com.rafaelpaula.beamdocs.backup.data.BdbakFormatLimits
 import com.rafaelpaula.beamdocs.backup.data.BdbakKdfParams
 import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignatureAccess
+import com.rafaelpaula.beamdocs.backup.data.RestoreStagingRuns
 import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignaturePng
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamWriteResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamingArchiveWriter
@@ -223,7 +224,7 @@ class SavedSignatureRestoreTest {
             on { cacheDir } doReturn this@SavedSignatureRestoreTest.cacheDir
             on { contentResolver } doReturn resolver
         }
-        return RunEncryptedRestoreUseCase(context, commit(), BdbakSavedSignatureAccess(signatures, decoder), dispatchers = backupDispatchers)(
+        return RunEncryptedRestoreUseCase(context, commit(), BdbakSavedSignatureAccess(signatures, decoder), RestoreStagingRuns(PrivacyLogger()), dispatchers = backupDispatchers)(
             OperationalUri.from(mock<Uri>()),
             WipeablePassword.from(PASSWORD.toCharArray())
         )

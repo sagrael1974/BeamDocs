@@ -116,7 +116,7 @@ class DocumentsStartupMaintenanceTest {
         }
 
     @Test
-    fun `no recorded boundary skips the sweep and the rest still runs`() = runTest(dispatcher) {
+    fun `no recorded boundary sweeps without one (live runs only) and the rest still runs`() = runTest(dispatcher) {
         val unrecorded = DocumentsStartupMaintenance(
             staleDraftCleanup = StalePendingDraftCleanup(
                 repository = repository,
@@ -138,7 +138,7 @@ class DocumentsStartupMaintenanceTest {
         unrecorded.tryStart()
         advanceUntilIdle()
 
-        assertEquals(emptyList<Long>(), leftoverSweep.boundaries)
+        assertEquals("the sweep still runs for the families that need no clock", listOf<Long?>(null), leftoverSweep.boundaries)
         verify(repository).cleanupExpiredCaches()
         assertEquals(1, thumbnailRepair.enqueueCount)
     }
@@ -372,10 +372,10 @@ class DocumentsStartupMaintenanceTest {
     }
 
     private class RecordingLeftoverSweep : ProcessLeftoverSweep {
-        val boundaries = mutableListOf<Long>()
+        val boundaries = mutableListOf<Long?>()
         var failure: Exception? = null
 
-        override suspend fun sweep(processStartMillis: Long): ProcessLeftoverSweepResult {
+        override suspend fun sweep(processStartMillis: Long?): ProcessLeftoverSweepResult {
             boundaries += processStartMillis
             failure?.let { throw it }
             return ProcessLeftoverSweepResult.NONE

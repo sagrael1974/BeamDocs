@@ -230,7 +230,7 @@ class BdbakRestoreStagerTest {
         val archive = encryptedArchive(entries = listOf(plainEntry("doc_7_pdf", byteArrayOf(1, 2, 3))))
         val password = password()
 
-        val staged = BdbakRestoreStager(stagingDir()).stage(ByteArrayInputStream(archive), password)
+        val staged = stagerFor(stagingDir()).stage(ByteArrayInputStream(archive), password)
         password.close()
 
         assertTrue(staged is BdbakRestoreStageResult.Success)
@@ -242,7 +242,7 @@ class BdbakRestoreStagerTest {
         stagingDir: File,
         password: WipeablePassword = password()
     ): BdbakRestoreStageResult =
-        BdbakRestoreStager(stagingDir).stage(ByteArrayInputStream(archive), password)
+        stagerFor(stagingDir).stage(ByteArrayInputStream(archive), password)
 
     /** Flips the last ciphertext byte (inside the GCM tag) of the entry at [index]. */
     private fun ByteArray.withTamperedEntry(index: Int): ByteArray {

@@ -4,7 +4,10 @@ import android.content.Context
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.AndroidSensitiveOperationCacheCleaner
+import com.rafaelpaula.beamdocs.backup.data.BackupBindingModule
+import com.rafaelpaula.beamdocs.backup.data.RestoreStagingRuns
 import com.rafaelpaula.beamdocs.core.file.FirstPagePreviewTempOwner
+import com.rafaelpaula.beamdocs.core.file.LiveRunLeftoverOwner
 import com.rafaelpaula.beamdocs.core.file.PROCESS_LEFTOVER_MARGIN_MILLIS
 import com.rafaelpaula.beamdocs.core.file.PdfFirstPagePreviewCache
 import com.rafaelpaula.beamdocs.core.file.ProcessLeftoverOwner
@@ -35,7 +38,8 @@ import java.nio.file.Files
  * `@Binds @IntoSet` declarations: every `:core:storage` temp family and the signature temp from
  * `:data:signatures` must be in the set, and the sweep must be the cache cleaner that runs them.
  * The signature family is swept here on a real directory, next to every other owner, because only
- * `:app` sees both the owner and the cleaner.
+ * `:app` sees both the owner and the cleaner. SEC2e2: the restore staging registry of `:data:backup`
+ * joins the live-run owners, and its dead runs go at the next start whatever their age.
  */
 class ProcessLeftoverOwnerBindingTest {
 
@@ -61,6 +65,40 @@ class ProcessLeftoverOwnerBindingTest {
             owners.toSet()
         )
         assertEquals("one binding per owner", 4, owners.size)
+    }
+
+    @Test
+    fun `the live-run owner set holds the restore staging registry`() {
+        val owners = BackupBindingModule::class.java.declaredMethods
+            .filter { method ->
+                method.isAnnotationPresent(Binds::class.java) &&
+                    method.isAnnotationPresent(IntoSet::class.java) &&
+                    method.returnType == LiveRunLeftoverOwner::class.java
+            }
+            .map { it.parameterTypes.single() }
+
+        assertEquals(listOf(RestoreStagingRuns::class.java), owners)
+    }
+
+    @Test
+    fun `dead restore runs go at the next start without waiting for the margin, with or without a boundary`() {
+        val fresh = System.currentTimeMillis()
+        val deadNew = file("BdbakRestoreStaging/0f1e2d3c-4b5a-4968-8776-655443322110-0.pdf", fresh)
+        val deadOld = file("BdbakRestoreStaging/entry_0.pdf", fresh)
+        val foreign = file("BdbakRestoreStaging/notes.txt", OLD)
+
+        val first = runBlocking { cleaner().sweep(BOUNDARY) }
+
+        assertFalse(deadNew.exists())
+        assertFalse(deadOld.exists())
+        assertTrue(foreign.exists())
+        assertEquals(ProcessLeftoverSweepResult(removed = 2, kept = 0, failed = 0), first)
+
+        val again = file("BdbakRestoreStaging/entry_1.pdf", fresh)
+        val withoutBoundary = runBlocking { cleaner().sweep(null) }
+
+        assertFalse("the staging sweep needs no clock", again.exists())
+        assertEquals(ProcessLeftoverSweepResult(removed = 1, kept = 0, failed = 0), withoutBoundary)
     }
 
     @Test
@@ -90,10 +128,18 @@ class ProcessLeftoverOwnerBindingTest {
             file("ShareDisplayNames/${"a".repeat(32)}.bdname", OLD)
         )
 
+        val result = runBlocking { cleaner().sweep(BOUNDARY) }
+
+        assertFalse(old.exists())
+        (kept + foreign).forEach { assertTrue("${it.name} must stay", it.exists()) }
+        assertEquals(ProcessLeftoverSweepResult(removed = 1, kept = 4, failed = 0), result)
+    }
+
+    private fun cleaner(): AndroidSensitiveOperationCacheCleaner {
         val context = mock<Context> { on { cacheDir }.thenReturn(cacheDir) }
         whenever(context.applicationContext).thenReturn(context)
         val dispatchers = CoroutineDispatchers(Dispatchers.Unconfined, Dispatchers.Unconfined, Dispatchers.Unconfined)
-        val cleaner = AndroidSensitiveOperationCacheCleaner(
+        return AndroidSensitiveOperationCacheCleaner(
             context,
             PdfFirstPagePreviewCache(context, dispatchers, PrivacyLogger(), SystemDefaultZoneClock),
             setOf(
@@ -102,13 +148,9 @@ class ProcessLeftoverOwnerBindingTest {
                 SecureTextArtifactTempOwner(),
                 SignatureWriteTempOwner()
             ),
+            setOf(RestoreStagingRuns(PrivacyLogger())),
             dispatchers
         )
-        val result = runBlocking { cleaner.sweep(BOUNDARY) }
-
-        assertFalse(old.exists())
-        (kept + foreign).forEach { assertTrue("${it.name} must stay", it.exists()) }
-        assertEquals(ProcessLeftoverSweepResult(removed = 1, kept = 4, failed = 0), result)
     }
 
     private fun file(relativePath: String, lastModified: Long): File =

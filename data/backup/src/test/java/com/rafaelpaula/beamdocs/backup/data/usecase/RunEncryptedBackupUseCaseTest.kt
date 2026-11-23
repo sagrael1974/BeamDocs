@@ -24,7 +24,7 @@ import com.rafaelpaula.beamdocs.backup.data.testPng
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestorePlanResult
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestorePlanner
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
-import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStager
+import com.rafaelpaula.beamdocs.backup.data.stagerFor
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadCodec
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceRevision
 import com.rafaelpaula.beamdocs.backup.data.RevisionArchiveFixtures as Fixtures
@@ -478,7 +478,7 @@ class RunEncryptedBackupUseCaseTest {
     }
 
     private fun stage(root: File, archive: ByteArray): BdbakRestoreStageResult.Success =
-        BdbakRestoreStager(File(root, "staging-${archive.size}"))
+        stagerFor(File(root, "staging-${archive.size}"))
             .stage(ByteArrayInputStream(archive), WipeablePassword.from(PASSWORD.toCharArray())) as BdbakRestoreStageResult.Success
 
     private fun BdbakRestoreStageResult.Success.entry(ref: String): File =

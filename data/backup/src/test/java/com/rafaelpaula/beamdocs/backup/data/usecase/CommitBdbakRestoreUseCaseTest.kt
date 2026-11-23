@@ -21,7 +21,7 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadCodec
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadBuilder
 import com.rafaelpaula.beamdocs.backup.data.BdbakStreamingArchiveWriter
 import com.rafaelpaula.beamdocs.backup.data.BdbakEntryPlan
-import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStager
+import com.rafaelpaula.beamdocs.backup.data.stagerFor
 import com.rafaelpaula.beamdocs.backup.domain.BackupWorkspaceSnapshot
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceReminder
@@ -175,7 +175,7 @@ class CommitBdbakRestoreUseCaseTest {
                 readPlaintext = { entry -> if (entry.ref == archiveRef) pdf.copyOf() else workspace.copyOf() }
             )
             assertTrue("archive must be valid for $archiveRef", written is BdbakStreamWriteResult.Success)
-            val stage = BdbakRestoreStager(File(stagingDir, "bridge-$index").also(File::mkdirs))
+            val stage = stagerFor(File(stagingDir, "bridge-$index").also(File::mkdirs))
                 .stage(ByteArrayInputStream(archive.toByteArray()), WipeablePassword.from("test-password".toCharArray()))
                 as BdbakRestoreStageResult.Success
             val repository = FakeDocumentsRepository()

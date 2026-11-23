@@ -3,7 +3,7 @@ package com.rafaelpaula.beamdocs.backup.data.usecase
 import com.rafaelpaula.beamdocs.backup.data.invoke
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_REF
 import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStageResult
-import com.rafaelpaula.beamdocs.backup.data.BdbakRestoreStager
+import com.rafaelpaula.beamdocs.backup.data.stagerFor
 import com.rafaelpaula.beamdocs.backup.data.PreservedBdbakArchive
 import com.rafaelpaula.beamdocs.backup.data.RestoreFollowUpScheduler
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
@@ -330,7 +330,7 @@ class PreservedBdbakArchiveRestoreTest {
 
     private fun stage(archive: PreservedBdbakArchive): BdbakRestoreStageResult.Success {
         val result = archive.bytes().inputStream().use { input ->
-            BdbakRestoreStager(File(root, "staging-${archive.name}"))
+            stagerFor(File(root, "staging-${archive.name}"))
                 .stage(input, WipeablePassword.from(PreservedBdbakArchive.PASSWORD.toCharArray()))
         }
         return result as? BdbakRestoreStageResult.Success

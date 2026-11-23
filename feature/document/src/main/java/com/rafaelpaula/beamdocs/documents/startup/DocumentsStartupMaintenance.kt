@@ -79,12 +79,15 @@ class DocumentsStartupMaintenance @Inject constructor(
         }
     }
 
-    /** Counts only, under one fixed code (a skip has its own): no name or path is ever logged. */
+    /**
+     * Counts only, under one fixed code (a skipped time boundary has its own): no name or path is
+     * ever logged. Without a boundary the time-based families are skipped, but the sweep still runs
+     * for the families swept by liveness (restore staging, SEC2e2), which need no clock.
+     */
     private suspend fun sweepProcessLeftovers() {
         val processStartMillis = processStartBoundary.millisOrNull()
         if (processStartMillis == null) {
             privacyLogger.debug(SafeErrorCode.of("process_leftover_sweep_skipped"))
-            return
         }
         try {
             val result = leftoverSweep.sweep(processStartMillis)

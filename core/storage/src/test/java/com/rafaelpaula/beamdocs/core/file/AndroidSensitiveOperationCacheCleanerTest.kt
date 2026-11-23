@@ -38,7 +38,7 @@ class AndroidSensitiveOperationCacheCleanerTest {
             it.writeText("encrypted")
         }
 
-        val cleaner = AndroidSensitiveOperationCacheCleaner(context, firstPagePreviewCache(context), emptySet(), unconfined)
+        val cleaner = AndroidSensitiveOperationCacheCleaner(context, firstPagePreviewCache(context), emptySet(), emptySet(), unconfined)
         val result = cleaner.clearReadableCaches(includeExternalScannerCache = true)
 
         assertEquals(6, result.deletedFiles)
@@ -67,7 +67,7 @@ class AndroidSensitiveOperationCacheCleanerTest {
         val pdf = documentCache.resolve("document.pdf").also { it.writeText("pdf") }
         val scannerTemp = scannerCache.resolve("scan-cache.tmp").also { it.writeText("scan") }
 
-        val cleaner = AndroidSensitiveOperationCacheCleaner(context, firstPagePreviewCache(context), emptySet(), unconfined)
+        val cleaner = AndroidSensitiveOperationCacheCleaner(context, firstPagePreviewCache(context), emptySet(), emptySet(), unconfined)
         val result = cleaner.clearReadableCaches(includeExternalScannerCache = false)
 
         assertEquals(1, result.deletedFiles)

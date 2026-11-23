@@ -157,14 +157,30 @@ Out of scope unless explicitly approved:
   process by the startup maintenance, for families whose names are never
   reused: `SecureDocumentRead/pdf-<key>-<uuid>.tmp`,
   `FirstPagePreviewCache/fpv-<slot>-<ms>.tmp`, `cacheDir/sig-write-<n>.png`
+  (written only by builds before SEC2e3)
   and the OCR text temps `cacheDir/<artifact>-<uuid>.txt` (plus the older
   `<artifact>.plain`). Each writer recognises its own names
   (`ProcessLeftoverOwner`); `AndroidSensitiveOperationCacheCleaner` runs them.
   A file goes only when its last-modified time is readable and earlier than
   the process start fixed in `ScannerApp.onCreate` minus 10 minutes; direct
   children and regular files only; a wall clock moved back past the margin
-  since then skips the sweep. The log carries one code with counts.
-  Restore staging is not covered (SEC2e2).
+  since then skips these time-based families. The log carries one code with
+  counts.
+- Restore staging (SEC2e2) is swept by liveness, not by time. Each restore is
+  a run registered in the process-wide `RestoreStagingRuns` (`:data:backup`,
+  one lock) before its first byte, and writes its decrypted entries as
+  `cacheDir/BdbakRestoreStaging/<runId>-<n>.pdf` (random UUID run id). Its
+  `finally` deletes every file of its run id, a half-written one included, and
+  unregisters; the directory stays, and a cancelled run never touches a newer
+  run's files. A staging file whose run is not active in this process is dead
+  (the app has one process), as is every pre-SEC2e2 `entry_<n>.pdf`: it is
+  removed at the next restore start and by the startup maintenance
+  (`LiveRunLeftoverOwner`), whatever its age and also when the time-based
+  families are skipped. Listing, the liveness check and the deletion run under
+  the registry lock; foreign names are kept. The sweep logs one code
+  (`restore_staging_sweep`) with counts only. App Lock decision A: the
+  background wipe does not touch restore staging, so a restore keeps running
+  while the app is in the background.
 - There is no storage migration any more (D3 group 3). The plaintext/v1
   migration worker, its prepared-entry journal and its migration store were
   removed after the D2 drain report showed, on the only two installs, no

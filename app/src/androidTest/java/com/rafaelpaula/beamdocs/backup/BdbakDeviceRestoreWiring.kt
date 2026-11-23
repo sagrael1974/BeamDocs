@@ -6,6 +6,7 @@ import androidx.room.Room
 import com.rafaelpaula.beamdocs.backup.data.AndroidSavedSignatureImageDecoder
 import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignatureAccess
 import com.rafaelpaula.beamdocs.backup.data.RestoreFollowUpScheduler
+import com.rafaelpaula.beamdocs.backup.data.RestoreStagingRuns
 import com.rafaelpaula.beamdocs.backup.data.usecase.CommitBdbakRestoreUseCase
 import com.rafaelpaula.beamdocs.backup.data.usecase.RunEncryptedRestoreUseCase
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
@@ -152,7 +153,7 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
             payloads = payloads(store),
             dispatchers = backupDispatchers
         )
-        return RunEncryptedRestoreUseCase(context, commit, signatureAccess(context), dispatchers = backupDispatchers)
+        return RunEncryptedRestoreUseCase(context, commit, signatureAccess(context), RestoreStagingRuns(PrivacyLogger()), dispatchers = backupDispatchers)
     }
 
     /** The production saved-signature repository on [context]'s isolated files directory. */
