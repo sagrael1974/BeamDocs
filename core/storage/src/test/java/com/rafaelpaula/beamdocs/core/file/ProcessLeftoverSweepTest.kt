@@ -18,6 +18,13 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import java.io.File
 import java.nio.file.Files
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TestTimeSource
 
 /**
  * SEC2e: the startup sweep of plaintext temps a killed process left, on a real temp directory,
@@ -177,14 +184,47 @@ class ProcessLeftoverSweepTest {
     }
 
     @Test
+    fun `one failing file does not stop the rest of its family`() {
+        val first = file(readableDir, "pdf-0a1b2c3d4e5f60718293a4b5-${uuid(1)}.tmp", OLD)
+        val second = file(readableDir, "pdf-0a1b2c3d4e5f60718293a4b5-${uuid(2)}.tmp", OLD)
+        var calls = 0
+
+        val result = sweep(
+            owners = setOf(ReadablePdfDecryptTempOwner()),
+            deleteFile = { file -> if (calls++ == 0) throw SecurityException("denied") else file.delete() }
+        )
+
+        assertTrue(first.exists() xor second.exists())
+        assertEquals(ProcessLeftoverSweepResult(removed = 1, kept = 0, failed = 1), result)
+    }
+
+    @Test
     fun `the process start boundary keeps the first recorded value`() {
-        val boundary = ProcessStartBoundary()
+        val clock = MutableClock(BOUNDARY)
+        val elapsed = TestTimeSource()
+        val boundary = ProcessStartBoundary(clock, elapsed)
         assertNull(boundary.millisOrNull())
 
-        boundary.record(BOUNDARY)
-        boundary.record(BOUNDARY + 60_000L)
+        boundary.record()
+        clock.millis = BOUNDARY + 1.hours.inWholeMilliseconds
+        elapsed += 1.hours
+        boundary.record()
 
         assertEquals(BOUNDARY, boundary.millisOrNull())
+    }
+
+    @Test
+    fun `a wall clock moved back within the margin keeps the boundary, beyond it no sweep runs`() {
+        val clock = MutableClock(BOUNDARY)
+        val elapsed = TestTimeSource()
+        val boundary = ProcessStartBoundary(clock, elapsed).also { it.record() }
+
+        elapsed += 1.hours
+        clock.millis = BOUNDARY + 1.hours.inWholeMilliseconds - 10.minutes.inWholeMilliseconds
+        assertEquals(BOUNDARY, boundary.millisOrNull())
+
+        clock.millis -= 1L
+        assertNull(boundary.millisOrNull())
     }
 
     /**
@@ -234,6 +274,13 @@ class ProcessLeftoverSweepTest {
             file.writeText("plaintext")
             assertTrue(file.setLastModified(lastModified))
         }
+    }
+
+    private class MutableClock(var millis: Long) : Clock() {
+        override fun getZone(): ZoneId = ZoneOffset.UTC
+        override fun withZone(zone: ZoneId): Clock = this
+        override fun instant(): Instant = Instant.ofEpochMilli(millis)
+        override fun millis(): Long = millis
     }
 
     private fun uuid(seed: Int): String = "%08x-0000-4000-8000-%012x".format(seed, seed)

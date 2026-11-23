@@ -16,6 +16,7 @@ import com.rafaelpaula.beamdocs.documents.domain.usecase.DocumentThumbnailRepair
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -59,7 +60,11 @@ class DocumentsStartupMaintenanceTest {
     private val ocrScheduler: OcrScheduler = mock()
     private val thumbnailRepair = CountingThumbnailRepairScheduler()
     private val leftoverSweep = RecordingLeftoverSweep()
-    private val processStartBoundary = ProcessStartBoundary().also { it.record(PROCESS_START_MILLIS) }
+    // Recorded at PROCESS_START_MILLIS, an hour before the draft cleanup clock (NOW_MILLIS).
+    private val processStartBoundary = ProcessStartBoundary(
+        Clock.fixed(Instant.ofEpochMilli(PROCESS_START_MILLIS), ZoneOffset.UTC),
+        TestTimeSource()
+    ).also { it.record() }
 
     private val maintenance = DocumentsStartupMaintenance(
         staleDraftCleanup = StalePendingDraftCleanup(
@@ -109,6 +114,34 @@ class DocumentsStartupMaintenanceTest {
             verify(sessions).cleanupExpiredSessions(any())
             assertEquals(1, thumbnailRepair.enqueueCount)
         }
+
+    @Test
+    fun `no recorded boundary skips the sweep and the rest still runs`() = runTest(dispatcher) {
+        val unrecorded = DocumentsStartupMaintenance(
+            staleDraftCleanup = StalePendingDraftCleanup(
+                repository = repository,
+                pendingScanSessionRepository = sessions,
+                deleteDocument = DeleteDocumentUseCase(repository, repository, ocrScheduler),
+                privacyLogger = PrivacyLogger(),
+                errorTracker = ErrorTracker(PrivacyLogger()),
+                clock = Clock.fixed(Instant.ofEpochMilli(NOW_MILLIS), ZoneOffset.UTC)
+            ),
+            thumbnailRepairScheduler = thumbnailRepair,
+            leftoverSweep = leftoverSweep,
+            processStartBoundary = ProcessStartBoundary(Clock.systemUTC(), TestTimeSource()),
+            privacyLogger = PrivacyLogger(),
+            errorTracker = ErrorTracker(PrivacyLogger()),
+            dispatchers = CoroutineDispatchers(dispatcher, dispatcher, dispatcher)
+        )
+        selectDrafts()
+
+        unrecorded.tryStart()
+        advanceUntilIdle()
+
+        assertEquals(emptyList<Long>(), leftoverSweep.boundaries)
+        verify(repository).cleanupExpiredCaches()
+        assertEquals(1, thumbnailRepair.enqueueCount)
+    }
 
     @Test
     fun `a cancelled sweep propagates and stops the rest of the maintenance`() = runTest(dispatcher) {

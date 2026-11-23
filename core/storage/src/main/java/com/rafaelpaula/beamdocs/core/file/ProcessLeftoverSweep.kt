@@ -3,9 +3,13 @@ package com.rafaelpaula.beamdocs.core.file
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.LinkOption
-import java.util.concurrent.atomic.AtomicLong
+import com.rafaelpaula.beamdocs.core.common.ElapsedRealtime
+import java.time.Clock
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.ComparableTimeMark
+import kotlin.time.TimeSource
 
 /**
  * Removes the plaintext temps that an earlier, killed process left in `cacheDir` (SEC2e).
@@ -47,21 +51,34 @@ interface ProcessLeftoverOwner {
  * The wall-clock time this process started, fixed once in `Application.onCreate` and only read
  * afterwards: the sweep receives it and never takes the clock itself, so a sweep that runs late
  * cannot move its own boundary forward over files this process wrote.
+ *
+ * The margin covers a wall clock moved back by up to [PROCESS_LEFTOVER_MARGIN_MILLIS]. A larger
+ * step back would make this process's own temps look older than the boundary, so
+ * [millisOrNull] answers `null` (no sweep) when the wall clock has fallen behind the elapsed real
+ * time since [record] by more than the margin.
  */
 @Singleton
-class ProcessStartBoundary @Inject constructor() {
-    private val millis = AtomicLong(UNSET)
+class ProcessStartBoundary @Inject constructor(
+    private val clock: Clock,
+    @param:ElapsedRealtime private val elapsedRealtime: TimeSource.WithComparableMarks
+) {
+    private val recorded = AtomicReference<Recorded?>(null)
 
-    /** Stores [nowMillis] on the first call; every later call keeps the first value. */
-    fun record(nowMillis: Long) {
-        millis.compareAndSet(UNSET, nowMillis)
+    /** Stores the current wall-clock time on the first call; every later call keeps the first value. */
+    fun record() {
+        recorded.compareAndSet(null, Recorded(clock.millis(), elapsedRealtime.markNow()))
     }
 
-    fun millisOrNull(): Long? = millis.get().takeIf { it != UNSET }
-
-    private companion object {
-        const val UNSET = Long.MIN_VALUE
+    /** The recorded boundary, or `null` when none was recorded or the wall clock moved back past the margin. */
+    fun millisOrNull(): Long? {
+        val start = recorded.get() ?: return null
+        val wallElapsedMillis = clock.millis() - start.wallMillis
+        val realElapsedMillis = start.mark.elapsedNow().inWholeMilliseconds
+        if (realElapsedMillis - wallElapsedMillis > PROCESS_LEFTOVER_MARGIN_MILLIS) return null
+        return start.wallMillis
     }
+
+    private class Recorded(val wallMillis: Long, val mark: ComparableTimeMark)
 }
 
 /**
@@ -79,13 +96,18 @@ internal class ProcessLeftoverDirectorySweep(
         var failed = 0
         children.forEach { file ->
             if (!owner.isLeftoverName(file.name)) return@forEach
-            if (!Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS)) return@forEach
-            val modified = file.lastModified()
-            if (modified <= 0L || modified >= cutoff) {
-                kept += 1
-                return@forEach
+            // One file that cannot be inspected or deleted is counted and does not end the family.
+            try {
+                if (!Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS)) return@forEach
+                val modified = file.lastModified()
+                if (modified <= 0L || modified >= cutoff) {
+                    kept += 1
+                    return@forEach
+                }
+                if (deleteFile(file)) removed += 1 else failed += 1
+            } catch (e: Exception) {
+                failed += 1
             }
-            if (runCatching { deleteFile(file) }.getOrDefault(false)) removed += 1 else failed += 1
         }
         return ProcessLeftoverSweepResult(removed = removed, kept = kept, failed = failed)
     }

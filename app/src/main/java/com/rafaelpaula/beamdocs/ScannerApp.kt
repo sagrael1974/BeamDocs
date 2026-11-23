@@ -17,7 +17,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.time.Clock
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -35,9 +34,6 @@ class ScannerApp : Application(), Configuration.Provider, SingletonImageLoader.F
     @Inject
     lateinit var processStartBoundary: ProcessStartBoundary
 
-    @Inject
-    lateinit var clock: Clock
-
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override val workManagerConfiguration: Configuration
@@ -52,7 +48,7 @@ class ScannerApp : Application(), Configuration.Provider, SingletonImageLoader.F
         super.onCreate()
         // Fixed before anything else runs (no IO): the startup sweep of a killed process's
         // plaintext temps (SEC2e) only removes files older than this moment minus its margin.
-        processStartBoundary.record(clock.millis())
+        processStartBoundary.record()
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         }

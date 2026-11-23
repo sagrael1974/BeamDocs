@@ -162,7 +162,8 @@ Out of scope unless explicitly approved:
   (`ProcessLeftoverOwner`); `AndroidSensitiveOperationCacheCleaner` runs them.
   A file goes only when its last-modified time is readable and earlier than
   the process start fixed in `ScannerApp.onCreate` minus 10 minutes; direct
-  children and regular files only. The log carries one code with counts.
+  children and regular files only; a wall clock moved back past the margin
+  since then skips the sweep. The log carries one code with counts.
   Restore staging is not covered (SEC2e2).
 - There is no storage migration any more (D3 group 3). The plaintext/v1
   migration worker, its prepared-entry journal and its migration store were
