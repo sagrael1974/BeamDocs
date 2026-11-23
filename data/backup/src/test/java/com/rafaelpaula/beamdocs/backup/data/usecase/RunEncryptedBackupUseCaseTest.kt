@@ -553,7 +553,6 @@ class RunEncryptedBackupUseCaseTest {
         }
 
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
-        override fun securePdf(plainPdfPath: String): String? = null
         override fun <T> withReadablePdf(
             pdfPath: String,
             purpose: ReadablePdfPurpose,
@@ -587,7 +586,6 @@ class RunEncryptedBackupUseCaseTest {
             PdfValidationResult.Valid(pageCount = 1, sizeBytes = files[pdfPath]?.length() ?: 0L)
 
         override fun generateThumbnail(pdfPath: String): String? = null
-        override fun renamePdf(currentPath: String, newName: String): String? = null
         override fun createDocumentFile(fileName: String): File = root.resolve(fileName)
         override fun deleteArtifact(path: String): Boolean = true
     }

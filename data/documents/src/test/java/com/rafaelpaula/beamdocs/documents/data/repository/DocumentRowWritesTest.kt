@@ -124,7 +124,6 @@ class DocumentRowWritesTest {
 
         val stored = row.current
         // D3 group 1: a legacy path is no longer moved; only the name columns change.
-        verify(documentStore, never()).renamePdf(any(), any())
         assertEquals("New Name.pdf", stored.fileName)
         assertEquals(legacy.absolutePath, stored.fileUri)
         assertEquals(DocumentNameSource.USER, stored.nameSource)

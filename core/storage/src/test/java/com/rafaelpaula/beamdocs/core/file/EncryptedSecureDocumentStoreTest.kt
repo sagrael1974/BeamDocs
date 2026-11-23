@@ -73,7 +73,7 @@ class EncryptedSecureDocumentStoreTest {
     }
 
     @Test
-    fun `secure pdf encrypts new document and removes plaintext source`() {
+    fun `an encrypted document reads back its plaintext and is not stored readable`() {
         val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
         val context = mock<Context> {
             on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
@@ -89,7 +89,7 @@ class EncryptedSecureDocumentStoreTest {
             monotonic = TimeSource.Monotonic
         )
 
-        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val securePath = store.encryptedDocumentFrom(source)
         val readableBytes = store.withReadablePdf(securePath, ReadablePdfPurpose.VALIDATION) { readable ->
             assertTrue(readable.exists())
             assertEquals("pdf", readable.extension)
@@ -177,39 +177,7 @@ class EncryptedSecureDocumentStoreTest {
     }
 
     @Test
-    fun `secure pdf seeds reusable readable cache from plaintext source`() {
-        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
-        val context = mock<Context> {
-            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
-            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
-        }
-        whenever(context.applicationContext).thenReturn(context)
-        val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
-        val cipher = spy(DocumentEnvelopeCipher(StaticKeyProvider))
-        val store = EncryptedSecureDocumentStore(
-            context = context,
-            pdfFileManager = mock(),
-            cipher = cipher,
-            clock = SystemDefaultZoneClock,
-            monotonic = TimeSource.Monotonic
-        )
-
-        val securePath = requireNotNull(store.securePdf(source.absolutePath))
-        val seededCacheFiles = root.resolve("cache/SecureDocumentRead").listFiles().orEmpty()
-        clearInvocations(cipher)
-        val shareFile = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.POST_SCAN_PREVIEW))
-
-        assertFalse(source.exists())
-        assertEquals(1, seededCacheFiles.size)
-        assertEquals(seededCacheFiles.single().absolutePath, shareFile.absolutePath)
-        assertTrue(shareFile.name.matches(Regex("""pdf-[0-9a-f]{24}\.pdf""")))
-        assertFalse(shareFile.name.contains("scan", ignoreCase = true))
-        assertEquals(listOf<Byte>(7, 8, 9, 10), shareFile.readBytes().toList())
-        verify(cipher, never()).decrypt(any(), any())
-    }
-
-    @Test
-    fun `readable pdf scope uses seeded cache without deleting it after OCR read`() {
+    fun `readable pdf scope uses warmed cache without deleting it after OCR read`() {
         val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
         val context = mock<Context> {
             on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
@@ -224,8 +192,10 @@ class EncryptedSecureDocumentStoreTest {
             monotonic = TimeSource.Monotonic,
             clock = SystemDefaultZoneClock
         )
-        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val securePath = store.encryptedDocumentFrom(source)
+        val warmed = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.POST_SCAN_PREVIEW))
         val seededCacheFile = root.resolve("cache/SecureDocumentRead").listFiles().orEmpty().single()
+        assertEquals(warmed.absolutePath, seededCacheFile.absolutePath)
 
         val ocrReadablePath = store.withReadablePdf(securePath, ReadablePdfPurpose.OCR) { readable ->
             assertEquals(seededCacheFile.absolutePath, readable.absolutePath)
@@ -257,7 +227,7 @@ class EncryptedSecureDocumentStoreTest {
             clock = SystemDefaultZoneClock,
             monotonic = TimeSource.Monotonic
         )
-        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val securePath = store.encryptedDocumentFrom(source)
 
         val viewerScope = requireNotNull(store.openReadablePdfScope(securePath, ReadablePdfPurpose.VIEWER_SESSION))
         val viewerFile = viewerScope.file
@@ -294,8 +264,8 @@ class EncryptedSecureDocumentStoreTest {
             clock = SystemDefaultZoneClock,
             monotonic = TimeSource.Monotonic
         )
-        val firstSecurePath = requireNotNull(store.securePdf(firstSource.absolutePath))
-        val secondSecurePath = requireNotNull(store.securePdf(secondSource.absolutePath))
+        val firstSecurePath = store.encryptedDocumentFrom(firstSource)
+        val secondSecurePath = store.encryptedDocumentFrom(secondSource)
         val firstCacheFile = requireNotNull(store.createShareablePdfCopy(firstSecurePath, ReadablePdfPurpose.POST_SCAN_PREVIEW))
         val secondCacheFile = requireNotNull(store.createShareablePdfCopy(secondSecurePath, ReadablePdfPurpose.POST_SCAN_PREVIEW))
         assertEquals(
@@ -318,41 +288,6 @@ class EncryptedSecureDocumentStoreTest {
     }
 
     @Test
-    fun `renaming secure pdf migrates readable cache to new storage path`() {
-        val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
-        val context = mock<Context> {
-            on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
-            on { cacheDir }.thenReturn(root.resolve("cache").also { it.mkdirs() })
-        }
-        whenever(context.applicationContext).thenReturn(context)
-        val source = root.resolve("scan.pdf").also { it.writeBytes(byteArrayOf(7, 8, 9, 10)) }
-        val cipher = spy(DocumentEnvelopeCipher(StaticKeyProvider))
-        val store = EncryptedSecureDocumentStore(
-            context = context,
-            pdfFileManager = mock(),
-            cipher = cipher,
-            clock = SystemDefaultZoneClock,
-            monotonic = TimeSource.Monotonic
-        )
-        val securePath = requireNotNull(store.securePdf(source.absolutePath))
-        val originalCacheFile = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.POST_SCAN_PREVIEW))
-        clearInvocations(cipher)
-
-        val renamedPath = requireNotNull(store.renamePdf(securePath, "renamed.pdf"))
-        val viewerCacheFile = requireNotNull(store.createShareablePdfCopy(renamedPath, ReadablePdfPurpose.VIEWER_SESSION))
-
-        assertFalse(File(securePath).exists())
-        assertTrue(File(renamedPath).exists())
-        assertFalse(originalCacheFile.exists())
-        assertEquals(listOf<Byte>(7, 8, 9, 10), viewerCacheFile.readBytes().toList())
-        assertEquals(
-            listOf(viewerCacheFile.name),
-            root.resolve("cache/SecureDocumentRead").list()?.toList().orEmpty()
-        )
-        verify(cipher, never()).decrypt(any(), any())
-    }
-
-    @Test
     fun `post scan preview cache is reused by viewer session`() {
         val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
         val context = mock<Context> {
@@ -369,7 +304,7 @@ class EncryptedSecureDocumentStoreTest {
             monotonic = TimeSource.Monotonic,
             clock = SystemDefaultZoneClock
         )
-        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val securePath = store.encryptedDocumentFrom(source)
 
         val postScan = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.POST_SCAN_PREVIEW))
         clearInvocations(cipher)
@@ -380,7 +315,7 @@ class EncryptedSecureDocumentStoreTest {
     }
 
     @Test
-    fun `secure source mtime change does not invalidate seeded readable pdf cache`() {
+    fun `secure source mtime change does not invalidate warmed readable pdf cache`() {
         val root = Files.createTempDirectory("beamdocs-encrypted-store").toFile()
         val context = mock<Context> {
             on { filesDir }.thenReturn(root.resolve("files").also { it.mkdirs() })
@@ -396,8 +331,10 @@ class EncryptedSecureDocumentStoreTest {
             clock = SystemDefaultZoneClock,
             monotonic = TimeSource.Monotonic
         )
-        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val securePath = store.encryptedDocumentFrom(source)
+        val warmed = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.POST_SCAN_PREVIEW))
         val seededCacheFile = root.resolve("cache/SecureDocumentRead").listFiles().orEmpty().single()
+        assertEquals(warmed.absolutePath, seededCacheFile.absolutePath)
         File(securePath).setLastModified(System.currentTimeMillis() + 5_000L)
         clearInvocations(cipher)
 
@@ -424,7 +361,7 @@ class EncryptedSecureDocumentStoreTest {
             clock = SystemDefaultZoneClock,
             monotonic = TimeSource.Monotonic
         )
-        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val securePath = store.encryptedDocumentFrom(source)
 
         val first = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.SHARE))
         first.writeBytes(byteArrayOf(99, 99, 99))
@@ -452,7 +389,7 @@ class EncryptedSecureDocumentStoreTest {
             clock = SystemDefaultZoneClock,
             monotonic = TimeSource.Monotonic
         )
-        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val securePath = store.encryptedDocumentFrom(source)
 
         val first = requireNotNull(store.createShareablePdfCopy(securePath, ReadablePdfPurpose.SHARE))
         val replacement = root.resolve("replacement.pdf").also { it.writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6)) }
@@ -488,7 +425,7 @@ class EncryptedSecureDocumentStoreTest {
             clock = SystemDefaultZoneClock,
             monotonic = TimeSource.Monotonic
         )
-        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val securePath = store.encryptedDocumentFrom(source)
         root.resolve("cache/SecureDocumentRead").listFiles().orEmpty().forEach { file -> file.delete() }
         clearInvocations(cipher)
         val ready = CountDownLatch(2)
@@ -537,7 +474,7 @@ class EncryptedSecureDocumentStoreTest {
             clock = SystemDefaultZoneClock,
             monotonic = TimeSource.Monotonic
         )
-        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val securePath = store.encryptedDocumentFrom(source)
         root.resolve("cache/SecureDocumentRead").listFiles().orEmpty().forEach { file -> file.delete() }
         File(securePath).writeBytes(
             byteArrayOf('B'.code.toByte(), 'D'.code.toByte(), 'P'.code.toByte(), 'D'.code.toByte(), 'F'.code.toByte(), '1'.code.toByte()) +
@@ -582,7 +519,7 @@ class EncryptedSecureDocumentStoreTest {
             clock = SystemDefaultZoneClock,
             monotonic = TimeSource.Monotonic
         )
-        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val securePath = store.encryptedDocumentFrom(source)
 
         val thumbnailPath = requireNotNull(store.generateThumbnail(securePath))
         val readablePath = store.readableThumbnailPath(thumbnailPath)
@@ -616,7 +553,7 @@ class EncryptedSecureDocumentStoreTest {
             clock = SystemDefaultZoneClock,
             monotonic = TimeSource.Monotonic
         )
-        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val securePath = store.encryptedDocumentFrom(source)
         val thumbnailPath = requireNotNull(store.generateThumbnail(securePath))
 
         val firstReadablePath = store.readableThumbnailPath(thumbnailPath)
@@ -653,7 +590,7 @@ class EncryptedSecureDocumentStoreTest {
             clock = SystemDefaultZoneClock,
             monotonic = TimeSource.Monotonic
         )
-        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val securePath = store.encryptedDocumentFrom(source)
         val thumbnailPath = requireNotNull(store.generateThumbnail(securePath))
         val ready = CountDownLatch(2)
         val start = CountDownLatch(1)
@@ -704,7 +641,7 @@ class EncryptedSecureDocumentStoreTest {
             clock = SystemDefaultZoneClock,
             monotonic = TimeSource.Monotonic
         )
-        val securePath = requireNotNull(store.securePdf(source.absolutePath))
+        val securePath = store.encryptedDocumentFrom(source)
         val thumbnailPath = requireNotNull(store.generateThumbnail(securePath))
         val firstReadablePath = store.readableThumbnailPath(thumbnailPath)
         val expiredJunk = root.resolve("cache/SecureThumbnailRead/expired-junk.jpg").also { file ->
@@ -741,7 +678,7 @@ class EncryptedSecureDocumentStoreTest {
             clock = SystemDefaultZoneClock,
             monotonic = TimeSource.Monotonic
         )
-        val securePath = requireNotNull(firstStore.securePdf(source.absolutePath))
+        val securePath = firstStore.encryptedDocumentFrom(source)
         val thumbnailPath = requireNotNull(firstStore.generateThumbnail(securePath))
         val readablePath = firstStore.readableThumbnailPath(thumbnailPath)
         val secondStore = EncryptedSecureDocumentStore(

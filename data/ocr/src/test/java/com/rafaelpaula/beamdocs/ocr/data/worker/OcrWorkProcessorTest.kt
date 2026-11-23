@@ -986,8 +986,6 @@ class OcrWorkProcessorTest {
         override fun savePdf(sourceUri: com.rafaelpaula.beamdocs.core.privacy.OperationalUri, fileName: String): String? =
             unsupported()
 
-        override fun securePdf(plainPdfPath: String): String? = plainPdfPath
-
         override fun <T> withReadablePdf(
             pdfPath: String,
             purpose: ReadablePdfPurpose,
@@ -1010,9 +1008,6 @@ class OcrWorkProcessorTest {
             unsupported()
 
         override fun generateThumbnail(pdfPath: String): String? =
-            unsupported()
-
-        override fun renamePdf(currentPath: String, newName: String): String? =
             unsupported()
 
         override fun createDocumentFile(fileName: String): File =

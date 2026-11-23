@@ -106,7 +106,6 @@ class RegistryPendingScanArtifactAccessTest {
             "dpdf:${documentId.value}",
             access(testScheduler).promoteToDocumentPdf(SESSION_ID, stagedLocator)
         )
-        verify(documentStore, never()).securePdf(any())
     }
 
     @Test

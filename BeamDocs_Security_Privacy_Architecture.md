@@ -176,8 +176,8 @@ Out of scope unless explicitly approved:
   into secure storage before persisting a reference. The plaintext
   allocators reuse a name only after its old file is gone. New writes must
   have fresh modification times.
-  The A4 move publishes a freshly written temp, and the inactive plaintext
-  rename path must stay unreachable from production callers. These families
+  The A4 move publishes a freshly written temp, and the plaintext PDF
+  rename path was removed in SEC2g and the guard keeps it from returning. These families
   share SEC2e's cutoff, clock rollback handling and count-only aggregate.
   `ProcessLeftoverSweepTest` covers the filesystem rules and name reuse,
   `ProcessLeftoverOwnerBindingTest` pins the bindings, and

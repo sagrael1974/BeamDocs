@@ -143,11 +143,6 @@ class RunAutoRestoreUseCaseTest {
         )
         assertEquals(emptyList<String>(), commitStore.openIntents())
         assertEquals(emptyList<String>(), commitStore.retired)
-        assertEquals(
-            "restore no longer encrypts in place; the committer owns the copy",
-            0,
-            documentStore.securePdfCalls
-        )
     }
 
     @Test
@@ -612,17 +607,10 @@ private class FakeRestoreDocumentStore : SecureDocumentStore {
     val deleteFailures = mutableMapOf<String, Throwable>()
     /** A path whose delete answers `false` without throwing and leaves the file where it was. */
     val keptOnDelete = mutableSetOf<String>()
-    var securePdfCalls = 0
-        private set
 
     override fun savePdf(sourceUri: OperationalUri, fileName: String): String {
         saveFailure?.let { throw it }
         return "plain/$fileName".also { files += it }
-    }
-
-    override fun securePdf(plainPdfPath: String): String? {
-        securePdfCalls += 1
-        return null
     }
 
     override fun <T> withReadablePdf(
@@ -665,8 +653,6 @@ private class FakeRestoreDocumentStore : SecureDocumentStore {
         thumbnailFailures[pdfPath]?.let { throw it }
         return "$pdfPath.thumb".also { files += it }
     }
-
-    override fun renamePdf(currentPath: String, newName: String): String? = null
 
     override fun createDocumentFile(fileName: String): File = File("plain/$fileName")
 

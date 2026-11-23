@@ -185,7 +185,6 @@ private class FakeSecureDocumentStore(
     val openScopePurposes = mutableListOf<ReadablePdfPurpose>()
 
     override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
-    override fun securePdf(plainPdfPath: String): String? = plainPdfPath
 
     override fun <T> withReadablePdf(
         pdfPath: String,
@@ -215,7 +214,6 @@ private class FakeSecureDocumentStore(
         sizeBytes = 1L
     )
     override fun generateThumbnail(pdfPath: String): String? = null
-    override fun renamePdf(currentPath: String, newName: String): String? = currentPath
     override fun createDocumentFile(fileName: String): File = Files.createTempFile(fileName, ".pdf").toFile()
     override fun deleteArtifact(path: String): Boolean = true
 }

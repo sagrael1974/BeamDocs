@@ -2142,7 +2142,6 @@ private class FakeSecureDocumentStore : SecureDocumentStore {
 
     var readablePdf: File? = null
     override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
-    override fun securePdf(plainPdfPath: String): String? = null
     override fun <T> withReadablePdf(pdfPath: String, purpose: ReadablePdfPurpose, block: (File) -> T): T? =
         readablePdf?.let(block)
 
@@ -2157,7 +2156,6 @@ private class FakeSecureDocumentStore : SecureDocumentStore {
     override fun exists(path: String): Boolean = true
     override fun validatePdf(pdfPath: String): PdfValidationResult = PdfValidationResult.Valid(1, 1L)
     override fun generateThumbnail(pdfPath: String): String? = null
-    override fun renamePdf(currentPath: String, newName: String): String? = currentPath
     override fun createDocumentFile(fileName: String): File = File(fileName)
     override fun deleteArtifact(path: String): Boolean = true
 }

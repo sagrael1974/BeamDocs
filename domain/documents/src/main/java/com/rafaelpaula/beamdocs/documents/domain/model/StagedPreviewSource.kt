@@ -5,7 +5,7 @@ package com.rafaelpaula.beamdocs.documents.domain.model
  *
  * Promotion is not one behaviour. A materialized staged ref is promoted by copy and the staged
  * artifact is deliberately left in place, which is what makes a failed finalization retryable. A
- * legacy staged path is encrypted *in place*: the plaintext stops existing the moment `securePdf`
+ * legacy staged path is encrypted *in place*: the plaintext stops existing the moment the in-place encryption
  * returns, so the file a preview would be reading disappears underneath it.
  *
  * Shortening the read does not close that window, it only makes the collision rarer and harder to

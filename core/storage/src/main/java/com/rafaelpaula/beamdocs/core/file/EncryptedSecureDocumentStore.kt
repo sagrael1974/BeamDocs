@@ -50,7 +50,6 @@ class EncryptedSecureDocumentStore internal constructor(
         cipher = cipher,
         privacyLogger = privacyLogger,
         ttlMillis = READABLE_CACHE_TTL_MILLIS,
-        copyBufferBytes = READABLE_CACHE_COPY_BUFFER_BYTES,
         onCacheSwept = thumbnailCache::pruneStaleEntries,
         now = clock::millis
     )
@@ -73,26 +72,6 @@ class EncryptedSecureDocumentStore internal constructor(
 
     override fun savePdf(sourceUri: OperationalUri, fileName: String): String? =
         pdfFileManager.savePdf(sourceUri.unwrapForOperation(), fileName)
-
-    override fun securePdf(plainPdfPath: String): String? {
-        val plainFile = File(plainPdfPath)
-        if (!plainFile.exists() || !plainFile.isFile || !plainFile.canRead()) return null
-        if (cipher.isEncrypted(plainFile)) return plainFile.absolutePath
-
-        val encryptedFile = createSecureDocumentFile(plainFile.nameWithoutExtension)
-        return runCatching {
-            cipher.encrypt(plainFile, encryptedFile)
-            pdfCache.seedFromPlaintext(plainFile, encryptedFile)
-            if (!plainFile.delete()) {
-                encryptedFile.delete()
-                return null
-            }
-            encryptedFile.absolutePath
-        }.onFailure {
-            encryptedFile.delete()
-            privacyLogger.error(SafeErrorCode.of("secure_document_encrypt_failed"))
-        }.getOrNull()
-    }
 
     override fun <T> withReadablePdf(
         pdfPath: String,
@@ -243,21 +222,6 @@ class EncryptedSecureDocumentStore internal constructor(
         textArtifacts.delete(ref)
     }
 
-    override fun renamePdf(currentPath: String, newName: String): String? {
-        val currentFile = File(currentPath)
-        if (!cipher.isEncrypted(currentFile)) return pdfFileManager.renameFile(currentPath, newName)
-
-        val newFile = createSecureDocumentFile(newName.removeSuffix(".pdf"))
-        return runCatching {
-            if (currentFile.renameTo(newFile)) {
-                pdfCache.onArtifactRenamed(currentFile, newFile)
-                newFile.absolutePath
-            } else {
-                null
-            }
-        }.getOrNull()
-    }
-
     override fun createDocumentFile(fileName: String): File =
         pdfFileManager.createDocumentFile(fileName)
 
@@ -304,15 +268,6 @@ class EncryptedSecureDocumentStore internal constructor(
         return File(dir, uniqueName)
     }
 
-    private fun createSecureDocumentFile(baseName: String): File {
-        val safePdfName = FileNamingUtils.sanitizePdfFileName(baseName)
-        val safeBaseName = safePdfName.removeSuffix(".pdf").ifBlank { "document" }
-        val uniqueName = FileNamingUtils.getUniqueName("$safeBaseName.$SECURE_DOCUMENT_EXTENSION") { name ->
-            File(secureDocumentsDir, name).exists()
-        }
-        return File(secureDocumentsDir, uniqueName)
-    }
-
     private companion object {
         val SECURE_DOCUMENTS_DIR = SecureDocumentNaming.DOCUMENTS_DIRECTORY
         val SECURE_THUMBNAILS_DIR = SecureDocumentNaming.THUMBNAILS_DIRECTORY
@@ -320,7 +275,6 @@ class EncryptedSecureDocumentStore internal constructor(
         const val SECURE_THUMBNAIL_EXTENSION = SecureDocumentNaming.THUMBNAIL_EXTENSION
         const val READABLE_CACHE_TTL_MILLIS = 10 * 60 * 1000L
         const val READABLE_THUMBNAIL_CLEANUP_THROTTLE_MILLIS = 30 * 1000L
-        const val READABLE_CACHE_COPY_BUFFER_BYTES = 256 * 1024
         val STORAGE_KEY_PATTERN = Regex("[a-z0-9-]{1,96}")
     }
 }

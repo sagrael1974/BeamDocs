@@ -188,26 +188,6 @@ class PdfFileManager(
         }
     }
 
-    /** Rename a PDF file, returns the new path or null on failure. */
-    fun renameFile(currentPath: String, newName: String): String? {
-        return try {
-            val currentFile = File(currentPath)
-            val newFileName = FileNamingUtils.sanitizePdfFileName(newName)
-
-            // If the name is already correct, do nothing
-            if (currentFile.name == newFileName) return currentPath
-
-            val uniqueName = FileNamingUtils.getUniqueName(newFileName) { name ->
-                File(documentsDir, name).exists()
-            }
-            val newFile = File(documentsDir, uniqueName)
-            if (currentFile.renameTo(newFile)) newFile.absolutePath else null
-        } catch (e: Exception) {
-            privacyLogger.error(SafeErrorCode.of("pdf_rename_failed"))
-            null
-        }
-    }
-
     /** Delete a file by its path. Silently ignores missing files. */
     fun deleteFile(path: String) {
         try {

@@ -42,7 +42,7 @@ import org.junit.runner.RunWith
  * `DocumentArtifactCommitterTest` pins the ordering and the rollback against fakes, and
  * `PendingScanDocumentRegistrarAndroidTest` proves the thumbnail half on real bytes — but the PDF
  * there is promoted, not copied. The copy is what auto-restore (S0-c4) and the A4 copy depend on:
- * it replaces the in-place `securePdf` those paths used to call, and if its envelope did not
+ * it replaces the in-place encryption those paths used to do, and if its envelope did not
  * decrypt, every restored document would be a row pointing at bytes nothing can open.
  */
 @RunWith(AndroidJUnit4::class)

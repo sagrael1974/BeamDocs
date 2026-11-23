@@ -224,7 +224,6 @@ class ExternalPdfBackupWriterTest {
         }
 
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
-        override fun securePdf(plainPdfPath: String): String? = null
 
         override fun <T> withReadablePdf(
             pdfPath: String,
@@ -243,7 +242,6 @@ class ExternalPdfBackupWriterTest {
         override fun exists(path: String): Boolean = readablePdfs.containsKey(path)
         override fun validatePdf(pdfPath: String): PdfValidationResult = error("Not used")
         override fun generateThumbnail(pdfPath: String): String? = null
-        override fun renamePdf(currentPath: String, newName: String): String? = null
         override fun createDocumentFile(fileName: String): File = error("Not used")
         override fun deleteArtifact(path: String): Boolean = true
     }

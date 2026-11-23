@@ -5,10 +5,9 @@ import org.junit.Test
 
 class PlaintextStartupSweepWriterGuardTest {
     @Test
-    fun `the old plaintext PDF rename path gains no production callers`() {
+    fun `the removed plaintext PDF rename path does not come back`() {
         val callers = ProductionSourceCorpus.models.flatMap { it.memberUsages }.filter { usage ->
-            usage.name == "renamePdf" ||
-                (usage.name == "renameFile" && !usage.isStorePlaintextRename())
+            usage.name == "renamePdf" || usage.name == "renameFile"
         }
         assertTrue("Old PDF mtimes are unsafe to move into Documents: ${callers.locations()}", callers.isEmpty())
     }
@@ -45,15 +44,10 @@ class PlaintextStartupSweepWriterGuardTest {
         )
     }
 
-    private fun MemberUsage.isStorePlaintextRename(): Boolean =
-        sourceKey == "${STORAGE}EncryptedSecureDocumentStore.kt" &&
-            enclosingFunction == "renamePdf" && receiver == "pdfFileManager" && !isCallableReference
-
     private fun MemberUsage.isInPlaintextWriter(): Boolean = when (sourceKey) {
         "${STORAGE}EncryptedSecureDocumentStore.kt" ->
             enclosingFunction in setOf("savePdf", "generateThumbnail", "createDocumentFile")
-        "${STORAGE}PdfFileManager.kt" ->
-            enclosingFunction != "renameFile" || name != "renameTo" || receiver != "currentFile" || isCallableReference
+        "${STORAGE}PdfFileManager.kt" -> true
         "${STORAGE}PdfA4Normalizer.kt" ->
             // Publishes the freshly rendered and validated temp of this normalization.
             enclosingFunction != "moveTempOutput" || name != "renameTo" || receiver != "tempFile" || isCallableReference

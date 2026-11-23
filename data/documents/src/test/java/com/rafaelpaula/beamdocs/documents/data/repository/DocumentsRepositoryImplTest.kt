@@ -790,7 +790,6 @@ class DocumentsRepositoryImplTest {
 
         repository.renameDocument(id, "New Name")
 
-        verify(documentStore, never()).renamePdf(any(), any())
         verify(documentStore, never()).generateThumbnail(any())
         verify(dao).updateFileName(id, "New Name.pdf", DocumentNameSource.USER)
     }
@@ -813,7 +812,6 @@ class DocumentsRepositoryImplTest {
             nameSource = DocumentNameSource.SMART_APPLIED
         )
 
-        verify(documentStore, never()).renamePdf(any(), any())
         verify(dao).updateFileName(1L, "Smart Name.pdf", DocumentNameSource.SMART_APPLIED)
         verify(dao, never()).updateNameSource(any(), any())
     }
@@ -835,12 +833,9 @@ class DocumentsRepositoryImplTest {
             ArtifactRecord(ref = ref, state = ArtifactState.REGISTERED, storageKey = "key-1", updatedAtMillis = 1L)
         )
         whenever(documentStore.artifactPath("key-1", ref.kind)).thenReturn("secure/artifacts/key-1.bdpdf")
-        whenever(documentStore.renamePdf("secure/artifacts/key-1.bdpdf", "New Name"))
-            .thenReturn("secure/New Name.bdpdf")
 
         repository.renameDocumentWithNameSource(1L, "New Name", DocumentNameSource.USER)
 
-        verify(documentStore, never()).renamePdf(any(), any())
         verify(dao).updateFileName(1L, "New Name.pdf", DocumentNameSource.USER)
         verify(registry, never()).updateState(any(), any())
     }
@@ -861,7 +856,6 @@ class DocumentsRepositoryImplTest {
 
         repository.renameDocumentWithNameSource(1L, "New Name.pdf", DocumentNameSource.SMART_APPLIED)
 
-        verify(documentStore, never()).renamePdf(any(), any())
         verify(dao).updateFileName(1L, "New Name.pdf", DocumentNameSource.SMART_APPLIED)
     }
 
