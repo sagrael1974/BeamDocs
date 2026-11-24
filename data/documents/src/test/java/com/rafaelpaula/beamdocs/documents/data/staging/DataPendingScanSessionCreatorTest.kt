@@ -63,6 +63,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -256,6 +257,13 @@ class DataPendingScanSessionCreatorTest {
     @Test
     fun `session write failure takes the copy back and removes every plaintext artifact`() = runTest(dispatcher) {
         givenHighQualityScan()
+        // A non-A4 page: the A4-normalized file becomes the staged pdf, saved and cleaned are obsolete.
+        whenever(inspector.inspect(eq(File("cleaned.pdf")), eq(PdfLayoutPolicy.A4PortraitFit))).thenReturn(nonA4())
+        var normalizedPath: String? = null
+        whenever(normalizer.normalize(eq(File("cleaned.pdf")), any(), eq(PdfLayoutPolicy.A4PortraitFit))).thenAnswer {
+            normalizedPath = (it.arguments[1] as File).absolutePath.also(secureFiles::produce)
+            PdfA4NormalizationResult.SuccessRasterizedA4(1)
+        }
         sessions.failOnUpsert = IllegalStateException("db unavailable")
 
         assertEquals(
@@ -268,6 +276,8 @@ class DataPendingScanSessionCreatorTest {
         assertEquals(emptyList<String>(), secureFiles.storageKeyFilesLeft())
         verify(store).deleteArtifact("saved.pdf")
         verify(store).deleteArtifact("cleaned.pdf")
+        verify(store).deleteArtifact(requireNotNull(normalizedPath))
+        verify(store, times(3)).deleteArtifact(any())
     }
 
     /**
@@ -405,6 +415,7 @@ class DataPendingScanSessionCreatorTest {
     )
 
     private fun a4() = PdfPageFormatInspection(1, true, true, false, false, false, 0, 0)
+    private fun nonA4() = PdfPageFormatInspection(1, false, false, false, false, false, 1, 120)
 
     private companion object {
         const val T0 = 1_000_000L
