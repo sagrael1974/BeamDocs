@@ -5019,6 +5019,21 @@ promoted-output cleanup updated. Untouched: staged lifecycle and retention,
 session creator, `FinalizePendingScanSessionUseCase`, schema, `Existing` retry,
 OCR enqueue, the 5 historical `dpdf` rows on the phone, `CREATING`.
 
+*SEC2h-b0 built 2026-11-24* as PR #329 (head `a45f7814`, base `e29c4aa7`, open, not
+merged). `LiveCommitIntents` (`@Singleton`, counted map) in `:data:documents`; the
+committer registers before `reserve` and unregisters in a `finally` around the whole
+commit, rollback included; recovery excludes live intents in `due(..., liveIntentIds)`
+(`NOT IN`, no schema change) plus a per-row `isLive` check, `deferredCount` = young OR
+live. `retireReserved`/`retireTyped` and the window value unchanged; no default for the
+registry; 6 `:data:backup` fixtures and `BdbakDeviceRestoreWiring` share one instance.
+Journal rows of `ArtifactRetirement` are never registered and stay covered by the
+window and the claim (QA showed them recovered while a commit is live). Accepted
+trade-off: a commit hung inside a live process stays deferred until the process ends.
+Worker: local full gate green on `46cd27f8`, 8 mutations red, 46 D0 tests green.
+Independent QA PASS 10/10 on `46cd27f8` (JVM 87/87 incl. a throwaway test, D0 20/20,
+mutations red). After QA, KDoc-only commit `a45f7814` (grace window named the second
+guard; compile checked). Evidence `BeamDocs/tmp/sec2h-b0-qa`, `BeamDocs/tmp/sec2h-b0-worker`.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
