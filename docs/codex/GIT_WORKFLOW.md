@@ -37,6 +37,10 @@ prevent.
 - Before the final response, check changed files and the scoped diff.
 - Offer a PR rather than merging to `main` yourself. The PR diff is where
   Rafael reviews code he did not write, and it is the only review surface left.
+- A PR that changes production code (any path under `src/main/`) has a
+  `## Contract and impact` section (`ACCEPTANCE_CRITERIA.md` -> Process
+  Completeness). Run `codex_check.ps1 -Mode pr` after `gh pr create`, and with
+  `-PrNumber <n>` again before a merge.
 - After Rafael confirms a device QA pass, offer to tag the verified commit
   `device-ok/<yyyy-mm-dd>` and push the tag. Defects here surface on hardware,
   so a known-good build must stay findable.

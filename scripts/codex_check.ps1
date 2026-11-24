@@ -1,6 +1,8 @@
 param(
-    [ValidateSet("docs", "kotlin", "ui", "privacy", "release", "all")]
-    [string]$Mode = "kotlin"
+    [ValidateSet("docs", "kotlin", "ui", "privacy", "release", "all", "pr")]
+    [string]$Mode = "kotlin",
+    # -Mode pr only: the pull request to check. 0 means the current branch's PR.
+    [int]$PrNumber = 0
 )
 
 $ErrorActionPreference = "Stop"
@@ -57,13 +59,51 @@ function Show-SizeGateNearLimit {
     }
 }
 
-Run-Step "git diff whitespace check" {
-    git diff --check
+# K2b: a PR that changes production code (any path under src/main/) must have a
+# "## Contract and impact" section in its body. Presence only: review judges the content
+# (ACCEPTANCE_CRITERIA.md -> Process Completeness). It reads the PR from GitHub, so it runs
+# after `gh pr create`, not in the pre-PR gate.
+function Test-PrContractSection {
+    param([int]$Number)
+    $prArgs = @()
+    if ($Number -gt 0) { $prArgs += "$Number" }
+
+    $resolved = gh pr view @prArgs --json number -q .number
+    if ($LASTEXITCODE -ne 0) { throw "No pull request found: pass -PrNumber or run on the PR's branch." }
+    # gh pr diff lists every file; the files field of gh pr view stops at 100.
+    $files = @(gh pr diff @prArgs --name-only)
+    if ($LASTEXITCODE -ne 0) { throw "Could not list the files of PR #$resolved." }
+    $body = (@(gh pr view @prArgs --json body -q .body) -join "`n")
+    if ($LASTEXITCODE -ne 0) { throw "Could not read the body of PR #$resolved." }
+
+    $production = @($files | Where-Object { $_ -match '(^|/)src/main/' })
+    Write-Host "PR #$resolved changes $($files.Count) files, $($production.Count) of them production code."
+    if ($production.Count -eq 0) {
+        Write-Host "No production code changed: the section is not required."
+        return
+    }
+    if ($body -match '(?im)^#{2,3}[ \t]*Contract and impact[ \t]*$') {
+        Write-Host "The 'Contract and impact' section is present."
+        return
+    }
+    throw "PR #$resolved changes production code but its body has no '## Contract and impact' section."
+}
+
+# -Mode pr checks a pull request on GitHub, not the working tree.
+if ($Mode -ne "pr") {
+    Run-Step "git diff whitespace check" {
+        git diff --check
+    }
 }
 
 switch ($Mode) {
     "docs" {
         Write-Host "Docs mode complete."
+    }
+    "pr" {
+        Run-Step "PR contract and impact section" {
+            Test-PrContractSection -Number $PrNumber
+        }
     }
     "kotlin" {
         Run-Step "architecture boundary tests" {

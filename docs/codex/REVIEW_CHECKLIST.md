@@ -54,8 +54,9 @@ Use this for self-review and PR review.
 
 ## Change Impact (Process Completeness)
 
-- Does the report or PR name the changed contract, its consumers and test
-  doubles?
+- Does the PR's `## Contract and impact` section name the changed contract,
+  its consumers and test doubles? (`codex_check.ps1 -Mode pr` only checks
+  that the section exists.)
 - Is there an impact note for privacy, security and data safety, or a reason
   why none is expected?
 - Was a missing contract written down with purpose, invariants, consumers and

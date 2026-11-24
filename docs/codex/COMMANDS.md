@@ -230,6 +230,17 @@ exercises R8 and the resource shrinker. `-Mode all` deliberately leaves release 
 powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode release
 ```
 
+PR contract section check (K2b). Run after `gh pr create` on the PR's branch,
+or anywhere with `-PrNumber <n>` (the coordinator does so before a merge). It
+reads the PR through `gh`; when any changed path lies under `src/main/`, it
+fails unless the body has a `## Contract and impact` heading. Presence only:
+review judges what the section says. It skips `git diff --check`, because it
+checks the PR on GitHub, not the working tree.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode pr -PrNumber <n>
+```
+
 ## Device QA
 
 The root `gradle.properties` must keep
