@@ -5209,6 +5209,18 @@ Acceptance:
    consumers) match the new layout; "Contract and impact" section in the PR.
 Tier Full (protected privacy rule moves): Opus worker, `/code-review medium`, local
 full gate, D0 smoke, small independent QA (about 5 scenarios).
+Refined from the QA scenarios (2026-11-24):
+- Criterion 1 needs a persistent structural gate test (a compile-only seal cannot
+  stay red in CI): it fails when `ScannerOutput`/`PdfReady` is constructible outside
+  `:core:scanner` main (public constructor, a public `copy` on the data class -
+  `@ConsistentCopyVisibility` or not a data class - or a public factory taking a
+  URI, or `@Suppress("INVISIBLE_*")` around them). The mutation re-opens the seal.
+- Criterion 2 gets a core-to-core rule in `ModuleDependencyDirectionTest`
+  (`:core:storage` must not depend on `:core:scanner`), mutation re-adds the edge.
+- Criterion 3: the App Lock scanner-dir wipe is proven through the production
+  wiring (an `:app` binding/wiring test), not a directory passed in by hand.
+  `ScanBoundaryTest` may change, but still pins no raw `Uri` in the public model and
+  the mapper as the only producer. Test and assert counts of the SEC2i tests do not drop.
 
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
