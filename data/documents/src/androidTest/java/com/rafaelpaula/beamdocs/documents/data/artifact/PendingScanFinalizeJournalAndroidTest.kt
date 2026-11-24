@@ -166,6 +166,29 @@ class PendingScanFinalizeJournalAndroidTest {
     }
 
     /**
+     * The staged file is already encrypted and is copied as a `KeptFile`: the committed PDF must read
+     * back as the staged scan's own plaintext, never as a second envelope around it.
+     */
+    @Test
+    fun aFinalizedScanPdfReadsBackAsTheStagedPlaintext() = runBlocking {
+        val staged = givenStagedSession()
+
+        val saved = registrar.savePendingDocument(SESSION_ID)
+
+        assertTrue("expected a created row, was $saved", saved is PendingScanDocumentResult.Created)
+        val row = requireNotNull(database.documentsDao().getPendingBySessionId(SESSION_ID))
+        val pdf = requireNotNull(ArtifactRefCodec.decodeOrNull(row.fileUri, ArtifactKind.DOCUMENT_PDF))
+        val committed = artifactStore.withReadableArtifact(pdf, ReadablePdfPurpose.VIEW) { it.readBytes() }
+        val source = artifactStore.withReadableArtifact(staged, ReadablePdfPurpose.VIEW) { it.readBytes() }
+        assertTrue("committed read was $committed", committed is ArtifactReadResult.Success)
+        assertTrue("staged read was $source", source is ArtifactReadResult.Success)
+        val committedBytes = (committed as ArtifactReadResult.Success).value
+        val stagedBytes = (source as ArtifactReadResult.Success).value
+        assertEquals("%PDF", String(committedBytes, 0, 4, Charsets.US_ASCII))
+        assertTrue("the committed plaintext equals the staged plaintext", committedBytes.contentEquals(stagedBytes))
+    }
+
+    /**
      * Variant A: a `Job` cancelled while a real synchronous copy is held cannot stop it. Released,
      * the copy succeeds, the commit completes, and the cancellation reaches the caller after it.
      */
