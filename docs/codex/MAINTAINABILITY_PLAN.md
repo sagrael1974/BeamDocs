@@ -4945,6 +4945,22 @@ Registrar now has 8 constructor dependencies (limit). Follow-up: nothing sweeps
 an unowned `dpdf` left by a failed owner check. Evidence `BeamDocs/tmp/sec2h0-qa`,
 `BeamDocs/tmp/sec2h0-worker`.
 
+*SEC2h-a merged 2026-11-24* as PR #328 (`e29c4aa7`, head `a765051f`, [skip ci]
+merge subject) on Rafael's "Scal i posprzątaj". Worker stopped by Rafael's usage
+limit on 11-23 before the gate and was resumed from its local commit. Local full
+gate green on `a2e3cca7`; later commits test-only. Independent QA PASS 16/16 on
+`2f0f6988` (JVM fresh run, real-Room `PendingScanSessionCommitAndroidTest` 3/3 on
+D0, mutations incl. back-to-`register` and close-outside-transaction red; import
+smoke on D0). `register`/`discardRegistered` removed; the session stores exactly
+`ArtifactRefCodec.encode`; the creator never removes a ref; log codes unchanged.
+Grace-window race (copy + commit slower than 5 min) confirmed fail-safe by QA:
+SQLite serialises claim and commit, the late commit is refused, result
+`SESSION_SAVE_FAILED`; residual leak only if that rollback's delete also fails.
+QA's two stronger assertions added on Rafael's "Tak, dodaj" (no result on a
+post-commit cancel; plaintext kept until the session write), both mutation-red.
+Project Memory gained the rule. Evidence `BeamDocs/tmp/sec2h-a-qa`,
+`BeamDocs/tmp/sec2h-a-worker`. Next: SEC2h-b scope.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
