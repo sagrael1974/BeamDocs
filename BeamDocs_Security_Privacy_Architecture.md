@@ -121,6 +121,58 @@ Out of scope unless explicitly approved:
   PDF-only commit, inside the same transaction as the session claim. The only
   finalization log is the renderer's `SafeErrorCode` for a missing preview;
   commit failures reach the caller as a result and log no ref, path or value.
+  Contract `PendingScanDocumentWriter` (port in `:domain:documents`, owner
+  `PendingScanDocumentRegistrar` in `:data:documents`; SEC2h-0, SEC2h-b;
+  written down in K2a, 2026-11-24):
+  - **Purpose:** turn a finalized review session into a document that owns
+    encrypted copies of its PDF and preview, without losing the scan on any
+    failure.
+  - **Invariants:** (1) the preview is rendered first and best effort: no
+    render still saves a PDF-only document inside the session-claim
+    transaction; (2) PDF and render go through one journalled commit (commit
+    journal contract in `BeamDocs_Project_Memory.md`), and the document PDF
+    reads back as the staged plaintext; (3) finalization copies the staged
+    input and never deletes it; (4) every failing or cancelled exit before the
+    row retires the reserved refs and copies, or leaves journal rows recovery
+    retires after the grace window; (5) a cancellation after the row committed
+    keeps the document and its PDF (SEC2h-0); (6) the plaintext render is
+    discarded on every path; (7) (observed) an existing row answers first and
+    reserves nothing, and of two concurrent finalizers the loser gets the
+    winner's row and only its own artifacts are taken back; (8) (observed) a
+    PDF that could not be reserved or copied is `PdfUnavailable`, a failed
+    thumbnail copy or a declined row is `NotWritten`; (9) the renderer's
+    `SafeErrorCode` is the only finalization log.
+  - **Consumers:** `FinalizePendingScanSessionUseCase` (`:app`), bound in
+    `:app` `ArtifactModule`. Test doubles: a Mockito mock in
+    `FinalizePendingScanSessionUseCaseTest`; `PendingScanRegistrarFixture`
+    builds the registrar's own collaborators.
+  - **Tests:** (1) `PendingScanDocumentRegistrarTest` "no render still saves
+    the document with a pdf-only commit", `DocumentArtifactCommitterTest`
+    "missing thumbnail still rolls back a declined session claim"; (2)
+    `PendingScanDocumentRegistrarTest` "the staged pdf and its render are
+    committed as refs in one commit", `PendingScanFinalizeJournalAndroidTest`
+    `aFinalizedScanOwnsItsCopiesAndLeavesTheStagedScanUnchanged` and
+    `aFinalizedScanPdfReadsBackAsTheStagedPlaintext`; (3)
+    `aDeclinedRowRetiresTheCopiedPdfAndKeepsTheStagedScan`,
+    `PendingScanDocumentRegistrarJournalTest` "a copy that throws cancellation
+    retires the reserved refs and leaves the staged scan"; (4) same class "a
+    failure after the insert rolls the row back and takes the copies back",
+    "cancellation after the reservation committed leaves journal rows for
+    recovery" and "finalize journals the pdf and a restart recovers it after
+    the grace window", `aProcessDeathMidFinalizeIsRecoveredAfterTheGraceWindow`;
+    (5) "cancellation after the row committed with a thumbnail keeps the
+    document pdf", "cancellation after the row committed without a thumbnail
+    keeps the document pdf", `PendingScanDocumentRegistrarAndroidTest`
+    `aCancellationAfterTheRowCommittedKeepsTheDocumentPdfReadable`; (6) the
+    tests of (2) and (4) assert the render is gone; (7)
+    `PendingScanDocumentRegistrarTest` "an existing row answers first and
+    reserves nothing" and "a lost race returns the canonical row and takes back
+    only the losing artifacts",
+    `twoConcurrentFinalizersLeaveOneCanonicalDocumentAndNoLosingArtifacts`; (8)
+    "a pdf copy failure is pdf unavailable", "a reservation failure is pdf
+    unavailable", "a thumbnail copy failure is not written" and "a declined row
+    is not written and takes back every copy"; (9) no dedicated test, review
+    checks it.
 - Retention of abandoned scans (2026-10-26, C0.2): once its retention window
   has passed and its active lease has expired, an abandoned scan is released
   by the next cleanup pass that succeeds: its staged PDF is deleted and then
@@ -134,6 +186,50 @@ Out of scope unless explicitly approved:
 - New local document files, generated thumbnails and canonical OCR/Smart
   artifact payloads must go through `SecureDocumentStore`, which is owned by
   `:core:storage`.
+  Contract `SecureDocumentStore.deleteArtifact` (owner `:core:storage`,
+  implementation `EncryptedSecureDocumentStore`; SEC2c; written down in K2a,
+  2026-11-24):
+  - **Purpose:** tell a caller whether an artifact file is really gone, so a
+    durable cleanup signal (journal row, registry row, counted leftover) is
+    dropped only when nothing is left behind.
+  - **Invariants:** (1) the answer follows the end state, not the delete call:
+    a file already missing, removed by another cleaner, or gone although the
+    delete threw is `true`; (2) a file that stays, a throwing delete that
+    leaves it, a non-empty directory or an unreadable end state is `false`;
+    (3) a `false` logs one safe code and no path, a file missing on entry logs
+    nothing; (4) (observed) the readable cache copy of an encrypted PDF or
+    thumbnail is forgotten even when the deletion fails; (5) a caller holding
+    a durable signal keeps it on `false`: recovery keeps its journal row,
+    auto-restore counts the source as left over, the thumbnail replacer
+    reports the render once, the orphan thumbnail sweep does not count it
+    removed.
+  - **Consumers:** `ArtifactCommitJournalRecovery`, `DocumentArtifactCommitter`,
+    `A4CopyRegistrar`, `DocumentThumbnailReplacer`,
+    `PendingScanThumbnailRenderer`, `AndroidPdfScanEnhancer`,
+    `AndroidScanPdfOptimizer` (`:data:documents`), `RunAutoRestoreUseCase`
+    (`:data:backup`), `RevisionSigningSeams` (`:data:signatures`), and
+    `FileSystemOrphanThumbnailStore` (`:core:storage`) through the store. Test
+    doubles: `FakeSecureDocumentStore` (`:data:documents`) and inline doubles
+    in eleven test files, most of which answer `true` unconditionally.
+  - **Tests:** (1) `EncryptedSecureDocumentStoreDeleteTest` "a source missing
+    on entry is gone without a log", "a file another cleaner removed while
+    delete answered false is gone without a log" and "a delete that throws
+    after the file went is gone without a log"; (2) "a file that stays is not
+    gone and logs only the safe code", "a delete that throws and leaves the
+    file is not gone", "a non-empty directory on the real filesystem is not
+    gone" and "an end-state check that throws is not gone and logs the safe
+    code"; (3) the log assertions of (1) and (2); (4) "an encrypted pdf whose
+    deletion fails still forgets its readable pdf cache", "an encrypted
+    thumbnail whose deletion throws still forgets its readable thumbnail
+    cache" and "a source missing on entry forgets no readable cache"; (5)
+    `ArtifactCommitJournalRecoveryTest` "a file that will not delete leaves a
+    claimed ref and the journal row", `RunAutoRestoreUseCaseTest` "a source the
+    store reports as remaining is counted as left over",
+    `DocumentThumbnailReplacerTest` "a release that leaves the render behind
+    reports it once", `OrphanThumbnailSweepTest` "a deletion the store cannot
+    confirm is counted and not reported as removed" and
+    `FileSystemOrphanThumbnailStoreTest` "a deletion that leaves the file
+    behind is not confirmed".
 - Room should store stable IDs, metadata, status and logical refs, not new raw
   public paths or raw artifact payloads.
 - The encrypted store keeps new PDFs, thumbnails and OCR artifact payloads in
@@ -247,6 +343,66 @@ Out of scope unless explicitly approved:
   `ProcessLeftoverSweepTest` covers the filesystem rules and name reuse,
   `ProcessLeftoverOwnerBindingTest` pins the bindings, and
   `PlaintextStartupSweepWriterGuardTest` checks the writer invariant.
+  Contract `ProcessLeftoverOwner` (owner `:core:storage`, run by
+  `AndroidSensitiveOperationCacheCleaner` as `ProcessLeftoverSweep`, process
+  start fixed in `ScannerApp.onCreate`; SEC2e, SEC2f; written down in K2a,
+  2026-11-24):
+  - **Purpose:** remove plaintext temps a killed process left behind, without
+    touching a file a writer of this process may still use.
+  - **Invariants:** (1) a file of a timed family goes only when its
+    last-modified time is readable and earlier than the process start minus
+    10 minutes; (2) only direct regular children with the owner's names or
+    writer extensions qualify, links are not followed, and foreign names and
+    other directories are kept and not counted; (3) every name a writer
+    produces is recognised by its owner, a writer reuses a name only after the
+    old file is gone, plaintext writers publish fresh timestamps, and the
+    plaintext PDF rename path stays removed; (4) the boundary keeps its first
+    recorded value; a wall clock moved back past the margin skips every timed
+    family, while live-run owners still run; (5) the sweep runs once per
+    process from the startup maintenance; (6) a failed or throwing deletion is
+    counted and its file stays, an ordinary failure in one file or owner
+    leaves the rest to run, and a cancellation propagates and stops the rest;
+    (7) the bound owner set holds every core storage family, the scanner
+    output and the signature write temp; (8) the log is one code
+    (`process_leftover_sweep`) with counts only.
+  - **Consumers:** `DocumentsStartupMaintenance` (`:feature:document`); owners
+    in `ProcessLeftoverOwners` (`:core:storage`), `MlKitScannerOutputOwner`
+    (`:core:scanner`) and `SignatureWriteTempOwner` (`:data:signatures`), bound
+    in `:app` `SecureStorageModule`; live-run owner `RestoreStagingRuns`
+    (below). Test double: `RecordingLeftoverSweep` in
+    `DocumentsStartupMaintenanceTest`.
+  - **Tests:** (1) `ProcessLeftoverSweepTest` "readable PDF decrypt temps
+    older than the boundary minus margin go, all others stay", "first-page
+    preview temps older than the boundary minus margin go, all others stay",
+    "OCR text read and write temps older than the boundary minus margin go,
+    all others stay" and "the PDF and thumbnail families share the process age
+    cutoff", `ProcessLeftoverOwnerBindingTest` "signature write temps older
+    than the boundary minus margin go, all others stay"; (2) "only direct
+    children of the two private files directories with writer extensions are
+    swept", "neither a linked owner directory nor a linked child is followed"
+    and "foreign names, live cache entries and other directories are kept and
+    not counted"; (3) "the names the writers produce are the names their
+    owners recognise", "writers avoid a busy name until the sweep unlinks it
+    and can then reuse it", `PlaintextStartupSweepWriterGuardTest` "the removed
+    plaintext PDF rename path does not come back" and "plaintext PDF and JPEG
+    writers do not publish old file timestamps"; (4) "the process start
+    boundary keeps the first recorded value", "a wall clock moved back within
+    the margin keeps the boundary, beyond it no sweep runs", "a clock rollback
+    past the margin skips both private files families" and "live-run owners
+    are swept with the boundary and without one, the timed families only with
+    one"; (5) `DocumentsStartupMaintenanceTest` "the leftover sweep runs once
+    per process against the boundary fixed at process start"; (6)
+    `ProcessLeftoverSweepTest` "a failed deletion is counted and the file
+    stays", "a deletion that throws is counted as failed", "one failing file
+    does not stop the rest of its family", "an ordinary failure in one owner
+    leaves the others to run" and "a cancellation in one owner propagates and
+    stops the rest", `DocumentsStartupMaintenanceTest` "a cancelled sweep
+    propagates and stops the rest of the maintenance"; (7)
+    `ProcessLeftoverOwnerBindingTest` "the owner set holds every core storage
+    family, the scanner output and the signature temp" and "the process
+    leftover sweep is the cache cleaner that coordinates the owners"; (8) no
+    dedicated test: the counts go through `PrivacyMetadata`, review checks the
+    code.
 - Restore staging (SEC2e2) is swept by liveness, not by time. Each restore is
   a run registered in the process-wide `RestoreStagingRuns` (`:data:backup`,
   one lock) before its first byte, and writes its decrypted entries as
@@ -262,6 +418,93 @@ Out of scope unless explicitly approved:
   (`restore_staging_sweep`) with counts only. App Lock decision A: the
   background wipe does not touch restore staging, so a restore keeps running
   while the app is in the background.
+  Contract `RestoreStagingRuns` (owner `:data:backup`, a `LiveRunLeftoverOwner`
+  of the startup sweep; SEC2e2; written down in K2a, 2026-11-24):
+  - **Purpose:** keep decrypted restore entries on disk only while their
+    restore runs, and remove what a killed or failed run left without waiting
+    for a time margin.
+  - **Invariants:** (1) a run is registered before its first byte, and a sweep
+    never removes a live run's file, also between registration and write and
+    during the write; (2) a run's end deletes every file of its run id, a
+    half-written one included, and unregisters, on failure and cancellation
+    too; the directory and other runs' files stay; (3) a file of a run that is
+    not active, and every pre-SEC2e2 `entry_<n>.pdf`, is dead and goes at the
+    next restore start and the next startup sweep, whatever its age and with
+    or without a time boundary; (4) foreign names stay, and a failed deletion
+    is counted while the sweep goes on; (5) the log is one code
+    (`restore_staging_sweep`) with counts only; (6) the App Lock wipe does not
+    touch restore staging (decision A).
+  - **Consumers:** `RunEncryptedRestoreUseCase` and `BdbakRestoreStager`
+    (`:data:backup`); the startup sweep through the `LiveRunLeftoverOwner`
+    binding in `BackupBindingModule`. No test double: tests use the real
+    registry (`PopulatedLibraryFixture`).
+  - **Tests:** (1) `RestoreStagingRunsTest` "a run registered before its first
+    write survives a sweep between the two and one during the write",
+    `RunEncryptedRestoreUseCaseTest` "a sweep during a live restore leaves the
+    run alone and the restore succeeds"; (2) `RestoreStagingRunsTest` "ending a
+    run deletes its files by run id, a half-written one too, and leaves others
+    and the directory", `RunEncryptedRestoreUseCaseTest` "a failure halfway
+    through writing an entry leaves no file of that run" and "a cancelled
+    restore still wipes the staging and the password"; (3)
+    `RestoreStagingRunsTest` "dead runs of both name shapes go at once, live
+    runs and foreign names stay" and "an ended run is dead, so a file of it
+    written afterwards is swept", `RunEncryptedRestoreUseCaseTest` "dead runs
+    of both name shapes go at restore start, however fresh, and foreign names
+    stay", `ProcessLeftoverOwnerBindingTest` "dead restore runs go at the next
+    start without waiting for the margin, with or without a boundary"; (4)
+    `RestoreStagingRunsTest` "a failed deletion is counted and the sweep goes
+    on" and "no staging directory sweeps nothing"; (5) "dead runs of both name
+    shapes go at once, live runs and foreign names stay" (asserts the log
+    line); (6) `AndroidSensitiveOperationCacheCleanerTest` "app lock clears
+    readable PDFs and preserves restore staging".
+- A new signature's PNG is never a plaintext file (SEC2e3, 2026-11-23; the
+  Signatures row in the data table above). Contract signature PNG write
+  (owner `:data:signatures` `SignatureRepository`, inside
+  `SignatureFileWriter`'s replacement; stream encryption
+  `DocumentEnvelopeCipher.encryptStreaming` owned by `:core:storage`; written
+  down in K2a, 2026-11-24):
+  - **Purpose:** store a newly drawn, scanned or picked signature encrypted
+    without its PNG ever reaching disk in plaintext, and without risking the
+    previous saved signature.
+  - **Invariants:** (1) `saveAsDefault` and `prepareTransient` compress the PNG
+    straight into the encrypting stream of the staging file; no plaintext PNG
+    is written anywhere; (2) `encryptStreaming` writes the same v2 envelope as
+    `encrypt`; (3) once the output file is opened, a writer failure or
+    cancellation deletes the partial output and propagates unchanged, and a
+    failed write never finalizes the cipher, so a truncated payload never gets
+    a valid tag; a failure before the file is opened leaves an existing file
+    alone; (4) a compression that answers `false`, a write that fails midway
+    or a cancellation keeps the previous default and transient signature and
+    leaves no file behind; (5) the `cacheDir/sig-write-<n>.png` name is no
+    longer written; `SignatureWriteTempOwner` stays only so the startup sweep
+    removes what an older build left; (6) a writer must not keep the stream
+    after it returns.
+  - **Consumers:** `encryptStreaming`: `SignatureRepository` only; the write
+    path: `SignatureSettingsViewModel` (`saveAsDefault`) and
+    `SelectSigningSignatureUseCase` (`prepareTransient`) through
+    `SavedSignatureRepository`. Test doubles: `SavedSignatureRepository`
+    doubles in eight test files; the compression seam `compressPng` of
+    `SignatureRepository` for failure tests.
+  - **Tests:** (1) `SignaturePlaintextFreeWriteTest`
+    `save_as_default_never_puts_a_plaintext_png_on_disk` and
+    `prepare_transient_never_puts_a_plaintext_png_on_disk`, whose disk scan is
+    proven by `the_disk_scan_finds_a_planted_plaintext_png`; (2)
+    `DocumentEnvelopeCipherTest` "encryptStreaming writes the same v2 envelope
+    that decrypts to what the writer wrote"; (3) "encryptStreaming deletes the
+    partial output and rethrows when the writer fails", "encryptStreaming
+    rethrows cancellation unchanged and leaves no output" and "encryptStreaming
+    leaves an existing file alone when the key fails before it is opened"; (4)
+    `SignaturePlaintextFreeWriteTest`
+    `a_compression_that_returns_false_keeps_the_previous_default_and_transient`,
+    `a_write_that_fails_midway_keeps_the_previous_default_and_leaves_nothing`
+    and `a_cancellation_midway_propagates_and_keeps_the_previous_default`,
+    `SignatureFileWriterTest` "a write that fails part way keeps the previous
+    signature"; (5) `SignatureWriteTempOwnerTest` "the write temp name older
+    builds used is recognised, in the cache root", `ProcessLeftoverOwnerBindingTest`
+    "signature write temps older than the boundary minus margin go, all others
+    stay"; (6) no test: a caller rule in the KDoc, review checks it. The
+    cipher-tag half of (3) has no test of its own; the deletion of the partial
+    output covers its effect.
 - There is no storage migration any more (D3 group 3). The plaintext/v1
   migration worker, its prepared-entry journal and its migration store were
   removed after the D2 drain report showed, on the only two installs, no
