@@ -29,6 +29,23 @@ class ModuleDependencyDirectionTest {
         )
     }
 
+    /**
+     * SEC2i-b: the scanner depends on storage, never the reverse; the reverse edge would put the
+     * ML Kit library on storage's classpath. Gradle also rejects the resulting cycle, so this pins
+     * the rule itself on the edge it forbids.
+     */
+    @Test
+    fun storageMustNotDependOnTheScanner() {
+        assertEquals(
+            listOf("core-to-core-edge-is-reversed"),
+            forbiddenDependencyReasons(ModuleDependency(source = ":core:storage", target = ":core:scanner")),
+        )
+        assertTrue(
+            "the scanner owns its cleanup and depends on storage",
+            ModuleDependency(source = ":core:scanner", target = ":core:storage") in projectDependencies(),
+        )
+    }
+
     @Test
     fun coreToDomainDependencyExceptionsAreDocumented() {
         val undocumentedExceptions = coreToDomainDependencyExceptions.filter { exception ->
@@ -743,6 +760,8 @@ class ModuleDependencyDirectionTest {
             source.startsWith(":core:") && target.startsWith(":domain:") &&
                 coreToDomainDependencyExceptions.none { it.matches(source, target) } ->
                 reasons += "core-must-not-depend-on-domain"
+            forbiddenCoreToCoreDependencies.any { it.source == source && it.target == target } ->
+                reasons += "core-to-core-edge-is-reversed"
 
             target.startsWith(":test-utils:") ->
                 reasons += "production-must-not-depend-on-test-utils"
@@ -1301,6 +1320,11 @@ class ModuleDependencyDirectionTest {
                 "OperationalUri from the Android library :core:privacy (it wraps android.net.Uri), while " +
                 ":domain:backup and :domain:signatures are JVM libraries that cannot depend on it"
         const val BACKUP_SIGNATURE_CONTRACTS_REMOVAL_PLAN = "none planned; needs its own architecture decision"
+
+        /** Core-to-core edges that must point the other way (SEC2i-b). */
+        val forbiddenCoreToCoreDependencies = listOf(
+            ModuleDependency(source = ":core:storage", target = ":core:scanner"),
+        )
 
         val coreToDomainDependencyExceptions = listOf(
             CoreToDomainDependencyException(

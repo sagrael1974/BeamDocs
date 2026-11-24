@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.core.file
+package com.rafaelpaula.beamdocs.scanner.cache
 
 import android.content.Context
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
@@ -17,9 +17,6 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import javax.inject.Inject
 import javax.inject.Singleton
-
-/** The directory ML Kit's document scanner writes its plaintext result PDFs into, inside `cacheDir`. */
-internal const val MLKIT_SCANNER_CACHE_DIR = "mlkit_docscan_ui_client"
 
 /**
  * The one deletion rule for a scanner result (SEC2i). A file goes only when both hold: it arrived

@@ -26,6 +26,7 @@ dependencies {
     implementation(libs.hilt.android)
     implementation(libs.mlkit.document.scanner)
 
+    testImplementation(testFixtures(project(":core:scanner")))
     testImplementation(project(":test-utils:common"))
     testImplementation(libs.junit)
     testImplementation(libs.mockito.core)

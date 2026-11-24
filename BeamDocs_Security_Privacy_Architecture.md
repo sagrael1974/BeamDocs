@@ -167,7 +167,7 @@ Out of scope unless explicitly approved:
   signature is selected for signing (`SelectSigningSignatureResult.Selected`)
   and after a scanned signature is saved in Settings. The origin travels as the
   `ScannerOutput` type of the scanner result (never inferred from a path), and
-  `AndroidScannerOutputCleaner` (`:core:storage`, the one implementation)
+  `AndroidScannerOutputCleaner` (`:core:scanner`, the one implementation)
   deletes only when the canonical path, both sides canonicalised, lies inside
   the canonical scanner directory. Only that file goes, never the directory or
   a sibling; a SAF import or picked image is never a `ScannerOutput`. An import
@@ -178,7 +178,9 @@ Out of scope unless explicitly approved:
   through `MlKitScannerOutputOwner` (`*.pdf` direct children) under the SEC2e
   time rule below. The first-page preview cache is unchanged.
   Contract `ScannerOutputCleaner` (owner `:core:scanner`, implementation
-  `AndroidScannerOutputCleaner` in `:core:storage`):
+  `AndroidScannerOutputCleaner`, leftover owner `MlKitScannerOutputOwner` and App
+  Lock contribution `MlKitScannerAppLockCache` all in `:core:scanner`, which
+  depends on `:core:storage` for the sweep and wipe contracts; SEC2i-b):
   - **Purpose:** remove the one plaintext ML Kit result PDF once its content is
     held elsewhere, without ever risking the only copy.
   - **Invariants:** (1) only a `ScannerOutput` is deleted, never a SAF import or
@@ -188,10 +190,19 @@ Out of scope unless explicitly approved:
     `Selected` or a saved Settings signature; a failure keeps it; (5) a failed
     cleanup is counted and never turns the success into a failure, and a
     cancellation during it keeps a prepared signing selection; (6) leftovers go
-    only under the SEC2e process-start time rule. (observed) ML Kit returns a
-    `file://` URI of a direct child of the directory; other schemes are refused.
+    only under the SEC2e process-start time rule; (7) only `:core:scanner` main
+    makes a `PdfReady` or `ScannerOutput` (internal constructors, no public
+    `copy`, the mapper as the only producer); (8) the scanner directory name has
+    one definition and the App Lock wipe clears it, unless a scanner is active,
+    only through the `ExternalScannerCache` contribution. (observed) ML Kit
+    returns a `file://` URI of a direct child of the directory; other schemes
+    are refused.
   - **Consumers:** `ScanViewModel`, `SelectSigningSignatureUseCase`,
-    `SignatureSettingsViewModel`; test doubles `RecordingScannerOutputCleaner`.
+    `SignatureSettingsViewModel`, and `AndroidSensitiveOperationCacheCleaner`
+    (`:core:storage`) through the `ExternalScannerCache` set bound in `:app`
+    `SecureStorageModule`; test doubles `RecordingScannerOutputCleaner`, and
+    scanner results only from `ScannerResultFixtures` (`:core:scanner` test
+    fixtures).
   - **Tests:** (1) `ScanViewModelScannerOutputCleanupTest` "a SAF import is never
     discarded"; (2) `MlKitScannerOutputCleanupTest` "both sides are canonicalised
     before the containment check"; (3) same class "discard removes this result's
@@ -201,7 +212,12 @@ Out of scope unless explicitly approved:
     leaves the import successful" and `SelectSigningSignatureScannerOutputTest` "a
     cancellation during the cleanup still returns the prepared selection";
     (6) `MlKitScannerOutputCleanupTest` "the startup sweep takes scanner results by
-    age measured from process start".
+    age measured from process start"; (7) `ScannerOriginSealTest` (internal
+    constructors and copy, the producer list, no URI factory, no
+    invisible-reference suppression, fixtures only in test configurations) and
+    `ScanBoundaryTest`; (8) `ProcessLeftoverOwnerBindingTest` "the app lock wipe
+    clears the scanner directory through the production contribution" and
+    `ModuleDependencyDirectionTest.storageMustNotDependOnTheScanner`.
 - Plaintext temps a killed process left behind (SEC2e) are swept once per
   process by the startup maintenance, for families whose names are never
   reused: `SecureDocumentRead/pdf-<key>-<uuid>.tmp`,

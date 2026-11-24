@@ -591,9 +591,16 @@ context" from the nearest `suspend fun`, coroutine builder block or
   normal scan flow and signature capture flow. Feature modules may depend on it
   for scanner launch/result parsing, but feature modules must not depend on
   `:feature:scan` just to reuse scanner behavior. It also owns the
-  `ScannerOutput` origin type and the `ScannerOutputCleaner` contract; the one
-  deletion rule is implemented in `:core:storage` (`AndroidScannerOutputCleaner`,
-  next to the scanner directory owner), which depends on `:core:scanner` for it.
+  `ScannerOutput` origin type, the `ScannerOutputCleaner` contract and its one
+  implementation (`AndroidScannerOutputCleaner`), the ML Kit directory name (one
+  definition), its leftover owner (`MlKitScannerOutputOwner`) and its App Lock
+  wipe contribution (`MlKitScannerAppLockCache`, an `ExternalScannerCache`).
+  `:core:scanner` depends on `:core:storage` for the sweep and wipe contracts,
+  never the reverse (SEC2i-b, `ModuleDependencyDirectionTest`). `PdfReady` and
+  `ScannerOutput` have internal constructors and no public `copy`; tests in other
+  modules build them only through the `:core:scanner` test fixtures
+  (`testImplementation(testFixtures(project(":core:scanner")))`), pinned by
+  `ScannerOriginSealTest`.
 - `:ui:document-contract` owns shared document presentation contracts used by
   multiple document-facing feature modules: detail/PostScan UI state models,
   `DocumentDetailController`, shared OCR/status/palette helpers and small

@@ -7,7 +7,13 @@ sealed interface ScannerResult {
     data object Cancelled : ScannerResult
     data object ScannerUnavailable : ScannerResult
     data object ScanFailed : ScannerResult
-    data class PdfReady(val uri: OperationalUri, val pageCount: Int) : ScannerResult {
+    /**
+     * The PDF the ML Kit scanner just wrote. Sealed to its origin (SEC2i-b): the constructor and
+     * `copy` are internal, so only [ScannerResultMapper] makes one and no code outside
+     * `:core:scanner` main can type an arbitrary URI as a scan. Tests use the module's test fixtures.
+     */
+    @ConsistentCopyVisibility
+    data class PdfReady internal constructor(val uri: OperationalUri, val pageCount: Int) : ScannerResult {
         /** The same PDF typed as the ML Kit scanner's own output, the only thing [ScannerOutputCleaner] takes. */
         val output: ScannerOutput get() = ScannerOutput(uri)
     }

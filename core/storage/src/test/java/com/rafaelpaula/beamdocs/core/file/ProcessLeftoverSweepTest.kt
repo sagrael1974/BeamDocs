@@ -89,7 +89,7 @@ class ProcessLeftoverSweepTest {
         val pdf = ageFamily(File(privateFilesDir, "Documents")) { "Scan $it.pdf" }
         val jpg = ageFamily(File(privateFilesDir, "Thumbnails")) { "Scan $it.jpg" }
 
-        val result = sweep(owners = productionOwners())
+        val result = sweep(owners = storageOwners())
 
         (listOf(pdf, jpg)).forEach { family ->
             assertFalse(family.getValue("old").exists())
@@ -117,7 +117,7 @@ class ProcessLeftoverSweepTest {
             file(privateFilesDir, "document_12_ocr_text_snapshot.bdtxt.plain", OLD)
         )
 
-        val result = sweep(owners = productionOwners())
+        val result = sweep(owners = storageOwners())
 
         kept.forEach { assertTrue("${it.name} must stay", it.exists()) }
         assertEquals(ProcessLeftoverSweepResult.NONE, result)
@@ -136,7 +136,7 @@ class ProcessLeftoverSweepTest {
             symlink(linkedDirectory, outside)
             symlink(linkedChild, jpg)
 
-            assertEquals(ProcessLeftoverSweepResult.NONE, sweep(owners = productionOwners()))
+            assertEquals(ProcessLeftoverSweepResult.NONE, sweep(owners = storageOwners()))
             assertTrue(pdf.exists())
             assertTrue(jpg.exists())
             assertTrue(Files.isSymbolicLink(linkedDirectory.toPath()))
@@ -155,7 +155,7 @@ class ProcessLeftoverSweepTest {
         whenever(context.filesDir).thenReturn(privateFilesDir)
         val manager = PdfFileManager(context, clock = SystemDefaultZoneClock)
 
-        val result = sweep(owners = productionOwners(), deleteFile = { candidate ->
+        val result = sweep(owners = storageOwners(), deleteFile = { candidate ->
             val allocate = when (candidate) {
                 pdf -> { { manager.createDocumentFile("Scan.PDF") } }
                 jpg -> { { manager.createThumbnailFile("Scan.jpg") } }
@@ -186,7 +186,7 @@ class ProcessLeftoverSweepTest {
         val boundary = ProcessStartBoundary(clock, TestTimeSource()).also { it.record() }
         clock.millis = OLD
 
-        assertEquals(ProcessLeftoverSweepResult.NONE, sweep(owners = productionOwners(), boundary = boundary.millisOrNull()))
+        assertEquals(ProcessLeftoverSweepResult.NONE, sweep(owners = storageOwners(), boundary = boundary.millisOrNull()))
         assertTrue(pdf.exists())
         assertTrue(jpg.exists())
     }
@@ -222,7 +222,6 @@ class ProcessLeftoverSweepTest {
             file(previewDir, "fpv-00112233445566778899aabbccddeeff.meta", OLD),
             file(previewDir, "scratch.tmp", OLD),
             file(File(cacheDir, "SecureThumbnailRead"), "thumb-${uuid(6)}.tmp", OLD),
-            file(File(cacheDir, "mlkit_docscan_ui_client"), "scan-cache.tmp", OLD),
             // Direct children only: no recursion into a subdirectory, even under an owner's name.
             file(File(readableDir, "nested"), "pdf-0a1b2c3d4e5f60718293a4b5-${uuid(7)}.tmp", OLD),
             file(File(cacheDir, "nested"), "document_1_ocr_layout.bdtxt-${uuid(8)}.txt", OLD)
@@ -233,7 +232,7 @@ class ProcessLeftoverSweepTest {
             it.setLastModified(OLD)
         }
 
-        val result = sweep(owners = productionOwners())
+        val result = sweep(owners = storageOwners())
 
         keptFiles.forEach { assertTrue("${it.name} must stay", it.exists()) }
         assertTrue(directoryNamedLikeTemp.isDirectory)
@@ -413,20 +412,20 @@ class ProcessLeftoverSweepTest {
             firstPagePreviewCache = PdfFirstPagePreviewCache(context, dispatchers, PrivacyLogger(), SystemDefaultZoneClock),
             leftoverOwners = owners,
             liveRunOwners = liveRunOwners,
+            externalScannerCaches = emptySet(),
             dispatchers = dispatchers,
             deleteFile = deleteFile
         )
         return runBlocking { cleaner.sweep(boundary) }
     }
 
-    private fun productionOwners(): Set<ProcessLeftoverOwner> =
+    private fun storageOwners(): Set<ProcessLeftoverOwner> =
         setOf(
             ReadablePdfDecryptTempOwner(),
             FirstPagePreviewTempOwner(),
             SecureTextArtifactTempOwner(),
             PlaintextPdfLeftoverOwner(),
-            PlaintextThumbnailLeftoverOwner(),
-            MlKitScannerOutputOwner()
+            PlaintextThumbnailLeftoverOwner()
         )
 
     private fun symlink(link: File, target: File) {
