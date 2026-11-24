@@ -5274,7 +5274,8 @@ files the sweep never takes); the first-page preview cache (`fpv-*.jpg`,
 plaintext, bounded only by its size cap) is never wiped without App Lock, a
 product decision as much as a gap.
 
-*SEC2j scope 2026-11-24* (proposed, not approved; checked on `1db2d542`).
+*SEC2j scope 2026-11-24* (checked on `1db2d542`; variant A, criteria 3, 10 and
+11 refined from a pasted review that approved the direction; awaiting Rafael's go).
 OCR text files of a living document. Re-verified on `main`:
 - `DocumentsRepositoryImpl.updateOcrSuccessWithArtifact` (:328) writes the new
   `document_<id>_<kind>.bdtxt` files, then commits the row, then settles files
@@ -5312,9 +5313,18 @@ Acceptance criteria (variant A):
    in one count-only log code. JVM test.
 3. The sweep removes a file of a living document when its kind is layout, text
    snapshot or quality summary, none of that document's three columns resolves
-   to it (canonical paths, columns read after the listing), it is older than the
-   grace window, no OCR write for that document is live, and no reader is inside
-   the gate. JVM test, red on `main`.
+   to it (canonical paths), it is older than the grace window, no OCR write for
+   that document is live, and no reader is inside the gate. Order: list the
+   directory, then take the live snapshot, then read the columns; a document
+   live in that snapshot is skipped whatever its files' age. A write that
+   registers after the snapshot cannot own a listed file (it registers before
+   its first file). JVM test, red on `main`. Forced-order test (review 11-24):
+   the sweep has listed and holds the old columns, the writer commits a new
+   result and unregisters, then the sweep decides: the committed file survives
+   and reads back through the stored ref. The decision never rests on columns
+   read before the live check. The reader gate is checked again before the
+   first deletion, as `OrphanThumbnailSweep` does: a reader entering after the
+   pass started stops it before it deletes (forced-order test).
 4. Kept, each with a JVM test: a file any of the three columns names; a young
    file; a file of a document with a live OCR write, at any age; `OCR_DERIVED_*`
    files; names without the `document_` prefix; unparseable names; other
@@ -5336,8 +5346,27 @@ Acceptance criteria (variant A):
    superseded, with the K2 four-field contract for the sweep and for
    `deleteTextArtifact`; PR body has `## Contract and impact`.
 9. Logs: counts only, never a path, id or kind.
+10. Progress under the batch limit (review 11-24): today
+    `FileSystemOrphanTextArtifactStore.candidates` (:63) applies `.take(limit)`
+    before the database decides, so 24 old files in use can hide an orphan at
+    position 25 forever (already true for deleted documents, since living
+    documents' files are listed too). The limit bounds deletion attempts, not
+    candidates, as `OrphanThumbnailSweep` does since SEC2b; registry reads are
+    chunked. JVM test: more files in use than the limit, plus one orphan behind
+    them: the orphan goes within one pass, every used file stays.
+11. A failed write of the file itself (review 11-24):
+    `SecureTextArtifactFiles.save` (:25) deletes a half-written encrypted file
+    unchecked and returns no ref. It reports the end state like (1) (one safe
+    code when the file stays, nothing else), and the sweep takes what stays: the
+    name carries the document id, no ref is needed. JVM test forces a partial
+    encrypted file to remain after an encryption failure: no path, id or kind in
+    any log; the next pass after the grace window (registry released) removes it.
+Proof that matters most: after a process death the orphan goes, and in a live
+process a file Room has just committed stays readable (6 and the forced-order
+test of 3 together).
 Tier: Full. Mutations red (no live check, no column comparison, no kind filter,
-delete answer ignored), full gate, D0 androidTest run, independent QA agent,
+delete answer ignored, columns read before the live snapshot, reader gate only
+at entry, limit applied before the database), full gate, D0 androidTest run, independent QA agent,
 `/code-review medium`. Untouched: the OCR pipeline and scheduling, the
 deletion flow, the D1b cleanup, the first-page preview cache.
 
