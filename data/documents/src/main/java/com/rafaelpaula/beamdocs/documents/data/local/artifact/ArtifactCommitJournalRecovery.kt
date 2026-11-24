@@ -180,8 +180,10 @@ class ArtifactCommitJournalRecovery internal constructor(
 
     companion object {
         /**
-         * Long enough that a commit between its copy step and its transaction is never swept, short
-         * enough that a real interruption is cleaned up within one background pass.
+         * The second guard. A commit in flight is kept out of the pass by [LiveCommitIntents] at any
+         * age (SEC2h-b0); the window still covers journal rows nothing registers as live, such as
+         * deletion retirements. Short enough that a real interruption is cleaned up within one
+         * background pass.
          */
         val DEFAULT_GRACE_WINDOW_MILLIS: Long = TimeUnit.MINUTES.toMillis(5)
         const val DEFAULT_BATCH_SIZE = 24
