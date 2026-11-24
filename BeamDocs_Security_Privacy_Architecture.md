@@ -160,6 +160,48 @@ Out of scope unless explicitly approved:
   cleared when the app backgrounds into App Lock, not only by TTL cleanup. ML
   Kit scanner cache cleanup is skipped while a scanner flow is active so the
   external scan activity is not disrupted.
+- The ML Kit scanner leaves the whole scan as a plaintext PDF directly in
+  `cacheDir/mlkit_docscan_ui_client`, whether or not App Lock is on (SEC2i).
+  That one result file is deleted after the review session committed its own
+  copy (`PendingScanSessionCreationResult.Success` for a scan), after a scanned
+  signature is selected for signing (`SelectSigningSignatureResult.Selected`)
+  and after a scanned signature is saved in Settings. The origin travels as the
+  `ScannerOutput` type of the scanner result (never inferred from a path), and
+  `AndroidScannerOutputCleaner` (`:core:storage`, the one implementation)
+  deletes only when the canonical path, both sides canonicalised, lies inside
+  the canonical scanner directory. Only that file goes, never the directory or
+  a sibling; a SAF import or picked image is never a `ScannerOutput`. An import
+  failure keeps the file (the only copy). A failed cleanup is logged as
+  `scanner_output_cleanup` with counts and an outcome code only, and never
+  turns the success into a failure. What is left (failure, cancellation after
+  the commit, a stale handoff preview, a failed cleanup) goes at a later start
+  through `MlKitScannerOutputOwner` (`*.pdf` direct children) under the SEC2e
+  time rule below. The first-page preview cache is unchanged.
+  Contract `ScannerOutputCleaner` (owner `:core:scanner`, implementation
+  `AndroidScannerOutputCleaner` in `:core:storage`):
+  - **Purpose:** remove the one plaintext ML Kit result PDF once its content is
+    held elsewhere, without ever risking the only copy.
+  - **Invariants:** (1) only a `ScannerOutput` is deleted, never a SAF import or
+    picked image; (2) only when the canonical file lies inside the canonical
+    scanner directory, both sides canonicalised; (3) exactly that one regular
+    file, never the directory or a sibling; (4) only after the session commit,
+    `Selected` or a saved Settings signature; a failure keeps it; (5) a failed
+    cleanup is counted and never turns the success into a failure, and a
+    cancellation during it keeps a prepared signing selection; (6) leftovers go
+    only under the SEC2e process-start time rule. (observed) ML Kit returns a
+    `file://` URI of a direct child of the directory; other schemes are refused.
+  - **Consumers:** `ScanViewModel`, `SelectSigningSignatureUseCase`,
+    `SignatureSettingsViewModel`; test doubles `RecordingScannerOutputCleaner`.
+  - **Tests:** (1) `ScanViewModelScannerOutputCleanupTest` "a SAF import is never
+    discarded"; (2) `MlKitScannerOutputCleanupTest` "both sides are canonicalised
+    before the containment check"; (3) same class "discard removes this result's
+    file and keeps a second fresh result"; (4) `ScanViewModelScannerOutputCleanupTest`
+    "scan success discards exactly this result's output after the session
+    committed" (red before SEC2i); (5) "failed cleanup after a successful import
+    leaves the import successful" and `SelectSigningSignatureScannerOutputTest` "a
+    cancellation during the cleanup still returns the prepared selection";
+    (6) `MlKitScannerOutputCleanupTest` "the startup sweep takes scanner results by
+    age measured from process start".
 - Plaintext temps a killed process left behind (SEC2e) are swept once per
   process by the startup maintenance, for families whose names are never
   reused: `SecureDocumentRead/pdf-<key>-<uuid>.tmp`,

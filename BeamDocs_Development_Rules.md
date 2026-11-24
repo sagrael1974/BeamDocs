@@ -590,7 +590,10 @@ context" from the nearest `suspend fun`, coroutine builder block or
 - `:core:scanner` owns the small Android/ML Kit scanner wrapper shared by the
   normal scan flow and signature capture flow. Feature modules may depend on it
   for scanner launch/result parsing, but feature modules must not depend on
-  `:feature:scan` just to reuse scanner behavior.
+  `:feature:scan` just to reuse scanner behavior. It also owns the
+  `ScannerOutput` origin type and the `ScannerOutputCleaner` contract; the one
+  deletion rule is implemented in `:core:storage` (`AndroidScannerOutputCleaner`,
+  next to the scanner directory owner), which depends on `:core:scanner` for it.
 - `:ui:document-contract` owns shared document presentation contracts used by
   multiple document-facing feature modules: detail/PostScan UI state models,
   `DocumentDetailController`, shared OCR/status/palette helpers and small

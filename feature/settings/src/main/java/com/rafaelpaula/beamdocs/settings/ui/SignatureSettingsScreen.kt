@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutput
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.settings.ui.components.DeleteSignatureConfirmationDialog
 import com.rafaelpaula.beamdocs.settings.ui.components.MySignatureSection
@@ -39,7 +40,7 @@ typealias SignatureDrawingSurface = @Composable (onDismiss: () -> Unit, onConfir
 /** Where a new saved signature can come from: a picked photo, a one-page scan or a drawing. */
 class SignatureSources(
     val onImage: (OperationalUri) -> Unit,
-    val onPdf: (OperationalUri) -> Unit,
+    val onPdf: (ScannerOutput) -> Unit,
     val onDrawn: (DrawnSignature) -> Unit,
     val drawingSurface: SignatureDrawingSurface
 )
@@ -64,7 +65,7 @@ fun SignatureSettingsScreen(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
         when (val scanResult = scannerClient.parseResult(result.resultCode, result.data)) {
-            is ScannerResult.PdfReady -> sources.onPdf(scanResult.uri)
+            is ScannerResult.PdfReady -> sources.onPdf(scanResult.output)
             else -> Unit
         }
         showSignatureSourceSheet = false

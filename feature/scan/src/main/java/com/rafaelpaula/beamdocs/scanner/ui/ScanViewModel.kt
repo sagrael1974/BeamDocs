@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rafaelpaula.beamdocs.core.analytics.AnalyticsTracker
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutput
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleaner
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.core.billing.ProAccessManager
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
@@ -31,7 +33,8 @@ class ScanViewModel @Inject constructor(
     private val createPendingScanSessionUseCase: CreatePendingScanSessionUseCase,
     private val proAccessManager: ProAccessManager,
     private val checkDocumentCreationCapacity: CheckDocumentCreationCapacityUseCase,
-    private val analytics: AnalyticsTracker
+    private val analytics: AnalyticsTracker,
+    private val scannerOutputCleaner: ScannerOutputCleaner
 ) : ViewModel() {
 
     private var isProUnlocked = false
@@ -108,7 +111,8 @@ class ScanViewModel @Inject constructor(
                 uri = result.uri,
                 reportedPageCount = result.pageCount,
                 sourceType = SOURCE_TYPE_SCAN,
-                requiresSignature = scanRequiresSignature
+                requiresSignature = scanRequiresSignature,
+                scannerOutput = result.output
             )
         }
     }
@@ -141,6 +145,7 @@ class ScanViewModel @Inject constructor(
         reportedPageCount: Int?,
         sourceType: String,
         requiresSignature: Boolean,
+        scannerOutput: ScannerOutput? = null,
         successState: (String) -> ScanUiState = { sessionId -> ScanUiState.ReviewSessionReady(sessionId) }
     ) {
         _uiState.value = ScanUiState.Saving
@@ -160,6 +165,10 @@ class ScanViewModel @Inject constructor(
                 analytics.trackPdfSaved(currentFlowId, result.pageCount)
                 resetScanInFlight()
                 _uiState.value = successState(result.sessionId)
+                // The session committed its own copy, so the scanner's plaintext PDF has served its
+                // purpose (SEC2i). A failed cleanup is counted by the cleaner and never undoes the
+                // import; on failure below the file is the only copy and stays for the sweep.
+                scannerOutput?.let { scannerOutputCleaner.discard(it) }
             }
             is CreatePendingScanSessionResult.Failure -> {
                 analytics.trackPdfSaveFailed(currentFlowId, result.analyticsKey)

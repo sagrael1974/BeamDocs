@@ -100,7 +100,7 @@ class AndroidSensitiveOperationCacheCleaner internal constructor(
             add(File(context.cacheDir, READABLE_THUMBNAIL_CACHE_DIR))
             add(File(context.cacheDir, FIRST_PAGE_PREVIEW_CACHE_DIR))
             if (includeExternalScannerCache) {
-                add(File(context.cacheDir, MLKIT_DOCUMENT_SCANNER_CACHE_DIR))
+                add(File(context.cacheDir, MLKIT_SCANNER_CACHE_DIR))
             }
         }
 
@@ -142,6 +142,5 @@ class AndroidSensitiveOperationCacheCleaner internal constructor(
         const val READABLE_DOCUMENT_CACHE_DIR = "SecureDocumentRead"
         const val READABLE_THUMBNAIL_CACHE_DIR = "SecureThumbnailRead"
         const val FIRST_PAGE_PREVIEW_CACHE_DIR = "FirstPagePreviewCache"
-        const val MLKIT_DOCUMENT_SCANNER_CACHE_DIR = "mlkit_docscan_ui_client"
     }
 }

@@ -6,6 +6,8 @@ import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepositor
 import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutput
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleaner
 import com.rafaelpaula.beamdocs.settings.usecase.LoadSavedSignatureBitmapUseCase
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
@@ -33,6 +35,7 @@ import javax.inject.Inject
 class SignatureSettingsViewModel @Inject constructor(
     private val signatureRepository: SavedSignatureRepository,
     private val loadSavedSignatureBitmap: LoadSavedSignatureBitmapUseCase,
+    private val scannerOutputCleaner: ScannerOutputCleaner,
 ) : ViewModel() {
     private val _events = Channel<SignatureSettingsEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
@@ -75,8 +78,9 @@ class SignatureSettingsViewModel @Inject constructor(
         saveSignature(SignatureSource.Image(uri))
     }
 
-    fun saveSignatureFromPdf(uri: OperationalUri) {
-        saveSignature(SignatureSource.Pdf(uri))
+    /** A one-page scan from the ML Kit scanner: once saved, its plaintext result file is removed (SEC2i). */
+    fun saveSignatureFromPdf(output: ScannerOutput) {
+        saveSignature(SignatureSource.Pdf(output.uri)) { scannerOutputCleaner.discard(output) }
     }
 
     /** Called only once the drawing is confirmed; a closed drawing never reaches the repository. */
@@ -84,12 +88,14 @@ class SignatureSettingsViewModel @Inject constructor(
         saveSignature(SignatureSource.Drawn(signature))
     }
 
-    private fun saveSignature(source: SignatureSource) {
+    private fun saveSignature(source: SignatureSource, onSaved: suspend () -> Unit = {}) {
         viewModelScope.launch {
             _isImportingSignature.value = true
             try {
                 if (signatureRepository.saveAsDefault(source) == null) {
                     _events.send(SignatureSettingsEvent.ShowError(R.string.signature_error_save))
+                } else {
+                    onSaved()
                 }
             } finally {
                 _isImportingSignature.value = false

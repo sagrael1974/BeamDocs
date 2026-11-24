@@ -7,7 +7,10 @@ sealed interface ScannerResult {
     data object Cancelled : ScannerResult
     data object ScannerUnavailable : ScannerResult
     data object ScanFailed : ScannerResult
-    data class PdfReady(val uri: OperationalUri, val pageCount: Int) : ScannerResult
+    data class PdfReady(val uri: OperationalUri, val pageCount: Int) : ScannerResult {
+        /** The same PDF typed as the ML Kit scanner's own output, the only thing [ScannerOutputCleaner] takes. */
+        val output: ScannerOutput get() = ScannerOutput(uri)
+    }
 }
 
 internal object ScannerResultMapper {

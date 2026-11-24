@@ -4,6 +4,10 @@ import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutput
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleaner
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleanup
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.settings.usecase.LoadSavedSignatureBitmapUseCase
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureInkColor
@@ -23,6 +27,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
@@ -43,6 +49,7 @@ class SignatureSettingsViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private lateinit var signatureRepository: SavedSignatureRepository
     private lateinit var savedSignatureFlow: MutableStateFlow<SignatureItem?>
+    private val cleaner = RecordingScannerOutputCleaner()
 
     @Before
     fun setUp() {
@@ -95,10 +102,45 @@ class SignatureSettingsViewModelTest {
         val viewModel = createViewModel()
         val uri = OperationalUri.from(mock<android.net.Uri>())
 
-        viewModel.saveSignatureFromPdf(uri)
+        viewModel.saveSignatureFromPdf(ScannerResult.PdfReady(uri, 1).output)
         advanceUntilIdle()
 
         verify(signatureRepository).saveAsDefault(SignatureSource.Pdf(uri))
+    }
+
+    /** SEC2i: the scanner's plaintext PDF goes only once the signature is saved. */
+    @Test
+    fun `a saved scanned signature discards that scanner output`() = runTestWithDispatcher {
+        whenever(signatureRepository.saveAsDefault(any())).thenReturn(SignatureItem(ref = "saved", createdAt = 1L))
+        val viewModel = createViewModel()
+        val scan = ScannerResult.PdfReady(OperationalUri.from(mock<android.net.Uri>()), 1)
+
+        viewModel.saveSignatureFromPdf(scan.output)
+        advanceUntilIdle()
+
+        assertSame(scan.uri, cleaner.discarded.single().uri)
+    }
+
+    @Test
+    fun `a scanned signature that fails to save keeps the scanner output`() = runTestWithDispatcher {
+        whenever(signatureRepository.saveAsDefault(any())).thenReturn(null)
+        val viewModel = createViewModel()
+
+        viewModel.saveSignatureFromPdf(ScannerResult.PdfReady(OperationalUri.from(mock<android.net.Uri>()), 1).output)
+        advanceUntilIdle()
+
+        assertTrue(cleaner.discarded.isEmpty())
+    }
+
+    @Test
+    fun `a saved picked image is never discarded`() = runTestWithDispatcher {
+        whenever(signatureRepository.saveAsDefault(any())).thenReturn(SignatureItem(ref = "saved", createdAt = 1L))
+        val viewModel = createViewModel()
+
+        viewModel.saveSignatureFromImage(OperationalUri.from(mock<android.net.Uri>()))
+        advanceUntilIdle()
+
+        assertTrue(cleaner.discarded.isEmpty())
     }
 
     @Test
@@ -147,6 +189,16 @@ class SignatureSettingsViewModelTest {
                     io = dispatcher,
                     default = dispatcher
                 )
-            )
+            ),
+            scannerOutputCleaner = cleaner
         )
+}
+
+private class RecordingScannerOutputCleaner : ScannerOutputCleaner {
+    val discarded = mutableListOf<ScannerOutput>()
+
+    override suspend fun discard(output: ScannerOutput): ScannerOutputCleanup {
+        discarded += output
+        return ScannerOutputCleanup.REMOVED
+    }
 }

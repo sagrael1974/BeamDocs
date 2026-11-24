@@ -143,7 +143,7 @@ internal fun rememberSignDocumentSession(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
         when (val scanResult = scannerClient.parseResult(result.resultCode, result.data)) {
-            is ScannerResult.PdfReady -> viewModel.saveSignatureFromPdf(scanResult.uri)
+            is ScannerResult.PdfReady -> viewModel.saveSignatureFromPdf(scanResult.output)
             else -> Unit
         }
     }

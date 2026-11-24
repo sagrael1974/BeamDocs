@@ -425,7 +425,8 @@ class ProcessLeftoverSweepTest {
             FirstPagePreviewTempOwner(),
             SecureTextArtifactTempOwner(),
             PlaintextPdfLeftoverOwner(),
-            PlaintextThumbnailLeftoverOwner()
+            PlaintextThumbnailLeftoverOwner(),
+            MlKitScannerOutputOwner()
         )
 
     private fun symlink(link: File, target: File) {
