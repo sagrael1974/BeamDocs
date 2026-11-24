@@ -4137,6 +4137,22 @@ consumers, tests) to that rule and apply it in the next behaviour slice.
 *Done 2026-11-22* (PR #320, merged as `fe6f743d`, head `16fced98`): the four
 fields are in `ACCEPTANCE_CRITERIA.md` Process Completeness and in
 `REVIEW_CHECKLIST.md`. Not checkable automatically; review applies it.
+*K2 audit 2026-11-24:* none of PRs #321-#330 (SEC2c-SEC2h-b) wrote a contract in the
+four fields. Contracts exist as prose in the privacy doc and Project Memory and as
+KDoc; only #321 and #329 name a contract in the PR body; no owner document has a
+place for contracts in this shape. Cause: only the review checks the rule,
+`WORKER_BRIEF.md` brief fields do not name it, and the coordinator's briefs left it
+out. SEC2i gets it in its own PR (added to the running worker). Rafael ("Tak",
+both, after SEC2i):
+- **K2a, backfill (docs only):** four-field contracts, in their owner documents, for
+  the areas changed since 2026-11-22: commit journal (committer, recovery, live
+  intents), scan finalize, staged session, delete-by-end-state, startup leftover
+  sweeps, restore staging. Existing tests are mapped to invariants; behaviour no
+  owner document or Rafael confirms is marked "(observed)".
+- **K2b, enforcement:** a "Contract" field in `WORKER_BRIEF.md` brief fields, a
+  required "Contract and impact" section in the PR body, and a light check in
+  `codex_check` that a PR changing production code has that section (presence
+  only, not content).
 
 **K3. Shared contract tests for test doubles.** One abstract suite per
 contract, run against both the production implementation and the shared fake,
