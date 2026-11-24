@@ -232,9 +232,7 @@ class EncryptedSecureDocumentStore internal constructor(
         val file = File(path)
         // A missing file is not encrypted by this check, so it has no readable cache to forget.
         val wasSecure = cipher.isEncrypted(file)
-        runCatching { if (fileExists(file)) deleteFile(file) }
-        // The answer is the end state: delete() also says false when another cleaner won the race.
-        val gone = runCatching { !fileExists(file) }.getOrDefault(false)
+        val gone = EndStateFileDeletion.delete(file, deleteFile, fileExists)
         if (!gone) privacyLogger.error(SafeErrorCode.of("secure_document_delete_failed"))
         if (wasSecure) {
             pdfCache.forgetDeletedArtifact(file)

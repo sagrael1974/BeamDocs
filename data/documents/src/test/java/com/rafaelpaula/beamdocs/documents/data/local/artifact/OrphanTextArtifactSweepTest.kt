@@ -229,6 +229,49 @@ class OrphanTextArtifactSweepTest {
         assertEquals("committed result", File(columns.getValue(7L).single()).readText())
     }
 
+    /**
+     * Forced order (review): the listed name is freed by a commit and written again by a newer write
+     * that commits and leaves the registry before the sweep decides. Its file is newer than the
+     * listing, so the stale columns cannot condemn it.
+     */
+    @Test
+    fun `a file written again under a listed name after the listing is kept`() = runTest {
+        livingDocumentIds += setOf(7L, 8L)
+        val reused = textArtifact("document_7_ocr_layout.bdtxt").also { assertTrue(it.setLastModified(LISTED_AT)) }
+        val first = textArtifact("document_7_ocr_layout (1).bdtxt")
+        // The earlier write has committed the suffixed files; its settle removes the listed one next.
+        columns[7L] = listOf(first.absolutePath)
+        columns[8L] = listOf(textArtifact("document_8_ocr_layout.bdtxt").absolutePath)
+        onOcrResultValues = {
+            assertTrue(reused.delete())
+            // The next write takes the freed name, commits and unregisters.
+            liveWrites.register(7L)
+            reused.writeText("newer result")
+            columns[7L] = listOf(reused.absolutePath)
+            liveWrites.unregister(7L)
+            onOcrResultValues = {}
+        }
+        now += GRACE_WINDOW * 2
+
+        sweep.run()
+
+        assertEquals("newer result", reused.readText())
+    }
+
+    /** Forced order (review): a write that registers after the snapshot is seen at the deletion. */
+    @Test
+    fun `a write registered after the snapshot keeps the file at the deletion`() = runTest {
+        livingDocumentIds += setOf(7L, 8L)
+        val orphan = textArtifact("document_7_ocr_layout (1).bdtxt")
+        columns[8L] = listOf(textArtifact("document_8_ocr_layout.bdtxt").absolutePath)
+        onOcrResultValues = { liveWrites.register(7L) }
+        now += GRACE_WINDOW * 2
+
+        val result = sweep.run()
+        assertTrue("orphan kept", orphan.exists())
+        assertTrue("live seen", liveWrites.isLive(7L))
+        assertEquals(0, result.removed)
+    }
     /** Forced order: a reader that enters after the pass began stops it before it deletes. */
     @Test
     fun `a reader entering after the pass began stops it before the first deletion`() = runTest {
@@ -383,5 +426,6 @@ class OrphanTextArtifactSweepTest {
 
     private companion object {
         const val GRACE_WINDOW = 5L * 60L * 1_000L
+        val LISTED_AT = System.currentTimeMillis() - 60_000L
     }
 }

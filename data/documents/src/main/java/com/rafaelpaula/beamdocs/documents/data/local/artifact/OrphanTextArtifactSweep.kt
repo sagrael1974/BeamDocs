@@ -101,7 +101,12 @@ class OrphanTextArtifactSweep internal constructor(
                 return
             }
             tally.attempts++
-            if (store.delete(candidate)) tally.removed++
+            // Decided again at the file: a write registered since the snapshot, or a file written
+            // under a freed name since the listing, is not the orphan the evidence was about.
+            val removed = liveWrites.unlessLive(candidate.documentId) {
+                candidate.isUnchangedSinceListing() && store.delete(candidate)
+            }
+            if (removed == true) tally.removed++
         }
     }
 

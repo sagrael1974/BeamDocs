@@ -53,7 +53,8 @@ interface OrphanTextArtifactStore {
  */
 class OrphanTextArtifact internal constructor(
     val documentId: Long,
-    internal val file: File
+    internal val file: File,
+    private val listedLastModified: Long
 ) {
     /**
      * Whether this file holds a layout, text snapshot or quality summary
@@ -75,6 +76,15 @@ class OrphanTextArtifact internal constructor(
         }
     }
 
+    /**
+     * Whether the file on disk is still the one that was listed. A name freed by a delete may be
+     * written again (FileNamingUtils.getUniqueName reuses it), and a file written after the listing
+     * carries a newer modification time, so a changed or unreadable time means it is not the listed
+     * file and must not be deleted on the listing's evidence.
+     */
+    fun isUnchangedSinceListing(): Boolean =
+        runCatching { file.lastModified() }.getOrDefault(0L).let { it != 0L && it == listedLastModified }
+
     override fun toString(): String = "OrphanTextArtifact(documentId=$documentId)"
 }
 
@@ -90,7 +100,7 @@ class FileSystemOrphanTextArtifactStore @Inject constructor(
                 // A file whose age cannot be read is left alone: an unknown age is not an old one.
                 val lastModified = runCatching { file.lastModified() }.getOrDefault(0L)
                 if (lastModified == 0L || lastModified >= writtenBefore) return@mapNotNull null
-                OrphanTextArtifact(documentId = documentId, file = file)
+                OrphanTextArtifact(documentId = documentId, file = file, listedLastModified = lastModified)
             }
             .toList()
 

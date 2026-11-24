@@ -665,7 +665,10 @@ Out of scope unless explicitly approved:
     OCR result write (`DocumentOcrStateImpl`, the only writer of these names)
     registers before its first file and unregisters after its files are
     settled, on success, failure and cancellation; the writer and the sweep
-    share one `@Singleton` registry with no default; (5) a reader inside the
+    share one `@Singleton` registry with no default; each deletion is decided
+    again at the file, under the registry's lock that a registration waits
+    for: a document registered since the snapshot, or a file whose modification
+    time changed since the listing (a freed name written again), is kept; (5) a reader inside the
     artifact reader gate at the start, or before any deletion, stops the pass
     and asks to come back; a failed sweep is housekeeping and never asks;
     (6) the batch limit bounds deletion attempts, not the listing, and the
@@ -694,7 +697,7 @@ Out of scope unless explicitly approved:
     `aCommittedWriteHoldsTheDocumentLiveFromTheFirstFileUntilItsFilesAreSettled`,
     `aFailedWriteHoldsTheDocumentLiveUntilItsFilesAreSettled`,
     `aCancelledWriteHoldsTheDocumentLiveUntilItsFilesAreSettled` and
-    `aWriteThatFailsBeforeItsFirstFileStillLeavesTheRegistry`,
+    `aWriteThatFailsBeforeItsFirstFileStillLeavesTheRegistry`, `OrphanTextArtifactSweepTest`  "a file written again under a listed name after the listing is kept" and "a write registered after the snapshot keeps the file at the deletion",
     `LiveOcrResultWritesBindingContractTest`;
     (5) "a reader entering after the pass began stops it before the first
     deletion", "a pass while a reader is inside deletes nothing and asks to
