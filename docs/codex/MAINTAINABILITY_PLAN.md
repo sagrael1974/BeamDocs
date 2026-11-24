@@ -5019,8 +5019,8 @@ promoted-output cleanup updated. Untouched: staged lifecycle and retention,
 session creator, `FinalizePendingScanSessionUseCase`, schema, `Existing` retry,
 OCR enqueue, the 5 historical `dpdf` rows on the phone, `CREATING`.
 
-*SEC2h-b0 built 2026-11-24* as PR #329 (head `a45f7814`, base `e29c4aa7`, open, not
-merged). `LiveCommitIntents` (`@Singleton`, counted map) in `:data:documents`; the
+*SEC2h-b0 merged 2026-11-24* as PR #329 (`775059a0`, head `a45f7814`, base `e29c4aa7`,
+[skip ci] merge subject) on Rafael's "Scal". `LiveCommitIntents` (`@Singleton`, counted map) in `:data:documents`; the
 committer registers before `reserve` and unregisters in a `finally` around the whole
 commit, rollback included; recovery excludes live intents in `due(..., liveIntentIds)`
 (`NOT IN`, no schema change) plus a per-row `isLive` check, `deferredCount` = young OR
