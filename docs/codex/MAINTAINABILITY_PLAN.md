@@ -5171,6 +5171,45 @@ Refined from the QA scenarios (2026-11-24):
 - `ProcessLeftoverOwnerBindingTest` gets the new owner. Criterion 9 is checked by
   reading the diff.
 
+*SEC2i merged 2026-11-24* as PR #331 (`3754e1f4`, head `999c8702`, base `7e322eea`,
+[skip ci] merge subject) on Rafael's "Scal". `ScannerOutput` origin type in
+`:core:scanner`, one deletion rule `AndroidScannerOutputCleaner` in `:core:storage`
+(canonical containment + `file` scheme), discard after the session commit, after
+`Selected` (in `NonCancellable`, review fix) and after a saved settings signature;
+`MlKitScannerOutputOwner` under the SEC2e time rule. K2 contract with six invariants
+in the privacy doc. Worker: local full gate green on `999c8702`, 5 mutations red,
+D0 scan/sibling/sweep/signing steps. Independent QA PASS 10/10 (86 JVM tests, 4 own
+mutations, D0 incl. the Settings signature path). ML Kit writes a direct child via
+`file://` (observed on D0).
+
+*SEC2i-b scope 2026-11-24* (Rafael: "Scal i zrób te dwie uwagi"; the two QA findings
+of SEC2i, no behaviour change):
+1. Seal the origin: no production code outside `:core:scanner` can make a
+   `ScannerOutput` (or a `ScannerResult.PdfReady`) from an arbitrary URI; today the
+   public `PdfReady` constructor and `copy` allow it. Tests get a test-only way in.
+2. Reverse the module edge: drop `:core:storage` -> `:core:scanner` (it puts the ML Kit
+   scanner library on storage's classpath). `:core:scanner` owns its output cleaner and
+   its leftover owner and depends on `:core:storage`; the scanner directory name has one
+   owner, and the App Lock wipe of that directory keeps working without a copied
+   constant.
+Acceptance:
+1. A compile-time or structural check proves that code outside `:core:scanner` main
+   cannot construct `ScannerOutput`/`PdfReady` from a URI (a source in another module
+   that tries fails to compile, or a gate test fails on it); mutation: re-open the
+   constructor -> the check is red.
+2. `:core:storage` has no dependency on `:core:scanner` (build file and dependency
+   report); no module except the scanner wiring gets ML Kit through storage.
+3. Behaviour unchanged: every SEC2i test (scan VM, signature use case, settings VM,
+   cleaner, sweep, binding with the same owner set) and `AppLockViewModelTest` green
+   without weakened assertions; the App Lock wipe still clears the scanner dir unless
+   a scanner is active (test).
+4. D0 smoke: one real scan + save leaves 0 scanner files and the document opens;
+   startup sweep still removes an old scanner file.
+5. Docs: Development Rules scanner bullet and the privacy-doc K2 contract (owner,
+   consumers) match the new layout; "Contract and impact" section in the PR.
+Tier Full (protected privacy rule moves): Opus worker, `/code-review medium`, local
+full gate, D0 smoke, small independent QA (about 5 scenarios).
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
