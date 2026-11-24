@@ -4154,6 +4154,36 @@ both, after SEC2i):
   `codex_check` that a PR changing production code has that section (presence
   only, not content).
 
+*K2a merged 2026-11-24* as PR #333 (`8d95d97e`, head `2fdf7ff3`, base `a007be5f`,
+[skip ci] merge subject) on Rafael's "Scal"; docs only, done in the coordinator
+session (no worker). Seven four-field contracts: in `BeamDocs_Project_Memory.md`
+the commit journal (committer, recovery, live intents; 11 invariants) and
+`PendingScanSessionCreator` (staged session, 6); in
+`BeamDocs_Security_Privacy_Architecture.md` `PendingScanDocumentWriter` (finalize,
+9), `SecureDocumentStore.deleteArtifact` (end state, 5), `ProcessLeftoverOwner`
+(startup sweep, 8), `RestoreStagingRuns` (6) and the SEC2e3 signature PNG write
+(6, added on Rafael's "Tak, dopisz SEC2e3"). Marked "(observed)": validation
+before storage work, finalize's existing-row and lost-race answers, its
+`PdfUnavailable`/`NotWritten` mapping, the readable-cache drop on a failed
+delete. No test, review only: one shared `LiveCommitIntents`, finalize's only
+log, the count-only sweep log, an `encryptStreaming` writer keeping the stream,
+the cipher tag on a failed streaming write. A script matched every cited test
+name to an `@Test` function in the repo (existence only). Not covered: SEC2a and
+SEC2b (merged before the K2 rule).
+
+*K2b merged 2026-11-24* as PR #334 (`1db2d542`, head `821d2a62`, base `8d95d97e`,
+[skip ci]) on Rafael's "Scal". `codex_check.ps1 -Mode pr [-PrNumber <n>]` reads
+the PR through `gh` and fails when a changed path lies under `src/main/` and the
+body has no `## Contract and impact` heading (presence only; it skips
+`git diff --check`). It runs after `gh pr create` (worker) and before a merge
+(coordinator); the pre-PR gate cannot see a PR body. `WORKER_BRIEF.md` field 8
+"Contract" (old field 8 is 9); `ACCEPTANCE_CRITERIA.md`, `REVIEW_CHECKLIST.md`,
+`GIT_WORKFLOW.md`, `COMMANDS.md` name the section and the mode. Proven on real
+PRs: #329 and #330 exit 1, #331 and #332 exit 0, #333 not required; a branch
+without a PR fails. Limits: nothing runs it automatically (CI does not call it),
+and only `src/main/` counts as production code. Both branches and worktrees
+removed, local and on origin.
+
 **K3. Shared contract tests for test doubles.** One abstract suite per
 contract, run against both the production implementation and the shared fake,
 so a fake cannot drift from production. Starts with the `DocumentsRepository`
@@ -5236,7 +5266,13 @@ directory through an `ExternalScannerCache` `@IntoSet` contribution, proven by a
 test/assert counts unchanged (binding test 6/15 -> 7/21). Worker: local full gate
 green on `3ecc1bb9`, 8 mutations red, D0 smoke. Independent QA PASS 6/6 (own seal
 and wiring mutations, compile probes, dependency reports, D0). K2 invariants 7-8.
-Evidence `BeamDocs/tmp/sec2i-b-qa`, `BeamDocs/tmp/sec2i-b-worker`. Next: K2a, K2b.
+Evidence `BeamDocs/tmp/sec2i-b-qa`, `BeamDocs/tmp/sec2i-b-worker`. Next: K2a, K2b (both merged 2026-11-24, see K2).
+Remaining SEC2 candidates from the SEC2d inventory, to re-verify on `origin/main`
+before scoping: OCR text artifacts of a living document (a kill between the file
+write and the commit, and `deleteTextArtifact` ignoring a failed delete, leave
+files the sweep never takes); the first-page preview cache (`fpv-*.jpg`,
+plaintext, bounded only by its size cap) is never wiped without App Lock, a
+product decision as much as a gap.
 
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
@@ -5353,5 +5389,6 @@ have to be folded into `MIGRATION_33_34`. C0.4 needs no schema change.
 | F3 Delete empty feature modules | merged 2026-11-21 as #305 (`40ca991d`, head `997fb541`, base `559edb9a`, CI green) on Rafael's "zielone scal i posprzątaj". `:feature:home`, `:feature:folders`, `:feature:backup` deleted (DQ6 = no, DQ7 = delete): directories, `settings.gradle.kts`, `app/build.gradle.kts`, `.idea/gradle.xml`; `reservedEmptyModules` empty (gate and rule kept); Development Rules, Project Memory and Roadmap updated. Remaining name hits only in the closed `ARCHITECTURE_CLEANUP_PLAN.md` and `ARCHITECTURE_REVISION_PLAN.md`. Gate proven both ways (stale entry red, undocumented empty module red, unmutated green); kotlin gate green, `:app:assembleDebug` passes. Self-review (Light tier). One Sonnet worker, 37 tool uses, ~82k tokens. | — |
 | TK1 Test PSI parser environment | merged 2026-11-22 as #312 (`18b1bfc3`, head `129ee0c3`, base `4ead93e3`, CI green): `KotlinCoreEnvironment` + `ExtensionStorage` replaced by the parser-only `KotlinCoreApplicationEnvironment`/`KotlinCoreProjectEnvironment`, five opt-ins removed, one test file; Light tier, `/code-review medium` | PSI dumps of 1538 files equal (sha256, analyzer excluded); test IDs 6008 = 6008; `WallClockOwnershipTest` seeded red/green; Kotlin 2.5.0-RC not checked; BOM follow-up merged as #313 (`e4ae9d8e`), scanner line numbers as #314 (`197c7425`) |
 | Closing docs | merged 2026-11-22 as #320 (`fe6f743d`, head `16fced98`, base `9afff3fa`, CI green) on Rafael's "Scal i posprzątaj"; branch and worktree removed. OCR at finalization: Rafael confirmed the code ("Tak, kod jest prawdą"); Development Rules (OCR And Smart Rules) and App Flow (post-scan contract, review-flow contract) now say finalization enqueues OCR best-effort and Save re-enqueues only when there would be no OCR, as Project Memory already did. K2 four fields added | docs only; SEC2b render-source/`*.tmp` deletion struck (phone 0); Q4-Q6 and T7 stay optional until a reason appears |
+| K2a, K2b Contract backfill and enforcement | K2a merged 2026-11-24 as #333 (`8d95d97e`, head `2fdf7ff3`), K2b as #334 (`1db2d542`, head `821d2a62`), both [skip ci] on Rafael's "Scal": seven four-field contracts in Project Memory and the security doc; `codex_check.ps1 -Mode pr` requires `## Contract and impact` when `src/main/` changes, brief field 8 "Contract" | cited test names matched to `@Test` functions (existence only); `-Mode pr` exit 1 on #329/#330, 0 on #331/#332/#333; no Kotlin gate (no app code) |
 | Phases K, SEC | planned 2026-10-26; grown with the C0 slices, not a precondition for them; process rule on `codex/change-impact-rules` | — |
 | all others | waiting for Rafael | — |
