@@ -2815,6 +2815,82 @@ Engineering rules:
   that hangs while the process lives stays deferred until it returns, by
   design. The committer's own rollback calls `retireReserved` directly
   and is never held back by its registration.
+  Contract commit journal (owner `:data:documents`: `DocumentArtifactCommitter`,
+  `ArtifactCommitJournalRecovery`, `LiveCommitIntents`; C0.4, C0.7, SEC2h-b0;
+  written down in K2a, 2026-11-24):
+  - **Purpose:** commit new artifacts under fresh refs together with the row
+    that owns them, so a kill or failure at any step leaves either that row or
+    a journal row one recovery pass takes back, never a file nothing names.
+  - **Invariants:** (1) refs are minted `REGISTERED` and journalled in one
+    transaction before any byte is copied; a failed reservation leaves
+    neither; (2) the owning row and the journal close share one transaction;
+    (3) every exit that writes no row retires exactly the refs and copies this
+    call reserved, through `retireReserved`, and never the caller's sources; a
+    `KeptFile` source is copied and never deleted; (4) a written row is kept
+    even when a cancellation arrives with it, decided from the captured row;
+    the plaintext sources are then deleted best effort, and a failed delete
+    never fails the commit; (5) the intent is live from before `reserve` until
+    its commit or rollback has finished, on every exit; (6) the pass never
+    claims a live intent, whatever its age, keeps live rows out of its batch
+    and re-checks each row it read; a row younger than the grace window is
+    only counted; (7) only a claimed ref's file is deleted: a claim and
+    `commitRow` cannot both win, an owned ref only closes its journal row, and
+    a ref in a state recovery cannot explain keeps file and row; (8) every
+    database or storage failure, a file that stays included, leaves the
+    journal row for the next pass, a second pass changes nothing, and a
+    cancellation propagates instead of reporting a failed pass; (9) nothing is
+    swept while a reader is inside the gate; (10) a row whose kind or id
+    cannot be encoded retires its ref and touches no file; (11) the committer
+    and the pass share one `LiveCommitIntents` (`@Singleton`, no constructor
+    default).
+  - **Consumers:** committer: `DataPendingScanSessionCreator`,
+    `PendingScanDocumentRegistrar`, `A4CopyRegistrar`,
+    `DocumentRevisionCommitter`, `DocumentThumbnailReplacer`,
+    `CommitBdbakRestoreUseCase`, `RunAutoRestoreUseCase`; recovery pass:
+    `ArtifactMaterializationWorker`; `retireReserved`: the committer's rollback
+    and `ArtifactRetirement` (deletion file tail); grace window also read by
+    `TransitionalStateCensus`. Test doubles: `FakeArtifactCommitDatabase`
+    (`:data:documents`), `FakeArtifactCommitStore` (`:data:backup`) and the
+    private journal stores in `ArtifactCommitJournalRecoveryTest` and
+    `DocumentDeletionCoordinatorTest`.
+  - **Tests:** (1) `DocumentArtifactCommitterTest` "a reservation that fails
+    creates neither a ref nor a journal row"; (2)
+    `PendingScanSessionCommitAndroidTest`
+    `aFailingJournalCloseRollsTheSessionWriteBack` and
+    `ArtifactCommitJournalRecoveryTest` "a committed happy path leaves no
+    recovery work"; (3) `DocumentArtifactCommitterTest` "a failed copy retires
+    every reserved ref and leaves nothing behind" and "a declined row rolls the
+    commit back and takes the copies with it", `DocumentArtifactCommitterSourcesTest`
+    "a declined row takes the copies back and keeps the kept file"; (4)
+    `DocumentArtifactCommitterTest` "cancellation that arrives after the
+    transaction committed keeps the committed document" and "a source that
+    refuses to be deleted still leaves a committed document",
+    `DocumentArtifactCommitCancellationAndroidTest`
+    `aCancellationAsTheCommitEndsKeepsTheDocumentAndDropsThePlaintextSource`;
+    (5) `LiveCommitIntentsTest` "the intent is live before its reservation is
+    visible to recovery", "the intent stays live until its rollback has
+    finished", "a failed reservation leaves no live intent" and "a cancelled
+    commit leaves no live intent and its surviving rows are recovered later";
+    (6) `ArtifactCommitJournalRecoveryTest` "a live intent is never claimed,
+    whatever its age", "live rows do not take up the recovery batch", "an
+    intent that became live after the batch was read is still not claimed" and
+    "a row inside the grace window is counted and left alone",
+    `LiveCommitIntentRecoveryAndroidTest`
+    `aCopySlowerThanTheGraceWindowIsNotClaimedAndStillCommits`; (7)
+    `ArtifactRecoveryClaimRaceTest` `aCommitThatLandsBeforeTheClaimKeepsItsFile`
+    and `aClaimThatLandsBeforeTheCommitRefusesTheCommit`,
+    `ArtifactCommitJournalRecoveryTest` "a ref an owner row already holds keeps
+    its file and its state" and "a ref in some other state is never swept";
+    (8) same class "a file that will not delete leaves a claimed ref and the
+    journal row", "a failing claim leaves the file, the ref and the journal
+    row", "running the pass twice changes nothing the second time" and
+    "cancellation while sweeping one row propagates instead of counting it as
+    failed", `ArtifactRecoveryClaimRaceTest`
+    `aRestartBetweenTheClaimAndTheFileDeletionIsFinishedByTheNextPass`; (9)
+    same class "nothing is swept while a reader is inside the gate, and the
+    next pass finishes it"; (10) "a corrupt kind retires the ref without
+    touching any file"; (11) no test: the annotation and the missing default
+    are the only guard, review checks them.
 - A scan/import session adopts its staged PDF through the same commit
   (SEC2h-a, 2026-11-23). `DataPendingScanSessionCreator` passes the pipeline's
   staged file to `DocumentArtifactCommitter.commitArtifacts` and writes the
@@ -2825,6 +2901,40 @@ Engineering rules:
   committer takes back an uncommitted copy, and a cancellation after the commit
   keeps the session and its PDF. Only the pipeline's plaintext files are the
   creator's to delete, on every path.
+  Contract `PendingScanSessionCreator` (port in `:core:platform`, owner
+  `DataPendingScanSessionCreator` in `:data:documents`; SEC2h-a; written down
+  in K2a, 2026-11-24):
+  - **Purpose:** turn a staged scan or import into a review session that owns
+    an encrypted copy of its PDF, with no moment in which that copy has neither
+    an owner nor a journal row.
+  - **Invariants:** (1) (observed) an import that fails validation creates no
+    session and does no app-private storage work; (2) the `STAGED_PDF` copy
+    goes through the commit journal above and the session row is written in
+    the committing transaction; (3) the session stores exactly
+    `ArtifactRefCodec.encode` of the committed ref; (4) the creator never
+    removes a ref: a failed reservation, copy or row write leaves neither ref
+    nor session, and a cancellation after the commit keeps session and PDF;
+    (5) the pipeline's plaintext files are deleted on every path, cancellation
+    included; (6) a kill between the copy and the session write is taken back
+    by recovery after the grace window.
+  - **Consumers:** `CreatePendingScanSessionUseCase` (`:feature:scan`), bound
+    in `:app` `RepositoryModule`. No test double: tests build the real creator.
+  - **Tests:** (1) `DataPendingScanSessionCreatorTest` "invalid import is
+    rejected before app-private storage work" and "validation failure deletes
+    staged artifact and does not create a session"; (2) "scan creates a ready
+    review session that owns its committed staged pdf",
+    `PendingScanSessionCommitAndroidTest`
+    `aScanBecomesASessionThatOwnsAReadableStagedPdf` and
+    `aFailingJournalCloseRollsTheSessionWriteBack`; (3) "the session stores
+    exactly the encoded committed ref"; (4) "a failed reservation is a save io
+    error and creates nothing", "a failed copy is a save io error and leaves no
+    ref and no session", "session write failure takes the copy back and
+    removes every plaintext artifact" and "cancellation after the commit keeps
+    the session and its pdf and cleans the plaintext"; (5) the last two and
+    "cancellation before the row is written leaves no session and takes the
+    copy back"; (6) "a kill between the copy and the session write is
+    recovered after the grace window",
+    `aCommitKilledBeforeTheSessionWriteIsRecoveredAfterTheGraceWindow`.
 - The deletion commit runs `NonCancellable` once started (C0.6, 2026-10-27),
   because Room can commit and still report the caller's cancellation; the
   coordinator checks for cancellation right before the commit, runs the
