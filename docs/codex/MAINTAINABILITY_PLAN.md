@@ -5274,6 +5274,73 @@ files the sweep never takes); the first-page preview cache (`fpv-*.jpg`,
 plaintext, bounded only by its size cap) is never wiped without App Lock, a
 product decision as much as a gap.
 
+*SEC2j scope 2026-11-24* (proposed, not approved; checked on `1db2d542`).
+OCR text files of a living document. Re-verified on `main`:
+- `DocumentsRepositoryImpl.updateOcrSuccessWithArtifact` (:328) writes the new
+  `document_<id>_<kind>.bdtxt` files, then commits the row, then settles files
+  (C0.9). A kill after the files and before the commit, or after the commit and
+  before the previous result's files go, leaves encrypted OCR text no column
+  names. `OrphanTextArtifactSweep` (:77) removes only files whose document row
+  is gone; the security doc says so on purpose ("A missing ref is never
+  evidence ... while the row exists the file is out of this sweep's scope").
+  Changing that is the decision of this slice.
+- `SecureTextArtifactFiles.delete` (:58) ignores `File.delete() == false` and
+  `deleteTextArtifact` returns `Unit`; the save failure path deletes unchecked.
+  Callers: `settleFiles` both branches, `DocumentDeletionCoordinator` tail
+  (:187, already backed by the sweep).
+- Only one writer of these names: `updateOcrSuccessWithArtifact` (three kinds:
+  layout, text snapshot, quality summary). `OCR_DERIVED_*` files belong to the
+  D1b cleanup (`RetiredOcrCacheArtifactStore`). Registry `dtext` storage keys and
+  `EDITING_ELEMENTS` payloads live in the same directory but never carry the
+  `document_` prefix, so `documentIdOf` refuses them.
+- `DocumentsRepositoryImpl` is at 8/8 constructor dependencies and 493/500
+  lines, so the OCR result write has to leave it before it gains anything.
+
+Variant A (recommended): end-state delete plus the sweep extended to living
+documents, guarded by an in-process live-write registry like SEC2h-b0.
+Variant B: end-state delete plus the grace window alone (no registry, no
+extraction); correctness would rest on timing, which SEC2h-b0 rejected for
+commits.
+
+Acceptance criteria (variant A):
+1. `deleteTextArtifact` answers the end state, as `deleteArtifact` does since
+   SEC2c: a value that names no file, a missing file, or a file gone despite a
+   throw is `true` without a log; a file that stays, a throw that leaves it or an
+   unreadable end state is `false` with one safe code. JVM tests in
+   `:core:storage`; every test double updated (K3a: abstract members).
+2. A `false` while settling an OCR result never fails the result; it is counted
+   in one count-only log code. JVM test.
+3. The sweep removes a file of a living document when its kind is layout, text
+   snapshot or quality summary, none of that document's three columns resolves
+   to it (canonical paths, columns read after the listing), it is older than the
+   grace window, no OCR write for that document is live, and no reader is inside
+   the gate. JVM test, red on `main`.
+4. Kept, each with a JVM test: a file any of the three columns names; a young
+   file; a file of a document with a live OCR write, at any age; `OCR_DERIVED_*`
+   files; names without the `document_` prefix; unparseable names; other
+   directories. A deleted document's files go as before (existing tests green).
+5. The live registry (`@Singleton`, no default, shared by the writer and the
+   sweep) holds the document from before the first file is written until its
+   files are settled, on success, failure and cancellation. JVM tests; a binding
+   test pins the shared instance.
+6. Real Room (`:data:documents` androidTest on D0): files written with no commit
+   (simulated kill) are swept after the grace window on a living document; a
+   committed result's files survive the pass; a previous result's file left by a
+   failed delete is swept.
+7. Extraction: the OCR result write leaves `DocumentsRepositoryImpl` into its own
+   class in `:data:documents`; the repository stays within 8 dependencies and
+   500 lines; the C0.9 tests stay green unchanged in intent. If the
+   `DocumentOcrState` role moves, `DocumentRoleBindingContractTest` follows in
+   the same slice.
+8. Docs: the security doc's sweep rule and Project Memory's C0.9 line are
+   superseded, with the K2 four-field contract for the sweep and for
+   `deleteTextArtifact`; PR body has `## Contract and impact`.
+9. Logs: counts only, never a path, id or kind.
+Tier: Full. Mutations red (no live check, no column comparison, no kind filter,
+delete answer ignored), full gate, D0 androidTest run, independent QA agent,
+`/code-review medium`. Untouched: the OCR pipeline and scheduling, the
+deletion flow, the D1b cleanup, the first-page preview cache.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
