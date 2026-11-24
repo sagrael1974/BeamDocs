@@ -3,12 +3,10 @@ package com.rafaelpaula.beamdocs.documents.data.local.artifact
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.file.ArtifactWriteResult
 import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
-import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.domain.model.StagedPreviewSource
 import kotlinx.coroutines.withContext
@@ -19,8 +17,9 @@ import javax.inject.Singleton
  * The single owner of staged scan/import artifacts inside the data layer.
  *
  * Staging is the last locator that still held a raw path above the data layer. Everything the
- * pending-session flow does to a staged file — register it, resolve it, promote it into the saved
- * document, remove it — goes through here, so PostScan, the finalize worker and the retention
+ * pending-session flow does to a staged file after it is adopted — resolve it, promote it into the
+ * saved document, remove it — goes through here (adoption itself is `DocumentArtifactCommitter`'s,
+ * in the same commit as the session row, SEC2h-a), so PostScan, the finalize worker and the retention
  * cleanup all take a resolved value or a ref and never classify a column themselves.
  *
  * **Refs only for reads and promotion** (D3 group 1). A session column that still holds a legacy
@@ -54,9 +53,6 @@ interface PendingScanArtifactAccess {
      */
     suspend fun stagedPdfRef(sessionId: String, stored: String?): StagedPdfRef?
 
-    /** Registers a staged file as an artifact and returns the locator to persist, or `null`. */
-    suspend fun register(stagedPath: String): String?
-
     /**
      * Copies the staged artifact of [sessionId] into a document PDF and returns the ref locator a
      * finalized row points at, or `null` when the staged column holds no readable ref. A legacy
@@ -88,9 +84,6 @@ interface PendingScanArtifactAccess {
 
     /** [remove] of a pending thumbnail no document took over, answering as [releaseStagedPdf]. */
     suspend fun releaseThumbnail(stored: String?): Boolean
-
-    /** Drops an artifact [register] minted but the caller could not commit a row for. */
-    suspend fun discardRegistered(stored: String?) = remove(stored, ArtifactKind.STAGED_PDF)
 }
 
 @Singleton
@@ -122,32 +115,6 @@ class RegistryPendingScanArtifactAccess @Inject constructor(
 
     override suspend fun stagedPdfRef(sessionId: String, stored: String?): StagedPdfRef? =
         artifactRefs.stagedPdfRef(sessionId, stored)
-
-    /**
-     * Registers [stagedPath] as a staged artifact and returns the locator to persist.
-     *
-     * The ref is minted before the bytes land, as [DocumentArtifactStore] requires: an interrupted
-     * registration leaves a registered row whose verification resolves to
-     * [ArtifactState.MISSING], never an orphan file with no row. The source file is left in place;
-     * the caller releases it only after the session row referencing the copy exists.
-     */
-    override suspend fun register(stagedPath: String): String? = withContext(dispatchers.io) {
-        val ref = registry.mint(ArtifactKind.STAGED_PDF)
-        val storageKey = registry.recordOf(ref)?.storageKey
-        if (storageKey == null) {
-            registry.updateState(ref, ArtifactState.DELETED)
-            return@withContext null
-        }
-        when (documentStore.copyArtifactToStorageKey(stagedPath, storageKey, ArtifactKind.STAGED_PDF)) {
-            SecureArtifactCopyResult.Created,
-            SecureArtifactCopyResult.AlreadyPresent -> ArtifactRefCodec.encode(ref)
-            SecureArtifactCopyResult.SourceMissing,
-            SecureArtifactCopyResult.Failed -> {
-                registry.updateState(ref, ArtifactState.DELETED)
-                null
-            }
-        }
-    }
 
     /**
      * Copies the staged PDF into a document artifact and returns the locator for

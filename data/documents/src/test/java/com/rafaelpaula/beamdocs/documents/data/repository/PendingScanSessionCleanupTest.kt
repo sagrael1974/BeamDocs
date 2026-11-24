@@ -482,8 +482,6 @@ class PendingScanSessionCleanupTest {
 
         override suspend fun stagedPdfRef(sessionId: String, stored: String?): StagedPdfRef? = null
 
-        override suspend fun register(stagedPath: String): String? = error("not used by cleanup")
-
         override suspend fun promoteToDocumentPdf(sessionId: String, stored: String?): String? =
             error("not used by cleanup")
     }

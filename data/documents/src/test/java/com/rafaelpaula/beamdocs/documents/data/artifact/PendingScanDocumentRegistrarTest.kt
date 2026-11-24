@@ -473,8 +473,6 @@ class PendingScanDocumentRegistrarTest {
         override suspend fun stagedPdfRef(sessionId: String, stored: String?): StagedPdfRef? =
             STAGED_REF
 
-        override suspend fun register(stagedPath: String): String? = null
-
         private val documentPdfs = mutableSetOf<String>()
 
         /** Whether the promoted document PDF [locator] still has its bytes. */
