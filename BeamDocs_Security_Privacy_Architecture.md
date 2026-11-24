@@ -457,6 +457,54 @@ Out of scope unless explicitly approved:
     shapes go at once, live runs and foreign names stay" (asserts the log
     line); (6) `AndroidSensitiveOperationCacheCleanerTest` "app lock clears
     readable PDFs and preserves restore staging".
+- A new signature's PNG is never a plaintext file (SEC2e3, 2026-11-23; the
+  Signatures row in the data table above). Contract signature PNG write
+  (owner `:data:signatures` `SignatureRepository`, inside
+  `SignatureFileWriter`'s replacement; stream encryption
+  `DocumentEnvelopeCipher.encryptStreaming` owned by `:core:storage`; written
+  down in K2a, 2026-11-24):
+  - **Purpose:** store a newly drawn, scanned or picked signature encrypted
+    without its PNG ever reaching disk in plaintext, and without risking the
+    previous saved signature.
+  - **Invariants:** (1) `saveAsDefault` and `prepareTransient` compress the PNG
+    straight into the encrypting stream of the staging file; no plaintext PNG
+    is written anywhere; (2) `encryptStreaming` writes the same v2 envelope as
+    `encrypt`; (3) once the output file is opened, a writer failure or
+    cancellation deletes the partial output and propagates unchanged, and a
+    failed write never finalizes the cipher, so a truncated payload never gets
+    a valid tag; a failure before the file is opened leaves an existing file
+    alone; (4) a compression that answers `false`, a write that fails midway
+    or a cancellation keeps the previous default and transient signature and
+    leaves no file behind; (5) the `cacheDir/sig-write-<n>.png` name is no
+    longer written; `SignatureWriteTempOwner` stays only so the startup sweep
+    removes what an older build left; (6) a writer must not keep the stream
+    after it returns.
+  - **Consumers:** `encryptStreaming`: `SignatureRepository` only; the write
+    path: `SignatureSettingsViewModel` (`saveAsDefault`) and
+    `SelectSigningSignatureUseCase` (`prepareTransient`) through
+    `SavedSignatureRepository`. Test doubles: `SavedSignatureRepository`
+    doubles in eight test files; the compression seam `compressPng` of
+    `SignatureRepository` for failure tests.
+  - **Tests:** (1) `SignaturePlaintextFreeWriteTest`
+    `save_as_default_never_puts_a_plaintext_png_on_disk` and
+    `prepare_transient_never_puts_a_plaintext_png_on_disk`, whose disk scan is
+    proven by `the_disk_scan_finds_a_planted_plaintext_png`; (2)
+    `DocumentEnvelopeCipherTest` "encryptStreaming writes the same v2 envelope
+    that decrypts to what the writer wrote"; (3) "encryptStreaming deletes the
+    partial output and rethrows when the writer fails", "encryptStreaming
+    rethrows cancellation unchanged and leaves no output" and "encryptStreaming
+    leaves an existing file alone when the key fails before it is opened"; (4)
+    `SignaturePlaintextFreeWriteTest`
+    `a_compression_that_returns_false_keeps_the_previous_default_and_transient`,
+    `a_write_that_fails_midway_keeps_the_previous_default_and_leaves_nothing`
+    and `a_cancellation_midway_propagates_and_keeps_the_previous_default`,
+    `SignatureFileWriterTest` "a write that fails part way keeps the previous
+    signature"; (5) `SignatureWriteTempOwnerTest` "the write temp name older
+    builds used is recognised, in the cache root", `ProcessLeftoverOwnerBindingTest`
+    "signature write temps older than the boundary minus margin go, all others
+    stay"; (6) no test: a caller rule in the KDoc, review checks it. The
+    cipher-tag half of (3) has no test of its own; the deletion of the partial
+    output covers its effect.
 - There is no storage migration any more (D3 group 3). The plaintext/v1
   migration worker, its prepared-entry journal and its migration store were
   removed after the D2 drain report showed, on the only two installs, no
