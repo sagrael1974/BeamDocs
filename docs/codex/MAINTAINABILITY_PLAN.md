@@ -4993,8 +4993,13 @@ Acceptance:
   reservation failure, cancellation), so a later pass of a finished intent's
   surviving row still recovers it.
 - Committer and recovery share one instance (no default constructor value).
+- Live rows do not consume the recovery batch: a dead due row behind more than
+  `limit` live rows is recovered in the same pass, and `deferred` counts a row that
+  is both live and young once (added from the QA scenarios: one `.bdbak` restore
+  reserves its whole workspace under one intent).
 - Mutations red: live check removed from recovery; unregister before the rollback
-  finishes; registration after `reserve`.
+  finishes (observed by a recovery pass while the rollback is paused); registration
+  after `reserve`.
 - Local full gate. Tier Full: Opus worker, QA Opus, `/code-review medium`.
 
 SEC2h-b, promotion at finalize through the journal (after SEC2h-b0). PDF copy and
