@@ -5222,6 +5222,22 @@ Refined from the QA scenarios (2026-11-24):
   `ScanBoundaryTest` may change, but still pins no raw `Uri` in the public model and
   the mapper as the only producer. Test and assert counts of the SEC2i tests do not drop.
 
+*SEC2i-b merged 2026-11-24* as PR #332 (`a007be5f`, head `3ecc1bb9`, base `3754e1f4`,
+[skip ci] merge subject) on Rafael's "Scal". `PdfReady` internal constructor +
+`@ConsistentCopyVisibility` (without it `copy` stays public on Kotlin 2.4.21, checked
+with javap); tests reach it through `:core:scanner` test fixtures only.
+`ScannerOriginSealTest` (7) pins constructor, copy, producers, URI factories,
+`@Suppress("INVISIBLE_*")` (which does compile on 2.4.21) and fixture use. `:core:scanner`
+owns `AndroidScannerOutputCleaner`, `MlKitScannerOutputOwner` and the one directory
+name (`MlKitScannerCache`), depends on `:core:storage`; storage takes the App Lock wipe
+directory through an `ExternalScannerCache` `@IntoSet` contribution, proven by an
+`:app` wiring test. A re-added storage -> scanner edge fails as a Gradle cycle;
+`ModuleDependencyDirectionTest.storageMustNotDependOnTheScanner` adds the rule. SEC2i
+test/assert counts unchanged (binding test 6/15 -> 7/21). Worker: local full gate
+green on `3ecc1bb9`, 8 mutations red, D0 smoke. Independent QA PASS 6/6 (own seal
+and wiring mutations, compile probes, dependency reports, D0). K2 invariants 7-8.
+Evidence `BeamDocs/tmp/sec2i-b-qa`, `BeamDocs/tmp/sec2i-b-worker`. Next: K2a, K2b.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
