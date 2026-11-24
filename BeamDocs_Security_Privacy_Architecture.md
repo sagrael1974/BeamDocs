@@ -230,6 +230,50 @@ Out of scope unless explicitly approved:
     confirm is counted and not reported as removed" and
     `FileSystemOrphanThumbnailStoreTest` "a deletion that leaves the file
     behind is not confirmed".
+  Contract `SecureDocumentStore.deleteTextArtifact` (owner `:core:storage`,
+  implementation `EncryptedSecureDocumentStore` through
+  `SecureTextArtifactFiles`; SEC2j, 2026-11-24):
+  - **Purpose:** tell the OCR result write and the deletion tail whether a
+    stored OCR text file is gone, with the same end-state answer as
+    `deleteArtifact`, so a file that stays is counted and left to the orphan
+    text sweep instead of being forgotten silently.
+  - **Invariants:** (1) a blank value, a value that names no file, a missing
+    file, or a file gone although the delete answered `false` or threw is
+    `true` without a log; (2) a value naming an existing file that is not an
+    encrypted text artifact (inline text, a legacy or corrupt value) is never
+    deleted and is `true` without a log (ruling O1: not this store's to
+    remove); (3) an encrypted file that stays, a throwing delete that leaves
+    it, or an end state that cannot be read is `false` with the one safe code
+    `secure_text_artifact_delete_failed` and no path, document id or kind;
+    (4) a text write that fails after part of its encrypted file is on disk
+    returns no ref, logs `secure_text_artifact_write_failed` and, only when its
+    cleanup cannot remove the file, the code of (3); the name still carries the
+    document id, so the orphan text sweep takes the file; (5) a `false` never
+    fails an OCR result: the write settles every file, counts the ones that
+    stay in one `ocr_result_file_delete_failed` line (count only) and returns
+    its own outcome.
+  - **Consumers:** `DocumentOcrStateImpl` (OCR result settle) and
+    `DocumentDeletionCoordinator` (deletion tail, answer unused: the sweep
+    backs it) in `:data:documents`. Test doubles: `FakeSecureDocumentStore`
+    (`:data:documents`) and inline doubles in eleven test files, which throw
+    for a text call they do not support (K3a) or record it and answer `true`.
+  - **Tests:** (1) `SecureTextArtifactDeleteEndStateTest` "an encrypted
+    artifact that goes is gone without a log", "a blank value, a value naming
+    no file and a missing file are gone without a log", "a file another
+    cleaner removed while delete answered false is gone without a log" and "a
+    delete that throws after the file went is gone without a log"; (2) "an
+    existing file that is not an encrypted text artifact is kept and answers
+    true without a log"; (3) "an encrypted artifact that stays is not gone and
+    logs only the safe code", "a delete that throws and leaves the file is not
+    gone" and "an end state that cannot be read is not gone and logs the safe
+    code"; (4) "a partial encrypted file a failed write cannot remove is
+    reported by code only", "a partial encrypted file the failed write removes
+    leaves nothing and no delete code", and `OrphanTextArtifactSweepTest` "a
+    partial file left by a failed write goes once the write is no longer
+    live"; (5) `DocumentsRepositoryOcrWriteOutcomeTest`
+    `aCommittedResultWhoseEarlierFilesStayStillSucceedsAndCountsThemOnce`,
+    `aFailedWriteWhoseNewFilesStayReportsItsOwnFailureAndCountsThem` and
+    `aSettleThatDeletesEverythingLogsNothing`.
 - Room should store stable IDs, metadata, status and logical refs, not new raw
   public paths or raw artifact payloads.
 - The encrypted store keeps new PDFs, thumbnails and OCR artifact payloads in
@@ -592,22 +636,80 @@ Out of scope unless explicitly approved:
   cancellation after committing.
 - The three OCR text columns are journalled nowhere, so a process death between
   the deleting transaction and the tail that removes their files would leave
-  encrypted OCR text of a deleted document on disk with nothing naming it.
-  `OrphanTextArtifactSweep`, run by the background artifact pass, therefore
-  sweeps `filesDir/SecureTextArtifacts` by name:
-  every artifact is written as `document_<id>_<kind>.bdtxt`, so the owner is
-  read back from the file name and checked against the `documents` table. It
-  touches only regular files in that one directory, only names whose id parses
-  exactly, only ids with no row left, and only after the grace window; it is
-  bounded per pass and reports counts alone. A missing ref is never evidence -
-  a living document may hold its OCR text inline or in a file no column points
-  at, and while the row exists the file is out of this sweep's scope. No stored
-  locator is ever followed into that directory. While a reader is inside the
-  artifact reader gate the sweep looks at nothing and asks to come back; a
-  failed sweep is housekeeping and never asks.
-- The retired derived OCR cache (D1b, 2026-11-04) is the one narrow exception,
-  and it is a separate pass with its own rule; the orphan sweep keeps every
-  limit above. Nothing writes the `OCR_DERIVED_*` kinds any more and nothing
+  encrypted OCR text of a deleted document on disk with nothing naming it, and
+  a process death between an OCR result's files and its commit (or a settle
+  whose delete fails) leaves encrypted OCR text of a living document that no
+  column names. `OrphanTextArtifactSweep`, run by the background artifact pass,
+  sweeps `filesDir/SecureTextArtifacts` by name: every artifact is written as
+  `document_<id>_<kind>.bdtxt`, so the owner is read back from the file name.
+  Contract `OrphanTextArtifactSweep` with `OrphanTextArtifactStore` (owner
+  `:data:documents` and `:core:storage`; SEC2j, 2026-11-24, **supersedes** the
+  D1 F4 rule "a missing ref is never evidence ... while the row exists the
+  file is out of this sweep's scope"):
+  - **Purpose:** remove encrypted OCR text that nothing will ever name again,
+    for deleted and for living documents, without ever taking a file a
+    committed or a still-running OCR write names.
+  - **Invariants:** (1) only regular files directly in that one directory,
+    only names whose id parses exactly, only after the grace window (5
+    minutes), and no stored locator is ever followed into the directory;
+    (2) a document with no row left loses every file, every kind, derived
+    caches included (ruling O2); (3) a living document loses a file only when
+    its kind is the layout, text snapshot or quality summary (bare or with the
+    ` (<n>)` uniqueness suffix a reprocess appends) and none of its three
+    `document_ocr_artifacts` columns resolves to it, compared by canonical
+    path; inline text names no file, and a value whose canonical form cannot
+    be read keeps the file; derived caches, registry `dtext` keys, editing
+    payloads and any other name stay; (4) the pass lists the directory first,
+    then takes the `LiveOcrResultWrites` snapshot, then reads the database; a
+    document live in that snapshot is skipped whatever its files' age, and the
+    OCR result write (`DocumentOcrStateImpl`, the only writer of these names)
+    registers before its first file and unregisters after its files are
+    settled, on success, failure and cancellation; the writer and the sweep
+    share one `@Singleton` registry with no default; (5) a reader inside the
+    artifact reader gate at the start, or before any deletion, stops the pass
+    and asks to come back; a failed sweep is housekeeping and never asks;
+    (6) the batch limit bounds deletion attempts, not the listing, and the
+    database is asked in chunks of at most 500 ids; (7) results and logs are
+    counts only, never a path, id or kind. (observed) The registry is in
+    memory: a process death empties it with every write it tracked.
+  - **Consumers:** `ArtifactMaterializationWorker` (`:app`), which runs the
+    pass and comes back only for a busy reader gate.
+  - **Tests:** (1) `FileSystemOrphanTextArtifactStoreTest` "a directory is
+    never a candidate", "nothing outside the text artifact directory is seen
+    at all", "a name the app did not write is not ours to delete", and
+    `OrphanTextArtifactSweepTest` "an OCR text artifact younger than the grace
+    window is never touched"; (2) "an OCR text artifact whose document is gone
+    is swept", "every kind of a deleted document goes, derived caches and
+    suffixed names included"; (3) "an old OCR result file of a living document
+    that no column names is swept" (red on `main`), "every OCR result file of
+    a living document without an OCR row is swept", "a file any of the three
+    columns names is kept, compared by canonical path", "a living document's
+    derived caches, foreign names and unparseable names are kept",
+    `FileSystemOrphanTextArtifactStoreTest` "only the three OCR result kinds,
+    bare or suffixed, are OCR results" and "a candidate is named only by a
+    value resolving to its own canonical path"; (4) "a file of a document with
+    a live OCR write is kept at any age", the forced-order "a result committed
+    while the sweep reads the old columns survives and reads back",
+    `DocumentsRepositoryOcrWriteOutcomeTest`
+    `aCommittedWriteHoldsTheDocumentLiveFromTheFirstFileUntilItsFilesAreSettled`,
+    `aFailedWriteHoldsTheDocumentLiveUntilItsFilesAreSettled`,
+    `aCancelledWriteHoldsTheDocumentLiveUntilItsFilesAreSettled` and
+    `aWriteThatFailsBeforeItsFirstFileStillLeavesTheRegistry`,
+    `LiveOcrResultWritesBindingContractTest`;
+    (5) "a reader entering after the pass began stops it before the first
+    deletion", "a pass while a reader is inside deletes nothing and asks to
+    come back", "a failed sweep deletes nothing and does not ask to come
+    back"; (6) "an orphan behind more files in use than the batch limit goes
+    within one pass", "the batch limit bounds deletion attempts", "the
+    database is asked in chunks under the bound-variable limit",
+    `FileSystemOrphanTextArtifactStoreTest` "every old artifact is listed,
+    however many there are"; (7) "a candidate never carries its path into a
+    log line". Real Room on `BeamDocs_D0`:
+    `LivingDocumentOrphanTextSweepAndroidTest` (files written without a
+    commit are swept, a committed result survives and reads back, a previous
+    result left by a failed delete is swept).
+- The retired derived OCR cache (D1b, 2026-11-04) is a separate pass with its
+  own rule; the orphan sweep keeps every limit above. Nothing writes the `OCR_DERIVED_*` kinds any more and nothing
   ever read their values, so `OcrDerivedCacheCleanup` deletes every regular
   file directly in `filesDir/SecureTextArtifacts` whose name parses exactly and
   whose kind is `ocr_derived_*` (uniqueness suffixes included), whether or not

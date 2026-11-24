@@ -2949,16 +2949,22 @@ Engineering rules:
   therefore captured inside the block, and the tail is decided from whether it
   exists, never from whether an exception arrived.
 - An OCR result's text files are settled from whether its row was written
-  (C0.9, 2026-10-29). `DocumentsRepositoryImpl.updateOcrSuccessWithArtifact`
+  (C0.9, 2026-10-29). `DocumentOcrStateImpl.updateOcrSuccessWithArtifact`
+  (moved out of `DocumentsRepositoryImpl` in SEC2j)
   writes the new files, then runs the `@Transaction` write `NonCancellable`
   and records the outcome inside the block. A written row deletes the earlier
   result's files, and only then does a cancellation reach the worker; an
   unwritten one deletes the new files and the failure travels on. Before this,
   Room's cancellation after the commit (A065, real Room: every run) deleted
-  the files the row had just been given and left the earlier ones to nobody;
-  `OrphanTextArtifactSweep` never removes files of a living document. Since
-  D1b the write carries no derived cache; a cache row left from before, and
-  its files, are the D1b cleanup's.
+  the files the row had just been given and left the earlier ones to nobody.
+  Since SEC2j (2026-11-24, supersedes "`OrphanTextArtifactSweep` never removes
+  files of a living document") a file the write leaves behind - written
+  before a process death, or one a settle could not delete, which the write
+  counts and never fails on - is swept once no column names it and no OCR
+  write for the document is live; the contract is in
+  `BeamDocs_Security_Privacy_Architecture.md` -> Artifact Deletion Boundary.
+  Since D1b the write carries no derived cache; a cache row left from before,
+  and its files, are the D1b cleanup's.
 - Migration 29 -> 30 added `legacy_artifact_delete_intents`, whose row held a
   random intent id, never a path. Nothing wrote or read it after D3 group 2
   (2026-11-05); schema 34 (D3 group 5, 2026-11-05) dropped it after
