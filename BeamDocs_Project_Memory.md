@@ -2789,9 +2789,25 @@ Engineering rules:
   commit and a recovery claim can never both win. The recovery pass, the
   committer's in-process rollback and the deletion file tail all go through
   this claim; a ref that is owned keeps its file, and one in a state recovery
-  cannot explain keeps both file and journal row. The grace window only keeps
-  recovery out of the way of a commit in flight; correctness does not rest on
-  it.
+  cannot explain keeps both file and journal row. Correctness does not rest
+  on the grace window or on the live-intent check below; they only keep
+  recovery out of the way of a commit in flight.
+- Recovery never claims a commit in flight (SEC2h-b0, 2026-11-24). A copy
+  publishes its file only at its end, so one slower than the 5-minute grace
+  window could publish under a ref recovery had already claimed and closed,
+  and a process death before the rollback would leave that file under a
+  `DELETED` ref with no journal row. `DocumentArtifactCommitter` registers its
+  intent in the in-process `LiveCommitIntents` singleton before `reserve` and
+  unregisters it only after its commit or rollback has finished, on every
+  exit; the recovery pass leaves live intents out of its batch, re-checks each
+  row it read, and counts live rows as deferred, whatever their age. BeamDocs
+  is one process and recovery runs in it, so a commit row whose intent is not
+  live belongs to a finished commit or a dead process. Rows a deletion
+  journals are not registered; the grace window and the claim cover them as
+  before. The grace window stays as a second guard for commits too. A commit
+  that hangs while the process lives stays deferred until it returns, by
+  design. The committer's own rollback calls `retireReserved` directly
+  and is never held back by its registration.
 - A scan/import session adopts its staged PDF through the same commit
   (SEC2h-a, 2026-11-23). `DataPendingScanSessionCreator` passes the pipeline's
   staged file to `DocumentArtifactCommitter.commitArtifacts` and writes the

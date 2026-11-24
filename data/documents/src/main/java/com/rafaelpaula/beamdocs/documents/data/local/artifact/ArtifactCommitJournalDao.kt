@@ -20,16 +20,22 @@ interface ArtifactCommitJournalDao {
 
     /**
      * Rows old enough to be acted on. The grace window is applied by the caller through
-     * [dueBefore] — a commit still in flight must never have its artifacts swept underneath it.
+     * [dueBefore], and the commits still in flight in this process through [liveIntentIds]: their
+     * artifacts must never be swept underneath them, and their rows must not fill the batch. The
+     * set holds one id per concurrent commit, far below SQLite's bound-variable limit.
      */
     @Query(
         "SELECT * FROM artifact_commit_journal WHERE createdAt <= :dueBefore " +
-            "ORDER BY createdAt ASC LIMIT :limit"
+            "AND intentId NOT IN (:liveIntentIds) ORDER BY createdAt ASC LIMIT :limit"
     )
-    suspend fun due(dueBefore: Long, limit: Int): List<ArtifactCommitJournalEntity>
+    suspend fun due(dueBefore: Long, limit: Int, liveIntentIds: Set<String>): List<ArtifactCommitJournalEntity>
 
-    @Query("SELECT COUNT(*) FROM artifact_commit_journal WHERE createdAt > :dueBefore")
-    suspend fun deferredCount(dueBefore: Long): Int
+    /** Rows too young for [due] or held by a live commit, each counted once. */
+    @Query(
+        "SELECT COUNT(*) FROM artifact_commit_journal " +
+            "WHERE createdAt > :dueBefore OR intentId IN (:liveIntentIds)"
+    )
+    suspend fun deferredCount(dueBefore: Long, liveIntentIds: Set<String>): Int
 
     @Query("SELECT COUNT(*) FROM artifact_commit_journal")
     suspend fun openCount(): Int

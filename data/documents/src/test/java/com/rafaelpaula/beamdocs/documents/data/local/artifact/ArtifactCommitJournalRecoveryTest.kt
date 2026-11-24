@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
+import com.rafaelpaula.beamdocs.documents.data.artifact.LiveCommitIntents
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -44,10 +45,13 @@ class ArtifactCommitJournalRecoveryTest {
         }.whenever(documentStore).deleteArtifact(any())
     }
 
+    private val liveIntents = LiveCommitIntents()
+
     private fun recovery(
         scheduler: TestCoroutineScheduler,
         readers: ArtifactReaderGate = ArtifactReaderGate()
     ) = ArtifactCommitJournalRecovery(
+        liveIntents = liveIntents,
         journal = journal,
         documentStore = documentStore,
         dispatchers = StandardTestDispatcher(scheduler).let {
@@ -339,26 +343,115 @@ class ArtifactCommitJournalRecoveryTest {
         assertTrue(STORAGE_PATH in files)
     }
 
+    /**
+     * SEC2h-b0: a commit whose copy outlives the grace window. Its intent is live, so the pass
+     * leaves file, ref and journal row alone whatever their age; once it is no longer live, the row
+     * it left behind is ordinary recovery work.
+     */
+    @Test
+    fun `a live intent is never claimed, whatever its age`() = runTest {
+        givenOpenCommit(createdAt = NOW - GRACE * 10, fileOnDisk = true)
+        liveIntents.register(INTENT_ID)
+
+        val held = recovery(testScheduler).recover()
+
+        assertEquals(ArtifactCommitRecoveryResult(recovered = 0, deferred = 1, failed = 0, remaining = 1), held)
+        assertTrue(held.needsRetry)
+        assertTrue(STORAGE_PATH in files)
+        assertEquals(ArtifactState.REGISTERED, journal.refStates[ARTIFACT_ID])
+        assertEquals(1, journal.rows.size)
+
+        liveIntents.unregister(INTENT_ID)
+        assertEquals(1, recovery(testScheduler).recover().recovered)
+        assertFalse(STORAGE_PATH in files)
+        assertEquals(ArtifactState.DELETED, journal.refStates[ARTIFACT_ID])
+        assertTrue(journal.rows.isEmpty())
+    }
+
+    /** A dead row behind more than a batch of live ones is still recovered in the same pass. */
+    @Test
+    fun `live rows do not take up the recovery batch`() = runTest {
+        repeat(LIMIT + 1) { index ->
+            givenOpenCommit(createdAt = NOW - GRACE * 10 + index, fileOnDisk = true, intentId = LIVE_INTENT, artifact = index)
+        }
+        givenOpenCommit(createdAt = NOW - GRACE - 1, fileOnDisk = true, intentId = INTENT_ID, artifact = DEAD)
+        liveIntents.register(LIVE_INTENT)
+
+        val result = recovery(testScheduler).recover(limit = LIMIT)
+
+        assertEquals(1, result.recovered)
+        assertEquals(LIMIT + 1, result.deferred)
+        assertEquals(LIMIT + 1, result.remaining)
+        assertFalse("the dead commit's file goes", storagePath(DEAD) in files)
+        assertEquals(ArtifactState.DELETED, journal.refStates[artifactId(DEAD)])
+        assertTrue(journal.rows.all { it.intentId == LIVE_INTENT })
+        repeat(LIMIT + 1) { index ->
+            assertTrue(storagePath(index) in files)
+            assertEquals(ArtifactState.REGISTERED, journal.refStates[artifactId(index)])
+        }
+    }
+
+    @Test
+    fun `a row both live and young is deferred once`() = runTest {
+        givenOpenCommit(createdAt = NOW - GRACE + 1, fileOnDisk = true)
+        liveIntents.register(INTENT_ID)
+
+        val result = recovery(testScheduler).recover()
+
+        assertEquals(ArtifactCommitRecoveryResult(recovered = 0, deferred = 1, failed = 0, remaining = 1), result)
+    }
+
+    /**
+     * The batch leaves out the intents live when it was read. An intent that registers after that
+     * is caught by the check made once the row is in hand, which is the one that decides.
+     */
+    @Test
+    fun `an intent that became live after the batch was read is still not claimed`() = runTest {
+        givenOpenCommit(createdAt = NOW - GRACE - 1, fileOnDisk = true)
+        journal.afterDue = { liveIntents.register(INTENT_ID) }
+
+        val result = recovery(testScheduler).recover()
+
+        assertEquals(0, result.recovered)
+        assertEquals(0, result.failed)
+        assertEquals(1, result.deferred)
+        assertTrue(STORAGE_PATH in files)
+        assertEquals(ArtifactState.REGISTERED, journal.refStates[ARTIFACT_ID])
+        assertEquals(1, journal.rows.size)
+    }
+
     private fun givenOpenCommit(
         createdAt: Long,
         fileOnDisk: Boolean,
-        kind: String = ArtifactKind.DOCUMENT_PDF.token
+        kind: String = ArtifactKind.DOCUMENT_PDF.token,
+        intentId: String = INTENT_ID,
+        artifact: Int? = null
     ) {
+        val artifactId = artifact?.let(::artifactId) ?: ARTIFACT_ID
         journal.rows += OpenCommitIntent(
-            intentId = INTENT_ID,
-            artifactId = ARTIFACT_ID,
+            intentId = intentId,
+            artifactId = artifactId,
             kind = kind,
-            storageKey = STORAGE_KEY,
+            storageKey = artifact?.let(::storageKey) ?: STORAGE_KEY,
             createdAt = createdAt
         )
-        journal.refStates[ARTIFACT_ID] = ArtifactState.REGISTERED
-        if (fileOnDisk) files += STORAGE_PATH
+        journal.refStates[artifactId] = ArtifactState.REGISTERED
+        if (fileOnDisk) files += artifact?.let(::storagePath) ?: STORAGE_PATH
     }
+
+    private fun artifactId(index: Int) = "00000000-0000-4000-8000-%012d".format(index)
+
+    private fun storageKey(index: Int) = "dpdf-" + artifactId(index)
+
+    private fun storagePath(index: Int) = "/artifacts/" + storageKey(index)
 
     private companion object {
         const val NOW = 1_000_000L
         const val GRACE = 300_000L
         const val INTENT_ID = "intent-1"
+        const val LIVE_INTENT = "intent-live"
+        const val LIMIT = 2
+        const val DEAD = 99
         const val ARTIFACT_ID = "3f1a6b2c-9d4e-4a7b-8c1d-0e2f3a4b5c6d"
         const val STORAGE_KEY = "dpdf-3f1a6b2c-9d4e-4a7b-8c1d-0e2f3a4b5c6d"
         const val STORAGE_PATH = "/artifacts/dpdf-3f1a6b2c-9d4e-4a7b-8c1d-0e2f3a4b5c6d"
@@ -375,14 +468,20 @@ private class FakeCommitJournalStore : ArtifactCommitJournalStore {
     var failingCall: String? = null
     var cancelOn: String? = null
 
-    override suspend fun due(dueBefore: Long, limit: Int): List<OpenCommitIntent> {
+    /** Runs after the batch was read, before the pass acts on it. */
+    var afterDue: (() -> Unit)? = null
+
+    override suspend fun due(dueBefore: Long, limit: Int, liveIntentIds: Set<String>): List<OpenCommitIntent> {
         gate("due")
-        return rows.filter { it.createdAt <= dueBefore }.sortedBy { it.createdAt }.take(limit)
+        return rows.filter { it.createdAt <= dueBefore && it.intentId !in liveIntentIds }
+            .sortedBy { it.createdAt }
+            .take(limit)
+            .also { afterDue?.invoke() }
     }
 
-    override suspend fun deferredCount(dueBefore: Long): Int {
+    override suspend fun deferredCount(dueBefore: Long, liveIntentIds: Set<String>): Int {
         gate("deferredCount")
-        return rows.count { it.createdAt > dueBefore }
+        return rows.count { it.createdAt > dueBefore || it.intentId in liveIntentIds }
     }
 
     override suspend fun openCount(): Int {

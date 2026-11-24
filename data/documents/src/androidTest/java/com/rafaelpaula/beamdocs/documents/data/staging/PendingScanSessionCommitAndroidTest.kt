@@ -33,6 +33,7 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactCommitStore
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
+import com.rafaelpaula.beamdocs.documents.data.artifact.LiveCommitIntents
 import com.rafaelpaula.beamdocs.documents.data.artifact.ReservedArtifact
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.PendingScanSessionEntity
@@ -99,6 +100,8 @@ class PendingScanSessionCommitAndroidTest {
     private lateinit var journalStore: RoomArtifactCommitJournalStore
     private lateinit var source: File
     private lateinit var secureFilesBefore: Set<File>
+    /** The live commits of this test process, shared by the creator's committer and recovery. */
+    private val liveIntents = LiveCommitIntents()
     private val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
 
     @Before
@@ -224,6 +227,7 @@ class PendingScanSessionCommitAndroidTest {
 
         var now = reservedAt + ArtifactCommitJournalRecovery.DEFAULT_GRACE_WINDOW_MILLIS - 1
         val recovery = ArtifactCommitJournalRecovery(
+            liveIntents = LiveCommitIntents(),
             journal = journalStore,
             documentStore = documentStore,
             dispatchers = dispatchers,
@@ -286,8 +290,10 @@ class PendingScanSessionCommitAndroidTest {
                 artifacts = artifacts
             ),
             committer = DocumentArtifactCommitter(
+                liveIntents = liveIntents,
                 store = commitStore,
                 recovery = ArtifactCommitJournalRecovery(
+                    liveIntents = liveIntents,
                     journal = journalStore,
                     documentStore = documentStore,
                     dispatchers = dispatchers,

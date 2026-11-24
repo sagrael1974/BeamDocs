@@ -2,9 +2,15 @@ package com.rafaelpaula.beamdocs.backup.data.usecase
 
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
+import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactCommitStore
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
+import com.rafaelpaula.beamdocs.documents.data.artifact.LiveCommitIntents
 import com.rafaelpaula.beamdocs.documents.data.artifact.ReservedArtifact
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactClaimOutcome
+import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalStore
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactRetireOutcome
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.OpenCommitIntent
@@ -18,6 +24,25 @@ import java.util.UUID
 internal class FakeArtifactCommitStore : ArtifactCommitStore, ArtifactCommitJournalStore {
 
     private val open = mutableMapOf<String, MutableList<OpenCommitIntent>>()
+
+    /** One process's live commits, shared by every committer over this store and its recovery. */
+    private val liveIntents = LiveCommitIntents()
+
+    /** The production committer over this store, its recovery sharing the committer's live intents. */
+    fun committer(documentStore: SecureDocumentStore, dispatchers: CoroutineDispatchers) =
+        DocumentArtifactCommitter(
+            store = this,
+            recovery = ArtifactCommitJournalRecovery(
+                journal = this,
+                documentStore = documentStore,
+                dispatchers = dispatchers,
+                clock = SystemDefaultZoneClock,
+                liveIntents = liveIntents
+            ),
+            documentStore = documentStore,
+            dispatchers = dispatchers,
+            liveIntents = liveIntents
+        )
     val retired = mutableListOf<String>()
 
     /** How many intents reserved refs; a restore refused before the commit leaves it at zero. */
@@ -64,9 +89,10 @@ internal class FakeArtifactCommitStore : ArtifactCommitStore, ArtifactCommitJour
         return written
     }
 
-    override suspend fun due(dueBefore: Long, limit: Int): List<OpenCommitIntent> = emptyList()
+    override suspend fun due(dueBefore: Long, limit: Int, liveIntentIds: Set<String>): List<OpenCommitIntent> =
+        emptyList()
 
-    override suspend fun deferredCount(dueBefore: Long): Int = 0
+    override suspend fun deferredCount(dueBefore: Long, liveIntentIds: Set<String>): Int = 0
 
     override suspend fun openCount(): Int = open.values.sumOf { it.size }
 

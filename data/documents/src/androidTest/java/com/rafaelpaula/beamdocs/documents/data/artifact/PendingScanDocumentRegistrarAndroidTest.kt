@@ -130,7 +130,9 @@ class PendingScanDocumentRegistrarAndroidTest {
             documentStore = documentStore,
             dispatchers = dispatchers
         )
+        val liveIntents = LiveCommitIntents()
         committer = DocumentArtifactCommitter(
+                liveIntents = liveIntents,
                 store = RoomArtifactCommitStore(
                     database = database,
                     registryDao = database.artifactRegistryDao(),
@@ -139,6 +141,7 @@ class PendingScanDocumentRegistrarAndroidTest {
                     clock = System::currentTimeMillis
                 ),
                 recovery = ArtifactCommitJournalRecovery(
+                    liveIntents = liveIntents,
                     journal = RoomArtifactCommitJournalStore(
                         database = database,
                         journalDao = database.artifactCommitJournalDao(),

@@ -9,7 +9,6 @@ import com.rafaelpaula.beamdocs.backup.domain.RestoreBackupSourceType
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
-import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.PdfValidationError
 import com.rafaelpaula.beamdocs.core.file.PdfFileSizeLimitExceededException
 import com.rafaelpaula.beamdocs.core.file.PdfValidationResult
@@ -23,8 +22,6 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderException
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_RESTORE
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
@@ -77,17 +74,7 @@ class RunAutoRestoreUseCaseTest {
         reader = reader,
         documentsRepository = documentsRepository,
         documentStore = documentStore,
-        committer = DocumentArtifactCommitter(
-            store = commitStore,
-            recovery = ArtifactCommitJournalRecovery(
-                journal = commitStore,
-                documentStore = documentStore,
-                dispatchers = dispatchers(),
-                clock = SystemDefaultZoneClock
-            ),
-            documentStore = documentStore,
-            dispatchers = dispatchers()
-        ),
+        committer = commitStore.committer(documentStore = documentStore, dispatchers = dispatchers()),
         followUp = AutoRestoreFollowUp(
             foldersRepository = foldersRepository,
             documentsRepository = documentsRepository,

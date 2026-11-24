@@ -96,8 +96,10 @@ class PendingScanDocumentRegistrarTest {
             ownerReferences = owners,
             privacyLogger = logger,
             committer = DocumentArtifactCommitter(
+                liveIntents = database.liveIntents,
                 store = database,
                 recovery = ArtifactCommitJournalRecovery(
+                    liveIntents = database.liveIntents,
                     journal = database,
                     documentStore = documentStore,
                     dispatchers = dispatchers(),

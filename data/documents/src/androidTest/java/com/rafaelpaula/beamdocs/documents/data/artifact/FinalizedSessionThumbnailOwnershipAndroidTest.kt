@@ -132,6 +132,7 @@ class FinalizedSessionThumbnailOwnershipAndroidTest {
     }
 
     private fun recoveryOn(store: SecureDocumentStore) = ArtifactCommitJournalRecovery(
+        liveIntents = LiveCommitIntents(),
         journal = RoomArtifactCommitJournalStore(
             database = database,
             journalDao = database.artifactCommitJournalDao(),

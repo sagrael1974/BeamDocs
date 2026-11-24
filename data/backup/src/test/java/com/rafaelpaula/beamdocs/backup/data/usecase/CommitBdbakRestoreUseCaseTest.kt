@@ -43,8 +43,6 @@ import com.rafaelpaula.beamdocs.core.settings.BackupSettings
 import com.rafaelpaula.beamdocs.core.settings.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
-import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
@@ -599,17 +597,7 @@ class CommitBdbakRestoreUseCaseTest {
             documentsRepository = repository,
             restoredWorkspaceRepository = workspaceRepository,
             documentStore = store,
-            committer = DocumentArtifactCommitter(
-                store = commitStore,
-                recovery = ArtifactCommitJournalRecovery(
-                    journal = commitStore,
-                    documentStore = store,
-                    dispatchers = testDispatchers(),
-                    clock = SystemDefaultZoneClock
-                ),
-                documentStore = store,
-                dispatchers = testDispatchers()
-            ),
+            committer = commitStore.committer(documentStore = store, dispatchers = testDispatchers()),
             followUps = RestoreFollowUpScheduler(
                 enqueueDocumentOcr = EnqueueDocumentOcrUseCase(repository, repository, scheduler),
                 reminderScheduler = reminderScheduler,

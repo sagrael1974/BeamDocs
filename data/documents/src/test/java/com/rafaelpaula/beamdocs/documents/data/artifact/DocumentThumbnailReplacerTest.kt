@@ -37,6 +37,7 @@ class DocumentThumbnailReplacerTest {
     private var minted = 0
 
     private val recovery = ArtifactCommitJournalRecovery(
+        liveIntents = database.liveIntents,
         journal = database,
         documentStore = documentStore,
         dispatchers = dispatchers,
@@ -46,6 +47,7 @@ class DocumentThumbnailReplacerTest {
     )
     private val replacer = DocumentThumbnailReplacer(
         artifacts = DocumentArtifactCommitter(
+            liveIntents = database.liveIntents,
             store = database,
             recovery = recovery,
             documentStore = documentStore,

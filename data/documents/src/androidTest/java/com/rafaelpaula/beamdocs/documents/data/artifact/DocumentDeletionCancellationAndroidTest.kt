@@ -101,6 +101,7 @@ class DocumentDeletionCancellationAndroidTest {
                 }
             ),
             journalRecovery = ArtifactCommitJournalRecovery(
+                liveIntents = LiveCommitIntents(),
                 journal = RoomArtifactCommitJournalStore(
                     database = database,
                     journalDao = database.artifactCommitJournalDao(),

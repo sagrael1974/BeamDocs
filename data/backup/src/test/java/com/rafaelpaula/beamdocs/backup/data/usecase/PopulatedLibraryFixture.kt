@@ -41,8 +41,6 @@ import com.rafaelpaula.beamdocs.core.settings.BackupSettings
 import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
-import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
@@ -194,12 +192,7 @@ internal class PopulatedLibrary(root: File) : RestoredWorkspaceRepository {
             documentsRepository = documentsRepository,
             restoredWorkspaceRepository = this,
             documentStore = store,
-            committer = DocumentArtifactCommitter(
-                store = commitStore,
-                recovery = ArtifactCommitJournalRecovery(journal = commitStore, documentStore = store, dispatchers = dispatchers, clock = SystemDefaultZoneClock),
-                documentStore = store,
-                dispatchers = dispatchers
-            ),
+            committer = commitStore.committer(documentStore = store, dispatchers = dispatchers),
             followUps = RestoreFollowUpScheduler(
                 enqueueDocumentOcr = EnqueueDocumentOcrUseCase(
                     documentOcrState = documentsRepository,

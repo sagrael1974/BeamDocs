@@ -31,6 +31,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionCommitter
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionReader
+import com.rafaelpaula.beamdocs.documents.data.artifact.LiveCommitIntents
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
@@ -71,6 +72,9 @@ private val backupDispatchers = CoroutineDispatchers(main = Dispatchers.Unconfin
  */
 internal class BdbakDeviceRestoreWiring : AutoCloseable {
     private val openDatabases = mutableListOf<AppDatabase>()
+
+    /** One process's live commits: every committer and recovery of this wiring shares it. */
+    private val liveIntents = LiveCommitIntents()
 
     fun database(context: Context): AppDatabase =
         Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
@@ -226,7 +230,8 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
             ),
             recovery = journalRecovery(database, store),
             documentStore = commitStore,
-            dispatchers = dispatchers
+            dispatchers = dispatchers,
+            liveIntents = liveIntents
         )
 
     /** BK4: the production revision commit, what saving an edited document publishes through. */
@@ -267,7 +272,8 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
             ),
             documentStore = store,
             dispatchers = dispatchers,
-            clock = SystemDefaultZoneClock
+            clock = SystemDefaultZoneClock,
+            liveIntents = liveIntents
         )
 
     private fun followUps(documents: DocumentsRepositoryImpl): RestoreFollowUpScheduler =

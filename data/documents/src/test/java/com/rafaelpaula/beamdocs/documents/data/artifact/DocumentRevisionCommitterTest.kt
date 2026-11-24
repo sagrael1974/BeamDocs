@@ -48,6 +48,7 @@ class DocumentRevisionCommitterTest {
     private var backgroundPasses = 0
 
     private val recovery = ArtifactCommitJournalRecovery(
+        liveIntents = database.liveIntents,
         journal = database,
         documentStore = documentStore,
         dispatchers = dispatchers(),
@@ -56,6 +57,7 @@ class DocumentRevisionCommitterTest {
         readers = readers
     )
     private val artifacts = DocumentArtifactCommitter(
+        liveIntents = database.liveIntents,
         store = database,
         recovery = recovery,
         documentStore = documentStore,

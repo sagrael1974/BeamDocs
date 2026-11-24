@@ -55,6 +55,7 @@ class DocumentDeletionCoordinatorTest {
         snapshots = snapshots,
         deletionStore = deletionStore,
         journalRecovery = ArtifactCommitJournalRecovery(
+            liveIntents = LiveCommitIntents(),
             journal = journalStore,
             documentStore = documentStore,
             dispatchers = dispatchers(),
@@ -512,8 +513,8 @@ class DocumentDeletionCoordinatorTest {
     }
 
     private class FakeJournalStore : ArtifactCommitJournalStore {
-        override suspend fun due(dueBefore: Long, limit: Int) = emptyList<OpenCommitIntent>()
-        override suspend fun deferredCount(dueBefore: Long) = 0
+        override suspend fun due(dueBefore: Long, limit: Int, liveIntentIds: Set<String>) = emptyList<OpenCommitIntent>()
+        override suspend fun deferredCount(dueBefore: Long, liveIntentIds: Set<String>) = 0
         override suspend fun openCount() = 0
         // The deleting transaction already moved every typed ref to `DELETED`.
         override suspend fun claim(artifactId: String, encodedRef: String, updatedAt: Long) =

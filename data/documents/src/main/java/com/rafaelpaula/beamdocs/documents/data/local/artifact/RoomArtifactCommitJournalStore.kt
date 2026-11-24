@@ -15,8 +15,12 @@ class RoomArtifactCommitJournalStore @Inject constructor(
     private val ownerReferences: ArtifactOwnerReferenceDao
 ) : ArtifactCommitJournalStore {
 
-    override suspend fun due(dueBefore: Long, limit: Int): List<OpenCommitIntent> =
-        journalDao.due(dueBefore, limit).map { entity ->
+    override suspend fun due(
+        dueBefore: Long,
+        limit: Int,
+        liveIntentIds: Set<String>
+    ): List<OpenCommitIntent> =
+        journalDao.due(dueBefore, limit, liveIntentIds).map { entity ->
             OpenCommitIntent(
                 intentId = entity.intentId,
                 artifactId = entity.artifactId,
@@ -26,7 +30,8 @@ class RoomArtifactCommitJournalStore @Inject constructor(
             )
         }
 
-    override suspend fun deferredCount(dueBefore: Long): Int = journalDao.deferredCount(dueBefore)
+    override suspend fun deferredCount(dueBefore: Long, liveIntentIds: Set<String>): Int =
+        journalDao.deferredCount(dueBefore, liveIntentIds)
 
     override suspend fun openCount(): Int = journalDao.openCount()
 

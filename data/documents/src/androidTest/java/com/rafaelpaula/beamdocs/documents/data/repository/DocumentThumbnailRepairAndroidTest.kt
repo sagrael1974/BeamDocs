@@ -22,6 +22,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentCommitResult
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentThumbnailReplacer
+import com.rafaelpaula.beamdocs.documents.data.artifact.LiveCommitIntents
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
@@ -116,7 +117,9 @@ class DocumentThumbnailRepairAndroidTest {
             store,
             dispatchers
         )
+        val liveIntents = LiveCommitIntents()
         val journalRecovery = ArtifactCommitJournalRecovery(
+            liveIntents = liveIntents,
             journal = RoomArtifactCommitJournalStore(
                 database = database,
                 journalDao = database.artifactCommitJournalDao(),
@@ -130,6 +133,7 @@ class DocumentThumbnailRepairAndroidTest {
             readers = readers
         )
         committer = DocumentArtifactCommitter(
+            liveIntents = liveIntents,
             store = RoomArtifactCommitStore(
                 database = database,
                 registryDao = database.artifactRegistryDao(),
