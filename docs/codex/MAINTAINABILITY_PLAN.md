@@ -5098,6 +5098,48 @@ staged plaintext (no second envelope), 6/6 green on D0; not mutation-proven. Ope
 question (not a defect): a thumbnail copy failure fails the whole save (`NotWritten`)
 instead of saving PDF-only. Evidence `BeamDocs/tmp/sec2h-b-qa`, `BeamDocs/tmp/sec2h-b-worker`.
 
+*SEC2i scope approved 2026-11-24* (Rafael: "Ruszaj", variant A, after a colleague's
+review with four refinements; checked on `7e322eea`). ML Kit scanner output left in
+plaintext. Device fact on `BeamDocs_D0` (App Lock off, synthetic data, counts only):
+after a scan, `cache/mlkit_docscan_ui_client` holds 1 file (`%PDF-`, the whole scan)
+after return, after "Save document", after backgrounding, after a process restart and
+after reopening and cancelling the scanner. Nothing in the app deletes it; only
+`clearReadableCaches`, called from `AppLockViewModel:56` when App Lock is on.
+Variant B (wipe on every background without App Lock) declined: backgrounding says
+nothing about whether the import finished reading the file.
+Scope:
+- Document scan: after `PendingScanSessionCreationResult.Success` for a SCAN source
+  (one `commitArtifacts { upsertSession }` since SEC2h-a), delete that result's file.
+  A failed cleanup is counted and the import stays successful. Import failure keeps
+  the file (the only copy); the startup sweep takes it later.
+- Signatures: a scanned signature PDF is deleted after `SelectSigningSignatureResult.Selected`
+  (signing session) and after the signature is saved (`SignatureSettingsScreen` path).
+- Deletion requires both: the result came from the ML Kit scanner, and its canonical
+  path lies inside `cacheDir/mlkit_docscan_ui_client`. Only that one file goes.
+- Startup sweep: a `ProcessLeftoverOwner` for `mlkit_docscan_ui_client` under the
+  SEC2e time rule (boundary fixed at process start; older than boundary minus 10 min
+  goes; equal, newer, future or unreadable stay).
+- Untouched: App Lock behaviour (incl. active-scanner skip), SAF imports, first-page
+  preview cache (separate product decision), schema.
+Acceptance:
+1. Saved scan, App Lock off: this result's file is gone, a second fresh result file
+   in the same directory survives, the document opens. JVM + D0 device step.
+2. Scan discarded later in review: the file is already gone after import. D0.
+3. Import failure: the file stays; a later process start past the window removes it. JVM.
+4. Cleanup failure after a successful import: counted, import result unchanged. JVM.
+5. Signature: after `Selected` (and after a saved settings signature) the scanned PDF
+   is gone; on D0 the signature can still be placed and the signed document saved.
+6. A SAF source is never deleted and stays readable; a path outside the scanner
+   directory (incl. via `..`/symlink) is never deleted. JVM.
+7. Startup sweep: files just below, exactly at and just above the threshold, measured
+   from process start even when the sweep runs later; a result written just before the
+   process start survives the sweep and still imports. JVM.
+8. App Lock regression: existing `AppLockViewModelTest` incl. the active-scanner case green.
+9. Logs carry counts only; privacy doc and Project Memory passages updated.
+10. Mutations red: deletion before the session commit; whole-directory wipe instead of
+    one file; ML Kit/SAF distinction dropped; sweep without the time rule.
+Tier Full: Opus worker, QA Opus, `/code-review medium`, local full gate, D0 only.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
