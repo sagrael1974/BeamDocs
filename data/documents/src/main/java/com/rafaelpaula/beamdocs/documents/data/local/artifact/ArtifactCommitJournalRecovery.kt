@@ -6,6 +6,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactReaderGate
+import com.rafaelpaula.beamdocs.documents.data.artifact.LiveCommitIntents
 import java.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -23,13 +24,18 @@ import javax.inject.Singleton
  *
  * Three invariants hold for every row, and the tests pin each one:
  *
- * 1. **Nothing is swept before the grace window.** A commit in flight is younger than
- *    [DEFAULT_GRACE_WINDOW_MILLIS] and is only counted, never touched.
+ * 1. **A commit in flight is never swept.** A row whose intent is live in [LiveCommitIntents] is
+ *    only counted as deferred, whatever its age (SEC2h-b0): a copy slower than the grace window may
+ *    still publish its file. The app runs in one process and so does this pass, so an intent that is
+ *    not live belongs to a commit that finished or to a process that died, and no copy of it can
+ *    still be running. Live rows are left out of the batch itself, so a large live intent cannot
+ *    keep a dead row from being recovered. The grace window ([DEFAULT_GRACE_WINDOW_MILLIS]) stays as
+ *    a second guard: a row younger than it is only counted, never touched.
  * 2. **Only an artifact recovery has claimed is deleted.** The claim checks that no owner
  *    references the ref and moves it `REGISTERED` -> `DELETED` in one transaction
  *    ([ArtifactCommitJournalStore.claim]); `commitRow` refuses a ref that is no longer `REGISTERED`.
  *    So a commit and a claim cannot both win, and the grace window only keeps recovery out of the
- *    way of a commit in flight — correctness no longer rests on it. A row that does own the ref
+ *    way of a commit in flight — correctness rests on neither it nor the live check. A row that does own the ref
  *    closes the journal and nothing else.
  * 3. **Every database or storage failure leaves the journal row behind.** The pass is re-entrant by
  *    design — it never trades an unfinished cleanup for a lost signal. Cancellation is not one of
@@ -47,6 +53,7 @@ class ArtifactCommitJournalRecovery internal constructor(
     private val dispatchers: CoroutineDispatchers,
     private val clock: () -> Long,
     private val graceWindowMillis: Long,
+    private val liveIntents: LiveCommitIntents,
     private val readers: ArtifactReaderGate = ArtifactReaderGate()
 ) {
 
@@ -56,6 +63,7 @@ class ArtifactCommitJournalRecovery internal constructor(
         documentStore: SecureDocumentStore,
         dispatchers: CoroutineDispatchers,
         clock: Clock,
+        liveIntents: LiveCommitIntents,
         readers: ArtifactReaderGate = ArtifactReaderGate()
     ) : this(
         journal = journal,
@@ -63,6 +71,7 @@ class ArtifactCommitJournalRecovery internal constructor(
         dispatchers = dispatchers,
         clock = clock::millis,
         graceWindowMillis = DEFAULT_GRACE_WINDOW_MILLIS,
+        liveIntents = liveIntents,
         readers = readers
     )
 
@@ -89,13 +98,17 @@ class ArtifactCommitJournalRecovery internal constructor(
         var recovered = 0
         var failed = 0
 
-        journal.due(dueBefore, limit).forEach { intent ->
+        // The snapshot keeps live rows out of the batch. An intent registered after it can only own
+        // rows reserved after it registered, so the check made after a row was read is the one that
+        // decides.
+        journal.due(dueBefore, limit, liveIntents.snapshot()).forEach { intent ->
+            if (liveIntents.isLive(intent.intentId)) return@forEach
             if (recoverOne(intent)) recovered++ else failed++
         }
 
         return ArtifactCommitRecoveryResult(
             recovered = recovered,
-            deferred = journal.deferredCount(dueBefore),
+            deferred = journal.deferredCount(dueBefore, liveIntents.snapshot()),
             failed = failed,
             remaining = journal.openCount()
         )
@@ -118,7 +131,8 @@ class ArtifactCommitJournalRecovery internal constructor(
      * Every caller goes through the claim: this recovery pass, the in-process rollback of
      * `DocumentArtifactCommitter` and the file tail of `ArtifactRetirement.retireTyped`. None of them
      * deletes a file an owner still references, or one whose ref is in a state recovery cannot
-     * explain.
+     * explain. The live-intent check belongs to the pass, not here: the committer's own rollback
+     * runs while its intent is still live and must not be held back by it.
      */
     internal suspend fun retireReserved(intent: OpenCommitIntent): Boolean {
         val kind = ArtifactKind.fromToken(intent.kind)
@@ -174,8 +188,11 @@ class ArtifactCommitJournalRecovery internal constructor(
 
 /** Internal boundary makes the grace, ownership and failure policy testable without Room. */
 interface ArtifactCommitJournalStore {
-    suspend fun due(dueBefore: Long, limit: Int): List<OpenCommitIntent>
-    suspend fun deferredCount(dueBefore: Long): Int
+    /** Up to [limit] rows no younger than [dueBefore], oldest first, none of [liveIntentIds]. */
+    suspend fun due(dueBefore: Long, limit: Int, liveIntentIds: Set<String>): List<OpenCommitIntent>
+
+    /** Rows younger than [dueBefore] or of [liveIntentIds], each counted once. */
+    suspend fun deferredCount(dueBefore: Long, liveIntentIds: Set<String>): Int
     suspend fun openCount(): Int
 
     /**
@@ -228,7 +245,7 @@ enum class ArtifactRetireOutcome {
 
 data class ArtifactCommitRecoveryResult(
     val recovered: Int,
-    /** Rows held back by the grace window. They are due work, only not yet. */
+    /** Rows held back by the grace window or a live commit. They are due work, only not yet. */
     val deferred: Int,
     val failed: Int,
     /** Open journal rows after the pass, deferred ones included. */

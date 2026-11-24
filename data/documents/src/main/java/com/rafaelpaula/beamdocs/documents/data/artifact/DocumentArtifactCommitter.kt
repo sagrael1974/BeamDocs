@@ -13,6 +13,7 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -45,6 +46,13 @@ import kotlinx.coroutines.withContext
  * that: they were produced before the commit and stay the caller's to discard, which is what keeps a
  * source document safe on every failing branch.
  *
+ * **Live while it runs (SEC2h-b0).** Every commit that reserves registers its intent in
+ * [LiveCommitIntents] before [ArtifactCommitStore.reserve] and unregisters it only after its commit
+ * or its rollback has finished, on every exit. The recovery pass never claims a live intent, so a
+ * copy slower than the grace window cannot publish a file under a ref recovery already took back.
+ * The rollback itself calls [ArtifactCommitJournalRecovery.retireReserved] directly and is never
+ * held back by its own registration. [commitRowOnly] reserves nothing and registers nothing.
+ *
  * **Dispatcher:** this class owns [CoroutineDispatchers.io] for the store, the copies and the
  * transactions. The caller does not pick one.
  */
@@ -54,6 +62,7 @@ class DocumentArtifactCommitter internal constructor(
     private val recovery: ArtifactCommitJournalRecovery,
     private val documentStore: SecureDocumentStore,
     private val dispatchers: CoroutineDispatchers,
+    private val liveIntents: LiveCommitIntents,
     private val intentIds: () -> String
 ) {
 
@@ -62,12 +71,14 @@ class DocumentArtifactCommitter internal constructor(
         store: ArtifactCommitStore,
         recovery: ArtifactCommitJournalRecovery,
         documentStore: SecureDocumentStore,
-        dispatchers: CoroutineDispatchers
+        dispatchers: CoroutineDispatchers,
+        liveIntents: LiveCommitIntents
     ) : this(
         store = store,
         recovery = recovery,
         documentStore = documentStore,
         dispatchers = dispatchers,
+        liveIntents = liveIntents,
         intentIds = { UUID.randomUUID().toString() }
     )
 
@@ -151,6 +162,22 @@ class DocumentArtifactCommitter internal constructor(
         writeRow: suspend (refs: List<ArtifactRef>) -> T?
     ): DocumentCommitResult<T> = withContext(dispatchers.io) {
         val intentId = intentIds()
+        // Before the reservation: a journal row of this intent must never exist unregistered while
+        // this call can still copy under it.
+        liveIntents.register(intentId)
+        try {
+            commitRegistered(intentId, sources, writeRow)
+        } finally {
+            // Synchronous, so a cancellation cannot skip it; it runs after every rollback finished.
+            liveIntents.unregister(intentId)
+        }
+    }
+
+    private suspend fun <T : Any> CoroutineScope.commitRegistered(
+        intentId: String,
+        sources: List<CommitArtifactSource>,
+        writeRow: suspend (refs: List<ArtifactRef>) -> T?
+    ): DocumentCommitResult<T> {
         val kinds = sources.map { it.kind }
 
         val reserved = try {
@@ -160,11 +187,11 @@ class DocumentArtifactCommitter internal constructor(
         } catch (_: Exception) {
             // Nothing was minted that the transaction did not roll back, so there is nothing to take
             // back and no journal row left behind.
-            return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.RESERVATION_FAILED)
+            return DocumentCommitResult.Failed(DocumentCommitFailure.RESERVATION_FAILED)
         }
         if (reserved.map { it.ref.kind } != kinds) {
             rollback(intentId, reserved)
-            return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.RESERVATION_FAILED)
+            return DocumentCommitResult.Failed(DocumentCommitFailure.RESERVATION_FAILED)
         }
 
         val refs = reserved.map { it.ref }
@@ -178,20 +205,20 @@ class DocumentArtifactCommitter internal constructor(
         }
         if (!written) {
             rollback(intentId, reserved)
-            return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.COPY_FAILED)
+            return DocumentCommitResult.Failed(DocumentCommitFailure.COPY_FAILED)
         }
 
         val row = commitRow(intentId, reserved) { writeRow(refs) }
             ?: run {
                 rollback(intentId, reserved)
-                return@withContext DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN)
+                return DocumentCommitResult.Failed(DocumentCommitFailure.ROW_NOT_WRITTEN)
             }
 
         deleteCommittedSources(sources.filterIsInstance<CommitArtifactSource.File>().map { it.path })
         // A cancellation that arrived during the commit reaches the caller only after the committed
         // document's cleanup.
         ensureActive()
-        DocumentCommitResult.Committed(row)
+        return DocumentCommitResult.Committed(row)
     }
 
     /**

@@ -74,8 +74,10 @@ class A4CopyRegistrarTest {
                 pdfPageFormatInspector = PdfPageFormatInspector()
             ),
             committer = DocumentArtifactCommitter(
+                liveIntents = database.liveIntents,
                 store = database,
                 recovery = ArtifactCommitJournalRecovery(
+                    liveIntents = database.liveIntents,
                     journal = database,
                     documentStore = documentStore,
                     dispatchers = dispatchers,

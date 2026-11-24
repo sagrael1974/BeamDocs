@@ -29,6 +29,9 @@ import kotlinx.coroutines.launch
 internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW }) :
     ArtifactCommitStore, ArtifactCommitJournalStore {
 
+    /** The live commits of the process this database stands for: its committer and recovery share them. */
+    val liveIntents = LiveCommitIntents()
+
     val ownerColumns = mutableSetOf<String>()
     private val registry = linkedMapOf<String, ArtifactState>()
     private val journal = mutableListOf<OpenCommitIntent>()
@@ -38,6 +41,9 @@ internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW 
     /** How many times anything tried to take an artifact back, owned or not. */
     var claims = 0
         private set
+
+    /** Runs after a reservation was minted and journalled, before the committer sees it. */
+    var afterReserve: (suspend () -> Unit)? = null
 
     /** Runs at the start of every claim: a test can suspend there, or fail a claim. */
     var beforeClaim: (suspend (artifactId: String) -> Unit)? = null
@@ -59,7 +65,7 @@ internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW 
     ): List<ReservedArtifact> {
         reserveFailure?.let { throw it }
         val reservedAt = clock()
-        return kinds.map { kind ->
+        val reserved = kinds.map { kind ->
             val id = nextId()
             val storageKey = "${kind.token}-${id.value}"
             registry[id.value] = ArtifactState.REGISTERED
@@ -72,6 +78,8 @@ internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW 
             )
             ReservedArtifact(kind.refOf(id), storageKey, reservedAt)
         }
+        afterReserve?.invoke()
+        return reserved
     }
 
     /**
@@ -127,11 +135,11 @@ internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW 
         return written
     }
 
-    override suspend fun due(dueBefore: Long, limit: Int): List<OpenCommitIntent> =
-        journal.filter { it.createdAt <= dueBefore }.take(limit)
+    override suspend fun due(dueBefore: Long, limit: Int, liveIntentIds: Set<String>): List<OpenCommitIntent> =
+        journal.filter { it.createdAt <= dueBefore && it.intentId !in liveIntentIds }.take(limit)
 
-    override suspend fun deferredCount(dueBefore: Long): Int =
-        journal.count { it.createdAt > dueBefore }
+    override suspend fun deferredCount(dueBefore: Long, liveIntentIds: Set<String>): Int =
+        journal.count { it.createdAt > dueBefore || it.intentId in liveIntentIds }
 
     override suspend fun openCount(): Int = journal.size
 

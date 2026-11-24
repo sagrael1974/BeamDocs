@@ -71,7 +71,9 @@ class DocumentArtifactCommitterAndroidTest {
         )
         val dispatchers = CoroutineDispatchers(Dispatchers.IO, Dispatchers.IO, Dispatchers.IO)
         registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock)
+        val liveIntents = LiveCommitIntents()
         committer = DocumentArtifactCommitter(
+            liveIntents = liveIntents,
             store = RoomArtifactCommitStore(
                 database = database,
                 registryDao = database.artifactRegistryDao(),
@@ -80,6 +82,7 @@ class DocumentArtifactCommitterAndroidTest {
                 clock = System::currentTimeMillis
             ),
             recovery = ArtifactCommitJournalRecovery(
+                liveIntents = liveIntents,
                 journal = RoomArtifactCommitJournalStore(
                     database = database,
                     journalDao = database.artifactCommitJournalDao(),

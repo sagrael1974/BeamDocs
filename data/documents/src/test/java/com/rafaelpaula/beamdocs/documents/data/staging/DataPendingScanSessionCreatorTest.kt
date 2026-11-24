@@ -27,6 +27,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.ArtifactCommitStore
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitter
 import com.rafaelpaula.beamdocs.documents.data.artifact.FakeArtifactCommitDatabase
 import com.rafaelpaula.beamdocs.documents.data.artifact.FakeSecureDocumentStore
+import com.rafaelpaula.beamdocs.documents.data.artifact.LiveCommitIntents
 import com.rafaelpaula.beamdocs.documents.data.artifact.ReservedArtifact
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.data.scan.cleanup.PdfScanEnhancer
@@ -122,6 +123,7 @@ class DataPendingScanSessionCreatorTest {
             dispatchers = dispatchers
         )
         recovery = ArtifactCommitJournalRecovery(
+            liveIntents = database.liveIntents,
             journal = database,
             documentStore = secureFiles,
             dispatchers = dispatchers,
@@ -140,6 +142,7 @@ class DataPendingScanSessionCreatorTest {
             ),
             pendingScanSessionRepository = sessions,
             committer = DocumentArtifactCommitter(
+                liveIntents = database.liveIntents,
                 store = commitStore,
                 recovery = recovery,
                 documentStore = secureFiles,
@@ -335,7 +338,8 @@ class DataPendingScanSessionCreatorTest {
      * A kill after the copy and before the owning write: reproduced as the state a restart finds -
      * the commit never reaches its transaction - rather than as an exception the creator could
      * handle. Recovery leaves the unowned copy alone inside the grace window and takes it back on
-     * the first pass after it.
+     * the first pass after it. The restarted process has its own, empty set of live commits: the
+     * dead one's intent is not among them (SEC2h-b0).
      */
     @Test
     fun `a kill between the copy and the session write is recovered after the grace window`() =
@@ -352,15 +356,23 @@ class DataPendingScanSessionCreatorTest {
             assertEquals(1, database.openIntents().size)
             assertEquals(listOf(SECURE_COPY), secureFiles.storageKeyFilesLeft())
 
+            val restarted = ArtifactCommitJournalRecovery(
+                journal = database,
+                documentStore = secureFiles,
+                dispatchers = CoroutineDispatchers(dispatcher, dispatcher, dispatcher),
+                clock = { now },
+                graceWindowMillis = ArtifactCommitJournalRecovery.DEFAULT_GRACE_WINDOW_MILLIS,
+                liveIntents = LiveCommitIntents()
+            )
             now = T0 + ArtifactCommitJournalRecovery.DEFAULT_GRACE_WINDOW_MILLIS - 1
-            val early = recovery.recover()
+            val early = restarted.recover()
             assertEquals(0, early.recovered)
             assertEquals(1, early.deferred)
             assertEquals("inside the grace window the copy stays", listOf(SECURE_COPY), secureFiles.storageKeyFilesLeft())
             assertEquals(listOf(ArtifactState.REGISTERED), database.states())
 
             now = T0 + ArtifactCommitJournalRecovery.DEFAULT_GRACE_WINDOW_MILLIS
-            val due = recovery.recover()
+            val due = restarted.recover()
             assertEquals(1, due.recovered)
             assertEquals(0, due.remaining)
             assertEquals(emptyList<String>(), secureFiles.storageKeyFilesLeft())

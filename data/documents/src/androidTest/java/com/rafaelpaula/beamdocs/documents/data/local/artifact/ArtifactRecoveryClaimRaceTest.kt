@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyPr
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
+import com.rafaelpaula.beamdocs.documents.data.artifact.LiveCommitIntents
 import com.rafaelpaula.beamdocs.documents.data.artifact.ReservedArtifact
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
@@ -170,6 +171,7 @@ class ArtifactRecoveryClaimRaceTest {
         database.artifactRegistryDao().getById(reserved.ref.id.value)?.state
 
     private fun recovery(journal: ArtifactCommitJournalStore) = ArtifactCommitJournalRecovery(
+        liveIntents = LiveCommitIntents(),
         journal = journal,
         documentStore = documentStore,
         dispatchers = dispatchers,
@@ -193,8 +195,8 @@ class ArtifactRecoveryClaimRaceTest {
         var afterDue: suspend () -> Unit = {}
         var afterClaim: suspend () -> Unit = {}
 
-        override suspend fun due(dueBefore: Long, limit: Int): List<OpenCommitIntent> =
-            delegate.due(dueBefore, limit).also { afterDue() }
+        override suspend fun due(dueBefore: Long, limit: Int, liveIntentIds: Set<String>): List<OpenCommitIntent> =
+            delegate.due(dueBefore, limit, liveIntentIds).also { afterDue() }
 
         override suspend fun claim(
             artifactId: String,

@@ -48,8 +48,10 @@ class DocumentArtifactCommitterTest {
         documentStore.produce(PDF_SOURCE)
         documentStore.produce(THUMBNAIL_SOURCE)
         committer = DocumentArtifactCommitter(
+            liveIntents = database.liveIntents,
             store = database,
             recovery = ArtifactCommitJournalRecovery(
+                liveIntents = database.liveIntents,
                 journal = database,
                 documentStore = documentStore,
                 dispatchers = dispatchers(),
