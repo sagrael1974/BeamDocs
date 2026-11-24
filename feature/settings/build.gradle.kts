@@ -29,6 +29,7 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.hilt.lifecycle.viewmodel.compose)
 
+    testImplementation(testFixtures(project(":core:scanner")))
     testImplementation(libs.junit)
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.kotlin)

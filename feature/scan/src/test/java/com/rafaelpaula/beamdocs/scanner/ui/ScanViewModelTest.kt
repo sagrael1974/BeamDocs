@@ -8,6 +8,7 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCapacityUseCase
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResultFixtures
 import com.rafaelpaula.beamdocs.scanner.usecase.CommitScannedDocumentRequest
 import com.rafaelpaula.beamdocs.scanner.usecase.CreatePendingScanSessionResult
 import com.rafaelpaula.beamdocs.scanner.usecase.CreatePendingScanSessionUseCase
@@ -118,7 +119,7 @@ class ScanViewModelTest {
         collectEffects(viewModel)
 
         viewModel.startScan()
-        viewModel.onScannerResult(ScannerResult.PdfReady(OperationalUri.from(uri), 1))
+        viewModel.onScannerResult(ScannerResultFixtures.pdfReady(OperationalUri.from(uri), 1))
         advanceUntilIdle()
 
         verify(analytics, times(1)).trackScanStarted(any())
@@ -183,7 +184,7 @@ class ScanViewModelTest {
         )
 
         viewModel.startScan()
-        viewModel.onScannerResult(ScannerResult.PdfReady(OperationalUri.from(uri), 1))
+        viewModel.onScannerResult(ScannerResultFixtures.pdfReady(OperationalUri.from(uri), 1))
         advanceUntilIdle()
         viewModel.startScan()
         advanceUntilIdle()
@@ -202,7 +203,7 @@ class ScanViewModelTest {
         )
 
         viewModel.startScan()
-        viewModel.onScannerResult(ScannerResult.PdfReady(OperationalUri.from(uri), 1))
+        viewModel.onScannerResult(ScannerResultFixtures.pdfReady(OperationalUri.from(uri), 1))
         advanceUntilIdle()
         viewModel.startScan()
         advanceUntilIdle()
@@ -234,7 +235,7 @@ class ScanViewModelTest {
         )
 
         viewModel.startScan()
-        viewModel.onScannerResult(ScannerResult.PdfReady(OperationalUri.from(uri), 1))
+        viewModel.onScannerResult(ScannerResultFixtures.pdfReady(OperationalUri.from(uri), 1))
         advanceUntilIdle()
 
         assertEquals(ScanUiState.ReviewSessionReady("session-42"), viewModel.uiState.value)
@@ -268,7 +269,7 @@ class ScanViewModelTest {
         )
 
         viewModel.startScan()
-        viewModel.onScannerResult(ScannerResult.PdfReady(OperationalUri.from(uri), 1))
+        viewModel.onScannerResult(ScannerResultFixtures.pdfReady(OperationalUri.from(uri), 1))
         advanceUntilIdle()
 
         assertEquals(ScanUiState.Error(ScanError.PdfUnreadable), viewModel.uiState.value)
@@ -285,7 +286,7 @@ class ScanViewModelTest {
         )
 
         viewModel.startScan()
-        viewModel.onScannerResult(ScannerResult.PdfReady(OperationalUri.from(uri), 2))
+        viewModel.onScannerResult(ScannerResultFixtures.pdfReady(OperationalUri.from(uri), 2))
         advanceUntilIdle()
 
         verify(createSessionUseCase).invoke(

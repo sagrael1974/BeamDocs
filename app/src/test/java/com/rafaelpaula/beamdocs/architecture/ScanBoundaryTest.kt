@@ -43,7 +43,7 @@ class ScanBoundaryTest {
             imports.contains("android.net.Uri")
         )
         assertTrue(source.contains("import com.rafaelpaula.beamdocs.core.privacy.OperationalUri"))
-        assertTrue(source.contains("data class PdfReady(val uri: OperationalUri, val pageCount: Int)"))
+        assertTrue(source.contains("data class PdfReady internal constructor(val uri: OperationalUri, val pageCount: Int)"))
         assertTrue(source.contains("ScannerResult.PdfReady(uri = OperationalUri.from(pdfUri), pageCount = pageCount)"))
     }
 

@@ -7,7 +7,7 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutput
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleaner
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleanup
-import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResultFixtures
 import com.rafaelpaula.beamdocs.settings.usecase.LoadSavedSignatureBitmapUseCase
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureInkColor
@@ -102,7 +102,7 @@ class SignatureSettingsViewModelTest {
         val viewModel = createViewModel()
         val uri = OperationalUri.from(mock<android.net.Uri>())
 
-        viewModel.saveSignatureFromPdf(ScannerResult.PdfReady(uri, 1).output)
+        viewModel.saveSignatureFromPdf(ScannerResultFixtures.pdfReady(uri, 1).output)
         advanceUntilIdle()
 
         verify(signatureRepository).saveAsDefault(SignatureSource.Pdf(uri))
@@ -113,7 +113,7 @@ class SignatureSettingsViewModelTest {
     fun `a saved scanned signature discards that scanner output`() = runTestWithDispatcher {
         whenever(signatureRepository.saveAsDefault(any())).thenReturn(SignatureItem(ref = "saved", createdAt = 1L))
         val viewModel = createViewModel()
-        val scan = ScannerResult.PdfReady(OperationalUri.from(mock<android.net.Uri>()), 1)
+        val scan = ScannerResultFixtures.pdfReady(OperationalUri.from(mock<android.net.Uri>()), 1)
 
         viewModel.saveSignatureFromPdf(scan.output)
         advanceUntilIdle()
@@ -126,7 +126,7 @@ class SignatureSettingsViewModelTest {
         whenever(signatureRepository.saveAsDefault(any())).thenReturn(null)
         val viewModel = createViewModel()
 
-        viewModel.saveSignatureFromPdf(ScannerResult.PdfReady(OperationalUri.from(mock<android.net.Uri>()), 1).output)
+        viewModel.saveSignatureFromPdf(ScannerResultFixtures.pdfReady(OperationalUri.from(mock<android.net.Uri>()), 1).output)
         advanceUntilIdle()
 
         assertTrue(cleaner.discarded.isEmpty())

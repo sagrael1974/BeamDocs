@@ -17,7 +17,9 @@ import javax.inject.Singleton
  * when the app backgrounds into App Lock, and [sweep] removes, once per process, the plaintext temps
  * a killed earlier process left behind. For the sweep it only coordinates: each
  * [ProcessLeftoverOwner] names its own temps and each [LiveRunLeftoverOwner] sweeps its dead runs;
- * one owner's ordinary failure is counted without stopping the others. Restore staging (a
+ * one owner's ordinary failure is counted without stopping the others. Each [ExternalScannerCache]
+ * (the ML Kit directory, contributed by `:core:scanner`) is wiped too, unless a scanner is active.
+ * Restore staging (a
  * [LiveRunLeftoverOwner]) is deliberately not in [clearReadableCaches]: a restore keeps running
  * while the app is in the background (SEC2e2, App Lock decision A).
  */
@@ -27,6 +29,7 @@ class AndroidSensitiveOperationCacheCleaner internal constructor(
     private val firstPagePreviewCache: PdfFirstPagePreviewCache,
     private val leftoverOwners: Set<ProcessLeftoverOwner>,
     private val liveRunOwners: Set<LiveRunLeftoverOwner>,
+    private val externalScannerCaches: Set<ExternalScannerCache>,
     private val dispatchers: CoroutineDispatchers,
     deleteFile: (File) -> Boolean
 ) : SensitiveOperationCacheCleaner, ProcessLeftoverSweep {
@@ -37,8 +40,9 @@ class AndroidSensitiveOperationCacheCleaner internal constructor(
         firstPagePreviewCache: PdfFirstPagePreviewCache,
         leftoverOwners: Set<@JvmSuppressWildcards ProcessLeftoverOwner>,
         liveRunOwners: Set<@JvmSuppressWildcards LiveRunLeftoverOwner>,
+        externalScannerCaches: Set<@JvmSuppressWildcards ExternalScannerCache>,
         dispatchers: CoroutineDispatchers
-    ) : this(context, firstPagePreviewCache, leftoverOwners, liveRunOwners, dispatchers, File::delete)
+    ) : this(context, firstPagePreviewCache, leftoverOwners, liveRunOwners, externalScannerCaches, dispatchers, File::delete)
 
     private val directorySweep = ProcessLeftoverDirectorySweep(deleteFile)
 
@@ -100,7 +104,7 @@ class AndroidSensitiveOperationCacheCleaner internal constructor(
             add(File(context.cacheDir, READABLE_THUMBNAIL_CACHE_DIR))
             add(File(context.cacheDir, FIRST_PAGE_PREVIEW_CACHE_DIR))
             if (includeExternalScannerCache) {
-                add(File(context.cacheDir, MLKIT_SCANNER_CACHE_DIR))
+                externalScannerCaches.forEach { cache -> add(cache.directoryIn(context.cacheDir)) }
             }
         }
 

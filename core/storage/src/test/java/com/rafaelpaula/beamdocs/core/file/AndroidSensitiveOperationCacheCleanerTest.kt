@@ -32,7 +32,7 @@ class AndroidSensitiveOperationCacheCleanerTest {
         val readablePdf = readableDir.resolve("document.pdf").also { it.writeText("readable") }
         val restoreOwner = mock<LiveRunLeftoverOwner>()
         val cleaner = AndroidSensitiveOperationCacheCleaner(
-            context, firstPagePreviewCache(context), emptySet(), setOf(restoreOwner), unconfined
+            context, firstPagePreviewCache(context), emptySet(), setOf(restoreOwner), setOf(scannerContribution), unconfined
         )
 
         cleaner.clearReadableCaches(includeExternalScannerCache = true)
@@ -67,7 +67,9 @@ class AndroidSensitiveOperationCacheCleanerTest {
             it.writeText("encrypted")
         }
 
-        val cleaner = AndroidSensitiveOperationCacheCleaner(context, firstPagePreviewCache(context), emptySet(), emptySet(), unconfined)
+        val cleaner = AndroidSensitiveOperationCacheCleaner(
+            context, firstPagePreviewCache(context), emptySet(), emptySet(), setOf(scannerContribution), unconfined
+        )
         val result = cleaner.clearReadableCaches(includeExternalScannerCache = true)
 
         assertEquals(6, result.deletedFiles)
@@ -96,13 +98,20 @@ class AndroidSensitiveOperationCacheCleanerTest {
         val pdf = documentCache.resolve("document.pdf").also { it.writeText("pdf") }
         val scannerTemp = scannerCache.resolve("scan-cache.tmp").also { it.writeText("scan") }
 
-        val cleaner = AndroidSensitiveOperationCacheCleaner(context, firstPagePreviewCache(context), emptySet(), emptySet(), unconfined)
+        val cleaner = AndroidSensitiveOperationCacheCleaner(
+            context, firstPagePreviewCache(context), emptySet(), emptySet(), setOf(scannerContribution), unconfined
+        )
         val result = cleaner.clearReadableCaches(includeExternalScannerCache = false)
 
         assertEquals(1, result.deletedFiles)
         assertEquals(0, result.failedDeletes)
         assertFalse(pdf.exists())
         assertTrue(scannerTemp.exists())
+    }
+
+    /** Stands in for the `:core:scanner` contribution; `:app` pins the production one. */
+    private val scannerContribution = object : ExternalScannerCache {
+        override fun directoryIn(cacheDir: java.io.File) = cacheDir.resolve("mlkit_docscan_ui_client")
     }
 
     private val unconfined = CoroutineDispatchers(

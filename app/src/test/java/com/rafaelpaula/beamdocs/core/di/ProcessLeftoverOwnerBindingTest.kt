@@ -3,13 +3,12 @@ package com.rafaelpaula.beamdocs.core.di
 import android.content.Context
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
-import com.rafaelpaula.beamdocs.core.file.AndroidScannerOutputCleaner
 import com.rafaelpaula.beamdocs.core.file.AndroidSensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.backup.data.BackupBindingModule
 import com.rafaelpaula.beamdocs.backup.data.RestoreStagingRuns
+import com.rafaelpaula.beamdocs.core.file.ExternalScannerCache
 import com.rafaelpaula.beamdocs.core.file.FirstPagePreviewTempOwner
 import com.rafaelpaula.beamdocs.core.file.LiveRunLeftoverOwner
-import com.rafaelpaula.beamdocs.core.file.MlKitScannerOutputOwner
 import com.rafaelpaula.beamdocs.core.file.PROCESS_LEFTOVER_MARGIN_MILLIS
 import com.rafaelpaula.beamdocs.core.file.PdfFirstPagePreviewCache
 import com.rafaelpaula.beamdocs.core.file.PlaintextPdfLeftoverOwner
@@ -20,6 +19,9 @@ import com.rafaelpaula.beamdocs.core.file.ProcessLeftoverSweepResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfDecryptTempOwner
 import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactTempOwner
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.scanner.cache.AndroidScannerOutputCleaner
+import com.rafaelpaula.beamdocs.scanner.cache.MlKitScannerAppLockCache
+import com.rafaelpaula.beamdocs.scanner.cache.MlKitScannerOutputOwner
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleaner
 import com.rafaelpaula.beamdocs.signatures.data.SignaturesBindingModule
 import com.rafaelpaula.beamdocs.signatures.data.SignatureWriteTempOwner
@@ -45,6 +47,8 @@ import java.nio.file.Files
  * The signature family is swept here on a real directory, next to every other owner, because only
  * `:app` sees both the owner and the cleaner. SEC2e2: the restore staging registry of `:data:backup`
  * joins the live-run owners, and its dead runs go at the next start whatever their age.
+ * SEC2i-b: the ML Kit owner, cleaner and App Lock directory come from `:core:scanner`; the App Lock
+ * wipe is proven here on the production contribution, never on a directory passed in by hand.
  */
 class ProcessLeftoverOwnerBindingTest {
 
@@ -59,7 +63,7 @@ class ProcessLeftoverOwnerBindingTest {
     }
 
     @Test
-    fun `the owner set holds every core storage family and the signature temp`() {
+    fun `the owner set holds every core storage family, the scanner output and the signature temp`() {
         val owners = (intoSetOwners(SecureStorageModule::class.java) + intoSetOwners(SignaturesBindingModule::class.java))
 
         assertEquals(
@@ -122,12 +126,34 @@ class ProcessLeftoverOwnerBindingTest {
 
     /** SEC2i: the scanner-output deletion rule has one implementation, next to its directory owner. */
     @Test
-    fun `the scanner output cleaner is the storage implementation`() {
+    fun `the scanner output cleaner is the scanner module implementation`() {
         val cleanerBindings = SecureStorageModule::class.java.declaredMethods
             .filter { it.isAnnotationPresent(Binds::class.java) && it.returnType == ScannerOutputCleaner::class.java }
             .map { it.parameterTypes.single() }
 
         assertEquals(listOf(AndroidScannerOutputCleaner::class.java), cleanerBindings)
+    }
+
+    /**
+     * SEC2i-b: the App Lock wipe empties the ML Kit directory only through the scanner module's
+     * contribution, and keeps it while a scanner is active. The directory is the one ML Kit writes
+     * to (observed on D0), written here as a literal so a wrong contribution cannot pass.
+     */
+    @Test
+    fun `the app lock wipe clears the scanner directory through the production contribution`() {
+        val contributions = intoSet(SecureStorageModule::class.java, ExternalScannerCache::class.java)
+        assertEquals(listOf(MlKitScannerAppLockCache::class.java), contributions)
+        val caches = contributions.map { it.getDeclaredConstructor().newInstance() as ExternalScannerCache }.toSet()
+
+        val scan = file("mlkit_docscan_ui_client/scan-1.pdf", OLD)
+        val scannerActive = cleaner(caches).clearReadableCaches(includeExternalScannerCache = false)
+        assertTrue("a scan in progress keeps its result", scan.exists())
+        assertEquals(0, scannerActive.deletedFiles)
+
+        val wiped = cleaner(caches).clearReadableCaches(includeExternalScannerCache = true)
+        assertFalse(scan.exists())
+        assertEquals(1, wiped.deletedFiles)
+        assertEquals(0, wiped.failedDeletes)
     }
 
     @Test
@@ -155,7 +181,9 @@ class ProcessLeftoverOwnerBindingTest {
         assertEquals(ProcessLeftoverSweepResult(removed = 1, kept = 4, failed = 0), result)
     }
 
-    private fun cleaner(): AndroidSensitiveOperationCacheCleaner {
+    private fun cleaner(
+        externalScannerCaches: Set<ExternalScannerCache> = setOf(MlKitScannerAppLockCache())
+    ): AndroidSensitiveOperationCacheCleaner {
         val context = mock<Context> { on { cacheDir }.thenReturn(cacheDir) }
         whenever(context.applicationContext).thenReturn(context)
         whenever(context.filesDir).thenReturn(privateFilesDir)
@@ -173,6 +201,7 @@ class ProcessLeftoverOwnerBindingTest {
                 SignatureWriteTempOwner()
             ),
             setOf(RestoreStagingRuns(PrivacyLogger())),
+            externalScannerCaches,
             dispatchers
         )
     }
@@ -184,12 +213,14 @@ class ProcessLeftoverOwnerBindingTest {
             assertTrue(file.setLastModified(lastModified))
         }
 
-    private fun intoSetOwners(module: Class<*>): List<Class<*>> =
+    private fun intoSetOwners(module: Class<*>): List<Class<*>> = intoSet(module, ProcessLeftoverOwner::class.java)
+
+    private fun intoSet(module: Class<*>, contract: Class<*>): List<Class<*>> =
         module.declaredMethods
             .filter { method ->
                 method.isAnnotationPresent(Binds::class.java) &&
                     method.isAnnotationPresent(IntoSet::class.java) &&
-                    method.returnType == ProcessLeftoverOwner::class.java
+                    method.returnType == contract
             }
             .map { it.parameterTypes.single() }
 

@@ -1,9 +1,14 @@
-package com.rafaelpaula.beamdocs.core.file
+package com.rafaelpaula.beamdocs.scanner.cache
 
 import android.content.Context
 import android.net.Uri
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
+import com.rafaelpaula.beamdocs.core.file.AndroidSensitiveOperationCacheCleaner
+import com.rafaelpaula.beamdocs.core.file.PROCESS_LEFTOVER_MARGIN_MILLIS
+import com.rafaelpaula.beamdocs.core.file.PdfFirstPagePreviewCache
+import com.rafaelpaula.beamdocs.core.file.ProcessLeftoverSweepResult
+import com.rafaelpaula.beamdocs.core.file.ProcessStartBoundary
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleanup
@@ -209,8 +214,8 @@ class MlKitScannerOutputCleanupTest {
             firstPagePreviewCache = PdfFirstPagePreviewCache(context, dispatchers, PrivacyLogger(), SystemDefaultZoneClock),
             leftoverOwners = setOf(MlKitScannerOutputOwner()),
             liveRunOwners = emptySet(),
-            dispatchers = dispatchers,
-            deleteFile = File::delete
+            externalScannerCaches = emptySet(),
+            dispatchers = dispatchers
         )
         return runBlocking { cleaner.sweep(boundary) }
     }

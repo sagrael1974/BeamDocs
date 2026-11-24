@@ -7,7 +7,7 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutput
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleaner
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleanup
-import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResultFixtures
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
@@ -33,7 +33,7 @@ class SelectSigningSignatureScannerOutputTest {
     fun `a selected scanned signature discards that scanner output`() = runTest {
         whenever(repository.prepareTransient(any())).thenReturn(item)
         whenever(repository.loadSignatureBytes(any())).thenReturn(byteArrayOf(1))
-        val scan = ScannerResult.PdfReady(OperationalUri.from(mock()), 1)
+        val scan = ScannerResultFixtures.pdfReady(OperationalUri.from(mock()), 1)
 
         val result = withDecodedPreview { useCase(SelectSigningSignatureRequest.Pdf(scan.output)) }
 
@@ -45,7 +45,7 @@ class SelectSigningSignatureScannerOutputTest {
     fun `a scanned signature that cannot be prepared keeps the scanner output`() = runTest {
         whenever(repository.prepareTransient(any())).thenReturn(null)
 
-        val result = useCase(SelectSigningSignatureRequest.Pdf(ScannerResult.PdfReady(OperationalUri.from(mock()), 1).output))
+        val result = useCase(SelectSigningSignatureRequest.Pdf(ScannerResultFixtures.pdfReady(OperationalUri.from(mock()), 1).output))
 
         assertSame(SelectSigningSignatureResult.Missing, result)
         assertTrue(cleaner.discarded.isEmpty())
@@ -69,7 +69,7 @@ class SelectSigningSignatureScannerOutputTest {
         whenever(repository.loadSignatureBytes(any())).thenReturn(byteArrayOf(1))
 
         val result = withDecodedPreview {
-            useCase(SelectSigningSignatureRequest.Pdf(ScannerResult.PdfReady(OperationalUri.from(mock()), 1).output))
+            useCase(SelectSigningSignatureRequest.Pdf(ScannerResultFixtures.pdfReady(OperationalUri.from(mock()), 1).output))
         }
 
         assertTrue(result is SelectSigningSignatureResult.Selected)
@@ -91,7 +91,7 @@ class SelectSigningSignatureScannerOutputTest {
         withDecodedPreview {
             val job = launch(UnconfinedTestDispatcher(testScheduler)) {
                 result = SelectSigningSignatureUseCase(repository, slowCleaner)(
-                    SelectSigningSignatureRequest.Pdf(ScannerResult.PdfReady(OperationalUri.from(mock()), 1).output)
+                    SelectSigningSignatureRequest.Pdf(ScannerResultFixtures.pdfReady(OperationalUri.from(mock()), 1).output)
                 )
             }
             job.cancel()

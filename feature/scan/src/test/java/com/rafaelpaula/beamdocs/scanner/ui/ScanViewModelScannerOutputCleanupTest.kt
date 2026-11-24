@@ -10,7 +10,7 @@ import com.rafaelpaula.beamdocs.documents.domain.usecase.CheckDocumentCreationCa
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutput
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleaner
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleanup
-import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResultFixtures
 import com.rafaelpaula.beamdocs.scanner.usecase.CreatePendingScanSessionResult
 import com.rafaelpaula.beamdocs.scanner.usecase.CreatePendingScanSessionUseCase
 import kotlinx.coroutines.Dispatchers
@@ -68,7 +68,7 @@ class ScanViewModelScannerOutputCleanupTest {
     @Test
     fun `scan success discards exactly this result's output after the session committed`() = runViewModelTest {
         commitAnswers(CreatePendingScanSessionResult.Success(sessionId = "session-1", pageCount = 1))
-        val result = ScannerResult.PdfReady(OperationalUri.from(mock<Uri>()), 1)
+        val result = ScannerResultFixtures.pdfReady(OperationalUri.from(mock<Uri>()), 1)
         val viewModel = createViewModel()
 
         viewModel.startScan()
@@ -88,7 +88,7 @@ class ScanViewModelScannerOutputCleanupTest {
 
         viewModel.startScan()
         advanceUntilIdle()
-        viewModel.onScannerResult(ScannerResult.PdfReady(OperationalUri.from(mock<Uri>()), 1))
+        viewModel.onScannerResult(ScannerResultFixtures.pdfReady(OperationalUri.from(mock<Uri>()), 1))
         advanceUntilIdle()
 
         assertEquals(listOf("commit"), events)
@@ -104,7 +104,7 @@ class ScanViewModelScannerOutputCleanupTest {
 
         viewModel.startScan()
         advanceUntilIdle()
-        viewModel.onScannerResult(ScannerResult.PdfReady(OperationalUri.from(mock<Uri>()), 3))
+        viewModel.onScannerResult(ScannerResultFixtures.pdfReady(OperationalUri.from(mock<Uri>()), 3))
         advanceUntilIdle()
 
         assertEquals(1, cleaner.discarded.size)

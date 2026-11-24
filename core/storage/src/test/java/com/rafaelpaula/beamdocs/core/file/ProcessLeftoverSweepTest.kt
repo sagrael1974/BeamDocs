@@ -413,6 +413,7 @@ class ProcessLeftoverSweepTest {
             firstPagePreviewCache = PdfFirstPagePreviewCache(context, dispatchers, PrivacyLogger(), SystemDefaultZoneClock),
             leftoverOwners = owners,
             liveRunOwners = liveRunOwners,
+            externalScannerCaches = emptySet(),
             dispatchers = dispatchers,
             deleteFile = deleteFile
         )
@@ -425,8 +426,7 @@ class ProcessLeftoverSweepTest {
             FirstPagePreviewTempOwner(),
             SecureTextArtifactTempOwner(),
             PlaintextPdfLeftoverOwner(),
-            PlaintextThumbnailLeftoverOwner(),
-            MlKitScannerOutputOwner()
+            PlaintextThumbnailLeftoverOwner()
         )
 
     private fun symlink(link: File, target: File) {

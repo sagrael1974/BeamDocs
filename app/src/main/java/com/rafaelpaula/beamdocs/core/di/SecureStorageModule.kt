@@ -1,16 +1,15 @@
 package com.rafaelpaula.beamdocs.core.di
 
 import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
-import com.rafaelpaula.beamdocs.core.file.AndroidScannerOutputCleaner
 import com.rafaelpaula.beamdocs.core.file.AndroidSensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.core.file.AndroidTextArtifactStorageLayout
 import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
+import com.rafaelpaula.beamdocs.core.file.ExternalScannerCache
 import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanThumbnailStore
 import com.rafaelpaula.beamdocs.core.file.FileSystemRetiredOcrCacheArtifactStore
 import com.rafaelpaula.beamdocs.core.file.FirstPagePreviewTempOwner
-import com.rafaelpaula.beamdocs.core.file.MlKitScannerOutputOwner
 import com.rafaelpaula.beamdocs.core.file.OrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.core.file.OrphanThumbnailStore
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionGateway
@@ -25,6 +24,9 @@ import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactTempOwner
 import com.rafaelpaula.beamdocs.core.file.TextArtifactStorageLayout
 import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleaner
+import com.rafaelpaula.beamdocs.scanner.cache.AndroidScannerOutputCleaner
+import com.rafaelpaula.beamdocs.scanner.cache.MlKitScannerAppLockCache
+import com.rafaelpaula.beamdocs.scanner.cache.MlKitScannerOutputOwner
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleaner
 import dagger.Binds
 import dagger.Module
@@ -37,7 +39,8 @@ import javax.inject.Singleton
  * Encrypted document storage and the boundaries around it: the key provider, the
  * text-artifact layout, orphan text artifacts and the sensitive-cache cleaner, which also sweeps
  * the plaintext temps a killed process left behind. Each `:core:storage` temp family joins that
- * sweep here; the signature temp joins it from `SignaturesBindingModule`.
+ * sweep here; the signature temp joins it from `SignaturesBindingModule`. The ML Kit scanner's
+ * cleaner, leftover owner and App Lock directory come from `:core:scanner` (SEC2i-b).
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -114,6 +117,11 @@ abstract class SecureStorageModule {
     @Binds
     @IntoSet
     abstract fun bindMlKitScannerOutputOwner(impl: MlKitScannerOutputOwner): ProcessLeftoverOwner
+
+    /** SEC2i-b: the App Lock wipe reaches the ML Kit directory only through this contribution. */
+    @Binds
+    @IntoSet
+    abstract fun bindMlKitScannerAppLockCache(impl: MlKitScannerAppLockCache): ExternalScannerCache
 
     @Binds
     @Singleton
