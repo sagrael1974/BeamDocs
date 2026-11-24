@@ -541,9 +541,8 @@ class RunEncryptedBackupUseCaseTest {
 
         override fun readTextArtifact(ref: String?): String? = error("text artifact call on a PDF-only test double")
 
-        override fun deleteTextArtifact(ref: String?) {
+        override fun deleteTextArtifact(ref: String?): Boolean =
             error("text artifact call on a PDF-only test double")
-        }
 
         private val files = mutableMapOf<String, File>()
         val missing = mutableSetOf<String>()

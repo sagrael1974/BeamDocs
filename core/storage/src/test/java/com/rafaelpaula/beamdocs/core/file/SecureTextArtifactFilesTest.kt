@@ -25,7 +25,9 @@ class SecureTextArtifactFilesTest {
         filesDir = filesDir,
         cacheDir = cacheDir,
         cipher = DocumentEnvelopeCipher(StaticKeyProvider),
-        privacyLogger = PrivacyLogger()
+        privacyLogger = PrivacyLogger(),
+        deleteFile = File::delete,
+        fileExists = File::exists
     )
 
     @Test
@@ -53,7 +55,7 @@ class SecureTextArtifactFilesTest {
         // SEC2e: a never-reused name is what lets the startup sweep remove a killed write's temp
         // without racing a later write of the same document and kind.
         val cipher = spy(DocumentEnvelopeCipher(StaticKeyProvider))
-        val recording = SecureTextArtifactFiles(filesDir, cacheDir, cipher, PrivacyLogger())
+        val recording = SecureTextArtifactFiles(filesDir, cacheDir, cipher, PrivacyLogger(), File::delete, File::exists)
 
         val first = requireNotNull(recording.save(9L, SecureTextArtifactKind.OCR_LAYOUT, "first"))
         recording.delete(first)

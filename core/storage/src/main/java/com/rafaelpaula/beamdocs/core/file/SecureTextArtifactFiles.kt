@@ -20,7 +20,9 @@ internal class SecureTextArtifactFiles(
     private val filesDir: File,
     private val cacheDir: File,
     private val cipher: DocumentEnvelopeCipher,
-    private val privacyLogger: PrivacyLogger
+    private val privacyLogger: PrivacyLogger,
+    private val deleteFile: (File) -> Boolean,
+    private val fileExists: (File) -> Boolean
 ) {
 
     fun save(documentId: Long, kind: SecureTextArtifactKind, text: String): String? {
@@ -32,8 +34,10 @@ internal class SecureTextArtifactFiles(
             cipher.encrypt(plainTemp, secureFile)
             secureFile.absolutePath
         }.onFailure {
-            secureFile.delete()
             privacyLogger.error(SafeErrorCode.of("secure_text_artifact_write_failed"))
+            // A half-written file is ours whatever its header says. If it stays, its name still
+            // carries the document id, so the orphan sweep takes it once the write is settled.
+            deleteToEndState(secureFile)
         }.also {
             plainTemp.delete()
         }.getOrNull()
@@ -54,13 +58,31 @@ internal class SecureTextArtifactFiles(
         }.getOrNull()
     }
 
-    fun delete(ref: String?) {
-        if (ref.isNullOrBlank()) return
+    /**
+     * Deletes the encrypted text artifact [ref] names and answers whether nothing of it is left: the
+     * end state, as `deleteArtifact` answers it since SEC2c. A value that names an existing file this
+     * store did not encrypt -- inline text, a legacy or corrupt value -- is never deleted and is not
+     * a failure, so it answers `true` without a log (SEC2j ruling O1).
+     */
+    fun delete(ref: String?): Boolean {
+        if (ref.isNullOrBlank()) return true
         val artifactFile = File(ref)
-        if (cipher.isEncrypted(artifactFile)) {
-            runCatching { artifactFile.delete() }
-                .onFailure { privacyLogger.error(SafeErrorCode.of("secure_text_artifact_delete_failed")) }
+        val encrypted = runCatching { cipher.isEncrypted(artifactFile) }.getOrElse {
+            privacyLogger.error(SafeErrorCode.of(DELETE_FAILED))
+            return false
         }
+        // Not encrypted covers a missing file too: nothing of ours is there.
+        if (!encrypted) return true
+        return deleteToEndState(artifactFile)
+    }
+
+    /** One safe code when [file] stays; never a path, a document id or a kind. */
+    private fun deleteToEndState(file: File): Boolean {
+        runCatching { if (fileExists(file)) deleteFile(file) }
+        // The answer is the end state: delete() also says false when another cleaner won the race.
+        val gone = runCatching { !fileExists(file) }.getOrDefault(false)
+        if (!gone) privacyLogger.error(SafeErrorCode.of(DELETE_FAILED))
+        return gone
     }
 
     private fun artifactFileFor(documentId: Long, kind: SecureTextArtifactKind): File {
@@ -72,5 +94,9 @@ internal class SecureTextArtifactFiles(
             File(dir, name).exists()
         }
         return File(dir, uniqueName)
+    }
+
+    private companion object {
+        const val DELETE_FAILED = "secure_text_artifact_delete_failed"
     }
 }

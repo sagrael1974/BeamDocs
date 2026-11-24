@@ -2136,9 +2136,8 @@ private class FakeSecureDocumentStore : SecureDocumentStore {
 
     override fun readTextArtifact(ref: String?): String? = error("text artifact call on a PDF-only test double")
 
-    override fun deleteTextArtifact(ref: String?) {
+    override fun deleteTextArtifact(ref: String?): Boolean =
         error("text artifact call on a PDF-only test double")
-    }
 
     var readablePdf: File? = null
     override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null

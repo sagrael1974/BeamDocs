@@ -72,7 +72,16 @@ interface SecureDocumentStore {
 
     fun readTextArtifact(ref: String?): String?
 
-    fun deleteTextArtifact(ref: String?)
+    /**
+     * Deletes the stored text artifact [ref] names and answers whether nothing of it is left (SEC2j).
+     * Like [deleteArtifact], the answer is the end state: a blank value, a value that names no file,
+     * a missing file, or a file gone despite a throw is `true` without a log. A value that names an
+     * existing file which is not an encrypted text artifact (inline text, a legacy or corrupt value)
+     * is never deleted and is `true` without a log: it is not this store's to remove. An encrypted
+     * file that stays, a throw that leaves it, or an end state that cannot be read is `false` with
+     * one safe code and nothing else.
+     */
+    fun deleteTextArtifact(ref: String?): Boolean
 
     fun createDocumentFile(fileName: String): File
 
@@ -171,6 +180,19 @@ object SecureTextArtifactNaming {
     }
 
     /**
+     * Whether a text artifact holds one of the three canonical OCR results a document's
+     * `document_ocr_artifacts` columns name (SEC2j): a name [documentIdOf] accepts whose kind is
+     * exactly the layout, the text snapshot or the quality summary, bare or with the
+     * `FileNamingUtils.getUniqueName` suffix ` (<n>)` a reprocess appends. Derived caches, registry
+     * keys and any other shape never match.
+     */
+    fun isOcrResult(fileName: String): Boolean {
+        if (documentIdOf(fileName) == null) return false
+        val kind = fileName.substring(PREFIX.length).substringAfter('_').removeSuffix(".$EXTENSION")
+        return OCR_RESULT_KIND.matches(kind)
+    }
+
+    /**
      * A plaintext temp name for the artifact [artifactName] in `cacheDir`, unique per call so no two
      * writers or readers ever share one: `<artifact name>-<uuid>.txt`.
      */
@@ -193,6 +215,13 @@ object SecureTextArtifactNaming {
     private val PLAINTEXT_TEMP_NAME = Regex("(.+)-$RANDOM_UUID_PATTERN\\.txt")
     private const val MAX_ID_DIGITS = 19
     private const val OCR_DERIVED_KIND_PREFIX = "ocr_derived_"
+    private val OCR_RESULT_KIND = Regex(
+        listOf(
+            SecureTextArtifactKind.OCR_LAYOUT,
+            SecureTextArtifactKind.OCR_TEXT_SNAPSHOT,
+            SecureTextArtifactKind.OCR_QUALITY_SUMMARY
+        ).joinToString(separator = "|", prefix = "(", postfix = ")( \\([1-9][0-9]*\\))?") { it.name.lowercase() }
+    )
 }
 
 /**

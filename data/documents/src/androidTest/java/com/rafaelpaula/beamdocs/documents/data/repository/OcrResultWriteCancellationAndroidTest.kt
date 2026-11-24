@@ -5,21 +5,20 @@ import android.content.ContextWrapper
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.PdfFileManager
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.documents.data.artifact.LiveOcrResultWrites
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegistry
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
@@ -45,7 +44,7 @@ import org.junit.runner.RunWith
 /**
  * What the OCR result write sees when its worker is cancelled as the write ends (C0.9).
  *
- * [DocumentsRepositoryImpl.updateOcrSuccessWithArtifact] writes the new OCR text files first and
+ * [DocumentOcrStateImpl.updateOcrSuccessWithArtifact] writes the new OCR text files first and
  * then the row in one `@Transaction`. Here the caller is cancelled through the query callback at
  * the `END TRANSACTION` that closes that write, against real Room and real encrypted files. The DAO
  * test measures the mechanism; the repository test states what must hold for the files.
@@ -55,7 +54,7 @@ class OcrResultWriteCancellationAndroidTest {
 
     private lateinit var testRoot: File
     private lateinit var database: AppDatabase
-    private lateinit var repository: DocumentsRepositoryImpl
+    private lateinit var repository: DocumentOcrStateImpl
 
     @Volatile private var cancelAtEnd: Job? = null
     @Volatile private var insideOcrWrite = false
@@ -241,7 +240,7 @@ class OcrResultWriteCancellationAndroidTest {
         extractedTextSnapshot = text
     )
 
-    private fun documentsRepository(context: Context): DocumentsRepositoryImpl {
+    private fun documentsRepository(context: Context): DocumentOcrStateImpl {
         val store = EncryptedSecureDocumentStore(
             context = context,
             pdfFileManager = PdfFileManager(context, clock = SystemDefaultZoneClock),
@@ -255,18 +254,15 @@ class OcrResultWriteCancellationAndroidTest {
             locators = locators,
             storagePaths = ArtifactStoragePathResolver(registry, store)
         )
-        return DocumentsRepositoryImpl(
+        return DocumentOcrStateImpl(
             dao = database.documentsDao(),
             artifactDao = database.documentOcrArtifactDao(),
             documentStore = store,
             artifactPaths = paths,
-            pdfSelector = DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators), paths, store, dispatchers),
-            autoBackupScheduler = object : AutoBackupScheduler {
-                override fun enqueueNewPdf(documentId: Long) = Unit
-            },
-            // An OCR write never deletes a document; reaching the deleter is a failure.
+            liveWrites = LiveOcrResultWrites(),
             dispatchers = dispatchers,
-            clock = SystemDefaultZoneClock
+            clock = SystemDefaultZoneClock,
+            privacyLogger = PrivacyLogger()
         )
     }
 

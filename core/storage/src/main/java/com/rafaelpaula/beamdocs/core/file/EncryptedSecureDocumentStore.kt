@@ -21,7 +21,10 @@ class EncryptedSecureDocumentStore internal constructor(
     clock: Clock,
     monotonic: TimeSource.WithComparableMarks,
     private val privacyLogger: PrivacyLogger,
-    /** Test seams for [deleteArtifact] only: the real filesystem cannot fake a lost race. */
+    /**
+     * Test seams for [deleteArtifact] and [deleteTextArtifact] only: the real filesystem cannot
+     * fake a lost race.
+     */
     private val deleteFile: (File) -> Boolean,
     private val fileExists: (File) -> Boolean
 ) : SecureDocumentStore {
@@ -57,7 +60,9 @@ class EncryptedSecureDocumentStore internal constructor(
         filesDir = context.filesDir,
         cacheDir = context.cacheDir,
         cipher = cipher,
-        privacyLogger = privacyLogger
+        privacyLogger = privacyLogger,
+        deleteFile = deleteFile,
+        fileExists = fileExists
     )
     private val shareDisplayNames = EncryptedShareDisplayNameStore(context.cacheDir, cipher, clock)
 
@@ -218,9 +223,7 @@ class EncryptedSecureDocumentStore internal constructor(
     override fun readTextArtifact(ref: String?): String? =
         textArtifacts.read(ref)
 
-    override fun deleteTextArtifact(ref: String?) {
-        textArtifacts.delete(ref)
-    }
+    override fun deleteTextArtifact(ref: String?): Boolean = textArtifacts.delete(ref)
 
     override fun createDocumentFile(fileName: String): File =
         pdfFileManager.createDocumentFile(fileName)

@@ -5,6 +5,8 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.documents.data.artifact.LiveOcrResultWrites
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
@@ -50,6 +52,7 @@ class DocumentRowWritesTest {
     private val documentStore: SecureDocumentStore = mock()
     private val registry: ArtifactRegistry = mock()
     private lateinit var repository: DocumentsRepositoryImpl
+    private lateinit var ocrState: DocumentOcrStateImpl
     private val tempFiles = mutableListOf<File>()
 
     @Before
@@ -63,13 +66,22 @@ class DocumentRowWritesTest {
         whenever(documentStore.exists(any())).thenAnswer { File(it.arguments[0] as String).exists() }
         repository = DocumentsRepositoryImpl(
             dao = dao,
-            artifactDao = mock(),
             documentStore = documentStore,
             artifactPaths = paths,
             pdfSelector = DocumentPdfSelector(dao, DocumentArtifactRefs(locators), paths, documentStore, dispatchers),
             autoBackupScheduler = mock<AutoBackupScheduler>(),
             dispatchers = dispatchers,
             clock = SystemDefaultZoneClock
+        )
+        ocrState = DocumentOcrStateImpl(
+            dao = dao,
+            artifactDao = mock(),
+            documentStore = documentStore,
+            artifactPaths = paths,
+            liveWrites = LiveOcrResultWrites(),
+            dispatchers = dispatchers,
+            clock = SystemDefaultZoneClock,
+            privacyLogger = PrivacyLogger()
         )
     }
 
@@ -86,7 +98,7 @@ class DocumentRowWritesTest {
         row.install()
         row.concurrently { it.copy(isPending = false, fileName = "Saved.pdf", nameSource = DocumentNameSource.USER, folderId = 3L) }
 
-        repository.updateOcrStatus(ID, null, OcrStatus.PROCESSING)
+        ocrState.updateOcrStatus(ID, null, OcrStatus.PROCESSING)
 
         val stored = row.current
         assertFalse("the Save must stay committed", stored.isPending)
@@ -105,7 +117,7 @@ class DocumentRowWritesTest {
         row.install()
         row.concurrently { it.copy(revisionNumber = 2L, currentPdfRef = "dpdf:current", requiresSignature = true) }
 
-        repository.updateOcrStatus(ID, "partial", OcrStatus.FAILED)
+        ocrState.updateOcrStatus(ID, "partial", OcrStatus.FAILED)
 
         assertEquals(2L, row.current.revisionNumber)
         assertEquals("dpdf:current", row.current.currentPdfRef)

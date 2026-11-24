@@ -1,9 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
-import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
-import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
@@ -12,9 +10,6 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentEntity
-import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
-import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
-import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector
@@ -24,11 +19,8 @@ import com.rafaelpaula.beamdocs.documents.data.local.toInitialNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
-import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
-import com.rafaelpaula.beamdocs.documents.domain.naming.PrivacySafetyBand
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentMaintenance
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingDocuments
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
@@ -36,15 +28,11 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreation
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationLimit
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationRequest
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreationResult
-import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
 import java.time.Clock
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -54,7 +42,6 @@ import javax.inject.Singleton
 @Singleton
 class DocumentsRepositoryImpl @Inject constructor(
     private val dao: DocumentsDao,
-    private val artifactDao: DocumentOcrArtifactDao,
     private val documentStore: SecureDocumentStore,
     private val artifactPaths: DocumentArtifactPaths,
     private val pdfSelector: DocumentPdfSelector,
@@ -65,7 +52,6 @@ class DocumentsRepositoryImpl @Inject constructor(
     DocumentCommands,
     DocumentCreation,
     PendingDocuments,
-    DocumentOcrState,
     DocumentMaintenance {
     private val privacyLogger: PrivacyLogger = PrivacyLogger()
 
@@ -167,15 +153,6 @@ class DocumentsRepositoryImpl @Inject constructor(
                 null
             }
         }
-    }
-
-    override suspend fun getReadyOcrLayoutJson(id: Long): String? = withContext(dispatchers.io) {
-        artifactDao.getByDocumentId(id)
-            ?.takeIf { it.status == DocumentOcrArtifactStatus.READY }
-            ?.layoutJson
-            ?.let { artifactPaths.ocrTextValue(it) }
-            ?.let(documentStore::readTextArtifact)
-            ?.takeIf { it.isNotBlank() }
     }
 
     override suspend fun saveDocument(
@@ -290,14 +267,6 @@ class DocumentsRepositoryImpl @Inject constructor(
         return result
     }
 
-    /**
-     * OCR starts while a scan is still a PostScan draft, so a Save, rename or folder move routinely
-     * lands while it runs. The write therefore names only the OCR columns and never reads the row.
-     */
-    override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) {
-        dao.updateOcrStatus(id, text, status, clearAnalysis = status != OcrStatus.DONE)
-    }
-
     override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) {
         dao.updateDocumentsFolder(ids, folderId)
     }
@@ -317,108 +286,9 @@ class DocumentsRepositoryImpl @Inject constructor(
         dao.updateSmartMetadata(id, category, suggestedName)
     }
 
-    /**
-     * The new text files are written first, the row second, and which files go is decided by whether
-     * the row was written, never by whether an exception arrived. Room can commit and still report
-     * the caller's cancellation on the way out; treated as a failure, that deleted the files the row
-     * had just been given and kept the earlier ones nobody names any more. So the write runs
-     * `NonCancellable` and records its own outcome inside the block, the files are settled from that,
-     * and the cancellation reaches the caller after them.
-     */
-    override suspend fun updateOcrSuccessWithArtifact(
-        id: Long,
-        text: String,
-        category: String?,
-        suggestedName: String?,
-        analysisType: String?,
-        analysisIssuer: String?,
-        analysisDate: String?,
-        analysisConfidence: Float?,
-        analysisSignalFingerprint: String?,
-        namingFinalPrivacyBand: PrivacySafetyBand?,
-        namingSuppressedFieldCount: Int,
-        suggestedNameBasis: SuggestedNameBasis?,
-        artifact: OcrArtifactWrite
-    ) {
-        val now = clock.millis()
-        val previousArtifact = artifactDao.getByDocumentId(id)
-        val newArtifactRefs = mutableListOf<String>()
-        fun secureText(kind: SecureTextArtifactKind, text: String): String =
-            documentStore.saveTextArtifact(id, kind, text)?.also { newArtifactRefs += it }
-                ?: error("Failed to secure OCR text artifact")
-
-        var committed = false
-        suspend fun settleFiles() = withContext(NonCancellable) {
-            if (committed) {
-                deleteStoredOcrArtifactRefs(previousArtifact)
-            } else {
-                newArtifactRefs.forEach(documentStore::deleteTextArtifact)
-            }
-        }
-
-        try {
-            val artifactEntity = artifact.toEntity(documentId = id, now = now, secureText = ::secureText)
-            // The last point where a cancellation still stops the write.
-            currentCoroutineContext().ensureActive()
-            withContext(NonCancellable) {
-                dao.updateOcrSuccessWithArtifact(
-                    id = id,
-                    text = text,
-                    category = category,
-                    suggestedName = suggestedName,
-                    analysisType = analysisType,
-                    analysisIssuer = analysisIssuer,
-                    analysisDate = analysisDate,
-                    analysisConfidence = analysisConfidence,
-                    analysisSignalFingerprint = analysisSignalFingerprint,
-                    namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
-                    namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
-                    suggestedNameBasis = suggestedNameBasis?.name,
-                    artifact = artifactEntity
-                )
-                committed = true
-            }
-        } catch (failure: Throwable) {
-            settleFiles()
-            throw failure
-        }
-        settleFiles()
-        currentCoroutineContext().ensureActive()
-    }
-
     override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType) {
         dao.updateManualDocumentType(id, analysisType = documentType.name, category = documentType.categoryKey)
     }
-
-    private fun OcrArtifactWrite.toEntity(
-        documentId: Long,
-        now: Long,
-        secureText: (SecureTextArtifactKind, String) -> String
-    ): DocumentOcrArtifactEntity =
-        DocumentOcrArtifactEntity(
-            documentId = documentId,
-            status = status,
-            errorCode = errorCode,
-            needsReprocess = needsReprocess,
-            lastProcessedAt = lastProcessedAt,
-            sourceKind = sourceKind,
-            engine = engine,
-            engineVersion = engineVersion,
-            artifactVersion = artifactVersion,
-            layoutVersion = layoutVersion,
-            readingOrderVersion = readingOrderVersion,
-            derivedTextVersion = derivedTextVersion,
-            layoutHash = layoutHash,
-            extractedTextHash = extractedTextHash,
-            qualitySummaryJson = qualitySummaryJson?.takeIf { it.isNotBlank() }
-                ?.let { secureText(SecureTextArtifactKind.OCR_QUALITY_SUMMARY, it) },
-            layoutJson = layoutJson?.takeIf { it.isNotBlank() }
-                ?.let { secureText(SecureTextArtifactKind.OCR_LAYOUT, it) },
-            extractedTextSnapshot = extractedTextSnapshot?.takeIf { it.isNotBlank() }
-                ?.let { secureText(SecureTextArtifactKind.OCR_TEXT_SNAPSHOT, it) },
-            createdAt = now,
-            updatedAt = now
-        )
 
     private fun pdfFileName(name: String): String =
         if (name.endsWith(".pdf", ignoreCase = true)) name else "$name.pdf"
@@ -478,16 +348,5 @@ class DocumentsRepositoryImpl @Inject constructor(
                 "source" to PrivacySafeString.safe(source)
             )
         )
-    }
-
-    /**
-     * Deletes the stored OCR text artifacts of [entity], whichever shape their columns hold. A
-     * column that resolves to nothing — a materialised ref, whose file the registry owns — is left
-     * alone rather than deleted through a value this repository can no longer locate.
-     */
-    private suspend fun deleteStoredOcrArtifactRefs(entity: DocumentOcrArtifactEntity?) {
-        documentStore.deleteTextArtifact(artifactPaths.ocrTextValue(entity?.qualitySummaryJson))
-        documentStore.deleteTextArtifact(artifactPaths.ocrTextValue(entity?.layoutJson))
-        documentStore.deleteTextArtifact(artifactPaths.ocrTextValue(entity?.extractedTextSnapshot))
     }
 }
