@@ -56,12 +56,14 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.mockingDetails
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -314,10 +316,12 @@ class DataPendingScanSessionCreatorTest {
             lateinit var caller: Job
             sessions.onUpsert = { caller.cancel() }
 
-            caller = launch { creator(scanRequest(PendingScanProcessingMode.HIGH_QUALITY)) }
+            var returned: PendingScanSessionCreationResult? = null
+            caller = launch { returned = creator(scanRequest(PendingScanProcessingMode.HIGH_QUALITY)) }
             caller.join()
 
             assertTrue("the cancellation reaches the caller", caller.isCancelled)
+            assertNull("a cancelled creation returns no result, not even Success", returned)
             assertEquals(COMMITTED_REF, sessions.sessions.single().stagedPdfRef)
             assertEquals(listOf(ArtifactState.REGISTERED), database.states())
             assertEquals(emptyList<String>(), database.openIntents())
@@ -370,8 +374,18 @@ class DataPendingScanSessionCreatorTest {
         optimizer.nextResult = ScanPdfOptimizationResult.Optimized("optimized.pdf", 4_000_000, 1_700_000, 2)
         whenever(inspector.inspect(eq(File("optimized.pdf")), eq(PdfLayoutPolicy.A4PortraitFit))).thenReturn(a4())
         whenever(store.validatePdf("optimized.pdf")).thenReturn(PdfValidationResult.Valid(2, 1_700_000))
+        var originalDeletedBeforeSessionWrite: Boolean? = null
+        sessions.onUpsert = {
+            originalDeletedBeforeSessionWrite =
+                mockingDetails(store).invocations.any { it.method.name == "deleteArtifact" }
+        }
 
         assertTrue(creator(scanRequest()) is PendingScanSessionCreationResult.Success)
+        assertEquals(
+            "the original plaintext stays until the session that replaces it is written",
+            false,
+            originalDeletedBeforeSessionWrite
+        )
         assertEquals(COMMITTED_REF, sessions.sessions.single().stagedPdfRef)
         assertTrue("the optimized pdf is what was adopted", secureFiles.deleted.contains("optimized.pdf"))
         verify(store).deleteArtifact("saved.pdf")
