@@ -10,6 +10,8 @@ import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleaner
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import javax.inject.Inject
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 class SelectSigningSignatureUseCase @Inject constructor(
     private val signatureRepository: SavedSignatureRepository,
@@ -31,8 +33,11 @@ class SelectSigningSignatureUseCase @Inject constructor(
 
         val preview = signature.decodePreview() ?: return SelectSigningSignatureResult.Missing
         // The signature now lives in its own store, so the scanner's plaintext page is no longer
-        // needed (SEC2i). Missing above keeps it for the startup sweep.
-        if (request is SelectSigningSignatureRequest.Pdf) scannerOutputCleaner.discard(request.output)
+        // needed (SEC2i). Missing above keeps it for the startup sweep. A cancellation during the
+        // cleanup must not drop the selection the signature store already prepared.
+        if (request is SelectSigningSignatureRequest.Pdf) {
+            withContext(NonCancellable) { scannerOutputCleaner.discard(request.output) }
+        }
         return SelectSigningSignatureResult.Selected(
             signature = signature,
             preview = preview,

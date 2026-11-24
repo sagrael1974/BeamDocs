@@ -9,6 +9,9 @@ import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleaner
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleanup
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -67,6 +70,33 @@ class SelectSigningSignatureScannerOutputTest {
 
         val result = withDecodedPreview {
             useCase(SelectSigningSignatureRequest.Pdf(ScannerResult.PdfReady(OperationalUri.from(mock()), 1).output))
+        }
+
+        assertTrue(result is SelectSigningSignatureResult.Selected)
+    }
+
+    @Test
+    fun `a cancellation during the cleanup still returns the prepared selection`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val slowCleaner = object : ScannerOutputCleaner {
+            override suspend fun discard(output: ScannerOutput): ScannerOutputCleanup {
+                gate.await()
+                return ScannerOutputCleanup.REMOVED
+            }
+        }
+        whenever(repository.prepareTransient(any())).thenReturn(item)
+        whenever(repository.loadSignatureBytes(any())).thenReturn(byteArrayOf(1))
+        var result: SelectSigningSignatureResult? = null
+
+        withDecodedPreview {
+            val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+                result = SelectSigningSignatureUseCase(repository, slowCleaner)(
+                    SelectSigningSignatureRequest.Pdf(ScannerResult.PdfReady(OperationalUri.from(mock()), 1).output)
+                )
+            }
+            job.cancel()
+            gate.complete(Unit)
+            job.join()
         }
 
         assertTrue(result is SelectSigningSignatureResult.Selected)
