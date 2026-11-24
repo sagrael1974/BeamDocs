@@ -2801,9 +2801,12 @@ Engineering rules:
   unregisters it only after its commit or rollback has finished, on every
   exit; the recovery pass leaves live intents out of its batch, re-checks each
   row it read, and counts live rows as deferred, whatever their age. BeamDocs
-  is one process and recovery runs in it, so a row whose intent is not live
-  belongs to a finished commit or a dead process. The grace window stays as a
-  second guard. The committer's own rollback calls `retireReserved` directly
+  is one process and recovery runs in it, so a commit row whose intent is not
+  live belongs to a finished commit or a dead process. Rows a deletion
+  journals are not registered; the grace window and the claim cover them as
+  before. The grace window stays as a second guard for commits too. A commit
+  that hangs while the process lives stays deferred until it returns, by
+  design. The committer's own rollback calls `retireReserved` directly
   and is never held back by its registration.
 - A scan/import session adopts its staged PDF through the same commit
   (SEC2h-a, 2026-11-23). `DataPendingScanSessionCreator` passes the pipeline's

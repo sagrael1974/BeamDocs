@@ -136,7 +136,9 @@ internal class FakeArtifactCommitDatabase(private val clock: () -> Long = { NOW 
     }
 
     override suspend fun due(dueBefore: Long, limit: Int, liveIntentIds: Set<String>): List<OpenCommitIntent> =
-        journal.filter { it.createdAt <= dueBefore && it.intentId !in liveIntentIds }.take(limit)
+        journal.filter { it.createdAt <= dueBefore && it.intentId !in liveIntentIds }
+            .sortedBy { it.createdAt }
+            .take(limit)
 
     override suspend fun deferredCount(dueBefore: Long, liveIntentIds: Set<String>): Int =
         journal.count { it.createdAt > dueBefore || it.intentId in liveIntentIds }

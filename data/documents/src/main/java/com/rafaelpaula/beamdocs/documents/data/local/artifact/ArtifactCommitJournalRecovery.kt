@@ -26,9 +26,11 @@ import javax.inject.Singleton
  *
  * 1. **A commit in flight is never swept.** A row whose intent is live in [LiveCommitIntents] is
  *    only counted as deferred, whatever its age (SEC2h-b0): a copy slower than the grace window may
- *    still publish its file. The app runs in one process and so does this pass, so an intent that is
- *    not live belongs to a commit that finished or to a process that died, and no copy of it can
- *    still be running. Live rows are left out of the batch itself, so a large live intent cannot
+ *    still publish its file. The app runs in one process and so does this pass, so a commit intent
+ *    that is not live belongs to a commit that finished or to a process that died, and no copy of it
+ *    can still be running. Rows a deletion journals (`ArtifactRetirement`) are never registered:
+ *    their refs are already `DELETED`, so only the grace window and the claim stand between them
+ *    and this pass, as before. Live rows are left out of the batch itself, so a large live intent cannot
  *    keep a dead row from being recovered. The grace window ([DEFAULT_GRACE_WINDOW_MILLIS]) stays as
  *    a second guard: a row younger than it is only counted, never touched.
  * 2. **Only an artifact recovery has claimed is deleted.** The claim checks that no owner

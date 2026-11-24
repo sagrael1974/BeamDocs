@@ -17,6 +17,9 @@ import javax.inject.Singleton
  * journal row whose intent is not registered belongs to a process that died, and no copy of it can
  * still be running. A process death empties the registry together with every commit it tracked.
  *
+ * A commit that hangs while the process lives therefore stays deferred for as long as it hangs; the
+ * pass reports it as deferred work, and nothing claims a copy that may still publish.
+ *
  * The committer and the recovery pass must share one instance; neither has a default for it.
  */
 @Singleton
