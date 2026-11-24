@@ -79,8 +79,19 @@ class ScannerOriginSealTest {
     }
 
     @Test
+    fun noJavaSourceReachesTheOriginTypes() {
+        // An internal Kotlin constructor is a public JVM constructor, so Java could call it.
+        val javaUsers = sourceFiles("java")
+            .filter { file -> "/src/main/" in file.invariantSeparatorsPath || "/src/release/" in file.invariantSeparatorsPath }
+            .filter { file -> originTypeName.containsMatchIn(file.readText()) }
+            .map { it.relativeTo(rootDir).invariantSeparatorsPath }
+
+        assertEquals(emptyList<String>(), javaUsers)
+    }
+
+    @Test
     fun noSourceSuppressesInvisibleReferences() {
-        val suppressions = allKotlinSources()
+        val suppressions = sourceFiles("kt")
             .filter { file -> file.name != "ScannerOriginSealTest.kt" }
             .filter { file -> invisibleSuppression.containsMatchIn(file.readText()) }
             .map { it.relativeTo(rootDir).invariantSeparatorsPath }
@@ -90,13 +101,12 @@ class ScannerOriginSealTest {
 
     @Test
     fun scannerTestFixturesReachOnlyTestConfigurations() {
-        val leaks = rootDir.walkTopDown()
-            .onEnter { dir -> dir.name != "build" && !dir.name.startsWith(".") }
+        val leaks = repositoryFiles()
             .filter { it.name == "build.gradle.kts" }
             .flatMap { file ->
                 file.readLines()
-                    .filter { line -> "testFixtures(project(" in line }
-                    .filterNot { line -> line.trim().startsWith("testImplementation(") }
+                    .filter { line -> "testFixtures(" in line }
+                    .filterNot { line -> testConfiguration.containsMatchIn(line) }
                     .map { line -> "${file.relativeTo(rootDir).invariantSeparatorsPath}: ${line.trim()}" }
             }
             .toList()
@@ -110,11 +120,17 @@ class ScannerOriginSealTest {
             .sortedBy { it.invariantSeparatorsPath }
             .map { file -> file.relativeTo(rootDir).invariantSeparatorsPath to file.readText().withoutCommentsAndStrings() }
 
-    private fun allKotlinSources(): List<File> =
-        rootDir.walkTopDown()
-            .onEnter { dir -> dir.name != "build" && !dir.name.startsWith(".") && dir.name != "tmp" }
-            .filter { it.isFile && it.extension == "kt" && "/src/" in it.invariantSeparatorsPath }
+    private fun sourceFiles(extension: String): List<File> =
+        repositoryFiles().filter { it.extension == extension && "/src/" in it.invariantSeparatorsPath }
+
+    /** Every file outside build output, hidden directories and the repository's own scratch `tmp/`. */
+    private fun repositoryFiles(): List<File> {
+        val scratch = rootDir.resolve("tmp")
+        return rootDir.walkTopDown()
+            .onEnter { dir -> dir.name != "build" && !dir.name.startsWith(".") && dir != scratch }
+            .filter { it.isFile }
             .toList()
+    }
 
     private fun scannerApiSource(name: String): String {
         val file = rootDir.resolve("$SCANNER_API/$name")
@@ -130,8 +146,10 @@ class ScannerOriginSealTest {
         const val SCANNER_API = "core/scanner/src/main/java/com/rafaelpaula/beamdocs/scanner/scannerapi"
         val producerCall = Regex("""(\b|::)(PdfReady|ScannerOutput)\s*\(|::(PdfReady|ScannerOutput)\b""")
         val uriFactory = Regex(
-            """fun\s+(?:<[^>]*>\s*)?(?:[\w.]+\.)?(\w+)\s*\(([^)]*\bUri\b[^)]*)\)\s*:\s*(?:ScannerResult|PdfReady|ScannerResult\.PdfReady|ScannerOutput)\b""",
+            """fun\s+(?:<[^>]*>\s*)?(?:[\w.]+\.)?(\w+)\s*\(([^)]*\w*Uri\b[^)]*)\)\s*:\s*(?:ScannerResult|PdfReady|ScannerResult\.PdfReady|ScannerOutput)\b""",
         )
+        val originTypeName = Regex("""\b(PdfReady|ScannerOutput)\b""")
+        val testConfiguration = Regex("""^\s*(test|androidTest)\w*\(testFixtures\(""")
         val invisibleSuppression = Regex("""Suppress\([^)]*"INVISIBLE_""")
         val blockComment = Regex("""/\*[\s\S]*?\*/""")
         val lineComment = Regex("""//[^\n]*""")
