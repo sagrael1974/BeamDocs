@@ -118,8 +118,9 @@ Out of scope unless explicitly approved:
   recovery pass retires after the grace window; the staged input is never
   deleted by finalization, and the plaintext render is discarded in a
   non-cancellable context. A missing thumbnail still saves the document with a
-  PDF-only commit, inside the same transaction as the session claim. Failures
-  log a `SafeErrorCode` only.
+  PDF-only commit, inside the same transaction as the session claim. The only
+  finalization log is the renderer's `SafeErrorCode` for a missing preview;
+  commit failures reach the caller as a result and log no ref, path or value.
 - Retention of abandoned scans (2026-10-26, C0.2): once its retention window
   has passed and its active lease has expired, an abandoned scan is released
   by the next cleanup pass that succeeds: its staged PDF is deleted and then
