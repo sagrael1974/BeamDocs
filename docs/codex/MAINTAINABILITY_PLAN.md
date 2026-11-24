@@ -5361,6 +5361,14 @@ Acceptance criteria (variant A):
     name carries the document id, no ref is needed. JVM test forces a partial
     encrypted file to remain after an encryption failure: no path, id or kind in
     any log; the next pass after the grace window (registry released) removes it.
+Coordinator rulings from the QA scenarios (11 written, `BeamDocs/tmp/sec2j-qa`):
+O1, a value naming an existing file that is not an encrypted text artifact is
+never deleted and answers `true` without a log (not this store's to remove; a
+legacy or corrupt value would otherwise log on every settle). O2, a deleted
+document's files go as before, every kind; the three-kind filter applies to
+living documents only. Fact added: `artifactFileFor` (`SecureTextArtifactFiles`
+:69) appends a uniqueness suffix when a file of that kind exists, so the kind
+filter must accept suffixed names; a reprocess is the main orphan source.
 Proof that matters most: after a process death the orphan goes, and in a live
 process a file Room has just committed stays readable (6 and the forced-order
 test of 3 together).
