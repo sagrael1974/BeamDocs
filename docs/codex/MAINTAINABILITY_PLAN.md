@@ -5043,9 +5043,13 @@ unchanged). Tier Full: Opus worker, QA Opus, `/code-review medium`, local full g
    staged file still exists unchanged, the plaintext render is deleted. JVM + real
    Room on D0.
 2. Cancellation (variant A, committer unchanged). A cancellation delivered at a
-   suspension point before the copy finishes (reservation, a copy that throws
-   `CancellationException`): no row, both reserved refs retired, journal empty,
-   staged untouched, render deleted. A cancellation of the `Job` while a real
+   suspension point before the copy finishes (render, reservation, a copy that
+   throws `CancellationException`): no row, staged untouched, render deleted.
+   After a thrown copy the reserved refs are retired and the journal is empty. A
+   cancellation that reaches `reserve` after its transaction committed is rethrown
+   without a rollback (`DocumentArtifactCommitter` 183-186, unchanged under variant
+   A): those refs stay `REGISTERED` with open journal rows until the recovery pass
+   after the window retires them (QA finding, checked on `775059a0`). A cancellation of the `Job` while a real
    synchronous copy is held on a controlled barrier, after which the copy returns
    success: the commit completes (row, readable PDF, staged intact) and the
    cancellation reaches the caller. A fake copy that throws does not count for
@@ -5062,13 +5066,18 @@ unchanged). Tier Full: Opus worker, QA Opus, `/code-review medium`, local full g
    rows for the PDF and the optional thumbnail exist under one `intentId`. After a
    simulated restart (empty `LiveCommitIntents`): before the grace window the files
    stay; after it, recovery deletes the orphaned targets, closes the rows and keeps
-   the staged file. A hand-made journal row does not count. JVM, controlled clock.
+   the staged file. A hand-made journal row does not count. JVM, controlled clock,
+   plus a real-Room twin on D0 (QA finding).
 6. `CommitArtifactSource.KeptFile` is never deleted after commit or rollback; its
    `toString` is redacted; `File` is still deleted after commit. JVM (committer).
 7. Removed: `promoteToDocumentPdf`, `DocumentArtifactStore.promoteStaged` and its
    implementation, the renderer's promoted-copy fallback,
    `RoomDocumentArtifactStorePromotionTest`, the registrar's owner check and its log
-   code; registrar 8 -> 6 dependencies. A grep across all modules finds no old name.
+   code; registrar 8 -> 6 dependencies. A grep of `*.kt` across all modules finds no
+   old name (KDoc in `DocumentArtifactCommitter` included; historical plan docs keep
+   theirs). `isReferencedByOwner` stays (sweep and journal store use it). Tests that
+   compare a whole `Failed` value are updated to the new value, not weakened to
+   `is Failed`.
 8. Mutations red: `KeptFile` deleted like `File`; failed source index ignored on
    `COPY_FAILED`; the `dpdf` copy back outside the journal.
 9. Privacy doc Storage Boundary passage on promoted-output cleanup updated; logs
