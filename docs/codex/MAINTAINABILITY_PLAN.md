@@ -5034,6 +5034,46 @@ Independent QA PASS 10/10 on `46cd27f8` (JVM 87/87 incl. a throwaway test, D0 20
 mutations red). After QA, KDoc-only commit `a45f7814` (grace window named the second
 guard; compile checked). Evidence `BeamDocs/tmp/sec2h-b0-qa`, `BeamDocs/tmp/sec2h-b0-worker`.
 
+*SEC2h-b acceptance 2026-11-24* (checked on `775059a0`; a colleague's review accepted
+with three refinements, Rafael: "Tak, wariant A" - the shared committer stays
+unchanged). Tier Full: Opus worker, QA Opus, `/code-review medium`, local full gate,
+`:data:documents` androidTest on D0.
+1. Success: one document row; the row owns the new `DOCUMENT_PDF` ref and the
+   thumbnail ref, `session.documentId` names that row, the journal is empty, the
+   staged file still exists unchanged, the plaintext render is deleted. JVM + real
+   Room on D0.
+2. Cancellation (variant A, committer unchanged). A cancellation delivered at a
+   suspension point before the copy finishes (reservation, a copy that throws
+   `CancellationException`): no row, both reserved refs retired, journal empty,
+   staged untouched, render deleted. A cancellation of the `Job` while a real
+   synchronous copy is held on a controlled barrier, after which the copy returns
+   success: the commit completes (row, readable PDF, staged intact) and the
+   cancellation reaches the caller. A fake copy that throws does not count for
+   the second case. The SEC2h-0 test (cancellation after the row committed) moves
+   to the new path. JVM + D0.
+3. Results: `Existing` first (no reservation). PDF copy failure -> `PdfUnavailable`,
+   thumbnail copy failure -> `NotWritten`, reservation failure -> `PdfUnavailable`.
+   A lost race (`Existing` after a declined row): only the losing attempt's
+   artifacts go, the winner's PDF still opens. Every failing branch: refs retired,
+   journal empty, staged intact. JVM; plus a new D0 test forcing a declined row
+   write that checks the `dpdf` file, the ref state and the empty journal.
+4. No render: the document is saved without a thumbnail, PDF-only commit. JVM.
+5. Finalize journals the PDF. Through the registrar: before the first copy, journal
+   rows for the PDF and the optional thumbnail exist under one `intentId`. After a
+   simulated restart (empty `LiveCommitIntents`): before the grace window the files
+   stay; after it, recovery deletes the orphaned targets, closes the rows and keeps
+   the staged file. A hand-made journal row does not count. JVM, controlled clock.
+6. `CommitArtifactSource.KeptFile` is never deleted after commit or rollback; its
+   `toString` is redacted; `File` is still deleted after commit. JVM (committer).
+7. Removed: `promoteToDocumentPdf`, `DocumentArtifactStore.promoteStaged` and its
+   implementation, the renderer's promoted-copy fallback,
+   `RoomDocumentArtifactStorePromotionTest`, the registrar's owner check and its log
+   code; registrar 8 -> 6 dependencies. A grep across all modules finds no old name.
+8. Mutations red: `KeptFile` deleted like `File`; failed source index ignored on
+   `COPY_FAILED`; the `dpdf` copy back outside the journal.
+9. Privacy doc Storage Boundary passage on promoted-output cleanup updated; logs
+   carry `SafeErrorCode` only.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
