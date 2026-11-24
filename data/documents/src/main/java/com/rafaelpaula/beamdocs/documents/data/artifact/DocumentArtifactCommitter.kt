@@ -21,11 +21,11 @@ import kotlinx.coroutines.withContext
 /**
  * Commits already-produced artifacts under fresh refs, together with the row that owns them.
  *
- * This is the ref-first write path for newly created documents (S0-c). It generalises the two
- * primitives that already existed rather than adding a third: `RoomDocumentArtifactStore.promoteStaged`
- * for "mint, copy under the storage key, retire the ref if the copy fails", and
- * the former materializer's commit (removed in D3 group 1) for "registry row and owner column,
- * atomically".
+ * This is the ref-first write path for newly created documents (S0-c). It generalised the two
+ * primitives that existed then rather than adding a third: the former staged-PDF promotion (removed
+ * in SEC2h-b, finalize now commits the staged copy here) for "mint, copy under the storage key,
+ * retire the ref if the copy fails", and the former materializer's commit (removed in D3 group 1)
+ * for "registry row and owner column, atomically".
  *
  * The order was the materialiser's, and each step exists because of the crash it survives:
  *
@@ -37,7 +37,8 @@ import kotlinx.coroutines.withContext
  *    therefore means exactly one thing — the row was never written — so
  *    [ArtifactCommitJournalRecovery] never has to guess what a kill interrupted.
  * 4. **Delete the plaintext sources**, best effort: the row already owns encrypted copies, and a
- *    failed delete must never turn a committed document into a lost one.
+ *    failed delete must never turn a committed document into a lost one. A
+ *    [CommitArtifactSource.KeptFile] is copied the same way and never deleted.
  *
  * **What it takes back, and what it never touches.** Every exit that does not commit retires exactly
  * the refs this call reserved and the files it copied under them — through
@@ -107,9 +108,9 @@ class DocumentArtifactCommitter internal constructor(
 
     /**
      * The half of [commit] a caller needs when the PDF is already ref-shaped before the row exists —
-     * a finalized scan session, whose staged PDF was promoted under its own ref by the data layer.
-     * Only the thumbnail still has to be adopted, and it is adopted the same way: reserved and
-     * journalled first, written into the row inside the committing transaction.
+     * a document whose thumbnail is replaced. Only the thumbnail still has to be adopted, and it is
+     * adopted the same way: reserved and journalled first, written into the row inside the
+     * committing transaction.
      *
      * A `null` [thumbnailSourcePath] means there is nothing to adopt, so there is nothing to reserve
      * and no journal row to close: [writeRow] still runs in a transaction. A missing thumbnail must never turn a
@@ -128,7 +129,7 @@ class DocumentArtifactCommitter internal constructor(
      * The general form behind [commit]: adopts [sources] in order and hands [writeRow] their typed
      * refs in that same order. A `.bdbak` restore adopts its whole workspace through one call, so
      * every document of the archive is reserved, copied and closed under one intent. File sources are copied under their storage key and deleted after
-     * the commit; [CommitArtifactSource.EncryptedBytes] are produced after every ref is reserved,
+     * the commit, [CommitArtifactSource.KeptFile] sources are copied and left where they are; [CommitArtifactSource.EncryptedBytes] are produced after every ref is reserved,
      * so a payload may name the artifacts it is committed with.
      *
      * An empty [sources] list reserves nothing and runs [writeRow] in the committing transaction.
@@ -195,17 +196,15 @@ class DocumentArtifactCommitter internal constructor(
         }
 
         val refs = reserved.map { it.ref }
-        val written = try {
-            reserved.indices.all { index -> writeUnderStorageKey(sources[index], reserved[index], refs) }
+        val failedSource = try {
+            reserved.indices.firstOrNull { index -> !writesUnderStorageKey(sources[index], reserved[index], refs) }
         } catch (cancellation: CancellationException) {
             rollback(intentId, reserved)
             throw cancellation
-        } catch (_: Exception) {
-            false
         }
-        if (!written) {
+        if (failedSource != null) {
             rollback(intentId, reserved)
-            return DocumentCommitResult.Failed(DocumentCommitFailure.COPY_FAILED)
+            return DocumentCommitResult.Failed(DocumentCommitFailure.COPY_FAILED, failedSource)
         }
 
         val row = commitRow(intentId, reserved) { writeRow(refs) }
@@ -251,13 +250,21 @@ class DocumentArtifactCommitter internal constructor(
         return row
     }
 
-    private fun writeUnderStorageKey(
+    /** `false` for a write that failed or threw; a cancellation still propagates. */
+    private fun writesUnderStorageKey(
         source: CommitArtifactSource,
         artifact: ReservedArtifact,
         refs: List<ArtifactRef>
-    ): Boolean = when (source) {
-        is CommitArtifactSource.File -> copyUnderStorageKey(source.path, artifact)
-        is CommitArtifactSource.EncryptedBytes -> source.write(artifact.storageKey, refs)
+    ): Boolean = try {
+        when (source) {
+            is CommitArtifactSource.File -> copyUnderStorageKey(source.path, artifact)
+            is CommitArtifactSource.KeptFile -> copyUnderStorageKey(source.path, artifact)
+            is CommitArtifactSource.EncryptedBytes -> source.write(artifact.storageKey, refs)
+        }
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (_: Exception) {
+        false
     }
 
     private fun copyUnderStorageKey(sourcePath: String, artifact: ReservedArtifact): Boolean =
@@ -323,6 +330,15 @@ sealed interface CommitArtifactSource {
     }
 
     /**
+     * A file copied like [File] that stays its owner's on every exit: never deleted after the
+     * commit, never touched by a rollback. A finalized scan commits its staged PDF this way, so the
+     * session keeps its scan until the session itself goes (SEC2h-b).
+     */
+    class KeptFile(override val kind: ArtifactKind, val path: String) : CommitArtifactSource {
+        override fun toString(): String = "CommitArtifactSource.KeptFile(redacted)"
+    }
+
+    /**
      * Bytes written by [write] under the reserved storage key, given every ref of the commit in
      * source order. `false` takes the whole commit back. Nothing is left for the caller to delete.
      */
@@ -369,7 +385,14 @@ class ReservedArtifact(
 
 sealed interface DocumentCommitResult<out T> {
     data class Committed<T>(val value: T) : DocumentCommitResult<T>
-    data class Failed(val reason: DocumentCommitFailure) : DocumentCommitResult<Nothing>
+    /**
+     * [failedSourceIndex] names the source, in the order the caller passed them, whose write failed
+     * for [DocumentCommitFailure.COPY_FAILED]; it is `null` for every other reason.
+     */
+    data class Failed(
+        val reason: DocumentCommitFailure,
+        val failedSourceIndex: Int? = null
+    ) : DocumentCommitResult<Nothing>
 }
 
 enum class DocumentCommitFailure {

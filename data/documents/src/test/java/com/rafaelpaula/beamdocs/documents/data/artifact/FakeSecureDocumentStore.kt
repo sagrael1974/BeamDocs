@@ -32,6 +32,9 @@ internal class FakeSecureDocumentStore : SecureDocumentStore {
     private var failingCopyKind: ArtifactKind? = null
     private val thumbnails = mutableMapOf<String, String>()
 
+    /** Runs at the start of every copy whose source exists: a test can cancel, throw or observe there. */
+    var onCopy: ((ArtifactKind) -> Unit)? = null
+
     fun produce(path: String) {
         files += path
     }
@@ -65,6 +68,7 @@ internal class FakeSecureDocumentStore : SecureDocumentStore {
         kind: ArtifactKind
     ): SecureArtifactCopyResult {
         if (sourcePath !in files) return SecureArtifactCopyResult.SourceMissing
+        onCopy?.invoke(kind)
         if (kind == failingCopyKind) return SecureArtifactCopyResult.Failed
         copiedKinds += kind
         val destination = artifactPath(storageKey, kind)

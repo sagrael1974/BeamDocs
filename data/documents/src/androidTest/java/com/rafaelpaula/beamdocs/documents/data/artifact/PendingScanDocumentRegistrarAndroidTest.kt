@@ -72,7 +72,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The half of S0-c1b that only a device can prove: that a *real* staged PDF is promoted, rendered
+ * The half of S0-c1b that only a device can prove: that a *real* staged PDF is copied, rendered
  * through `PdfRenderer` and reaches the document row as a ref whose bytes exist under the storage
  * key.
  *
@@ -159,7 +159,6 @@ class PendingScanDocumentRegistrarAndroidTest {
         this.artifactStore = artifactStore
         thumbnails = PendingScanThumbnailRenderer(
             artifactStore = artifactStore,
-            artifactPaths = artifactPaths,
             documentStore = documentStore,
             dispatchers = dispatchers,
             privacyLogger = PrivacyLogger()
@@ -173,8 +172,6 @@ class PendingScanDocumentRegistrarAndroidTest {
         artifacts = artifacts,
         thumbnails = thumbnails,
         committer = committer,
-        ownerReferences = database.artifactOwnerReferenceDao(),
-        privacyLogger = PrivacyLogger(),
         clock = clock
     )
 
@@ -201,7 +198,7 @@ class PendingScanDocumentRegistrarAndroidTest {
         }
         assertEquals(ArtifactRefCodec.encode(thumbnail), row.thumbnailUri)
         assertTrue(
-            "the promoted pdf reaches the row as a ref too",
+            "the copied pdf reaches the row as a ref too",
             ArtifactRefCodec.looksLikeRef(row.fileUri)
         )
         assertCommittedBytesExist(thumbnail)
@@ -221,7 +218,7 @@ class PendingScanDocumentRegistrarAndroidTest {
     }
 
     /**
-     * D3 group 1: a legacy staged path is not promoted any more. The save fails before it writes
+     * D3 group 1: a legacy staged path is not finalized any more. The save fails before it writes
      * anything, so there is no partial document, no registry row and no journal row, and the
      * session and its staged file are exactly as they were.
      */
@@ -272,7 +269,7 @@ class PendingScanDocumentRegistrarAndroidTest {
 
     @Test
     fun aStagedPdfWithNoBytesSavesNothing() = runBlocking {
-        // A ref the registry knows and the filesystem does not: there is nothing to promote, so
+        // A ref the registry knows and the filesystem does not: there is nothing to copy, so
         // there is no row and nothing was left behind to recover.
         val ref = registry.mint(ArtifactKind.STAGED_PDF) as StagedPdfRef
         givenSession(stagedLocator = ArtifactRefCodec.encode(ref))

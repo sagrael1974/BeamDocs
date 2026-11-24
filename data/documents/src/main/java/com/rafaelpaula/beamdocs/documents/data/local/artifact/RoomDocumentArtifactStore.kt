@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.data.local.artifact
 
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
@@ -10,10 +9,8 @@ import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.ArtifactFailure
 import com.rafaelpaula.beamdocs.core.file.ArtifactReadResult
-import com.rafaelpaula.beamdocs.core.file.ArtifactWriteResult
 import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
-import com.rafaelpaula.beamdocs.core.file.SecureArtifactCopyResult
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import java.io.File
 import javax.inject.Inject
@@ -58,38 +55,6 @@ class RoomDocumentArtifactStore @Inject constructor(
         documentStore.withReadablePdfSuspending(path, purpose, block)
             ?.let { ArtifactReadResult.Success(it) }
             ?: ArtifactReadResult.Failed(ArtifactFailure.UNREADABLE)
-    }
-
-    /**
-     * Copies the staged artifact under a freshly minted ref of [kind] and returns that ref. The
-     * staged ref is left alone rather than re-pointed, as the contract requires: its owner deletes
-     * it when the staging session goes away, which is what keeps the source recoverable if the
-     * caller never commits the row that owns the promoted copy.
-     */
-    override suspend fun promoteStaged(
-        ref: StagedPdfRef,
-        kind: ArtifactKind
-    ): ArtifactWriteResult = withContext(dispatchers.io) {
-        val source = paths.pathOf(ref)?.takeIf(documentStore::exists)
-            ?: return@withContext ArtifactWriteResult.Failed(ArtifactFailure.UNREADABLE)
-        val target = registry.mint(kind)
-        val storageKey = registry.recordOf(target)?.storageKey
-            ?: return@withContext failPromotion(target, ArtifactFailure.IO_ERROR)
-
-        when (documentStore.copyArtifactToStorageKey(source, storageKey, kind)) {
-            SecureArtifactCopyResult.Created,
-            SecureArtifactCopyResult.AlreadyPresent -> ArtifactWriteResult.Written(target)
-            SecureArtifactCopyResult.SourceMissing -> failPromotion(target, ArtifactFailure.UNREADABLE)
-            SecureArtifactCopyResult.Failed -> failPromotion(target, ArtifactFailure.IO_ERROR)
-        }
-    }
-
-    private suspend fun failPromotion(
-        target: ArtifactRef,
-        reason: ArtifactFailure
-    ): ArtifactWriteResult {
-        registry.updateState(target, ArtifactState.DELETED)
-        return ArtifactWriteResult.Failed(reason)
     }
 
     override suspend fun delete(ref: ArtifactRef): ArtifactTransitionResult = withContext(dispatchers.io) {
