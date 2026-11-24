@@ -4961,6 +4961,59 @@ post-commit cancel; plaintext kept until the session write), both mutation-red.
 Project Memory gained the rule. Evidence `BeamDocs/tmp/sec2h-a-qa`,
 `BeamDocs/tmp/sec2h-a-worker`. Next: SEC2h-b scope.
 
+*SEC2h-b scope 2026-11-24* (checked on `e29c4aa7`; a colleague's review accepted
+with three corrections, Rafael: "Tak, najpierw SEC2h-b0"). Split into two PRs.
+
+SEC2h-b0, recovery must not claim a commit in flight. `ArtifactCommitJournalRecovery`
+treats a missing target file as already deleted (`deleteArtifact`: `!exists -> true`)
+and closes the journal row. `copyArtifactToStorageKey` writes a `.tmp` and publishes
+with `renameTo` at the end, so a copy slower than the 5-minute grace window can
+publish a file after recovery claimed its ref and closed the row. In process the
+refused commit's rollback deletes it; a process death between `renameTo` and that
+rollback leaves a file under a `DELETED` ref with no journal row, which nothing
+finds again. Every `commitSources` caller shares this path (scan session creator,
+thumbnail replacer, A4 copy, revisions, `.bdbak` and auto restore), so it is a
+pre-existing defect, not one SEC2h-b adds. Fix: an in-process `@Singleton`
+registry of live commit intents in `:data:documents`. The committer registers the
+intent before `reserve` and unregisters it in a `NonCancellable` `finally` after
+commit or rollback. The recovery pass never claims a live intent, whatever its age,
+and counts it as deferred. The app is one process (no `android:process`) and
+recovery runs in it (`ArtifactMaterializationWorker`), so a journal row of a dead
+process can have no copy running. The grace window stays as a second guard. The
+committer's own rollback calls `retireReserved` directly and is not blocked.
+Acceptance:
+- Copy stopped before `renameTo`, clock past the grace window, recovery pass: the
+  intent is not claimed, the journal row stays open and the ref stays `REGISTERED`;
+  released, the copy publishes and the commit succeeds with the row owning the ref
+  and the journal empty. JVM test with a controlled clock plus a real-Room
+  `:data:documents` androidTest on D0.
+- Separate kill case kept: a journal row not registered as live (dead process),
+  older than the window, is recovered (file deleted, journal closed); younger is not.
+- An intent is unregistered on every exit (commit, declined row, copy failure,
+  reservation failure, cancellation), so a later pass of a finished intent's
+  surviving row still recovers it.
+- Committer and recovery share one instance (no default constructor value).
+- Mutations red: live check removed from recovery; unregister before the rollback
+  finishes; registration after `reserve`.
+- Local full gate. Tier Full: Opus worker, QA Opus, `/code-review medium`.
+
+SEC2h-b, promotion at finalize through the journal (after SEC2h-b0). PDF copy and
+optional thumbnail in one `commitArtifacts`; new `CommitArtifactSource.KeptFile`
+(copied like `File`, never deleted after commit or rollback, redacted `toString`).
+Order: render from staged, then commit. `DocumentCommitResult.Failed` carries the
+failed source index for `COPY_FAILED`; the registrar keeps `Existing` first, then
+PDF copy failure -> `PdfUnavailable`, thumbnail copy failure -> `NotWritten`;
+reservation failure -> `PdfUnavailable` (one shared reservation now; a
+thumbnail-only reservation failure used to give `NotWritten`). A missing render
+still saves the document without a thumbnail. Removed: owner check and its log
+code in the registrar (8 -> 6 dependencies), `promoteToDocumentPdf`,
+`DocumentArtifactStore.promoteStaged` and its implementation, the renderer's
+promoted-copy fallback, `RoomDocumentArtifactStorePromotionTest`. The SEC2h-0
+regression test moves to the new path. Privacy doc Storage Boundary passage on
+promoted-output cleanup updated. Untouched: staged lifecycle and retention,
+session creator, `FinalizePendingScanSessionUseCase`, schema, `Existing` retry,
+OCR enqueue, the 5 historical `dpdf` rows on the phone, `CREATING`.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
