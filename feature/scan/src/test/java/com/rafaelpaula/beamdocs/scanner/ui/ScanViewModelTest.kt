@@ -319,6 +319,7 @@ class ScanViewModelTest {
                 documentsRepository = documentsRepository,
                 proAccessManager = proAccessManager
             ),
-            analytics = analytics
+            analytics = analytics,
+            scannerOutputCleaner = RecordingScannerOutputCleaner()
         )
 }

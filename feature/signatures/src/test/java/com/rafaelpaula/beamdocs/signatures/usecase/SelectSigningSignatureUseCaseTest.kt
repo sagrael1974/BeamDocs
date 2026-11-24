@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.signatures.usecase
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureInkColor
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
@@ -29,11 +30,12 @@ class SelectSigningSignatureUseCaseTest {
     private lateinit var useCase: SelectSigningSignatureUseCase
 
     private val uri: OperationalUri = mock()
+    private val cleaner = RecordingScannerOutputCleaner()
 
     @Before
     fun setUp() {
         repository = mock()
-        useCase = SelectSigningSignatureUseCase(repository)
+        useCase = SelectSigningSignatureUseCase(repository, cleaner)
     }
 
     @Test
@@ -52,7 +54,7 @@ class SelectSigningSignatureUseCaseTest {
     fun `pdf selection prepares a transient and never touches the saved default`() = runTest {
         whenever(repository.prepareTransient(any())).thenReturn(SignatureItem("cache/transient.png", 1L))
 
-        useCase(SelectSigningSignatureRequest.Pdf(uri))
+        useCase(SelectSigningSignatureRequest.Pdf(ScannerResult.PdfReady(uri, 1).output))
 
         verify(repository).prepareTransient(SignatureSource.Pdf(uri))
         verify(repository, never()).saveAsDefault(any())

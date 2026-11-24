@@ -160,6 +160,23 @@ Out of scope unless explicitly approved:
   cleared when the app backgrounds into App Lock, not only by TTL cleanup. ML
   Kit scanner cache cleanup is skipped while a scanner flow is active so the
   external scan activity is not disrupted.
+- The ML Kit scanner leaves the whole scan as a plaintext PDF directly in
+  `cacheDir/mlkit_docscan_ui_client`, whether or not App Lock is on (SEC2i).
+  That one result file is deleted after the review session committed its own
+  copy (`PendingScanSessionCreationResult.Success` for a scan), after a scanned
+  signature is selected for signing (`SelectSigningSignatureResult.Selected`)
+  and after a scanned signature is saved in Settings. The origin travels as the
+  `ScannerOutput` type of the scanner result (never inferred from a path), and
+  `AndroidScannerOutputCleaner` (`:core:storage`, the one implementation)
+  deletes only when the canonical path, both sides canonicalised, lies inside
+  the canonical scanner directory. Only that file goes, never the directory or
+  a sibling; a SAF import or picked image is never a `ScannerOutput`. An import
+  failure keeps the file (the only copy). A failed cleanup is logged as
+  `scanner_output_cleanup` with counts and an outcome code only, and never
+  turns the success into a failure. What is left (failure, cancellation after
+  the commit, a stale handoff preview, a failed cleanup) goes at a later start
+  through `MlKitScannerOutputOwner` (`*.pdf` direct children) under the SEC2e
+  time rule below. The first-page preview cache is unchanged.
 - Plaintext temps a killed process left behind (SEC2e) are swept once per
   process by the startup maintenance, for families whose names are never
   reused: `SecureDocumentRead/pdf-<key>-<uuid>.tmp`,

@@ -44,6 +44,17 @@ class PlaintextThumbnailLeftoverOwner @Inject constructor() : ProcessLeftoverOwn
 }
 
 /**
+ * `mlkit_docscan_ui_client/<scan>.pdf`, the whole scan the ML Kit scanner leaves in plaintext
+ * (SEC2i). [AndroidScannerOutputCleaner] removes it after a successful import or signature; this
+ * owner takes what that left (import failure, cancellation after commit, a failed cleanup).
+ */
+class MlKitScannerOutputOwner @Inject constructor() : ProcessLeftoverOwner {
+    override fun directoryIn(cacheDir: File, filesDir: File): File = File(cacheDir, MLKIT_SCANNER_CACHE_DIR)
+
+    override fun isLeftoverName(fileName: String): Boolean = fileName.endsWith(PDF_EXTENSION, ignoreCase = true)
+}
+
+/**
  * The temp name of a first-page preview write: `<cache entry>-<ms>.tmp`. The millisecond suffix
  * keeps it apart from the live `fpv-<slotKey>.jpg` and `.meta` entries.
  */

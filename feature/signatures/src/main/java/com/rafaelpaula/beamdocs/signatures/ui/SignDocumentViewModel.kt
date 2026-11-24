@@ -7,6 +7,7 @@ import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutput
 import com.rafaelpaula.beamdocs.signatures.domain.model.DateStampFormat
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
@@ -134,9 +135,9 @@ class SignDocumentViewModel @Inject constructor(
         }
     }
 
-    fun saveSignatureFromPdf(uri: OperationalUri) {
+    fun saveSignatureFromPdf(output: ScannerOutput) {
         viewModelScope.launch {
-            selectSignature(SelectSigningSignatureRequest.Pdf(uri), showImporting = true)
+            selectSignature(SelectSigningSignatureRequest.Pdf(output), showImporting = true)
         }
     }
 

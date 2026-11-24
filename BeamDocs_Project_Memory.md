@@ -1469,6 +1469,13 @@ Current product decisions:
   root OCR text-artifact temp files and ML Kit scanner cache such as
   `cacheDir/mlkit_docscan_ui_client` when no scanner flow is active, instead of
   relying only on TTL cleanup.
+- Without App Lock the ML Kit scanner's plaintext result PDF no longer stays in
+  `cacheDir/mlkit_docscan_ui_client` (SEC2i): that one file is deleted after a
+  successful scan import, a selected scanned signing signature or a saved
+  scanned Settings signature, only when it arrived typed as `ScannerOutput` and
+  lies inside the canonical scanner directory. Import failure keeps it; the
+  startup sweep (`MlKitScannerOutputOwner`, SEC2e time rule) takes leftovers.
+  Rules live in `BeamDocs_Security_Privacy_Architecture.md`.
 - Screenshot permission is now a production Settings privacy control. It is
   disabled by default, persisted in DataStore only after an informed-consent
   dialog, and intentionally overrides `FLAG_SECURE` for sensitive routes and

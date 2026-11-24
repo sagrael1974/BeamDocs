@@ -3,11 +3,13 @@ package com.rafaelpaula.beamdocs.core.di
 import android.content.Context
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
+import com.rafaelpaula.beamdocs.core.file.AndroidScannerOutputCleaner
 import com.rafaelpaula.beamdocs.core.file.AndroidSensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.backup.data.BackupBindingModule
 import com.rafaelpaula.beamdocs.backup.data.RestoreStagingRuns
 import com.rafaelpaula.beamdocs.core.file.FirstPagePreviewTempOwner
 import com.rafaelpaula.beamdocs.core.file.LiveRunLeftoverOwner
+import com.rafaelpaula.beamdocs.core.file.MlKitScannerOutputOwner
 import com.rafaelpaula.beamdocs.core.file.PROCESS_LEFTOVER_MARGIN_MILLIS
 import com.rafaelpaula.beamdocs.core.file.PdfFirstPagePreviewCache
 import com.rafaelpaula.beamdocs.core.file.PlaintextPdfLeftoverOwner
@@ -18,6 +20,7 @@ import com.rafaelpaula.beamdocs.core.file.ProcessLeftoverSweepResult
 import com.rafaelpaula.beamdocs.core.file.ReadablePdfDecryptTempOwner
 import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactTempOwner
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleaner
 import com.rafaelpaula.beamdocs.signatures.data.SignaturesBindingModule
 import com.rafaelpaula.beamdocs.signatures.data.SignatureWriteTempOwner
 import dagger.Binds
@@ -66,11 +69,12 @@ class ProcessLeftoverOwnerBindingTest {
                 SecureTextArtifactTempOwner::class.java,
                 PlaintextPdfLeftoverOwner::class.java,
                 PlaintextThumbnailLeftoverOwner::class.java,
+                MlKitScannerOutputOwner::class.java,
                 SignatureWriteTempOwner::class.java
             ),
             owners.toSet()
         )
-        assertEquals("one binding per owner", 6, owners.size)
+        assertEquals("one binding per owner", 7, owners.size)
     }
 
     @Test
@@ -116,6 +120,16 @@ class ProcessLeftoverOwnerBindingTest {
         assertEquals(listOf(AndroidSensitiveOperationCacheCleaner::class.java), sweepBindings)
     }
 
+    /** SEC2i: the scanner-output deletion rule has one implementation, next to its directory owner. */
+    @Test
+    fun `the scanner output cleaner is the storage implementation`() {
+        val cleanerBindings = SecureStorageModule::class.java.declaredMethods
+            .filter { it.isAnnotationPresent(Binds::class.java) && it.returnType == ScannerOutputCleaner::class.java }
+            .map { it.parameterTypes.single() }
+
+        assertEquals(listOf(AndroidScannerOutputCleaner::class.java), cleanerBindings)
+    }
+
     @Test
     fun `signature write temps older than the boundary minus margin go, all others stay`() {
         val old = file("sig-write-1.png", OLD)
@@ -155,6 +169,7 @@ class ProcessLeftoverOwnerBindingTest {
                 SecureTextArtifactTempOwner(),
                 PlaintextPdfLeftoverOwner(),
                 PlaintextThumbnailLeftoverOwner(),
+                MlKitScannerOutputOwner(),
                 SignatureWriteTempOwner()
             ),
             setOf(RestoreStagingRuns(PrivacyLogger())),

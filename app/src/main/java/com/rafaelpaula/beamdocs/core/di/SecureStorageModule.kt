@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.core.di
 
 import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
+import com.rafaelpaula.beamdocs.core.file.AndroidScannerOutputCleaner
 import com.rafaelpaula.beamdocs.core.file.AndroidSensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.core.file.AndroidTextArtifactStorageLayout
 import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
@@ -9,6 +10,7 @@ import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanThumbnailStore
 import com.rafaelpaula.beamdocs.core.file.FileSystemRetiredOcrCacheArtifactStore
 import com.rafaelpaula.beamdocs.core.file.FirstPagePreviewTempOwner
+import com.rafaelpaula.beamdocs.core.file.MlKitScannerOutputOwner
 import com.rafaelpaula.beamdocs.core.file.OrphanTextArtifactStore
 import com.rafaelpaula.beamdocs.core.file.OrphanThumbnailStore
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionGateway
@@ -23,6 +25,7 @@ import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactTempOwner
 import com.rafaelpaula.beamdocs.core.file.TextArtifactStorageLayout
 import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleaner
+import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutputCleaner
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -107,6 +110,14 @@ abstract class SecureStorageModule {
     @Binds
     @IntoSet
     abstract fun bindPlaintextThumbnailLeftoverOwner(impl: PlaintextThumbnailLeftoverOwner): ProcessLeftoverOwner
+
+    @Binds
+    @IntoSet
+    abstract fun bindMlKitScannerOutputOwner(impl: MlKitScannerOutputOwner): ProcessLeftoverOwner
+
+    @Binds
+    @Singleton
+    abstract fun bindScannerOutputCleaner(impl: AndroidScannerOutputCleaner): ScannerOutputCleaner
 
     @Binds
     @Singleton

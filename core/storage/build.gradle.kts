@@ -11,6 +11,7 @@ dependencies {
     api(project(":core:artifact"))
     api(project(":core:common"))
     api(project(":core:privacy"))
+    implementation(project(":core:scanner"))
     implementation(project(":core:security"))
 
     implementation(libs.androidx.core.ktx)
