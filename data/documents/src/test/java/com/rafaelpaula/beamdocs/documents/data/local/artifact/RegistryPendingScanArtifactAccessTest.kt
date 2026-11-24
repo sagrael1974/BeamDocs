@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.data.local.artifact
 
-import com.rafaelpaula.beamdocs.core.file.ArtifactFailure
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactId
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwner
@@ -8,9 +7,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactOwnerType
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRecord
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
-import com.rafaelpaula.beamdocs.core.file.ArtifactWriteResult
 import com.rafaelpaula.beamdocs.core.file.DocumentArtifactStore
-import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
@@ -31,14 +28,13 @@ import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 
 /**
- * The staged half of dual-read: promotion into a saved document, and the removal
+ * The staged half of dual-read: the staged PDF a finalized session is copied from, and the removal
  * paths a discarded or expired session runs. Every failure exit here deletes a file or retires a
  * row, so each one is pinned.
  */
 class RegistryPendingScanArtifactAccessTest {
 
     private val stagedId = ArtifactId("3f1a6b2c-9d4e-4a7b-8c1d-0e2f3a4b5c6d")
-    private val documentId = ArtifactId("8b2c1d0e-2f3a-4b5c-6d7e-8f9a0b1c2d3e")
     private val stagedRef = StagedPdfRef(stagedId)
     private val stagedLocator = "spdf:${stagedId.value}"
     private val storageKey = "spdf-${stagedId.value}"
@@ -73,27 +69,6 @@ class RegistryPendingScanArtifactAccessTest {
         updatedAtMillis = 1L
     )
 
-    @Test
-    fun `a registered staged pdf is promoted through the artifact store`() = runTest {
-        whenever(registry.recordOf(stagedRef)).thenReturn(registeredStaged())
-        whenever(artifactStore.promoteStaged(stagedRef, ArtifactKind.DOCUMENT_PDF))
-            .thenReturn(ArtifactWriteResult.Written(DocumentPdfRef(documentId)))
-
-        assertEquals(
-            "dpdf:${documentId.value}",
-            access(testScheduler).promoteToDocumentPdf(SESSION_ID, stagedLocator)
-        )
-    }
-
-    @Test
-    fun `a failed promotion reports no locator`() = runTest {
-        whenever(registry.recordOf(stagedRef)).thenReturn(registeredStaged())
-        whenever(artifactStore.promoteStaged(stagedRef, ArtifactKind.DOCUMENT_PDF))
-            .thenReturn(ArtifactWriteResult.Failed(ArtifactFailure.IO_ERROR))
-
-        assertNull(access(testScheduler).promoteToDocumentPdf(SESSION_ID, stagedLocator))
-    }
-
     /** D3 group 2: a legacy path names nothing, so removing it deletes nothing. */
     @Test
     fun `removing a legacy value deletes nothing`() = runTest {
@@ -124,7 +99,7 @@ class RegistryPendingScanArtifactAccessTest {
     }
 
     /**
-     * A materialized ref is promoted by copy and the staged file is left in place - a preview may
+     * A materialized ref is copied at finalize and the staged file is left in place - a preview may
      * keep reading it while finalization runs.
      */
     @Test
@@ -155,15 +130,16 @@ class RegistryPendingScanArtifactAccessTest {
     )
 
     /**
-     * D3 group 1: a legacy staged path is never promoted. Nothing is encrypted, copied, minted or
-     * retired, so the save fails before it writes anything and the session keeps its file.
+     * D3 group 1: a legacy staged path gives finalization nothing to copy. Nothing is encrypted,
+     * copied, minted or retired, so the save fails before it writes anything and the session keeps
+     * its file.
      */
     @Test
-    fun `a legacy staged path is not promoted and touches nothing`() = runTest {
-        assertNull(access(testScheduler).promoteToDocumentPdf(SESSION_ID, "staged.pdf"))
+    fun `a legacy staged path resolves to nothing to finalize and touches nothing`() = runTest {
+        assertNull(access(testScheduler).stagedPdfPath("staged.pdf"))
 
         verifyNoInteractions(documentStore)
-        verify(artifactStore, never()).promoteStaged(any(), any())
+        verifyNoInteractions(artifactStore)
         verify(registry, never()).mint(any())
         verify(registry, never()).updateState(any(), any())
     }

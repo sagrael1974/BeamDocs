@@ -209,7 +209,7 @@ class LiveCommitIntentsTest {
 
         val result = commitInBackground { _, _ -> error("no row after a failed copy") }.await()
 
-        assertEquals(DocumentCommitResult.Failed(DocumentCommitFailure.COPY_FAILED), result)
+        assertEquals(DocumentCommitResult.Failed(DocumentCommitFailure.COPY_FAILED, failedSourceIndex = 1), result)
         assertFinishedIntentIsRecoveredLater()
     }
 

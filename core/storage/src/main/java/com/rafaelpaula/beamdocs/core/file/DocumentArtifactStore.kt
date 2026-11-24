@@ -1,10 +1,8 @@
 package com.rafaelpaula.beamdocs.core.file
 
-import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRef
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactState
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactTransitionResult
-import com.rafaelpaula.beamdocs.core.artifact.StagedPdfRef
 import java.io.File
 
 /**
@@ -42,12 +40,6 @@ interface DocumentArtifactStore {
         block: suspend (File) -> T
     ): ArtifactReadResult<T>
 
-    /**
-     * Moves a staged artifact to its permanent location and returns the ref it is known by
-     * afterwards. The staged ref is retired, never re-pointed.
-     */
-    suspend fun promoteStaged(ref: StagedPdfRef, kind: ArtifactKind): ArtifactWriteResult
-
     suspend fun delete(ref: ArtifactRef): ArtifactTransitionResult
 }
 
@@ -59,11 +51,6 @@ sealed interface ArtifactReadResult<out T> {
 
     /** Read failed for a reason other than absence: decryption, I/O, or a revoked grant. */
     data class Failed(val reason: ArtifactFailure) : ArtifactReadResult<Nothing>
-}
-
-sealed interface ArtifactWriteResult {
-    data class Written(val ref: ArtifactRef) : ArtifactWriteResult
-    data class Failed(val reason: ArtifactFailure) : ArtifactWriteResult
 }
 
 /**

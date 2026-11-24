@@ -100,7 +100,7 @@ class DocumentArtifactCommitterTest {
 
     @Test
     fun `a thumbnail-only commit adopts the one artifact it was given`() = runTest(dispatcher) {
-        // The pending-scan shape: the PDF is already ref-shaped before the row exists, so only the
+        // The thumbnail-replacement shape: the PDF is already ref-shaped before the row exists, so only the
         // thumbnail is adopted here.
         val result = committer.commitThumbnail(THUMBNAIL_SOURCE) { thumbnailRef ->
             database.writeOwningRow(requireNotNull(thumbnailRef), null)
@@ -139,7 +139,7 @@ class DocumentArtifactCommitterTest {
             error("the row must not be written after a failed copy")
         }
 
-        assertEquals(DocumentCommitResult.Failed(DocumentCommitFailure.COPY_FAILED), result)
+        assertEquals(DocumentCommitResult.Failed(DocumentCommitFailure.COPY_FAILED, failedSourceIndex = 1), result)
         assertEquals(emptySet<String>(), database.ownerColumns)
         assertEquals(listOf(ArtifactState.DELETED, ArtifactState.DELETED), database.states())
         assertEquals(emptyList<String>(), database.openIntents())

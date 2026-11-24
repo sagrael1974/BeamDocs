@@ -109,11 +109,18 @@ Out of scope unless explicitly approved:
   plaintext output; callers expose a readable cache entry only after success.
   This preserves V1/V2 compatibility and avoids Android CipherInputStream's
   repeated allocation of a growing message-sized buffer (2026-09-13).
-- Pending-session finalization includes thumbnail rendering in promoted-artifact
-  failure cleanup. Cancellation cleans unclaimed promoted output in a
-  non-cancellable context while preserving staged input. A missing thumbnail
-  still requires transactional document insertion and session claim, so discard
-  cannot leave an inserted row whose PDF was rolled back.
+- Pending-session finalization (SEC2h-b, 2026-11-24) renders the thumbnail
+  from the staged scan first, then copies the staged PDF and the render in one
+  journalled commit: both refs are reserved and journalled under one intent
+  before the first copy, and the row that names them closes the journal in the
+  same transaction. Every failing or cancelled exit retires the reserved refs
+  and their copies through the commit rollback, or leaves journal rows the
+  recovery pass retires after the grace window; the staged input is never
+  deleted by finalization, and the plaintext render is discarded in a
+  non-cancellable context. A missing thumbnail still saves the document with a
+  PDF-only commit, inside the same transaction as the session claim. The only
+  finalization log is the renderer's `SafeErrorCode` for a missing preview;
+  commit failures reach the caller as a result and log no ref, path or value.
 - Retention of abandoned scans (2026-10-26, C0.2): once its retention window
   has passed and its active lease has expired, an abandoned scan is released
   by the next cleanup pass that succeeds: its staged PDF is deleted and then

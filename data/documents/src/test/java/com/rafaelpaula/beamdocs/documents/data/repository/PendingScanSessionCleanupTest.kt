@@ -481,9 +481,6 @@ class PendingScanSessionCleanupTest {
         override suspend fun stagedPreviewSource(stored: String?) = StagedPreviewSource.Unavailable
 
         override suspend fun stagedPdfRef(sessionId: String, stored: String?): StagedPdfRef? = null
-
-        override suspend fun promoteToDocumentPdf(sessionId: String, stored: String?): String? =
-            error("not used by cleanup")
     }
 
     private companion object {

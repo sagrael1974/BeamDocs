@@ -8,7 +8,6 @@ import com.rafaelpaula.beamdocs.core.file.ReadablePdfPurpose
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -22,10 +21,9 @@ import kotlinx.coroutines.withContext
  * knows where the pixels come from, the registrar knows what a document row is worth. Neither needs
  * the other's dependencies.
  *
- * **Two sources, one order.** The staged artifact is the source, read through
- * [DocumentArtifactStore] rather than as a path. When it is no longer readable the identical bytes
- * are taken from the promoted document-PDF ref instead. Both are refs (D3 group 1: a legacy staged
- * path is never promoted); neither ever leaves the data layer as a path.
+ * **One source.** The staged artifact, read through [DocumentArtifactStore] rather than as a path,
+ * before the commit that copies it (SEC2h-b). It is a ref (D3 group 1) and never leaves the data
+ * layer as a path.
  *
  * **A failed render is not an error.** Every branch that cannot produce a preview returns `null`,
  * and the save carries on without one.
@@ -36,19 +34,17 @@ import kotlinx.coroutines.withContext
 @Singleton
 class PendingScanThumbnailRenderer @Inject constructor(
     private val artifactStore: DocumentArtifactStore,
-    private val artifactPaths: DocumentArtifactPaths,
     private val documentStore: SecureDocumentStore,
     private val dispatchers: CoroutineDispatchers,
     private val privacyLogger: PrivacyLogger = PrivacyLogger()
 ) {
 
     /**
-     * Renders a preview of [staged], falling back to [documentPdfLocator] when the staged artifact
-     * is no longer readable. The returned file belongs to the caller until it is adopted or
-     * [discard]ed.
+     * Renders a preview of [staged], or `null` when it is not readable. The returned file belongs
+     * to the caller until it is adopted or [discard]ed.
      */
-    suspend fun render(staged: StagedPdfRef?, documentPdfLocator: String): String? = try {
-        fromStagedArtifact(staged) ?: fromPromotedCopy(documentPdfLocator)
+    suspend fun render(staged: StagedPdfRef?): String? = try {
+        fromStagedArtifact(staged) ?: null.also { warnRenderFailed() }
     } catch (cancellation: CancellationException) {
         throw cancellation
     } catch (_: Exception) {
@@ -74,13 +70,6 @@ class PendingScanThumbnailRenderer @Inject constructor(
             is ArtifactReadResult.Success -> read.value
             ArtifactReadResult.Missing, is ArtifactReadResult.Failed -> null
         }
-    }
-
-    private suspend fun fromPromotedCopy(documentPdfLocator: String): String? {
-        val promoted = artifactPaths.pdfPath(documentPdfLocator)
-            ?: return null.also { warnRenderFailed() }
-        return withContext(dispatchers.io) { documentStore.generateThumbnail(promoted) }
-            ?: null.also { warnRenderFailed() }
     }
 
     private fun warnRenderFailed() {
