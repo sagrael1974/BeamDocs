@@ -5083,6 +5083,21 @@ unchanged). Tier Full: Opus worker, QA Opus, `/code-review medium`, local full g
 9. Privacy doc Storage Boundary passage on promoted-output cleanup updated; logs
    carry `SafeErrorCode` only.
 
+*SEC2h-b merged 2026-11-24* as PR #330 (`7e322eea`, head `c0bffae8`, base `775059a0`,
+[skip ci] merge subject) on Rafael's "Scal". Finalize commits the staged PDF as
+`CommitArtifactSource.KeptFile` and the optional render as `File` in one
+`commitArtifacts`; `Failed` carries `failedSourceIndex`; registrar 8 -> 6 dependencies;
+`promoteToDocumentPdf`, `promoteStaged` (and `ArtifactWriteResult`, its only user), the
+renderer fallback and `RoomDocumentArtifactStorePromotionTest` removed; committer
+cancellation unchanged (variant A). Worker: local full gate green on `0eb4c77d` (later
+commits doc and test only), 3 mutations red (JVM and D0), D0 27/27. `/code-review medium`:
+one doc finding fixed, two rejected as plan-mandated. Independent QA PASS 11/11 on
+`5bf9d828` (JVM `:data:documents` 397, `:data:backup` 233, `:data:signatures` 39; D0
+23/23). After QA, `c0bffae8` adds a D0 test that the committed PDF reads back as the
+staged plaintext (no second envelope), 6/6 green on D0; not mutation-proven. Open product
+question (not a defect): a thumbnail copy failure fails the whole save (`NotWritten`)
+instead of saving PDF-only. Evidence `BeamDocs/tmp/sec2h-b-qa`, `BeamDocs/tmp/sec2h-b-worker`.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
