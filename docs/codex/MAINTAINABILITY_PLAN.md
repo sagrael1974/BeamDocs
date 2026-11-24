@@ -5139,6 +5139,21 @@ Acceptance:
 10. Mutations red: deletion before the session commit; whole-directory wipe instead of
     one file; ML Kit/SAF distinction dropped; sweep without the time rule.
 Tier Full: Opus worker, QA Opus, `/code-review medium`, local full gate, D0 only.
+Refined from the QA scenarios (2026-11-24):
+- "Came from ML Kit" is carried as a type from the scanner result (today `PdfReady`,
+  `SelectSigningSignatureRequest.Pdf` and the settings `onPdf` carry only an
+  `OperationalUri`); the document path already has `sourceType` SCAN vs IMPORT. The
+  canonical-path containment is a second, independent check, so mutation 10c is
+  distinguishable from a path-only check.
+- Criterion 1 needs the D0 step (canonical `/data/user/0` vs `/data/data`): a
+  one-sided canonicalisation would silently delete nothing.
+- A cancellation after the session row committed, or a stale handoff preview that
+  never calls `onScannerResult`, leaves the file for the startup sweep: safe and
+  accepted.
+- The worker checks on D0 whether ML Kit writes a direct child of the scanner dir;
+  if it uses a subdirectory, the owner covers it.
+- `ProcessLeftoverOwnerBindingTest` gets the new owner. Criterion 9 is checked by
+  reading the diff.
 
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
