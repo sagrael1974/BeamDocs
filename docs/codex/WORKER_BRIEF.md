@@ -20,10 +20,14 @@ about 65-70k, so a subagent worker is about 15-20% cheaper for the same work.
 - **Coordinator:** picks the next slice, writes the scope table with testable
   acceptance criteria and gets Rafael's approval, starts the QA agent and the
   worker, relays any question to Rafael, checks the PR against the brief (PR
-  state, head SHA, diff), merges only on Rafael's explicit "scal", records the
+  state, head SHA, diff, `codex_check.ps1 -Mode pr -PrNumber <n>`), merges
+  only on Rafael's explicit "scal", records the
   result in the plan and cleans up.
 - **Worker:** builds exactly the approved scope in its own worktree, verifies
-  it, opens the PR and reports. It never merges and never enables auto-merge.
+  it, opens the PR and reports. The PR body has a `## Contract and impact`
+  section (`ACCEPTANCE_CRITERIA.md` -> Process Completeness); right after
+  `gh pr create` the worker runs `codex_check.ps1 -Mode pr` and fixes the body
+  if it fails. It never merges and never enables auto-merge.
 - **QA agent:** a separate subagent that never sees the worker's context. It
   writes the slice's test scenarios before the build and checks the PR against
   them after it (see Independent QA). It never changes the worker's branch.
@@ -80,7 +84,13 @@ The coordinator fills in:
    paths and line numbers.
 7. Standing device and privacy rules the worker cannot read from memory: which
    devices must never run tests, and which local files are private.
-8. The line: "Follow `docs/codex/WORKER_BRIEF.md`."
+8. Contract: for a behavior change, the contract it changes and its owner
+   document. If none is written down, the worker writes it there in the four
+   fields (purpose, invariants, consumers, tests per invariant), marks
+   behavior no owner document or Rafael confirms as "(observed)", and fills in
+   the PR's `## Contract and impact` section. "None: no behavior change" for
+   other slices.
+9. The line: "Follow `docs/codex/WORKER_BRIEF.md`."
 
 ## Slice Size
 

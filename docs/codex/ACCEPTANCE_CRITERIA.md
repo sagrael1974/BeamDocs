@@ -16,11 +16,15 @@ Use these criteria before calling a task done.
 For every behavior change. These show that the process ran; none of them
 proves that the behavior is correct, cleans up or is secure.
 
-- The report or PR names the changed contract, its owning module, its
-  consumers and test doubles, and the protected boundaries it touches.
-- The report or PR has an impact note for privacy, security and data safety:
+- The PR body has a `## Contract and impact` section. It names the changed
+  contract, its owning module, its consumers and test doubles, and the
+  protected boundaries it touches.
+- The same section has an impact note for privacy, security and data safety:
   affected data, boundaries, failure modes and the verification chosen, or one
   line on why no relevant impact is expected.
+- When the PR changes production code (any path under `src/main/`),
+  `codex_check.ps1 -Mode pr` fails without that section (K2b). It checks
+  presence only; review judges the content.
 - A missing contract is written down in its owner document in the same slice,
   at minimum size, with four fields: purpose, invariants, consumers, and the
   tests that prove each invariant (for a bug fix, a test that failed before
