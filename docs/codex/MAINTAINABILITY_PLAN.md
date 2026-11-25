@@ -5482,13 +5482,34 @@ worktree, local and origin branch.
   capability, removed from the Detail overflow on purpose; a user-facing action needs a
   separate approved surface decision. Product question for Rafael, no urgency: reintroduce
   it through that decision, or remove the capability (use case, writer, action, tests).
-- **Post-scan snapshot outside the SEC2l lock.** `afterPostScanReview` reads the snapshot
-  outside the OCR write lock, so a DONE committed meanwhile can be overwritten by PENDING
-  (text cleared, OCR re-run). Pre-existing; since SEC2m it can also happen after the user
-  left the screen.
-- **`onEnqueueFailed` throwing skips FAILED** in `withStatus`. Pre-existing.
+- ~~Post-scan snapshot outside the SEC2l lock~~: fixed by SEC2n (below).
+- **`onEnqueueFailed` throwing skips FAILED** in `withStatus` and, since SEC2n, in
+  `requestOcrIf`. Pre-existing.
+- **Duplicated post-decision sequence (since SEC2n).** "PENDING -> scheduler -> report then
+  FAILED" exists in `EnqueueDocumentOcrUseCase.withStatus` and in
+  `DocumentOcrStateImpl.requestOcrIf`. Not merged on purpose in SEC2n: `withStatus` waits for
+  the lock non-cancellably (SEC2m), `requestOcrIf` cancellably until its decision. A shared
+  helper for the part after the decision is a possible small slice (protected area: one
+  implementation site).
 - Still open from SEC2j: (2) sweep starvation (no real trigger); (3) `fpv-*` retention
   decision. Observed: READY OCR artifact row kept after a later NO_TEXT/FAILED.
+
+*SEC2n merged 2026-11-25* as PR #339 (`7b4af1d0`, head `7c723078`, base `8954ad82`,
+[skip ci] merge subject) on Rafael's "scal" after QA PASS 6/6 and `-Mode pr`. Variant A after
+a pasted review (Rafael: the race needs only one PROCESSING write in the gap to interrupt a
+running recognition; a re-run may end FAILED/NO_TEXT, so the earlier result is not
+guaranteed back). New abstract `DocumentOcrState.requestOcrIf(id, shouldRequest, request,
+onRequestFailed)` under `OcrResultWriteLocks`: lock wait, read (`getOcrRequestRow`
+projection, no schema change) and the policy stay cancellable; from a "start" decision the
+PENDING write, the scheduler lambda and report-then-FAILED (FAILED straight through the DAO:
+the lock is not reentrant) run `NonCancellable`, then `ensureActive()`. Policy only in
+`PostScanOcrEnqueuePolicy`; the `enqueue` call stays in the use case. Beyond the brief: the
+unused `DocumentQueries` parameter of the use case removed (13 test constructions, one
+androidTest line). Evidence: `PostReviewOcrRequestTest` 13 tests; M1 (read outside the
+lock, the base order) red, reproduced by QA; M2-M5 red; full `-Mode kotlin` gate green on
+`3b3e9b98` (later: KDoc, DAO method moved, one added test 13/13); D0 smoke import +
+post-scan save to DONE. Cleaned: local and origin branch, worktree unregistered (its empty
+folder stays locked by a process's working directory, like SEC2j's).
 
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
