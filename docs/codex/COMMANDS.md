@@ -269,6 +269,46 @@ Install debug APK:
 Use device/screenshot QA for UI work when practical, especially Polish/German,
 small screens, light/dark and 150%/200% font scale.
 
+### Scripted emulator scenarios
+
+One command runs a whole scenario from a JSON file and leaves evidence
+(stdlib Python, `scripts/qa/`):
+
+```powershell
+python -I scripts/qa/run_scenario.py scripts/qa/examples/smoke_launch.json --serial emulator-5554 --out tmp/<slice>-qa/smoke
+python -I scripts/qa/test_device.py   # unit tests, no device needed
+```
+
+- **Device guard:** runs only on `emulator-NNNN` whose `adb emu avd name` is
+  `BeamDocs_D0` or `BeamDocs_D1`. Any other serial (phones, other AVDs) is
+  refused with a non-zero exit before any other adb command. There is no
+  override.
+- **Scenario:** `{"name": "...", "steps": [...]}`. Step `kind` values:
+  `install` (`apk`; always `install -r`), `launch`, `tap`, `keyevent` (`key`),
+  `wait_for` (`timeout_ms`, default 10000), `assert_present`, `assert_absent`,
+  `dump`, `screenshot`, `font_scale` (`value`), `wm_size` (`size` as
+  `WIDTHxHEIGHT` or `reset`), `back`, `sleep_ms` (`ms`).
+- **Selectors** (`tap`, `wait_for`, `assert_*`): exactly one of `text`,
+  `resource_id`, `content_desc`; `"match": "contains"` for substring (default
+  exact); `tap` also takes `index`. `tap`, `wait_for`, `assert_*` and `dump`
+  accept `"windows": true` (`uiautomator dump --windows`, for keyboard nodes).
+- **Failure:** stops at the first failed step unless the step has
+  `"continue_on_fail": true`; the scenario then still ends `FAIL`.
+- **Output:** stdout is `PASS|FAIL <n> <kind> <detail>` per step and a final
+  `SCENARIO PASS|FAIL <name>`; exit 0 only on PASS. `--out` gets numbered
+  `NN_<kind>.xml` / `.png`, `result.json` and `log.txt`. Keep `--out` under the
+  git-ignored `tmp/`. App screens are FLAG_SECURE, so screenshots are black;
+  the runner records that and the dump is the evidence.
+- `font_scale` and `wm_size` persist on the emulator: end the scenario with
+  `font_scale` 1.0 and `wm_size` `reset`, and reset by hand after a failed run.
+  `assert_absent` fails when no BeamDocs node is on screen (a crash dialog or
+  the launcher would otherwise prove nothing).
+- `scripts/qa/test_device.py` is not part of `codex_check.ps1`; run it by hand
+  after editing `scripts/qa/`.
+- Never uninstalls, never clears data. Start the emulator first
+  (`emulator -avd BeamDocs_D0`); if `adb devices` shows it `unauthorized`, run
+  `adb -s emulator-5554 reconnect`.
+
 ## Document Open Performance
 
 Generate the local Baseline Profile for the Home -> Detail first-page path:

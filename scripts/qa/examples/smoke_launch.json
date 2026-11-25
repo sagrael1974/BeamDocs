@@ -1,0 +1,11 @@
+{
+  "name": "smoke_launch",
+  "steps": [
+    {"kind": "launch"},
+    {"kind": "wait_for", "resource_id": "documents_top_bar", "timeout_ms": 15000},
+    {"kind": "assert_present", "resource_id": "bottom_shell"},
+    {"kind": "assert_absent", "resource_id": "no_such_resource_id"},
+    {"kind": "dump"},
+    {"kind": "screenshot"}
+  ]
+}
