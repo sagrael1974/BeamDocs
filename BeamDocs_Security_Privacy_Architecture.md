@@ -715,7 +715,8 @@ Out of scope unless explicitly approved:
   (`DocumentOcrStateImpl.updateOcrSuccessWithArtifact` with
   `OcrResultWriteLocks`, owner `:data:documents`; SEC2k, 2026-11-25), and
   status writes ordered by the same lock (`updateOcrStatus`; SEC2l,
-  2026-11-25). Two
+  2026-11-25), and the post-review read-decide-write under it
+  (`requestOcrIf`; SEC2n, 2026-11-25). Two
   writes for one document can overlap: `WorkManagerOcrScheduler` replaces a
   document's unique OCR work, and the cancelled worker may still be writing
   when the new one starts. `SecureTextArtifactFiles` names a file by the first
@@ -761,11 +762,19 @@ Out of scope unless explicitly approved:
     `OcrArtifactPersistence` and `OcrWorkProcessor` call the two writes one
     after the other, never one inside the other). A nested call would deadlock. The lock is released
     after a status write's DAO failure or cancellation as after a result
-    write's.
+    write's. (10) `requestOcrIf` (SEC2n) holds the lock from reading the
+    document's OCR status and text until its `PENDING` write, the scheduler
+    call and any `FAILED` fallback are done; that fallback goes straight to
+    the DAO, never through `updateOcrStatus`, because of (9). Waiting for the
+    lock and the read stay cancellable (nothing written, nothing requested);
+    from a "start" decision on the block runs `NonCancellable`, and the
+    caller's cancellation reaches it after the lock is released. A failed read
+    or a missing row still requests OCR. App Flow C3 owns the decision.
   - **Consumers:** `OcrArtifactPersistence` (`:data:ocr`, run by `OcrWorker`),
     the only caller of the result write; `OcrWorkProcessor` (PROCESSING,
     FAILED, NO_TEXT) and `EnqueueDocumentOcrUseCase` (PENDING, FAILED on an
-    enqueue failure) for status writes.
+    enqueue failure) for status writes; `EnqueueDocumentOcrUseCase.afterPostScanReview`
+    through `requestOcrIf` for the conditional request (10).
   - **Tests:** `OcrResultWriteSerializationTest`, over a fake disk that names
     files like `FileNamingUtils.getUniqueName`: (1) "a write that read the
     earlier result before an overlapping commit keeps every file its row
@@ -793,7 +802,10 @@ Out of scope unless explicitly approved:
     each other" and "a parked status write does not hold up another document";
     (9) "the lock is released after a status write fails" and "after a status
     write is cancelled inside its DAO call", non-reentrancy by code read; (8)
-    follows from (6) and is not timed by a test.
+    follows from (6) and is not timed by a test; (10) `PostReviewOcrRequestTest`
+    (listed under App Flow C3, SEC2n), whose FAILED-fallback tests stop
+    finishing when the fallback goes through `updateOcrStatus` (mutation, no
+    timeout needed: the caller runs outside the test's children).
 - The retired derived OCR cache (D1b, 2026-11-04) is a separate pass with its
   own rule; the orphan sweep keeps every limit above. Nothing writes the `OCR_DERIVED_*` kinds any more and nothing
   ever read their values, so `OcrDerivedCacheCleanup` deletes every regular
