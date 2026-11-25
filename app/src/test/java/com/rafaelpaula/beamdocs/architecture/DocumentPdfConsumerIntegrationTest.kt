@@ -107,7 +107,7 @@ class DocumentPdfConsumerIntegrationTest {
         val locators = LegacyArtifactLocatorResolver()
         val paths = DocumentArtifactPaths(locators, ArtifactStoragePathResolver(registry, store))
         val selector = DocumentPdfSelector(dao, DocumentArtifactRefs(locators), paths, store, dispatchers)
-        val repository = DocumentsRepositoryImpl(dao, mock(), store, paths, selector, mock(), dispatchers, clock = SystemDefaultZoneClock)
+        val repository = DocumentsRepositoryImpl(dao, store, paths, selector, mock(), dispatchers, clock = SystemDefaultZoneClock)
         val thumbnailRepair = DocumentThumbnailRepair(dao, store, paths, selector, mock(), dispatchers)
         return Fixture(sourceFile, currentFile, entity, dao, backing, store, opened, selector, repository, thumbnailRepair)
     }

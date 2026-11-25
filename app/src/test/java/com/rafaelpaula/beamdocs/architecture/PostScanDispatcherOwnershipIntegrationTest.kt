@@ -147,7 +147,7 @@ class PostScanDispatcherOwnershipIntegrationTest {
         )
         return Fixture(
             sessions = PendingScanSessionRepositoryImpl(sessionDao, documentsDao, access),
-            documents = DocumentsRepositoryImpl(documentsDao, mock(), store, paths, mock(), mock(), dispatchers, clock = SystemDefaultZoneClock),
+            documents = DocumentsRepositoryImpl(documentsDao, store, paths, mock(), mock(), dispatchers, clock = SystemDefaultZoneClock),
             deletion = DocumentDeletionImpl(deleter, dispatchers)
         )
     }

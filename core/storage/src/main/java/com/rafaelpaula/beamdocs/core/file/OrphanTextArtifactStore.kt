@@ -18,25 +18,28 @@ import javax.inject.Singleton
  * That makes a sweep possible without a second journal, and it closes the gap for every cause, not
  * only for a crash in the tail.
  *
+ * The same name also serves a living document (SEC2j, superseding "a missing ref is never
+ * evidence"): an OCR result written but never committed, or a previous result a failed delete left,
+ * is a file of a living document that none of its three OCR columns names. The caller decides
+ * that from the database and the live-write registry; this store only lists and deletes.
+ *
  * The rules it may never break:
  * - only regular files, and only in the text-artifact directory itself
  * - only names whose document id parses exactly, by [SecureTextArtifactNaming.documentIdOf]
- * - only ids the database no longer has a row for
- * - bounded per pass, and never a path in a log or an exception
+ * - never a path in a log or an exception
  *
- * The absence of a *ref* is not evidence of anything. A live document may hold its OCR text inline,
- * or in a file no column currently points at; if the row exists, the file is out of this sweep's
- * scope entirely.
+ * The listing is not bounded: the caller bounds its deletion attempts, so files still in use can
+ * never hide an orphan behind a batch limit.
  */
 interface OrphanTextArtifactStore {
     /**
-     * Text artifacts older than [writtenBefore], at most [limit] of them.
+     * Every text artifact older than [writtenBefore].
      *
-     * The caller decides which of these have no document left, so this must be read *before* the
-     * database is asked -- an artifact written for a row created in between is then simply absent
-     * from this list rather than an orphan in the caller's eyes.
+     * The caller decides which of these are orphans, so this must be read *before* the database is
+     * asked -- an artifact written for a row created in between is then simply absent from this list
+     * rather than an orphan in the caller's eyes.
      */
-    fun candidates(writtenBefore: Long, limit: Int): List<OrphanTextArtifact>
+    fun candidates(writtenBefore: Long): List<OrphanTextArtifact>
 
     /** Deletes [artifact]. Returns whether the file is gone afterwards. */
     fun delete(artifact: OrphanTextArtifact): Boolean
@@ -50,8 +53,38 @@ interface OrphanTextArtifactStore {
  */
 class OrphanTextArtifact internal constructor(
     val documentId: Long,
-    internal val file: File
+    internal val file: File,
+    private val listedLastModified: Long
 ) {
+    /**
+     * Whether this file holds a layout, text snapshot or quality summary
+     * ([SecureTextArtifactNaming.isOcrResult]), the only kinds a living document's columns name.
+     */
+    val isOcrResult: Boolean get() = SecureTextArtifactNaming.isOcrResult(file.name)
+
+    /**
+     * Whether any of [storedValues] resolves to this very file, compared by canonical path. The
+     * columns store absolute paths, so a value that is not one (inline text of an old row) names no
+     * file. An absolute value whose canonical form cannot be read counts as naming it: an unknown
+     * answer keeps the file.
+     */
+    fun isNamedByAny(storedValues: Collection<String>): Boolean {
+        val own = runCatching { file.canonicalPath }.getOrNull() ?: return true
+        return storedValues.any { value ->
+            val stored = File(value)
+            stored.isAbsolute && runCatching { stored.canonicalPath == own }.getOrDefault(true)
+        }
+    }
+
+    /**
+     * Whether the file on disk is still the one that was listed. A name freed by a delete may be
+     * written again (FileNamingUtils.getUniqueName reuses it), and a file written after the listing
+     * carries a newer modification time, so a changed or unreadable time means it is not the listed
+     * file and must not be deleted on the listing's evidence.
+     */
+    fun isUnchangedSinceListing(): Boolean =
+        runCatching { file.lastModified() }.getOrDefault(0L).let { it != 0L && it == listedLastModified }
+
     override fun toString(): String = "OrphanTextArtifact(documentId=$documentId)"
 }
 
@@ -60,19 +93,16 @@ class FileSystemOrphanTextArtifactStore @Inject constructor(
     private val layout: TextArtifactStorageLayout
 ) : OrphanTextArtifactStore {
 
-    override fun candidates(writtenBefore: Long, limit: Int): List<OrphanTextArtifact> {
-        if (limit <= 0) return emptyList()
-        return TextArtifactDirectory.regularFiles(layout)
+    override fun candidates(writtenBefore: Long): List<OrphanTextArtifact> =
+        TextArtifactDirectory.regularFiles(layout)
             .mapNotNull { file ->
                 val documentId = SecureTextArtifactNaming.documentIdOf(file.name) ?: return@mapNotNull null
                 // A file whose age cannot be read is left alone: an unknown age is not an old one.
                 val lastModified = runCatching { file.lastModified() }.getOrDefault(0L)
                 if (lastModified == 0L || lastModified >= writtenBefore) return@mapNotNull null
-                OrphanTextArtifact(documentId = documentId, file = file)
+                OrphanTextArtifact(documentId = documentId, file = file, listedLastModified = lastModified)
             }
-            .take(limit)
             .toList()
-    }
 
     override fun delete(artifact: OrphanTextArtifact): Boolean =
         TextArtifactDirectory.delete(artifact.file)

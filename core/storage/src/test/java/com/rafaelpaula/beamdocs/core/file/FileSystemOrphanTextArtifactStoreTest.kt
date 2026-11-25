@@ -23,7 +23,7 @@ class FileSystemOrphanTextArtifactStoreTest {
     fun `a named artifact older than the cutoff is a candidate`() {
         val file = artifact("document_7_ocr_layout.bdtxt")
 
-        val candidates = store.candidates(writtenBefore = CUTOFF, limit = 10)
+        val candidates = store.candidates(writtenBefore = CUTOFF)
 
         assertEquals(listOf(7L), candidates.map { it.documentId })
         assertTrue(store.delete(candidates.single()))
@@ -35,14 +35,14 @@ class FileSystemOrphanTextArtifactStoreTest {
     fun `an artifact younger than the cutoff is left alone`() {
         artifact("document_7_ocr_layout.bdtxt", age = false)
 
-        assertTrue(store.candidates(writtenBefore = CUTOFF, limit = 10).isEmpty())
+        assertTrue(store.candidates(writtenBefore = CUTOFF).isEmpty())
     }
 
     @Test
     fun `a directory is never a candidate`() {
         File(textArtifacts, "document_7_ocr_layout.bdtxt").mkdirs()
 
-        assertTrue(store.candidates(writtenBefore = CUTOFF, limit = 10).isEmpty())
+        assertTrue(store.candidates(writtenBefore = CUTOFF).isEmpty())
     }
 
     @Test
@@ -53,24 +53,58 @@ class FileSystemOrphanTextArtifactStoreTest {
             it.setLastModified(CUTOFF - 1_000L)
         }
 
-        assertTrue(store.candidates(writtenBefore = CUTOFF, limit = 10).isEmpty())
+        assertTrue(store.candidates(writtenBefore = CUTOFF).isEmpty())
+    }
+
+    /** SEC2j: the caller bounds its deletion attempts, so the listing never hides a file. */
+    @Test
+    fun `every old artifact is listed, however many there are`() {
+        (1..40).forEach { id -> artifact("document_${id}_ocr_layout.bdtxt") }
+
+        assertEquals((1L..40L).toSet(), store.candidates(writtenBefore = CUTOFF).map { it.documentId }.toSet())
     }
 
     @Test
-    fun `the batch limit is honoured`() {
-        artifact("document_1_ocr_layout.bdtxt")
-        artifact("document_2_ocr_layout.bdtxt")
-        artifact("document_3_ocr_layout.bdtxt")
+    fun `only the three OCR result kinds, bare or suffixed, are OCR results`() {
+        listOf(
+            "document_7_ocr_layout.bdtxt",
+            "document_7_ocr_text_snapshot.bdtxt",
+            "document_7_ocr_quality_summary.bdtxt",
+            "document_7_ocr_layout (1).bdtxt",
+            "document_7_ocr_text_snapshot (12).bdtxt",
+        ).forEach { name -> assertTrue(name, SecureTextArtifactNaming.isOcrResult(name)) }
+        listOf(
+            "document_7_ocr_derived_entities.bdtxt",
+            "document_7_ocr_derived_segments (1).bdtxt",
+            "document_7_ocr_derived_smart_summary.bdtxt",
+            "document_7_ocr_layout(1).bdtxt",
+            "document_7_ocr_layout (0).bdtxt",
+            "document_7_ocr_layout (x).bdtxt",
+            "document_7_ocr_layout_extra.bdtxt",
+            "document_7_ocr_layout.txt",
+            "dtext-0f1e2d3c.bdtxt",
+            "editing-elements.bdtxt",
+            "document_x_ocr_layout.bdtxt",
+        ).forEach { name -> assertFalse(name, SecureTextArtifactNaming.isOcrResult(name)) }
+    }
 
-        assertEquals(2, store.candidates(writtenBefore = CUTOFF, limit = 2).size)
-        assertTrue(store.candidates(writtenBefore = CUTOFF, limit = 0).isEmpty())
+    @Test
+    fun `a candidate is named only by a value resolving to its own canonical path`() {
+        artifact("document_7_ocr_layout.bdtxt")
+        val candidate = store.candidates(writtenBefore = CUTOFF).single()
+        val sameFileOtherSpelling = File(File(textArtifacts, "."), "document_7_ocr_layout.bdtxt").absolutePath
+
+        assertTrue(candidate.isNamedByAny(listOf(sameFileOtherSpelling)))
+        assertFalse(candidate.isNamedByAny(listOf(File(textArtifacts, "document_7_ocr_layout (1).bdtxt").absolutePath)))
+        assertFalse("inline text names no file", candidate.isNamedByAny(listOf("""{"text":"inline"}""")))
+        assertFalse(candidate.isNamedByAny(emptyList()))
     }
 
     @Test
     fun `a missing directory yields nothing rather than failing`() {
         textArtifacts.deleteRecursively()
 
-        assertTrue(store.candidates(writtenBefore = CUTOFF, limit = 10).isEmpty())
+        assertTrue(store.candidates(writtenBefore = CUTOFF).isEmpty())
     }
 
     @Test
@@ -85,7 +119,7 @@ class FileSystemOrphanTextArtifactStoreTest {
             "document_7.bdtxt",
         ).forEach { name -> artifact(name) }
 
-        assertTrue(store.candidates(writtenBefore = CUTOFF, limit = 20).isEmpty())
+        assertTrue(store.candidates(writtenBefore = CUTOFF).isEmpty())
     }
 
     @Test
@@ -100,7 +134,7 @@ class FileSystemOrphanTextArtifactStoreTest {
     fun `a candidate never carries its path into a log line`() {
         artifact("document_7_ocr_layout.bdtxt")
 
-        val rendered = store.candidates(writtenBefore = CUTOFF, limit = 10).single().toString()
+        val rendered = store.candidates(writtenBefore = CUTOFF).single().toString()
 
         assertFalse(rendered.contains("ocr_layout"))
         assertFalse(rendered.contains(textArtifacts.name))

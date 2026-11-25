@@ -10,9 +10,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Every document role resolves to its one shared owner (B1): six roles to `DocumentsRepositoryImpl`,
- * and `DocumentDeletion` to `DocumentDeletionImpl` (B3b, which moved the role out to keep the
- * repository within its constructor dependency limit).
+ * Every document role resolves to its one shared owner (B1): five roles to `DocumentsRepositoryImpl`,
+ * `DocumentDeletion` to `DocumentDeletionImpl` (B3b) and `DocumentOcrState` to `DocumentOcrStateImpl`
+ * (SEC2j), both moved out to keep the repository within its constructor dependency limit.
  *
  * The roles of one owner are views of one instance, so a second instance behind any role would
  * split the in-process state they share. Hilt hands out one instance when the implementation class
@@ -29,7 +29,11 @@ class DocumentRoleBindingContractTest {
     @Test
     fun everyDocumentRoleIsBoundOnceToItsSingletonOwner() {
         val module = parse(MODULE_PATH)
-        val impls = mapOf(REPOSITORY to parse(REPOSITORY_PATH), DELETION to parse(DELETION_PATH))
+        val impls = mapOf(
+            REPOSITORY to parse(REPOSITORY_PATH),
+            DELETION to parse(DELETION_PATH),
+            OCR_STATE to parse(OCR_STATE_PATH),
+        )
 
         assertEquals(
             "Each document role needs one unscoped @Binds from its @Singleton owner.",
@@ -66,12 +70,15 @@ class DocumentRoleBindingContractTest {
                 .contains("DocumentQueries: 2 @Binds"),
         )
         assertTrue(
+            violations(module(allBindings), validImpls(unscoped = OCR_STATE)).contains("$OCR_STATE is not @Singleton"),
+        )
+        assertTrue(
             violations(
                 module(
-                    allBindings.replace(binding("DocumentOcrState", REPOSITORY), binding("DocumentOcrState", "OtherImpl")),
+                    allBindings.replace(binding("DocumentOcrState", OCR_STATE), binding("DocumentOcrState", REPOSITORY)),
                 ),
                 impl,
-            ).contains("DocumentOcrState: binds (OtherImpl), not ($REPOSITORY)"),
+            ).contains("DocumentOcrState: binds ($REPOSITORY), not ($OCR_STATE)"),
         )
         assertTrue(
             violations(
@@ -128,7 +135,7 @@ class DocumentRoleBindingContractTest {
         element.annotationEntries.mapNotNull { it.shortName?.asString() }.toSet()
 
     private fun validImpls(unscoped: String? = null): Map<String, KtFile> =
-        listOf(REPOSITORY to REPOSITORY_PATH, DELETION to DELETION_PATH).associate { (owner, path) ->
+        listOf(REPOSITORY to REPOSITORY_PATH, DELETION to DELETION_PATH, OCR_STATE to OCR_STATE_PATH).associate { (owner, path) ->
             val scope = if (owner == unscoped) "" else "@Singleton\n"
             owner to KotlinSourceAnalyzer.parse(path, "${scope}class $owner @Inject constructor()\n")
         }
@@ -142,12 +149,15 @@ class DocumentRoleBindingContractTest {
     private companion object {
         const val REPOSITORY = "DocumentsRepositoryImpl"
         const val DELETION = "DocumentDeletionImpl"
+        const val OCR_STATE = "DocumentOcrStateImpl"
         const val MODULE = "RepositoryModule"
         const val MODULE_PATH = "app/src/main/java/com/rafaelpaula/beamdocs/core/di/RepositoryModule.kt"
         const val REPOSITORY_PATH =
             "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/DocumentsRepositoryImpl.kt"
         const val DELETION_PATH =
             "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/DocumentDeletionImpl.kt"
+        const val OCR_STATE_PATH =
+            "data/documents/src/main/java/com/rafaelpaula/beamdocs/documents/data/repository/DocumentOcrStateImpl.kt"
 
         /**
          * Named one by one, each with its owner, so a role added without a binding, a binding
@@ -158,7 +168,7 @@ class DocumentRoleBindingContractTest {
             "DocumentCommands" to REPOSITORY,
             "DocumentCreation" to REPOSITORY,
             "PendingDocuments" to REPOSITORY,
-            "DocumentOcrState" to REPOSITORY,
+            "DocumentOcrState" to OCR_STATE,
             "DocumentDeletion" to DELETION,
             "DocumentMaintenance" to REPOSITORY,
         )

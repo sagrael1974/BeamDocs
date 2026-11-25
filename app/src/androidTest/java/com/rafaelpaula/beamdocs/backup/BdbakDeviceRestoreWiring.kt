@@ -32,6 +32,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentArtifactCommitte
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionCommitter
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionReader
 import com.rafaelpaula.beamdocs.documents.data.artifact.LiveCommitIntents
+import com.rafaelpaula.beamdocs.documents.data.artifact.LiveOcrResultWrites
 import com.rafaelpaula.beamdocs.documents.data.local.AppDatabase
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactCommitJournalRecovery
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
@@ -45,6 +46,7 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomArtifactRegist
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentDeletionSnapshotReader
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.RoomDocumentRevisionRows
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentRemindersRepositoryImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.DocumentOcrStateImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.RestoredLearningWriter
@@ -153,7 +155,7 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
             ),
             documentStore = commitStore,
             committer = committer(database, store, commitStore),
-            followUps = followUps(documents),
+            followUps = followUps(documents, ocrState(database, store)),
             payloads = payloads(store),
             dispatchers = backupDispatchers
         )
@@ -203,7 +205,6 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
         )
         return DocumentsRepositoryImpl(
             dao = database.documentsDao(),
-            artifactDao = database.documentOcrArtifactDao(),
             documentStore = documentStore,
             artifactPaths = paths,
             pdfSelector = DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators), paths, documentStore, dispatchers),
@@ -276,10 +277,24 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
             liveIntents = liveIntents
         )
 
-    private fun followUps(documents: DocumentsRepositoryImpl): RestoreFollowUpScheduler =
+    private fun ocrState(database: AppDatabase, store: EncryptedSecureDocumentStore): DocumentOcrStateImpl {
+        val registry = RoomArtifactRegistry(database.artifactRegistryDao(), dispatchers, clock = SystemDefaultZoneClock)
+        return DocumentOcrStateImpl(
+            dao = database.documentsDao(),
+            artifactDao = database.documentOcrArtifactDao(),
+            documentStore = store,
+            artifactPaths = DocumentArtifactPaths(LegacyArtifactLocatorResolver(), ArtifactStoragePathResolver(registry, store)),
+            liveWrites = LiveOcrResultWrites(),
+            dispatchers = dispatchers,
+            clock = SystemDefaultZoneClock,
+            privacyLogger = PrivacyLogger()
+        )
+    }
+
+    private fun followUps(documents: DocumentsRepositoryImpl, ocrState: DocumentOcrStateImpl): RestoreFollowUpScheduler =
         RestoreFollowUpScheduler(
             enqueueDocumentOcr = EnqueueDocumentOcrUseCase(
-                documentOcrState = documents,
+                documentOcrState = ocrState,
                 documentQueries = documents,
                 ocrScheduler = object : OcrScheduler {
                     override fun enqueue(documentId: Long) = Unit

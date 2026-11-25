@@ -65,6 +65,7 @@ class DocumentsRepositoryImplTest {
     private lateinit var artifactRefs: DocumentArtifactRefs
     private lateinit var autoBackupScheduler: AutoBackupScheduler
     private lateinit var repository: DocumentsRepositoryImpl
+    private lateinit var ocrState: DocumentOcrStateImpl
 
     @Before
     fun setup() {
@@ -97,7 +98,6 @@ class DocumentsRepositoryImplTest {
         }
         repository = DocumentsRepositoryImpl(
             dao = dao,
-            artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
@@ -105,6 +105,7 @@ class DocumentsRepositoryImplTest {
             dispatchers = testDispatchers(),
             clock = SystemDefaultZoneClock
         )
+        ocrState = ocrState(testDispatchers())
     }
 
     @Test
@@ -365,7 +366,6 @@ class DocumentsRepositoryImplTest {
         val ioDispatcher = RecordingDispatcher()
         repository = DocumentsRepositoryImpl(
             dao = dao,
-            artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
@@ -551,7 +551,6 @@ class DocumentsRepositoryImplTest {
         val ioDispatcher = RecordingDispatcher()
         repository = DocumentsRepositoryImpl(
             dao = dao,
-            artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
@@ -864,7 +863,6 @@ class DocumentsRepositoryImplTest {
         val ioDispatcher = RecordingDispatcher()
         repository = DocumentsRepositoryImpl(
             dao = dao,
-            artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
@@ -924,7 +922,6 @@ class DocumentsRepositoryImplTest {
         val ioDispatcher = RecordingDispatcher()
         repository = DocumentsRepositoryImpl(
             dao = dao,
-            artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
             pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
@@ -951,7 +948,7 @@ class DocumentsRepositoryImplTest {
             reset(dao)
             whenever(dao.getById(entity.id)).thenReturn(entity)
 
-            repository.updateOcrStatus(entity.id, null, status)
+            ocrState.updateOcrStatus(entity.id, null, status)
 
             verify(dao).updateOcrStatus(entity.id, null, status, true)
         }
@@ -962,7 +959,7 @@ class DocumentsRepositoryImplTest {
         val entity = recognizedEntity()
         whenever(dao.getById(entity.id)).thenReturn(entity)
 
-        repository.updateOcrStatus(entity.id, "partial readable text", OcrStatus.FAILED)
+        ocrState.updateOcrStatus(entity.id, "partial readable text", OcrStatus.FAILED)
 
         verify(dao).updateOcrStatus(entity.id, "partial readable text", OcrStatus.FAILED, true)
     }
@@ -989,7 +986,7 @@ class DocumentsRepositoryImplTest {
             extractedTextSnapshot = "recognized\ntext"
         )
 
-        repository.updateOcrSuccessWithArtifact(
+        ocrState.updateOcrSuccessWithArtifact(
             id = 7L,
             text = "recognized text",
             category = "bank",
@@ -1033,16 +1030,7 @@ class DocumentsRepositoryImplTest {
     @Test
     fun `getReadyOcrLayoutJson reads secure artifact ref through document store`() = runTest {
         val ioDispatcher = RecordingDispatcher()
-        repository = DocumentsRepositoryImpl(
-            dao = dao,
-            artifactDao = artifactDao,
-            documentStore = documentStore,
-            artifactPaths = artifactPaths,
-            pdfSelector = DocumentPdfSelector(dao, artifactRefs, artifactPaths, documentStore, testDispatchers()),
-            autoBackupScheduler = autoBackupScheduler,
-            dispatchers = testDispatchers(io = ioDispatcher),
-            clock = SystemDefaultZoneClock
-        )
+        ocrState = ocrState(testDispatchers(io = ioDispatcher))
         whenever(artifactDao.getByDocumentId(7L)).thenReturn(
             DocumentOcrArtifactEntity(
                 documentId = 7L,
@@ -1058,7 +1046,7 @@ class DocumentsRepositoryImplTest {
         )
         whenever(documentStore.readTextArtifact("secure-layout-ref")).thenReturn("""{"layoutVersion":1}""")
 
-        val layoutJson = repository.getReadyOcrLayoutJson(7L)
+        val layoutJson = ocrState.getReadyOcrLayoutJson(7L)
 
         org.junit.Assert.assertEquals("""{"layoutVersion":1}""", layoutJson)
         org.junit.Assert.assertEquals(1, ioDispatcher.dispatchCount)
@@ -1071,7 +1059,7 @@ class DocumentsRepositoryImplTest {
         whenever(artifactDao.getByDocumentId(7L)).thenReturn(
             readyArtifact(layoutJson = "secure-layout-ref")
         )
-        val throughLegacyColumn = repository.getReadyOcrLayoutJson(7L)
+        val throughLegacyColumn = ocrState.getReadyOcrLayoutJson(7L)
 
         whenever(artifactDao.getByDocumentId(7L)).thenReturn(
             readyArtifact(layoutJson = ArtifactRefCodec.encode(layoutRef))
@@ -1080,7 +1068,7 @@ class DocumentsRepositoryImplTest {
             .thenReturn(pendingRecord(layoutRef, ArtifactOwnerType.DOCUMENT_OCR_LAYOUT, "7"))
 
         org.junit.Assert.assertEquals("secure-layout-ref", throughLegacyColumn)
-        org.junit.Assert.assertNull(repository.getReadyOcrLayoutJson(7L))
+        org.junit.Assert.assertNull(ocrState.getReadyOcrLayoutJson(7L))
     }
 
     @Test
@@ -1093,7 +1081,7 @@ class DocumentsRepositoryImplTest {
             ArtifactRecord(ref = layoutRef, state = ArtifactState.REGISTERED, updatedAtMillis = 1L)
         )
 
-        org.junit.Assert.assertNull(repository.getReadyOcrLayoutJson(7L))
+        org.junit.Assert.assertNull(ocrState.getReadyOcrLayoutJson(7L))
         // The ref itself must never reach the store: it would come back as if it were inline text.
         verify(documentStore, never()).readTextArtifact(anyOrNull())
     }
@@ -1154,6 +1142,18 @@ class DocumentsRepositoryImplTest {
         state = ArtifactState.MIGRATION_PENDING,
         legacyOwner = ArtifactOwner(ownerType, ownerId),
         updatedAtMillis = 1L
+    )
+
+    /** The OCR role moved out of the repository in SEC2j; its tests stay here unchanged in intent. */
+    private fun ocrState(dispatchers: CoroutineDispatchers) = DocumentOcrStateImpl(
+        dao = dao,
+        artifactDao = artifactDao,
+        documentStore = documentStore,
+        artifactPaths = artifactPaths,
+        liveWrites = com.rafaelpaula.beamdocs.documents.data.artifact.LiveOcrResultWrites(),
+        dispatchers = dispatchers,
+        clock = SystemDefaultZoneClock,
+        privacyLogger = com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger()
     )
 
     private fun secureRef(kind: SecureTextArtifactKind, text: String): String =

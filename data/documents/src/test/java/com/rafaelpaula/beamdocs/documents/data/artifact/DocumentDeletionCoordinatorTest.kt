@@ -547,8 +547,9 @@ class DocumentDeletionCoordinatorTest {
             return !File(path).exists()
         }
 
-        override fun deleteTextArtifact(ref: String?) {
+        override fun deleteTextArtifact(ref: String?): Boolean {
             ref?.let { textDeleted += it }
+            return true
         }
 
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = unsupported()

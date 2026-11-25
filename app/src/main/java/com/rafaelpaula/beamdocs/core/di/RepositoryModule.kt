@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.documents.data.repository.BackupSnapshotRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.CorrectionMemoryRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentDeletionImpl
+import com.rafaelpaula.beamdocs.documents.data.repository.DocumentOcrStateImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentRemindersRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.DocumentsRepositoryImpl
 import com.rafaelpaula.beamdocs.documents.data.repository.FoldersRepositoryImpl
@@ -57,7 +58,7 @@ abstract class RepositoryModule {
 
     /**
      * One [DocumentsRepositoryImpl] behind every document role except [DocumentDeletion], which
-     * [DocumentDeletionImpl] owns: each class is a `@Singleton`, so each unscoped binding below
+     * [DocumentDeletionImpl] owns, and [DocumentOcrState], which [DocumentOcrStateImpl] owns: each class is a `@Singleton`, so each unscoped binding below
      * hands out that same instance.
      */
     @Binds
@@ -73,7 +74,7 @@ abstract class RepositoryModule {
     abstract fun bindPendingDocuments(impl: DocumentsRepositoryImpl): PendingDocuments
 
     @Binds
-    abstract fun bindDocumentOcrState(impl: DocumentsRepositoryImpl): DocumentOcrState
+    abstract fun bindDocumentOcrState(impl: DocumentOcrStateImpl): DocumentOcrState
 
     @Binds
     abstract fun bindDocumentDeletion(impl: DocumentDeletionImpl): DocumentDeletion

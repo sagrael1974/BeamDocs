@@ -535,7 +535,6 @@ class PendingScanDocumentRegistrarAndroidTest {
         val storagePaths = ArtifactStoragePathResolver(registry, documentStore)
         return DocumentsRepositoryImpl(
             dao = database.documentsDao(),
-            artifactDao = database.documentOcrArtifactDao(),
             documentStore = documentStore,
             artifactPaths = DocumentArtifactPaths(locators, storagePaths),
             pdfSelector = com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators), DocumentArtifactPaths(locators, storagePaths), documentStore, dispatchers),

@@ -21,7 +21,10 @@ class EncryptedSecureDocumentStore internal constructor(
     clock: Clock,
     monotonic: TimeSource.WithComparableMarks,
     private val privacyLogger: PrivacyLogger,
-    /** Test seams for [deleteArtifact] only: the real filesystem cannot fake a lost race. */
+    /**
+     * Test seams for [deleteArtifact] and [deleteTextArtifact] only: the real filesystem cannot
+     * fake a lost race.
+     */
     private val deleteFile: (File) -> Boolean,
     private val fileExists: (File) -> Boolean
 ) : SecureDocumentStore {
@@ -57,7 +60,9 @@ class EncryptedSecureDocumentStore internal constructor(
         filesDir = context.filesDir,
         cacheDir = context.cacheDir,
         cipher = cipher,
-        privacyLogger = privacyLogger
+        privacyLogger = privacyLogger,
+        deleteFile = deleteFile,
+        fileExists = fileExists
     )
     private val shareDisplayNames = EncryptedShareDisplayNameStore(context.cacheDir, cipher, clock)
 
@@ -218,9 +223,7 @@ class EncryptedSecureDocumentStore internal constructor(
     override fun readTextArtifact(ref: String?): String? =
         textArtifacts.read(ref)
 
-    override fun deleteTextArtifact(ref: String?) {
-        textArtifacts.delete(ref)
-    }
+    override fun deleteTextArtifact(ref: String?): Boolean = textArtifacts.delete(ref)
 
     override fun createDocumentFile(fileName: String): File =
         pdfFileManager.createDocumentFile(fileName)
@@ -229,9 +232,7 @@ class EncryptedSecureDocumentStore internal constructor(
         val file = File(path)
         // A missing file is not encrypted by this check, so it has no readable cache to forget.
         val wasSecure = cipher.isEncrypted(file)
-        runCatching { if (fileExists(file)) deleteFile(file) }
-        // The answer is the end state: delete() also says false when another cleaner won the race.
-        val gone = runCatching { !fileExists(file) }.getOrDefault(false)
+        val gone = EndStateFileDeletion.delete(file, deleteFile, fileExists)
         if (!gone) privacyLogger.error(SafeErrorCode.of("secure_document_delete_failed"))
         if (wasSecure) {
             pdfCache.forgetDeletedArtifact(file)

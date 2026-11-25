@@ -1,18 +1,17 @@
 package com.rafaelpaula.beamdocs.documents.data.repository
 
-import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
+import com.rafaelpaula.beamdocs.documents.data.artifact.LiveOcrResultWrites
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentsDao
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.ArtifactStoragePathResolver
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPaths
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactRefs
-import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.LegacyArtifactLocatorResolver
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRegistry
 import com.rafaelpaula.beamdocs.documents.domain.migration.ArtifactMaterializationScheduler
@@ -55,9 +54,14 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
     private var caller: Job? = null
     private var returned = false
     private var cancelCallerWhileSaving = false
+    private val liveWrites = LiveOcrResultWrites()
+    private val logger: PrivacyLogger = mock()
+    private val undeletable = mutableSetOf<String>()
+    private val liveAtSave = mutableListOf<Boolean>()
+    private val liveAtSettle = mutableListOf<Boolean>()
 
     private lateinit var dao: DocumentsDao
-    private lateinit var repository: DocumentsRepositoryImpl
+    private lateinit var repository: DocumentOcrStateImpl
 
     @Before
     fun setup() {
@@ -78,30 +82,27 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
 
         whenever(documentStore.saveTextArtifact(any(), any(), any())).thenAnswer { invocation ->
             val kind = invocation.arguments[1] as SecureTextArtifactKind
+            liveAtSave += liveWrites.isLive(DOCUMENT_ID)
             if (cancelCallerWhileSaving) checkNotNull(caller).cancel()
             "/files/text/new_${kind.name.lowercase()}_${++savedCount}.bdtxt".also { files += it }
         }
         whenever(documentStore.deleteTextArtifact(anyOrNull())).thenAnswer { invocation ->
-            (invocation.arguments[0] as? String)?.let(files::remove)
-            Unit
+            liveAtSettle += liveWrites.isLive(DOCUMENT_ID)
+            val ref = invocation.arguments[0] as? String
+            if (ref != null && ref !in undeletable) files.remove(ref)
+            ref == null || ref !in files
         }
         artifactDao.stub { onBlocking { getByDocumentId(DOCUMENT_ID) } doSuspendableAnswer { storedArtifact } }
 
-        repository = DocumentsRepositoryImpl(
+        repository = DocumentOcrStateImpl(
             dao = dao,
             artifactDao = artifactDao,
             documentStore = documentStore,
             artifactPaths = artifactPaths,
-            pdfSelector = DocumentPdfSelector(
-                dao,
-                DocumentArtifactRefs(locators = locators),
-                artifactPaths,
-                documentStore,
-                dispatchers
-            ),
-            autoBackupScheduler = mock<AutoBackupScheduler>(),
+            liveWrites = liveWrites,
             dispatchers = dispatchers,
-            clock = SystemDefaultZoneClock
+            clock = SystemDefaultZoneClock,
+            privacyLogger = logger
         )
     }
 
@@ -205,6 +206,116 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
         assertEquals("only files the row names are left", namedByTheRow() + RETIRED_CACHE, files.toSet())
     }
 
+    /** SEC2j criterion 5: the sweep sees the document as live from before its first file until settled. */
+    @Test
+    fun aCommittedWriteHoldsTheDocumentLiveFromTheFirstFileUntilItsFilesAreSettled() = runTest {
+        givenAnEarlierResult()
+        daoWrite { artifact -> commit(artifact) }
+
+        writeResult()
+
+        assertLiveThroughoutAndReleased()
+    }
+
+    @Test
+    fun aFailedWriteHoldsTheDocumentLiveUntilItsFilesAreSettled() = runTest {
+        givenAnEarlierResult()
+        daoWrite { throw IllegalStateException("write") }
+
+        runCatching { writeResult() }
+
+        assertLiveThroughoutAndReleased()
+    }
+
+    @Test
+    fun aCancelledWriteHoldsTheDocumentLiveUntilItsFilesAreSettled() = runTest {
+        givenAnEarlierResult()
+        cancelCallerWhileSaving = true
+        daoWrite { artifact -> commit(artifact) }
+
+        val job = launchCaller { writeResult() }
+
+        assertTrue(job.isCancelled)
+        assertLiveThroughoutAndReleased()
+    }
+
+    @Test
+    fun aWriteThatFailsBeforeItsFirstFileStillLeavesTheRegistry() = runTest {
+        val artifactDao = mock<DocumentOcrArtifactDao>()
+        artifactDao.stub { onBlocking { getByDocumentId(DOCUMENT_ID) } doSuspendableAnswer { error("db closed") } }
+        val failing = DocumentOcrStateImpl(
+            dao = dao,
+            artifactDao = artifactDao,
+            documentStore = mock(),
+            artifactPaths = mock(),
+            liveWrites = liveWrites,
+            dispatchers = CoroutineDispatchers(Dispatchers.Unconfined, Dispatchers.Unconfined, Dispatchers.Unconfined),
+            clock = SystemDefaultZoneClock,
+            privacyLogger = logger
+        )
+
+        runCatching { writeResult(failing) }
+
+        assertFalse(liveWrites.isLive(DOCUMENT_ID))
+    }
+
+    /** SEC2j criterion 2: a file the settle cannot delete never fails the result; it is counted once. */
+    @Test
+    fun aCommittedResultWhoseEarlierFilesStayStillSucceedsAndCountsThemOnce() = runTest {
+        givenAnEarlierResult()
+        undeletable += setOf(OLD_LAYOUT, OLD_SNAPSHOT)
+        daoWrite { artifact -> commit(artifact) }
+
+        writeResult()
+
+        assertTrue(files.containsAll(setOf(OLD_LAYOUT, OLD_SNAPSHOT)))
+        assertEquals(emptySet<String>(), missingFilesOfTheRow())
+        assertEquals(listOf("ocr_result_file_delete_failed count=2"), loggedWarnings())
+    }
+
+    @Test
+    fun aFailedWriteWhoseNewFilesStayReportsItsOwnFailureAndCountsThem() = runTest {
+        givenAnEarlierResult()
+        documentStoreForUndeletableNewFiles()
+        daoWrite { throw IllegalStateException("write") }
+
+        val thrown = runCatching { writeResult() }.exceptionOrNull()
+
+        assertEquals("write", thrown?.message)
+        assertEquals(listOf("ocr_result_file_delete_failed count=2"), loggedWarnings())
+    }
+
+    @Test
+    fun aSettleThatDeletesEverythingLogsNothing() = runTest {
+        givenAnEarlierResult()
+        daoWrite { artifact -> commit(artifact) }
+
+        writeResult()
+
+        assertEquals(emptyList<String>(), loggedWarnings())
+    }
+
+    private fun assertLiveThroughoutAndReleased() {
+        assertTrue("files were written", liveAtSave.isNotEmpty())
+        assertTrue("files were settled", liveAtSettle.isNotEmpty())
+        assertTrue("live while the files are written", liveAtSave.all { it })
+        assertTrue("live while the files are settled", liveAtSettle.all { it })
+        assertFalse("released after the settle", liveWrites.isLive(DOCUMENT_ID))
+    }
+
+    /** Every new file this write saves refuses to go. */
+    private fun documentStoreForUndeletableNewFiles() {
+        undeletable += (1..10).flatMap { n ->
+            SecureTextArtifactKind.entries.map { kind -> "/files/text/new_${kind.name.lowercase()}_$n.bdtxt" }
+        }
+    }
+
+    /** Code and metadata of every `warn` call; the metadata is the count-only log form. */
+    private fun loggedWarnings(): List<String> =
+        org.mockito.Mockito.mockingDetails(logger).invocations
+            .filter { it.method.name.startsWith("warn") }
+            .map { "${it.arguments[0]} ${(it.arguments[1] as com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata).asLogString()}" }
+
     private fun givenAnEarlierResult() {
         storedArtifact = DocumentOcrArtifactEntity(
             documentId = DOCUMENT_ID,
@@ -257,8 +368,8 @@ class DocumentsRepositoryOcrWriteOutcomeTest {
         }
     }
 
-    private suspend fun writeResult() {
-        repository.updateOcrSuccessWithArtifact(
+    private suspend fun writeResult(target: DocumentOcrStateImpl = repository) {
+        target.updateOcrSuccessWithArtifact(
             id = DOCUMENT_ID,
             text = "new text",
             category = "bank",

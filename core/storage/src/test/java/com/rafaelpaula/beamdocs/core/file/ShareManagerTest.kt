@@ -661,9 +661,8 @@ class ShareManagerTest {
 
         override fun readTextArtifact(ref: String?): String? = error("text artifact call on a PDF-only test double")
 
-        override fun deleteTextArtifact(ref: String?) {
+        override fun deleteTextArtifact(ref: String?): Boolean =
             error("text artifact call on a PDF-only test double")
-        }
 
         override fun savePdf(sourceUri: OperationalUri, fileName: String): String? = null
         override fun <T> withReadablePdf(
@@ -695,9 +694,8 @@ class ShareManagerTest {
 
         override fun readTextArtifact(ref: String?): String? = error("text artifact call on a PDF-only test double")
 
-        override fun deleteTextArtifact(ref: String?) {
+        override fun deleteTextArtifact(ref: String?): Boolean =
             error("text artifact call on a PDF-only test double")
-        }
 
         val copyCount = AtomicInteger(0)
 

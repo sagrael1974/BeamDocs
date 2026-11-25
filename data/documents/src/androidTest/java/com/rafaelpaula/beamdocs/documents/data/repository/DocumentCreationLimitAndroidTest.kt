@@ -170,7 +170,6 @@ class DocumentCreationLimitAndroidTest {
         )
         return DocumentsRepositoryImpl(
             dao = database.documentsDao(),
-            artifactDao = database.documentOcrArtifactDao(),
             documentStore = store,
             artifactPaths = paths,
             pdfSelector = DocumentPdfSelector(database.documentsDao(), DocumentArtifactRefs(locators), paths, store, dispatchers),
