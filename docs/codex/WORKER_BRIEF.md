@@ -104,7 +104,30 @@ The coordinator fills in:
   slice whatever its size (T2, 2026-11-14: about two thirds of a five-file
   slice). Neighboring Light-tier slices in the same area go through one
   coordinator cycle: one scope table and approval, one worker, one PR with one
-  commit per slice. Full-tier slices are never batched.
+  commit per slice. Unrelated Full-tier slices are never batched; findings of
+  one review chain follow the next point.
+- **Batch one review chain.** Findings that a review or QA run turns up after
+  a slice go into one follow-up slice, not one slice each, when all of these
+  hold:
+  - they break the same invariant at its single implementation site (one
+    owner module, one protected-area decision), for example "OCR status and
+    result writes of one document are ordered, and the PENDING write and the
+    OCR request stay together";
+  - Rafael approves them in one scope table, one acceptance criterion per
+    finding, each with its check;
+  - none needs a product or protected-scope decision he has not made yet, a
+    data-model or migration change, or its own device proof on a real phone;
+  - the batch fits this section's turn budget and the Full-tier QA budget
+    (about 10 scenarios).
+
+  The batch is one worker, one PR with one commit per finding in scope-table
+  order, one review, one QA run and one gate. Before the scope table the
+  coordinator maps every writer and call site of the invariant, so the
+  chain's later findings land in this batch instead of the next review. Stay
+  micro when any condition fails, when the fix reverts a reported regression,
+  or when a finding can only be judged after the earlier fix is merged and
+  running. Measured on SEC2k-SEC2l (2026-11-25): coordinator, QA and review
+  were about 60% of a slice's cost.
 - **Short briefs for the Light tier:** fill in the fields and point to this
   file. Do not restate its rules in the brief.
 
@@ -163,7 +186,7 @@ K1/K3a at 462k over 268 turns). The worker cap moved the cost into the
 coordinator.
 
 - **Scope of a session:** one coordinator session runs at most two slices, or
-  one Light-tier batch.
+  one batch (Light-tier or review chain).
 - **Context check:** after each merge, and before starting a new slice, the
   coordinator calls `get_usage` for session `self` (load it first with
   `ToolSearch` `select:mcp__ccd_session_mgmt__get_usage`).
