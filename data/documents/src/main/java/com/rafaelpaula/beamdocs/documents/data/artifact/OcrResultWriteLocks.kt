@@ -4,7 +4,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * One OCR result write per document at a time (SEC2k).
+ * One OCR result write per document at a time (SEC2k); since SEC2l a status write for the document
+ * takes the same lock. The lock is not reentrant: nothing that holds it may call another writer
+ * that takes it.
  *
  * `DocumentOcrStateImpl` holds a document's lock from reading the row's earlier result until its
  * files are settled. Two overlapping writes for one document otherwise race on the text file names:

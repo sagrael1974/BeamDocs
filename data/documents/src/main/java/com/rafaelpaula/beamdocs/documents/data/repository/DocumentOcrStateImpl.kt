@@ -169,7 +169,7 @@ class DocumentOcrStateImpl @Inject constructor(
         currentCoroutineContext().ensureActive()
     }
 
-    /** The documents whose result write lock is held or waited on right now; for tests (SEC2k). */
+    /** The documents whose OCR write lock is held or waited on by a result or status write; for tests. */
     internal fun resultWriteLockEntries(): Int = writeLocks.entryCount()
 
     private fun OcrArtifactWrite.toEntity(
