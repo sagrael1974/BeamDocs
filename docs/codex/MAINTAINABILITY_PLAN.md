@@ -129,7 +129,7 @@ Rejected alternatives:
 | DQ6 | Supersede the "split only at the ninth dependency" rule for `DocumentsViewModel`, so Home and Folders can move into their reserved modules (phase F)? | **Decided 2026-11-21: no (variant B).** One `DocumentsViewModel` stays; F2 is struck from this plan. At 351 lines and 8 dependencies the class is inside both limits, no planned slice needs a ninth dependency, and F1 pinned the list contract (tab switch resets, return from Detail keeps). Separate ViewModels could keep that contract too, but today the rebuild cost and regression risk outweigh the gain. Revisit when a concrete feature shows a responsibility boundary or needs a ninth dependency. F3 deletes `:feature:home` and `:feature:folders` instead. | Otherwise `:feature:home` and `:feature:folders` stay empty indefinitely. In that case F3 should delete them instead. |
 | DQ7 | `:feature:backup`: activate it, or delete the reservation? | **Decided 2026-11-21: delete it**, in F3 together with `:feature:home` and `:feature:folders` (Rafael: "Tak, usuń wszystkie trzy"). Backup UI lives in Settings, and no split is planned. | An empty module costs a gate entry and confuses the module map. |
 | DQ8 | New tooling: lint for every module with a baseline (Q1), Dependabot (T8), a screenshot-test plugin (Q4), coverage (Q5)? | Q1 and T8 yes. Q4 and Q5 as separate, later decisions. | Each adds a dependency or an external service, so each needs its own yes. |
-| DQ9 | Dependency vulnerability scanning (SEC4): GitHub Dependabot security alerts, an OSV-Scanner job in CI, or neither? | Dependabot security alerts, together with T8. | Without it a known CVE in a library is noticed only by chance. An extra scanner job adds CI minutes and a second report for the same data. |
+| DQ9 | Dependency vulnerability scanning (SEC4): GitHub Dependabot security alerts, an OSV-Scanner job in CI, or neither? | **Decided 2026-11-25** (Rafael: "Po 1.12, z Actions"): Dependabot security alerts with GitHub's automatic dependency submission, enabled after 2026-12-01 when Actions minutes return (SEC4). | Without it a known CVE in a library is noticed only by chance. An extra scanner job adds CI minutes and a second report for the same data. |
 | DQ10 | Which data must a new `.bdbak` keep (phase BK)? | **Approved 2026-11-07** (after an external review, checked on `main` `3999dcee`). Kept today: PDFs, titles, folders, favourites, reminders, editable revisions; the thumbnail is regenerated from the current PDF. Added: **A** `nameSource`, `requiresSignature`, the original `sourceType` (restore writes `restore` today, which loses the A4 copy and import naming rules) and a manual document type with a provenance marker (schema 35: today a manual choice and the analysis share `category`/`analysisType`, and the OCR result write overwrites both; existing rows count as unknown provenance and migration 34 -> 35 keeps their `analysisType` and `category` and marks them `AUTO`, decided 2026-11-07: a later OCR may therefore replace even a real manual correction made before the migration, because correction memory records a rule only under conditions (a signal fingerprint) and never restores the choice for one document); **B** correction-memory rules, correction preferences and folder preferences, only in the encrypted workspace entry, folder ids remapped also inside `targetKey`, a second import of the same archive does not raise learning counters again; **C** the saved signature only when the user opts in at export ("include saved signature", off by default, because the UI promises it stays on this device); a local signature wins, restore reports the skip, and a failed or interrupted restore keeps the existing one. Excluded: **D** OCR text and analysis (restore queues OCR after the commit, best effort, so the message promises an attempt to recognise the text again, not reprocessing or an identical result); **E** app preferences; **F** drafts and pending sessions; never permissions, device keys, biometrics, App Lock or purchase state. The export shows this scope before the archive is written. New archives are format v4; v1-v3 restore by their existing rules; an older app refuses v4 as unsupported before writing anything. | Without a fixed list the BK criteria cannot be tested, and every later field becomes an ad-hoc format change. |
 
 ## 6. Measured Baseline (2026-10-24, `origin/main` 3887d89e)
@@ -5485,6 +5485,19 @@ real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
 C0.1, C0.3 and C0.4. *Measured:* concurrency fixes with a forced-order test.
 
 **SEC4. Dependency vulnerability scanning (DQ9).** Lands with T8.
+
+*Decided 2026-11-25* (Rafael: "Po 1.12, z Actions"): Dependabot security alerts,
+fed by GitHub's automatic dependency submission. For Gradle, GitHub's docs list no
+static detection of dependencies (transitive included); the dependency graph comes from
+automatic dependency submission, a built-in Actions workflow that resolves build-time
+dependencies, so it costs Actions minutes in this private repository. Enable it after
+2026-12-01, when the minutes return, together with restoring the required CI check.
+Enabling is a repository settings change: Rafael does it, or the agent does it on his
+explicit OK. Before enabling, check that alerts are available for this private repository
+on the current plan, then confirm the first submission run lists Gradle dependencies
+(direct and transitive). No Dependabot version-update PRs: T8's quarterly dependency day
+stays. The app is not released, so nobody is exposed meanwhile; an open alert is part of
+the release gate.
 
 ## 8. Sequence
 
