@@ -294,6 +294,21 @@ class EnqueueDocumentOcrUseCaseTest {
         verify(ocrScheduler, never()).enqueue(any())
     }
 
+    @Test
+    fun `after review a caller cancelled while a snapshot read succeeds writes nothing`() = runTest {
+        whenever(documentsRepository.getDocumentSnapshot(DOCUMENT_ID, resolveReadableThumbnail = false))
+            .thenAnswer {
+                caller.cancel()
+                snapshot(OcrStatus.NONE)
+            }
+
+        runCancellable { useCase.afterPostScanReview(DOCUMENT_ID, reported::add) }
+
+        assertCancellationEscaped()
+        verify(documentsRepository, never()).updateOcrStatus(any(), anyOrNull(), any())
+        verify(ocrScheduler, never()).enqueue(any())
+    }
+
     private fun TestScope.runCancellable(block: suspend () -> Unit) {
         caller = launch {
             try {

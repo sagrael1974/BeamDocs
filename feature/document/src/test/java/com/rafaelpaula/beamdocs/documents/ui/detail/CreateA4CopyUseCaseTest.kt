@@ -130,26 +130,30 @@ class CreateA4CopyUseCaseTest {
         verify(repository).updateOcrStatus(42L, null, OcrStatus.FAILED)
     }
 
-    /** The copy has committed; a cancelled caller gets its cancellation, not a FAILED OCR mark. */
+    /**
+     * The copy has committed; a failed PENDING write is still marked FAILED under a cancelled
+     * caller (SEC2m), and the caller gets its cancellation afterwards.
+     */
     @Test
-    fun `a copy cancelled while its OCR is marked pending hands the cancellation on`() = runTest {
-        givenEligibleSource()
-        whenever(a4CopyWriter.createA4Copy(any(), any())).thenReturn(A4CopyOutcome.Created(42L))
-        lateinit var caller: Job
-        var result: CreateA4CopyResult? = null
-        whenever(repository.updateOcrStatus(42L, null, OcrStatus.PENDING)).thenAnswer {
-            caller.cancel()
-            throw IllegalStateException("db closed")
+    fun `a copy cancelled while its OCR pending write fails marks it failed, then hands the cancellation on`() =
+        runTest {
+            givenEligibleSource()
+            whenever(a4CopyWriter.createA4Copy(any(), any())).thenReturn(A4CopyOutcome.Created(42L))
+            lateinit var caller: Job
+            var result: CreateA4CopyResult? = null
+            whenever(repository.updateOcrStatus(42L, null, OcrStatus.PENDING)).thenAnswer {
+                caller.cancel()
+                throw IllegalStateException("db closed")
+            }
+
+            caller = launch { result = useCase(7L) }
+            caller.join()
+
+            assertTrue(caller.isCancelled)
+            assertNull(result)
+            verify(ocrScheduler, never()).enqueue(any())
+            verify(repository).updateOcrStatus(42L, null, OcrStatus.FAILED)
         }
-
-        caller = launch { result = useCase(7L) }
-        caller.join()
-
-        assertTrue(caller.isCancelled)
-        assertNull(result)
-        verify(ocrScheduler, never()).enqueue(any())
-        verify(repository, never()).updateOcrStatus(42L, null, OcrStatus.FAILED)
-    }
 
     @Test
     fun `a copy cancelled while marking OCR failed hands the cancellation on`() = runTest {

@@ -32,7 +32,7 @@ import kotlinx.coroutines.withContext
  *
  * The caller's own cancellation is handed on at every step except inside [withStatus], whose
  * `PENDING` write, scheduler call and failure fallback finish first (SEC2m). The snapshot read in
- * [afterPostScanReview] stays cancellable.
+ * [afterPostScanReview] stays cancellable, also when it returns normally.
  *
  * Re-enqueuing OCR that a cancelled draft deletion may have stopped is not one of these modes. It
  * answers a different question and stays in `DeleteDocumentUseCase`.
@@ -90,6 +90,8 @@ class EnqueueDocumentOcrUseCase @Inject constructor(
         val snapshot = suspendRunCatching {
             documentQueries.getDocumentSnapshot(documentId, resolveReadableThumbnail = false)
         }.getOrNull()
+        // The read stays cancellable even when it returns normally: [withStatus] no longer checks.
+        currentCoroutineContext().ensureActive()
         val shouldEnqueue = snapshot == null || PostScanOcrEnqueuePolicy.shouldEnqueuePostScanOcr(
             ocrStatus = snapshot.ocrStatus,
             hasExtractedText = !snapshot.extractedText.isNullOrBlank()

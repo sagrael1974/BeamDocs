@@ -494,7 +494,8 @@ use case KDoc:
   meanwhile. (3) The caller's cancellation reaches the caller after that
   sequence, so the call never returns normally once its caller is cancelled.
   (4) The snapshot read in `afterPostScanReview` stays cancellable: a caller
-  cancelled there writes nothing and asks no scheduler.
+  cancelled there, whether the read fails or returns, writes nothing and asks
+  no scheduler.
 - **Consumers:** `CreateA4CopyUseCase` and `DocumentPostScanReviewCommands`
   (through `afterPostScanReview`), both run from `DocumentDetailViewModel`.
 - **Tests:** `EnqueueDocumentOcrUseCaseTest` (1) "a caller cancelled after the
@@ -503,11 +504,12 @@ use case KDoc:
   cancelled while a pending write fails reports, marks failed, then is
   cancelled" and "a caller cancelled while marking failed keeps the report";
   (3) the same three cancelled-caller tests; (4) "after review a caller
-  cancelled while reading the snapshot writes nothing".
+  cancelled while reading the snapshot writes nothing" and "after review a
+  caller cancelled while a snapshot read succeeds writes nothing".
 
-The deletion repair below is
-the one other direct enqueue; `OcrEnqueueSiteTest` pins who may import
-`OcrScheduler` and call `enqueue` (by name, without type resolution).
+The deletion repair below is the one other direct enqueue;
+`OcrEnqueueSiteTest` pins who may import `OcrScheduler` and call `enqueue` (by
+name, without type resolution).
 
 Expired-draft cleanup (C0.3, 2026-10-27; supersedes the repository-internal
 cleanup that deleted first and cancelled OCR afterwards): each draft is a

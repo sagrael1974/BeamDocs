@@ -32,8 +32,9 @@ import org.mockito.kotlin.whenever
 
 /**
  * The post-save OCR handoff is best effort, but only against failures: a caller cancelled at any of
- * its steps gets the cancellation back instead of a saved result, and nothing is marked or logged on
- * its behalf. The save itself has committed by then.
+ * its steps gets the cancellation back instead of a saved result. A caller cancelled during the
+ * snapshot read gets nothing marked or logged; once the OCR request has started (SEC2m), its
+ * failure is still logged and marked FAILED first. The save itself has committed by then.
  */
 class DocumentPostScanReviewCommandsTest {
 
@@ -78,19 +79,24 @@ class DocumentPostScanReviewCommandsTest {
     }
 
     @Test
-    fun `a save cancelled while OCR is marked pending neither logs nor marks it failed`() = runTest {
-        whenever(documentsRepository.updateOcrStatus(DOCUMENT_ID, null, OcrStatus.PENDING)).thenAnswer {
-            caller.cancel()
-            throw IllegalStateException("db closed")
+    fun `a save cancelled while a pending write fails logs, marks it failed, then hands the cancellation on`() =
+        runTest {
+            val failure = IllegalStateException("db closed")
+            whenever(documentsRepository.updateOcrStatus(DOCUMENT_ID, null, OcrStatus.PENDING)).thenAnswer {
+                caller.cancel()
+                throw failure
+            }
+
+            caller = launch { result = commands.save(pendingInput()) }
+            caller.join()
+
+            assertCancelled()
+            // From entry into withStatus the sequence finishes under a cancelled caller (SEC2m).
+            inOrder(errorTracker, documentsRepository) {
+                verify(errorTracker).logNonFatal(failure, "post_scan_review_ocr_enqueue_failed")
+                verify(documentsRepository).updateOcrStatus(DOCUMENT_ID, null, OcrStatus.FAILED)
+            }
         }
-
-        caller = launch { result = commands.save(pendingInput()) }
-        caller.join()
-
-        assertCancelled()
-        verify(errorTracker, never()).logNonFatal(any(), anyOrNull())
-        verify(documentsRepository, never()).updateOcrStatus(DOCUMENT_ID, null, OcrStatus.FAILED)
-    }
 
     @Test
     fun `a save cancelled while OCR is marked failed hands the cancellation on`() = runTest {
