@@ -2963,6 +2963,11 @@ Engineering rules:
   counts and never fails on - is swept once no column names it and no OCR
   write for the document is live; the contract is in
   `BeamDocs_Security_Privacy_Architecture.md` -> Artifact Deletion Boundary.
+  Since SEC2k (2026-11-25) only one result write per document runs at a time,
+  from reading the earlier result until its files are settled: a replaced OCR
+  worker could otherwise still be writing, and the first-free file naming let
+  two writes share a path that one of them then deleted. The contract sits
+  next to the orphan sweep's in the same section.
   Since D1b the write carries no derived cache; a cache row left from before,
   and its files, are the D1b cleanup's.
 - Migration 29 -> 30 added `legacy_artifact_delete_intents`, whose row held a

@@ -19,6 +19,9 @@ import org.junit.Test
  * consumer receives it only when it asks for it with no default to fall back on. This gate reads
  * those declarations. Like [DocumentRoleBindingContractTest] it parses without type resolution, so
  * names are matched as written, which errs towards failing.
+ *
+ * The writer itself stays `@Singleton` too (SEC2k): it owns the per-document lock that keeps one
+ * OCR result write per document at a time, and a second writer would hold a second set of locks.
  */
 class LiveOcrResultWritesBindingContractTest {
 
@@ -33,7 +36,7 @@ class LiveOcrResultWritesBindingContractTest {
     @Test
     fun theGateFailsForEachBrokenDeclaration() {
         val registry = "@Singleton\nclass $REGISTRY @Inject constructor()\n"
-        val writer = "class $WRITER @Inject constructor(private val liveWrites: $REGISTRY)\n"
+        val writer = "@Singleton\nclass $WRITER @Inject constructor(private val liveWrites: $REGISTRY)\n"
         val sweep = "class $SWEEP internal constructor(private val liveWrites: $REGISTRY) {\n" +
             "    @Inject constructor(liveWrites: $REGISTRY) : this(liveWrites = liveWrites)\n}\n"
         fun check(r: String = registry, w: String = writer, s: String = sweep) = violations(
@@ -48,6 +51,7 @@ class LiveOcrResultWritesBindingContractTest {
             check(r = registry.replace("@Inject constructor()", "constructor()"))
                 .contains("$REGISTRY has no @Inject constructor without parameters"),
         )
+        assertTrue(check(w = writer.replace("@Singleton\n", "")).contains("$WRITER is not @Singleton"))
         assertTrue(
             check(w = writer.replace("liveWrites: $REGISTRY", "liveWrites: $REGISTRY = $REGISTRY()"))
                 .contains("$WRITER: $REGISTRY parameter has a default"),
@@ -79,6 +83,10 @@ class LiveOcrResultWritesBindingContractTest {
         }
         failures += consumerViolations(writer, WRITER)
         failures += consumerViolations(sweep, SWEEP)
+        // SEC2k: the per-document result write lock is a member of the writer, so one writer per process.
+        if (classNamed(writer, WRITER)?.let { "Singleton" in annotationNames(it) } != true) {
+            failures += "$WRITER is not @Singleton"
+        }
         return failures
     }
 

@@ -711,6 +711,49 @@ Out of scope unless explicitly approved:
     `LivingDocumentOrphanTextSweepAndroidTest` (files written without a
     commit are swept, a committed result survives and reads back, a previous
     result left by a failed delete is swept).
+- Contract: one OCR result write per document at a time
+  (`DocumentOcrStateImpl.updateOcrSuccessWithArtifact` with
+  `OcrResultWriteLocks`, owner `:data:documents`; SEC2k, 2026-11-25). Two
+  writes for one document can overlap: `WorkManagerOcrScheduler` replaces a
+  document's unique OCR work, and the cancelled worker may still be writing
+  when the new one starts. `SecureTextArtifactFiles` names a file by the first
+  name no existing file holds, so an overlapping write could save into a path
+  another write had just freed and then delete it as "the earlier result", or
+  a cancelled write could delete a path a newer committed row names.
+  - **Purpose:** a write never deletes a file its own committed row or a newer
+    committed row names, and every file a committed row names holds that
+    write's result.
+  - **Invariants:** (1) a write holds its document's lock from reading the
+    earlier result until its files are settled, on success, file or row
+    failure and cancellation alike, before and after the commit; (2) writes
+    for different documents never wait for each other, and OCR extraction and
+    analysis run outside the lock; (3) a write cancelled while it waits
+    acquires nothing: it writes no file, commits nothing and leaves the holder
+    alone; (4) a document's lock entry exists only while a write holds or
+    waits on it, and is never removed while another write does; (5) the write
+    registers in `LiveOcrResultWrites` before it waits for the lock, so a
+    waiting write counts as live and only makes the orphan sweep skip the
+    document, and unregisters after its files are settled. (observed) The lock
+    is in memory and belongs to the `@Singleton` writer; like the registry, a
+    process death empties it with every write it guarded.
+  - **Consumers:** `OcrArtifactPersistence` (`:data:ocr`, run by `OcrWorker`),
+    the only caller.
+  - **Tests:** `OcrResultWriteSerializationTest`, over a fake disk that names
+    files like `FileNamingUtils.getUniqueName`: (1) "a write that read the
+    earlier result before an overlapping commit keeps every file its row
+    names" and "an older write cancelled while it writes a file never removes
+    a file the newer row names" (both red on `main`), "a following write does
+    not read the row before the earlier write has settled its files", and "the
+    lock is released after" a successful write, a file save failure, a row
+    write failure, a cancellation before the commit and one reported after
+    it; (2) "writes for different documents do not wait for each other"; (3)
+    "a write cancelled while it waits for the document writes nothing and
+    leaves the holder alone"; (4) "a lock entry stays while any writer holds
+    or waits and goes with the last"; (5) `DocumentsRepositoryOcrWriteOutcomeTest`
+    `aCommittedWriteHoldsTheDocumentLiveFromTheFirstFileUntilItsFilesAreSettled`
+    and its failure and cancellation siblings, and
+    `LiveOcrResultWritesBindingContractTest`, which also requires the writer to
+    stay `@Singleton`.
 - The retired derived OCR cache (D1b, 2026-11-04) is a separate pass with its
   own rule; the orphan sweep keeps every limit above. Nothing writes the `OCR_DERIVED_*` kinds any more and nothing
   ever read their values, so `OcrDerivedCacheCleanup` deletes every regular

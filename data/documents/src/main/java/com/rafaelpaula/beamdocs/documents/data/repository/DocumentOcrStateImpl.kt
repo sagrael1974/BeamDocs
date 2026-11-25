@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
 import com.rafaelpaula.beamdocs.core.privacy.PrivacySafeString
 import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.documents.data.artifact.LiveOcrResultWrites
+import com.rafaelpaula.beamdocs.documents.data.artifact.OcrResultWriteLocks
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactDao
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactEntity
 import com.rafaelpaula.beamdocs.documents.data.local.DocumentOcrArtifactStatus
@@ -34,6 +35,7 @@ import kotlinx.coroutines.withContext
  * The result write owns the `document_<id>_<kind>.bdtxt` files of a living document: it is their
  * only writer, and it holds the document in [LiveOcrResultWrites] from before the first file until
  * the files are settled, so the orphan text sweep never decides about a file it may still commit.
+ * Since SEC2k only one result write per document runs at a time ([OcrResultWriteLocks]).
  */
 @Singleton
 class DocumentOcrStateImpl @Inject constructor(
@@ -46,6 +48,9 @@ class DocumentOcrStateImpl @Inject constructor(
     private val clock: Clock,
     private val privacyLogger: PrivacyLogger
 ) : DocumentOcrState {
+
+    // One per process: this class is the @Singleton writer (LiveOcrResultWritesBindingContractTest).
+    private val writeLocks = OcrResultWriteLocks()
 
     override suspend fun getReadyOcrLayoutJson(id: Long): String? = withContext(dispatchers.io) {
         artifactDao.getByDocumentId(id)
@@ -91,62 +96,70 @@ class DocumentOcrStateImpl @Inject constructor(
         artifact: OcrArtifactWrite
     ) {
         // Before the first file exists: a sweep that misses this registration cannot have listed one.
+        // A write waiting for the document's lock counts as live, which only makes the sweep skip it.
         liveWrites.register(id)
         try {
-            val now = clock.millis()
-            val previousArtifact = artifactDao.getByDocumentId(id)
-            val newArtifactRefs = mutableListOf<String>()
-            fun secureText(kind: SecureTextArtifactKind, text: String): String =
-                documentStore.saveTextArtifact(id, kind, text)?.also { newArtifactRefs += it }
-                    ?: error("Failed to secure OCR text artifact")
+            // SEC2k: held from reading the earlier result until the files are settled. Overlapping
+            // writes otherwise share a freed text file name and delete a file a newer row names.
+            writeLocks.withLock(id) {
+                val now = clock.millis()
+                val previousArtifact = artifactDao.getByDocumentId(id)
+                val newArtifactRefs = mutableListOf<String>()
+                fun secureText(kind: SecureTextArtifactKind, text: String): String =
+                    documentStore.saveTextArtifact(id, kind, text)?.also { newArtifactRefs += it }
+                        ?: error("Failed to secure OCR text artifact")
 
-            var committed = false
-            suspend fun settleFiles() = withContext(NonCancellable) {
-                val kept = if (committed) {
-                    deleteStoredOcrArtifactRefs(previousArtifact)
-                } else {
-                    newArtifactRefs.count { ref -> !deleteTextArtifact(ref) }
+                var committed = false
+                suspend fun settleFiles() = withContext(NonCancellable) {
+                    val kept = if (committed) {
+                        deleteStoredOcrArtifactRefs(previousArtifact)
+                    } else {
+                        newArtifactRefs.count { ref -> !deleteTextArtifact(ref) }
+                    }
+                    if (kept > 0) {
+                        privacyLogger.warn(
+                            SafeErrorCode.of("ocr_result_file_delete_failed"),
+                            PrivacyMetadata.of("count" to PrivacySafeString.count(kept))
+                        )
+                    }
                 }
-                if (kept > 0) {
-                    privacyLogger.warn(
-                        SafeErrorCode.of("ocr_result_file_delete_failed"),
-                        PrivacyMetadata.of("count" to PrivacySafeString.count(kept))
-                    )
-                }
-            }
 
-            try {
-                val artifactEntity = artifact.toEntity(documentId = id, now = now, secureText = ::secureText)
-                // The last point where a cancellation still stops the write.
-                currentCoroutineContext().ensureActive()
-                withContext(NonCancellable) {
-                    dao.updateOcrSuccessWithArtifact(
-                        id = id,
-                        text = text,
-                        category = category,
-                        suggestedName = suggestedName,
-                        analysisType = analysisType,
-                        analysisIssuer = analysisIssuer,
-                        analysisDate = analysisDate,
-                        analysisConfidence = analysisConfidence,
-                        analysisSignalFingerprint = analysisSignalFingerprint,
-                        namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
-                        namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
-                        suggestedNameBasis = suggestedNameBasis?.name,
-                        artifact = artifactEntity
-                    )
-                    committed = true
+                try {
+                    val artifactEntity = artifact.toEntity(documentId = id, now = now, secureText = ::secureText)
+                    // The last point where a cancellation still stops the write.
+                    currentCoroutineContext().ensureActive()
+                    withContext(NonCancellable) {
+                        dao.updateOcrSuccessWithArtifact(
+                            id = id,
+                            text = text,
+                            category = category,
+                            suggestedName = suggestedName,
+                            analysisType = analysisType,
+                            analysisIssuer = analysisIssuer,
+                            analysisDate = analysisDate,
+                            analysisConfidence = analysisConfidence,
+                            analysisSignalFingerprint = analysisSignalFingerprint,
+                            namingFinalPrivacyBand = namingFinalPrivacyBand?.name,
+                            namingSuppressedFieldCount = namingSuppressedFieldCount.coerceAtLeast(0),
+                            suggestedNameBasis = suggestedNameBasis?.name,
+                            artifact = artifactEntity
+                        )
+                        committed = true
+                    }
+                } catch (failure: Throwable) {
+                    settleFiles()
+                    throw failure
                 }
-            } catch (failure: Throwable) {
                 settleFiles()
-                throw failure
             }
-            settleFiles()
         } finally {
             liveWrites.unregister(id)
         }
         currentCoroutineContext().ensureActive()
     }
+
+    /** The documents whose result write lock is held or waited on right now; for tests (SEC2k). */
+    internal fun resultWriteLockEntries(): Int = writeLocks.entryCount()
 
     private fun OcrArtifactWrite.toEntity(
         documentId: Long,
