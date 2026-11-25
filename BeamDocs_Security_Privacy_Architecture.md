@@ -765,7 +765,9 @@ Out of scope unless explicitly approved:
     write's. (10) `requestOcrIf` (SEC2n) holds the lock from reading the
     document's OCR status and text until its `PENDING` write, the scheduler
     call and any `FAILED` fallback are done; that fallback goes straight to
-    the DAO, never through `updateOcrStatus`, because of (9). Waiting for the
+    the DAO, never through `updateOcrStatus`, because of (9); the sequence
+    itself is the shared `markPendingThenRequestOcr` (SEC2o), into which
+    `requestOcrIf` passes its DAO writes. Waiting for the
     lock and the read stay cancellable (nothing written, nothing requested);
     from a "start" decision on the block runs `NonCancellable`, and the
     caller's cancellation reaches it after the lock is released. A failed read

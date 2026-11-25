@@ -22,6 +22,7 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrRequestState
+import com.rafaelpaula.beamdocs.documents.domain.usecase.markPendingThenRequestOcr
 import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -109,19 +110,13 @@ class DocumentOcrStateImpl @Inject constructor(
             currentCoroutineContext().ensureActive()
             val current = row?.let { OcrRequestState(it.ocrStatus, !it.extractedText.isNullOrBlank()) }
             if (shouldRequest(current)) {
-                withContext(NonCancellable) {
-                    // Under NonCancellable this coroutine counts as active, so every failure, a
-                    // cancellation that is not the caller's included, is reported and marked FAILED.
-                    suspendRunCatching {
-                        dao.updateOcrStatus(id, null, OcrStatus.PENDING, clearAnalysis = true)
-                        request()
-                    }.onFailure { error ->
-                        onRequestFailed(error)
-                        suspendRunCatching {
-                            dao.updateOcrStatus(id, null, OcrStatus.FAILED, clearAnalysis = true)
-                        }
-                    }
-                }
+                // Straight to the DAO: updateOcrStatus would wait for the lock this block holds.
+                markPendingThenRequestOcr(
+                    markPending = { dao.updateOcrStatus(id, null, OcrStatus.PENDING, clearAnalysis = true) },
+                    request = request,
+                    onRequestFailed = onRequestFailed,
+                    markFailed = { dao.updateOcrStatus(id, null, OcrStatus.FAILED, clearAnalysis = true) }
+                )
             }
         }
         // On the same dispatcher the block above returns normally even when the caller was

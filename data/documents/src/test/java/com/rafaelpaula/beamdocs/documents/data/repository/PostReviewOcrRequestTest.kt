@@ -312,6 +312,23 @@ class PostReviewOcrRequestTest {
         assertCancellationEscaped()
     }
 
+    /** SEC2o: a report that throws still leaves the row FAILED, then its exception reaches the caller. */
+    @Test
+    fun aThrowingReportStillMarksFailedThenReachesTheCaller() = runGated {
+        schedulerFailure = IllegalStateException("worker unavailable")
+        val reportFailure = IllegalStateException("tracker down")
+
+        val thrown = runCatching {
+            useCase.afterPostScanReview(DOCUMENT_ID) { throw reportFailure }
+        }.exceptionOrNull()
+
+        // Stack-trace recovery may hand on a copy, so the type and message identify it.
+        assertTrue(thrown is IllegalStateException && thrown.message == reportFailure.message)
+        assertEquals(listOf("read", "PENDING", "enqueued", "FAILED"), events)
+        assertEquals(OcrStatus.FAILED, row?.status)
+        assertEquals(0, ocrState.resultWriteLockEntries())
+    }
+
     /** AC6: a read that fails or finds no row still starts OCR (C3). */
     @Test
     fun anUnreadableStateOrAMissingRowStillEnqueues() {
