@@ -41,6 +41,8 @@ class Fake:
         self.remote_branch = kw.get("remote_branch", True)
         self.remove_code = kw.get("remove_code", 0)
         self.removed = False
+        self.agent_branch = kw.get("agent_branch", True)
+        self.agent_ancestor = kw.get("agent_ancestor", True)
 
     def __call__(self, argv, cwd=None):
         self.calls.append(list(argv))
@@ -73,7 +75,11 @@ class Fake:
             shutil.rmtree(self.wt_path, ignore_errors=True)
             return 0, "", ""
         if a[:3] == ["git", "show-ref", "--verify"]:
+            if "worktree-agent-" in a[-1]:
+                return (0 if self.agent_branch else 1), "", ""
             return (0 if self.local_branch else 1), "", ""
+        if a[:3] == ["git", "merge-base", "--is-ancestor"]:
+            return (0 if self.agent_ancestor else 1), "", ""
         if a[:3] == ["git", "ls-remote", "--heads"]:
             return 0, (f"{SHA}\trefs/heads/{BRANCH}\n" if self.remote_branch else ""), ""
         return 0, "", ""
@@ -302,6 +308,56 @@ class FinishSliceTest(unittest.TestCase):
         ctx = fs.Ctx(run=f, out=self.lines.append, cwd=self.cwd, exists=lambda p: True)
         line = fs.finish(ctx, 7, SHA)
         self.assertEqual(line, f"merged #7 merge={MERGE[:8]} head={SHA[:8]} cleanup=leftover:{self.wt}")
+
+    # agent worktree branch
+    def agent_fake(self, **kw):
+        self.wt = self.base / "agent-abc123"
+        (self.wt / "tmp").mkdir(parents=True)
+        return Fake(str(self.main), str(self.wt), states=[pr_json(state="MERGED", merge=MERGE)], **kw)
+
+    def test_agent_branch_deleted(self):
+        f = self.agent_fake()
+        self.go(f)
+        self.assertIn(["git", "branch", "-D", "worktree-agent-abc123"], f.calls)
+        self.assertIn("agent branch: deleted", self.lines)
+        self.assertEqual(f.ran("git", "merge-base")[0][-2:], ["worktree-agent-abc123", "origin/main"])
+
+    def test_agent_branch_not_ancestor_kept(self):
+        f = self.agent_fake(agent_ancestor=False)
+        self.go(f)
+        self.assertNotIn(["git", "branch", "-D", "worktree-agent-abc123"], f.calls)
+        self.assertIn("agent branch: kept worktree-agent-abc123 (not in origin/main)", self.lines)
+
+    def test_agent_branch_absent(self):
+        f = self.agent_fake(agent_branch=False)
+        self.go(f)
+        self.assertIn("agent branch: already absent", self.lines)
+        self.assertNotIn(["git", "branch", "-D", "worktree-agent-abc123"], f.calls)
+
+    def test_non_agent_worktree_has_no_agent_step(self):
+        f = self.merged()
+        self.go(f)
+        self.assertEqual(f.ran("git", "merge-base"), [])
+
+    def test_agent_branch_dry_run_would_run(self):
+        f = self.agent_fake()
+        self.go(f, dry=True)
+        self.assertTrue(any("branch -D worktree-agent-abc123" in l for l in self.lines))
+        self.assertEqual(f.mutating(), [])
+
+    def test_codex_check_prnumber_hint(self):
+        f = self.fake()
+        orig = f.__call__
+
+        def run(argv, cwd=None):
+            if argv[0] == "powershell":
+                f.calls.append(list(argv))
+                return 1, "A parameter cannot be found that matches parameter name 'PrNumber'.", ""
+            return orig(argv, cwd)
+        ctx = fs.Ctx(run=run, out=self.lines.append, cwd=self.cwd)
+        with self.assertRaises(fs.Fail) as cm:
+            fs.finish(ctx, 7, SHA)
+        self.assertIn("current origin/main", str(cm.exception))
 
     # AC5
     def test_dry_run_issues_no_mutating_command(self):

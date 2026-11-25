@@ -17,6 +17,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -123,7 +124,12 @@ def preflight_open(ctx, n, view, worktree):
         return
     code, out, err = ctx.read(argv)
     if code != 0:
-        raise Fail(f"codex_check -Mode pr failed (exit {code}):\n{(out + err).strip()[-1500:]}")
+        text = (out + err).strip()
+        hint = ""
+        if "PrNumber" in text and re.search(r"(?i)cannot be found|not found|unknown|positional", text):
+            hint = ("\nhint: run finish_slice.py from a checkout at current origin/main "
+                    "(COMMANDS.md -> Finish Slice)")
+        raise Fail(f"codex_check -Mode pr failed (exit {code}):\n{text[-1500:]}{hint}")
 
 
 def check_clean(ctx, worktree):
@@ -210,6 +216,24 @@ def guard_worktree(ctx, worktree, main_path):
         raise Fail("the current directory is inside the worktree; run from elsewhere")
 
 
+def drop_agent_branch(ctx, worktree_path):
+    """Delete the throwaway worktree-agent-<id> branch of an isolated agent worktree, if safe."""
+    m = re.fullmatch(r"agent-(\w+)", Path(worktree_path).name)
+    if not m:
+        return
+    name = f"worktree-agent-{m.group(1)}"
+    code, _, _ = ctx.read(["git", "show-ref", "--verify", "--quiet", f"refs/heads/{name}"])
+    if code != 0:
+        ctx.out("agent branch: already absent")
+        return
+    code, _, _ = ctx.read(["git", "merge-base", "--is-ancestor", name, "origin/main"])
+    if code != 0:
+        ctx.out(f"agent branch: kept {name} (not in origin/main)")
+        return
+    code, _, err = ctx.mutate(["git", "branch", "-D", name])
+    ctx.out("agent branch: deleted" if code == 0 else f"agent branch: kept {name} ({err.strip()})")
+
+
 def cleanup(ctx, branch, worktree, main_path, keep_remote):
     """Returns the leftover path or None. Raises Fail on a refusal or a failed command."""
     leftover = None
@@ -228,6 +252,8 @@ def cleanup(ctx, branch, worktree, main_path, keep_remote):
         if code != 0:
             raise Fail(f"git branch -D {branch} failed: {err.strip()}")
         ctx.out("local branch: deleted")
+    if worktree is not None:
+        drop_agent_branch(ctx, worktree["path"])
     if keep_remote:
         ctx.out("remote branch: kept (--keep-remote)")
     else:

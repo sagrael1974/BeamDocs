@@ -423,7 +423,22 @@ python -I scripts/test_finish_slice.py
   then `git fetch origin --prune`. It never changes the main checkout's
   branch. Re-running it on a merged PR does the cleanup only; what is already
   gone is reported as absent.
+- It also deletes the throwaway `worktree-agent-<id>` branch of an isolated
+  agent worktree (`.claude/worktrees/agent-<id>`) when it is an ancestor of
+  `origin/main`; otherwise it keeps it and says so.
 - `--dry-run` prints the commands it would run and runs only read-only ones.
 - Last stdout line, for the plan row:
   `merged #<n> merge=<sha8> head=<sha8> cleanup=ok` or
   `cleanup=leftover:<path>` (exit 0; remove the folder by hand).
+
+Run it from a checkout at current `origin/main`: it uses that checkout's
+`scripts/codex_check.ps1`, and the main checkout often sits on an older
+`codex/*` branch whose script has no `-PrNumber`. Use a detached tools
+worktree (the main checkout stays the first `git worktree list` entry):
+
+```powershell
+git worktree add --detach ..\BeamDocs-tools origin/main   # once
+git fetch origin                                          # before each use
+git -C ..\BeamDocs-tools checkout --detach origin/main
+python -I ..\BeamDocs-tools\scripts\finish_slice.py --pr <n> --head-sha <sha>
+```
