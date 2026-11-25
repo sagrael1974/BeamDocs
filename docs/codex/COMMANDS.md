@@ -398,3 +398,32 @@ It is wired in the tracked `.claude/settings.json`:
   }
 }
 ```
+
+## Finish Slice
+
+`scripts/finish_slice.py` merges an approved PR and cleans up after it. The
+coordinator runs it only after Rafael's explicit "scal" for that PR.
+
+```powershell
+python -I scripts/finish_slice.py --pr <n> --head-sha <sha> [--skip-ci] [--keep-remote] [--dry-run]
+python -I scripts/test_finish_slice.py
+```
+
+- It fails closed (exit 1, no merge, no cleanup) when the PR is closed, its
+  base is not `main`, an open PR is stacked on its branch, its head differs
+  from `--head-sha`, `codex_check.ps1 -Mode pr -PrNumber <n>` fails, or the
+  branch's worktree has uncommitted changes.
+- It merges with `gh pr merge --merge --match-head-commit`, never with
+  `--delete-branch`, `--auto` or `--admin`. `--skip-ci` adds the skip-CI
+  marker to the merge subject. Success is read from `gh pr view`
+  (`MERGED` plus a merge commit), not from the `gh` exit code.
+- Cleanup: copies the worktree's `tmp/` to `<main checkout>/tmp/<branch>/`
+  (SHA256 verified), removes the worktree (with a `\\?\` `rd` fallback on
+  Windows), deletes the local and, unless `--keep-remote`, the remote branch,
+  then `git fetch origin --prune`. It never changes the main checkout's
+  branch. Re-running it on a merged PR does the cleanup only; what is already
+  gone is reported as absent.
+- `--dry-run` prints the commands it would run and runs only read-only ones.
+- Last stdout line, for the plan row:
+  `merged #<n> merge=<sha8> head=<sha8> cleanup=ok` or
+  `cleanup=leftover:<path>` (exit 0; remove the folder by hand).
