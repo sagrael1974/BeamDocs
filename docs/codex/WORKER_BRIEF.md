@@ -187,7 +187,9 @@ reviewer. Every brief, the QA agent's included, says so.
 - Each agent already starts in its own worktree or checkout: do not prefix
   every command with `cd <worktree> &&`.
 - Batch the emulator steps of one scenario or check into one script (install,
-  launch, taps, dump, screenshot), not one `adb` call per step.
+  launch, taps, dump, screenshot), not one `adb` call per step. The default
+  script is `scripts/qa/run_scenario.py` (scenario JSON, evidence under
+  `tmp/`; format in `docs/codex/COMMANDS.md` -> Device QA).
 - Gradle and adb output goes to a log file. Only a grep or tail summary enters
   the context.
 
@@ -273,7 +275,9 @@ reached 29%: 124 turns, 53 of them commands prefixed with `cd` and 41 single
 - **Effort:** the brief always names the QA agent's model and effort from the
   table. The default is medium.
 - **Turns:** Fewer Turns applies to the QA agent. Its emulator steps for one
-  scenario run as one script.
+  scenario run as one script: write the scenario as JSON and run
+  `python -I scripts/qa/run_scenario.py <scenario.json> --serial <serial> --out tmp/<slice>-qa/<name>`
+  (emulator `BeamDocs_D0`/`BeamDocs_D1` only; see Device QA in `COMMANDS.md`).
 - Target: QA at about 15-20% of a slice's cost. The coordinator checks this in
   its usage measurement.
 
