@@ -21,7 +21,8 @@ interface DocumentOcrState {
      * written and [request] is not called. Once [shouldRequest] returned `true`, the `PENDING`
      * write, [request] and the failure fallback finish under any cancellation: a failure of either
      * is reported through [onRequestFailed], then the row is marked `FAILED` (a failed `FAILED`
-     * write is dropped). The caller's cancellation reaches it after that.
+     * write is dropped; a throwing [onRequestFailed] still gets `FAILED` written before its
+     * exception reaches the caller, SEC2o). The caller's cancellation reaches it after that.
      *
      * [request] and [onRequestFailed] run while the document's lock is held, and the lock is not
      * reentrant: neither may call back into this interface for the same document, or it waits

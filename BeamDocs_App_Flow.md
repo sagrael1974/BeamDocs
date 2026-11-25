@@ -493,7 +493,12 @@ use case KDoc:
   finalize means an attempt to request OCR, not certainty that the work is
   still queued. (2) A failure of the `PENDING` write or the scheduler call is
   reported and then `FAILED` is written even when the caller was cancelled
-  meanwhile. (3) The caller's cancellation reaches the caller after that
+  meanwhile, and even when the report itself throws; that exception then
+  reaches the caller (SEC2o). This sequence (`PENDING`, scheduler call,
+  report, `FAILED`, all `NonCancellable`) has one site,
+  `markPendingThenRequestOcr` in `:domain:documents`, shared with
+  `requestOcrIf` below; each caller passes its own status writes and hands on
+  its own cancellation afterwards. (3) The caller's cancellation reaches the caller after that
   sequence, so the call never returns normally once its caller is cancelled.
   (4) The read in `afterPostScanReview` stays cancellable: a caller
   cancelled there, whether the read fails or returns, writes nothing and asks
@@ -504,8 +509,9 @@ use case KDoc:
   pending commit still enqueues once, then is cancelled" and "a caller
   cancelled before the call still marks pending and enqueues"; (2) "a caller
   cancelled while a pending write fails reports, marks failed, then is
-  cancelled" and "a caller cancelled while marking failed keeps the report";
-  (3) the same three cancelled-caller tests; (4) `PostReviewOcrRequestTest`
+  cancelled" and "a caller cancelled while marking failed keeps the report",
+  "a throwing report still marks the row failed, then its exception reaches
+  the caller" (red without SEC2o); (3) the same three cancelled-caller tests; (4) `PostReviewOcrRequestTest`
   `aCallerCancelledDuringTheReadWritesAndRequestsNothing`.
 
 `afterPostScanReview` decides under the OCR write lock (SEC2n, 2026-11-25),
@@ -529,7 +535,8 @@ owned here and in the KDoc of `EnqueueDocumentOcrUseCase` and
   site) and the failure fallback run `NonCancellable`: a failure of either is
   reported, then `FAILED` is written straight through the DAO under the held
   lock (the lock is not reentrant), and a cancellation that is not the
-  caller's is such a failure. (5) The caller's cancellation reaches the caller
+  caller's is such a failure; a throwing report still gets `FAILED` (SEC2o,
+  the shared `markPendingThenRequestOcr`). (5) The caller's cancellation reaches the caller
   after the lock is released, so the call never returns normally once its
   caller is cancelled. `withStatus`, `withoutStatus`, the rule and the
   scheduler's `REPLACE` are unchanged.
@@ -551,7 +558,8 @@ owned here and in the KDoc of `EnqueueDocumentOcrUseCase` and
   `aSchedulerFailureIsReportedThenMarkedFailed`,
   `aForeignCancellationFromTheSchedulerIsReportedAndMarkedFailed`; (5)
   `aCallerCancelledWhileThePendingWriteFailsReportsMarksFailedThenIsCancelled`
-  and the commit test in (4).
+  and the commit test in (4); `aThrowingReportStillMarksFailedThenReachesTheCaller`
+  (red without SEC2o) for the throwing report in (4).
 
 The deletion repair below is the one other direct enqueue;
 `OcrEnqueueSiteTest` pins who may import `OcrScheduler` and call `enqueue` (by

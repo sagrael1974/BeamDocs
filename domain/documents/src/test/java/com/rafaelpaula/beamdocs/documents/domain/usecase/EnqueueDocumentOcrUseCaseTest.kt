@@ -146,6 +146,18 @@ class EnqueueDocumentOcrUseCaseTest {
     }
 
     @Test
+    fun `with status a throwing report still marks the row failed, then its exception reaches the caller`() = runTest {
+        doThrow(IllegalStateException("worker unavailable")).whenever(ocrScheduler).enqueue(DOCUMENT_ID)
+        val reportFailure = IllegalStateException("tracker down")
+
+        val thrown = runCatching { useCase.withStatus(DOCUMENT_ID) { throw reportFailure } }.exceptionOrNull()
+
+        // Stack-trace recovery may hand on a copy, so the type and message identify it.
+        assertTrue(thrown is IllegalStateException && thrown.message == reportFailure.message)
+        verify(documentsRepository).updateOcrStatus(DOCUMENT_ID, null, OcrStatus.FAILED)
+    }
+
+    @Test
     fun `with status a cancellation that is not the caller's is a failure`() = runTest {
         val foreign = CancellationException("work request cancelled")
         doThrow(foreign).whenever(ocrScheduler).enqueue(DOCUMENT_ID)

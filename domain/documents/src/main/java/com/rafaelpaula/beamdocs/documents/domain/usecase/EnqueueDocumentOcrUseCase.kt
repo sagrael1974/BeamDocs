@@ -1,14 +1,11 @@
 package com.rafaelpaula.beamdocs.documents.domain.usecase
 
-import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import javax.inject.Inject
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
 
 /**
  * The one place that asks for a document's OCR after the document was written (C3).
@@ -52,7 +49,10 @@ class EnqueueDocumentOcrUseCase @Inject constructor(
 
     /**
      * Marks the row `PENDING` and asks the scheduler. A failure of either is reported through
-     * [onEnqueueFailed] before the row is marked `FAILED`. A failed `FAILED` write is dropped.
+     * [onEnqueueFailed] before the row is marked `FAILED`. A failed `FAILED` write is dropped; a
+     * throwing [onEnqueueFailed] still gets `FAILED` written before its exception reaches the
+     * caller (SEC2o). The sequence is [markPendingThenRequestOcr], shared with
+     * [DocumentOcrState.requestOcrIf].
      *
      * From entry into this function, the caller's cancellation does not interrupt the sequence
      * between a successful `PENDING` write and the [OcrScheduler.enqueue] call (SEC2m): the
@@ -63,19 +63,12 @@ class EnqueueDocumentOcrUseCase @Inject constructor(
      * matter, because the adapter does not wait for the returned `Operation`.
      */
     suspend fun withStatus(documentId: Long, onEnqueueFailed: (Throwable) -> Unit) {
-        withContext(NonCancellable) {
-            // Under NonCancellable this coroutine counts as active, so every failure, a
-            // cancellation that is not the caller's included, is reported and marked FAILED.
-            suspendRunCatching {
-                documentOcrState.updateOcrStatus(documentId, null, OcrStatus.PENDING)
-                ocrScheduler.enqueue(documentId)
-            }.onFailure { error ->
-                onEnqueueFailed(error)
-                suspendRunCatching {
-                    documentOcrState.updateOcrStatus(documentId, null, OcrStatus.FAILED)
-                }
-            }
-        }
+        markPendingThenRequestOcr(
+            markPending = { documentOcrState.updateOcrStatus(documentId, null, OcrStatus.PENDING) },
+            request = { ocrScheduler.enqueue(documentId) },
+            onRequestFailed = onEnqueueFailed,
+            markFailed = { documentOcrState.updateOcrStatus(documentId, null, OcrStatus.FAILED) }
+        )
         // On the same dispatcher the block above returns normally even when the caller was
         // cancelled meanwhile; this check hands that cancellation on.
         currentCoroutineContext().ensureActive()
