@@ -22,7 +22,8 @@ about 65-70k, so a subagent worker is about 15-20% cheaper for the same work.
   worker, relays any question to Rafael, checks the PR against the brief (PR
   state, head SHA, diff, `codex_check.ps1 -Mode pr -PrNumber <n>`), merges
   only on Rafael's explicit "scal", records the
-  result in the plan and cleans up.
+  result in the plan. Merge and cleanup are one command,
+  `scripts/finish_slice.py` (`COMMANDS.md` -> Finish Slice).
 - **Worker:** builds exactly the approved scope in its own worktree, verifies
   it, opens the PR and reports. The PR body has a `## Contract and impact`
   section (`ACCEPTANCE_CRITERIA.md` -> Process Completeness); right after
