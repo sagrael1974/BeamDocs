@@ -5415,6 +5415,26 @@ on every pass of the text sweep (same design as `OrphanThumbnailSweep`);
 (3) the first-page preview cache decision (plaintext `fpv-*.jpg`, never wiped
 without App Lock).
 
+*SEC2k merged 2026-11-25* as PR #336 (`aa78321d`, head `14505e77`, base `441595c7`,
+[skip ci] merge subject) on Rafael's "scal" after QA PASS 10/10 and `-Mode pr`.
+Fixes open item (1). Rafael chose a per-document lock over skipping the write's own
+new refs: the skip missed a second path (`getUniqueName` checks `exists()` before the
+file is created, so two writes can pick one path, and a cancelled older write's
+failure settle deletes a file the newer committed row names). `OcrResultWriteLocks`
+(one entry per document while a writer holds or waits; last one out removes it) is
+held in `DocumentOcrStateImpl` from reading the earlier result to the end of
+`settleFiles()`; `LiveOcrResultWrites` unchanged. Evidence: `OcrResultWriteSerializationTest`
+11 tests (first-free-name fake, gated order, no sleep), 7/11 red without the lock;
+mutations M1-M5 red; full `-Mode kotlin` gate green on `7d5e2c9f` (head only added an
+`:app` binding test + docs, re-run 3/3); D0 smoke (built-in PDF text path, not ML Kit;
+no re-OCR in the UI). Synthetic document "Sec2k-synthetic2" left on D0. Cleaned: worker
+worktree, local and origin branch. Review follow-up, pre-existing and out of scope:
+`updateOcrStatus` takes no lock, so a replaced worker's late DONE can land after a newer
+run's NO_TEXT/PROCESSING (contract marks it "(observed)"). Still open: (2) sweep
+starvation, recorded only as possible with 24 repeat failures and a stable order
+(`listFiles()` does not guarantee one; no real trigger shown); (3) the `fpv-*` retention
+decision.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
