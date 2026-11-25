@@ -5378,6 +5378,31 @@ at entry, limit applied before the database), full gate, D0 androidTest run, ind
 `/code-review medium`. Untouched: the OCR pipeline and scheduling, the
 deletion flow, the D1b cleanup, the first-page preview cache.
 
+*SEC2j built 2026-11-25* as PR #335 (head `4fb8004e`, base `1db2d542`), not
+merged. One Opus worker (stopped once by the 5-hour usage limit, resumed with its
+context). `DocumentOcrStateImpl` takes the OCR result write out of
+`DocumentsRepositoryImpl` (now 7 dependencies, 352 lines; role rebound,
+`DocumentRoleBindingContractTest` updated); `@Singleton LiveOcrResultWrites`;
+`deleteTextArtifact` answers by end state through `EndStateFileDeletion` (shared
+with `deleteArtifact`); the sweep takes living documents' unnamed files (three
+kinds, suffixed names, canonical paths), list -> live snapshot -> columns, limit
+on deletion attempts, columns read in chunks of 500, and a per-file live and
+identity recheck under the registry lock before each deletion (from the review:
+a recreated name could otherwise be deleted). New DAO projection, no schema
+change. Red on `1db2d542`: an unnamed, old, suffixed layout file of a living
+document was kept. Worker: local full gate green on `4fb8004e`, D0 5/5,
+11 mutations red, `-Mode pr` green (coordinator re-ran it). Independent QA PASS
+11/11 on `4fb8004e`: its own scoped JVM runs, 4 throwaway tests (reader after the
+first deletion, failed delete counts as an attempt, `/data/data` vs
+`/data/user/0` alias kept, throwing column read deletes nothing), D0 9/9, its
+own mutation (snapshot after the column read) red. Not covered: a real kill
+between the commit and the settle (the failed-delete case reaches the same end
+state). Deferred, pre-existing (moved code): two overlapping OCR writes for one
+document can make the second settle delete its own committed file through a
+reused name; undeletable orphans at the front of the listing can use the attempt
+budget on every pass (same design as `OrphanThumbnailSweep`). Evidence
+`BeamDocs/tmp/sec2j-worker`, `BeamDocs/tmp/sec2j-qa`.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
