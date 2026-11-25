@@ -713,7 +713,9 @@ Out of scope unless explicitly approved:
     result left by a failed delete is swept).
 - Contract: one OCR result write per document at a time
   (`DocumentOcrStateImpl.updateOcrSuccessWithArtifact` with
-  `OcrResultWriteLocks`, owner `:data:documents`; SEC2k, 2026-11-25). Two
+  `OcrResultWriteLocks`, owner `:data:documents`; SEC2k, 2026-11-25), and
+  status writes ordered by the same lock (`updateOcrStatus`; SEC2l,
+  2026-11-25). Two
   writes for one document can overlap: `WorkManagerOcrScheduler` replaces a
   document's unique OCR work, and the cancelled worker may still be writing
   when the new one starts. `SecureTextArtifactFiles` names a file by the first
@@ -735,12 +737,33 @@ Out of scope unless explicitly approved:
     waiting write counts as live and only makes the orphan sweep skip the
     document, and unregisters after its files are settled. (observed) The lock
     is in memory and belongs to the `@Singleton` writer; like the registry, a
-    process death empties it with every write it guarded. (observed) Only
-    result writes are ordered: `updateOcrStatus` (PROCESSING, FAILED, NO_TEXT)
-    takes no lock, so a replaced worker's late result can still land after a
-    newer run's status write; that is outside SEC2k.
+    process death empties it with every write it guarded. (6) In one process
+    `updateOcrStatus` and `updateOcrSuccessWithArtifact` use the same lock for
+    a document. If A already holds it, B may enter the DAO only after it is
+    released. The lock orders writes; it does not reject a late write of an
+    older run: a status write that waited behind a replaced worker's result
+    lands after it and wins (NO_TEXT clears the text, FAILED keeps the text
+    it passes, PROCESSING starts a new run and clears the text), but a late
+    result that takes the lock after a newer run's status write still lands
+    last. A run token (variant B, not built) would additionally reject such a
+    late older write, even in one process. (7) Under the lock, before the DAO
+    call, a status write checks its caller's cancellation: a caller already
+    cancelled there gets a `CancellationException` and nothing is written,
+    whether or not the lock was free. A cancellation after that check may
+    coincide with the commit. (8) A status write may wait for a whole result
+    write of the same document: the earlier result's read, the encrypted text
+    file writes, the transaction and the settle; this includes the PENDING
+    write of `EnqueueDocumentOcrUseCase`. (9) The lock is not reentrant: no
+    status write is ever issued from inside a result write's lock (the block
+    calls only the DAOs, the store and the logger; `OcrArtifactPersistence`
+    and `OcrWorkProcessor` call the two writes one after the other, never one
+    inside the other). A nested call would deadlock. The lock is released
+    after a status write's DAO failure or cancellation as after a result
+    write's.
   - **Consumers:** `OcrArtifactPersistence` (`:data:ocr`, run by `OcrWorker`),
-    the only caller.
+    the only caller of the result write; `OcrWorkProcessor` (PROCESSING,
+    FAILED, NO_TEXT) and `EnqueueDocumentOcrUseCase` (PENDING, FAILED on an
+    enqueue failure) for status writes.
   - **Tests:** `OcrResultWriteSerializationTest`, over a fake disk that names
     files like `FileNamingUtils.getUniqueName`: (1) "a write that read the
     earlier result before an overlapping commit keeps every file its row
@@ -756,7 +779,19 @@ Out of scope unless explicitly approved:
     `aCommittedWriteHoldsTheDocumentLiveFromTheFirstFileUntilItsFilesAreSettled`
     and its failure and cancellation siblings, and
     `LiveOcrResultWritesBindingContractTest`, which also requires the writer to
-    stay `@Singleton` and never be constructed in production sources.
+    stay `@Singleton` and never be constructed in production sources;
+    `OcrStatusWriteOrderingTest` (red on `main` where marked): (6) "a no text
+    status waits for a cancelled result write parked in its commit and clears
+    its text" and "a failed status with recognised text lands after a result
+    write parked in its commit" (both red), "processing from a new run follows
+    the earlier result and clears its text" (red); (7) "a status write whose
+    caller is already cancelled writes nothing when the lock is free" (red)
+    and "a status write cancelled while it waits for the document writes
+    nothing" (red); (2) "status writes for different documents do not wait for
+    each other" and "a parked status write does not hold up another document";
+    (9) "the lock is released after a status write fails" and "after a status
+    write is cancelled inside its DAO call", non-reentrancy by code read; (8)
+    follows from (6) and is not timed by a test.
 - The retired derived OCR cache (D1b, 2026-11-04) is a separate pass with its
   own rule; the orphan sweep keeps every limit above. Nothing writes the `OCR_DERIVED_*` kinds any more and nothing
   ever read their values, so `OcrDerivedCacheCleanup` deletes every regular

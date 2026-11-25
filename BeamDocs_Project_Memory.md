@@ -2966,8 +2966,11 @@ Engineering rules:
   Since SEC2k (2026-11-25) only one result write per document runs at a time,
   from reading the earlier result until its files are settled: a replaced OCR
   worker could otherwise still be writing, and the first-free file naming let
-  two writes share a path that one of them then deleted. The contract sits
-  next to the orphan sweep's in the same section.
+  two writes share a path that one of them then deleted. Since SEC2l
+  (2026-11-25) a status write (PENDING, PROCESSING, FAILED, NO_TEXT) takes the
+  same lock, so it lands after a result write already holding it; the lock
+  orders writes and does not reject a late older run. The contract sits next
+  to the orphan sweep's in the same section.
   Since D1b the write carries no derived cache; a cache row left from before,
   and its files, are the D1b cleanup's.
 - Migration 29 -> 30 added `legacy_artifact_delete_intents`, whose row held a

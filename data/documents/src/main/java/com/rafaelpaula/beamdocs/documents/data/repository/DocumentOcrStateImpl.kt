@@ -35,7 +35,8 @@ import kotlinx.coroutines.withContext
  * The result write owns the `document_<id>_<kind>.bdtxt` files of a living document: it is their
  * only writer, and it holds the document in [LiveOcrResultWrites] from before the first file until
  * the files are settled, so the orphan text sweep never decides about a file it may still commit.
- * Since SEC2k only one result write per document runs at a time ([OcrResultWriteLocks]).
+ * Since SEC2k only one result write per document runs at a time ([OcrResultWriteLocks]); since
+ * SEC2l a status write for the document takes the same lock.
  */
 @Singleton
 class DocumentOcrStateImpl @Inject constructor(
@@ -64,9 +65,18 @@ class DocumentOcrStateImpl @Inject constructor(
     /**
      * OCR starts while a scan is still a PostScan draft, so a Save, rename or folder move routinely
      * lands while it runs. The write therefore names only the OCR columns and never reads the row.
+     *
+     * SEC2l: it takes the document's result write lock, so it enters the DAO only after a result write
+     * holding the lock has released it. The lock orders the two writes; it does not reject a late
+     * write of an older run.
      */
     override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) {
-        dao.updateOcrStatus(id, text, status, clearAnalysis = status != OcrStatus.DONE)
+        // Not reentrant: nothing inside a result write's lock calls back into this method.
+        writeLocks.withLock(id) {
+            // A free lock does not suspend, so it never checks the caller's cancellation by itself.
+            currentCoroutineContext().ensureActive()
+            dao.updateOcrStatus(id, text, status, clearAnalysis = status != OcrStatus.DONE)
+        }
     }
 
     /**
@@ -101,6 +111,7 @@ class DocumentOcrStateImpl @Inject constructor(
         try {
             // SEC2k: held from reading the earlier result until the files are settled. Overlapping
             // writes otherwise share a freed text file name and delete a file a newer row names.
+            // The block never calls updateOcrStatus: the lock is not reentrant (SEC2l).
             writeLocks.withLock(id) {
                 val now = clock.millis()
                 val previousArtifact = artifactDao.getByDocumentId(id)
