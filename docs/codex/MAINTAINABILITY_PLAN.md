@@ -5435,6 +5435,23 @@ starvation, recorded only as possible with 24 repeat failures and a stable order
 (`listFiles()` does not guarantee one; no real trigger shown); (3) the `fpv-*` retention
 decision.
 
+*SEC2l merged 2026-11-25* as PR #337 (`53a63ae7`, head `70146639`, base `aa78321d`,
+[skip ci] merge subject) on Rafael's "scal" after QA PASS 6/6 (reduced QA, approved) and
+`-Mode pr`. Variant A with Rafael's refinements: `updateOcrStatus` takes the same
+per-document `OcrResultWriteLocks` lock as the result write and checks cancellation under
+it before the DAO; the DAO query is unchanged. The lock orders writes, it does not reject a
+late write of an older run (variant B, a run token, would; not chosen). Contract invariants
+(6)-(9) in `BeamDocs_Security_Privacy_Architecture.md`: ordering, cancellation boundary,
+wait cost (a post-scan PENDING may wait for a whole result write; untimed), non-reentrancy
+(code read only). Evidence: `OcrStatusWriteOrderingTest` 9 tests, 6 red on `aa78321d`
+(reproduced by QA); M1/M2 red; full `-Mode kotlin` gate green on the head;
+`DocumentsDaoTargetedWritesTest` 3/3 and an OCR smoke on D0 (native PDF text path).
+Cleaned: worker worktree (a background process held it until the worker was stopped),
+local and origin branch. Review follow-up, pre-existing and out of scope:
+`EnqueueDocumentOcrUseCase.withStatus` can skip the enqueue when Room commits PENDING and
+then reports the caller's cancellation. Also observed: a READY OCR artifact row stays after
+a later NO_TEXT/FAILED (Detail shows layout only on DONE).
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
