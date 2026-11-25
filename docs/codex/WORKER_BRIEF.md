@@ -153,6 +153,28 @@ cost, so the model choice saves more than lowering the effort.
 - The coordinator checks the real context of finished workers with its usage
   measurement and adjusts these caps when they prove wrong.
 
+### Coordinator Cap
+
+From 2026-11-14 to 2026-11-25 the coordinators cost 44% of all work, against
+24% in the BK phase. The long coordinator sessions ran several slices each,
+with context of 300-590k (for example SEC2k-SEC2o in one session at 403k, and
+K1/K3a at 462k over 268 turns). The worker cap moved the cost into the
+coordinator.
+
+- **Scope of a session:** one coordinator session runs at most two slices, or
+  one Light-tier batch.
+- **Context check:** after each merge, and before starting a new slice, the
+  coordinator calls `get_usage` for session `self` (load it first with
+  `ToolSearch` `select:mcp__ccd_session_mgmt__get_usage`).
+- **Cap:** above about 200k tokens it starts no new slice. It finishes the
+  current step, writes a handoff to
+  `.claude/compaction/<yyyy-mm-dd>-<hhmm>-<slice>-summary.md` (state, open
+  items, next slice, leftovers), records the plan row, and tells Rafael to
+  continue in a new session from that file.
+- **No digging in the coordinator:** reading outside sources, measuring and
+  writing plans happen in a subagent or a separate short session, not in the
+  coordinator's own context.
+
 ## Fewer Turns
 
 These rules bind every agent in a slice: the worker, the QA agent and the
