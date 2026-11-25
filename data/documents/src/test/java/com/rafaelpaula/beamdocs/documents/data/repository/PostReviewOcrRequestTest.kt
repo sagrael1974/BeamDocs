@@ -63,6 +63,7 @@ class PostReviewOcrRequestTest {
     private var row: Row? = Row(OcrStatus.NONE, text = null, analysis = null)
     private var onRead: suspend () -> Unit = {}
     private var onPendingWrite: suspend () -> Unit = {}
+    private var onFailedWrite: suspend () -> Unit = {}
     private var schedulerFailure: Throwable? = null
     private var returned = false
     private var escaped: Throwable? = null
@@ -88,6 +89,7 @@ class PostReviewOcrRequestTest {
                 events += status.name
                 gates[status]?.await()
                 if (status == OcrStatus.PENDING) onPendingWrite()
+                if (status == OcrStatus.FAILED) onFailedWrite()
                 val clearAnalysis = invocation.getArgument<Boolean>(3)
                 row = row?.let { current ->
                     Row(status, invocation.getArgument(1), current.analysis.takeUnless { clearAnalysis })
@@ -294,6 +296,22 @@ class PostReviewOcrRequestTest {
         assertCancellationEscaped()
     }
 
+    /** AC5: the caller cancelled while the FAILED write itself fails keeps the one report. */
+    @Test
+    fun aCallerCancelledWhileTheFailedWriteFailsKeepsTheReportThenIsCancelled() = runGated {
+        schedulerFailure = IllegalStateException("worker unavailable")
+        onFailedWrite = {
+            caller.cancel()
+            throw IllegalStateException("db closed")
+        }
+        startRequest()
+        advanceUntilIdle()
+
+        assertEquals(listOf("read", "PENDING", "enqueued", "reported", "FAILED", "cancelled"), events)
+        assertSame(schedulerFailure, reported.single())
+        assertCancellationEscaped()
+    }
+
     /** AC6: a read that fails or finds no row still starts OCR (C3). */
     @Test
     fun anUnreadableStateOrAMissingRowStillEnqueues() {
@@ -412,6 +430,7 @@ class PostReviewOcrRequestTest {
         row = Row(OcrStatus.NONE, text = null, analysis = null)
         onRead = {}
         onPendingWrite = {}
+        onFailedWrite = {}
         schedulerFailure = null
         returned = false
         escaped = null
