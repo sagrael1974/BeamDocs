@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.data.repository
 
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
+import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.file.SecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.SecureTextArtifactKind
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
@@ -20,6 +21,7 @@ import com.rafaelpaula.beamdocs.documents.domain.naming.SuggestedNameBasis
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrRequestState
 import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -36,7 +38,8 @@ import kotlinx.coroutines.withContext
  * only writer, and it holds the document in [LiveOcrResultWrites] from before the first file until
  * the files are settled, so the orphan text sweep never decides about a file it may still commit.
  * Since SEC2k only one result write per document runs at a time ([OcrResultWriteLocks]); since
- * SEC2l a status write for the document takes the same lock.
+ * SEC2l a status write for the document takes the same lock, and since SEC2n so does the
+ * conditional request after a post-scan review ([requestOcrIf]).
  */
 @Singleton
 class DocumentOcrStateImpl @Inject constructor(
@@ -77,6 +80,53 @@ class DocumentOcrStateImpl @Inject constructor(
             currentCoroutineContext().ensureActive()
             dao.updateOcrStatus(id, text, status, clearAnalysis = status != OcrStatus.DONE)
         }
+    }
+
+    /**
+     * SEC2n: the read, the decision and the `PENDING` write all happen under the document's lock, so
+     * a worker's `PROCESSING` or a committed `DONE` lands either before the read, and is seen, or
+     * after the write. A read that fails or finds no row is handed on as `null`, which the caller's
+     * rule (C3) counts as "start OCR".
+     *
+     * Cancellation boundary: waiting for the lock, the read and [shouldRequest] stay cancellable,
+     * so a cancelled caller writes and requests nothing. From a `true` decision on, the `PENDING`
+     * write, [request] and the failure fallback run `NonCancellable`, so a cancellation can never
+     * separate a committed `PENDING` from the scheduler call. `FAILED` goes straight to the DAO:
+     * [updateOcrStatus] would wait for the lock this block holds (not reentrant). The caller's
+     * cancellation is handed on after the lock is released.
+     */
+    override suspend fun requestOcrIf(
+        id: Long,
+        shouldRequest: (OcrRequestState?) -> Boolean,
+        request: () -> Unit,
+        onRequestFailed: (Throwable) -> Unit
+    ) {
+        writeLocks.withLock(id) {
+            // A free lock does not suspend, so it never checks the caller's cancellation by itself.
+            currentCoroutineContext().ensureActive()
+            val row = suspendRunCatching { dao.getOcrRequestRow(id) }.getOrNull()
+            // The read stays cancellable even when it returns normally.
+            currentCoroutineContext().ensureActive()
+            val current = row?.let { OcrRequestState(it.ocrStatus, !it.extractedText.isNullOrBlank()) }
+            if (shouldRequest(current)) {
+                withContext(NonCancellable) {
+                    // Under NonCancellable this coroutine counts as active, so every failure, a
+                    // cancellation that is not the caller's included, is reported and marked FAILED.
+                    suspendRunCatching {
+                        dao.updateOcrStatus(id, null, OcrStatus.PENDING, clearAnalysis = true)
+                        request()
+                    }.onFailure { error ->
+                        onRequestFailed(error)
+                        suspendRunCatching {
+                            dao.updateOcrStatus(id, null, OcrStatus.FAILED, clearAnalysis = true)
+                        }
+                    }
+                }
+            }
+        }
+        // On the same dispatcher the block above returns normally even when the caller was
+        // cancelled meanwhile; this check hands that cancellation on.
+        currentCoroutineContext().ensureActive()
     }
 
     /**

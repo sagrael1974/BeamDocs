@@ -34,6 +34,10 @@ interface DocumentsDao {
     @Query("SELECT * FROM documents WHERE id = :id")
     suspend fun getById(id: Long): DocumentEntity?
 
+    /** The OCR columns of [id] a conditional OCR request decides on, and nothing else. */
+    @Query("SELECT ocrStatus, extractedText FROM documents WHERE id = :id")
+    suspend fun getOcrRequestRow(id: Long): DocumentOcrRequestRow?
+
     /**
      * Which of [ids] still have a row. Asked about one sweep batch at a time, so the orphan pass
      * never pulls the whole table in to answer a question about a handful of files.

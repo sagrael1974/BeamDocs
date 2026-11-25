@@ -469,9 +469,11 @@ OCR requested after a document write goes through `EnqueueDocumentOcrUseCase`
 writes no status, so the row's OCR state is whatever it was or a worker sets,
 and each caller keeps its own catch), `withStatus` for the A4 copy (`PENDING`,
 then `FAILED` on failure), and `afterPostScanReview` for a saved review (as
-`withStatus`, unless a fresh snapshot shows OCR `PENDING`, `PROCESSING`, or
-`DONE` with text; `NONE`, `FAILED`, `NO_TEXT` and `DONE` without text are
-enqueued, and an unreadable snapshot is too). A status write other than `DONE` clears the extracted text and
+`withStatus`, unless the OCR state read under the document's OCR write lock
+shows `PENDING`, `PROCESSING`, or `DONE` with text; `NONE`, `FAILED`, `NO_TEXT`
+and `DONE` without text are enqueued, and an unreadable state or a missing row
+is too; SEC2n moved the read, the decision and the `PENDING` write under that
+lock, see below). A status write other than `DONE` clears the extracted text and
 the analysis fields, which is why `withoutStatus` never writes one. A failure
 is reported before `FAILED` is written. Returning means the scheduler call
 returned, not that WorkManager stored the work.
@@ -493,9 +495,9 @@ use case KDoc:
   reported and then `FAILED` is written even when the caller was cancelled
   meanwhile. (3) The caller's cancellation reaches the caller after that
   sequence, so the call never returns normally once its caller is cancelled.
-  (4) The snapshot read in `afterPostScanReview` stays cancellable: a caller
+  (4) The read in `afterPostScanReview` stays cancellable: a caller
   cancelled there, whether the read fails or returns, writes nothing and asks
-  no scheduler.
+  no scheduler (since SEC2n the read runs under the lock, see below).
 - **Consumers:** `CreateA4CopyUseCase` and `DocumentPostScanReviewCommands`
   (through `afterPostScanReview`), both run from `DocumentDetailViewModel`.
 - **Tests:** `EnqueueDocumentOcrUseCaseTest` (1) "a caller cancelled after the
@@ -503,9 +505,53 @@ use case KDoc:
   cancelled before the call still marks pending and enqueues"; (2) "a caller
   cancelled while a pending write fails reports, marks failed, then is
   cancelled" and "a caller cancelled while marking failed keeps the report";
-  (3) the same three cancelled-caller tests; (4) "after review a caller
-  cancelled while reading the snapshot writes nothing" and "after review a
-  caller cancelled while a snapshot read succeeds writes nothing".
+  (3) the same three cancelled-caller tests; (4) `PostReviewOcrRequestTest`
+  `aCallerCancelledDuringTheReadWritesAndRequestsNothing`.
+
+`afterPostScanReview` decides under the OCR write lock (SEC2n, 2026-11-25),
+owned here and in the KDoc of `EnqueueDocumentOcrUseCase` and
+`DocumentOcrState.requestOcrIf`:
+
+- **Purpose:** a saved review never interrupts a running recognition (a
+  `PENDING` write plus the scheduler's `REPLACE`) and never overwrites a
+  committed `DONE` with text by `PENDING`, which would clear the text and the
+  analysis.
+- **Invariants:** (1) The OCR state is read, the post-scan rule
+  (`PostScanOcrEnqueuePolicy`, called only from the use case's lambda) is
+  asked and `PENDING` is written under the document's OCR write lock
+  (`DocumentOcrStateImpl.requestOcrIf`), so a worker's `PROCESSING` or a
+  result's `DONE` lands before the read and is seen, or after the write. (2) A
+  read that fails or finds no row still counts as "start OCR". (3) Up to and
+  including the decision everything is cancellable: a caller cancelled while
+  it waits for the lock, during the read or at the call writes nothing and asks
+  no scheduler. (4) From a "start" decision on, the `PENDING` write, the
+  scheduler call (a lambda from the use case, which stays the one enqueue
+  site) and the failure fallback run `NonCancellable`: a failure of either is
+  reported, then `FAILED` is written straight through the DAO under the held
+  lock (the lock is not reentrant), and a cancellation that is not the
+  caller's is such a failure. (5) The caller's cancellation reaches the caller
+  after the lock is released, so the call never returns normally once its
+  caller is cancelled. `withStatus`, `withoutStatus`, the rule and the
+  scheduler's `REPLACE` are unchanged.
+- **Consumers:** `DocumentPostScanReviewCommands` (from
+  `DocumentDetailViewModel`); the lock's other users are listed in
+  `BeamDocs_Security_Privacy_Architecture.md` (OCR result write contract).
+- **Tests:** `PostReviewOcrRequestTest` (red under a mutation that restores
+  the base order, read outside the lock, where marked): (1)
+  `aRunningRecognitionThatWrotePROCESSINGFirstIsLeftAlone` (red) and
+  `aDoneResultCommittedFirstKeepsItsTextAndAnalysis` (red); (2)
+  `anUnreadableStateOrAMissingRowStillEnqueues` and
+  `thePostScanRuleOutcomesAreUnchanged`, plus the rule table in
+  `EnqueueDocumentOcrUseCaseTest` "after review ..."; (3)
+  `aCallerCancelledWhileWaitingForTheLockWritesAndRequestsNothing` (red),
+  `aCallerCancelledDuringTheReadWritesAndRequestsNothing`,
+  `aCallerCancelledBeforeTheCallWritesAndRequestsNothing` (red); (4)
+  `aCallerCancelledInsideThePendingCommitStillEnqueuesOnceThenIsCancelled`,
+  `aFailedPendingWriteIsReportedThenMarkedFailedWithoutEnqueuing`,
+  `aSchedulerFailureIsReportedThenMarkedFailed`,
+  `aForeignCancellationFromTheSchedulerIsReportedAndMarkedFailed`; (5)
+  `aCallerCancelledWhileThePendingWriteFailsReportsMarksFailedThenIsCancelled`
+  and the commit test in (4).
 
 The deletion repair below is the one other direct enqueue;
 `OcrEnqueueSiteTest` pins who may import `OcrScheduler` and call `enqueue` (by

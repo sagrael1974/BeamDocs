@@ -295,7 +295,6 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
         RestoreFollowUpScheduler(
             enqueueDocumentOcr = EnqueueDocumentOcrUseCase(
                 documentOcrState = ocrState,
-                documentQueries = documents,
                 ocrScheduler = object : OcrScheduler {
                     override fun enqueue(documentId: Long) = Unit
                     override fun cancel(documentId: Long) = Unit

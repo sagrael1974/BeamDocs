@@ -53,7 +53,7 @@ class CreateA4CopyUseCaseTest {
         useCase = CreateA4CopyUseCase(
             documentsRepository = repository,
             a4CopyWriter = a4CopyWriter,
-            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(repository, repository, ocrScheduler),
+            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(repository, ocrScheduler),
             checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
                 documentsRepository = repository,
                 proAccessManager = proAccessManager

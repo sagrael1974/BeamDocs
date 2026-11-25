@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrRequestState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
@@ -1697,7 +1698,7 @@ class DocumentDetailViewModelTest {
             createA4Copy = CreateA4CopyUseCase(
                 documentsRepository = documentsRepository,
                 a4CopyWriter = a4CopyWriter,
-                enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, documentsRepository, mock()),
+                enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, mock()),
                 checkDocumentCreationCapacity = CheckDocumentCreationCapacityUseCase(
                     documentsRepository = documentsRepository,
                     proAccessManager = proAccessManager
@@ -1775,7 +1776,7 @@ class DocumentDetailViewModelTest {
                         recordFolderLearning = recordFolderLearning,
                         smartNamingShadowStatsRecorder = smartNamingShadowStatsRecorder
                     ),
-                    enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, documentsRepository, ocrScheduler),
+                    enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, ocrScheduler),
                     errorTracker = errorTracker
                 ),
                 smartOrganization = smartOrganization,
@@ -1895,6 +1896,20 @@ private class FakeDocumentsRepository(
 
     override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) {
         ocrStatuses += status
+    }
+    override suspend fun requestOcrIf(
+        id: Long,
+        shouldRequest: (OcrRequestState?) -> Boolean,
+        request: () -> Unit,
+        onRequestFailed: (Throwable) -> Unit
+    ) {
+        val current = getDocument(id)?.let { OcrRequestState(it.ocrStatus, !it.extractedText.isNullOrBlank()) }
+        if (!shouldRequest(current)) return
+        ocrStatuses += OcrStatus.PENDING
+        runCatching(request).onFailure { error ->
+            onRequestFailed(error)
+            ocrStatuses += OcrStatus.FAILED
+        }
     }
     override suspend fun moveDocumentsToFolder(ids: List<Long>, folderId: Long?) {
         movedFolderIds += folderId

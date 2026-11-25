@@ -1,11 +1,12 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.core.errors.ErrorTracker
-import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrRequestState
 import com.rafaelpaula.beamdocs.documents.domain.repository.PendingDocuments
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
 import com.rafaelpaula.beamdocs.folders.domain.usecase.PostScanReviewInput
@@ -13,6 +14,8 @@ import com.rafaelpaula.beamdocs.folders.domain.usecase.PostScanReviewResult
 import com.rafaelpaula.beamdocs.folders.domain.usecase.PostScanReviewSaved
 import com.rafaelpaula.beamdocs.folders.domain.usecase.SavePostScanReviewUseCase
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertNull
@@ -20,21 +23,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.doThrow
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.eq
-import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
-import org.mockito.kotlin.whenever
+import org.mockito.kotlin.verifyNoInteractions
 
 /**
  * The post-save OCR handoff is best effort, but only against failures: a caller cancelled at any of
- * its steps gets the cancellation back instead of a saved result. A caller cancelled during the
- * snapshot read gets nothing marked or logged; once the OCR request has started (SEC2m), its
- * failure is still logged and marked FAILED first. The save itself has committed by then.
+ * its steps gets the cancellation back instead of a saved result. A caller cancelled before the OCR
+ * decision gets nothing logged; once the request has started, its failure is still logged first
+ * (SEC2m, SEC2n). The save itself has committed by then. The locked read-decide-write and its
+ * FAILED fallback are pinned in `PostReviewOcrRequestTest`.
  */
 class DocumentPostScanReviewCommandsTest {
 
@@ -58,73 +61,84 @@ class DocumentPostScanReviewCommandsTest {
         errorTracker = mock()
         commands = DocumentPostScanReviewCommands(
             savePostScanReview = savePostScanReview,
-            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, documentsRepository, ocrScheduler),
+            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, ocrScheduler),
             errorTracker = errorTracker
         )
     }
 
     @Test
-    fun `a save cancelled while reading the fresh snapshot hands the cancellation on`() = runTest {
-        whenever(documentsRepository.getDocumentSnapshot(DOCUMENT_ID, resolveReadableThumbnail = false))
-            .thenAnswer {
-                caller.cancel()
-                throw IllegalStateException("db closed")
-            }
-
-        caller = launch { result = commands.save(pendingInput()) }
-        caller.join()
-
-        assertCancelled()
-        verify(documentsRepository, never()).updateOcrStatus(any(), anyOrNull(), any())
-    }
-
-    @Test
-    fun `a save cancelled while a pending write fails logs, marks it failed, then hands the cancellation on`() =
-        runTest {
-            val failure = IllegalStateException("db closed")
-            whenever(documentsRepository.updateOcrStatus(DOCUMENT_ID, null, OcrStatus.PENDING)).thenAnswer {
-                caller.cancel()
-                throw failure
-            }
-
-            caller = launch { result = commands.save(pendingInput()) }
-            caller.join()
-
-            assertCancelled()
-            // From entry into withStatus the sequence finishes under a cancelled caller (SEC2m).
-            inOrder(errorTracker, documentsRepository) {
-                verify(errorTracker).logNonFatal(failure, "post_scan_review_ocr_enqueue_failed")
-                verify(documentsRepository).updateOcrStatus(DOCUMENT_ID, null, OcrStatus.FAILED)
-            }
+    fun `a saved review asks for OCR through the scheduler when the locked state allows it`() = runTest {
+        stubRequest { shouldRequest, request, _ ->
+            if (shouldRequest(OcrRequestState(OcrStatus.NONE, hasExtractedText = false))) request()
         }
-
-    @Test
-    fun `a save cancelled while OCR is marked failed hands the cancellation on`() = runTest {
-        doThrow(IllegalStateException("worker unavailable")).whenever(ocrScheduler).enqueue(DOCUMENT_ID)
-        whenever(documentsRepository.updateOcrStatus(DOCUMENT_ID, null, OcrStatus.FAILED)).thenAnswer {
-            caller.cancel()
-            throw IllegalStateException("db closed")
-        }
-
-        caller = launch { result = commands.save(pendingInput()) }
-        caller.join()
-
-        assertCancelled()
-        // Reported before the FAILED write, so the cancellation that hit that write cannot lose it.
-        verify(errorTracker).logNonFatal(any(), eq("post_scan_review_ocr_enqueue_failed"))
-    }
-
-    @Test
-    fun `a failed OCR enqueue is reported before the document is marked failed`() = runTest {
-        val failure = IllegalStateException("worker unavailable")
-        doThrow(failure).whenever(ocrScheduler).enqueue(DOCUMENT_ID)
 
         val saved = commands.save(pendingInput())
 
         assertTrue(saved is PostScanReviewResult.Saved)
-        inOrder(errorTracker, documentsRepository) {
-            verify(errorTracker).logNonFatal(failure, "post_scan_review_ocr_enqueue_failed")
-            verify(documentsRepository).updateOcrStatus(DOCUMENT_ID, null, OcrStatus.FAILED)
+        verify(ocrScheduler).enqueue(DOCUMENT_ID)
+        verifyNoInteractions(errorTracker)
+    }
+
+    @Test
+    fun `a save cancelled before the OCR decision hands the cancellation on and logs nothing`() = runTest {
+        stubRequest { _, _, _ ->
+            caller.cancel()
+            currentCoroutineContext().ensureActive()
+        }
+
+        caller = launch { result = commands.save(pendingInput()) }
+        caller.join()
+
+        assertCancelled()
+        verify(ocrScheduler, never()).enqueue(any())
+        verifyNoInteractions(errorTracker)
+    }
+
+    @Test
+    fun `a failed OCR request is logged and the save still succeeds`() = runTest {
+        val failure = IllegalStateException("worker unavailable")
+        stubRequest { _, _, onRequestFailed -> onRequestFailed(failure) }
+
+        val saved = commands.save(pendingInput())
+
+        assertTrue(saved is PostScanReviewResult.Saved)
+        verify(errorTracker).logNonFatal(failure, "post_scan_review_ocr_enqueue_failed")
+    }
+
+    @Test
+    fun `a save cancelled after a failed OCR request logs it, then hands the cancellation on`() = runTest {
+        val failure = IllegalStateException("db closed")
+        stubRequest { _, _, onRequestFailed ->
+            caller.cancel()
+            // The real request reports under NonCancellable and hands the cancellation on after (SEC2n).
+            onRequestFailed(failure)
+            currentCoroutineContext().ensureActive()
+        }
+
+        caller = launch { result = commands.save(pendingInput()) }
+        caller.join()
+
+        assertCancelled()
+        verify(errorTracker).logNonFatal(failure, "post_scan_review_ocr_enqueue_failed")
+    }
+
+    /** What the conditional request does is pinned in `PostReviewOcrRequestTest`; here it is scripted. */
+    @Suppress("UNCHECKED_CAST")
+    private fun stubRequest(
+        script: suspend (
+            shouldRequest: (OcrRequestState?) -> Boolean,
+            request: () -> Unit,
+            onRequestFailed: (Throwable) -> Unit
+        ) -> Unit
+    ) {
+        documentsRepository.stub {
+            onBlocking { requestOcrIf(eq(DOCUMENT_ID), any(), any(), any()) } doSuspendableAnswer { invocation ->
+                script(
+                    invocation.getArgument(1) as (OcrRequestState?) -> Boolean,
+                    invocation.getArgument(2) as () -> Unit,
+                    invocation.getArgument(3) as (Throwable) -> Unit
+                )
+            }
         }
     }
 

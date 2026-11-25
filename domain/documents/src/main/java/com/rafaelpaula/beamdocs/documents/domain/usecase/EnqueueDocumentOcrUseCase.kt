@@ -4,7 +4,6 @@ import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import javax.inject.Inject
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -17,8 +16,9 @@ import kotlinx.coroutines.withContext
  * Three modes, one per behaviour that exists today; they differ on purpose and are not unified:
  * - [withoutStatus]: a row that was just created or restored. Only the scheduler is asked.
  * - [withStatus]: the A4 copy. The row is marked `PENDING` first and `FAILED` when that fails.
- * - [afterPostScanReview]: a saved post-scan review. Like [withStatus], but only when a fresh
- *   snapshot shows OCR still worth starting ([PostScanOcrEnqueuePolicy]).
+ * - [afterPostScanReview]: a saved post-scan review. Like [withStatus], but only when the OCR state,
+ *   read under the document's OCR write lock, shows OCR still worth starting
+ *   ([PostScanOcrEnqueuePolicy]).
  *
  * Writing a status is more than a label: `updateOcrStatus` with any status but `DONE` clears the
  * extracted text and every analysis field. [withoutStatus] therefore never writes one, on success
@@ -30,16 +30,16 @@ import kotlinx.coroutines.withContext
  * an earlier scheduler call by finalize means an attempt to request OCR, not certainty that the
  * work is still queued.
  *
- * The caller's own cancellation is handed on at every step except inside [withStatus], whose
- * `PENDING` write, scheduler call and failure fallback finish first (SEC2m). The snapshot read in
- * [afterPostScanReview] stays cancellable, also when it returns normally.
+ * The caller's own cancellation is handed on at every step except once a `PENDING` write is
+ * decided: inside [withStatus] (SEC2m) and after [afterPostScanReview] decided to start OCR (SEC2n),
+ * the `PENDING` write, scheduler call and failure fallback finish first. The read and the decision
+ * in [afterPostScanReview] stay cancellable, also when the read returns normally.
  *
  * Re-enqueuing OCR that a cancelled draft deletion may have stopped is not one of these modes. It
  * answers a different question and stays in `DeleteDocumentUseCase`.
  */
 class EnqueueDocumentOcrUseCase @Inject constructor(
     private val documentOcrState: DocumentOcrState,
-    private val documentQueries: DocumentQueries,
     private val ocrScheduler: OcrScheduler
 ) {
     /**
@@ -82,20 +82,27 @@ class EnqueueDocumentOcrUseCase @Inject constructor(
     }
 
     /**
-     * [withStatus] unless OCR may have finished or started while the user reviewed. A snapshot
-     * that cannot be read counts as "start it", so a read failure falls through to a retry rather
-     * than leaving the document without OCR.
+     * [withStatus] unless OCR may have finished or started while the user reviewed. A state that
+     * cannot be read, or a missing row, counts as "start it", so a read failure falls through to a
+     * retry rather than leaving the document without OCR.
+     *
+     * SEC2n: the read, this decision and the `PENDING` write run under the document's OCR write
+     * lock ([DocumentOcrState.requestOcrIf]), so a worker's `PROCESSING` or a committed `DONE` with
+     * text can no longer slip in between the read and the write. Up to the decision the caller's
+     * cancellation stops everything; after a "start" decision the sequence finishes as in
+     * [withStatus] and the cancellation reaches the caller afterwards.
      */
     suspend fun afterPostScanReview(documentId: Long, onEnqueueFailed: (Throwable) -> Unit) {
-        val snapshot = suspendRunCatching {
-            documentQueries.getDocumentSnapshot(documentId, resolveReadableThumbnail = false)
-        }.getOrNull()
-        // The read stays cancellable even when it returns normally: [withStatus] no longer checks.
-        currentCoroutineContext().ensureActive()
-        val shouldEnqueue = snapshot == null || PostScanOcrEnqueuePolicy.shouldEnqueuePostScanOcr(
-            ocrStatus = snapshot.ocrStatus,
-            hasExtractedText = !snapshot.extractedText.isNullOrBlank()
+        documentOcrState.requestOcrIf(
+            id = documentId,
+            shouldRequest = { current ->
+                current == null || PostScanOcrEnqueuePolicy.shouldEnqueuePostScanOcr(
+                    ocrStatus = current.status,
+                    hasExtractedText = current.hasExtractedText
+                )
+            },
+            request = { ocrScheduler.enqueue(documentId) },
+            onRequestFailed = onEnqueueFailed
         )
-        if (shouldEnqueue) withStatus(documentId, onEnqueueFailed)
     }
 }

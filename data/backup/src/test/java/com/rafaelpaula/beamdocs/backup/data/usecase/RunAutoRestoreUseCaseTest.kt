@@ -78,7 +78,7 @@ class RunAutoRestoreUseCaseTest {
         followUp = AutoRestoreFollowUp(
             foldersRepository = foldersRepository,
             documentsRepository = documentsRepository,
-            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, documentsRepository, ocrScheduler)
+            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(documentsRepository, ocrScheduler)
         ),
         privacyLogger = privacyLogger,
         dispatchers = backupDispatchers

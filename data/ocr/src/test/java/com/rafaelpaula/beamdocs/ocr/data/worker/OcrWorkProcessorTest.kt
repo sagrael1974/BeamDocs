@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.ocr.data.worker
 
 import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrRequestState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
@@ -1146,6 +1147,13 @@ class OcrWorkProcessorTest {
         override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) {
             statusUpdates += StatusUpdate(id, text, status)
         }
+
+        override suspend fun requestOcrIf(
+            id: Long,
+            shouldRequest: (OcrRequestState?) -> Boolean,
+            request: () -> Unit,
+            onRequestFailed: (Throwable) -> Unit
+        ): Unit = throw UnsupportedOperationException("the OCR worker never requests OCR after a review")
 
         override suspend fun updateOcrSuccessWithArtifact(
             id: Long,
