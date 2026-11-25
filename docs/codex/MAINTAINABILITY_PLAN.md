@@ -5378,8 +5378,7 @@ at entry, limit applied before the database), full gate, D0 androidTest run, ind
 `/code-review medium`. Untouched: the OCR pipeline and scheduling, the
 deletion flow, the D1b cleanup, the first-page preview cache.
 
-*SEC2j built 2026-11-25* as PR #335 (head `4fb8004e`, base `1db2d542`), not
-merged. One Opus worker (stopped once by the 5-hour usage limit, resumed with its
+*SEC2j built 2026-11-25* as PR #335 (head `4fb8004e`, base `1db2d542`). One Opus worker (stopped once by the 5-hour usage limit, resumed with its
 context). `DocumentOcrStateImpl` takes the OCR result write out of
 `DocumentsRepositoryImpl` (now 7 dependencies, 352 lines; role rebound,
 `DocumentRoleBindingContractTest` updated); `@Singleton LiveOcrResultWrites`;
@@ -5402,6 +5401,19 @@ document can make the second settle delete its own committed file through a
 reused name; undeletable orphans at the front of the listing can use the attempt
 budget on every pass (same design as `OrphanThumbnailSweep`). Evidence
 `BeamDocs/tmp/sec2j-worker`, `BeamDocs/tmp/sec2j-qa`.
+
+*SEC2j merged 2026-11-25* as PR #335 (`441595c7`, head `4fb8004e`, base `1db2d542`,
+[skip ci] merge subject) on Rafael's "scal" after QA PASS 11/11 and `-Mode pr`.
+Cleaned: local and origin branch, both agent branches, worker worktree
+unregistered (its empty folder stays locked by a process's working directory;
+delete it later). Open SEC2 work, each only on Rafael's OK:
+(1) overlapping OCR result writes for one document: `artifactFileFor` reuses a
+freed name, so the second write's settle can delete the file its own committed
+row names (pre-existing, moved unchanged into `DocumentOcrStateImpl`);
+(2) undeletable orphans at the front of the listing can spend the attempt budget
+on every pass of the text sweep (same design as `OrphanThumbnailSweep`);
+(3) the first-page preview cache decision (plaintext `fpv-*.jpg`, never wiped
+without App Lock).
 
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
