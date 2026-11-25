@@ -5452,6 +5452,32 @@ local and origin branch. Review follow-up, pre-existing and out of scope:
 then reports the caller's cancellation. Also observed: a READY OCR artifact row stays after
 a later NO_TEXT/FAILED (Detail shows layout only on DONE).
 
+*SEC2m merged 2026-11-25* as PR #338 (`8954ad82`, head `81bc011a`, base `53a63ae7`,
+[skip ci] merge subject) on Rafael's "scal" after QA PASS (narrow QA, 5 scenarios) and
+`-Mode pr`. Variant A with Rafael's two corrections: `withStatus` runs PENDING, enqueue and
+the report-then-FAILED fallback in one `withContext(NonCancellable)`, then
+`ensureActive()`; `afterPostScanReview` also checks cancellation after a snapshot read that
+returned normally (review fix; the read stays cancellable). Contract in
+`BeamDocs_App_Flow.md` C3 (four fields) with Rafael's guarantee wording; SEC2l invariant (8)
+aligned. Pinned behaviour changed on purpose: a cancelled caller whose PENDING write fails
+now gets the report and FAILED (use-case test and the two caller tests updated). Evidence:
+AC1-AC3 and both caller tests red on `53a63ae7` (reproduced by QA); M1-M3 red; full
+`-Mode kotlin` gate green on the head. AC6 JVM only: the A4 copy has no UI entry point and
+the post-scan path that reaches `withStatus` could not be driven on D0. Cleaned: worker
+worktree, local and origin branch.
+
+**Open findings for later (each only on Rafael's OK):**
+- **A4 copy is unreachable.** No screen sends `DocumentDetailAction.CreateA4Copy`;
+  `canCreateA4Copy` is computed into the UI model but nothing reads it. Decide: wire it into
+  Detail or remove the feature (use case, writer, action, tests).
+- **Post-scan snapshot outside the SEC2l lock.** `afterPostScanReview` reads the snapshot
+  outside the OCR write lock, so a DONE committed meanwhile can be overwritten by PENDING
+  (text cleared, OCR re-run). Pre-existing; since SEC2m it can also happen after the user
+  left the screen.
+- **`onEnqueueFailed` throwing skips FAILED** in `withStatus`. Pre-existing.
+- Still open from SEC2j: (2) sweep starvation (no real trigger); (3) `fpv-*` retention
+  decision. Observed: READY OCR artifact row kept after a later NO_TEXT/FAILED.
+
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
 real Room in `:data:documents:connectedDebugAndroidTest`. An emulator smoke
