@@ -3860,6 +3860,15 @@ font-scale QA and does not replace device QA.
 **Q6. Formatter (optional).** ktlint or ktfmt with Kotlin official style, as
 one formatting commit, so later diffs carry only real changes.
 
+*Decided 2026-11-25* (Rafael: "zostawimy to na koniec"): last, only when no code
+branch is open. Checked on `main` `8954ad82`: no formatter and no `.editorconfig`,
+1587 `.kt` files. Costs that set the timing: one commit over most files (add
+`.git-blame-ignore-revs`), rebases of every open code branch, and the size gates
+(S2 numeric ceilings, exact-match Compose baselines) re-measured in the same slice,
+because formatting changes line counts. Recommended tool: ktfmt (fewer options,
+fewer style debates than ktlint). One slice: format, blame-ignore file, gate numbers,
+then a format check in `codex_check`.
+
 ### Phase H: Docs and repository hygiene
 
 **H1. Read path.** Mark every closed plan's header `Closed — not part of the
@@ -5467,9 +5476,12 @@ the post-scan path that reaches `withStatus` could not be driven on D0. Cleaned:
 worktree, local and origin branch.
 
 **Open findings for later (each only on Rafael's OK):**
-- **A4 copy is unreachable.** No screen sends `DocumentDetailAction.CreateA4Copy`;
-  `canCreateA4Copy` is computed into the UI model but nothing reads it. Decide: wire it into
-  Detail or remove the feature (use case, writer, action, tests).
+- **A4 copy has no UI entry, by documented decision (not a defect).** No screen sends
+  `DocumentDetailAction.CreateA4Copy`; `canCreateA4Copy` is computed but not read.
+  `BeamDocs_Project_Memory.md:305-309` and `:1937-1939` keep A4 copy as a storage/document
+  capability, removed from the Detail overflow on purpose; a user-facing action needs a
+  separate approved surface decision. Product question for Rafael, no urgency: reintroduce
+  it through that decision, or remove the capability (use case, writer, action, tests).
 - **Post-scan snapshot outside the SEC2l lock.** `afterPostScanReview` reads the snapshot
   outside the OCR write lock, so a DONE committed meanwhile can be overwritten by PENDING
   (text cleared, OCR re-run). Pre-existing; since SEC2m it can also happen after the user
