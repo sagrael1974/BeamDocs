@@ -1,10 +1,10 @@
 package com.rafaelpaula.beamdocs.documents.domain.usecase
 
-import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrRequestState
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -25,6 +26,7 @@ import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
@@ -34,7 +36,9 @@ import org.mockito.kotlin.whenever
  * The OCR request after a document was written, one mode per behaviour that exists (C3).
  *
  * The callers' own tests keep their scenarios; this pins what the three modes do differently: which
- * statuses are written, when a failure is reported, and which cancellation escapes.
+ * statuses are written, when a failure is reported, and which cancellation escapes. The locked
+ * read-decide-write of [EnqueueDocumentOcrUseCase.afterPostScanReview] is pinned where it runs,
+ * in `PostReviewOcrRequestTest` (data/documents).
  */
 class EnqueueDocumentOcrUseCaseTest {
     private lateinit var documentsRepository: OcrStateAndQueries
@@ -50,7 +54,7 @@ class EnqueueDocumentOcrUseCaseTest {
     fun setUp() {
         documentsRepository = mock()
         ocrScheduler = mock()
-        useCase = EnqueueDocumentOcrUseCase(documentsRepository, documentsRepository, ocrScheduler)
+        useCase = EnqueueDocumentOcrUseCase(documentsRepository, ocrScheduler)
     }
 
     // withoutStatus
@@ -230,83 +234,97 @@ class EnqueueDocumentOcrUseCaseTest {
         assertEquals(1, reported.size)
     }
 
-    // afterPostScanReview
+    // afterPostScanReview: the read, the decision and the write run in DocumentOcrState.requestOcrIf
+    // under the document's OCR write lock (SEC2n); its own tests pin that sequence and its
+    // cancellation boundary. Here: the decision, the request and the report the use case hands it.
 
     @Test
     fun `after review OCR that is running or has text is left alone`() = runTest {
+        val shouldRequest = afterReviewArguments().shouldRequest
+
         listOf(
-            snapshot(OcrStatus.PENDING),
-            snapshot(OcrStatus.PROCESSING),
-            snapshot(OcrStatus.DONE, extractedText = "Rechnung")
-        ).forEach { current ->
-            whenever(documentsRepository.getDocumentSnapshot(DOCUMENT_ID, resolveReadableThumbnail = false))
-                .thenReturn(current)
+            OcrRequestState(OcrStatus.PENDING, hasExtractedText = false),
+            OcrRequestState(OcrStatus.PROCESSING, hasExtractedText = false),
+            OcrRequestState(OcrStatus.DONE, hasExtractedText = true)
+        ).forEach { current -> assertFalse("$current", shouldRequest(current)) }
+    }
 
-            useCase.afterPostScanReview(DOCUMENT_ID, reported::add)
-        }
+    @Test
+    fun `after review OCR that never ran, failed or found no text is requested`() = runTest {
+        val shouldRequest = afterReviewArguments().shouldRequest
 
-        verify(documentsRepository, never()).updateOcrStatus(any(), anyOrNull(), any())
+        listOf(
+            OcrRequestState(OcrStatus.NONE, hasExtractedText = false),
+            OcrRequestState(OcrStatus.FAILED, hasExtractedText = false),
+            OcrRequestState(OcrStatus.NO_TEXT, hasExtractedText = false),
+            OcrRequestState(OcrStatus.DONE, hasExtractedText = false)
+        ).forEach { current -> assertTrue("$current", shouldRequest(current)) }
+    }
+
+    @Test
+    fun `after review a state that cannot be read or a missing row is requested`() = runTest {
+        assertTrue(afterReviewArguments().shouldRequest(null))
+    }
+
+    @Test
+    fun `after review the request asks the scheduler for the document and writes nothing itself`() = runTest {
+        val arguments = afterReviewArguments()
         verify(ocrScheduler, never()).enqueue(any())
+
+        arguments.request()
+
+        assertEquals(DOCUMENT_ID, arguments.id)
+        verify(ocrScheduler, times(1)).enqueue(DOCUMENT_ID)
+        verify(documentsRepository, never()).updateOcrStatus(any(), anyOrNull(), any())
     }
 
     @Test
-    fun `after review OCR that never ran, failed or found no text is enqueued with status`() = runTest {
-        listOf(
-            snapshot(OcrStatus.NONE),
-            snapshot(OcrStatus.FAILED),
-            snapshot(OcrStatus.NO_TEXT),
-            snapshot(OcrStatus.DONE, extractedText = " ")
-        ).forEach { current ->
-            whenever(documentsRepository.getDocumentSnapshot(DOCUMENT_ID, resolveReadableThumbnail = false))
-                .thenReturn(current)
+    fun `after review a failed request reaches the caller's report`() = runTest {
+        val failure = IllegalStateException("worker unavailable")
 
-            useCase.afterPostScanReview(DOCUMENT_ID, reported::add)
-        }
+        afterReviewArguments().onRequestFailed(failure)
 
-        verify(documentsRepository, times(4)).updateOcrStatus(DOCUMENT_ID, null, OcrStatus.PENDING)
-        verify(ocrScheduler, times(4)).enqueue(DOCUMENT_ID)
+        assertEquals(listOf<Throwable>(failure), reported)
     }
 
     @Test
-    fun `after review a snapshot that cannot be read or is gone still enqueues`() = runTest {
-        whenever(documentsRepository.getDocumentSnapshot(DOCUMENT_ID, resolveReadableThumbnail = false))
-            .thenThrow(IllegalStateException("db busy"))
-            .thenReturn(null)
-
-        useCase.afterPostScanReview(DOCUMENT_ID, reported::add)
-        useCase.afterPostScanReview(DOCUMENT_ID, reported::add)
-
-        verify(ocrScheduler, times(2)).enqueue(DOCUMENT_ID)
-    }
-
-    @Test
-    fun `after review a caller cancelled while reading the snapshot writes nothing`() = runTest {
-        whenever(documentsRepository.getDocumentSnapshot(DOCUMENT_ID, resolveReadableThumbnail = false))
-            .thenAnswer {
+    fun `after review a cancellation from the conditional request reaches the caller`() = runTest {
+        documentsRepository.stub {
+            onBlocking { requestOcrIf(any(), any(), any(), any()) } doSuspendableAnswer {
                 caller.cancel()
-                throw IllegalStateException("db closed")
+                currentCoroutineContext().ensureActive()
             }
+        }
 
         runCancellable { useCase.afterPostScanReview(DOCUMENT_ID, reported::add) }
 
         assertCancellationEscaped()
-        verify(documentsRepository, never()).updateOcrStatus(any(), anyOrNull(), any())
         verify(ocrScheduler, never()).enqueue(any())
     }
 
-    @Test
-    fun `after review a caller cancelled while a snapshot read succeeds writes nothing`() = runTest {
-        whenever(documentsRepository.getDocumentSnapshot(DOCUMENT_ID, resolveReadableThumbnail = false))
-            .thenAnswer {
-                caller.cancel()
-                snapshot(OcrStatus.NONE)
+    private class AfterReviewArguments(
+        val id: Long,
+        val shouldRequest: (OcrRequestState?) -> Boolean,
+        val request: () -> Unit,
+        val onRequestFailed: (Throwable) -> Unit
+    )
+
+    /** Runs [EnqueueDocumentOcrUseCase.afterPostScanReview] and returns what it handed the state. */
+    @Suppress("UNCHECKED_CAST")
+    private suspend fun afterReviewArguments(): AfterReviewArguments {
+        var captured: AfterReviewArguments? = null
+        documentsRepository.stub {
+            onBlocking { requestOcrIf(any(), any(), any(), any()) } doSuspendableAnswer { invocation ->
+                captured = AfterReviewArguments(
+                    id = invocation.getArgument(0),
+                    shouldRequest = invocation.getArgument(1) as (OcrRequestState?) -> Boolean,
+                    request = invocation.getArgument(2) as () -> Unit,
+                    onRequestFailed = invocation.getArgument(3) as (Throwable) -> Unit
+                )
             }
-
-        runCancellable { useCase.afterPostScanReview(DOCUMENT_ID, reported::add) }
-
-        assertCancellationEscaped()
-        verify(documentsRepository, never()).updateOcrStatus(any(), anyOrNull(), any())
-        verify(ocrScheduler, never()).enqueue(any())
+        }
+        useCase.afterPostScanReview(DOCUMENT_ID, reported::add)
+        return checkNotNull(captured) { "afterPostScanReview did not reach requestOcrIf" }
     }
 
     private fun TestScope.runCancellable(block: suspend () -> Unit) {
@@ -327,16 +345,6 @@ class EnqueueDocumentOcrUseCaseTest {
         assertTrue("the call must not return", !returned)
         assertTrue(escaped is CancellationException)
     }
-
-    private fun snapshot(status: OcrStatus, extractedText: String? = null) = DocumentItem(
-        id = DOCUMENT_ID,
-        fileName = "scan.pdf",
-        thumbnailUri = null,
-        createdAt = 0L,
-        pageCount = 1,
-        ocrStatus = status,
-        extractedText = extractedText
-    )
 
     private companion object {
         const val DOCUMENT_ID = 7L

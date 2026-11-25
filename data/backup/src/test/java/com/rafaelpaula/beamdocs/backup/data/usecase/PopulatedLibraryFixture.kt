@@ -196,7 +196,6 @@ internal class PopulatedLibrary(root: File) : RestoredWorkspaceRepository {
             followUps = RestoreFollowUpScheduler(
                 enqueueDocumentOcr = EnqueueDocumentOcrUseCase(
                     documentOcrState = documentsRepository,
-                    documentQueries = documentsRepository,
                     ocrScheduler = object : OcrScheduler {
                         override fun enqueue(documentId: Long) = Unit
                         override fun cancel(documentId: Long) = Unit

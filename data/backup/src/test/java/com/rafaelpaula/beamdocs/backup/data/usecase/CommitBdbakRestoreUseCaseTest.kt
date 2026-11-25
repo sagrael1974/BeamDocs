@@ -55,6 +55,7 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCreation
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
+import com.rafaelpaula.beamdocs.documents.domain.repository.OcrRequestState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrArtifactWrite
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredDocumentWrite
@@ -599,7 +600,7 @@ class CommitBdbakRestoreUseCaseTest {
             documentStore = store,
             committer = commitStore.committer(documentStore = store, dispatchers = testDispatchers()),
             followUps = RestoreFollowUpScheduler(
-                enqueueDocumentOcr = EnqueueDocumentOcrUseCase(repository, repository, scheduler),
+                enqueueDocumentOcr = EnqueueDocumentOcrUseCase(repository, scheduler),
                 reminderScheduler = reminderScheduler,
                 enqueueAutoBackupCatchUp = EnqueueAutoBackupCatchUpUseCase(
                     documentsRepository = repository,
@@ -699,6 +700,12 @@ class CommitBdbakRestoreUseCaseTest {
         override suspend fun updateOcrStatus(id: Long, text: String?, status: OcrStatus) {
             ocrStatusUpdates += id to status
         }
+        override suspend fun requestOcrIf(
+            id: Long,
+            shouldRequest: (OcrRequestState?) -> Boolean,
+            request: () -> Unit,
+            onRequestFailed: (Throwable) -> Unit
+        ): Unit = throw UnsupportedOperationException("restore never requests OCR after a review")
         override suspend fun updateOcrSuccessWithArtifact(
             id: Long,
             text: String,

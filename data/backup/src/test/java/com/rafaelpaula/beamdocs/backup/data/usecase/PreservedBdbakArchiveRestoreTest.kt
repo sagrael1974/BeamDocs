@@ -344,7 +344,6 @@ class PreservedBdbakArchiveRestoreTest {
             followUps = RestoreFollowUpScheduler(
                 enqueueDocumentOcr = EnqueueDocumentOcrUseCase(
                     documentOcrState = documents,
-                    documentQueries = documents,
                     ocrScheduler = object : OcrScheduler {
                         override fun enqueue(documentId: Long) = Unit
                         override fun cancel(documentId: Long) = Unit
