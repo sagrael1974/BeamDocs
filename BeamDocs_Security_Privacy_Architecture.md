@@ -735,7 +735,10 @@ Out of scope unless explicitly approved:
     waiting write counts as live and only makes the orphan sweep skip the
     document, and unregisters after its files are settled. (observed) The lock
     is in memory and belongs to the `@Singleton` writer; like the registry, a
-    process death empties it with every write it guarded.
+    process death empties it with every write it guarded. (observed) Only
+    result writes are ordered: `updateOcrStatus` (PROCESSING, FAILED, NO_TEXT)
+    takes no lock, so a replaced worker's late result can still land after a
+    newer run's status write; that is outside SEC2k.
   - **Consumers:** `OcrArtifactPersistence` (`:data:ocr`, run by `OcrWorker`),
     the only caller.
   - **Tests:** `OcrResultWriteSerializationTest`, over a fake disk that names
@@ -753,7 +756,7 @@ Out of scope unless explicitly approved:
     `aCommittedWriteHoldsTheDocumentLiveFromTheFirstFileUntilItsFilesAreSettled`
     and its failure and cancellation siblings, and
     `LiveOcrResultWritesBindingContractTest`, which also requires the writer to
-    stay `@Singleton`.
+    stay `@Singleton` and never be constructed in production sources.
 - The retired derived OCR cache (D1b, 2026-11-04) is a separate pass with its
   own rule; the orphan sweep keeps every limit above. Nothing writes the `OCR_DERIVED_*` kinds any more and nothing
   ever read their values, so `OcrDerivedCacheCleanup` deletes every regular

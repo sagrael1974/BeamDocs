@@ -33,6 +33,15 @@ class LiveOcrResultWritesBindingContractTest {
         )
     }
 
+    /** SEC2k: a second writer built by hand would hold its own set of result write locks. */
+    @Test
+    fun productionCodeNeverBuildsTheWriterItself() {
+        val constructions = ProductionSourceCorpus.files()
+            .filter { file -> "$WRITER(" in file.readText() }
+            .map { it.relativeTo(ProductionSourceCorpus.rootDir).invariantSeparatorsPath }
+        assertEquals(emptyList<String>(), constructions)
+    }
+
     @Test
     fun theGateFailsForEachBrokenDeclaration() {
         val registry = "@Singleton\nclass $REGISTRY @Inject constructor()\n"
