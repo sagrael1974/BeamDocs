@@ -753,7 +753,9 @@ Out of scope unless explicitly approved:
     coincide with the commit. (8) A status write may wait for a whole result
     write of the same document: the earlier result's read, the encrypted text
     file writes, the transaction and the settle; this includes the PENDING
-    write of `EnqueueDocumentOcrUseCase`. (9) The lock is not reentrant: no
+    write of `EnqueueDocumentOcrUseCase`, which runs under `NonCancellable`
+    (SEC2m): its caller's cancellation neither cuts that wait nor trips the
+    check in (7), and reaches the caller after the scheduler call. (9) The lock is not reentrant: no
     status write is ever issued from inside a result write's lock (the block
     calls only the DAOs, the store and the logger; `OcrArtifactPersistence`
     and `OcrWorkProcessor` call the two writes one after the other, never one

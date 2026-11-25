@@ -474,7 +474,38 @@ then `FAILED` on failure), and `afterPostScanReview` for a saved review (as
 enqueued, and an unreadable snapshot is too). A status write other than `DONE` clears the extracted text and
 the analysis fields, which is why `withoutStatus` never writes one. A failure
 is reported before `FAILED` is written. Returning means the scheduler call
-returned, not that WorkManager stored the work. The deletion repair below is
+returned, not that WorkManager stored the work.
+
+`withStatus` cancellation boundary (SEC2m, 2026-11-25), owned here and in the
+use case KDoc:
+
+- **Purpose:** a caller that leaves (the A4 copy or the post-scan save in
+  `viewModelScope`) must not strand a row at `PENDING` without having asked
+  the scheduler.
+- **Invariants:** (1) From entry into `withStatus`, the caller's cancellation
+  does not interrupt the sequence between a successful `PENDING` write and the
+  `OcrScheduler.enqueue` call. The protection covers waiting for the OCR
+  result-write lock from SEC2l. Durable acceptance of the work by WorkManager
+  is a separate matter, because the adapter does not wait for the returned
+  `Operation`; for the same reason, at `NONE` an earlier scheduler call by
+  finalize means an attempt to request OCR, not certainty that the work is
+  still queued. (2) A failure of the `PENDING` write or the scheduler call is
+  reported and then `FAILED` is written even when the caller was cancelled
+  meanwhile. (3) The caller's cancellation reaches the caller after that
+  sequence, so the call never returns normally once its caller is cancelled.
+  (4) The snapshot read in `afterPostScanReview` stays cancellable: a caller
+  cancelled there writes nothing and asks no scheduler.
+- **Consumers:** `CreateA4CopyUseCase` and `DocumentPostScanReviewCommands`
+  (through `afterPostScanReview`), both run from `DocumentDetailViewModel`.
+- **Tests:** `EnqueueDocumentOcrUseCaseTest` (1) "a caller cancelled after the
+  pending commit still enqueues once, then is cancelled" and "a caller
+  cancelled before the call still marks pending and enqueues"; (2) "a caller
+  cancelled while a pending write fails reports, marks failed, then is
+  cancelled" and "a caller cancelled while marking failed keeps the report";
+  (3) the same three cancelled-caller tests; (4) "after review a caller
+  cancelled while reading the snapshot writes nothing".
+
+The deletion repair below is
 the one other direct enqueue; `OcrEnqueueSiteTest` pins who may import
 `OcrScheduler` and call `enqueue` (by name, without type resolution).
 

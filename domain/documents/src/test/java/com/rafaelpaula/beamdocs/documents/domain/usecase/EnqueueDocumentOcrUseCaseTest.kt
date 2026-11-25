@@ -7,6 +7,8 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -17,6 +19,8 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
@@ -37,6 +41,7 @@ class EnqueueDocumentOcrUseCaseTest {
     private lateinit var ocrScheduler: OcrScheduler
     private lateinit var useCase: EnqueueDocumentOcrUseCase
     private val reported = mutableListOf<Throwable>()
+    private val events = mutableListOf<String>()
     private lateinit var caller: Job
     private var returned = false
     private var escaped: Throwable? = null
@@ -148,19 +153,68 @@ class EnqueueDocumentOcrUseCaseTest {
     }
 
     @Test
-    fun `with status a caller cancelled while marking pending neither reports nor marks failed`() = runTest {
-        whenever(documentsRepository.updateOcrStatus(DOCUMENT_ID, null, OcrStatus.PENDING)).thenAnswer {
+    fun `with status a caller cancelled after the pending commit still enqueues once, then is cancelled`() = runTest {
+        whenever(documentsRepository.updateOcrStatus(DOCUMENT_ID, null, OcrStatus.PENDING)).doSuspendableAnswer {
+            events += "pending committed"
             caller.cancel()
-            throw IllegalStateException("db closed")
+            // The real status write checks its caller's cancellation (SEC2l), in its own context.
+            currentCoroutineContext().ensureActive()
         }
+        doAnswer { events += "enqueued" }.whenever(ocrScheduler).enqueue(DOCUMENT_ID)
 
         runCancellable { useCase.withStatus(DOCUMENT_ID, reported::add) }
 
         assertCancellationEscaped()
+        assertEquals(listOf("pending committed", "enqueued", "cancelled"), events)
+        verify(ocrScheduler, times(1)).enqueue(DOCUMENT_ID)
         assertEquals(emptyList<Throwable>(), reported)
-        verify(ocrScheduler, never()).enqueue(any())
         verify(documentsRepository, never()).updateOcrStatus(DOCUMENT_ID, null, OcrStatus.FAILED)
     }
+
+    @Test
+    fun `with status a caller cancelled before the call still marks pending and enqueues`() = runTest {
+        whenever(documentsRepository.updateOcrStatus(DOCUMENT_ID, null, OcrStatus.PENDING)).doSuspendableAnswer {
+            currentCoroutineContext().ensureActive()
+            events += "pending committed"
+        }
+        doAnswer { events += "enqueued" }.whenever(ocrScheduler).enqueue(DOCUMENT_ID)
+
+        runCancellable {
+            caller.cancel()
+            useCase.withStatus(DOCUMENT_ID, reported::add)
+        }
+
+        assertCancellationEscaped()
+        assertEquals(listOf("pending committed", "enqueued", "cancelled"), events)
+        assertEquals(emptyList<Throwable>(), reported)
+        verify(documentsRepository, never()).updateOcrStatus(DOCUMENT_ID, null, OcrStatus.FAILED)
+    }
+
+    @Test
+    fun `with status a caller cancelled while a pending write fails reports, marks failed, then is cancelled`() =
+        runTest {
+            val failure = IllegalStateException("db closed")
+            whenever(documentsRepository.updateOcrStatus(DOCUMENT_ID, null, OcrStatus.PENDING)).thenAnswer {
+                caller.cancel()
+                throw failure
+            }
+            whenever(documentsRepository.updateOcrStatus(DOCUMENT_ID, null, OcrStatus.FAILED)).thenAnswer {
+                events += "failed"
+                Unit
+            }
+
+            runCancellable {
+                useCase.withStatus(DOCUMENT_ID) { error ->
+                    reported += error
+                    events += "reported"
+                }
+            }
+
+            assertCancellationEscaped()
+            assertEquals(listOf<Throwable>(failure), reported)
+            assertEquals(listOf("reported", "failed", "cancelled"), events)
+            verify(ocrScheduler, never()).enqueue(any())
+        }
 
     @Test
     fun `with status a caller cancelled while marking failed keeps the report`() = runTest {
@@ -247,6 +301,7 @@ class EnqueueDocumentOcrUseCaseTest {
                 returned = true
             } catch (cancellation: CancellationException) {
                 escaped = cancellation
+                events += "cancelled"
                 throw cancellation
             }
         }
