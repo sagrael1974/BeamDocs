@@ -744,8 +744,16 @@ context" from the nearest `suspend fun`, coroutine builder block or
   sentence, with the count and any other value as positional arguments, so
   each locale picks its own word form and order. Never glue a number or a
   phrase to a fixed string in code (2026-11-26, `DocumentsRouteMessages`).
-  Not checked automatically; lint `MissingQuantity` only checks that each
-  plural has every quantity its locale needs.
+  One `<plurals>` picks its form by one count. When a sentence carries more
+  counts, the others become neutral counter labels ("skipped: 3") or a phrase
+  whose form does not depend on the number; a line of counts only may be one
+  `<string>` of labels (`restore_auto_preview_counts`). Every quantity shows
+  the number, since French and Portuguese use "one" for 0 too, unless the
+  caller never passes 0 (step 0b, 2026-11-26).
+  Not checked automatically in general; lint `MissingQuantity` only checks
+  that each plural has every quantity its locale needs, and
+  `BackupSettingsCopyContractTest` checks the number only in the backup
+  count plurals.
 - Test or reason about long Polish and German strings.
 - Minimum touch target is 48dp.
 - Important icons need content descriptions or must be explicitly decorative.

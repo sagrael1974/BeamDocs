@@ -1,9 +1,23 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.Bitmap
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
+import java.util.Locale
+
+/** The activity with its resources in another locale, still wrapping the activity. */
+internal fun localizedContext(base: Context, locale: Locale): Context {
+    val configuration = Configuration(base.resources.configuration).apply { setLocale(locale) }
+    val localized: Resources = base.createConfigurationContext(configuration).resources
+    return object : ContextWrapper(base) {
+        override fun getResources(): Resources = localized
+    }
+}
 
 /** Id of the signature in [signedSigningState]. */
 internal const val TestSignatureId = 1L

@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.settings.ui.content
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.settings.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.settings.BackupLastOutcomeState
@@ -59,8 +60,9 @@ internal fun backupFolderDisplayName(settings: BackupSettings): String =
 internal fun backupLastOutcomeText(settings: BackupSettings): String =
     when (settings.lastOutcome) {
         BackupLastOutcomeState.NEVER_RUN -> stringResource(R.string.backup_last_never)
-        BackupLastOutcomeState.COMPLETED -> stringResource(
-            R.string.backup_last_completed,
+        BackupLastOutcomeState.COMPLETED -> pluralStringResource(
+            R.plurals.backup_last_completed,
+            settings.lastExportedCount,
             settings.lastExportedCount
         )
         BackupLastOutcomeState.COMPLETED_WITH_ISSUES -> stringResource(
@@ -96,14 +98,16 @@ private fun encryptedBackupLastRunLine(settings: BackupSettings): String {
             formatBackupTimestamp(at)
         )
         settings.encryptedLastOutcome == BackupLastOutcomeState.COMPLETED_WITH_ISSUES &&
-            settings.encryptedLastSkippedCount > 0 -> stringResource(
-            R.string.encrypted_backup_last_completed_with_issues,
+            settings.encryptedLastSkippedCount > 0 -> pluralStringResource(
+            R.plurals.encrypted_backup_last_completed_with_issues,
+            settings.encryptedLastExportedCount,
             formatBackupTimestamp(at),
             settings.encryptedLastExportedCount,
             settings.encryptedLastSkippedCount
         )
-        else -> stringResource(
-            R.string.encrypted_backup_last_completed,
+        else -> pluralStringResource(
+            R.plurals.encrypted_backup_last_completed,
+            settings.encryptedLastExportedCount,
             formatBackupTimestamp(at),
             settings.encryptedLastExportedCount
         )

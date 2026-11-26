@@ -1,9 +1,5 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
-import android.content.Context
-import android.content.ContextWrapper
-import android.content.res.Configuration
-import android.content.res.Resources
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -205,14 +201,5 @@ class SigningAddElementReachabilityInstrumentedTest(
             listOf("pl", "de").flatMap { tag ->
                 listOf(1f, 1.5f, 2f).map { scale -> arrayOf<Any>(tag, scale) }
             }
-
-        /** The activity with its resources in another locale, still wrapping the activity. */
-        private fun localizedContext(base: Context, locale: Locale): Context {
-            val configuration = Configuration(base.resources.configuration).apply { setLocale(locale) }
-            val localized: Resources = base.createConfigurationContext(configuration).resources
-            return object : ContextWrapper(base) {
-                override fun getResources(): Resources = localized
-            }
-        }
     }
 }

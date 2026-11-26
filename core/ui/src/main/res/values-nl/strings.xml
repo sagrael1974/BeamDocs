@@ -106,7 +106,10 @@
     <string name="signature_preview_unavailable_title">Voorbeeld niet beschikbaar</string>
     <string name="signature_preview_unavailable_body">Deze PDF kan momenteel niet worden weergegeven om te ondertekenen. Het originele bestand is niet gewijzigd.</string>
     <string name="signature_unavailable_too_many_pages_title">Te veel pagina’s om te ondertekenen</string>
-    <string name="signature_unavailable_too_many_pages_body">Deze PDF heeft %1$d pagina’s. Ondertekenen ondersteunt tot %2$d pagina’s. Het originele bestand is niet gewijzigd.</string>
+    <plurals name="signature_unavailable_too_many_pages_body">
+        <item quantity="one">Deze PDF heeft %1$d pagina. Ondertekenen ondersteunt tot %2$d pagina’s. Het originele bestand is niet gewijzigd.</item>
+        <item quantity="other">Deze PDF heeft %1$d pagina’s. Ondertekenen ondersteunt tot %2$d pagina’s. Het originele bestand is niet gewijzigd.</item>
+    </plurals>
     <string name="signature_unavailable_too_large_title">PDF te groot</string>
     <string name="signature_unavailable_too_large_body">Deze PDF is momenteel te groot om te ondertekenen. Het originele bestand is niet gewijzigd.</string>
     <string name="signature_error_invalid_page">Deze pagina kan niet meer worden ondertekend. Ga terug en probeer opnieuw.</string>
@@ -472,14 +475,17 @@
     <string name="backup_finished">Back-up voltooid.</string>
     <string name="backup_failed">Back-up mislukt. Controleer de maptoegang en probeer opnieuw.</string>
     <string name="backup_last_never">Nog nooit uitgevoerd</string>
-    <string name="backup_last_completed">Voltooid: %1$d PDF\'s gekopieerd</string>
+    <plurals name="backup_last_completed">
+        <item quantity="one">Voltooid: %1$d PDF gekopieerd</item>
+        <item quantity="other">Voltooid: %1$d PDF\'s gekopieerd</item>
+    </plurals>
     <string name="backup_last_completed_with_issues">Voltooid met problemen: %1$d gekopieerd, %2$d overgeslagen, %3$d mislukt</string>
     <string name="backup_last_failed">Mislukt</string>
     <string name="restore_auto_preview_title">Back-upvoorbeeld</string>
     <string name="restore_auto_preview_loading">Bestanden van de back-up controleren…</string>
     <string name="restore_auto_copy_notice">Herstellen maakt nieuwe documentkopieën en wijzigt je huidige bibliotheek niet.</string>
     <string name="restore_auto_source">Bron: %1$s</string>
-    <string name="restore_auto_preview_counts">%1$d herstelbare PDF\'s, %2$d overgeslagen of ontbrekend</string>
+    <string name="restore_auto_preview_counts">Herstelbare PDF\'s: %1$d, overgeslagen of ontbrekend: %2$d</string>
     <string name="restore_auto_updated_at">Back-up bijgewerkt: %1$s</string>
     <string name="restore_auto_folders">Mappen: %1$s</string>
     <string name="restore_auto_run">Kopieën herstellen</string>
@@ -723,8 +729,14 @@
     <string name="encrypted_backup_password_confirm_label">Wachtwoord herhalen</string>
     <string name="encrypted_backup_password_mismatch">De wachtwoorden komen niet overeen.</string>
     <string name="encrypted_backup_last_never">Nog geen kopie.</string>
-    <string name="encrypted_backup_last_completed">Laatste kopie: %1$s, %2$d documenten.</string>
-    <string name="encrypted_backup_last_completed_with_issues">Laatste kopie: %1$s, %2$d documenten, %3$d overgeslagen.</string>
+    <plurals name="encrypted_backup_last_completed">
+        <item quantity="one">Laatste kopie: %1$s, %2$d document.</item>
+        <item quantity="other">Laatste kopie: %1$s, %2$d documenten.</item>
+    </plurals>
+    <plurals name="encrypted_backup_last_completed_with_issues">
+        <item quantity="one">Laatste kopie: %1$s, %2$d document, %3$d overgeslagen.</item>
+        <item quantity="other">Laatste kopie: %1$s, %2$d documenten, %3$d overgeslagen.</item>
+    </plurals>
     <string name="encrypted_backup_last_failed">Laatste poging mislukt: %1$s.</string>
     <string name="encrypted_backup_last_signature_skipped">De opgeslagen handtekening is niet meegenomen.</string>
     <string name="encrypted_restore_action">.bdbak herstellen</string>

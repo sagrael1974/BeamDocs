@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -41,7 +42,12 @@ internal fun SigningUnavailableCard(
     }
     val body = when (reason) {
         is SigningUnavailableReason.TooManyPages ->
-            stringResource(R.string.signature_unavailable_too_many_pages_body, reason.actual, reason.limit)
+            pluralStringResource(
+                R.plurals.signature_unavailable_too_many_pages_body,
+                reason.actual,
+                reason.actual,
+                reason.limit
+            )
         SigningUnavailableReason.TooLarge ->
             stringResource(R.string.signature_unavailable_too_large_body)
         SigningUnavailableReason.Unreadable ->
