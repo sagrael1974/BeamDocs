@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list.components
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
@@ -24,7 +25,11 @@ fun DeleteFolderConfirmDialog(
         supportingContent = {
             if (documentCount > 0) {
                 Text(
-                    text = "$documentCount ${stringResource(R.string.documents_kept_explanation)}",
+                    text = pluralStringResource(
+                        R.plurals.documents_kept_explanation_count,
+                        documentCount,
+                        documentCount
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = BeamColors.current.textSub
                 )

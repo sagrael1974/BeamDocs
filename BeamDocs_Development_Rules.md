@@ -740,6 +740,12 @@ context" from the nearest `suspend fun`, coroutine builder block or
 - `translatable="false"` excuses a key from translation, never from
   ownership.
 - Preserve existing localization keys unless renaming is explicitly scoped.
+- A count in user-facing text is one `<plurals>` resource holding the whole
+  sentence, with the count and any other value as positional arguments, so
+  each locale picks its own word form and order. Never glue a number or a
+  phrase to a fixed string in code (2026-11-26, `DocumentsRouteMessages`).
+  Not checked automatically; lint `MissingQuantity` only checks that each
+  plural has every quantity its locale needs.
 - Test or reason about long Polish and German strings.
 - Minimum touch target is 48dp.
 - Important icons need content descriptions or must be explicitly decorative.

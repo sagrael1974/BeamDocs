@@ -217,14 +217,11 @@
     <string name="ocr_status_done">Testo rilevato</string>
     <string name="ocr_status_no_text">Nessun testo leggibile trovato</string>
     <string name="ocr_search_hint">Ricerca in corso… alcuni documenti sono ancora in fase di elaborazione.</string>
-    <string name="documents_moved_to">documenti spostati in</string>
     <string name="action_show">Mostra</string>
     <string name="folder_deleted">Cartella eliminata</string>
-    <string name="documents_kept">documenti conservati</string>
     <string name="delete_folder_title">Eliminare la cartella?</string>
     <string name="delete_folder_confirm_prefix">La cartella</string>
     <string name="delete_folder_confirm_suffix">verrà eliminata.</string>
-    <string name="documents_kept_explanation">I documenti non verranno eliminati. Rimarranno disponibili in \"Tutti i documenti\".</string>
     <string name="delete_folder_action">Elimina cartella</string>
     <string name="folder_renamed">Cartella rinominata</string>
     <string name="rename_folder_title">Rinomina cartella</string>
@@ -504,6 +501,31 @@
     <plurals name="documents_deleted">
         <item quantity="one">Documento eliminato</item>
         <item quantity="other">%d documenti eliminati</item>
+    </plurals>
+    <plurals name="documents_moved">
+        <item quantity="one">%1$d documento spostato in “%2$s”</item>
+        <item quantity="many">%1$d documenti spostati in “%2$s”</item>
+        <item quantity="other">%1$d documenti spostati in “%2$s”</item>
+    </plurals>
+    <plurals name="folder_deleted_documents_kept">
+        <item quantity="one">Cartella eliminata. %d documento conservato.</item>
+        <item quantity="many">Cartella eliminata. %d documenti conservati.</item>
+        <item quantity="other">Cartella eliminata. %d documenti conservati.</item>
+    </plurals>
+    <plurals name="documents_kept_explanation_count">
+        <item quantity="one">%d documento non verrà eliminato. Rimarrà disponibile in \"Tutti i documenti\".</item>
+        <item quantity="many">%d documenti non verranno eliminati. Rimarranno disponibili in \"Tutti i documenti\".</item>
+        <item quantity="other">%d documenti non verranno eliminati. Rimarranno disponibili in \"Tutti i documenti\".</item>
+    </plurals>
+    <plurals name="delete_documents_confirm_title">
+        <item quantity="one">Elimina documento</item>
+        <item quantity="many">Elimina %d documenti</item>
+        <item quantity="other">Elimina %d documenti</item>
+    </plurals>
+    <plurals name="delete_documents_confirm_message">
+        <item quantity="one">Sei sicuro di voler eliminare questo documento? L\'azione non può essere annullata.</item>
+        <item quantity="many">Sei sicuro di voler eliminare questi %d documenti? L\'azione non può essere annullata.</item>
+        <item quantity="other">Sei sicuro di voler eliminare questi %d documenti? L\'azione non può essere annullata.</item>
     </plurals>
     <string name="bulk_action_move">Sposta nella cartella</string>
     <string name="bulk_action_share">Condividi</string>

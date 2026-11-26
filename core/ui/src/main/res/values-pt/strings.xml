@@ -217,14 +217,11 @@
     <string name="ocr_status_done">Texto detetado</string>
     <string name="ocr_status_no_text">Nenhum texto legível encontrado</string>
     <string name="ocr_search_hint">Pesquisando… alguns documentos ainda estão sendo processados.</string>
-    <string name="documents_moved_to">documentos movidos para</string>
     <string name="action_show">Mostrar</string>
     <string name="folder_deleted">Pasta excluída</string>
-    <string name="documents_kept">documentos mantidos</string>
     <string name="delete_folder_title">Excluir pasta?</string>
     <string name="delete_folder_confirm_prefix">A pasta</string>
     <string name="delete_folder_confirm_suffix">será excluída.</string>
-    <string name="documents_kept_explanation">Os documentos não serão excluídos. Eles permanecem disponíveis em \"Todos os documentos\".</string>
     <string name="delete_folder_action">Excluir pasta</string>
     <string name="folder_renamed">Pasta renomeada</string>
     <string name="rename_folder_title">Renomear pasta</string>
@@ -506,6 +503,31 @@
     <plurals name="documents_deleted" tools:ignore="ImpliedQuantity">
         <item quantity="one">Documento eliminado</item>
         <item quantity="other">%d documentos eliminados</item>
+    </plurals>
+    <plurals name="documents_moved">
+        <item quantity="one">%1$d documento movido para “%2$s”</item>
+        <item quantity="many">%1$d documentos movidos para “%2$s”</item>
+        <item quantity="other">%1$d documentos movidos para “%2$s”</item>
+    </plurals>
+    <plurals name="folder_deleted_documents_kept">
+        <item quantity="one">Pasta excluída. %d documento mantido.</item>
+        <item quantity="many">Pasta excluída. %d documentos mantidos.</item>
+        <item quantity="other">Pasta excluída. %d documentos mantidos.</item>
+    </plurals>
+    <plurals name="documents_kept_explanation_count">
+        <item quantity="one">%d documento não será excluído. Ele permanece disponível em \"Todos os documentos\".</item>
+        <item quantity="many">%d documentos não serão excluídos. Eles permanecem disponíveis em \"Todos os documentos\".</item>
+        <item quantity="other">%d documentos não serão excluídos. Eles permanecem disponíveis em \"Todos os documentos\".</item>
+    </plurals>
+    <plurals name="delete_documents_confirm_title" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Excluir documento</item>
+        <item quantity="many">Excluir %d documentos</item>
+        <item quantity="other">Excluir %d documentos</item>
+    </plurals>
+    <plurals name="delete_documents_confirm_message" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Tem certeza que deseja excluir este documento? Esta ação não pode ser desfeita.</item>
+        <item quantity="many">Tem certeza que deseja excluir estes %d documentos? Esta ação não pode ser desfeita.</item>
+        <item quantity="other">Tem certeza que deseja excluir estes %d documentos? Esta ação não pode ser desfeita.</item>
     </plurals>
     <string name="bulk_action_move">Mover para pasta</string>
     <string name="bulk_action_share">Compartilhar</string>

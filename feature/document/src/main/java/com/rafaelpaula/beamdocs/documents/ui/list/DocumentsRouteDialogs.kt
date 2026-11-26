@@ -31,6 +31,7 @@ internal fun DocumentsRouteDialogs(
     }
     state.documentsToDelete?.let { ids ->
         DeleteConfirmDialog(
+            count = ids.size,
             onConfirm = {
                 onAction(DocumentsAction.ConfirmDelete(ids))
                 state.documentsToDelete = null

@@ -12,8 +12,9 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 
 /**
- * The `documents_deleted` plural is never asked for 0: fr and pt map 0 to "one", whose text has no
- * number, and their `tools:ignore="ImpliedQuantity"` rests on this invariant.
+ * The `documents_deleted` plural and the `delete_documents_confirm_*` plurals are never asked for
+ * 0: fr and pt map 0 to "one", whose text has no number, and their `tools:ignore="ImpliedQuantity"`
+ * rests on this invariant.
  */
 class DocumentsDeleteAnnouncementTest {
 
@@ -39,6 +40,18 @@ class DocumentsDeleteAnnouncementTest {
         assertEquals(emptyList<DocumentsEvent>(), received)
         verify(deleteDocument, never()).invoke(any<Collection<Long>>())
         verify(deleteDocument, never()).invoke(any<Long>())
+    }
+
+    @Test
+    fun `an empty selection asks for no delete confirmation`() = runTest {
+        val received = mutableListOf<DocumentsEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            events.events.collect { received += it }
+        }
+
+        actions.requestDeleteConfirmation(events, ids = emptyList())
+
+        assertEquals(emptyList<DocumentsEvent>(), received)
     }
 
     @Test

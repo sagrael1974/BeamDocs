@@ -12,7 +12,7 @@
 
 | # | Krok | Stan |
 |---|---|---|
-| 0 | Rozgrzewka: liczba mnoga w komunikatach + zaległe sprawdzenia na telefonie | do zrobienia |
+| 0 | Rozgrzewka: liczba mnoga w komunikatach + zaległe sprawdzenia na telefonie | w toku: 0a (`codex/plurals-counts`) |
 | 1 | Redesign B — domknięcie tablic i fundament w kodzie; równolegle obrót stron R0–R4 | do zrobienia |
 | 2 | Redesign B — ekrany | do zrobienia |
 | 3 | Narzędzia stron — interfejs: obrót (R5) i zmiana kolejności stron | do zrobienia |
@@ -30,11 +30,10 @@ Terminy obok kolejności (wchodzą między slice'y, nie przerywają otwartego sl
 
 ### Krok 0 — rozgrzewka
 
-1. **Liczba mnoga w komunikatach** (lokalizacja, osobny mały slice, niezależny od Free/Pro):
-   - snackbar przeniesienia składa tekst z liczby i stałego napisu: `"${count} ${documents_moved_to} $target"` w `feature/document/.../list/DocumentsRouteEvents.kt:151` → „1 dokumenty przeniesione” (znalezisko testera, screen-0019);
-   - potwierdzenie usuwania wielu dokumentów mówi „ten dokument” w liczbie pojedynczej (uwaga z płótna redesignu, 25.11);
-   - przed slice'em poszukać kolejnych miejsc z liczbą sklejaną z tekstem.
-   - Zmienia klucze lokalizacji (obszar chroniony): zakres do zgody, PL/EN/DE.
+1. **Liczba mnoga w komunikatach** (lokalizacja, niezależna od Free/Pro; klucze lokalizacji to obszar chroniony). Analiza 26.11 znalazła 8 miejsc; Rafael wybrał podział na dwa slice'y (wariant B):
+   - **0a — lista dokumentów i folderów** (zakres zatwierdzony 26.11, `codex/plurals-counts`): snackbar przeniesienia („1 dokumenty przeniesione”, znalezisko testera screen-0019), potwierdzenie usuwania wielu dokumentów („ten dokument”, uwaga z płótna 25.11), snackbar po usunięciu folderu („1 dokumenty zachowane”), dialog usuwania folderu („1 Dokumenty nie zostaną…”). 5 nowych `<plurals>` w 8 językach, 3 klucze usunięte.
+   - **0b — kopia zapasowa, przywracanie i podpis** (osobny slice z własnymi scenariuszami QA): `restore_auto_preview_counts` (PL „1 PDF-ów”; może wystarczą neutralne etykiety liczników), `encrypted_backup_last_completed` i `_with_issues` (EN/DE „1 documents”), `signature_unavailable_too_many_pages_body` (PL „ma 32 stron”; osiągalne przy limicie 30), `backup_last_completed` (EN/DE „PDF(s)”).
+   - Poza obydwoma: dialog folderu sklejany z trzech kawałków („Folder” + nazwa + „zostanie usunięty”) i uszkodzony apostrof w `values-it` `delete_confirm_message` („L?azione”) — osobne uwagi.
 2. **Zaległe sprawdzenia na telefonie** (zamknąć, zanim redesign zmieni te ekrany, żeby stary błąd nie mieszał się z nowym):
    - Fill and Sign: TalkBack w edytorze i sprawdzenie LIMIT;
    - tekst przy zmianie arkusza podpisu;

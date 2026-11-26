@@ -216,14 +216,11 @@
     <string name="ocr_status_done">Texte détecté</string>
     <string name="ocr_status_no_text">Aucun texte lisible trouvé</string>
     <string name="ocr_search_hint">Recherche en cours… certains documents sont encore en cours de traitement.</string>
-    <string name="documents_moved_to">documents déplacés vers</string>
     <string name="action_show">Afficher</string>
     <string name="folder_deleted">Dossier supprimé</string>
-    <string name="documents_kept">documents conservés</string>
     <string name="delete_folder_title">Supprimer le dossier ?</string>
     <string name="delete_folder_confirm_prefix">Le dossier</string>
     <string name="delete_folder_confirm_suffix">sera supprimé.</string>
-    <string name="documents_kept_explanation">Les documents ne seront pas supprimés. Ils restent disponibles dans \"Tous les documents\".</string>
     <string name="delete_folder_action">Supprimer le dossier</string>
     <string name="folder_renamed">Dossier renommé</string>
     <string name="rename_folder_title">Renommer le dossier</string>
@@ -506,6 +503,31 @@
     <plurals name="documents_deleted" tools:ignore="ImpliedQuantity">
         <item quantity="one">Document supprimé</item>
         <item quantity="other">%d documents supprimés</item>
+    </plurals>
+    <plurals name="documents_moved">
+        <item quantity="one">%1$d document déplacé vers « %2$s »</item>
+        <item quantity="many">%1$d documents déplacés vers « %2$s »</item>
+        <item quantity="other">%1$d documents déplacés vers « %2$s »</item>
+    </plurals>
+    <plurals name="folder_deleted_documents_kept">
+        <item quantity="one">Dossier supprimé. %d document conservé.</item>
+        <item quantity="many">Dossier supprimé. %d documents conservés.</item>
+        <item quantity="other">Dossier supprimé. %d documents conservés.</item>
+    </plurals>
+    <plurals name="documents_kept_explanation_count">
+        <item quantity="one">%d document ne sera pas supprimé. Il reste disponible dans \"Tous les documents\".</item>
+        <item quantity="many">%d documents ne seront pas supprimés. Ils restent disponibles dans \"Tous les documents\".</item>
+        <item quantity="other">%d documents ne seront pas supprimés. Ils restent disponibles dans \"Tous les documents\".</item>
+    </plurals>
+    <plurals name="delete_documents_confirm_title" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Supprimer le document</item>
+        <item quantity="many">Supprimer %d documents</item>
+        <item quantity="other">Supprimer %d documents</item>
+    </plurals>
+    <plurals name="delete_documents_confirm_message" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Voulez-vous vraiment supprimer ce document ? Cette action est irréversible.</item>
+        <item quantity="many">Voulez-vous vraiment supprimer ces %d documents ? Cette action est irréversible.</item>
+        <item quantity="other">Voulez-vous vraiment supprimer ces %d documents ? Cette action est irréversible.</item>
     </plurals>
     <string name="bulk_action_move">Déplacer vers le dossier</string>
     <string name="bulk_action_share">Partager</string>
