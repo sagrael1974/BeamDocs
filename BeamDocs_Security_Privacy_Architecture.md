@@ -300,6 +300,61 @@ Out of scope unless explicitly approved:
   cleared when the app backgrounds into App Lock, not only by TTL cleanup. ML
   Kit scanner cache cleanup is skipped while a scanner flow is active so the
   external scan activity is not disrupted.
+- The first-page preview cache (`cacheDir/FirstPagePreviewCache`) keeps page-0
+  previews on disk encrypted at rest (SEC2p, 2026-11-26). Each entry is a
+  `DocumentEnvelopeCipher` v2 envelope `fpe-<slot>.enc`: the JPEG is
+  compressed straight into `encryptStreaming`, so no plaintext JPEG reaches the
+  disk, and a read decrypts with `decryptBytes` and decodes in memory with
+  `BitmapFactory.decodeByteArray`, never through a plaintext file or
+  `ReadableThumbnailCache`. The fingerprint `fpe-<slot>.meta` stays plaintext
+  and holds the document ID and hashes only. Builds before SEC2p wrote
+  plaintext `fpv-<slot>.jpg`, `.meta` and `-<ms>.tmp`; these are purged by
+  name. App Lock background cleanup still empties the directory.
+  Contract `FirstPagePreviewDiskStore` (owner `:core:storage`, used by
+  `PdfFirstPagePreviewCache`; SEC2p):
+  - **Purpose:** keep the page-0 preview speed layer without a plaintext page
+    image at rest.
+  - **Invariants:** (1) a published entry is a v2 envelope whose plaintext is
+    exactly the compressed JPEG, and no plaintext JPEG file exists in the
+    directory at any point of a write; (2) a failed compress, encryption or
+    publish returns `FAILED` and leaves no entry, meta or temp of that slot;
+    (3) the envelope is written to `fpe-<slot>-<ms>.tmp` and moved to the
+    entry only after its stream is closed, with the meta written last, under
+    the same lock every reader takes; a half pair is Missing to a reader and is
+    not deleted by it, and a reader deletes a pair only on a fingerprint
+    mismatch or a decrypt/decode failure of a complete pair; (4) a read
+    decrypts only into memory and wipes the plaintext buffer after decoding;
+    (5) a damaged entry reads as `Failed(DECODE_FAILED)`, its pair is deleted,
+    the viewer renders page 0 from the PDF and the following write recreates
+    the entry; (6) one idempotent purge deletes regular files named `fpv-*`
+    by name only, before the first write of a process and from the startup
+    leftover sweep whatever its time boundary, never an `fpe-` file, and
+    legacy files are never read; (7) the 24 MiB limit counts encrypted
+    entries and meta with oldest-first eviction, and the memory LRU, trim,
+    states, fingerprint and log codes (`first_page_preview_cache_read` with
+    source `disk`, `pdf_render_request_timing` status `preview_cache`) are
+    unchanged.
+  - **Consumers:** `PdfPageRepository` (page-0 read with an open session and
+    the asynchronous write after a render), `AndroidSensitiveOperationCacheCleaner`
+    (App Lock wipe and startup sweep), `FirstPagePreviewTempOwner`.
+  - **Tests per invariant:** (1) `FirstPagePreviewDiskStoreTest` "a written
+    entry is a v2 envelope whose plaintext is exactly the compressed JPEG" and
+    "no plaintext JPEG file exists in the cache directory at any point of the
+    write", `FirstPagePreviewEncryptedCacheInstrumentedTest` (real Bitmap and
+    Keystore on the emulator); (2) "a failed compress, encryption or publish
+    leaves no entry, meta or temp of the slot"; (3) "a read while the envelope
+    is still streaming returns the previous entry and deletes nothing" and "a
+    half pair is Missing to the reader and is not deleted by it"; (4) "a valid
+    entry decrypts in memory into the decoder and the plaintext buffer is
+    wiped" and the instrumented pixel check; (5) "a flipped ciphertext byte
+    fails the read, deletes the pair, and the next write recreates it" and
+    `PdfPageRepositoryTest` "a damaged encrypted preview falls back to a
+    renderer render and the write recreates it"; (6) "the first write of a
+    process purges legacy plaintext files by name and keeps new entries", "the
+    purge is idempotent and safe after an interrupted run" and "the startup
+    sweep purges legacy previews whatever the boundary and keeps encrypted
+    entries"; (7) "the disk limit counts encrypted entries and meta and evicts
+    the oldest first" and `AndroidSensitiveOperationCacheCleanerTest`.
 - The ML Kit scanner leaves the whole scan as a plaintext PDF directly in
   `cacheDir/mlkit_docscan_ui_client`, whether or not App Lock is on (SEC2i).
   That one result file is deleted after the review session committed its own
@@ -361,7 +416,9 @@ Out of scope unless explicitly approved:
 - Plaintext temps a killed process left behind (SEC2e) are swept once per
   process by the startup maintenance, for families whose names are never
   reused: `SecureDocumentRead/pdf-<key>-<uuid>.tmp`,
-  `FirstPagePreviewCache/fpv-<slot>-<ms>.tmp`, `cacheDir/sig-write-<n>.png`
+  `FirstPagePreviewCache/fpe-<slot>-<ms>.tmp` (an encrypted envelope since
+  SEC2p; the older plaintext `fpv-*` files are purged by name, see the
+  first-page preview cache above), `cacheDir/sig-write-<n>.png`
   (written only by builds before SEC2e3)
   and the OCR text temps `cacheDir/<artifact>-<uuid>.txt` (plus the older
   `<artifact>.plain`). Each writer recognises its own names

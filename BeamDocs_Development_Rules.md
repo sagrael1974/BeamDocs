@@ -102,10 +102,11 @@ code.
   touches a listed file plans the extraction in its own scope. Parameter counts
   get no warning: at a limit of 8 it would fire only at 8.
 - Non-UI production files (everything the Compose file gate and the
-  `*ViewModel.kt` limit do not cover) should not exceed 500 lines. Four files
+  `*ViewModel.kt` limit do not cover) should not exceed 500 lines. Three files
   start above it in a baseline with a numeric ceiling:
-  `PdfPageRepository.kt` 686, `BdbakFormat.kt` 674, `ShareManager.kt` 585,
-  `PdfFirstPagePreviewCache.kt` 549, each with owner, reason and removal plan.
+  `PdfPageRepository.kt` 686, `BdbakFormat.kt` 674 and `ShareManager.kt` 585,
+  each with owner, reason and removal plan (`PdfFirstPagePreviewCache.kt` left
+  the baseline in SEC2p when its disk store was extracted).
   The gate enforces the ceiling, not just the key: a baselined file may not
   grow past it, and one at 500 lines or fewer fails until its entry is
   removed. A new entry needs Rafael's approval. Exception, by exact path:
