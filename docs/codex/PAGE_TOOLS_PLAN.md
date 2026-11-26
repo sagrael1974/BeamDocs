@@ -231,11 +231,16 @@ Szczegóły P5: strona bokiem traci 2–3 linie na 104 i jeden tytuł na 8 (bank
 
 ### R1 — model układu stron i kodek payloadu v3 (domena, JVM)
 
-- **Pliki:** nowy model układu (K1: permutacja indeksów źródła + obrót dodatkowy na indeks źródłowy, 0/90/180/270) w `:domain:documents`; `EditableDocumentElementsCodec` → v3 (układ + elementy), czytający v2 jako „kolejność źródłowa, bez obrotów”; modele rewizji w `:domain:signatures` (`EditableRevision`, `RevisionLoadOutcome`); `DocumentRevisionRepository` — kontrakt zapisu z układem; mapowanie numer wyświetlany ↔ indeks źródłowy w jednym miejscu (K2, K3).
+Zakres zatwierdzony przez Rafaela 26.11.2026 („Ruszaj”, wariant A z czterema uzupełnieniami).
+
+- **Pliki:** `PageLayout` w `:domain:documents` (K1: permutacja indeksów źródła + obrót dodatkowy na indeks źródłowy, 0/90/180/270; `identity`, `isSource`; jedyne mapowanie numer wyświetlany ↔ indeks źródłowy, K2, K3); `EditableDocumentElements` (pole `layout`, `reboundTo` zachowuje układ) i `EditableDocumentElementsCodec` → v3 (układ + elementy; zapis zawsze v3, v2 czyta się jako układ źródłowy); `RevisionPageLayoutRules` w `:domain:signatures` (reguły jako czyste funkcje, jeszcze niepodpięte do edytora — R3); `EditableRevision.layout`; `DocumentRevisionSigningRepository` (odczyt zwraca układ, zapis Fill pisze v3 z układem źródłowym, reset przez regułę K1).
+- **Bez zmian:** sygnatura `saveRevision` — parametr układu przechodzi do R2. Schemat Room, format archiwum `.bdbak`, `DocumentRevisionCommitter`, renderer i PDFBox, edytor Fill, UI, stringi.
+- **Blokada do R3:** zatwierdzony payload z układem innym niż źródłowy — `loadRevision` zwraca `Unreadable`, a `saveRevision` (z elementami i z pustą listą) zwraca `SaveFailed` przed renderem i publikacją. Edytor nie umie jeszcze pokazać układu, więc zapis po cichu by go zgubił. Blokada stoi przed gałęzią resetu.
 - **Reguły:** obrót tylko wielokrotność 90; permutacja pełna (liczba stron w układzie = liczba stron dokumentu, każdy indeks raz); reset tylko bez elementów, przy kolejności źródłowej i zerowych obrotach (K1); strona z elementem nie może mieć innego obrotu niż w zatwierdzonej rewizji, ale może zmienić miejsce (P3-a, K2).
-- **Testy:** round-trip v3, odczyt v2, odrzucenie złych wartości (45°, powtórzony lub brakujący indeks), reguła resetu (sama zmiana kolejności to nie reset), reguła P3, oba testy akceptacyjne K2 na poziomie modelu.
-- **Bramki:** `:domain:signatures:testDebugUnitTest`, `:domain:documents:testDebugUnitTest`, `:app:compileDebugKotlin`, pełna bramka `-Mode kotlin` przed PR.
-- **Chronione:** model danych (payload, bez migracji Room). Obrót nie jest jeszcze nigdzie zapisywany.
+- **Zachowane archiwum:** `v4-f05345d6.bdbak` zapisane raz przez commit `f05345d6` (archiwum v4, payload elementów v2), jeden edytowany dokument (tekst + podpis); wiersz README, wpis `PreservedBdbakArchive`, przypadek JVM i urządzenia (Dev Rules → Backup And Restore Rules).
+- **Testy:** round-trip v3 z układem `3–1–2` i obrotem; odczyt v2 ze stałych bajtów z `f05345d6`; odrzucenie złych wartości (45°, powtórzony lub brakujący indeks, długość układu ≠ liczba stron, indeks poza zakresem, nadmiarowe bajty, payload > 32 KiB, złe powiązanie); reguła resetu (sama zmiana kolejności lub sam obrót to nie reset); reguła P3; oba testy akceptacyjne K2 na poziomie modelu; blokada w repozytorium; układ `3–1–2` przeżywa backup → restore.
+- **Bramki:** `:domain:documents:test`, `:domain:signatures:test`, `:data:signatures:testDebugUnitTest`, `:data:backup:testDebugUnitTest`, `:app:compileDebugKotlin`, `PreservedBdbakRestoreDeviceTest` na emulatorze, pełna bramka `-Mode kotlin` przed PR.
+- **Chronione:** model danych (payload, bez migracji Room), semantyka zapisu (blokada). Obrót nie jest jeszcze nigdzie zapisywany.
 
 ### R2 — zapis obrotu w rewizji (dane, PDFBox)
 
@@ -248,7 +253,7 @@ Szczegóły P5: strona bokiem traci 2–3 linie na 104 i jeden tytuł na 8 (bank
 ### R3 — baza edycji i odczyt na obróconym dokumencie
 
 - **Pliki:** wariant T1 wybrany w R0 — dostawca pochodnej bazy za `DocumentPdfAccess`/selektorem pod osobnym, jawnie nazwanym celem (`EDITOR` zostaje surowym źródłem, sekcja 4.2), `PdfViewerViewModel` (`EDITING_BASE`), `PdfSigningRepository.renderPage` (podgląd Fill i wykrywanie pola); czyszczenie przy wyjściu i App Lock; pozycje 1, 3, 4, 5 i 6 inwentarza K3 (sekcja 4.3).
-- **Testy:** oba testy akceptacyjne z sekcji 4.2 (drugi zapis nie stosuje układu ponownie; wykrywanie pola na stronie przeniesionej i obróconej); macierz celów `DocumentPdfSelector` (OCR/SMART/ORIGINAL_*/EDITOR dalej źródło), `DocumentPdfSelectionBoundaryTest`; podpis postawiony na obróconej stronie w edytorze ląduje w tym samym miejscu w aktualnym PDF (porównanie renderów); element dodany w edytorze na wyświetlanej stronie 3 przy układzie `3–1–2` zapisuje się ze źródłowym indeksem 2 (K2); baza znika po wyjściu i po App Lock.
+- **Testy:** oba testy akceptacyjne z sekcji 4.2 (drugi zapis nie stosuje układu ponownie; wykrywanie pola na stronie przeniesionej i obróconej); macierz celów `DocumentPdfSelector` (OCR/SMART/ORIGINAL_*/EDITOR dalej źródło), `DocumentPdfSelectionBoundaryTest`; podpis postawiony na obróconej stronie w edytorze ląduje w tym samym miejscu w aktualnym PDF (porównanie renderów); element dodany w edytorze na wyświetlanej stronie 3 przy układzie `3–1–2` zapisuje się jako źródłowa strona 2 (`pageIndex` 1) (K2); baza znika po wyjściu i po App Lock.
 - **Bramki:** `:data:documents:testDebugUnitTest`, `:feature:document:testDebugUnitTest`, `:feature:document:connectedDebugAndroidTest` (wybrane), `-Mode kotlin`.
 - **Chronione:** prywatność/bezpieczny odczyt; App Lock bez zmian zachowania.
 
@@ -308,7 +313,7 @@ Szczegóły P5: strona bokiem traci 2–3 linie na 104 i jeden tytuł na 8 (bank
 | Etap | Komendy |
 |---|---|
 | R0 | `codex_check.ps1 -Mode docs`, `git diff --check`, `codex_check.ps1 -Mode kotlin` (kompiluje sondy); sondy na A065: `.\gradlew.bat :data:signatures:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.rafaelpaula.beamdocs.signatures.data.PageLayoutCostProbeInstrumentedTest" "-Pandroid.testInstrumentationRunnerArguments.pageLayoutProbe=true"` oraz `.\gradlew.bat :data:ocr:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.rafaelpaula.beamdocs.ocr.data.OcrSidewaysPageProbeInstrumentedTest" "-Pandroid.testInstrumentationRunnerArguments.ocrSidewaysProbe=true"` (do obu można dodać `gitCommit=<sha>`) |
-| R1 | `:domain:signatures:testDebugUnitTest`, `:domain:documents:testDebugUnitTest`, `-Mode kotlin` |
+| R1 | `:domain:documents:test`, `:domain:signatures:test`, `:data:signatures:testDebugUnitTest`, `:data:backup:testDebugUnitTest`, `PreservedBdbakRestoreDeviceTest` na emulatorze, `-Mode kotlin` |
 | R2 | `:data:signatures:testDebugUnitTest`, `:data:documents:testDebugUnitTest`, `:data:signatures:connectedDebugAndroidTest`, `-Mode kotlin` |
 | R3 | `:data:documents:testDebugUnitTest`, `:feature:document:testDebugUnitTest`, wybrane `connectedDebugAndroidTest`, `-Mode kotlin` |
 | R4 | `:data:backup:testDebugUnitTest`, `-Mode kotlin` |
@@ -323,6 +328,7 @@ Komendy i tryby bramek: `docs/codex/COMMANDS.md`.
 | Plan 1.0 | Napisany 23.10.2026 na `codex/page-tools-plan` |
 | Plan 1.1 | 26.11.2026: P1–P7 rozstrzygnięte (sekcja 4.1, P4-b, kontrakty K1–K3); następny R0 po zgodzie na jego tabelę zakresu |
 | Plan 1.2 | 26.11.2026: zakres R0 zatwierdzony przez Rafaela (wariant A: dokumenty + sondy w jednym PR, z poprawkami z recenzji); sekcja 2 odświeżona na `c1bfd223`; kontrakt odbiorców źródła (4.2); inwentarz K3 (4.3) |
-| R0 | Gotowe na `codex/page-tools-r0` (26.11.2026): dokumenty, kontrakt odbiorców źródła, inwentarz K3, sondy; A065: T1 → baza pochodna (60 ms), T3 → 150 stron / 50 MB bez elementów (574 ms, bez OOM), P5 → bez zmian. Czeka na PR i „scal” |
-| R1–R6 | TODO |
+| R0 | Gotowe na `codex/page-tools-r0` (26.11.2026): dokumenty, kontrakt odbiorców źródła, inwentarz K3, sondy; A065: T1 → baza pochodna (60 ms), T3 → 150 stron / 50 MB bez elementów (574 ms, bez OOM), P5 → bez zmian. Scalone 26.11.2026 (#348, `f05345d6`) |
+| R1 | Gotowe na `codex/page-tools-r1` (26.11.2026): `PageLayout`, kodek payloadu v3, reguły K1/P3-a/K2, blokada układu innego niż źródłowy do R3, archiwum `v4-f05345d6.bdbak`. Czeka na PR i „scal” |
+| R2–R6 | TODO |
 | Etap 2 (C0–C3) | Zależny od P6 |

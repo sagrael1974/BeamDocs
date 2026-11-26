@@ -54,7 +54,7 @@ Do zrobienia w tym kroku:
 3. Zapis decyzji w `BeamDocs_UI_System.md` / `docs/design.md`, w tym że F1 zastępuje „Quiet Professional” (wyraźne `supersedes`).
 4. **Fundament w kodzie:** kolory, typografia, kształty i wspólne komponenty w `:core:ui`. Ekrany jeszcze bez zmian. Kontrasty policzone, 150% i 200% czcionki, PL/DE.
 
-**Równolegle (bez UI): obrót stron, etapy R0–R4** z `docs/codex/PAGE_TOOLS_PLAN.md`. P1–P7 rozstrzygnięte 26.11.2026 (sekcja 4.1 planu); R0 gotowe 26.11.2026 na gałęzi `codex/page-tools-r0` (plan wchodzi na `main` razem z PR R0); następny R1. Dotyka danych, zapisu rewizji i kopii zapasowej (obszary chronione), nie wyglądu.
+**Równolegle (bez UI): obrót stron, etapy R0–R4** z `docs/codex/PAGE_TOOLS_PLAN.md`. P1–P7 rozstrzygnięte 26.11.2026 (sekcja 4.1 planu); R0 scalone 26.11.2026 (#348, `f05345d6`); R1 (model układu stron, kodek payloadu v3, blokada edycji układu innego niż źródłowy do R3, zachowane archiwum `v4-f05345d6.bdbak`) gotowe 26.11.2026 na gałęzi `codex/page-tools-r1`, czeka na PR i „scal”; następny R2. Dotyka danych, zapisu rewizji i kopii zapasowej (obszary chronione), nie wyglądu.
 
 ### Krok 2 — Redesign B: ekrany
 
@@ -147,3 +147,4 @@ Do zrobienia przy wdrożeniu:
 ## 6. Historia zmian kolejności
 
 - 26.11.2026 — pierwsza wersja; Redesign B wznowiony (nie jest już wstrzymany), billing odłożony na krok 6, dodane: zmiana kolejności stron, skan dowodu/paszportu, łączenie PDF.
+- 26.11.2026 — zaległe sprawdzenia na telefonie z kroku 0 (punkt 2) odłożone. Rafael: „te sprawdzenia narazie pominiemy”. Przypomnieć przed krokiem 2, zanim redesign zmieni te ekrany.
