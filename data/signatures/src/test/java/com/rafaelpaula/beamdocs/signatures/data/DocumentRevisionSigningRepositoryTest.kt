@@ -113,6 +113,8 @@ class DocumentRevisionSigningRepositoryTest {
         assertSame(PNG, loaded.signaturePng)
         assertEquals(PageLayout.identity(PAGES), loaded.layout)
         assertEquals(committedSignature(SNAPSHOT), loaded.elements.first().content)
+        // Each read decrypts the payload anew; the load wiped its copy.
+        committed = CommittedRevision(2, SOURCE, payload(2, signatureElement(1), textElement(4)), SNAPSHOT, PNG)
 
         val outcome = repository.saveRevision(DOCUMENT_ID, 2, loaded.elements)
 
@@ -251,6 +253,11 @@ class DocumentRevisionSigningRepositoryTest {
             assertEquals("an empty save would reset", RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, emptyList()))
             assertTrue("the guard still wipes the decrypted payload", decrypted.all { it == 0.toByte() })
         }
+        // A payload that does not decode may hold such a layout, so it is refused the same way.
+        committed = CommittedRevision(1, SOURCE, byteArrayOf(1, 2, 3), null, null)
+        assertEquals(RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, listOf(text(1, "x"))))
+        committed = CommittedRevision(1, SOURCE, byteArrayOf(1, 2, 3), null, null)
+        assertEquals(RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, emptyList()))
         assertTrue("nothing rendered", renderer.rendered.isEmpty())
         assertTrue("no source thumbnail staged and nothing taken back", renderer.discarded.isEmpty() && renderer.sourceThumbnails == 0)
         assertTrue("nothing published, so the committed revision stays", publisher.requests.isEmpty())

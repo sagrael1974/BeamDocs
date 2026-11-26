@@ -92,6 +92,7 @@ class DocumentRevisionSigningRepository @Inject constructor(
             ?: return RevisionSaveOutcome.SaveFailed
         // A save renders from the new elements; of the old payload it needs only whether one exists
         // and its page layout.
+        val hasPayload = committed.elements != null
         val committedLayout = committed.elements?.let { bytes ->
             try {
                 EditableDocumentElementsCodec.decode(bytes, committed.source, committed.revision, document.pageCount)?.layout
@@ -102,8 +103,9 @@ class DocumentRevisionSigningRepository @Inject constructor(
         if (committed.revision != expectedRevision) return RevisionSaveOutcome.Stale
         // Until the editor shows a layout (page tools R3) a save would render the source order and
         // silently drop a committed reorder or rotation, an empty save included, so it is refused
-        // before anything is rendered or published. The layout parameter of a save arrives in R2.
-        if (committedLayout != null && !committedLayout.isSource) {
+        // before anything is rendered or published. A payload that does not decode may hold such a
+        // layout too, so it is refused the same way. The layout parameter of a save arrives in R2.
+        if (hasPayload && committedLayout?.isSource != true) {
             return RevisionSaveOutcome.SaveFailed.also {
                 privacyLogger.error(SafeErrorCode.of("revision_layout_not_editable"))
             }

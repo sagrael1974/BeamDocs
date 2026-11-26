@@ -2115,9 +2115,9 @@ production.
   5. Until R3 (R1 scope, approved 2026-11-26): a committed payload with a
      non-source layout loads as `RevisionLoadOutcome.Unreadable`, and every
      save over it, an empty one included, returns `SaveFailed` before render
-     and publish. `saveRevision` takes no layout until R2. A committed payload
-     that does not decode at all does not block a save, as before R1; the
-     editor never opens such a revision (observed).
+     and publish. A committed payload that does not decode is refused the same
+     way, since it may hold such a layout. `saveRevision` takes no layout
+     until R2.
   6. Backup and restore carry the payload through the same codec; `reboundTo`
      keeps the layout, so a restored revision has the archived layout.
 - Consumers: `DocumentRevisionSigningRepository` (load, save, reset),
