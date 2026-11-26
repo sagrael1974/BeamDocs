@@ -33,6 +33,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.signatures.data.SignatureRepository
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElement
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElements
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElementsCodec
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableElementContent
@@ -165,6 +166,7 @@ internal class Bk4ProofLibrarySeed(
                                 source = source,
                                 revision = revision,
                                 pageCount = row.pageCount,
+                                layout = PageLayout.identity(row.pageCount),
                                 elements = listOf(
                                     EditableDocumentElement(
                                         id = 1,

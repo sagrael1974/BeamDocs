@@ -2,18 +2,24 @@ package com.rafaelpaula.beamdocs.signatures.domain.model
 
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 
 /**
  * Ordered, committed editing state. Signature pixels belong to this document, never Settings.
  * Bound to its source artifact, not the document id, so a restore can write it before the row exists.
+ *
+ * [layout] is the revision's page layout over the source (page tools K1). An element's
+ * `placement.pageIndex` is a **source** page index (K2), so an element travels with its page when
+ * the layout reorders pages; [PageLayout] converts it to the displayed page.
  */
 data class EditableDocumentElements(
     val source: DocumentPdfRef,
     val revision: Long,
     val pageCount: Int,
+    val layout: PageLayout,
     val elements: List<EditableDocumentElement>
 ) {
-    fun isValid(): Boolean = revision > 0 && pageCount > 0 &&
+    fun isValid(): Boolean = revision > 0 && pageCount > 0 && layout.pageCount == pageCount &&
         elements.size <= StampLimits.MAX_ADDED_PER_DOCUMENT + 1 &&
         elements.map { it.id }.distinct().size == elements.size &&
         elements.count { it.content is EditableElementContent.Signature } <= 1 &&
@@ -26,8 +32,8 @@ data class EditableDocumentElements(
 
     /**
      * The same elements bound to a new [source] and naming a new signature [snapshot]: a restore
-     * mints fresh refs for both, and the payload must name what its row owns. Geometry, order and
-     * text are untouched; the revision stays what the archive recorded.
+     * mints fresh refs for both, and the payload must name what its row owns. Geometry, order, text
+     * and page layout are untouched; the revision stays what the archive recorded.
      */
     fun reboundTo(source: DocumentPdfRef, snapshot: DocumentThumbnailRef?): EditableDocumentElements {
         require((signatureSnapshot == null) == (snapshot == null)) { "Signature snapshot mismatch." }

@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionOutcome
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionOutput
 import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionSignature
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElement
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElements
@@ -78,6 +79,7 @@ class DocumentRevisionSigningRepositoryTest {
         assertSame(RevisionSignature.None, output.signature)
         assertEquals(false, request.clearsSignatureRequest)
         val decoded = decode(output.payload(1, null)!!, revision = 1)
+        assertEquals("a Fill save keeps the source layout", PageLayout.identity(PAGES), decoded.layout)
         assertEquals(listOf(3L), decoded.elements.map { it.id })
         assertEquals(EditableElementContent.Text("Rafael", TextStampKind.Text), decoded.elements.single().content)
         assertTrue(renderer.discarded.isEmpty())
@@ -109,6 +111,7 @@ class DocumentRevisionSigningRepositoryTest {
         val loaded = (repository.loadRevision(DOCUMENT_ID) as RevisionLoadOutcome.Loaded).revision
         assertEquals(2L, loaded.revision)
         assertSame(PNG, loaded.signaturePng)
+        assertEquals(PageLayout.identity(PAGES), loaded.layout)
         assertEquals(committedSignature(SNAPSHOT), loaded.elements.first().content)
 
         val outcome = repository.saveRevision(DOCUMENT_ID, 2, loaded.elements)
@@ -226,6 +229,32 @@ class DocumentRevisionSigningRepositoryTest {
         val empty = (repository.loadRevision(DOCUMENT_ID) as RevisionLoadOutcome.Loaded).revision
         assertTrue(empty.elements.isEmpty())
         assertNull(empty.signaturePng)
+        assertEquals(PageLayout.identity(PAGES), empty.layout)
+    }
+
+    /**
+     * Page tools R1 guard: until the editor shows a layout (R3), a revision with a reorder or an
+     * extra rotation neither opens for editing nor accepts a save that would drop its layout.
+     */
+    @Test
+    fun `a committed layout other than the source neither opens nor saves until the editor shows it`() = runTest {
+        givenDocument()
+        listOf(REORDERED, ROTATED).forEach { layout ->
+            val payload = payload(SOURCE, 1, layout, textElement(4))
+            committed = CommittedRevision(1, SOURCE, payload.copyOf(), null, null)
+
+            assertEquals(RevisionLoadOutcome.Unreadable, repository.loadRevision(DOCUMENT_ID))
+            committed = CommittedRevision(1, SOURCE, payload.copyOf(), null, null)
+            assertEquals(RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, listOf(text(1, "x"))))
+            val decrypted = payload.copyOf()
+            committed = CommittedRevision(1, SOURCE, decrypted, null, null)
+            assertEquals("an empty save would reset", RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, emptyList()))
+            assertTrue("the guard still wipes the decrypted payload", decrypted.all { it == 0.toByte() })
+        }
+        assertTrue("nothing rendered", renderer.rendered.isEmpty())
+        assertTrue("no source thumbnail staged and nothing taken back", renderer.discarded.isEmpty() && renderer.sourceThumbnails == 0)
+        assertTrue("nothing published, so the committed revision stays", publisher.requests.isEmpty())
+        verify(savedSignatures, never()).loadSignatureBytes(any())
     }
 
     private fun decode(bytes: ByteArray, revision: Long): EditableDocumentElements =
@@ -235,7 +264,14 @@ class DocumentRevisionSigningRepositoryTest {
         payload(SOURCE, revision, *elements)
 
     private fun payload(source: DocumentPdfRef, revision: Long, vararg elements: EditableDocumentElement): ByteArray =
-        EditableDocumentElementsCodec.encode(EditableDocumentElements(source, revision, PAGES, elements.toList()))
+        payload(source, revision, PageLayout.identity(PAGES), *elements)
+
+    private fun payload(
+        source: DocumentPdfRef,
+        revision: Long,
+        layout: PageLayout,
+        vararg elements: EditableDocumentElement
+    ): ByteArray = EditableDocumentElementsCodec.encode(EditableDocumentElements(source, revision, PAGES, layout, elements.toList()))
 
     private fun signatureElement(id: Long) =
         EditableDocumentElement(id, EditableElementContent.Signature(SNAPSHOT), PLACEMENT, 2f)
@@ -265,7 +301,9 @@ class DocumentRevisionSigningRepositoryTest {
             return RenderedRevision.Rendered(OUTPUT_PDF, OUTPUT_THUMB)
         }
 
-        override suspend fun sourceThumbnail(documentId: Long): String = SOURCE_THUMB
+        var sourceThumbnails = 0
+
+        override suspend fun sourceThumbnail(documentId: Long): String = SOURCE_THUMB.also { sourceThumbnails += 1 }
 
         override suspend fun discard(paths: List<String>) {
             discarded += paths
@@ -297,6 +335,9 @@ class DocumentRevisionSigningRepositoryTest {
         val OTHER_SNAPSHOT = DocumentThumbnailRef(ArtifactId("00000000-0000-4000-8000-000000000003"))
         val PNG = byteArrayOf(9, 8, 7)
         val PLACEMENT = SignaturePlacement(pageIndex = 1, xPercent = 0.2f, yPercent = 0.3f, widthPercent = 0.3f)
+        val REORDERED = requireNotNull(PageLayout.of(listOf(1, 0), listOf(0, 0)))
+        val ROTATED = requireNotNull(PageLayout.of(listOf(0, 1), listOf(0, 90)))
+
         val DOCUMENT = DocumentItem(id = DOCUMENT_ID, fileName = "Contract.pdf", fileUri = "", thumbnailUri = null, createdAt = 1, pageCount = PAGES)
     }
 }

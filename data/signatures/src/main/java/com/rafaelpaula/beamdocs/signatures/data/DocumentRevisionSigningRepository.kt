@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionOutcome
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionOutput
 import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionSignature
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElement
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElements
@@ -20,6 +21,7 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.EditableElementContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionElement
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionLoadOutcome
+import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionPageLayoutRules
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionSaveOutcome
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
@@ -54,19 +56,29 @@ class DocumentRevisionSigningRepository @Inject constructor(
         val document = documentsRepository.getDocument(documentId) ?: return RevisionLoadOutcome.DocumentMissing
         val committed = (revisions.read(documentId) as? CommittedRevisionRead.Read)?.revision
             ?: return RevisionLoadOutcome.Unreadable
-        val bytes = committed.elements
-            ?: return RevisionLoadOutcome.Loaded(EditableRevision(committed.revision, emptyList(), null))
+        val bytes = committed.elements ?: return RevisionLoadOutcome.Loaded(
+            EditableRevision(committed.revision, emptyList(), null, document.sourceLayout())
+        )
         val decoded = try {
             EditableDocumentElementsCodec.decode(bytes, committed.source, committed.revision, document.pageCount)
         } finally {
             bytes.fill(0)
         }
-        val elements = decoded?.elements?.takeIf { it.ownsOnly(committed.signature) }
+        val payload = decoded?.takeIf { it.elements.ownsOnly(committed.signature) }
             ?: return RevisionLoadOutcome.Unreadable.also {
                 privacyLogger.error(SafeErrorCode.of("revision_payload_rejected"))
             }
+        // Until the editor shows a layout (page tools R3) it would edit and save the source order,
+        // silently dropping the committed layout; such a revision does not open for editing yet.
+        if (!payload.layout.isSource) {
+            return RevisionLoadOutcome.Unreadable.also {
+                privacyLogger.error(SafeErrorCode.of("revision_layout_not_editable"))
+            }
+        }
         return RevisionLoadOutcome.Loaded(
-            EditableRevision(committed.revision, elements.map { it.toRevisionElement() }, committed.signaturePng)
+            EditableRevision(
+                committed.revision, payload.elements.map { it.toRevisionElement() }, committed.signaturePng, payload.layout
+            )
         )
     }
 
@@ -78,10 +90,27 @@ class DocumentRevisionSigningRepository @Inject constructor(
         val document = documentsRepository.getDocument(documentId) ?: return RevisionSaveOutcome.DocumentMissing
         val committed = (revisions.read(documentId) as? CommittedRevisionRead.Read)?.revision
             ?: return RevisionSaveOutcome.SaveFailed
-        // A save renders from the new elements; whether a payload exists is all it needs of the old one.
-        committed.elements?.fill(0)
+        // A save renders from the new elements; of the old payload it needs only whether one exists
+        // and its page layout.
+        val committedLayout = committed.elements?.let { bytes ->
+            try {
+                EditableDocumentElementsCodec.decode(bytes, committed.source, committed.revision, document.pageCount)?.layout
+            } finally {
+                bytes.fill(0)
+            }
+        }
         if (committed.revision != expectedRevision) return RevisionSaveOutcome.Stale
-        if (elements.isEmpty()) return reset(document, committed)
+        // Until the editor shows a layout (page tools R3) a save would render the source order and
+        // silently drop a committed reorder or rotation, an empty save included, so it is refused
+        // before anything is rendered or published. The layout parameter of a save arrives in R2.
+        if (committedLayout != null && !committedLayout.isSource) {
+            return RevisionSaveOutcome.SaveFailed.also {
+                privacyLogger.error(SafeErrorCode.of("revision_layout_not_editable"))
+            }
+        }
+        // A Fill save keeps the source layout; a document without pages has nothing to place on.
+        val layout = document.sourceLayout() ?: return RevisionSaveOutcome.InvalidPlacement
+        if (RevisionPageLayoutRules.isReset(elements, layout)) return reset(document, committed)
 
         val signatureElement = elements.filter { it.content is StampContent.Signature }
         if (signatureElement.size > 1) return RevisionSaveOutcome.InvalidPlacement
@@ -89,7 +118,7 @@ class DocumentRevisionSigningRepository @Inject constructor(
             signatureOf(element.content as StampContent.Signature, committed) ?: return RevisionSaveOutcome.SignatureMissing
         }
         // The same validation the payload will meet, before anything is rendered.
-        val preview = elements.toPayload(document, committed, expectedRevision + 1, committed.signature ?: PLACEHOLDER)
+        val preview = elements.toPayload(document, committed, layout, expectedRevision + 1, committed.signature ?: PLACEHOLDER)
         if (preview?.isValid() != true) return RevisionSaveOutcome.InvalidPlacement
 
         val inMemory = signature?.let { mapOf(it.ref to it.png) }.orEmpty()
@@ -106,7 +135,7 @@ class DocumentRevisionSigningRepository @Inject constructor(
                 thumbnailSourcePath = output.thumbnailPath,
                 signature = signature?.commit ?: RevisionSignature.None,
                 payload = { revision, snapshot ->
-                    elements.toPayload(document, committed, revision, snapshot ?: PLACEHOLDER)
+                    elements.toPayload(document, committed, layout, revision, snapshot ?: PLACEHOLDER)
                         ?.takeIf { it.isValid() }
                         ?.let(EditableDocumentElementsCodec::encode)
                 }
@@ -175,6 +204,7 @@ class DocumentRevisionSigningRepository @Inject constructor(
     private fun List<RevisionElement>.toPayload(
         document: DocumentItem,
         committed: CommittedRevision,
+        layout: PageLayout,
         revision: Long,
         snapshot: DocumentThumbnailRef
     ): EditableDocumentElements? = try {
@@ -182,6 +212,7 @@ class DocumentRevisionSigningRepository @Inject constructor(
             source = committed.source,
             revision = revision,
             pageCount = document.pageCount,
+            layout = layout,
             elements = map { element ->
                 EditableDocumentElement(
                     id = element.id,
@@ -197,6 +228,8 @@ class DocumentRevisionSigningRepository @Inject constructor(
     } catch (_: IllegalArgumentException) {
         null
     }
+
+    private fun DocumentItem.sourceLayout(): PageLayout? = pageCount.takeIf { it > 0 }?.let(PageLayout::identity)
 
     private fun List<EditableDocumentElement>.ownsOnly(signature: DocumentThumbnailRef?): Boolean =
         all { element ->

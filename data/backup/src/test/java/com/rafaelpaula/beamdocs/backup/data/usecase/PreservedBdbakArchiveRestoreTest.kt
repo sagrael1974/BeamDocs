@@ -352,6 +352,7 @@ class PreservedBdbakArchiveRestoreTest {
                 newSource, revision.revision, 1
             )
         ) { "the elements payload is rebound to the restored source" }
+        assertTrue("payload v2 reads as the source page layout", elements.layout.isSource)
         val signatureRef = ArtifactRefCodec.decodeOrNull(revision.signatureRef, ArtifactKind.DOCUMENT_THUMBNAIL) as? DocumentThumbnailRef
         assertEquals(
             listOf(

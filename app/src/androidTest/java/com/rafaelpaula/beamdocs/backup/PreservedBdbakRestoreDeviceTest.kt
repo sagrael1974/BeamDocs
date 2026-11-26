@@ -250,6 +250,7 @@ class PreservedBdbakRestoreDeviceTest {
         val elements = requireNotNull(EditableDocumentElementsCodec.decode(elementsBytes, source, row.revisionNumber, 1)) {
             "the restored elements payload must decode against the restored source"
         }
+        assertTrue("payload v2 reads as the source page layout", elements.layout.isSource)
         assertEquals(listOf("Sample filled"), elements.elements.mapNotNull { (it.content as? EditableElementContent.Text)?.text })
         val signatureElement = elements.elements.mapNotNull { it.content as? EditableElementContent.Signature }.single()
         assertEquals(ArtifactRefCodec.decodeOrNull(row.signatureSnapshotRef, ArtifactKind.DOCUMENT_THUMBNAIL), signatureElement.snapshot)
