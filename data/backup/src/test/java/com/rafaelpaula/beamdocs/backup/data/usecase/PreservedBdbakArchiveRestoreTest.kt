@@ -326,6 +326,42 @@ class PreservedBdbakArchiveRestoreTest {
         assertEquals("a BK2a archive carries no learning", RestoredLearningWrite.NONE, workspace.learning)
     }
 
+    /**
+     * Page tools R1: the last archive whose elements payload is v2 (`f05345d6`, before payload v3
+     * added the page layout). Its edited document restores editable, and the payload reads back
+     * against the restored source and snapshot.
+     */
+    @Test
+    fun aV4ArchiveWithAV2ElementsPayloadRestoresTheEditedDocument() = runTest {
+        assertEquals(BdbakRestoreCommitResult(restored = 1, failed = 0), restore(stage(PreservedBdbakArchive.V4_EDITED)))
+
+        val document = workspace.documents.single()
+        assertEquals("Sample edited form.pdf", document.fileName)
+        val revision = requireNotNull(document.revision) { "the edited document must stay editable" }
+        assertEquals(2L, revision.revision)
+        assertEquals(PreservedBdbakArchive.V3_SOURCE_PDF_SHA256, sha256(storedPdf(document.fileRef)))
+        assertEquals(PreservedBdbakArchive.V3_CURRENT_PDF_SHA256, sha256(storedPdf(revision.currentRef)))
+        assertEquals(
+            PreservedBdbakArchive.V3_SIGNATURE_PNG_SHA256,
+            sha256(payload(revision.signatureRef, EncryptedPayloadKind.SIGNATURE_SNAPSHOT))
+        )
+        val newSource = ArtifactRefCodec.decodeOrNull(document.fileRef, ArtifactKind.DOCUMENT_PDF) as DocumentPdfRef
+        val elements = requireNotNull(
+            EditableDocumentElementsCodec.decode(
+                payload(revision.elementsRef, EncryptedPayloadKind.EDITING_ELEMENTS),
+                newSource, revision.revision, 1
+            )
+        ) { "the elements payload is rebound to the restored source" }
+        val signatureRef = ArtifactRefCodec.decodeOrNull(revision.signatureRef, ArtifactKind.DOCUMENT_THUMBNAIL) as? DocumentThumbnailRef
+        assertEquals(
+            listOf(
+                EditableElementContent.Text("Sample filled", TextStampKind.Text) to SignaturePlacement(0, .12f, .22f, .3f, true),
+                EditableElementContent.Signature(requireNotNull(signatureRef)) to SignaturePlacement(0, .52f, .62f, .3f, true)
+            ),
+            elements.elements.map { it.content to it.placement }
+        )
+    }
+
     private fun stage(archive: PreservedBdbakArchive): BdbakRestoreStageResult.Success {
         val result = archive.bytes().inputStream().use { input ->
             stagerFor(File(root, "staging-${archive.name}"))

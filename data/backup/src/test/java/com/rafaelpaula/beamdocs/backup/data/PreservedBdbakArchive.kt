@@ -17,7 +17,8 @@ internal enum class PreservedBdbakArchive(
     V3("v3-bab47e8a.bdbak", "bab47e8a", 3, "b5872571b735134a044f1d3237f824ed3ef4e7c86f61d5c5ad98cfacd191d5ed"),
     V3_FULL("v3-full-6f7bd934.bdbak", "6f7bd934", 3, "7fb4e0fa49d1df232abe54fd24efd7dfc0ca4108efe72b0b45528f483fcaaea4"),
     V4("v4-5bc5e9ba.bdbak", "5bc5e9ba", 4, "54740dfe3fbabed31ad6b369376d1b8ae99ddec7f23b34796c2e25d9a904d59c"),
-    V4_LEARNING("v4-d2a1f5e7.bdbak", "d2a1f5e7", 4, "d988fdc2cd587c0fb72389b25c014470d30e4f0548f8c26f4f050274007d81c0");
+    V4_LEARNING("v4-d2a1f5e7.bdbak", "d2a1f5e7", 4, "d988fdc2cd587c0fb72389b25c014470d30e4f0548f8c26f4f050274007d81c0"),
+    V4_EDITED("v4-f05345d6.bdbak", "f05345d6", 4, "200be9146c2991f506b64da5209c2c5ff4c1d33b1c0fc39bd56f9b3f38171611");
 
     fun bytes(): ByteArray =
         requireNotNull(PreservedBdbakArchive::class.java.getResourceAsStream("/$DIRECTORY/$fileName")) {
