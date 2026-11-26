@@ -11,6 +11,8 @@ import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageTree
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Collections
+import java.util.IdentityHashMap
 import javax.inject.Inject
 
 /**
@@ -50,6 +52,9 @@ internal object PdfPageLayout {
         val pageCount = document.numberOfPages
         require(pageCount == layout.pageCount) { "layout does not match the page count" }
         val pages = (0 until pageCount).map { document.getPage(it) }
+        // A malformed tree may list one page object twice; turning or moving it would affect both.
+        val distinct = pages.mapTo(Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())) { it.cosObject }
+        require(distinct.size == pageCount) { "a page object appears more than once" }
         pages.forEach(::pinInherited)
         // PDFBox reads any other angle as 0; a layout must not silently straighten such a page.
         require(pages.all { it.rawRotation() % QUARTER_TURN == 0 }) { "source rotation is not a quarter turn" }

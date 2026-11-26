@@ -103,7 +103,7 @@ class PdfRevisionRenderer @Inject constructor(
         val stamped = try {
             // EDITOR is the raw source: the layout is applied here on every save, never twice.
             val read = pdfAccess.withPdf(documentId, DocumentPdfPurpose.EDITOR) { source ->
-                stamper.stamp(source, outputName, stamps, startMs, inMemorySignatures, layout)
+                stamper.stamp(source, outputName, layout, stamps, startMs, inMemorySignatures)
             }
             (read as? DocumentPdfReadResult.Read)?.value ?: StampedPdf.Failed(SignedPdfOutcome.UnreadablePdf)
         } catch (cancellation: CancellationException) {

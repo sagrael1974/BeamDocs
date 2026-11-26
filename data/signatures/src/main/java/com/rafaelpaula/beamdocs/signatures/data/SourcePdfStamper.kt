@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.signatures.domain.model.PlacedStamp
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -35,19 +36,19 @@ class SourcePdfStamper @Inject constructor(
 ) {
     /**
      * A [layout] other than the source layout is applied first and [stamps] then land on its output
-     * (display) pages; such a save is lossless or refused, never rastered. `null` or the source
-     * layout stamps the source as it is, overlay first and raster as the fallback.
+     * (display) pages; such a save is lossless or refused, never rastered. The source layout
+     * stamps the source as it is, overlay first and raster as the fallback.
      */
     suspend fun stamp(
         original: File,
         outputName: String,
+        layout: PageLayout,
         stamps: List<PlacedStamp>,
         startMs: Long,
-        inMemorySignatures: Map<String, ByteArray> = emptyMap(),
-        layout: PageLayout? = null
+        inMemorySignatures: Map<String, ByteArray> = emptyMap()
     ): StampedPdf {
         if (!original.exists()) return StampedPdf.Failed(SignedPdfOutcome.UnreadablePdf)
-        val applied = layout?.takeUnless { it.isSource }
+        val applied = layout.takeUnless { it.isSource }
 
         var actualPageCount = 0
         val validationFailure = SignedCopyValidation.failureFor(original.length(), applied, stamps) {
@@ -64,7 +65,7 @@ class SourcePdfStamper @Inject constructor(
         val output = documentStore.createDocumentFile(outputName)
 
         if (applied != null) {
-            writeLayoutOrDelete(original, output, applied, sources)
+            writeLayoutOrDelete(original, output, applied, sources)?.let { return StampedPdf.Failed(it) }
         } else {
             // Overlay preserves the text layer / size; raster is the reliable
             // fallback for anything overlay can't place (encrypted, rotated, …).
@@ -88,16 +89,33 @@ class SourcePdfStamper @Inject constructor(
         return StampedPdf.Stamped(outputPath = output.absolutePath, pageCount = actualPageCount)
     }
 
-    /** A layout that cannot be applied losslessly leaves no partial output, cancellation included. */
-    private suspend fun writeLayoutOrDelete(original: File, output: File, layout: PageLayout, sources: List<StampSource>) {
+    /**
+     * A layout that cannot be applied losslessly leaves no partial output, cancellation included.
+     * A document too big for the heap (up to [com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy.MAX_PDF_PAGES]
+     * pages without stamps) is a failed save, not a crash; any other refusal is thrown on.
+     */
+    private suspend fun writeLayoutOrDelete(
+        original: File,
+        output: File,
+        layout: PageLayout,
+        sources: List<StampSource>
+    ): SignedPdfOutcome? {
         try {
             pageLayoutPdfWriter.write(original, output, layout, sources)
+        } catch (cancellation: CancellationException) {
+            output.delete()
+            throw cancellation
+        } catch (_: OutOfMemoryError) {
+            output.delete()
+            privacyLogger.error(SafeErrorCode.of("page_layout_out_of_memory"))
+            return SignedPdfOutcome.SaveFailed
         } catch (error: Throwable) {
             output.delete()
             privacyLogger.error(SafeErrorCode.of("page_layout_write_refused"))
             throw error
         }
         privacyLogger.debug(SafeErrorCode.of("page_layout_written"))
+        return null
     }
 }
 

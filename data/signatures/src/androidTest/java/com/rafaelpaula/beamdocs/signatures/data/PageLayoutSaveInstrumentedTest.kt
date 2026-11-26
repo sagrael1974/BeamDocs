@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
@@ -31,6 +32,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -112,7 +114,25 @@ class PageLayoutSaveInstrumentedTest {
         }
     }
 
-    /** I3: K2 — a signature on source page 2 under the layout 3-1-2 sits in the same place on displayed page 3. */
+    /** A malformed page tree that lists one page object twice is refused rather than turned twice. */
+    @Test
+    fun a_page_object_listed_twice_is_refused() {
+        val source = File(directory, "shared_page.pdf")
+        PDDocument().use { document ->
+            val page = textPage(document, PDRectangle.A4, 0).also(document::addPage)
+            val root = document.pages.cosObject
+            root.setItem(COSName.KIDS, COSArray().apply { add(page.cosObject); add(page.cosObject) })
+            root.setInt(COSName.COUNT, 2)
+            document.save(source)
+        }
+        val output = File(directory, "shared_page_out.pdf")
+
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { writer().write(source, output, layout(listOf(1, 0), listOf(0, 90)), emptyList()) }
+        }
+    }
+
+    /** I3: K2 —a signature on source page 2 under the layout 3-1-2 sits in the same place on displayed page 3. */
     @Test
     fun a_signature_travels_with_its_moved_page() = runBlocking {
         val source = File(directory, "blank.pdf").also { writeBlankPdf(it, PDRectangle.A4, pageCount = 3) }
