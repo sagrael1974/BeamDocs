@@ -7,7 +7,6 @@ import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepositor
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.documents.data.artifact.CommittedRevision
 import com.rafaelpaula.beamdocs.documents.data.artifact.CommittedRevisionRead
-import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionCommit
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionOutcome
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionOutput
 import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionSignature
@@ -18,7 +17,6 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElement
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElements
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElementsCodec
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableElementContent
-import com.rafaelpaula.beamdocs.signatures.domain.model.PlacedStamp
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionElement
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionLoadOutcome
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionSaveOutcome
@@ -48,8 +46,8 @@ class DocumentRevisionSigningRepositoryTest {
 
     private val documents = mock<DocumentQueries>()
     private val savedSignatures = mock<SavedSignatureRepository>()
-    private val renderer = FakeRenderer()
-    private val publisher = FakePublisher()
+    private val renderer = FakeRevisionRenderer(OUTPUT_PDF, OUTPUT_THUMB, SOURCE_THUMB)
+    private val publisher = FakeRevisionPublisher()
     private var committed = CommittedRevision(0, SOURCE, null, null, null)
     private val repository = DocumentRevisionSigningRepository(
         documentsRepository = documents,
@@ -68,7 +66,7 @@ class DocumentRevisionSigningRepositoryTest {
     fun `a text-only save renders the source and publishes a payload of the same elements`() = runTest {
         givenDocument()
 
-        val outcome = repository.saveRevision(DOCUMENT_ID, 0, listOf(text(3, "Rafael")))
+        val outcome = repository.saveRevision(DOCUMENT_ID, 0, null, listOf(text(3, "Rafael")))
 
         assertEquals(RevisionSaveOutcome.Saved(1, DOCUMENT), outcome)
         val request = publisher.requests.single()
@@ -91,7 +89,7 @@ class DocumentRevisionSigningRepositoryTest {
         givenDocument()
         whenever(savedSignatures.loadSignatureBytes(SETTINGS_REF)).thenReturn(PNG)
 
-        val outcome = repository.saveRevision(DOCUMENT_ID, 0, listOf(signature(1, SETTINGS_REF), text(2, "Date")))
+        val outcome = repository.saveRevision(DOCUMENT_ID, 0, null, listOf(signature(1, SETTINGS_REF), text(2, "Date")))
 
         assertEquals(RevisionSaveOutcome.Saved(1, DOCUMENT), outcome)
         assertSame(PNG, renderer.inMemory[SETTINGS_REF])
@@ -116,7 +114,7 @@ class DocumentRevisionSigningRepositoryTest {
         // Each read decrypts the payload anew; the load wiped its copy.
         committed = CommittedRevision(2, SOURCE, payload(2, signatureElement(1), textElement(4)), SNAPSHOT, PNG)
 
-        val outcome = repository.saveRevision(DOCUMENT_ID, 2, loaded.elements)
+        val outcome = repository.saveRevision(DOCUMENT_ID, 2, null, loaded.elements)
 
         assertEquals(RevisionSaveOutcome.Saved(3, DOCUMENT), outcome)
         val output = publisher.requests.single().output as DocumentRevisionOutput.Edited
@@ -131,7 +129,7 @@ class DocumentRevisionSigningRepositoryTest {
         givenDocument()
         committed = CommittedRevision(1, SOURCE, payload(1, textElement(4)), null, null)
 
-        val outcome = repository.saveRevision(DOCUMENT_ID, 1, listOf(signature(1, committedSignature(SNAPSHOT).ref)))
+        val outcome = repository.saveRevision(DOCUMENT_ID, 1, null, listOf(signature(1, committedSignature(SNAPSHOT).ref)))
 
         assertEquals(RevisionSaveOutcome.SignatureMissing, outcome)
         assertTrue(renderer.rendered.isEmpty())
@@ -143,7 +141,7 @@ class DocumentRevisionSigningRepositoryTest {
         givenDocument()
         committed = CommittedRevision(4, SOURCE, payload(4, textElement(4)), null, null)
 
-        assertEquals(RevisionSaveOutcome.Stale, repository.saveRevision(DOCUMENT_ID, 3, listOf(text(1, "x"))))
+        assertEquals(RevisionSaveOutcome.Stale, repository.saveRevision(DOCUMENT_ID, 3, null, listOf(text(1, "x"))))
         assertTrue(renderer.rendered.isEmpty())
     }
 
@@ -151,9 +149,9 @@ class DocumentRevisionSigningRepositoryTest {
     fun `a stale or failed publication takes the rendered outputs back`() = runTest {
         givenDocument()
         publisher.outcome = DocumentRevisionOutcome.Stale
-        assertEquals(RevisionSaveOutcome.Stale, repository.saveRevision(DOCUMENT_ID, 0, listOf(text(1, "x"))))
+        assertEquals(RevisionSaveOutcome.Stale, repository.saveRevision(DOCUMENT_ID, 0, null, listOf(text(1, "x"))))
         publisher.outcome = DocumentRevisionOutcome.Failed
-        assertEquals(RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 0, listOf(text(1, "x"))))
+        assertEquals(RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 0, null, listOf(text(1, "x"))))
         assertEquals(listOf(OUTPUT_PDF, OUTPUT_THUMB, OUTPUT_PDF, OUTPUT_THUMB), renderer.discarded)
     }
 
@@ -163,7 +161,7 @@ class DocumentRevisionSigningRepositoryTest {
         publisher.failure = CancellationException("closed")
 
         try {
-            repository.saveRevision(DOCUMENT_ID, 0, listOf(text(1, "x")))
+            repository.saveRevision(DOCUMENT_ID, 0, null, listOf(text(1, "x")))
             fail("cancellation must propagate")
         } catch (_: CancellationException) {
         }
@@ -176,7 +174,7 @@ class DocumentRevisionSigningRepositoryTest {
         val decrypted = payload(1, textElement(4))
         committed = CommittedRevision(1, SOURCE, decrypted, null, null)
 
-        repository.saveRevision(DOCUMENT_ID, 1, listOf(text(1, "x")))
+        repository.saveRevision(DOCUMENT_ID, 1, null, listOf(text(1, "x")))
 
         assertTrue(decrypted.all { it == 0.toByte() })
     }
@@ -185,7 +183,7 @@ class DocumentRevisionSigningRepositoryTest {
     fun `a failed refresh after the commit is still a saved revision`() = runTest {
         whenever(documents.getDocument(DOCUMENT_ID)).thenReturn(DOCUMENT).thenThrow(IllegalStateException("db"))
 
-        val outcome = repository.saveRevision(DOCUMENT_ID, 0, listOf(text(1, "x")))
+        val outcome = repository.saveRevision(DOCUMENT_ID, 0, null, listOf(text(1, "x")))
 
         assertEquals(RevisionSaveOutcome.Saved(1, null), outcome)
         assertTrue(renderer.discarded.isEmpty())
@@ -194,11 +192,11 @@ class DocumentRevisionSigningRepositoryTest {
     @Test
     fun `removing every element resets only an edited document`() = runTest {
         givenDocument()
-        assertEquals(RevisionSaveOutcome.InvalidPlacement, repository.saveRevision(DOCUMENT_ID, 0, emptyList()))
+        assertEquals(RevisionSaveOutcome.InvalidPlacement, repository.saveRevision(DOCUMENT_ID, 0, null, emptyList()))
         assertTrue(publisher.requests.isEmpty())
 
         committed = CommittedRevision(1, SOURCE, payload(1, textElement(4)), null, null)
-        assertEquals(RevisionSaveOutcome.Saved(2, DOCUMENT), repository.saveRevision(DOCUMENT_ID, 1, emptyList()))
+        assertEquals(RevisionSaveOutcome.Saved(2, DOCUMENT), repository.saveRevision(DOCUMENT_ID, 1, null, emptyList()))
         val reset = publisher.requests.single().output as DocumentRevisionOutput.Reset
         assertEquals(SOURCE_THUMB, reset.thumbnailSourcePath)
         assertTrue(renderer.rendered.isEmpty())
@@ -208,10 +206,10 @@ class DocumentRevisionSigningRepositoryTest {
     fun `elements beyond the limits are refused before rendering`() = runTest {
         givenDocument()
         val tooMany = (1L..21L).map { text(it, "x") }
-        assertEquals(RevisionSaveOutcome.InvalidPlacement, repository.saveRevision(DOCUMENT_ID, 0, tooMany))
+        assertEquals(RevisionSaveOutcome.InvalidPlacement, repository.saveRevision(DOCUMENT_ID, 0, null, tooMany))
         assertEquals(
             RevisionSaveOutcome.InvalidPlacement,
-            repository.saveRevision(DOCUMENT_ID, 0, listOf(text(1, "a"), text(1, "b")))
+            repository.saveRevision(DOCUMENT_ID, 0, null, listOf(text(1, "a"), text(1, "b")))
         )
         assertTrue(renderer.rendered.isEmpty())
     }
@@ -236,7 +234,8 @@ class DocumentRevisionSigningRepositoryTest {
 
     /**
      * Page tools R1 guard: until the editor shows a layout (R3), a revision with a reorder or an
-     * extra rotation neither opens for editing nor accepts a save that would drop its layout.
+     * extra rotation neither opens for editing nor accepts a save without a layout (`null`), which
+     * would drop it. Saves that pass a layout are `DocumentRevisionLayoutSaveTest` (R2).
      */
     @Test
     fun `a committed layout other than the source neither opens nor saves until the editor shows it`() = runTest {
@@ -247,17 +246,17 @@ class DocumentRevisionSigningRepositoryTest {
 
             assertEquals(RevisionLoadOutcome.Unreadable, repository.loadRevision(DOCUMENT_ID))
             committed = CommittedRevision(1, SOURCE, payload.copyOf(), null, null)
-            assertEquals(RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, listOf(text(1, "x"))))
+            assertEquals(RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, null, listOf(text(1, "x"))))
             val decrypted = payload.copyOf()
             committed = CommittedRevision(1, SOURCE, decrypted, null, null)
-            assertEquals("an empty save would reset", RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, emptyList()))
+            assertEquals("an empty save would reset", RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, null, emptyList()))
             assertTrue("the guard still wipes the decrypted payload", decrypted.all { it == 0.toByte() })
         }
         // A payload that does not decode may hold such a layout, so it is refused the same way.
         committed = CommittedRevision(1, SOURCE, byteArrayOf(1, 2, 3), null, null)
-        assertEquals(RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, listOf(text(1, "x"))))
+        assertEquals(RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, null, listOf(text(1, "x"))))
         committed = CommittedRevision(1, SOURCE, byteArrayOf(1, 2, 3), null, null)
-        assertEquals(RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, emptyList()))
+        assertEquals(RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, null, emptyList()))
         assertTrue("nothing rendered", renderer.rendered.isEmpty())
         assertTrue("no source thumbnail staged and nothing taken back", renderer.discarded.isEmpty() && renderer.sourceThumbnails == 0)
         assertTrue("nothing published, so the committed revision stays", publisher.requests.isEmpty())
@@ -291,43 +290,6 @@ class DocumentRevisionSigningRepositoryTest {
 
     private fun signature(id: Long, ref: String) =
         RevisionElement(id, StampContent.Signature(ref), PLACEMENT, 2f)
-
-    private class FakeRenderer : RevisionRenderer {
-        val rendered = mutableListOf<List<PlacedStamp>>()
-        val discarded = mutableListOf<String>()
-        var inMemory: Map<String, ByteArray> = emptyMap()
-
-        override suspend fun render(
-            documentId: Long,
-            outputName: String,
-            stamps: List<PlacedStamp>,
-            inMemorySignatures: Map<String, ByteArray>
-        ): RenderedRevision {
-            rendered += stamps
-            inMemory = inMemorySignatures
-            return RenderedRevision.Rendered(OUTPUT_PDF, OUTPUT_THUMB)
-        }
-
-        var sourceThumbnails = 0
-
-        override suspend fun sourceThumbnail(documentId: Long): String = SOURCE_THUMB.also { sourceThumbnails += 1 }
-
-        override suspend fun discard(paths: List<String>) {
-            discarded += paths
-        }
-    }
-
-    private class FakePublisher : RevisionPublisher {
-        val requests = mutableListOf<DocumentRevisionCommit>()
-        var outcome: DocumentRevisionOutcome? = null
-        var failure: Exception? = null
-
-        override suspend fun publish(request: DocumentRevisionCommit): DocumentRevisionOutcome {
-            requests += request
-            failure?.let { throw it }
-            return outcome ?: DocumentRevisionOutcome.Committed(request.expectedRevision + 1)
-        }
-    }
 
     private companion object {
         const val DOCUMENT_ID = 7L

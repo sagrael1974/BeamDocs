@@ -24,7 +24,8 @@ class SaveDocumentRevisionUseCase @Inject constructor(
         elements: List<RevisionElement>
     ): SaveDocumentRevisionResult {
         if (elements == loaded.elements) return SaveDocumentRevisionResult.Unchanged
-        return when (val outcome = revisions.saveRevision(documentId, loaded.revision, elements)) {
+        // The layout the session was loaded with; the editor does not change it until page tools R3.
+        return when (val outcome = revisions.saveRevision(documentId, loaded.revision, loaded.layout, elements)) {
             is RevisionSaveOutcome.Saved -> SaveDocumentRevisionResult.Saved(outcome.revision, outcome.document)
             else -> SaveDocumentRevisionResult.Failed(outcome)
         }
