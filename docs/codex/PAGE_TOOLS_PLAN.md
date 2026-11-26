@@ -1,8 +1,8 @@
 # BeamDocs — plan narzędzi stron: trwały obrót, potem przycięcie
 
-**Wersja:** 1.1 · **Data:** 23.10.2026, decyzje 26.11.2026 · **Autor planu:** Claude dla Rafaela\
-**Status:** PLAN, nic nie wdrożone. Kod aplikacji nie został zmieniony. Kierunek (obrót przez `/Rotate`, przycięcie przez CropBox, model „niezmienny oryginał + aktualny wynik”) zgłosił Rafael 23.10.2026. **P1–P7 rozstrzygnięte 26.11.2026** (sekcja 4.1); żaden etap kodu nie rusza bez zgody na tabelę zakresu (sekcja 7). Miejsce w kolejności prac: `docs/codex/WORK_ORDER_PLAN.md` krok 1 (R0–R4, bez UI) i krok 3 (UI po Redesign B, razem ze zmianą kolejności stron).\
-**Baza analizy:** `main` `16683576` (#232). Fakty z sekcji 2 sprawdzone w kodzie 23.10.2026; przed każdym etapem sprawdzić je ponownie.\
+**Wersja:** 1.2 · **Data:** 23.10.2026, decyzje 26.11.2026, zakres R0 26.11.2026 · **Autor planu:** Claude dla Rafaela\
+**Status:** PLAN, R0 w toku (dokumenty i sondy pomiarowe gotowe, pomiar na A065 czeka). Kod produkcyjny aplikacji nie został zmieniony. Kierunek (obrót przez `/Rotate`, przycięcie przez CropBox, model „niezmienny oryginał + aktualny wynik”) zgłosił Rafael 23.10.2026. **P1–P7 rozstrzygnięte 26.11.2026** (sekcja 4.1); żaden etap kodu nie rusza bez zgody na tabelę zakresu (sekcja 7). Miejsce w kolejności prac: `docs/codex/WORK_ORDER_PLAN.md` krok 1 (R0–R4, bez UI) i krok 3 (UI po Redesign B, razem ze zmianą kolejności stron).\
+**Baza analizy:** `main` `c1bfd223` (#347). Fakty z sekcji 2 sprawdzone w kodzie 23.10.2026 (`16683576`) i ponownie 26.11.2026 (`c1bfd223`); przed każdym etapem sprawdzić je ponownie.\
 **Miejsce w repo:** `docs/codex/PAGE_TOOLS_PLAN.md`, wpis w `docs/README.md` → Implementation Plans. Pozycja w Roadmapie: `BeamDocs_Roadmap.md` → Page tools.\
 **Praca równoległa:** `docs/codex/FILL_SIGN_UX_POLISH_PLAN.md` (gałąź `codex/fill-sign-ux-polish`) — ten plan jej nie zmienia; kolizje plików w sekcji 8.
 
@@ -14,29 +14,35 @@ Rafael zauważył na urządzeniu, że strony leżącej bokiem w zapisanym dokume
 
 **Cel etapu 2 (warunkowy, P6):** przycięcie strony przez CropBox, bezstratne i odwracalne, bez przycinania rastra.
 
-**Poza zakresem:** zmiana kolejności, usuwanie, dzielenie i wyodrębnianie stron (pozostałe pozycje Page tools w Roadmapie); obrót o dowolny kąt; prostowanie perspektywy; wycinanie treści z pliku (redakcja); ponowny OCR; reguły Free/Pro; usunięcie trasy `pdfViewer/{id}`.
+**Zmiana kolejności stron** jest w zakresie od decyzji z 26.11.2026 (sekcja 4.1: K1, P4-b): układ stron rewizji to permutacja stron źródła plus obroty, a UI obu narzędzi powstaje razem w kroku 3 `WORK_ORDER_PLAN.md`.
+
+**Poza zakresem:** usuwanie, dzielenie i wyodrębnianie stron (pozostałe pozycje Page tools w Roadmapie); obrót o dowolny kąt; prostowanie perspektywy; wycinanie treści z pliku (redakcja); ponowny OCR; reguły Free/Pro; usunięcie trasy `pdfViewer/{id}`.
 
 ## 2. Stan obecny — sprawdzony w kodzie
+
+Odświeżone 26.11.2026 na `c1bfd223`: wszystkie wiersze nadal prawdziwe, numery linii poprawione tam, gdzie kod się przesunął. Dwa wiersze na końcu są nowe (recenzja zakresu R0).
 
 | Fakt | Dowód |
 |---|---|
 | Obrót i kadrowanie są tylko w skanerze ML Kit, w trybie pełnym | `core/scanner/.../ScannerOptionsFactory.kt:7` — `SCANNER_MODE_FULL`, wynik `RESULT_FORMAT_PDF`. W `feature/postscan` i `feature/scan` nie ma kodu obrotu strony (jedyne trafienie „rotat” w PostScan to komentarz o obrocie ekranu, `PostScanSmartLayout.kt:43`) |
 | Import PDF i zapisany dokument nie mają drogi naprawy | Detail nie wysyła żadnego żądania obrotu; `rotationRequests` tworzy tylko `PdfViewerScreen.kt:109` |
 | Obrót w przeglądarce jest tylko widokiem | `ZoomableDocumentTransformBox.rotateClockwise()` (`ui/document-contract/.../ZoomableDocumentTransformBox.kt:99`) zmienia lokalne `rotationDegrees`; przycisk w `PdfViewerScreen.kt:173-181` z etykietą `pdf_viewer_rotate_view` („Obróć widok” / „Ansicht drehen”) |
-| `pdfViewer/{id}` jest nieosiągalne z UI z decyzji | `Routes.kt:18/31` istnieją, ale nic nie wywołuje `Routes.pdfViewer(...)`; Project Memory → Document Detail: „reserved, UI-unreachable route by decision” (`DOCUMENT_OPEN_PERFORMANCE_PLAN.md` §10.1) |
+| `pdfViewer/{id}` jest nieosiągalne z UI z decyzji | `Routes.kt:18/31` istnieją (trasa zarejestrowana w `DocumentWorkspaceDestinations.kt:133`), ale nic nie wywołuje `Routes.pdfViewer(...)`; Project Memory → Document Detail: „reserved, UI-unreachable route by decision” (`DOCUMENT_OPEN_PERFORMANCE_PLAN.md` §10.1) |
 | PDFBox jest w projekcie, tylko w `:data:signatures` | `gradle/libs.versions.toml:28` — `pdfboxAndroid = "2.0.27.0"`; jedyny `build.gradle.kts` z PDFBox: `data/signatures` |
 | Fill and Sign trzyma niezmienne źródło + aktualny wynik tego samego dokumentu | `DocumentRevisionSigningRepository` renderuje zawsze ze źródła (`DocumentPdfPurpose.EDITOR`), publikuje przez `DocumentRevisionCommitter` (ten sam wiersz, `revision + 1`, odrzuca nieaktualny zapis, wycofuje stary wynik przez `ArtifactRetirement`, nigdy źródła) |
 | Wybór źródło/aktualny ma jednego właściciela | `DocumentPdfSelector.usesSource()`: źródło dla `OCR`, `SMART`, `EDITOR`, `ORIGINAL_PREVIEW`, `ORIGINAL_SHARE`; aktualny dla `VIEW`, `SHARE`, `OPEN_EXTERNAL`, `PRINT`, `EXPORT`, `THUMBNAIL`, `A4_COPY`, `PLAIN_BACKUP` |
 | Wiersz z aktualnym PDF musi mieć payload | `DocumentPdfSelector.validRevision()`: `currentPdfRef != null` wymaga `editingPayloadRef != null` |
-| Payload elementów to kodek v2 związany ze źródłem | `EditableDocumentElementsCodec` (`VERSION = 2`) zapisuje `pageIndex`, `xPercent`, `yPercent`, `widthPercent`; dekodowanie wymaga zgodnego źródła, rewizji i liczby stron. Ten sam kodek czytają `BdbakRevisionEntries.kt:48` i `BdbakRestorePreparation.kt:175` |
+| Payload elementów to kodek v2 związany ze źródłem | `EditableDocumentElementsCodec` (`VERSION = 2`) zapisuje `pageIndex`, `xPercent`, `yPercent`, `widthPercent`; dekodowanie wymaga zgodnego źródła, rewizji i liczby stron. Ten sam kodek czytają `BdbakRevisionEntries.kt:48` i `BdbakRestorePreparation.kt:179` |
 | Pozycje elementów są w przestrzeni *widocznej* strony | `SignatureOverlayGeometry` liczy prostokąt po zastosowaniu `/Rotate` i CropBox, a macierz składa offset CropBox i obrót; stempel zawsze czyta się prosto |
 | Istnieją testy podpisu na obróconej stronie | `SignedCopySaveCharacterizationTest.page_rotated_90_is_signed_by_overlay_upright`, `landscape_page_is_signed_by_overlay_in_place`, `OverlayTextLayerTest.overlay_signs_a_rotated_page_and_keeps_the_text_layer` (`data/signatures/src/androidTest`) |
-| Zaszyfrowany (hasłem PDF) plik idzie ścieżką rastra | `SourcePdfStamper.kt:60-68` i `encrypted_document_falls_back_to_raster`: raster rysuje każdą stronę od nowa z `rotation = 0` i gubi warstwę tekstu |
+| Zaszyfrowany (hasłem PDF) plik idzie ścieżką rastra | `SourcePdfStamper.kt:61-67` i `encrypted_document_falls_back_to_raster`: raster rysuje każdą stronę od nowa z `rotation = 0` i gubi warstwę tekstu |
 | Zapis bez elementów oznacza „wróć do oryginału” | `saveRevision`: `if (elements.isEmpty()) return reset(...)`; `SignedCopyValidation`: brak stempli → `InvalidPlacement` |
 | Limity przetwarzania | `PdfProcessingPolicy`: `MAX_SIGNING_PAGES = 30`, `MAX_PDF_PAGES = 150`, `MAX_PDF_FILE_BYTES = 50 MB` |
 | Edytor wyświetla źródło | `PdfViewerViewModel.kt:272` — `PdfViewerVersion.EDITING_BASE` → `DocumentPdfPurpose.EDITOR` |
 | Klucze pamięci podręcznych zmieniają się z plikiem | `PdfFirstPagePreviewCache` — odcisk z długości i `lastModified` pliku; `PdfPageRepository.openDocument` używa ponownie sesji tylko dla tej samej ścieżki. Nowa rewizja to nowy plik aktualny, więc nowy klucz |
 | Geometria OCR jest w pikselach bitmapy strony źródła | `CanonicalOcrLayout` / `CanonicalOcrPage` (`domain/ocr`), `COORD_UNIT_BITMAP_PIXELS`; OCR renderuje źródło przez `PdfRenderer`, który stosuje `/Rotate`. Żaden ekran nie rysuje prostokątów OCR na stronie (użycie bbox tylko w kolejności czytania i segmentacji) |
+| Cel `DocumentPdfPurpose.EDITOR` ma sześciu odbiorców, nie tylko podgląd Fill | Podgląd strony w Fill i wykrywanie pola podpisu (`PdfSigningRepository.kt:45`), renderer zapisu rewizji (`RevisionSigningSeams.kt:98`), miniatura przy resecie (`RevisionSigningSeams.kt:119`), migawka rewizji (`DocumentPdfSelector.kt:78`), ścieżki źródeł w kopii zapasowej (`BackupSnapshotRepositoryImpl.kt:67`), baza edycji w przeglądarce (`PdfViewerViewModel.kt:272`) |
+| Wykrywanie pola podpisu zwraca stronę i geometrię względem wyrenderowanej strony | `DetectSignatureFieldUseCase.kt:17-20` renderuje przez `PdfSigningRepository.renderPage` (cel `EDITOR`) strony z `SignatureFieldScanPolicy.pagesToScan` (najwyżej `MAX_SCAN_PAGES = 3`, od ostatniej); `SignatureFieldSuggestion` niesie `pageIndex`, `xPercent`, `yPercent`, `widthPercent` |
 
 ## 3. Kierunek
 
@@ -108,10 +114,53 @@ Rafael: „tak” na propozycję agenta uzupełnioną o recenzję (P1–P7 z P4-
 
 | ID | Temat | Kierunek | Kryterium / koszt |
 |---|---|---|---|
-| T1 | Co widzi edytor Fill na obróconym dokumencie | **Pochodna baza edycji**: źródło + układ stron, zbudowana tą samą funkcją PDFBox co zapis, istnieje tylko na czas sesji edycji w bezpiecznym zakresie odczytu i znika przy wyjściu i App Lock. Alternatywa: trwała baza jako nowy artefakt (kolumna Room + migracja + wpis `.bdbak`) | Pochodna baza wygrywa, jeśli na A065 budowa dla 30 stron zajmuje ≤ 500 ms. Obrót w samym widoku (macierz w `PdfRenderer`) odrzucony: dwie implementacje „zastosuj obrót” musiałyby się zgadzać co do piksela z zapisem, a `PdfViewerPageContent.kt` ma 362/400 linii |
+| T1 | Co widzi edytor Fill na obróconym dokumencie | **Pochodna baza edycji**: źródło + układ stron, zbudowana tą samą funkcją PDFBox co zapis, istnieje tylko na czas sesji edycji w bezpiecznym zakresie odczytu i znika przy wyjściu i App Lock. Alternatywa: trwała baza jako nowy artefakt (kolumna Room + migracja + wpis `.bdbak`) | Pochodna baza wygrywa, jeśli na A065 budowa dla 30 stron zajmuje ≤ 500 ms (mediana), osobno dla 30 stron obrazowych (skan) i 30 wektorowych; próg musi spełnić także skan obrazowy. Przekroczenie otwiera tylko ocenę wariantu trwałego i jego kosztu; migracja to osobna zgoda. Obrót w samym widoku (macierz w `PdfRenderer`) odrzucony: dwie implementacje „zastosuj obrót” musiałyby się zgadzać co do piksela z zapisem |
 | T2 | Pliki zaszyfrowane hasłem PDF | Obrót niedostępny, z powodem w miejscu akcji; bez rastra | Rzadkie przy imporcie; raster przeczyłby „bezstratnie” |
-| T3 | Limity | Dokument bez elementów: `MAX_PDF_PAGES` (150) i 50 MB, jeśli R0 zmierzy PDFBox load + save + render miniatury na A065 bez OOM; inaczej `MAX_SIGNING_PAGES` (30). Dokument z elementami ma dziś limit podpisu (30) | Pomiar 1/30/150 stron w R0 |
+| T3 | Limity | Dokument bez elementów: `MAX_PDF_PAGES` (150) i 50 MB, jeśli R0 zmierzy PDFBox load + save + render miniatury na A065 bez OOM; inaczej `MAX_SIGNING_PAGES` (30). Dokument z elementami ma dziś limit podpisu (30) | Pomiar 1/30/150 stron w R0. Próba T3: obrazowy PDF 150 rozróżnialnych stron tuż pod 50 MB; strona przeniesiona na początek i obrócona, zapis, ponowne otwarcie, miniatura produkcyjnym generatorem; miniatura pokazuje właściwą stronę z właściwym obrotem, bez OOM |
 | T4 | Moduł | Funkcja układu stron obok `SourcePdfStamper` w `:data:signatures` (tam jest PDFBox), model układu w `:domain:documents`, kodek payloadu v3 dalej w `:domain:signatures`. Bez zmiany nazw modułów | Nazwa „signatures” dla narzędzi stron to zaakceptowany dług nazewniczy; nowa zależność PDFBox w innym module byłaby zmianą zależności |
+
+### 4.2 Kontrakt odbiorców źródła (R0, 26.11.2026)
+
+Recenzja zakresu R0 pokazała, że cel `DocumentPdfPurpose.EDITOR` czyta sześciu odbiorców (sekcja 2). Gdyby R3 globalnie zmieniło jego znaczenie na „źródło z zastosowanym układem”, kolejny zapis zastosowałby układ drugi raz (podwójny obrót, podwójna permutacja). Kontrakt dla każdego odbiorcy:
+
+| Odbiorca | Czyta | Powód |
+|---|---|---|
+| Renderer zapisu rewizji (`RevisionSigningSeams.render`) | surowe źródło | Zapis zawsze składa źródło + układ + elementy od nowa (sekcja 3) |
+| Miniatura przy resecie (`RevisionSigningSeams.sourceThumbnail`) | surowe źródło | Reset oznacza powrót do źródła (K1) |
+| Migawka rewizji i ścieżki źródeł w kopii zapasowej (`DocumentPdfSelector.revisionSnapshot`, `BackupSnapshotRepositoryImpl`) | surowe źródło | Kopia niesie źródło + payload; układ jest w payloadzie, nie w pliku |
+| „Pokaż oryginał”, „Udostępnij oryginał”, OCR, Smart | surowe źródło | P1-A, P5-a; bez zmian |
+| Podgląd strony w Fill i baza edycji w przeglądarce | baza pochodna (T1): źródło + układ | Użytkownik Fill widzi strony w kolejności i obrocie wyświetlanym (K2) |
+| Wykrywanie pola podpisu | ta sama baza pochodna i ta sama kolejność co podgląd Fill | Sugestia niesie geometrię względem wyrenderowanej strony; samo przeliczenie `pageIndex` przy dodatkowym obrocie postawiłoby podpis w złym miejscu. „Ostatnie strony” to ostatnie strony wyświetlane |
+
+`EDITOR` zachowuje znaczenie „surowe źródło”. Baza pochodna dostaje w R3 osobny, jawnie nazwany cel albo dostawcę; R3 przepina na nią tylko dwa ostatnie wiersze.
+
+**Testy akceptacyjne (R3):**
+
+1. Obróć i przestaw strony, zapisz; otwórz Fill ponownie, dodaj podpis, zapisz. Układ po drugim zapisie jest identyczny jak po pierwszym, a oryginał ma tę samą sumę kontrolną.
+2. Dokument czterostronicowy: źródłowa strona 1 przeniesiona na koniec i obrócona, z polem podpisu poza środkiem. Wykrywanie wskazuje wyświetlaną stronę 4, a podpis staje na polu w podglądzie i w zapisanym PDF.
+
+### 4.3 Inwentarz K3 i K2 (R0, 26.11.2026, `c1bfd223`)
+
+Miejsca, które odwołują się do konkretnej strony OCR albo do `pageIndex` elementu.
+
+**Do przeliczenia przez jedno mapowanie z K1 (numer wyświetlany ↔ indeks źródłowy):**
+
+| # | Miejsce | Dziś | Po układzie | Etap |
+|---|---|---|---|---|
+| 1 | Komunikat o stronach bez OCR (`OcrCoverageNotice.kt:34-35`) | numery = indeks źródłowy + 1 | numer wyświetlany | R3 |
+| 2 | Kolejność tekstu w panelu OCR (`CanonicalOcrTextLayoutMapper.kt:22`) | strony w kolejności źródła | decyzja: kolejność wyświetlana (mapowanie) albo źródłowa (zapisana w dokumentach) | R5 |
+| 3 | Przełączanie wersji widoku (`PdfViewerViewModel.showVersion` / `reloadDocument`, `:118-143`) | aktualny / oryginał / baza edycji otwierają ten sam indeks strony | po przestawieniu ten sam indeks to inna strona; przeliczyć przy przejściu między wersją wyświetlaną a źródłem | R3 |
+| 4 | Etykieta dostępności elementu (`SigningElementLabels.kt:29`) | „strona N” = `pageIndex + 1` | numer wyświetlany | R3 |
+| 5 | Wykrywanie pola podpisu (`DetectSignatureFieldUseCase.kt:17-20`) | renderuje źródło (`EDITOR`) | pracuje na bazie pochodnej (sekcja 4.2), więc strona i geometria są już wyświetlane; zapis przelicza jak każdy element | R3 |
+| 6 | Stan edytora: `SignDocumentUiState.elementsOn`, `SigningElementsReducer`, `SignatureElementReducer`, `StampLimits` (na stronę), `SignatureScalePolicy.defaultPlacement` | indeks = strona źródła = strona wyświetlana | edytor pracuje na indeksie wyświetlanym; przeliczenie w jednym miejscu, na granicy odczytu i zapisu payloadu (K2) | R1 (mapowanie), R3 |
+| 7 | Stemplowanie wyniku: `OverlaySigningStrategy.kt:47-49`, `RasterSigningStrategy.kt:57`, `SignedCopyValidation.kt:13` | `pageIndex` indeksuje stronę pliku wyjściowego | po permutacji w R2 strona wyjściowa = pozycja wyświetlana; renderer przelicza źródło → wyświetlanie przed stemplowaniem | R2 |
+| 8 | Strona przywracana w Detail (`initialPage`, odświeżenie po `onRevisionSaved`) | indeks przeżywa zapis | po zapisie ze zmianą kolejności to inna strona; decyzja w zakresie R5 | R5 |
+
+**Zostaje przy źródle, bez przeliczania (P5-a):** cały potok OCR i Smart — `OcrManager`, `OcrPageAssembler`, `PreSaveHeaderPageFrame` (tylko PostScan), `OcrStructuralSegmenter`, `LayoutAwareEntityFieldExtractor`, `LayoutAwareFieldExtractors` (`sourcePageIndex` wewnętrzny, nie trafia do UI), `DocumentEntityExtractor`, `DocumentTitleCandidateExtractor` („pierwsza strona” nazwy to strona 0 źródła), liczniki w `OcrFlowObserver`. Kopia zapasowa (`BdbakRevisionEntries`, `BdbakRestorePreparation`) przenosi `pageIndex` bez interpretacji; wystarczy kodek v3.
+
+**Działa samo przez aktualny PDF:** miniatura i podgląd pierwszej strony, udostępnianie, druk, eksport, kopia A4. Wyszukiwanie (`DocumentSearchMatcher`) nie odwołuje się do stron.
+
+**Skutek do opisania, nie do naprawy:** po zmianie kolejności miniatura pokazuje nową stronę 1, a nazwa Smart pochodzi z dawnej strony 1 (źródła). To zgodne z P5-a.
 
 ## 5. Interakcje i ryzyka
 
@@ -138,13 +187,16 @@ Każdy etap: osobny commit (albo kilka) na `codex/page-tools-*`, osobny PR dla e
 ### R0 — baza, pomiar, kontrakt docelowy (dokumentacja + testy charakteryzujące)
 
 - **Cel:** zmierzyć, zanim cokolwiek się zmieni; zapisać zatwierdzone decyzje jako *cel, niewdrożony* w dokumentach właścicielskich.
-- **Fixture'y (syntetyczne, bez prywatnych nazw):** strona A4 z treścią obróconą o 90° (skan bokiem), prawdziwa strona pozioma 842 × 595, strona z `/Rotate 90`, PDF wektorowy z warstwą tekstu, PDF z hasłem właściciela, 30 i 150 stron.
-- **Pomiar na A065:** czas i pamięć PDFBox load + `setRotation` + save dla 1/30/150 stron; budowa pochodnej bazy (T1); OCR strony bokiem kontra po obrocie (P5).
-- **Charakteryzacja:** obecny podpis na obróconej stronie (istniejące testy), `validRevision`, reset przy pustych elementach.
-- **Inwentarz K3:** każde miejsce, które odwołuje się do konkretnej strony OCR lub do `pageIndex` elementu (UI, wyszukiwanie, panel OCR, eksport, backup); wynik: lista miejsc do przeliczenia przez mapowanie z K1.
-- **Dokumenty (po zgodzie na P1–P4):** Project Memory → Document Detail i Signatures, App Flow → Document Detail i Sign Document, Security Architecture → Editable Document Revision Boundary — wpisy „target (R0; implementation pending)” z `supersedes` dla zdania o resecie Fill.
-- **Bramki:** `codex_check.ps1 -Mode docs`, `git diff --check`; testy charakteryzujące: `:data:signatures:connectedDebugAndroidTest` na A065.
-- **Gotowe:** wyniki pomiaru w tym pliku; T1/T3 rozstrzygnięte liczbami.
+- **Fixture'y (syntetyczne, generowane w teście i usuwane po nim, bez prywatnych nazw):** strona A4 z treścią obróconą o 90° w obie strony (skan bokiem), prawdziwa strona pozioma 842 × 595, strona z `/Rotate 90`, strony z MediaBox i `/Rotate` dziedziczonymi z drzewa stron, PDF wektorowy z warstwą tekstu, PDF z hasłem właściciela, 1/30/150 stron obrazowych (JPEG ok. 320 KB na stronę, 150 stron tuż pod 50 MB) i wektorowych. Każda strona ma znacznik w lewym górnym rogu (czerwony na stronie oznaczonej), więc render pokazuje, która strona jest z przodu i w którą stronę jest obrócona.
+- **Sondy (pomiar, nie bramka; włączane argumentem instrumentacji, każde inne uruchomienie je pomija):**
+  - `PageLayoutCostProbeInstrumentedTest` (`:data:signatures`, argument `pageLayoutProbe=true`): mediana z 5 przebiegów po rozgrzewce dla `rotate_save` (obrót jednej strony + zapis) i `t1_base` (ostatnia strona na początek i obrócona, zapis, ponowne otwarcie), dla obrazów i wektorów po 1/30/150 stron, z pikiem sterty Javy i natywnej; próba T3 z miniaturą; kontrola kształtów (pozioma, `/Rotate 90`, 4 × 90°, hasło właściciela → odmowa, atrybuty dziedziczone). Układ stosuje funkcja testowa `ProbePageLayout` tymi samymi operacjami PDFBox, które zaplanowano dla R2; produkcyjna funkcja powstaje w R2.
+  - `OcrSidewaysPageProbeInstrumentedTest` (`:data:ocr`, argument `ocrSidewaysProbe=true`): szablony kontraktowe image smoke (faktura i bank w każdym języku) jako czysty raster, z tych samych pikseli prosto, bokiem w prawo i bokiem w lewo, przez produkcyjny `OcrManager`; liczy odzyskane linie, tytuł i linie z cyframi (daty, kwoty). Wariant prosty to stan „po obrocie”, bo ćwierć obrotu to bezstratna permutacja pikseli.
+  - Raporty (tylko liczby, kody i milisekundy) idą do dodatkowego wyjścia testu, które AGP ściąga do `<moduł>/build/outputs/connected_android_test_additional_output`. Komendy w sekcji 9.
+- **Charakteryzacja:** bez nowych testów. Obecne zachowanie jest już przypięte: `DocumentRevisionSigningRepositoryTest` (`removing every element resets only an edited document`), `DocumentPdfSelectorTest` (macierz celów; `unmodified and reset revisions use source while malformed committed current never falls back`), `SignedCopySaveCharacterizationTest` (strona obrócona, pozioma, zaszyfrowana → raster), `OverlayTextLayerTest` (strona obrócona z warstwą tekstu), `EditableDocumentElementsCodecTest` (v2).
+- **Inwentarz K3:** sekcja 4.3. **Kontrakt odbiorców źródła:** sekcja 4.2.
+- **Dokumenty:** Project Memory → Signing (wpis „Signatures” w Current Screens) i Document Detail, viewer and share, App Flow → Document Detail i Sign Document, Security Architecture → Editable Document Revision Boundary — wpisy „target (R0; implementation pending)” z `supersedes` dla zdania o resecie Fill.
+- **Bramki:** `codex_check.ps1 -Mode docs`, `git diff --check`, pełna bramka `-Mode kotlin` (kompiluje sondy); sondy na A065 (tylko testowe APK modułów-bibliotek, nigdy `:app:connected*`).
+- **Gotowe:** wyniki T1, T3 i P5 z A065 w tym pliku i w PR, z decyzjami wynikającymi z T1 i T3.
 
 ### R1 — model układu stron i kodek payloadu v3 (domena, JVM)
 
@@ -157,15 +209,15 @@ Każdy etap: osobny commit (albo kilka) na `codex/page-tools-*`, osobny PR dla e
 ### R2 — zapis obrotu w rewizji (dane, PDFBox)
 
 - **Pliki:** `:data:signatures` — funkcja układu stron (PDFBox, bezstratna, odmawia przy szyfrowaniu, bez rastra), `PdfRevisionRenderer` (układ → stemple; ścieżka bez stempli), `DocumentRevisionSigningRepository.saveRevision` (jeden właściciel), `SignedCopyValidation` (brak stempli dozwolony, gdy jest układ); bez zmian w `DocumentRevisionCommitter` poza tym, czego wymaga payload.
-- **Testy androidTest (A065):** obrót zmienia tylko `/Rotate` (strumienie treści, MediaBox i warstwa tekstu bez zmian); zmiana kolejności przestawia strony w drzewie stron bez rastra; podpis ze źródłowej strony 2 po układzie `3–1–2` stoi w tym samym miejscu na stronie wyświetlanej jako 3 (K2, porównanie renderów); 4 × 90° = stan wyjściowy; obrót + podpis na tej samej rewizji czyta się prosto; prawdziwa strona pozioma; strona już z `/Rotate 90`; plik zaszyfrowany → odmowa, nie raster; źródło bajt w bajt po zapisie.
+- **Testy androidTest (A065):** obrót zmienia tylko `/Rotate` (strumienie treści, MediaBox i warstwa tekstu bez zmian); zmiana kolejności przestawia strony w drzewie stron bez rastra; podpis ze źródłowej strony 2 po układzie `3–1–2` stoi w tym samym miejscu na stronie wyświetlanej jako 3 (K2, porównanie renderów); 4 × 90° = stan wyjściowy; obrót + podpis na tej samej rewizji czyta się prosto; prawdziwa strona pozioma; strona już z `/Rotate 90`; plik zaszyfrowany → odmowa, nie raster; źródło bajt w bajt po zapisie; strony z MediaBox, `/Rotate` i Resources dziedziczonymi z drzewa stron zachowują je po przestawieniu (atrybuty przypięte do strony przed wyjęciem z rodzica); stemple trafiają na stronę wyjściową według mapowania źródło → wyświetlanie (sekcja 4.3, pozycja 7).
 - **Testy JVM:** nieaktualna rewizja, błąd renderu, błąd publikacji, anulowanie — poprzednia rewizja i pliki bez zmian, staging posprzątany; reset tylko bez elementów i bez obrotów.
 - **Bramki:** `:data:signatures:testDebugUnitTest`, `:data:documents:testDebugUnitTest`, `:data:signatures:connectedDebugAndroidTest`, `-Mode kotlin`.
 - **Chronione:** zapis (save semantics), niszcząca ścieżka wycofania (bez nowej — używa istniejącej).
 
 ### R3 — baza edycji i odczyt na obróconym dokumencie
 
-- **Pliki:** wariant T1 wybrany w R0 — dostawca pochodnej bazy za `DocumentPdfAccess`/selektorem (`EDITOR` na obróconym dokumencie widzi źródło + układ), `PdfViewerViewModel` (`EDITING_BASE`); czyszczenie przy wyjściu i App Lock.
-- **Testy:** macierz celów `DocumentPdfSelector` (OCR/SMART/ORIGINAL_* dalej źródło), `DocumentPdfSelectionBoundaryTest`; podpis postawiony na obróconej stronie w edytorze ląduje w tym samym miejscu w aktualnym PDF (porównanie renderów); element dodany w edytorze na wyświetlanej stronie 3 przy układzie `3–1–2` zapisuje się ze źródłowym indeksem 2 (K2); baza znika po wyjściu i po App Lock.
+- **Pliki:** wariant T1 wybrany w R0 — dostawca pochodnej bazy za `DocumentPdfAccess`/selektorem pod osobnym, jawnie nazwanym celem (`EDITOR` zostaje surowym źródłem, sekcja 4.2), `PdfViewerViewModel` (`EDITING_BASE`), `PdfSigningRepository.renderPage` (podgląd Fill i wykrywanie pola); czyszczenie przy wyjściu i App Lock; pozycje 1, 3, 4, 5 i 6 inwentarza K3 (sekcja 4.3).
+- **Testy:** oba testy akceptacyjne z sekcji 4.2 (drugi zapis nie stosuje układu ponownie; wykrywanie pola na stronie przeniesionej i obróconej); macierz celów `DocumentPdfSelector` (OCR/SMART/ORIGINAL_*/EDITOR dalej źródło), `DocumentPdfSelectionBoundaryTest`; podpis postawiony na obróconej stronie w edytorze ląduje w tym samym miejscu w aktualnym PDF (porównanie renderów); element dodany w edytorze na wyświetlanej stronie 3 przy układzie `3–1–2` zapisuje się ze źródłowym indeksem 2 (K2); baza znika po wyjściu i po App Lock.
 - **Bramki:** `:data:documents:testDebugUnitTest`, `:feature:document:testDebugUnitTest`, `:feature:document:connectedDebugAndroidTest` (wybrane), `-Mode kotlin`.
 - **Chronione:** prywatność/bezpieczny odczyt; App Lock bez zmian zachowania.
 
@@ -203,7 +255,7 @@ Każdy etap: osobny commit (albo kilka) na `codex/page-tools-*`, osobny PR dla e
 
 | Obszar (`AGENTS.md`) | Co się zmienia | Etap | Co zostaje nietknięte |
 |---|---|---|---|
-| Semantyka zapisu (scan/import/save) | Nowy rodzaj rewizji: układ stron. Reset Fill zależy od elementów **i** obrotów | R1–R2 | Skan, import, PostScan, zapis nowego dokumentu, nazwy plików |
+| Semantyka zapisu (scan/import/save) | Nowy rodzaj rewizji: układ stron. Reset tylko przy pustej liście elementów, zerowych obrotach dodatkowych **i** kolejności źródłowej; samo przestawienie stron przy pustej liście elementów to pełnoprawna rewizja | R1–R2 | Skan, import, PostScan, zapis nowego dokumentu, nazwy plików |
 | Model danych | Payload rewizji v3 (zaszyfrowany); bez migracji Room przy T1 = pochodna baza | R1, R4 | Schemat Room, kolumny artefaktów, format archiwum `.bdbak` |
 | Przepływ niszczący | Brak nowej akcji usuwającej; wycofanie poprzedniego wyniku przez istniejący `ArtifactRetirement` | R2 | Usuwanie dokumentów, kosz, usuwanie zbiorcze |
 | Główne przepływy | Nowa akcja „Edytuj strony” w „Więcej” w Detail i ekran z siatką miniatur (P4-b); ewentualna nowa trasa rozstrzygana w zakresie R5 | R5 | Rail Udostępnij/Wypełnij/Przypomnij, `pdfViewer/{id}` |
@@ -224,7 +276,7 @@ Każdy etap: osobny commit (albo kilka) na `codex/page-tools-*`, osobny PR dla e
 
 | Etap | Komendy |
 |---|---|
-| R0 | `codex_check.ps1 -Mode docs`, `git diff --check`, `:data:signatures:connectedDebugAndroidTest` (charakteryzacja) |
+| R0 | `codex_check.ps1 -Mode docs`, `git diff --check`, `codex_check.ps1 -Mode kotlin` (kompiluje sondy); sondy na A065: `.\gradlew.bat :data:signatures:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.rafaelpaula.beamdocs.signatures.data.PageLayoutCostProbeInstrumentedTest" "-Pandroid.testInstrumentationRunnerArguments.pageLayoutProbe=true"` oraz `.\gradlew.bat :data:ocr:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.rafaelpaula.beamdocs.ocr.data.OcrSidewaysPageProbeInstrumentedTest" "-Pandroid.testInstrumentationRunnerArguments.ocrSidewaysProbe=true"` (do obu można dodać `gitCommit=<sha>`) |
 | R1 | `:domain:signatures:testDebugUnitTest`, `:domain:documents:testDebugUnitTest`, `-Mode kotlin` |
 | R2 | `:data:signatures:testDebugUnitTest`, `:data:documents:testDebugUnitTest`, `:data:signatures:connectedDebugAndroidTest`, `-Mode kotlin` |
 | R3 | `:data:documents:testDebugUnitTest`, `:feature:document:testDebugUnitTest`, wybrane `connectedDebugAndroidTest`, `-Mode kotlin` |
@@ -239,5 +291,7 @@ Komendy i tryby bramek: `docs/codex/COMMANDS.md`.
 |---|---|
 | Plan 1.0 | Napisany 23.10.2026 na `codex/page-tools-plan` |
 | Plan 1.1 | 26.11.2026: P1–P7 rozstrzygnięte (sekcja 4.1, P4-b, kontrakty K1–K3); następny R0 po zgodzie na jego tabelę zakresu |
-| R0–R6 | TODO |
+| Plan 1.2 | 26.11.2026: zakres R0 zatwierdzony przez Rafaela (wariant A: dokumenty + sondy w jednym PR, z poprawkami z recenzji); sekcja 2 odświeżona na `c1bfd223`; kontrakt odbiorców źródła (4.2); inwentarz K3 (4.3) |
+| R0 | W toku: dokumenty i sondy gotowe na `codex/page-tools-r0`; pomiar na A065 czeka (wyniki T1, T3, P5 i decyzje trafią tutaj i do PR) |
+| R1–R6 | TODO |
 | Etap 2 (C0–C3) | Zależny od P6 |

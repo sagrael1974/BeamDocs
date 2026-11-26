@@ -738,8 +738,9 @@ Priority candidates:
    - Add page-level `edit pages` actions before any full PDF editor claim:
      reorder pages, delete pages, rotate pages and split/extract selected pages
      into a new PDF.
-   - Rotate pages (then an optional crop) is **planned, not implemented**:
-     `docs/codex/PAGE_TOOLS_PLAN.md` (2026-10-23), with its decisions open.
+   - Rotate and reorder pages (then an optional crop) is **planned, not
+     implemented**: `docs/codex/PAGE_TOOLS_PLAN.md` (2026-10-23, decisions
+     2026-11-26), R0 in progress.
    - Preserve the existing BeamDocs rule that destructive changes are explicit
      and recoverable where practical; prefer saving edited output as a copy
      when risk is high.

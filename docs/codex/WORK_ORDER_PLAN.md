@@ -54,7 +54,7 @@ Do zrobienia w tym kroku:
 3. Zapis decyzji w `BeamDocs_UI_System.md` / `docs/design.md`, w tym że F1 zastępuje „Quiet Professional” (wyraźne `supersedes`).
 4. **Fundament w kodzie:** kolory, typografia, kształty i wspólne komponenty w `:core:ui`. Ekrany jeszcze bez zmian. Kontrasty policzone, 150% i 200% czcionki, PL/DE.
 
-**Równolegle (bez UI): obrót stron, etapy R0–R4** z `docs/codex/PAGE_TOOLS_PLAN.md`. Plan leży na gałęzi `codex/page-tools-plan` (`c508b1a2`, bez PR) i czeka na decyzje Rafaela P1–P7. Dotyka danych, zapisu rewizji i kopii zapasowej (obszary chronione), nie wyglądu.
+**Równolegle (bez UI): obrót stron, etapy R0–R4** z `docs/codex/PAGE_TOOLS_PLAN.md`. P1–P7 rozstrzygnięte 26.11.2026 (sekcja 4.1 planu); R0 w toku na gałęzi `codex/page-tools-r0` (plan wchodzi na `main` razem z PR R0). Dotyka danych, zapisu rewizji i kopii zapasowej (obszary chronione), nie wyglądu.
 
 ### Krok 2 — Redesign B: ekrany
 
@@ -64,8 +64,10 @@ Uwaga z płótna: kafle bento łamią obecną regułę Startu „bez modułu szy
 
 ### Krok 3 — narzędzia stron: interfejs
 
-1. **Obrót (R5)** w Detail już po redesignie.
-2. **Zmiana kolejności stron** — Free. Dziś poza zakresem `PAGE_TOOLS_PLAN.md`; dopisać jako kolejny etap. Naturalne miejsce: wariant P4-b „Edytuj strony” z siatką miniatur. Ryzyko: przestawienie stron musi przenieść tekst OCR i elementy Fill and Sign przypisane do numerów stron.
+Jeden ekran „Edytuj strony” z siatką miniatur (P4-b, R5 w `PAGE_TOOLS_PLAN.md`), z jedną sesją „Zapisz” / „Anuluj”:
+
+1. **Obrót** stron.
+2. **Zmiana kolejności stron** — Free. W zakresie `PAGE_TOOLS_PLAN.md` od 26.11.2026: układ stron rewizji to permutacja stron źródła plus obroty (K1). Elementy Fill and Sign podróżują ze stroną (K2), a OCR zostaje przy źródle z przeliczaniem numerów stron (K3, inwentarz w sekcji 4.3 planu).
 
 ### Krok 4 — skan dowodu / paszportu
 
@@ -136,7 +138,7 @@ Do zrobienia przy wdrożeniu:
 
 | Temat | Plik |
 |---|---|
-| Narzędzia stron | `docs/codex/PAGE_TOOLS_PLAN.md` (gałąź `codex/page-tools-plan`) |
+| Narzędzia stron | `docs/codex/PAGE_TOOLS_PLAN.md` |
 | Free/Pro (zarys) | `docs/design/MONETIZATION_REDESIGN_PLAN.md` |
 | Testy wydania | `docs/qa/release-qa-matrix.md` (gałąź `codex/release-rollout-plan`) |
 | Plan utrzymania | `docs/codex/MAINTAINABILITY_PLAN.md` (gałąź `codex/maintainability-plan`) |

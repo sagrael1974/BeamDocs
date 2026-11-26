@@ -1225,6 +1225,22 @@ ordered element payloads, original/current PDFs and thumbnails.
 - R1's backup owner supplies one Room snapshot of source/current/editing refs.
   Until R3 writes archive v3, the v2 writer rejects any nonzero revision rather
   than exporting it without editability. No revision writer is activated by R1.
+- **Page layout, target (R0, 2026-11-26; implementation pending,
+  `docs/codex/PAGE_TOOLS_PLAN.md` sections 4.1-4.2, R1-R4 of that plan):**
+  the encrypted element payload becomes v3 and carries the page layout (source
+  page order plus an extra quarter turn per source index) beside the elements.
+  No Room column, no migration and no archive format change; v2 payloads keep
+  reading as source order without turns. Backup reads v3 before any build
+  writes it: R4 (backup read) lands with or before R2 (first v3 writer), and
+  restore rejects a malformed layout (non-quarter turn, missing or repeated
+  page, wrong page count) before publication. The source stays byte for byte.
+  `EDITOR` keeps selecting the raw source for the save renderer, the reset
+  thumbnail and backup. The derived editing base (source plus layout, for the
+  Fill preview and signature-field detection only) is plaintext document
+  content: it lives only in the secure read scope of the editing session, is
+  deleted on exit and on App Lock, and never enters routes, `SavedStateHandle`,
+  FileProvider or logs. A PDF that is encrypted with an owner password is not
+  laid out and is never rastered as a fallback.
 
 ### Reminder And Notification Boundary
 

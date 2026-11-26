@@ -1104,6 +1104,17 @@ Detail is the saved-document workspace, not the main post-scan decision screen:
   information, open externally, print, rename, delete and add/remove favorite.
   Since 2026-09-25 the rail's `Więcej` is its single entry; the top bar has no
   `⋮` (it only duplicated the same sheet) and no Share
+- **target (R0, 2026-11-26; implementation pending, R5 in
+  `docs/codex/PAGE_TOOLS_PLAN.md`):** the overflow sheet gains "Edit pages",
+  a thumbnail grid where the user turns pages (90° steps) and reorders them in
+  one draft session. Save commits one revision of the same document; Cancel
+  or exit with changes asks Save / Discard / Keep editing, as in Fill. A page
+  with Fill and Sign elements cannot be turned and says why; it can be moved.
+  An owner-password PDF or a document over the limit shows the reason instead
+  of the action. Whether the grid needs its own route is decided in the R5
+  scope table. "Show original" then shows the source unrotated and in source
+  order, and page numbers that refer to OCR (coverage notice) or to elements
+  are shown as displayed page numbers
 
 Detail V2 makes the local PDF workspace the default document-open flow.
 External preview is explicit-only through overflow `Open externally`; tapping a
@@ -1206,6 +1217,15 @@ Reminder state rules:
   saved due-date lists
 
 ### Sign Document
+
+**2026-11-26 page layout (target, R0; implementation pending,
+`docs/codex/PAGE_TOOLS_PLAN.md` sections 4.1-4.2):** once a document has a page
+layout (turned or reordered pages), Fill opens on the displayed layout, not on
+the bare source: pages appear in the displayed order and turn, and the
+suggested signature field is detected on that same base. Elements stay on
+their page when pages move. Removing every element and saving returns to the
+original only when the layout matches the source; otherwise the layout stays
+as a revision. Until R2-R3 land, the rules below describe production.
 
 **2026-10-23 editor polish (`docs/codex/FILL_SIGN_UX_POLISH_PLAN.md`):** S1
 is implemented. For S2-S4 the rules below stay in force until the named stage

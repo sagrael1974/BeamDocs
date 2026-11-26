@@ -788,6 +788,18 @@ Current product decisions:
   flow and updates saved due dates. The folder row is informational only, while
   folder moves and document info live in the overflow menu. Delete remains a
   visible red confirmation-protected action at the bottom of Detail metadata.
+- **Page tools, target (R0, 2026-11-26; implementation pending,
+  `docs/codex/PAGE_TOOLS_PLAN.md` sections 4.1-4.3):** a saved document gets
+  persistent page rotation (90° steps, lossless `/Rotate`, never raster) and
+  page reorder as a page layout in its revision; the source PDF stays byte for
+  byte. Entry is Detail overflow -> "Edit pages" with a thumbnail grid and one
+  Save / Cancel session (P4-b), built in work order step 3 after Redesign B.
+  View, share, print, export, thumbnail and A4 copy show the current result;
+  "Show original" and "Share original" show the source unrotated and in source
+  order. OCR and Smart stay on the source and are not rerun (P5-a); every place
+  that names a specific OCR page or element page converts between source index
+  and displayed page number through one mapping (K3). An owner-password PDF
+  cannot be rotated and says why. Until R1-R5 land, today's behavior applies.
 
 ### Foldery
 
@@ -2055,6 +2067,30 @@ Paywall:
   baseline; keep checking 150%/200% font scale when Paywall is touched.
 
 Signatures:
+
+**2026-11-26 page layout in the revision (target, R0; implementation
+pending, `docs/codex/PAGE_TOOLS_PLAN.md` sections 4.1-4.2):** this decision
+**supersedes**, once R2 lands, the sentence "Removing all elements and saving
+makes the original current again" below. Until then that sentence describes
+production.
+
+- A revision holds the immutable source, a page layout and the ordered
+  elements. The layout is a full permutation of source page indices (display
+  order, no deleted or duplicated pages) plus an extra quarter turn per source
+  index, added to the page's own `/Rotate` (K1). A v2 payload reads as source
+  order with no extra turns.
+- Saving with no elements returns to the original only when the order is the
+  source order and every extra turn is zero. Reordering pages alone, with no
+  elements, is a full revision. The byte-for-byte guarantee covers the
+  original, not the current result.
+- An element's `pageIndex` is a source index (K2): elements travel with their
+  page when pages move. A page that has elements cannot be turned (P3-a); it
+  can be moved. The editor works on the displayed layout and converts at the
+  payload boundary.
+- `EDITOR` keeps meaning the raw source for the save renderer, the reset
+  thumbnail and backup. Only the Fill preview and signature-field detection
+  read a derived base (source plus layout), in the same order and turn the
+  user sees.
 
 **2026-10-18 editable Fill and Sign (implemented: R1-R5 merged in #199,
 plan closed 2026-10-19):** this decision **supersedes** the older
