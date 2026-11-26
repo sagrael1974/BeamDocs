@@ -199,6 +199,19 @@ class PageLayoutSaveInstrumentedTest {
         assertTrue("no output file left", harness.outputDirectory.listFiles().isNullOrEmpty())
     }
 
+    /** C2: a source `/Rotate` that is not a quarter turn is refused under a layout, never rastered. */
+    @Test
+    fun a_source_rotation_that_is_not_a_quarter_turn_is_refused_with_a_layout() = runBlocking {
+        val source = File(directory, "rotate45.pdf").also { writeBlankPdf(it, PDRectangle.A4, pageCount = 2, rotation = 45) }
+        harness.open(source, pageCount = 2)
+
+        assertEquals(RevisionSaveOutcome.UnreadablePdf, harness.save(layout(listOf(1, 0), listOf(0, 0)), emptyList()))
+        assertEquals(RevisionSaveOutcome.UnreadablePdf, harness.save(layout(listOf(1, 0), listOf(0, 0)), listOf(signature(sourcePage = 1))))
+
+        assertTrue("nothing published", harness.published.isEmpty())
+        assertTrue("no output file left", harness.outputDirectory.listFiles().isNullOrEmpty())
+    }
+
     /** I7: T3 through the production renderer: 150 scan pages, the last one to the front and turned. */
     @Test
     fun a_large_scan_saves_with_its_last_page_moved_to_the_front_and_turned() {
