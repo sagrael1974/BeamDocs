@@ -233,55 +233,57 @@ class PdfPageRepositoryTest {
     @Test
     fun `a damaged encrypted preview falls back to a renderer render and the write recreates it`() = runBlocking {
         val root = java.nio.file.Files.createTempDirectory("sec2p-fallback").toFile()
-        val pdf = File(root, "document.pdf").also { it.writeBytes(ByteArray(64) { 1 }) }
-        val previewDir = File(root, PdfFirstPagePreviewCache.CACHE_DIR_NAME)
-        val cipher = DocumentEnvelopeCipher(object : DocumentEncryptionKeyProvider {
-            private val key = javax.crypto.spec.SecretKeySpec(ByteArray(32) { it.toByte() }, "AES")
-            override fun getOrCreateKey(): javax.crypto.SecretKey = key
-        })
-        val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte()) + ByteArray(512) { it.toByte() }
-        val previewCache = PdfFirstPagePreviewCacheDelegate(
-            cacheDir = previewDir,
-            cipher = cipher,
-            ioDispatcher = Dispatchers.Unconfined,
-            clock = { 1_700_000_000_000L },
-            diskStore = FirstPagePreviewDiskStore(
-                directory = previewDir,
+        try {
+            val pdf = File(root, "document.pdf").also { it.writeBytes(ByteArray(64) { 1 }) }
+            val previewDir = File(root, PdfFirstPagePreviewCache.CACHE_DIR_NAME)
+            val cipher = DocumentEnvelopeCipher(object : DocumentEncryptionKeyProvider {
+                private val key = javax.crypto.spec.SecretKeySpec(ByteArray(32) { it.toByte() }, "AES")
+                override fun getOrCreateKey(): javax.crypto.SecretKey = key
+            })
+            val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte()) + ByteArray(512) { it.toByte() }
+            val previewCache = PdfFirstPagePreviewCacheDelegate(
+                cacheDir = previewDir,
                 cipher = cipher,
-                maxDiskBytes = 24L * 1024L * 1024L,
+                ioDispatcher = Dispatchers.Unconfined,
                 clock = { 1_700_000_000_000L },
-                compress = { _, out -> out.write(jpeg); true },
-                decode = { mock() }
+                diskStore = FirstPagePreviewDiskStore(
+                    directory = previewDir,
+                    cipher = cipher,
+                    maxDiskBytes = 24L * 1024L * 1024L,
+                    clock = { 1_700_000_000_000L },
+                    compress = { _, out -> out.write(jpeg); true },
+                    decode = { mock() }
+                )
             )
-        )
-        delegate(FakeSessionGateway(renderResult = PdfViewerPageRenderResult.Ready(mock())), previewCache).use { first ->
-            first.openDocument(documentId = 7L, pdfPath = pdf.path)
-            first.renderPage(documentId = 7L, pageIndex = 0, targetWidthPx = 1_200, priority = PdfPageRenderPriority.VISIBLE)
+            delegate(FakeSessionGateway(renderResult = PdfViewerPageRenderResult.Ready(mock())), previewCache).use { first ->
+                first.openDocument(documentId = 7L, pdfPath = pdf.path)
+                first.renderPage(documentId = 7L, pageIndex = 0, targetWidthPx = 1_200, priority = PdfPageRenderPriority.VISIBLE)
+            }
+            val entry = previewDir.listFiles()!!.single { it.extension == "enc" }
+            val bytes = entry.readBytes().also { it[it.size - 20] = (it[it.size - 20].toInt() xor 0x01).toByte() }
+            entry.writeBytes(bytes)
+            previewCache.clearMemoryNow()
+            val gateway = FakeSessionGateway(renderResult = PdfViewerPageRenderResult.Ready(mock()))
+            val repository = delegate(gateway, previewCache)
+
+            repository.openDocument(documentId = 7L, pdfPath = pdf.path)
+            val result = repository.renderPage(
+                documentId = 7L,
+                pageIndex = 0,
+                targetWidthPx = 1_200,
+                priority = PdfPageRenderPriority.VISIBLE
+            )
+
+            assertTrue(result is PdfPageResult.Ready)
+            assertFalse((result as PdfPageResult.Ready).fromCache)
+            assertEquals(listOf(FakeRenderCall(0, 1_200)), gateway.sessions.single().renderCalls)
+            val recreated = previewDir.listFiles()!!.single { it.extension == "enc" }
+            assertTrue(recreated.readBytes().contentEquals(bytes).not())
+            assertTrue(cipher.decryptBytes(recreated).contentEquals(jpeg))
+            repository.close()
+        } finally {
+            root.deleteRecursively()
         }
-        val entry = previewDir.listFiles()!!.single { it.extension == "enc" }
-        val bytes = entry.readBytes().also { it[it.size - 20] = (it[it.size - 20].toInt() xor 0x01).toByte() }
-        entry.writeBytes(bytes)
-        previewCache.clearMemoryNow()
-        val gateway = FakeSessionGateway(renderResult = PdfViewerPageRenderResult.Ready(mock()))
-        val repository = delegate(gateway, previewCache)
-
-        repository.openDocument(documentId = 7L, pdfPath = pdf.path)
-        val result = repository.renderPage(
-            documentId = 7L,
-            pageIndex = 0,
-            targetWidthPx = 1_200,
-            priority = PdfPageRenderPriority.VISIBLE
-        )
-
-        assertTrue(result is PdfPageResult.Ready)
-        assertFalse((result as PdfPageResult.Ready).fromCache)
-        assertEquals(listOf(FakeRenderCall(0, 1_200)), gateway.sessions.single().renderCalls)
-        val recreated = previewDir.listFiles()!!.single { it.extension == "enc" }
-        assertTrue(recreated.readBytes().contentEquals(bytes).not())
-        assertTrue(cipher.decryptBytes(recreated).contentEquals(jpeg))
-        repository.close()
-        root.deleteRecursively()
-        Unit
     }
 
     @Test

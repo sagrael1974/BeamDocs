@@ -22,10 +22,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * - **Publication:** the envelope is written to a temp ([FirstPagePreviewTempName]) and only after
  *   the stream is closed is it moved to the entry, with the meta written last. The move and the
  *   meta write happen under [diskLock], which every reader takes too, so a reader sees either the
- *   previous complete pair, a half pair, or the new complete pair.
+ *   previous complete pair, a half pair, or the new complete pair. Writes run one at a time
+ *   ([writeLock]), so two writers never share a temp or publish over each other.
  * - **Reader rule:** a half pair (entry without meta or meta without entry) is Missing and is never
- *   deleted by a reader; the next write, eviction or a startup sweep removes it. A reader deletes a
- *   pair only when its fingerprint no longer matches, or when a complete pair fails to decrypt or
+ *   deleted by a reader; the next write of that slot or the disk-limit eviction removes it. A
+ *   reader deletes a pair only when its fingerprint no longer matches, or when a complete pair fails to decrypt or
  *   decode.
  * - **Legacy:** everything named with the pre-SEC2p prefix `fpv-` is a plaintext preview of an older
  *   version. [purgeLegacyFiles] removes it by name only, never by content, so it cannot touch an
@@ -42,6 +43,7 @@ internal class FirstPagePreviewDiskStore(
     private val moveFile: (File, File) -> Boolean = File::renameTo
 ) {
     private val diskLock = Any()
+    private val writeLock = Any()
     private val legacyPurged = AtomicBoolean(false)
 
     /** The disk state of a slot without decrypting it. */
@@ -68,12 +70,12 @@ internal class FirstPagePreviewDiskStore(
         slotKey: String,
         fingerprint: FirstPagePreviewFingerprint,
         bitmap: Bitmap
-    ): FirstPagePreviewCacheWriteResult {
+    ): FirstPagePreviewCacheWriteResult = synchronized(writeLock) {
         if (legacyPurged.compareAndSet(false, true)) purgeLegacyFiles()
         val entry = entryFile(slotKey)
         val meta = metaFile(slotKey)
         val temp = File(directory, FirstPagePreviewTempName.of(slotKey, clock()))
-        return runCatchingNonSuspending {
+        runCatchingNonSuspending {
             directory.mkdirs()
             traceSection("FirstPagePreviewCache.Write.IO") {
                 cipher.encryptStreaming(temp) { out ->
@@ -163,7 +165,10 @@ internal class FirstPagePreviewDiskStore(
             metaFile(slotKey).delete()
             return FirstPagePreviewBitmapResult.Failed(FirstPagePreviewCacheFailureReason.DECODE_FAILED)
         }
-        entry.setLastModified(clock())
+        // Entry and meta age together, so the oldest-first eviction removes a read pair as a whole.
+        val now = clock()
+        entry.setLastModified(now)
+        metaFile(slotKey).setLastModified(now)
         return FirstPagePreviewBitmapResult.Available(
             bitmap = bitmap,
             source = FirstPagePreviewCacheSource.DISK,

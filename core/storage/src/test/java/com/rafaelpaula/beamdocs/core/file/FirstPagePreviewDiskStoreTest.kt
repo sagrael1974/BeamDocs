@@ -161,6 +161,7 @@ class FirstPagePreviewDiskStoreTest {
             decodeInputs += bytes.copyOf()
             decodedBitmap
         }))
+        now += 60_000L
 
         val result = reading.read()
 
@@ -170,6 +171,8 @@ class FirstPagePreviewDiskStoreTest {
         assertEquals(FirstPagePreviewCacheSource.DISK, result.source)
         assertArrayEquals(JPEG_A, decodeInputs.single())
         assertTrue(handed!!.all { it == 0.toByte() })
+        assertEquals(now, entryFile().lastModified())
+        assertEquals(now, metaFile().lastModified())
         assertEquals(setOf(entryFile().name, metaFile().name), dir.list()!!.toSet())
     }
 
