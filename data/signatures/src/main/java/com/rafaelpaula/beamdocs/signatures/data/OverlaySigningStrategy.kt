@@ -36,10 +36,19 @@ class OverlaySigningStrategy @Inject constructor(
 
         PDDocument.load(source).use { document ->
             require(!document.isEncrypted) { "encrypted document" }
-            for (stamp in stamps) {
-                stamp.withBitmap { bitmap -> drawStamp(document, bitmap, stamp.placement) }
-            }
+            drawStamps(document, stamps)
             document.save(output)
+        }
+    }
+
+    /**
+     * Draws [stamps] onto the pages of the already open [document], in list order, each placed in
+     * the visible frame of its page (the page's `/Rotate` and CropBox at the time of drawing).
+     * Throws what [sign] throws for a page it cannot place on; saving is the caller's.
+     */
+    fun drawStamps(document: PDDocument, stamps: List<StampSource>) {
+        for (stamp in stamps) {
+            stamp.withBitmap { bitmap -> drawStamp(document, bitmap, stamp.placement) }
         }
     }
 

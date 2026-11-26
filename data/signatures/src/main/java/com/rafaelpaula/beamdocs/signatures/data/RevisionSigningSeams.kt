@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionCommit
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionCommitter
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionOutcome
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionReader
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
@@ -37,10 +38,14 @@ fun interface CommittedRevisionSource {
 
 /** The half of a revision save that needs `PdfRenderer` and files. */
 interface RevisionRenderer {
-    /** Stamps [stamps] onto the source; the output and its thumbnail are the caller's to discard. */
+    /**
+     * Applies [layout] to the source and stamps [stamps] onto the result; stamp page indices are
+     * output (display) pages. The output and its thumbnail are the caller's to discard.
+     */
     suspend fun render(
         documentId: Long,
         outputName: String,
+        layout: PageLayout,
         stamps: List<PlacedStamp>,
         inMemorySignatures: Map<String, ByteArray>
     ): RenderedRevision
@@ -90,13 +95,15 @@ class PdfRevisionRenderer @Inject constructor(
     override suspend fun render(
         documentId: Long,
         outputName: String,
+        layout: PageLayout,
         stamps: List<PlacedStamp>,
         inMemorySignatures: Map<String, ByteArray>
     ): RenderedRevision = producedOn(dispatchers.io, discard = ::discardRendered) {
         val startMs = SystemClock.elapsedRealtime()
         val stamped = try {
+            // EDITOR is the raw source: the layout is applied here on every save, never twice.
             val read = pdfAccess.withPdf(documentId, DocumentPdfPurpose.EDITOR) { source ->
-                stamper.stamp(source, outputName, stamps, startMs, inMemorySignatures)
+                stamper.stamp(source, outputName, layout, stamps, startMs, inMemorySignatures)
             }
             (read as? DocumentPdfReadResult.Read)?.value ?: StampedPdf.Failed(SignedPdfOutcome.UnreadablePdf)
         } catch (cancellation: CancellationException) {

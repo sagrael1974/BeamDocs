@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.signatures.usecase
 
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionElement
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionLoadOutcome
@@ -34,6 +35,18 @@ class SaveDocumentRevisionUseCaseTest {
         assertEquals(listOf(listOf(text(1, "b")), emptyList()), repository.saves.map { it.second })
     }
 
+    @Test fun `a save passes the layout the session was loaded with`() = runTest {
+        val layout = requireNotNull(PageLayout.of(listOf(1, 0), listOf(0, 90)))
+        val loaded = EditableRevision(2, listOf(text(1, "a")), null, layout)
+
+        save(ID, loaded, listOf(text(1, "b")))
+        save(ID, EditableRevision(0, emptyList(), null), listOf(text(1, "b")))
+        // The Unchanged rule still compares only the elements.
+        assertEquals(SaveDocumentRevisionResult.Unchanged, save(ID, loaded, listOf(text(1, "a"))))
+
+        assertEquals(listOf(layout, null), repository.layouts)
+    }
+
     @Test fun `a refused save is reported without a result`() = runTest {
         repository.outcome = RevisionSaveOutcome.Stale
         assertEquals(
@@ -48,6 +61,7 @@ class SaveDocumentRevisionUseCaseTest {
 
     private class FakeRevisions : DocumentRevisionRepository {
         val saves = mutableListOf<Pair<Long, List<RevisionElement>>>()
+        val layouts = mutableListOf<PageLayout?>()
         var outcome: RevisionSaveOutcome? = null
 
         override suspend fun loadRevision(documentId: Long): RevisionLoadOutcome = RevisionLoadOutcome.DocumentMissing
@@ -55,9 +69,11 @@ class SaveDocumentRevisionUseCaseTest {
         override suspend fun saveRevision(
             documentId: Long,
             expectedRevision: Long,
+            layout: PageLayout?,
             elements: List<RevisionElement>
         ): RevisionSaveOutcome {
             saves += expectedRevision to elements
+            layouts += layout
             return outcome ?: RevisionSaveOutcome.Saved(expectedRevision + 1, null)
         }
     }

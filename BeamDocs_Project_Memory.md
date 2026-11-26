@@ -2069,11 +2069,12 @@ Paywall:
 Signatures:
 
 **2026-11-26 page layout in the revision (target, R0; model and payload
-implemented in R1, save path pending, `docs/codex/PAGE_TOOLS_PLAN.md`
-sections 4.1-4.2):** this decision
-**supersedes**, once R2 lands, the sentence "Removing all elements and saving
-makes the original current again" below. Until then that sentence describes
-production.
+implemented in R1, save path implemented in R2, editor and UI pending,
+`docs/codex/PAGE_TOOLS_PLAN.md` sections 4.1-4.2):** this decision
+**supersedes**, since R2, the sentence "Removing all elements and saving
+makes the original current again" below: that holds only under the source
+layout. Until R3/R5 the editor saves the source layout only, so users see no
+difference yet.
 
 - A revision holds the immutable source, a page layout and the ordered
   elements. The layout is a full permutation of source page indices (display
@@ -2116,8 +2117,9 @@ production.
      non-source layout loads as `RevisionLoadOutcome.Unreadable`, and every
      save over it, an empty one included, returns `SaveFailed` before render
      and publish. A committed payload that does not decode is refused the same
-     way, since it may hold such a layout. `saveRevision` takes no layout
-     until R2.
+     way, since it may hold such a layout. Narrowed in R2: only a save
+     without a layout (`null`) over a committed non-source layout is
+     refused; the load guard is unchanged.
   6. Backup and restore carry the payload through the same codec; `reboundTo`
      keeps the layout, so a restored revision has the archived layout.
 - Consumers: `DocumentRevisionSigningRepository` (load, save, reset),
@@ -2129,6 +2131,44 @@ production.
   `PreservedBdbakArchiveRestoreTest` and `PreservedBdbakRestoreDeviceTest`;
   (3) `RevisionPageLayoutRulesTest`; (4) and (5)
   `DocumentRevisionSigningRepositoryTest`; (6) `RevisionArchiveRestoreTest`.
+
+**2026-11-26 saving the page layout (implemented, page tools R2):**
+
+- Purpose: a revision save applies a page layout (reorder, extra quarter
+  turns) to the immutable source losslessly, with the elements stamped where
+  their page is displayed, or refuses before anything is published.
+- Invariants:
+  1. `DocumentRevisionRepository.saveRevision(documentId, expectedRevision,
+     layout, elements)`; `null` is the source layout (the editor until R3).
+     Checks run in this order, all before render and publish: document,
+     committed read, `Stale`, payload guard (an undecodable committed payload,
+     or `null` over a committed non-source layout -> `SaveFailed`), layout
+     page count = document page count (else `InvalidPlacement`), P3-a against
+     the **committed** layout (else `InvalidPlacement`), then reset or render.
+  2. Reset only with no elements and the source layout (K1); an empty save
+     with a reorder or a turn, a never-edited document included, is an
+     edited revision whose v3 payload carries that layout.
+  3. A non-source layout renders from the raw source (`EDITOR`) through
+     `PageLayoutPdfWriter`: one `PDDocument`, one save, inherited Resources,
+     MediaBox, CropBox and `/Rotate` pinned before a page moves, only page
+     dictionaries and the page tree change, never a raster. Any failure
+     (encryption, a `/Rotate` that is not a quarter turn, a page count other
+     than the layout's) deletes the output and keeps the previous revision.
+     The source layout keeps today's overlay-then-raster path.
+  4. Element `pageIndex` stays a source index in the payload; the stamp lands
+     on `onDisplayPage(layout)` of the output, in that page's visible frame
+     (source `/Rotate` plus the extra turn).
+  5. `SignedCopyValidation` is the one limit rule: file <= 50 MB; a layout
+     without stamps <= `MAX_PDF_PAGES` (150), any stamp <= `MAX_SIGNING_PAGES`
+     (30); an opened PDF whose page count differs from the layout is
+     `UnreadablePdf`; no stamps without a layout is `InvalidPlacement`.
+- Consumers: `SaveDocumentRevisionUseCase` (passes the loaded layout),
+  `PdfRevisionRenderer`, `SourcePdfStamper`; backup restore of such payloads
+  is page tools R4.
+- Tests per invariant: (1), (2) `DocumentRevisionLayoutSaveTest`,
+  `DocumentRevisionSigningRepositoryTest`, `SaveDocumentRevisionUseCaseTest`;
+  (3), (4) `PageLayoutSaveInstrumentedTest` (I1-I7, emulator) and
+  `DocumentRevisionLayoutSaveTest`; (5) `SignedCopyValidationTest`.
 
 **2026-10-18 editable Fill and Sign (implemented: R1-R5 merged in #199,
 plan closed 2026-10-19):** this decision **supersedes** the older

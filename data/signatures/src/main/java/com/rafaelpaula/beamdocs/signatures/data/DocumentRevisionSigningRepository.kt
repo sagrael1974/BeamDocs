@@ -27,6 +27,7 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.SignedPdfOutcome
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.committedSignature
 import com.rafaelpaula.beamdocs.signatures.domain.model.committedSnapshotOf
+import com.rafaelpaula.beamdocs.signatures.domain.model.onDisplayPage
 import com.rafaelpaula.beamdocs.signatures.domain.repository.DocumentRevisionRepository
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -85,6 +86,7 @@ class DocumentRevisionSigningRepository @Inject constructor(
     override suspend fun saveRevision(
         documentId: Long,
         expectedRevision: Long,
+        layout: PageLayout?,
         elements: List<RevisionElement>
     ): RevisionSaveOutcome {
         val document = documentsRepository.getDocument(documentId) ?: return RevisionSaveOutcome.DocumentMissing
@@ -93,7 +95,7 @@ class DocumentRevisionSigningRepository @Inject constructor(
         // A save renders from the new elements; of the old payload it needs only whether one exists
         // and its page layout.
         val hasPayload = committed.elements != null
-        val committedLayout = committed.elements?.let { bytes ->
+        val decodedLayout = committed.elements?.let { bytes ->
             try {
                 EditableDocumentElementsCodec.decode(bytes, committed.source, committed.revision, document.pageCount)?.layout
             } finally {
@@ -101,18 +103,27 @@ class DocumentRevisionSigningRepository @Inject constructor(
             }
         }
         if (committed.revision != expectedRevision) return RevisionSaveOutcome.Stale
-        // Until the editor shows a layout (page tools R3) a save would render the source order and
-        // silently drop a committed reorder or rotation, an empty save included, so it is refused
-        // before anything is rendered or published. A payload that does not decode may hold such a
-        // layout too, so it is refused the same way. The layout parameter of a save arrives in R2.
-        if (hasPayload && committedLayout?.isSource != true) {
+        // A payload that does not decode may hold any layout, and a save without a layout (`null`,
+        // until page tools R3) would silently drop a committed reorder or rotation, an empty save
+        // included; both are refused before anything is rendered or published.
+        if ((hasPayload && decodedLayout == null) || (layout == null && decodedLayout?.isSource == false)) {
             return RevisionSaveOutcome.SaveFailed.also {
                 privacyLogger.error(SafeErrorCode.of("revision_layout_not_editable"))
             }
         }
-        // A Fill save keeps the source layout; a document without pages has nothing to place on.
-        val layout = document.sourceLayout() ?: return RevisionSaveOutcome.InvalidPlacement
-        if (RevisionPageLayoutRules.isReset(elements, layout)) return reset(document, committed)
+        // A document without pages has nothing to lay out or place on.
+        val sourceLayout = document.sourceLayout() ?: return RevisionSaveOutcome.InvalidPlacement
+        val committedLayout = decodedLayout ?: sourceLayout
+        val target = layout ?: sourceLayout
+        if (target.pageCount != document.pageCount) return RevisionSaveOutcome.InvalidPlacement
+        // P3-a: a page with an element keeps its committed rotation; it may move (K2).
+        if (!RevisionPageLayoutRules.keepsRotationOfPagesWithElements(
+                committedLayout, target, elements.map { it.placement.pageIndex }
+            )
+        ) {
+            return RevisionSaveOutcome.InvalidPlacement
+        }
+        if (RevisionPageLayoutRules.isReset(elements, target)) return reset(document, committed)
 
         val signatureElement = elements.filter { it.content is StampContent.Signature }
         if (signatureElement.size > 1) return RevisionSaveOutcome.InvalidPlacement
@@ -120,11 +131,13 @@ class DocumentRevisionSigningRepository @Inject constructor(
             signatureOf(element.content as StampContent.Signature, committed) ?: return RevisionSaveOutcome.SignatureMissing
         }
         // The same validation the payload will meet, before anything is rendered.
-        val preview = elements.toPayload(document, committed, layout, expectedRevision + 1, committed.signature ?: PLACEHOLDER)
+        val preview = elements.toPayload(document, committed, target, expectedRevision + 1, committed.signature ?: PLACEHOLDER)
         if (preview?.isValid() != true) return RevisionSaveOutcome.InvalidPlacement
 
         val inMemory = signature?.let { mapOf(it.ref to it.png) }.orEmpty()
-        val rendered = renderer.render(documentId, document.fileName, elements.map { it.stamp }, inMemory)
+        // Elements keep source pages in the payload (K2); the output shows them on the display page.
+        val stamps = elements.map { element -> element.stamp.let { it.copy(placement = it.placement.onDisplayPage(target)) } }
+        val rendered = renderer.render(documentId, document.fileName, target, stamps, inMemory)
         val output = when (rendered) {
             is RenderedRevision.Failed -> return rendered.outcome.toSaveOutcome()
             is RenderedRevision.Rendered -> rendered
@@ -137,7 +150,7 @@ class DocumentRevisionSigningRepository @Inject constructor(
                 thumbnailSourcePath = output.thumbnailPath,
                 signature = signature?.commit ?: RevisionSignature.None,
                 payload = { revision, snapshot ->
-                    elements.toPayload(document, committed, layout, revision, snapshot ?: PLACEHOLDER)
+                    elements.toPayload(document, committed, target, revision, snapshot ?: PLACEHOLDER)
                         ?.takeIf { it.isValid() }
                         ?.let(EditableDocumentElementsCodec::encode)
                 }
