@@ -57,7 +57,7 @@ class AndroidSensitiveOperationCacheCleanerTest {
         val scannerCache = cacheRoot.resolve("mlkit_docscan_ui_client").also { it.mkdirs() }
         val pdf = documentCache.resolve("document.pdf").also { it.writeText("pdf") }
         val thumbnail = thumbnailCache.resolve("thumbnail.jpg").also { it.writeText("jpg") }
-        val firstPagePreview = firstPagePreviewCacheDir.resolve("fpv-cache.jpg").also { it.writeText("jpg") }
+        val firstPagePreview = firstPagePreviewCacheDir.resolve("fpe-cache.enc").also { it.writeText("jpg") }
         val textWriteTemp = cacheRoot.resolve("document_1_ocr_layout.bdtxt.plain").also { it.writeText("ocr") }
         val textReadTemp = cacheRoot.resolve("document_1_ocr_layout.bdtxt-1234.txt").also { it.writeText("ocr") }
         val scannerTemp = scannerCache.resolve("scan-cache.tmp").also { it.writeText("scan") }
@@ -125,6 +125,7 @@ class AndroidSensitiveOperationCacheCleanerTest {
             context = context,
             dispatchers = unconfined,
             privacyLogger = com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger(),
-            clock = SystemDefaultZoneClock
+            clock = SystemDefaultZoneClock,
+            cipher = DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())
         )
 }

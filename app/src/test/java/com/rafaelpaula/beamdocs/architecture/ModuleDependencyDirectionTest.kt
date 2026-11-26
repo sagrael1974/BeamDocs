@@ -1238,7 +1238,7 @@ class ModuleDependencyDirectionTest {
         // size gates. A new entry needs Rafael's approval — the baseline is a shrinking
         // debt list, not a queue for oversized new code.
         val sizeGateBaseline = emptyList<SizeGateBaseline>()
-        // The 500-line non-UI gate (S2) starts from these four files. The ceiling is the size
+        // The 500-line non-UI gate (S2) starts from these files. The ceiling is the size
         // measured on 2026-11-21: the gate fails above it, and asks to remove the entry at 500 or
         // less. A new entry needs Rafael's approval; the list only shrinks.
         val nonUiSizeBaseline = listOf(
@@ -1262,13 +1262,6 @@ class ModuleDependencyDirectionTest {
                 owner = "Export and share",
                 reason = "share, bulk share, view and print intents plus prepared-share validation in one manager",
                 removalPlan = "extract prepared-share validation and the allowed-root checks at the next share slice",
-            ),
-            NonUiSizeEntry(
-                sourceKey = "core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/PdfFirstPagePreviewCache.kt",
-                ceiling = 549,
-                owner = "Preview cache",
-                reason = "gateway, memory cache, disk cache and logging share one delegate",
-                removalPlan = "extract the disk store from the render path at the next preview-cache change",
             ),
         )
         val architectureExceptions = listOf(

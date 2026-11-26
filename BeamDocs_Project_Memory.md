@@ -730,6 +730,13 @@ Current product decisions:
   and saved-document preview surfaces, but it must not enter route args, logs,
   share, export or FileProvider roots. App Lock/background cleanup clears the
   memory and disk preview cache; `onTrimMemory` only degrades the memory LRU.
+  Since SEC2p (2026-11-26) the disk entry is encrypted at rest with
+  `DocumentEnvelopeCipher` v2 (`fpe-<slot>.enc` plus a plaintext fingerprint
+  `fpe-<slot>.meta`) and decrypted only into memory; the pre-SEC2p plaintext
+  `fpv-*` files are purged by name before the first write of a process and by
+  the startup leftover sweep, and are never read. Contract and tests:
+  `BeamDocs_Security_Privacy_Architecture.md` -> Storage Boundary, contract
+  `FirstPagePreviewDiskStore`.
 - Document Detail viewer entry performance from 2026-07-15 keeps the first
   committed-document `Success` path minimal so viewer startup is not blocked by
   Smart/OCR enrichment. Detail may show the document and start

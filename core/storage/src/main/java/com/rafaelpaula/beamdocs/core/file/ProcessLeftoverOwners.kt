@@ -14,7 +14,7 @@ class ReadablePdfDecryptTempOwner @Inject constructor() : ProcessLeftoverOwner {
     override fun isLeftoverName(fileName: String): Boolean = ReadablePdfCache.isDecryptTempName(fileName)
 }
 
-/** `FirstPagePreviewCache/fpv-<slotKey>-<ms>.tmp`, the JPEG temp of the first-page preview cache. */
+/** `FirstPagePreviewCache/fpe-<slotKey>-<ms>.tmp`, the encrypted-envelope temp of the first-page preview cache. */
 class FirstPagePreviewTempOwner @Inject constructor() : ProcessLeftoverOwner {
     override fun directoryIn(cacheDir: File, filesDir: File): File = File(cacheDir, PdfFirstPagePreviewCache.CACHE_DIR_NAME)
 
@@ -44,13 +44,14 @@ class PlaintextThumbnailLeftoverOwner @Inject constructor() : ProcessLeftoverOwn
 }
 
 /**
- * The temp name of a first-page preview write: `<cache entry>-<ms>.tmp`. The millisecond suffix
- * keeps it apart from the live `fpv-<slotKey>.jpg` and `.meta` entries.
+ * The temp name of a first-page preview write: `fpe-<slotKey>-<ms>.tmp`, an encrypted envelope
+ * until it is published. The millisecond suffix keeps it apart from the live `fpe-<slotKey>.enc`
+ * and `.meta` entries. Legacy `fpv-` temps are purged by name by [FirstPagePreviewDiskStore].
  */
 internal object FirstPagePreviewTempName {
-    fun of(cacheFile: File, millis: Long): String = "${cacheFile.nameWithoutExtension}-$millis.tmp"
+    fun of(slotKey: String, millis: Long): String = "${FirstPagePreviewDiskStore.ENTRY_PREFIX}$slotKey-$millis.tmp"
 
     fun matches(fileName: String): Boolean = PATTERN.matches(fileName)
 
-    private val PATTERN = Regex("fpv-[0-9a-f]+-[0-9]+\\.tmp")
+    private val PATTERN = Regex("fpe-[0-9a-f]+-[0-9]+\\.tmp")
 }

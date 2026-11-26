@@ -17,7 +17,9 @@ import javax.inject.Singleton
  * when the app backgrounds into App Lock, and [sweep] removes, once per process, the plaintext temps
  * a killed earlier process left behind. For the sweep it only coordinates: each
  * [ProcessLeftoverOwner] names its own temps and each [LiveRunLeftoverOwner] sweeps its dead runs;
- * one owner's ordinary failure is counted without stopping the others. Each [ExternalScannerCache]
+ * one owner's ordinary failure is counted without stopping the others. The first-page preview
+ * cache's legacy plaintext files (`fpv-*`, SEC2p) are purged by name, whatever the boundary. Each
+ * [ExternalScannerCache]
  * (the ML Kit directory, contributed by `:core:scanner`) is wiped too, unless a scanner is active.
  * Restore staging (a
  * [LiveRunLeftoverOwner]) is deliberately not in [clearReadableCaches]: a restore keeps running
@@ -57,7 +59,8 @@ class AndroidSensitiveOperationCacheCleaner internal constructor(
             }
             val live: List<() -> ProcessLeftoverSweepResult> =
                 liveRunOwners.map { owner -> { owner.sweepDeadRuns(context.cacheDir) } }
-            (timed + live).fold(ProcessLeftoverSweepResult.NONE) { total, sweepOwner ->
+            val legacy: List<() -> ProcessLeftoverSweepResult> = listOf { firstPagePreviewCache.purgeLegacyFiles() }
+            (timed + live + legacy).fold(ProcessLeftoverSweepResult.NONE) { total, sweepOwner ->
                 ensureActive()
                 total + try {
                     sweepOwner()

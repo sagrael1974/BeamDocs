@@ -3,7 +3,9 @@ package com.rafaelpaula.beamdocs.core.di
 import android.content.Context
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
+import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.AndroidSensitiveOperationCacheCleaner
+import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.backup.data.BackupBindingModule
 import com.rafaelpaula.beamdocs.backup.data.RestoreStagingRuns
 import com.rafaelpaula.beamdocs.core.file.ExternalScannerCache
@@ -190,7 +192,7 @@ class ProcessLeftoverOwnerBindingTest {
         val dispatchers = CoroutineDispatchers(Dispatchers.Unconfined, Dispatchers.Unconfined, Dispatchers.Unconfined)
         return AndroidSensitiveOperationCacheCleaner(
             context,
-            PdfFirstPagePreviewCache(context, dispatchers, PrivacyLogger(), SystemDefaultZoneClock),
+            PdfFirstPagePreviewCache(context, dispatchers, PrivacyLogger(), SystemDefaultZoneClock, DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())),
             setOf(
                 ReadablePdfDecryptTempOwner(),
                 FirstPagePreviewTempOwner(),

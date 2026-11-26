@@ -2,10 +2,7 @@ package com.rafaelpaula.beamdocs.core.file
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.os.Trace
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
-import com.rafaelpaula.beamdocs.core.common.runCatchingNonSuspending
 import com.rafaelpaula.beamdocs.core.privacy.DocumentRef
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyMetadata
@@ -27,10 +24,12 @@ class PdfFirstPagePreviewCache @Inject constructor(
     @ApplicationContext context: Context,
     dispatchers: CoroutineDispatchers,
     privacyLogger: PrivacyLogger,
-    clock: Clock
+    clock: Clock,
+    cipher: DocumentEnvelopeCipher
 ) : PdfFirstPagePreviewCacheGateway {
     private val delegate = PdfFirstPagePreviewCacheDelegate(
         cacheDir = File(context.cacheDir, CACHE_DIR_NAME),
+        cipher = cipher,
         ioDispatcher = dispatchers.io,
         privacyLogger = privacyLogger,
         clock = clock::millis
@@ -79,6 +78,9 @@ class PdfFirstPagePreviewCache @Inject constructor(
         delegate.clearMemoryNow()
     }
 
+    /** Deletes the pre-SEC2p plaintext previews by name; the startup leftover sweep calls it. */
+    fun purgeLegacyFiles(): ProcessLeftoverSweepResult = delegate.purgeLegacyFiles()
+
     override suspend fun onTrimMemory() {
         delegate.onTrimMemory()
     }
@@ -125,6 +127,7 @@ interface PdfFirstPagePreviewCacheGateway {
 }
 
 sealed interface FirstPagePreviewCacheState {
+    /** [file] is the encrypted entry; it is never read as an image. */
     data class Available(
         val file: File,
         val source: FirstPagePreviewCacheSource,
@@ -189,12 +192,14 @@ data class FirstPagePreviewFingerprint(
 }
 
 internal class PdfFirstPagePreviewCacheDelegate(
-    private val cacheDir: File,
+    cacheDir: File,
+    cipher: DocumentEnvelopeCipher,
     private val ioDispatcher: CoroutineDispatcher,
     private val maxMemoryEntries: Int = DEFAULT_MAX_MEMORY_ENTRIES,
-    private val maxDiskBytes: Long = DEFAULT_MAX_DISK_BYTES,
+    maxDiskBytes: Long = DEFAULT_MAX_DISK_BYTES,
     private val privacyLogger: PrivacyLogger = PrivacyLogger(),
-    private val clock: () -> Long
+    clock: () -> Long,
+    private val diskStore: FirstPagePreviewDiskStore = FirstPagePreviewDiskStore(cacheDir, cipher, maxDiskBytes, clock)
 ) : PdfFirstPagePreviewCacheGateway {
     private val lock = Any()
     private val memoryCache = object : LinkedHashMap<String, MemoryEntry>(maxMemoryEntries, LOAD_FACTOR, true) {
@@ -242,47 +247,24 @@ internal class PdfFirstPagePreviewCacheDelegate(
                     }
             }
 
-            when (val state = stateForIdentity(identity)) {
-                is FirstPagePreviewCacheState.Available -> {
-                    val bitmap = traceCacheSection("FirstPagePreviewCache.Decode.IO") {
-                        BitmapFactory.decodeFile(state.file.absolutePath)
-                    }
-                    if (bitmap == null) {
-                        state.file.delete()
-                        metadataFile(identity).delete()
-                        synchronized(lock) { memoryCache.remove(identity.slotKey) }
-                        logRead(documentId, startedAt, status = "decode_failed", source = FirstPagePreviewCacheSource.DISK)
-                        FirstPagePreviewBitmapResult.Failed(FirstPagePreviewCacheFailureReason.DECODE_FAILED)
-                    } else {
-                        synchronized(lock) {
-                            memoryCache[identity.slotKey] = MemoryEntry(identity.fingerprint, bitmap)
-                        }
-                        state.file.setLastModified(clock())
-                        logRead(documentId, startedAt, status = "ready", source = FirstPagePreviewCacheSource.DISK)
-                        FirstPagePreviewBitmapResult.Available(
-                            bitmap = bitmap,
-                            source = FirstPagePreviewCacheSource.DISK,
-                            fingerprint = identity.fingerprint
-                        )
-                    }
-                }
-                FirstPagePreviewCacheState.Missing -> {
-                    logRead(documentId, startedAt, status = "missing", source = null)
-                    FirstPagePreviewBitmapResult.Missing
-                }
-                FirstPagePreviewCacheState.Locked -> {
-                    logRead(documentId, startedAt, status = "locked", source = null)
-                    FirstPagePreviewBitmapResult.Locked
-                }
-                FirstPagePreviewCacheState.Stale -> {
-                    logRead(documentId, startedAt, status = "stale", source = null)
-                    FirstPagePreviewBitmapResult.Stale
-                }
-                is FirstPagePreviewCacheState.Failed -> {
-                    logRead(documentId, startedAt, status = "failed", source = null)
-                    FirstPagePreviewBitmapResult.Failed(state.reason)
-                }
+            if (identity.pageIndex != FIRST_PAGE_INDEX) {
+                logRead(documentId, startedAt, status = "failed", source = null)
+                return@withContext FirstPagePreviewBitmapResult.Failed(FirstPagePreviewCacheFailureReason.UNSUPPORTED_PAGE)
             }
+            val result = diskStore.read(identity.slotKey, identity.fingerprint)
+            when (result) {
+                is FirstPagePreviewBitmapResult.Available -> synchronized(lock) {
+                    memoryCache[identity.slotKey] = MemoryEntry(identity.fingerprint, result.bitmap)
+                }
+                is FirstPagePreviewBitmapResult.Failed -> if (result.reason == FirstPagePreviewCacheFailureReason.DECODE_FAILED) {
+                    synchronized(lock) { memoryCache.remove(identity.slotKey) }
+                }
+                FirstPagePreviewBitmapResult.Stale -> synchronized(lock) { memoryCache.remove(identity.slotKey) }
+                FirstPagePreviewBitmapResult.Missing,
+                FirstPagePreviewBitmapResult.Locked -> Unit
+            }
+            logRead(documentId, startedAt, status = result.logStatus(), source = result.logSource())
+            result
         }
 
     override fun rememberRenderedBitmap(
@@ -312,33 +294,10 @@ internal class PdfFirstPagePreviewCacheDelegate(
             if (pageIndex != FIRST_PAGE_INDEX) {
                 return@withContext FirstPagePreviewCacheWriteResult.SKIPPED
             }
-            val cacheFile = cacheFile(identity)
-            val metaFile = metadataFile(identity)
-            val tempFile = File(cacheDir, FirstPagePreviewTempName.of(cacheFile, clock()))
-            val result = runCatchingNonSuspending {
-                cacheDir.mkdirs()
-                traceCacheSection("FirstPagePreviewCache.Write.IO") {
-                    tempFile.outputStream().use { out ->
-                        if (!bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) {
-                            error("bitmap_compress_failed")
-                        }
-                    }
-                    if (!tempFile.renameTo(cacheFile)) {
-                        tempFile.copyTo(cacheFile, overwrite = true)
-                    }
-                }
-                tempFile.delete()
-                metaFile.writeText(identity.fingerprint.stableValue(), Charsets.UTF_8)
-                cacheFile.setLastModified(clock())
-                metaFile.setLastModified(clock())
-                enforceDiskLimit()
-                FirstPagePreviewCacheWriteResult.WRITTEN
-            }.onFailure {
-                tempFile.delete()
-                cacheFile.delete()
-                metaFile.delete()
+            val result = diskStore.write(identity.slotKey, identity.fingerprint, bitmap)
+            if (result == FirstPagePreviewCacheWriteResult.FAILED) {
                 privacyLogger.debug(SafeErrorCode.of("first_page_preview_cache_write_failed"))
-            }.getOrDefault(FirstPagePreviewCacheWriteResult.FAILED)
+            }
             logWrite(documentId, startedAt, result)
             result
         }
@@ -354,6 +313,8 @@ internal class PdfFirstPagePreviewCacheDelegate(
             memoryCache.clear()
         }
     }
+
+    fun purgeLegacyFiles(): ProcessLeftoverSweepResult = diskStore.purgeLegacyFiles()
 
     override suspend fun onTrimMemory() {
         withContext(ioDispatcher) {
@@ -375,7 +336,7 @@ internal class PdfFirstPagePreviewCacheDelegate(
             memoryCache[identity.slotKey]
                 ?.takeIf { entry -> entry.fingerprint == identity.fingerprint }
                 ?.let {
-                    val file = cacheFile(identity)
+                    val file = diskStore.entryFile(identity.slotKey)
                     if (file.exists() && file.isFile && file.canRead()) {
                         return FirstPagePreviewCacheState.Available(
                             file = file,
@@ -385,27 +346,11 @@ internal class PdfFirstPagePreviewCacheDelegate(
                     }
                 }
         }
-        val cacheFile = cacheFile(identity)
-        val metaFile = metadataFile(identity)
-        if (!cacheFile.exists() && !metaFile.exists()) return FirstPagePreviewCacheState.Missing
-        if (!cacheFile.exists() || !cacheFile.isFile || !cacheFile.canRead() || !metaFile.exists()) {
-            cacheFile.delete()
-            metaFile.delete()
-            return FirstPagePreviewCacheState.Stale
-        }
-        val storedFingerprint = runCatching { metaFile.readText(Charsets.UTF_8) }.getOrNull()
-            ?: return FirstPagePreviewCacheState.Failed(FirstPagePreviewCacheFailureReason.UNKNOWN)
-        if (storedFingerprint != identity.fingerprint.stableValue()) {
-            cacheFile.delete()
-            metaFile.delete()
+        val state = diskStore.state(identity.slotKey, identity.fingerprint)
+        if (state == FirstPagePreviewCacheState.Stale) {
             synchronized(lock) { memoryCache.remove(identity.slotKey) }
-            return FirstPagePreviewCacheState.Stale
         }
-        return FirstPagePreviewCacheState.Available(
-            file = cacheFile,
-            source = FirstPagePreviewCacheSource.DISK,
-            fingerprint = identity.fingerprint
-        )
+        return state
     }
 
     private fun buildIdentity(
@@ -440,25 +385,6 @@ internal class PdfFirstPagePreviewCacheDelegate(
                 qualityBucket = QUALITY_BUCKET
             )
         )
-    }
-
-    private fun cacheFile(identity: CacheIdentity): File =
-        File(cacheDir, "fpv-${identity.slotKey}.jpg")
-
-    private fun metadataFile(identity: CacheIdentity): File =
-        File(cacheDir, "fpv-${identity.slotKey}.meta")
-
-    private fun enforceDiskLimit() {
-        val files = cacheDir.listFiles()
-            ?.filter { it.isFile && (it.extension == "jpg" || it.extension == "meta") }
-            .orEmpty()
-        var totalBytes = files.sumOf { it.length().coerceAtLeast(0L) }
-        if (totalBytes <= maxDiskBytes) return
-        files.sortedBy { it.lastModified() }.forEach { file ->
-            if (totalBytes <= maxDiskBytes) return
-            totalBytes -= file.length().coerceAtLeast(0L)
-            file.delete()
-        }
     }
 
     private fun logRead(
@@ -509,7 +435,6 @@ internal class PdfFirstPagePreviewCacheDelegate(
     private companion object {
         const val SCHEMA_VERSION = 1
         const val FIRST_PAGE_INDEX = 0
-        const val JPEG_QUALITY = 84
         const val QUALITY_BUCKET = "jpeg84"
         const val DEFAULT_MAX_MEMORY_ENTRIES = 4
         const val DEFAULT_MAX_DISK_BYTES = 24L * 1024L * 1024L
@@ -528,22 +453,20 @@ private fun String.stableCacheKey(): String {
     return digest.take(16).joinToString(separator = "") { byte -> "%02x".format(byte) }
 }
 
-private inline fun <T> traceCacheSection(name: String, block: () -> T): T {
-    val tracing = try {
-        Trace.beginSection(name)
-        true
-    } catch (_: Throwable) {
-        false
+private fun FirstPagePreviewBitmapResult.logStatus(): String =
+    when (this) {
+        is FirstPagePreviewBitmapResult.Available -> "ready"
+        FirstPagePreviewBitmapResult.Missing -> "missing"
+        FirstPagePreviewBitmapResult.Locked -> "locked"
+        FirstPagePreviewBitmapResult.Stale -> "stale"
+        is FirstPagePreviewBitmapResult.Failed ->
+            if (reason == FirstPagePreviewCacheFailureReason.DECODE_FAILED) "decode_failed" else "failed"
     }
-    return try {
-        block()
-    } finally {
-        if (tracing) {
-            try {
-                Trace.endSection()
-            } catch (_: Throwable) {
-                // Local JVM tests do not provide Android tracing.
-            }
-        }
+
+private fun FirstPagePreviewBitmapResult.logSource(): FirstPagePreviewCacheSource? =
+    when (this) {
+        is FirstPagePreviewBitmapResult.Available -> source
+        is FirstPagePreviewBitmapResult.Failed ->
+            FirstPagePreviewCacheSource.DISK.takeIf { reason == FirstPagePreviewCacheFailureReason.DECODE_FAILED }
+        else -> null
     }
-}

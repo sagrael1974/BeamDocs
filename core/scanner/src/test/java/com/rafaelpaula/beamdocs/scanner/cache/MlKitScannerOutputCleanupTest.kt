@@ -4,7 +4,9 @@ import android.content.Context
 import android.net.Uri
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
+import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyProvider
 import com.rafaelpaula.beamdocs.core.file.AndroidSensitiveOperationCacheCleaner
+import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.PROCESS_LEFTOVER_MARGIN_MILLIS
 import com.rafaelpaula.beamdocs.core.file.PdfFirstPagePreviewCache
 import com.rafaelpaula.beamdocs.core.file.ProcessLeftoverSweepResult
@@ -211,7 +213,7 @@ class MlKitScannerOutputCleanupTest {
         whenever(context.filesDir).thenReturn(File(root, "files"))
         val cleaner = AndroidSensitiveOperationCacheCleaner(
             context = context,
-            firstPagePreviewCache = PdfFirstPagePreviewCache(context, dispatchers, PrivacyLogger(), SystemDefaultZoneClock),
+            firstPagePreviewCache = PdfFirstPagePreviewCache(context, dispatchers, PrivacyLogger(), SystemDefaultZoneClock, DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())),
             leftoverOwners = setOf(MlKitScannerOutputOwner()),
             liveRunOwners = emptySet(),
             externalScannerCaches = emptySet(),

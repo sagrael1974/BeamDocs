@@ -56,7 +56,7 @@ class ProcessLeftoverSweepTest {
 
     @Test
     fun `first-page preview temps older than the boundary minus margin go, all others stay`() {
-        val names = ageFamily(previewDir) { "fpv-00112233445566778899aabbccddeeff-17000000000$it.tmp" }
+        val names = ageFamily(previewDir) { "fpe-00112233445566778899aabbccddeeff-17000000000$it.tmp" }
 
         val result = sweep(owners = setOf(FirstPagePreviewTempOwner()))
 
@@ -194,7 +194,7 @@ class ProcessLeftoverSweepTest {
     @Test
     fun `the names the writers produce are the names their owners recognise`() {
         assertTrue(ReadablePdfCache.isDecryptTempName(ReadablePdfCache.decryptTempName(File("pdf-0a1b2c.pdf"))))
-        assertTrue(FirstPagePreviewTempName.matches(FirstPagePreviewTempName.of(File("fpv-0a1b2c.jpg"), 1_700_000_000_123L)))
+        assertTrue(FirstPagePreviewTempName.matches(FirstPagePreviewTempName.of("0a1b2c", 1_700_000_000_123L)))
         val artifactTemp = SecureTextArtifactNaming.plaintextTempName("document_7_ocr_layout.bdtxt")
         assertTrue(SecureTextArtifactNaming.isPlaintextTempName(artifactTemp))
         // The App Lock wipe predicate (`.bdtxt-*.txt`) covers the write temp without a change.
@@ -218,8 +218,8 @@ class ProcessLeftoverSweepTest {
             file(readableDir, "scan-${uuid(4)}.pdf", OLD),
             file(readableDir, "other-${uuid(5)}.tmp", OLD),
             file(readableDir, "pdf-0a1b2c3d4e5f60718293a4b5.tmp", OLD),
-            file(previewDir, "fpv-00112233445566778899aabbccddeeff.jpg", OLD),
-            file(previewDir, "fpv-00112233445566778899aabbccddeeff.meta", OLD),
+            file(previewDir, "fpe-00112233445566778899aabbccddeeff.enc", OLD),
+            file(previewDir, "fpe-00112233445566778899aabbccddeeff.meta", OLD),
             file(previewDir, "scratch.tmp", OLD),
             file(File(cacheDir, "SecureThumbnailRead"), "thumb-${uuid(6)}.tmp", OLD),
             // Direct children only: no recursion into a subdirectory, even under an owner's name.
@@ -409,7 +409,7 @@ class ProcessLeftoverSweepTest {
         val dispatchers = CoroutineDispatchers(Dispatchers.Unconfined, Dispatchers.Unconfined, Dispatchers.Unconfined)
         val cleaner = AndroidSensitiveOperationCacheCleaner(
             context = context,
-            firstPagePreviewCache = PdfFirstPagePreviewCache(context, dispatchers, PrivacyLogger(), SystemDefaultZoneClock),
+            firstPagePreviewCache = PdfFirstPagePreviewCache(context, dispatchers, PrivacyLogger(), SystemDefaultZoneClock, DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())),
             leftoverOwners = owners,
             liveRunOwners = liveRunOwners,
             externalScannerCaches = emptySet(),
