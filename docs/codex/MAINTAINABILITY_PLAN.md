@@ -5483,16 +5483,11 @@ worktree, local and origin branch.
   separate approved surface decision. Product question for Rafael, no urgency: reintroduce
   it through that decision, or remove the capability (use case, writer, action, tests).
 - ~~Post-scan snapshot outside the SEC2l lock~~: fixed by SEC2n (below).
-- **`onEnqueueFailed` throwing skips FAILED** in `withStatus` and, since SEC2n, in
-  `requestOcrIf`. Pre-existing.
-- **Duplicated post-decision sequence (since SEC2n).** "PENDING -> scheduler -> report then
-  FAILED" exists in `EnqueueDocumentOcrUseCase.withStatus` and in
-  `DocumentOcrStateImpl.requestOcrIf`. Not merged on purpose in SEC2n: `withStatus` waits for
-  the lock non-cancellably (SEC2m), `requestOcrIf` cancellably until its decision. A shared
-  helper for the part after the decision is a possible small slice (protected area: one
-  implementation site).
-- Still open from SEC2j: (2) sweep starvation (no real trigger); (3) `fpv-*` retention
-  decision. Observed: READY OCR artifact row kept after a later NO_TEXT/FAILED.
+- ~~**`onEnqueueFailed` throwing skips FAILED**~~: fixed by SEC2o (below).
+- ~~**Duplicated post-decision sequence (since SEC2n)**~~: fixed by SEC2o (below).
+- From SEC2j: ~~(2) sweep starvation~~: closed as won't-fix 2026-11-26 (below);
+  ~~(3) `fpv-*` retention decision~~: fixed by SEC2p (below). ~~Observed: READY OCR artifact
+  row kept after a later NO_TEXT/FAILED~~: closed as won't-fix 2026-11-26 (below).
 
 *SEC2n merged 2026-11-25* as PR #339 (`7b4af1d0`, head `7c723078`, base `8954ad82`,
 [skip ci] merge subject) on Rafael's "scal" after QA PASS 6/6 and `-Mode pr`. Variant A after
@@ -5510,6 +5505,50 @@ lock, the base order) red, reproduced by QA; M2-M5 red; full `-Mode kotlin` gate
 `3b3e9b98` (later: KDoc, DAO method moved, one added test 13/13); D0 smoke import +
 post-scan save to DONE. Cleaned: local and origin branch, worktree unregistered (its empty
 folder stays locked by a process's working directory, like SEC2j's).
+
+*SEC2o merged 2026-11-25* as PR #340 (`99d04556`, head `4b684465`, [skip ci] merge subject)
+on Rafael's "scal". It closes two findings above. (a) One site for the post-decision
+sequence: `withStatus` (SEC2m) and `requestOcrIf` (SEC2n) both call
+`markPendingThenRequestOcr` (`:domain:documents`, `domain/usecase/OcrRequestSequence.kt`;
+not `domain.ocr`, which `:domain:ocr` owns: the split-package gate caught it) and pass their
+own status writes (`withStatus` through `updateOcrStatus`, which takes the lock;
+`requestOcrIf` straight to the DAO under the lock it holds). Each caller hands on its own
+cancellation after the helper, so both lock-wait boundaries stay as they were. (b) FAILED is
+written in `finally`; a throwing report callback still reaches the caller. Today's callbacks
+do not throw (latent gap). Contract notes in `BeamDocs_App_Flow.md` C3 (SEC2m invariant 2,
+SEC2n invariant 4) and `BeamDocs_Security_Privacy_Architecture.md` (OCR write lock
+invariant 10). Evidence: two new tests (use case + real `DocumentOcrStateImpl`); without the
+`try/finally` exactly those two are red; local full gate green. No device QA (no UI or
+worker path change). Cleaned: worktree, local and origin branch.
+
+*SEC2p merged 2026-11-26* as PR #345 (`c6b5d22c`, head `8557a939`, base `ea5c3962`,
+[skip ci] merge subject) on Rafael's "Scal". Closes the `fpv-*` retention finding. Measured
+first on A065 (60 trials per variant, `pdf_render_request_timing`, threshold 50 ms p95):
+rendering instead of the plaintext disk cache cost +55 ms, so the disk cache stays;
+decrypting an encrypted entry in RAM cost p95 28 ms against 10 ms plaintext and 105 ms
+render. Built: page-0 previews are `DocumentEnvelopeCipher` v2 envelopes `fpe-<slot>.enc`,
+JPEG compressed straight into `encryptStreaming` (no plaintext JPEG on disk), read by
+`decryptBytes` + `decodeByteArray` in memory. Disk storage extracted into
+`FirstPagePreviewDiskStore` (`:core:storage`, `core.file`); `PdfFirstPagePreviewCache.kt`
+549 -> 472 lines, its S2 ceiling removed. Publication: ciphertext temp, renamed after the
+stream closes, meta last. Legacy plaintext `fpv-*` purged by name before the first write
+of a process and from the startup leftover sweep (not only from
+`DocumentsStartupMaintenance`, which a direct document open skips). Meta stays plaintext
+with document ID and hashes only. Contract in `BeamDocs_Security_Privacy_Architecture.md`
+-> Storage Boundary (7 invariants). Evidence: `FirstPagePreviewDiskStoreTest` 13 tests,
+instrumented test 3/3 on D0 with the real Keystore key, 5 mutations red, full gate green on
+`753b6439`, `-Mode pr` on `8557a939`; QA PASS 10/10 on D0; criterion 10 on A065: p95 31 ms
+(median 27, 60/60 valid, limit 63 ms), legacy `fpv-*` 50 -> 0. Cleaned: worker worktree,
+local, agent and origin branches; local evidence folders deleted 2026-11-26.
+
+**Closed as won't-fix 2026-11-26** (Rafael "Tak, wszystko"):
+- Sweep starvation (`OrphanTextArtifactSweep`, `OrphanThumbnailSweep`, 24-attempt budget):
+  needs 24 repeated failures with a stable `listFiles()` order; no real trigger.
+- READY OCR artifact row kept after a later NO_TEXT/FAILED: harmless, Detail shows the
+  layout only on DONE.
+
+**Still parked:** A4 copy UI entry (product surface decision for Rafael, see the first
+item above). No other SEC2 finding is open.
 
 **SEC3. Forced-ordering race tests.** Every concurrency fix gets a test that
 forces the failing order: JVM tests with controlled suspension points, plus
