@@ -26,6 +26,9 @@ text is in `git show b8143d3f:BeamDocs_Roadmap.md`.
   them.
 - The release order is still the Near-Term Recommended Sequence at the end of
   this file.
+- 2026-11-26: the order of the next feature and design work (Redesign B, page
+  tools, ID/passport scan, PDF merge, then Free/Pro and billing, then release)
+  is `docs/codex/WORK_ORDER_PLAN.md`. Redesign B is no longer paused.
 
 ## 2026-10-18 Fill and Sign revision sequence
 
