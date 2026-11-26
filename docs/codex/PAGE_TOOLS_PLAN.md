@@ -1,7 +1,7 @@
 # BeamDocs — plan narzędzi stron: trwały obrót, potem przycięcie
 
 **Wersja:** 1.2 · **Data:** 23.10.2026, decyzje 26.11.2026, zakres R0 26.11.2026 · **Autor planu:** Claude dla Rafaela\
-**Status:** PLAN, R0 w toku (dokumenty i sondy pomiarowe gotowe, pomiar na A065 czeka). Kod produkcyjny aplikacji nie został zmieniony. Kierunek (obrót przez `/Rotate`, przycięcie przez CropBox, model „niezmienny oryginał + aktualny wynik”) zgłosił Rafael 23.10.2026. **P1–P7 rozstrzygnięte 26.11.2026** (sekcja 4.1); żaden etap kodu nie rusza bez zgody na tabelę zakresu (sekcja 7). Miejsce w kolejności prac: `docs/codex/WORK_ORDER_PLAN.md` krok 1 (R0–R4, bez UI) i krok 3 (UI po Redesign B, razem ze zmianą kolejności stron).\
+**Status:** PLAN, R0 gotowe (dokumenty, sondy, pomiar na A065 i decyzje T1/T3 w sekcji 6 → R0 → Wyniki R0); następny R1. Kod produkcyjny aplikacji nie został zmieniony. Kierunek (obrót przez `/Rotate`, przycięcie przez CropBox, model „niezmienny oryginał + aktualny wynik”) zgłosił Rafael 23.10.2026. **P1–P7 rozstrzygnięte 26.11.2026** (sekcja 4.1); żaden etap kodu nie rusza bez zgody na tabelę zakresu (sekcja 7). Miejsce w kolejności prac: `docs/codex/WORK_ORDER_PLAN.md` krok 1 (R0–R4, bez UI) i krok 3 (UI po Redesign B, razem ze zmianą kolejności stron).\
 **Baza analizy:** `main` `c1bfd223` (#347). Fakty z sekcji 2 sprawdzone w kodzie 23.10.2026 (`16683576`) i ponownie 26.11.2026 (`c1bfd223`); przed każdym etapem sprawdzić je ponownie.\
 **Miejsce w repo:** `docs/codex/PAGE_TOOLS_PLAN.md`, wpis w `docs/README.md` → Implementation Plans. Pozycja w Roadmapie: `BeamDocs_Roadmap.md` → Page tools.\
 **Praca równoległa:** `docs/codex/FILL_SIGN_UX_POLISH_PLAN.md` (gałąź `codex/fill-sign-ux-polish`) — ten plan jej nie zmienia; kolizje plików w sekcji 8.
@@ -210,7 +210,24 @@ Każdy etap: osobny commit (albo kilka) na `codex/page-tools-*`, osobny PR dla e
 | Kształty | pozioma, `/Rotate 90`, 4 × 90°, hasło właściciela (odmowa), atrybuty dziedziczone: wszystkie OK; strumienie treści i MediaBox bez zmian |
 | P5, 16 szablonów kontraktowych | prosto: 94/104 linii, tytuły 8/8, linie z cyframi 47/56; bokiem w prawo: 92/104, 8/8, 46/56; bokiem w lewo: 91/104, 7/8, 45/56 |
 
-**A065:** czeka na podłączenie telefonu.
+**A065 (API 36, sterta 256 MB), 26.11.2026, sondy z `cbb5bd97`, telefon na kablu.** Raporty: tylko liczby i kody; fixture'y syntetyczne, usunięte po przebiegu; instalowane były tylko testowe APK `:data:signatures` i `:data:ocr`.
+
+| Pomiar | Wynik na A065 |
+|---|---|
+| **T1**, baza pochodna (ostatnia strona na początek i obrócona, zapis, ponowne otwarcie), 30 stron | skan (9,1 MB): mediana **60 ms** (58–60); wektor: **11 ms** (10–11) |
+| T1 dla 150 stron | skan (45 MB): mediana 225 ms; wektor: 42 ms |
+| Obrót jednej strony + zapis | 30 stron skanu: 64 ms; 150 stron skanu: 233 ms, pik zajętej sterty Javy 95 MB |
+| **T3**, 150 stron skanu tuż pod 50 MB (45 MB) | load 262 + układ 31 + zapis 98 + ponowne otwarcie 127 + miniatura 56 = **574 ms**; bez OOM; miniatura pozioma, przeniesiona strona z przodu, obrót w prawo. Pik zajętej sterty Javy 196 z 256 MB (próbkowany odczyt zajętej sterty łącznie z nieposprzątanymi śmieciami po generowaniu fixture'u w tym samym teście; w pomiarach kosztu przy 150 stronach pik wynosił 95–96 MB) |
+| Kształty | pozioma +90 → 90, `/Rotate 90` +90 → 180, 4 × 90° → stan wyjściowy, hasło właściciela → odmowa, atrybuty dziedziczone zachowane po przestawieniu; strumienie treści i MediaBox bez zmian |
+| **P5**, 16 szablonów kontraktowych (faktura i bank, 8 języków), czysty raster 200 dpi | prosto: 95/104 linii, tytuły 8/8, linie z cyframi 49/56; bokiem w prawo: 92/104, 8/8, 46/56; bokiem w lewo: 93/104, 7/8, 48/56 |
+
+Szczegóły P5: strona bokiem traci 2–3 linie na 104 i jeden tytuł na 8 (bank EN, bokiem w lewo). W kilku przypadkach strona bokiem odczytała więcej niż prosta (PL, NL). Największa strata to faktura FR bokiem w prawo: 3 zamiast 6 linii. Próba jest mała i syntetyczna (czysty raster), więc pokazuje kierunek, nie jakość na prawdziwych skanach.
+
+**Decyzje z R0 (26.11.2026):**
+
+- **T1 → baza pochodna.** 60 ms dla 30 stron skanu to ok. 12 % progu 500 ms; nawet 150 stron mieści się w 225 ms. Wariant trwały (kolumna Room, migracja, wpis `.bdbak`) nie jest potrzebny.
+- **T3 → limit `MAX_PDF_PAGES` (150) i 50 MB dla dokumentu bez elementów.** Pełny przebieg 150 stron trwa 574 ms, bez OOM, z poprawną miniaturą. Dokument z elementami zostaje przy limicie podpisu (30). Uwaga dla R2: szczyt zajętej sterty w T3 sięgnął 196/256 MB, więc produkcyjna funkcja układu nie trzyma dwóch dokumentów PDFBox naraz, a test R2 powtarza próbę T3 w procesie aplikacji.
+- **P5 → bez zmian (P5-a).** Strata OCR na stronie bokiem jest mała i niejednokierunkowa; pomiar nie daje podstaw do wniosku o ponowny OCR (P5-b wymagałby osobnej zgody).
 
 ### R1 — model układu stron i kodek payloadu v3 (domena, JVM)
 
@@ -306,6 +323,6 @@ Komendy i tryby bramek: `docs/codex/COMMANDS.md`.
 | Plan 1.0 | Napisany 23.10.2026 na `codex/page-tools-plan` |
 | Plan 1.1 | 26.11.2026: P1–P7 rozstrzygnięte (sekcja 4.1, P4-b, kontrakty K1–K3); następny R0 po zgodzie na jego tabelę zakresu |
 | Plan 1.2 | 26.11.2026: zakres R0 zatwierdzony przez Rafaela (wariant A: dokumenty + sondy w jednym PR, z poprawkami z recenzji); sekcja 2 odświeżona na `c1bfd223`; kontrakt odbiorców źródła (4.2); inwentarz K3 (4.3) |
-| R0 | W toku: dokumenty i sondy gotowe na `codex/page-tools-r0`; pomiar na A065 czeka (wyniki T1, T3, P5 i decyzje trafią tutaj i do PR) |
+| R0 | Gotowe na `codex/page-tools-r0` (26.11.2026): dokumenty, kontrakt odbiorców źródła, inwentarz K3, sondy; A065: T1 → baza pochodna (60 ms), T3 → 150 stron / 50 MB bez elementów (574 ms, bez OOM), P5 → bez zmian. Czeka na PR i „scal” |
 | R1–R6 | TODO |
 | Etap 2 (C0–C3) | Zależny od P6 |

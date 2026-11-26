@@ -740,7 +740,7 @@ Priority candidates:
      into a new PDF.
    - Rotate and reorder pages (then an optional crop) is **planned, not
      implemented**: `docs/codex/PAGE_TOOLS_PLAN.md` (2026-10-23, decisions
-     2026-11-26), R0 in progress.
+     2026-11-26), R0 done, next R1.
    - Preserve the existing BeamDocs rule that destructive changes are explicit
      and recoverable where practical; prefer saving edited output as a copy
      when risk is high.

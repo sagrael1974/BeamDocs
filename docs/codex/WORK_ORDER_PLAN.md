@@ -54,7 +54,7 @@ Do zrobienia w tym kroku:
 3. Zapis decyzji w `BeamDocs_UI_System.md` / `docs/design.md`, w tym że F1 zastępuje „Quiet Professional” (wyraźne `supersedes`).
 4. **Fundament w kodzie:** kolory, typografia, kształty i wspólne komponenty w `:core:ui`. Ekrany jeszcze bez zmian. Kontrasty policzone, 150% i 200% czcionki, PL/DE.
 
-**Równolegle (bez UI): obrót stron, etapy R0–R4** z `docs/codex/PAGE_TOOLS_PLAN.md`. P1–P7 rozstrzygnięte 26.11.2026 (sekcja 4.1 planu); R0 w toku na gałęzi `codex/page-tools-r0` (plan wchodzi na `main` razem z PR R0). Dotyka danych, zapisu rewizji i kopii zapasowej (obszary chronione), nie wyglądu.
+**Równolegle (bez UI): obrót stron, etapy R0–R4** z `docs/codex/PAGE_TOOLS_PLAN.md`. P1–P7 rozstrzygnięte 26.11.2026 (sekcja 4.1 planu); R0 gotowe 26.11.2026 na gałęzi `codex/page-tools-r0` (plan wchodzi na `main` razem z PR R0); następny R1. Dotyka danych, zapisu rewizji i kopii zapasowej (obszary chronione), nie wyglądu.
 
 ### Krok 2 — Redesign B: ekrany
 
