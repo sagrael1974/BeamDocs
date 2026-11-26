@@ -198,6 +198,20 @@ Każdy etap: osobny commit (albo kilka) na `codex/page-tools-*`, osobny PR dla e
 - **Bramki:** `codex_check.ps1 -Mode docs`, `git diff --check`, pełna bramka `-Mode kotlin` (kompiluje sondy); sondy na A065 (tylko testowe APK modułów-bibliotek, nigdy `:app:connected*`).
 - **Gotowe:** wyniki T1, T3 i P5 z A065 w tym pliku i w PR, z decyzjami wynikającymi z T1 i T3.
 
+#### Wyniki R0
+
+**Suchy przebieg na emulatorze `BeamDocs_D1` (API 34, x86_64, sterta 192 MB), 26.11.2026, `cbb5bd97`.** Sprawdza tylko, czy sondy działają; emulator na szybkim hoście nie rozstrzyga T1 ani T3.
+
+| Pomiar | Wynik |
+|---|---|
+| T1, 30 stron obrazowych (9,1 MB) / wektorowych | mediana 121 ms / 45 ms |
+| Obrót + zapis, 150 stron obrazowych (45 MB) | mediana 557 ms, pik sterty Javy 81 MB |
+| T3, 150 stron obrazowych tuż pod 50 MB | load 618 + układ 37 + zapis 483 + ponowne otwarcie 193 + miniatura 58 ms; bez OOM; miniatura pozioma, strona przeniesiona z przodu, obrót w prawo |
+| Kształty | pozioma, `/Rotate 90`, 4 × 90°, hasło właściciela (odmowa), atrybuty dziedziczone: wszystkie OK; strumienie treści i MediaBox bez zmian |
+| P5, 16 szablonów kontraktowych | prosto: 94/104 linii, tytuły 8/8, linie z cyframi 47/56; bokiem w prawo: 92/104, 8/8, 46/56; bokiem w lewo: 91/104, 7/8, 45/56 |
+
+**A065:** czeka na podłączenie telefonu.
+
 ### R1 — model układu stron i kodek payloadu v3 (domena, JVM)
 
 - **Pliki:** nowy model układu (K1: permutacja indeksów źródła + obrót dodatkowy na indeks źródłowy, 0/90/180/270) w `:domain:documents`; `EditableDocumentElementsCodec` → v3 (układ + elementy), czytający v2 jako „kolejność źródłowa, bez obrotów”; modele rewizji w `:domain:signatures` (`EditableRevision`, `RevisionLoadOutcome`); `DocumentRevisionRepository` — kontrakt zapisu z układem; mapowanie numer wyświetlany ↔ indeks źródłowy w jednym miejscu (K2, K3).
