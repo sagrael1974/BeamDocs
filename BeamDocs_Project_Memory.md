@@ -2068,8 +2068,9 @@ Paywall:
 
 Signatures:
 
-**2026-11-26 page layout in the revision (target, R0; implementation
-pending, `docs/codex/PAGE_TOOLS_PLAN.md` sections 4.1-4.2):** this decision
+**2026-11-26 page layout in the revision (target, R0; model and payload
+implemented in R1, save path pending, `docs/codex/PAGE_TOOLS_PLAN.md`
+sections 4.1-4.2):** this decision
 **supersedes**, once R2 lands, the sentence "Removing all elements and saving
 makes the original current again" below. Until then that sentence describes
 production.
@@ -2091,6 +2092,43 @@ production.
   thumbnail and backup. Only the Fill preview and signature-field detection
   read a derived base (source plus layout), in the same order and turn the
   user sees.
+
+**2026-11-26 revision payload v3 (implemented, page tools R1):**
+
+- Purpose: the encrypted revision payload carries the page layout next to the
+  elements, and a revision whose layout the editor cannot show yet is never
+  edited or saved over.
+- Invariants:
+  1. `EditableDocumentElementsCodec.encode` always writes v3 (magic, version,
+     source, revision, page count, layout, elements). A layout is valid only
+     as a full permutation of `0 until pageCount` with extra turns in
+     {0, 90, 180, 270}; its size equals the bound page count. Anything else,
+     trailing bytes, a payload over 32 KiB or another source, revision or page
+     count decodes as `null`.
+  2. A v2 payload decodes as the source layout with the same elements.
+  3. `PageLayout` (`:domain:documents`) is the one display <-> source index
+     mapping; `RevisionPageLayoutRules` (`:domain:signatures`) holds the reset
+     rule (no elements and the source layout), the P3-a rule and the K2
+     placement conversion.
+  4. A Fill save writes v3 with the source layout; a save with no elements on
+     an edited document still resets and publishes no payload.
+  5. Until R3 (R1 scope, approved 2026-11-26): a committed payload with a
+     non-source layout loads as `RevisionLoadOutcome.Unreadable`, and every
+     save over it, an empty one included, returns `SaveFailed` before render
+     and publish. A committed payload that does not decode is refused the same
+     way, since it may hold such a layout. `saveRevision` takes no layout
+     until R2.
+  6. Backup and restore carry the payload through the same codec; `reboundTo`
+     keeps the layout, so a restored revision has the archived layout.
+- Consumers: `DocumentRevisionSigningRepository` (load, save, reset),
+  `BdbakRevisionBinding` and `BdbakRestorePreparation` (backup and restore),
+  the editor through `EditableRevision.layout` (R3).
+- Tests per invariant: (1) `EditableDocumentElementsCodecTest`,
+  `PageLayoutTest`; (2) the fixed v2 bytes in `EditableDocumentElementsCodecTest`
+  and the preserved archive `v4-f05345d6.bdbak` in
+  `PreservedBdbakArchiveRestoreTest` and `PreservedBdbakRestoreDeviceTest`;
+  (3) `RevisionPageLayoutRulesTest`; (4) and (5)
+  `DocumentRevisionSigningRepositoryTest`; (6) `RevisionArchiveRestoreTest`.
 
 **2026-10-18 editable Fill and Sign (implemented: R1-R5 merged in #199,
 plan closed 2026-10-19):** this decision **supersedes** the older

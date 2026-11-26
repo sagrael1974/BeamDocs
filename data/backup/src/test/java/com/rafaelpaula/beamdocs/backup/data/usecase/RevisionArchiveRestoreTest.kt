@@ -38,6 +38,7 @@ import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
+import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.file.EncryptedPayloadKind
@@ -67,6 +68,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredReminderWrit
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceIds
 import com.rafaelpaula.beamdocs.documents.domain.repository.RestoredWorkspaceRepository
 import com.rafaelpaula.beamdocs.documents.domain.usecase.EnqueueDocumentOcrUseCase
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElementsCodec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -141,9 +143,49 @@ class RevisionArchiveRestoreTest {
         )
         assertEquals(newSignature, elements.signatureSnapshot)
         assertEquals(Fixtures.elements().elements.map { it.placement }, elements.elements.map { it.placement })
+        assertEquals("a Fill revision comes back with the source layout", PageLayout.identity(Fixtures.PAGES), elements.layout)
         assertNull("a document whose source is current stays revision 0", workspace.documents.single { it !== edited }.revision)
         assertEquals(emptyList<String>(), commitStore.openIntents())
         assertTrue(staged.entries.none { it.plainFile.exists() })
+    }
+
+    /**
+     * Page tools R1 (K1, K2): a payload v3 with a reorder (3-1-2) and an extra rotation comes back
+     * unchanged apart from the rebinding to the new source and signature snapshot.
+     */
+    @Test
+    fun aPageLayoutSurvivesBackupAndRestoreUnchangedApartFromRebinding() = runTest {
+        val layout = requireNotNull(PageLayout.of(listOf(2, 0, 1), listOf(0, 90, 0)))
+        val archived = Fixtures.elements().let { elements ->
+            elements.copy(
+                pageCount = 3,
+                layout = layout,
+                elements = elements.elements.map { it.copy(placement = it.placement.copy(pageIndex = 1)) }
+            )
+        }
+        val staged = stage(
+            editedArchive(
+                payload = EditableDocumentElementsCodec.encode(archived),
+                source = byteArrayOf(THREE_PAGES),
+                current = byteArrayOf(THREE_PAGES, 1),
+                pages = 3
+            )
+        )
+
+        assertEquals(BdbakRestoreCommitResult(restored = 1, failed = 0), restore(staged))
+
+        val edited = workspace.documents.single()
+        val revision = requireNotNull(edited.revision)
+        val newSource = ArtifactRefCodec.decodeOrNull(edited.fileRef, ArtifactKind.DOCUMENT_PDF) as DocumentPdfRef
+        val newSnapshot = ArtifactRefCodec.decodeOrNull(revision.signatureRef, ArtifactKind.DOCUMENT_THUMBNAIL) as DocumentThumbnailRef
+        val restored = requireNotNull(
+            EditableDocumentElementsCodec.decode(
+                payloadBytes(revision.elementsRef, EncryptedPayloadKind.EDITING_ELEMENTS),
+                newSource, Fixtures.REVISION, 3
+            )
+        )
+        assertEquals(archived.reboundTo(newSource, newSnapshot), restored)
+        assertEquals(layout, restored.layout)
     }
 
     @Test
@@ -447,13 +489,15 @@ class RevisionArchiveRestoreTest {
         source: ByteArray = SOURCE_PDF,
         signature: ByteArray = Fixtures.PNG,
         workspaceRevision: BdbakWorkspaceRevision? = archivedRevision(),
-        plainRefs: List<String> = emptyList()
+        plainRefs: List<String> = emptyList(),
+        current: ByteArray = CURRENT_PDF,
+        pages: Int = Fixtures.PAGES
     ): List<ArchiveEntry> = listOf(
         workspaceEntry(
-            BdbakWorkspaceDocument(Fixtures.currentRef, "Filled.pdf", 1L, Fixtures.PAGES, 4L, null, false, workspaceRevision, SCANNED_ORIGIN),
+            BdbakWorkspaceDocument(Fixtures.currentRef, "Filled.pdf", 1L, pages, 4L, null, false, workspaceRevision, SCANNED_ORIGIN),
             *plainRefs.map { BdbakWorkspaceDocument(it, "Plain.pdf", 1L, 1, 2L, null, false, origin = SCANNED_ORIGIN) }.toTypedArray()
         ),
-        ArchiveEntry(Fixtures.currentRef, BDBAK_DOCUMENT_PDF_KIND, CURRENT_PDF),
+        ArchiveEntry(Fixtures.currentRef, BDBAK_DOCUMENT_PDF_KIND, current),
         ArchiveEntry(Fixtures.sourceRef, BDBAK_SOURCE_PDF_KIND, source),
         ArchiveEntry(Fixtures.elementsRef, BDBAK_ELEMENTS_KIND, payload),
         ArchiveEntry(Fixtures.signatureRef, BDBAK_SIGNATURE_KIND, signature)
@@ -504,11 +548,16 @@ class RevisionArchiveRestoreTest {
         whenever(it.getDocuments()).thenReturn(flowOf(emptyList()))
     }
 
-    /** Real files, so what a commit copied is an observation; a first byte of [TWO_PAGES] is a 2-page PDF. */
+    /** Real files, so what a commit copied is an observation; a first byte of [TWO_PAGES] or [THREE_PAGES] sets the page count. */
     private val store: SecureDocumentStore = mock<SecureDocumentStore>().also { store ->
         whenever(store.validatePdf(any())).doAnswer { call ->
             val file = File(call.getArgument<String>(0))
-            PdfValidationResult.Valid(pageCount = if (file.readBytes().firstOrNull() == TWO_PAGES) 2 else 1, sizeBytes = file.length())
+            val pages = when (file.readBytes().firstOrNull()) {
+                TWO_PAGES -> 2
+                THREE_PAGES -> 3
+                else -> 1
+            }
+            PdfValidationResult.Valid(pageCount = pages, sizeBytes = file.length())
         }
         whenever(store.generateThumbnail(any())).doAnswer { call ->
             File(root, "thumb-${File(call.getArgument<String>(0)).name}.jpg").also { it.writeBytes(byteArrayOf(7)) }.path
@@ -553,6 +602,7 @@ class RevisionArchiveRestoreTest {
     private companion object {
         const val PASSWORD = "restore-password"
         const val TWO_PAGES: Byte = 2
+        const val THREE_PAGES: Byte = 33
         const val REF_A = "dpdf:00000000-0000-4000-8000-000000000071"
         const val REF_B = "dpdf:00000000-0000-4000-8000-000000000072"
         const val REF_C = "dpdf:00000000-0000-4000-8000-000000000073"

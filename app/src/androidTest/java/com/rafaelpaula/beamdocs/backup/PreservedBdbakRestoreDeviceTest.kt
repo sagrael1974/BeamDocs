@@ -226,6 +226,37 @@ class PreservedBdbakRestoreDeviceTest {
     }
 
     /**
+     * Page tools R1: the last v4 archive with an elements payload v2 (`f05345d6`) restores its
+     * edited document with source, current PDF, signature snapshot and readable elements.
+     */
+    @Test
+    fun aV4ArchiveWithAV2ElementsPayloadRestoresTheEditedDocument() = runBlocking {
+        assertEquals(EncryptedRestoreResult(restored = 1, failed = 0, error = null), restoreFile(V4_EDITED))
+
+        val row = rows().single()
+        assertEquals("Sample edited form.pdf", row.fileName)
+        assertEquals(2L, row.revisionNumber)
+        assertEquals("source", V4_EDITED.pdfSha256[0], sha256(wiring.restoredPdfBytes(database, store, row.fileUri)))
+        assertEquals("current", V4_EDITED.pdfSha256[1], sha256(wiring.restoredPdfBytes(database, store, row.currentPdfRef)))
+        val payloads = wiring.payloads(store)
+        val signature = requireNotNull(
+            payloads.read(wiring.storageKeyOf(database, row.signatureSnapshotRef, ArtifactKind.DOCUMENT_THUMBNAIL), EncryptedPayloadKind.SIGNATURE_SNAPSHOT)
+        )
+        assertEquals(V3_SIGNATURE_PNG_SHA256, sha256(signature))
+        val elementsBytes = requireNotNull(
+            payloads.read(wiring.storageKeyOf(database, row.editingPayloadRef, ArtifactKind.DOCUMENT_TEXT_ARTIFACT), EncryptedPayloadKind.EDITING_ELEMENTS)
+        )
+        val source = ArtifactRefCodec.decodeOrNull(row.fileUri, ArtifactKind.DOCUMENT_PDF) as DocumentPdfRef
+        val elements = requireNotNull(EditableDocumentElementsCodec.decode(elementsBytes, source, row.revisionNumber, 1)) {
+            "the restored elements payload must decode against the restored source"
+        }
+        assertTrue("payload v2 reads as the source page layout", elements.layout.isSource)
+        assertEquals(listOf("Sample filled"), elements.elements.mapNotNull { (it.content as? EditableElementContent.Text)?.text })
+        val signatureElement = elements.elements.mapNotNull { it.content as? EditableElementContent.Signature }.single()
+        assertEquals(ArtifactRefCodec.decodeOrNull(row.signatureSnapshotRef, ArtifactKind.DOCUMENT_THUMBNAIL), signatureElement.snapshot)
+    }
+
+    /**
      * BK1: the values restore forces on every row of a v1-v3 archive. They come from
      * `DocumentsRepositoryImpl.saveRestoredDocumentsAtomically` and the entity defaults, which the
      * `:data:backup` JVM test cannot see. BK2 must keep them for these archives.
@@ -290,7 +321,8 @@ class PreservedBdbakRestoreDeviceTest {
         )
         val V4 = Archive("v4-5bc5e9ba.bdbak", "54740dfe3fbabed31ad6b369376d1b8ae99ddec7f23b34796c2e25d9a904d59c", listOf("6a40d6c900e381b0cdd08b93a51c7fc7e1cc700e89306e0ce94573e68f3f5a66", "854afa1f08b8db09c6b5f99e5a1393fac83be4a4e6c7b7825b075681a3b4152b"))
         val V4_LEARNING = Archive("v4-d2a1f5e7.bdbak", "d988fdc2cd587c0fb72389b25c014470d30e4f0548f8c26f4f050274007d81c0", listOf("6a40d6c900e381b0cdd08b93a51c7fc7e1cc700e89306e0ce94573e68f3f5a66", "854afa1f08b8db09c6b5f99e5a1393fac83be4a4e6c7b7825b075681a3b4152b"))
-        val ARCHIVES = listOf(V1, V2_EARLY, V2_LATE, V3, V3_FULL, V4, V4_LEARNING)
+        val V4_EDITED = Archive("v4-f05345d6.bdbak", "200be9146c2991f506b64da5209c2c5ff4c1d33b1c0fc39bd56f9b3f38171611", listOf("1f0a4a9ab133586a2b669d79e5df512458988386fcf00d52ccd7e628af631bd2", "c3a59398a8e2cf68c9934acf21f2c5d030e8a17534b573ede8e998096d6a8066"))
+        val ARCHIVES = listOf(V1, V2_EARLY, V2_LATE, V3, V3_FULL, V4, V4_LEARNING, V4_EDITED)
         const val V3_SIGNATURE_PNG_SHA256 = "08ced2188e8d3228c1911aeb0b9a4acd72647e5376c79bb7dc73618cb382d75c"
 
         fun sha256(bytes: ByteArray): String =

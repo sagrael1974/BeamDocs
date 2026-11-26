@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.artifact.ArtifactKind
 import com.rafaelpaula.beamdocs.core.artifact.ArtifactRefCodec
 import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 
 /**
  * One element of an editing session, as saved and reopened. [id] is stable across saves. A
@@ -26,7 +27,13 @@ class EditableRevision(
     val revision: Long,
     val elements: List<RevisionElement>,
     /** PNG of the document-owned signature, decrypted in memory, when the revision has one. */
-    val signaturePng: ByteArray?
+    val signaturePng: ByteArray?,
+    /**
+     * The committed page layout (page tools K1); element page indices are source indices (K2).
+     * `loadRevision` always sets it. `null` only in a snapshot the editor builds itself, which never
+     * changes the layout until the editor shows one (page tools R3).
+     */
+    val layout: PageLayout? = null
 ) {
     override fun toString(): String = "EditableRevision(redacted)"
 }

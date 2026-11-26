@@ -28,6 +28,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.signatures.data.SignatureRepository
@@ -165,6 +166,7 @@ internal class Bk4ProofLibrarySeed(
                                 source = source,
                                 revision = revision,
                                 pageCount = row.pageCount,
+                                layout = PageLayout.identity(row.pageCount),
                                 elements = listOf(
                                     EditableDocumentElement(
                                         id = 1,
