@@ -116,7 +116,12 @@
     <string name="error_pdf_too_many_pages">BeamDocs obsługuje PDF-y do 150 stron.</string>
     <string name="error_signing_too_many_pages">Podpisywanie obsługuje PDF-y do 30 stron.</string>
     <string name="signature_unavailable_too_many_pages_title">Za dużo stron do podpisania</string>
-    <string name="signature_unavailable_too_many_pages_body">Ten PDF ma %1$d stron. Podpisywanie obsługuje do %2$d stron. Oryginalny plik nie został zmieniony.</string>
+    <plurals name="signature_unavailable_too_many_pages_body">
+        <item quantity="one">Ten PDF ma %1$d stronę. Podpisywanie obsługuje do %2$d stron. Oryginalny plik nie został zmieniony.</item>
+        <item quantity="few">Ten PDF ma %1$d strony. Podpisywanie obsługuje do %2$d stron. Oryginalny plik nie został zmieniony.</item>
+        <item quantity="many">Ten PDF ma %1$d stron. Podpisywanie obsługuje do %2$d stron. Oryginalny plik nie został zmieniony.</item>
+        <item quantity="other">Ten PDF ma %1$d stron. Podpisywanie obsługuje do %2$d stron. Oryginalny plik nie został zmieniony.</item>
+    </plurals>
     <string name="signature_unavailable_too_large_title">PDF zbyt duży</string>
     <string name="signature_unavailable_too_large_body">Ten PDF jest obecnie zbyt duży do podpisania. Oryginalny plik nie został zmieniony.</string>
     <string name="signature_error_invalid_page">Tej strony nie można już podpisać. Wróć i spróbuj ponownie.</string>
@@ -499,14 +504,19 @@
     <string name="backup_finished">Backup zakończony.</string>
     <string name="backup_failed">Backup nie powiódł się. Sprawdź dostęp do folderu i wolne miejsce, potem spróbuj ponownie. Biblioteka BeamDocs nie została zmieniona.</string>
     <string name="backup_last_never">Nigdy nie uruchomiono</string>
-    <string name="backup_last_completed">Zakończono: skopiowano PDF-y: %1$d</string>
+    <plurals name="backup_last_completed">
+        <item quantity="one">Zakończono: skopiowano %1$d PDF</item>
+        <item quantity="few">Zakończono: skopiowano %1$d PDF-y</item>
+        <item quantity="many">Zakończono: skopiowano %1$d PDF-ów</item>
+        <item quantity="other">Zakończono: skopiowano %1$d PDF-ów</item>
+    </plurals>
     <string name="backup_last_completed_with_issues">Zakończono z problemami: skopiowano %1$d, pominięto %2$d, błędów %3$d</string>
     <string name="backup_last_failed">Niepowodzenie</string>
     <string name="restore_auto_preview_title">Podgląd backupu</string>
     <string name="restore_auto_preview_loading">Sprawdzanie plików kopii…</string>
     <string name="restore_auto_copy_notice">Przywracanie tworzy nowe kopie dokumentów i nie zmienia obecnej biblioteki.</string>
     <string name="restore_auto_source">Źródło: %1$s</string>
-    <string name="restore_auto_preview_counts">%1$d PDF-ów do przywrócenia, %2$d pominiętych lub brakujących</string>
+    <string name="restore_auto_preview_counts">PDF-y do przywrócenia: %1$d, pominięte lub brakujące: %2$d</string>
     <string name="restore_auto_updated_at">Kopia zaktualizowana: %1$s</string>
     <string name="restore_auto_folders">Foldery: %1$s</string>
     <string name="restore_auto_run">Przywróć kopie</string>
@@ -539,8 +549,18 @@
     <string name="encrypted_backup_password_confirm_label">Powtórz hasło</string>
     <string name="encrypted_backup_password_mismatch">Hasła nie są takie same.</string>
     <string name="encrypted_backup_last_never">Nie ma jeszcze kopii.</string>
-    <string name="encrypted_backup_last_completed">Ostatnia kopia: %1$s, dokumenty: %2$d.</string>
-    <string name="encrypted_backup_last_completed_with_issues">Ostatnia kopia: %1$s, dokumenty: %2$d, pominięte: %3$d.</string>
+    <plurals name="encrypted_backup_last_completed">
+        <item quantity="one">Ostatnia kopia: %1$s, %2$d dokument.</item>
+        <item quantity="few">Ostatnia kopia: %1$s, %2$d dokumenty.</item>
+        <item quantity="many">Ostatnia kopia: %1$s, %2$d dokumentów.</item>
+        <item quantity="other">Ostatnia kopia: %1$s, %2$d dokumentów.</item>
+    </plurals>
+    <plurals name="encrypted_backup_last_completed_with_issues">
+        <item quantity="one">Ostatnia kopia: %1$s, %2$d dokument, pominięte: %3$d.</item>
+        <item quantity="few">Ostatnia kopia: %1$s, %2$d dokumenty, pominięte: %3$d.</item>
+        <item quantity="many">Ostatnia kopia: %1$s, %2$d dokumentów, pominięte: %3$d.</item>
+        <item quantity="other">Ostatnia kopia: %1$s, %2$d dokumentów, pominięte: %3$d.</item>
+    </plurals>
     <string name="encrypted_backup_last_failed">Ostatnia próba nie powiodła się: %1$s.</string>
     <string name="encrypted_backup_last_signature_skipped">Zapisany podpis nie został dołączony.</string>
     <string name="encrypted_restore_action">Przywróć .bdbak</string>

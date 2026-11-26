@@ -106,7 +106,11 @@
     <string name="signature_preview_unavailable_title">Anteprima non disponibile</string>
     <string name="signature_preview_unavailable_body">Al momento non è possibile mostrare questo PDF per la firma. Il file originale non è stato modificato.</string>
     <string name="signature_unavailable_too_many_pages_title">Troppe pagine da firmare</string>
-    <string name="signature_unavailable_too_many_pages_body">Questo PDF ha %1$d pagine. La firma supporta fino a %2$d pagine. Il file originale non è stato modificato.</string>
+    <plurals name="signature_unavailable_too_many_pages_body">
+        <item quantity="one">Questo PDF ha %1$d pagina. La firma supporta fino a %2$d pagine. Il file originale non è stato modificato.</item>
+        <item quantity="many">Questo PDF ha %1$d pagine. La firma supporta fino a %2$d pagine. Il file originale non è stato modificato.</item>
+        <item quantity="other">Questo PDF ha %1$d pagine. La firma supporta fino a %2$d pagine. Il file originale non è stato modificato.</item>
+    </plurals>
     <string name="signature_unavailable_too_large_title">PDF troppo grande</string>
     <string name="signature_unavailable_too_large_body">Questo PDF è troppo grande per essere firmato al momento. Il file originale non è stato modificato.</string>
     <string name="signature_error_invalid_page">Questa pagina non può più essere firmata. Torna indietro e riprova.</string>
@@ -472,14 +476,18 @@
     <string name="backup_finished">Backup completato.</string>
     <string name="backup_failed">Backup non riuscito. Controlla l\'accesso alla cartella e riprova.</string>
     <string name="backup_last_never">Mai eseguito</string>
-    <string name="backup_last_completed">Completato: %1$d PDF copiati</string>
-    <string name="backup_last_completed_with_issues">Completato con problemi: %1$d copiati, %2$d saltati, %3$d non riusciti</string>
+    <plurals name="backup_last_completed">
+        <item quantity="one">Completato: %1$d PDF copiato</item>
+        <item quantity="many">Completato: %1$d PDF copiati</item>
+        <item quantity="other">Completato: %1$d PDF copiati</item>
+    </plurals>
+    <string name="backup_last_completed_with_issues">Completato con problemi. Copiati: %1$d, saltati: %2$d, non riusciti: %3$d</string>
     <string name="backup_last_failed">Non riuscito</string>
     <string name="restore_auto_preview_title">Anteprima backup</string>
     <string name="restore_auto_preview_loading">Controllo dei file del backup…</string>
     <string name="restore_auto_copy_notice">Il ripristino crea nuove copie e non modifica la libreria attuale.</string>
     <string name="restore_auto_source">Origine: %1$s</string>
-    <string name="restore_auto_preview_counts">%1$d PDF ripristinabili, %2$d saltati o mancanti</string>
+    <string name="restore_auto_preview_counts">PDF ripristinabili: %1$d, saltati o mancanti: %2$d</string>
     <string name="restore_auto_updated_at">Backup aggiornato: %1$s</string>
     <string name="restore_auto_folders">Cartelle: %1$s</string>
     <string name="restore_auto_run">Ripristina copie</string>
@@ -490,7 +498,7 @@
     <string name="restore_auto_failed">Ripristino non riuscito. Controlla l’accesso alla cartella e riprova.</string>
     <string name="restore_auto_no_manifest">Nessun backup trovato. Scegli la cartella principale, una sessione Manual o una cartella mensile Auto, non solo una cartella con PDF.</string>
     <string name="restore_auto_refresh_required">Il backup è cambiato. Aggiorna l’anteprima prima del ripristino.</string>
-    <string name="restore_auto_result_summary">Ripristinati %1$d, saltati %2$d, non riusciti %3$d</string>
+    <string name="restore_auto_result_summary">Ripristinati: %1$d, saltati: %2$d, non riusciti: %3$d</string>
     <string name="scan_paper_document">Scansiona documento</string>
     <string name="import_pdf">Importa PDF</string>
     <string name="scanner_loading">Preparazione scanner…</string>
@@ -728,8 +736,16 @@
     <string name="encrypted_backup_password_confirm_label">Ripeti la password</string>
     <string name="encrypted_backup_password_mismatch">Le password non coincidono.</string>
     <string name="encrypted_backup_last_never">Non hai ancora una copia.</string>
-    <string name="encrypted_backup_last_completed">Ultima copia: %1$s, %2$d documenti.</string>
-    <string name="encrypted_backup_last_completed_with_issues">Ultima copia: %1$s, %2$d documenti, %3$d saltati.</string>
+    <plurals name="encrypted_backup_last_completed">
+        <item quantity="one">Ultima copia: %1$s, %2$d documento.</item>
+        <item quantity="many">Ultima copia: %1$s, %2$d documenti.</item>
+        <item quantity="other">Ultima copia: %1$s, %2$d documenti.</item>
+    </plurals>
+    <plurals name="encrypted_backup_last_completed_with_issues">
+        <item quantity="one">Ultima copia: %1$s, %2$d documento, saltati: %3$d.</item>
+        <item quantity="many">Ultima copia: %1$s, %2$d documenti, saltati: %3$d.</item>
+        <item quantity="other">Ultima copia: %1$s, %2$d documenti, saltati: %3$d.</item>
+    </plurals>
     <string name="encrypted_backup_last_failed">Ultimo tentativo non riuscito: %1$s.</string>
     <string name="encrypted_backup_last_signature_skipped">La firma salvata non è stata inclusa.</string>
     <string name="encrypted_restore_action">Ripristina .bdbak</string>

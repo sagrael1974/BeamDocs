@@ -46,7 +46,10 @@
     <string name="error_pdf_too_many_pages">BeamDocs unterstützt PDFs mit bis zu 150 Seiten.</string>
     <string name="error_signing_too_many_pages">Signieren unterstützt PDFs mit bis zu 30 Seiten.</string>
     <string name="signature_unavailable_too_many_pages_title">Zu viele Seiten zum Signieren</string>
-    <string name="signature_unavailable_too_many_pages_body">Diese PDF hat %1$d Seiten. Signieren unterstützt bis zu %2$d Seiten. Die Originaldatei wurde nicht geändert.</string>
+    <plurals name="signature_unavailable_too_many_pages_body">
+        <item quantity="one">Diese PDF hat %1$d Seite. Signieren unterstützt bis zu %2$d Seiten. Die Originaldatei wurde nicht geändert.</item>
+        <item quantity="other">Diese PDF hat %1$d Seiten. Signieren unterstützt bis zu %2$d Seiten. Die Originaldatei wurde nicht geändert.</item>
+    </plurals>
     <string name="signature_unavailable_too_large_title">PDF zu groß</string>
     <string name="signature_unavailable_too_large_body">Diese PDF ist derzeit zu groß zum Signieren. Die Originaldatei wurde nicht geändert.</string>
     <string name="signature_error_invalid_page">Diese Seite kann nicht mehr signiert werden. Geh zurück und versuch es erneut.</string>
@@ -473,14 +476,17 @@
     <string name="backup_finished">Backup abgeschlossen.</string>
     <string name="backup_failed">Backup fehlgeschlagen. Prüfe Ordnerzugriff und freien Speicher und versuche es erneut. Deine BeamDocs-Bibliothek bleibt unverändert.</string>
     <string name="backup_last_never">Noch nie ausgeführt</string>
-    <string name="backup_last_completed">Abgeschlossen: %1$d PDF(s) kopiert</string>
+    <plurals name="backup_last_completed">
+        <item quantity="one">Abgeschlossen: %1$d PDF kopiert</item>
+        <item quantity="other">Abgeschlossen: %1$d PDFs kopiert</item>
+    </plurals>
     <string name="backup_last_completed_with_issues">Mit Problemen abgeschlossen: %1$d kopiert, %2$d übersprungen, %3$d fehlgeschlagen</string>
     <string name="backup_last_failed">Fehlgeschlagen</string>
     <string name="restore_auto_preview_title">Backup-Vorschau</string>
     <string name="restore_auto_preview_loading">Dateien im Backup werden geprüft…</string>
     <string name="restore_auto_copy_notice">Die Wiederherstellung erstellt neue Dokumentkopien und ändert deine aktuelle Bibliothek nicht.</string>
     <string name="restore_auto_source">Quelle: %1$s</string>
-    <string name="restore_auto_preview_counts">%1$d wiederherstellbare PDF(s), %2$d übersprungen oder fehlend</string>
+    <string name="restore_auto_preview_counts">Wiederherstellbare PDFs: %1$d, übersprungen oder fehlend: %2$d</string>
     <string name="restore_auto_updated_at">Backup aktualisiert: %1$s</string>
     <string name="restore_auto_folders">Ordner: %1$s</string>
     <string name="restore_auto_run">Kopien wiederherstellen</string>
@@ -513,8 +519,14 @@
     <string name="encrypted_backup_password_confirm_label">Passwort wiederholen</string>
     <string name="encrypted_backup_password_mismatch">Die Passw&#246;rter stimmen nicht &#252;berein.</string>
     <string name="encrypted_backup_last_never">Noch keine Kopie.</string>
-    <string name="encrypted_backup_last_completed">Letzte Kopie: %1$s, %2$d Dokumente.</string>
-    <string name="encrypted_backup_last_completed_with_issues">Letzte Kopie: %1$s, %2$d Dokumente, %3$d &#252;bersprungen.</string>
+    <plurals name="encrypted_backup_last_completed">
+        <item quantity="one">Letzte Kopie: %1$s, %2$d Dokument.</item>
+        <item quantity="other">Letzte Kopie: %1$s, %2$d Dokumente.</item>
+    </plurals>
+    <plurals name="encrypted_backup_last_completed_with_issues">
+        <item quantity="one">Letzte Kopie: %1$s, %2$d Dokument, %3$d übersprungen.</item>
+        <item quantity="other">Letzte Kopie: %1$s, %2$d Dokumente, %3$d übersprungen.</item>
+    </plurals>
     <string name="encrypted_backup_last_failed">Letzter Versuch fehlgeschlagen: %1$s.</string>
     <string name="encrypted_backup_last_signature_skipped">Die gespeicherte Unterschrift wurde nicht eingeschlossen.</string>
     <string name="encrypted_restore_action">.bdbak wiederherstellen</string>

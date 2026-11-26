@@ -106,7 +106,10 @@
     <string name="error_pdf_too_many_pages">BeamDocs supports PDFs up to 150 pages.</string>
     <string name="error_signing_too_many_pages">Signing supports PDFs up to 30 pages.</string>
     <string name="signature_unavailable_too_many_pages_title">Too many pages to sign</string>
-    <string name="signature_unavailable_too_many_pages_body">This PDF has %1$d pages. Signing supports up to %2$d pages. The original file was not changed.</string>
+    <plurals name="signature_unavailable_too_many_pages_body">
+        <item quantity="one">This PDF has %1$d page. Signing supports up to %2$d pages. The original file was not changed.</item>
+        <item quantity="other">This PDF has %1$d pages. Signing supports up to %2$d pages. The original file was not changed.</item>
+    </plurals>
     <string name="signature_unavailable_too_large_title">PDF too large</string>
     <string name="signature_unavailable_too_large_body">This PDF is too large to sign right now. The original file was not changed.</string>
     <string name="signature_error_invalid_page">This page can no longer be signed. Go back and try again.</string>
@@ -491,14 +494,17 @@
     <string name="backup_finished">Backup finished.</string>
     <string name="backup_failed">Backup failed. Check folder access and storage space, then try again. Your BeamDocs library is unchanged.</string>
     <string name="backup_last_never">Never run</string>
-    <string name="backup_last_completed">Completed: %1$d PDF(s) copied</string>
+    <plurals name="backup_last_completed">
+        <item quantity="one">Completed: %1$d PDF copied</item>
+        <item quantity="other">Completed: %1$d PDFs copied</item>
+    </plurals>
     <string name="backup_last_completed_with_issues">Completed with issues: %1$d copied, %2$d skipped, %3$d failed</string>
     <string name="backup_last_failed">Failed</string>
     <string name="restore_auto_preview_title">Backup preview</string>
     <string name="restore_auto_preview_loading">Checking files in the backup…</string>
     <string name="restore_auto_copy_notice">Restore creates new document copies and does not change your current library.</string>
     <string name="restore_auto_source">Source: %1$s</string>
-    <string name="restore_auto_preview_counts">%1$d restorable PDF(s), %2$d skipped or missing</string>
+    <string name="restore_auto_preview_counts">PDFs to restore: %1$d, skipped or missing: %2$d</string>
     <string name="restore_auto_updated_at">Backup updated: %1$s</string>
     <string name="restore_auto_folders">Folders: %1$s</string>
     <string name="restore_auto_run">Restore copies</string>
@@ -531,8 +537,14 @@
     <string name="encrypted_backup_password_confirm_label">Repeat password</string>
     <string name="encrypted_backup_password_mismatch">The passwords do not match.</string>
     <string name="encrypted_backup_last_never">No backup yet.</string>
-    <string name="encrypted_backup_last_completed">Last backup: %1$s, %2$d documents.</string>
-    <string name="encrypted_backup_last_completed_with_issues">Last backup: %1$s, %2$d documents, %3$d skipped.</string>
+    <plurals name="encrypted_backup_last_completed">
+        <item quantity="one">Last backup: %1$s, %2$d document.</item>
+        <item quantity="other">Last backup: %1$s, %2$d documents.</item>
+    </plurals>
+    <plurals name="encrypted_backup_last_completed_with_issues">
+        <item quantity="one">Last backup: %1$s, %2$d document, %3$d skipped.</item>
+        <item quantity="other">Last backup: %1$s, %2$d documents, %3$d skipped.</item>
+    </plurals>
     <string name="encrypted_backup_last_failed">Last attempt failed: %1$s.</string>
     <string name="encrypted_backup_last_signature_skipped">The saved signature was not included.</string>
     <string name="encrypted_restore_action">Restore .bdbak</string>
