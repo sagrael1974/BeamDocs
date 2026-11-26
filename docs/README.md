@@ -72,6 +72,9 @@ the history of a decision, never as current rules.
 
 Open:
 
+- `docs/codex/WORK_ORDER_PLAN.md` - work order agreed with Rafael on
+  2026-11-26: warm-up, Redesign B (tokens, then screens), page tools UI, ID/passport
+  scan, PDF merge, Free/Pro and billing, release. Points to each topic's own plan.
 - `docs/codex/FILL_SIGN_UX_POLISH_PLAN.md` - Fill and sign editor polish:
   K2V tool pill, offset frame, multiplicative resize, compact selection bar,
   on-screen size kept while typing (package A), plus the package B spike.

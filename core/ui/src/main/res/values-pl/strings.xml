@@ -284,7 +284,6 @@
     <string name="ocr_coverage_skipped_pages">Nierozpoznane, osiągnięto limit stron: %1$s</string>
     <string name="detail_action_move_short">Przenieś do folderu</string>
     <string name="move_to_folder">Przenieś do folderu</string>
-    <string name="documents_moved_to">dokumenty przeniesione do</string>
     <plurals name="folder_document_count">
         <item quantity="one">%d dokument</item>
         <item quantity="few">%d dokumenty</item>
@@ -293,11 +292,9 @@
     </plurals>
     <string name="action_show">Pokaż</string>
     <string name="folder_deleted">Folder usunięty</string>
-    <string name="documents_kept">dokumenty zachowane</string>
     <string name="delete_folder_title">Usunąć folder?</string>
     <string name="delete_folder_confirm_prefix">Folder</string>
     <string name="delete_folder_confirm_suffix">zostanie usunięty.</string>
-    <string name="documents_kept_explanation">Dokumenty nie zostaną usunięte. Pozostaną dostępne w sekcji \"Wszystkie dokumenty\".</string>
     <string name="delete_folder_action">Usuń folder</string>
     <string name="folder_renamed">Nazwa folderu zmieniona</string>
     <string name="rename_folder_title">Zmień nazwę folderu</string>
@@ -578,6 +575,36 @@
         <item quantity="few">Usunięto %d dokumenty</item>
         <item quantity="many">Usunięto %d dokumentów</item>
         <item quantity="other">Usunięto %d dokumentów</item>
+    </plurals>
+    <plurals name="documents_moved">
+        <item quantity="one">Przeniesiono %1$d dokument do „%2$s”</item>
+        <item quantity="few">Przeniesiono %1$d dokumenty do „%2$s”</item>
+        <item quantity="many">Przeniesiono %1$d dokumentów do „%2$s”</item>
+        <item quantity="other">Przeniesiono %1$d dokumentów do „%2$s”</item>
+    </plurals>
+    <plurals name="folder_deleted_documents_kept">
+        <item quantity="one">Folder usunięty. Zachowano %d dokument.</item>
+        <item quantity="few">Folder usunięty. Zachowano %d dokumenty.</item>
+        <item quantity="many">Folder usunięty. Zachowano %d dokumentów.</item>
+        <item quantity="other">Folder usunięty. Zachowano %d dokumentów.</item>
+    </plurals>
+    <plurals name="documents_kept_explanation_count">
+        <item quantity="one">%d dokument nie zostanie usunięty. Pozostanie dostępny w sekcji \"Wszystkie dokumenty\".</item>
+        <item quantity="few">%d dokumenty nie zostaną usunięte. Pozostaną dostępne w sekcji \"Wszystkie dokumenty\".</item>
+        <item quantity="many">%d dokumentów nie zostanie usuniętych. Pozostaną dostępne w sekcji \"Wszystkie dokumenty\".</item>
+        <item quantity="other">%d dokumentów nie zostanie usuniętych. Pozostaną dostępne w sekcji \"Wszystkie dokumenty\".</item>
+    </plurals>
+    <plurals name="delete_documents_confirm_title">
+        <item quantity="one">Usuń dokument</item>
+        <item quantity="few">Usuń %d dokumenty</item>
+        <item quantity="many">Usuń %d dokumentów</item>
+        <item quantity="other">Usuń %d dokumentów</item>
+    </plurals>
+    <plurals name="delete_documents_confirm_message">
+        <item quantity="one">Czy na pewno chcesz usunąć ten dokument? Tej operacji nie można cofnąć.</item>
+        <item quantity="few">Czy na pewno chcesz usunąć te %d dokumenty? Tej operacji nie można cofnąć.</item>
+        <item quantity="many">Czy na pewno chcesz usunąć tych %d dokumentów? Tej operacji nie można cofnąć.</item>
+        <item quantity="other">Czy na pewno chcesz usunąć tych %d dokumentów? Tej operacji nie można cofnąć.</item>
     </plurals>
     <string name="action_sign_now">Podpisz</string>
     <string name="post_scan_action_share">Udostępnij</string>

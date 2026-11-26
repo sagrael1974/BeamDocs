@@ -217,14 +217,11 @@
     <string name="ocr_status_done">Tekst gevonden</string>
     <string name="ocr_status_no_text">Geen leesbare tekst gevonden</string>
     <string name="ocr_search_hint">Zoeken… sommige documenten worden nog verwerkt.</string>
-    <string name="documents_moved_to">documenten verplaatst naar</string>
     <string name="action_show">Weergeven</string>
     <string name="folder_deleted">Map verwijderd</string>
-    <string name="documents_kept">documenten behouden</string>
     <string name="delete_folder_title">Map verwijderen?</string>
     <string name="delete_folder_confirm_prefix">De map</string>
     <string name="delete_folder_confirm_suffix">wordt verwijderd.</string>
-    <string name="documents_kept_explanation">De documenten worden niet verwijderd. Ze blijven beschikbaar onder \"Alle documenten\".</string>
     <string name="delete_folder_action">Map verwijderen</string>
     <string name="folder_renamed">Map hernoemd</string>
     <string name="rename_folder_title">Map hernoemen</string>
@@ -504,6 +501,26 @@
     <plurals name="documents_deleted">
         <item quantity="one">Document verwijderd</item>
         <item quantity="other">%d documenten verwijderd</item>
+    </plurals>
+    <plurals name="documents_moved">
+        <item quantity="one">%1$d document verplaatst naar ‘%2$s’</item>
+        <item quantity="other">%1$d documenten verplaatst naar ‘%2$s’</item>
+    </plurals>
+    <plurals name="folder_deleted_documents_kept">
+        <item quantity="one">Map verwijderd. %d document behouden.</item>
+        <item quantity="other">Map verwijderd. %d documenten behouden.</item>
+    </plurals>
+    <plurals name="documents_kept_explanation_count">
+        <item quantity="one">%d document wordt niet verwijderd. Het blijft beschikbaar onder \"Alle documenten\".</item>
+        <item quantity="other">%d documenten worden niet verwijderd. Ze blijven beschikbaar onder \"Alle documenten\".</item>
+    </plurals>
+    <plurals name="delete_documents_confirm_title">
+        <item quantity="one">Document verwijderen</item>
+        <item quantity="other">%d documenten verwijderen</item>
+    </plurals>
+    <plurals name="delete_documents_confirm_message">
+        <item quantity="one">Weet u zeker dat u dit document wilt verwijderen? Dit kan niet ongedaan worden gemaakt.</item>
+        <item quantity="other">Weet u zeker dat u deze %d documenten wilt verwijderen? Dit kan niet ongedaan worden gemaakt.</item>
     </plurals>
     <string name="bulk_action_move">Naar map verplaatsen</string>
     <string name="bulk_action_share">Delen</string>

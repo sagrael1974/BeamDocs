@@ -94,14 +94,7 @@ private class DocumentsRouteEventAnnouncer(
         when (event) {
             is DocumentsEvent.FolderDeleted -> {
                 acknowledge()
-                show(
-                    if (event.documentCount > 0) {
-                        "${platform.string(R.string.folder_deleted)}. " +
-                            "${event.documentCount} ${platform.string(R.string.documents_kept)}."
-                    } else {
-                        platform.string(R.string.folder_deleted)
-                    }
-                )
+                show(DocumentsRouteMessages.folderDeleted(platform, event.documentCount))
             }
             is DocumentsEvent.ShowFolderOptions -> {
                 confirm()
@@ -146,9 +139,8 @@ private class DocumentsRouteEventAnnouncer(
     /** The move snackbar offers to follow the documents into their new folder. */
     private suspend fun announceMove(event: DocumentsEvent.DocumentsMoved) {
         acknowledge()
-        val target = event.folderName ?: platform.string(R.string.unfiled_documents)
         val result = chrome.snackbarHostState.showSnackbar(
-            message = "${event.count} ${platform.string(R.string.documents_moved_to)} $target",
+            message = DocumentsRouteMessages.documentsMoved(platform, event.count, event.folderName),
             actionLabel = platform.string(R.string.action_show),
             duration = SnackbarDuration.Short
         )

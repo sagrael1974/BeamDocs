@@ -275,18 +275,15 @@
     <string name="ocr_coverage_skipped_pages">Nicht erkannt, Seitenlimit erreicht: %1$s</string>
     <string name="detail_action_move_short">In Ordner verschieben</string>
     <string name="move_to_folder">In Ordner verschieben</string>
-    <string name="documents_moved_to">Dokumente verschoben nach</string>
     <plurals name="folder_document_count">
         <item quantity="one">%d Dokument</item>
         <item quantity="other">%d Dokumente</item>
     </plurals>
     <string name="action_show">Anzeigen</string>
     <string name="folder_deleted">Ordner gelöscht</string>
-    <string name="documents_kept">Dokumente erhalten</string>
     <string name="delete_folder_title">Ordner löschen?</string>
     <string name="delete_folder_confirm_prefix">Der Ordner</string>
     <string name="delete_folder_confirm_suffix">wird gelöscht.</string>
-    <string name="documents_kept_explanation">Die Dokumente werden nicht gelöscht. Sie bleiben unter \"Alle Dokumente\" verfügbar.</string>
     <string name="delete_folder_action">Ordner löschen</string>
     <string name="folder_renamed">Ordner umbenannt</string>
     <string name="rename_folder_title">Ordner umbenennen</string>
@@ -558,6 +555,26 @@
     <plurals name="documents_deleted">
         <item quantity="one">Dokument gelöscht</item>
         <item quantity="other">%d Dokumente gelöscht</item>
+    </plurals>
+    <plurals name="documents_moved">
+        <item quantity="one">%1$d Dokument nach „%2$s“ verschoben</item>
+        <item quantity="other">%1$d Dokumente nach „%2$s“ verschoben</item>
+    </plurals>
+    <plurals name="folder_deleted_documents_kept">
+        <item quantity="one">Ordner gelöscht. %d Dokument bleibt erhalten.</item>
+        <item quantity="other">Ordner gelöscht. %d Dokumente bleiben erhalten.</item>
+    </plurals>
+    <plurals name="documents_kept_explanation_count">
+        <item quantity="one">%d Dokument wird nicht gelöscht. Es bleibt unter \"Alle Dokumente\" verfügbar.</item>
+        <item quantity="other">%d Dokumente werden nicht gelöscht. Sie bleiben unter \"Alle Dokumente\" verfügbar.</item>
+    </plurals>
+    <plurals name="delete_documents_confirm_title">
+        <item quantity="one">Dokument löschen</item>
+        <item quantity="other">%d Dokumente löschen</item>
+    </plurals>
+    <plurals name="delete_documents_confirm_message">
+        <item quantity="one">Möchtest du dieses Dokument wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.</item>
+        <item quantity="other">Möchtest du diese %d Dokumente wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.</item>
     </plurals>
     <string name="bulk_action_move">In Ordner verschieben</string>
     <string name="bulk_action_share">Teilen</string>

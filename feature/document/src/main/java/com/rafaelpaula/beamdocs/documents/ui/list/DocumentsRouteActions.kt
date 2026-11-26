@@ -26,6 +26,8 @@ internal class DocumentsRoutePlatform(
     val string: (Int) -> String,
     val formattedString: (Int, Any) -> String,
     val quantityString: (Int, Int) -> String,
+    /** A plural whose text takes the count as `%1$d` and one more argument as `%2$s`. */
+    val formattedQuantityString: (Int, Int, Any) -> String,
     val startChooser: (Intent) -> Boolean
 )
 
@@ -39,6 +41,9 @@ internal fun rememberDocumentsRoutePlatform(): DocumentsRoutePlatform {
             formattedString = { messageRes, argument -> resources.getString(messageRes, argument) },
             quantityString = { pluralRes, count ->
                 resources.getQuantityString(pluralRes, count, count)
+            },
+            formattedQuantityString = { pluralRes, count, argument ->
+                resources.getQuantityString(pluralRes, count, count, argument)
             },
             startChooser = { intent ->
                 try {
