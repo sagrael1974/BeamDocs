@@ -10,6 +10,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageRepository
 import com.rafaelpaula.beamdocs.core.file.PdfPageResult
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentEditingBaseAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
@@ -31,12 +32,14 @@ import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 @HiltViewModel
 class PdfViewerViewModel @Inject constructor(
     private val documentResolver: PdfViewerDocumentResolver,
-    private val sessionCoordinator: PdfViewerSessionCoordinator
+    private val sessionCoordinator: PdfViewerSessionCoordinator,
+    private val editingBase: DocumentEditingBaseAccess
 ) : ViewModel() {
     internal constructor(
         pageLoader: PdfViewerPageLoader,
-        documentResolver: PdfViewerDocumentResolver
-    ) : this(documentResolver, PdfViewerSessionCoordinator(pageLoader))
+        documentResolver: PdfViewerDocumentResolver,
+        editingBase: DocumentEditingBaseAccess
+    ) : this(documentResolver, PdfViewerSessionCoordinator(pageLoader), editingBase)
 
     val uiState: StateFlow<PdfViewerUiState> = sessionCoordinator.uiState
     private val _events = Channel<PdfViewerEvent>(Channel.BUFFERED)
@@ -44,6 +47,9 @@ class PdfViewerViewModel @Inject constructor(
 
     private var activeExternalDocument: PdfViewerDocument? = null
     private var hasOpenedDetailEntry = false
+
+    /** The document whose editing base this view model may hold; released when editing ends. */
+    private var editedDocumentId: Long? = null
 
     /**
      * Which file of the document the session shows. Every later open - a resume after the
@@ -58,7 +64,12 @@ class PdfViewerViewModel @Inject constructor(
         documentId: Long,
         initialPage: Int = 0,
         targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX
-    ) {
+    ) = resolveAndOpen(documentId, targetWidthPx) {
+        initialPage.takeUnless { it == 0 && sessionCoordinator.activeDocumentId == documentId } ?: uiState.value.visiblePage
+    }
+
+    /** Resolves the version in view and opens it on the page [pageFor] picks once the document resolved. */
+    private fun resolveAndOpen(documentId: Long, targetWidthPx: Int, pageFor: suspend () -> Int) {
         val requestGeneration = sessionCoordinator.beginDocumentResolution()
         val version = _version.value
         viewModelScope.launch {
@@ -71,11 +82,10 @@ class PdfViewerViewModel @Inject constructor(
                 sessionCoordinator.showOpenFailure()
                 return@launch
             }
+            val page = pageFor()
+            if (!sessionCoordinator.isCurrentDocumentResolution(requestGeneration)) return@launch
             activeExternalDocument = document
-            val restoredPage = initialPage.takeUnless {
-                it == 0 && sessionCoordinator.activeDocumentId == documentId
-            } ?: uiState.value.visiblePage
-            sessionCoordinator.openDocument(document, restoredPage, targetWidthPx, resolveAgain = resolveAgain(documentId))
+            sessionCoordinator.openDocument(document, page, targetWidthPx, resolveAgain = resolveAgain(documentId))
         }
     }
 
@@ -125,22 +135,39 @@ class PdfViewerViewModel @Inject constructor(
      */
     fun onEditingChanged(documentId: Long, editing: Boolean) {
         when {
-            editing -> showVersion(documentId, PdfViewerVersion.EDITING_BASE)
-            _version.value == PdfViewerVersion.EDITING_BASE -> showVersion(documentId, PdfViewerVersion.CURRENT)
+            editing -> {
+                editedDocumentId = documentId
+                showVersion(documentId, PdfViewerVersion.EDITING_BASE)
+            }
+            _version.value == PdfViewerVersion.EDITING_BASE -> {
+                showVersion(documentId, PdfViewerVersion.CURRENT)
+                releaseEditingBase()
+            }
         }
     }
 
     /** A save published a new current file: the viewer shows it, wherever editing left the version. */
     fun onRevisionSaved(documentId: Long) {
         if (_version.value == PdfViewerVersion.EDITING_BASE) _version.value = PdfViewerVersion.CURRENT
+        editingBase.release(documentId)
+        if (editedDocumentId == documentId) editedDocumentId = null
         reloadDocument(documentId)
     }
 
-    /** Shows [version] of [documentId] on the page in view; showing the version already shown does nothing. */
+    /**
+     * Shows [version] of [documentId]; showing the version already shown does nothing. The page in
+     * view stays the same page across the source order of the original and the display order of the
+     * current file and the editing base ([PdfViewerVersionPages]).
+     */
     fun showVersion(documentId: Long, version: PdfViewerVersion) {
-        if (_version.value == version) return
+        val from = _version.value
+        if (from == version) return
         _version.value = version
-        reloadDocument(documentId)
+        if (!PdfViewerVersionPages.needsLayout(from, version)) return reloadDocument(documentId)
+        val page = uiState.value.visiblePage
+        resolveAndOpen(documentId, sessionCoordinator.targetWidthPx) {
+            PdfViewerVersionPages.map(page, from, version, editingBase.committedLayout(documentId))
+        }
     }
 
     fun openDocument(
@@ -154,10 +181,10 @@ class PdfViewerViewModel @Inject constructor(
         targetWidthPx
     )
 
-    fun onShareClick() = emitExternalAction { PdfViewerEvent.ShareDocument(it.toDomainDocument()) }
-    fun onSharePress() = emitExternalAction { PdfViewerEvent.PrepareShareDocument(it.toDomainDocument()) }
-    fun onPrintClick() = emitExternalAction { PdfViewerEvent.PrintDocument(it.toDomainDocument(), it.displayName) }
-    fun onOpenExternallyClick() = emitExternalAction { PdfViewerEvent.OpenExternally(it.toDomainDocument()) }
+    fun onShareClick() = emitExternalAction { document, _ -> PdfViewerEvent.ShareDocument(document) }
+    fun onSharePress() = emitExternalAction { document, _ -> PdfViewerEvent.PrepareShareDocument(document) }
+    fun onPrintClick() = emitExternalAction { document, name -> PdfViewerEvent.PrintDocument(document, name) }
+    fun onOpenExternallyClick() = emitExternalAction { document, _ -> PdfViewerEvent.OpenExternally(document) }
     fun onVisiblePageChanged(pageIndex: Int, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) = sessionCoordinator.onVisiblePageChanged(pageIndex, targetWidthPx)
     fun onPageNeedsRender(pageIndex: Int, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) = sessionCoordinator.onPageNeedsRender(pageIndex, targetWidthPx)
     fun retryPage(pageIndex: Int, targetWidthPx: Int = DEFAULT_TARGET_WIDTH_PX) = sessionCoordinator.retryPage(pageIndex, targetWidthPx)
@@ -176,21 +203,30 @@ class PdfViewerViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        releaseEditingBase()
         sessionCoordinator.close()
         super.onCleared()
     }
 
-    /** Share, print and open-with follow the document the viewer actually reopened. */
+    private fun releaseEditingBase() {
+        editedDocumentId?.let(editingBase::release)
+        editedDocumentId = null
+    }
+
+    /** Share, print and open-with follow the document the viewer reopened, never its editing base. */
     private fun resolveAgain(documentId: Long): suspend () -> PdfViewerDocument? = {
         documentResolver.getDocument(documentId, _version.value)?.also { document ->
             if (sessionCoordinator.activeDocumentId == documentId) activeExternalDocument = document
         }
     }
 
-    private fun emitExternalAction(eventBuilder: (PdfViewerDocument) -> PdfViewerEvent) {
-        val document = activeExternalDocument
+    private fun emitExternalAction(eventBuilder: (DocumentItem, String) -> PdfViewerEvent) {
+        val viewed = activeExternalDocument
+        val document = viewed?.toDomainDocument()
         viewModelScope.launch {
-            _events.send(document?.let(eventBuilder) ?: PdfViewerEvent.ShowError(R.string.error_file_missing))
+            _events.send(
+                document?.let { eventBuilder(it, viewed.displayName) } ?: PdfViewerEvent.ShowError(R.string.error_file_missing)
+            )
         }
     }
 
@@ -213,17 +249,27 @@ data class PdfViewerDocument(
     val displayName: String,
     val pdfPath: String,
     val thumbnailUri: String?,
-    val pageCount: Int
+    val pageCount: Int,
+    /** [pdfPath] is the editing base, which never leaves the app (page tools R3a). */
+    val isEditingBase: Boolean = false,
+    /** The document's current file, which external actions get instead of an editing base. */
+    val currentFilePath: String? = null
 ) {
-    fun toDomainDocument(): DocumentItem = DocumentItem(
-        id = id,
-        fileName = fileName,
-        fileUri = pdfPath,
-        pdfPath = pdfPath,
-        thumbnailUri = thumbnailUri,
-        createdAt = 0L,
-        pageCount = pageCount
-    )
+    /** The file share, print and open-with get: never the editing base; `null` when there is none. */
+    val externalPdfPath: String? get() = if (isEditingBase) currentFilePath else pdfPath
+
+    /** The document an external action gets; `null` when there is no file it may hand on. */
+    fun toDomainDocument(): DocumentItem? = externalPdfPath?.let { path ->
+        DocumentItem(
+            id = id,
+            fileName = fileName,
+            fileUri = path,
+            pdfPath = path,
+            thumbnailUri = thumbnailUri,
+            createdAt = 0L,
+            pageCount = pageCount
+        )
+    }
 }
 
 interface PdfViewerPageLoader {
@@ -258,7 +304,8 @@ interface PdfViewerDocumentResolver {
 
 class RepositoryPdfViewerDocumentResolver @Inject constructor(
     private val documentsRepository: DocumentQueries,
-    private val pdfAccess: DocumentPdfAccess
+    private val pdfAccess: DocumentPdfAccess,
+    private val editingBase: DocumentEditingBaseAccess
 ) : PdfViewerDocumentResolver {
     override suspend fun getDocument(documentId: Long, version: PdfViewerVersion): PdfViewerDocument? {
         // The readable thumbnail stands in for the page until it renders. A restore after the
@@ -269,7 +316,8 @@ class RepositoryPdfViewerDocumentResolver @Inject constructor(
             PdfViewerVersion.CURRENT -> document.currentPdfPath
             // The original never stands in for a missing current file: only this explicit ask reads it.
             PdfViewerVersion.ORIGINAL -> pdfAccess.pdfPath(documentId, DocumentPdfPurpose.ORIGINAL_PREVIEW)
-            PdfViewerVersion.EDITING_BASE -> pdfAccess.pdfPath(documentId, DocumentPdfPurpose.EDITOR)
+            // The source in display order and rotation; the raw source for the source layout.
+            PdfViewerVersion.EDITING_BASE -> editingBase.pdfPath(documentId)
         } ?: return null
         return PdfViewerDocument(
             id = document.id,
@@ -281,7 +329,9 @@ class RepositoryPdfViewerDocumentResolver @Inject constructor(
             pdfPath = pdfPath,
             // The thumbnail pictures the current file; the original's first page renders instead.
             thumbnailUri = document.thumbnailUri.takeIf { version == PdfViewerVersion.CURRENT },
-            pageCount = document.pageCount
+            pageCount = document.pageCount,
+            isEditingBase = version == PdfViewerVersion.EDITING_BASE,
+            currentFilePath = document.currentPdfPath
         )
     }
 }

@@ -30,6 +30,18 @@ abstract class SignaturesBindingModule {
     ): com.rafaelpaula.beamdocs.signatures.domain.repository.DocumentRevisionRepository
 
     @Binds
+    @Singleton
+    abstract fun bindDocumentEditingBaseAccess(
+        impl: DerivedEditingBaseProvider
+    ): com.rafaelpaula.beamdocs.documents.domain.repository.DocumentEditingBaseAccess
+
+    @Binds
+    abstract fun bindCommittedLayoutSource(impl: CommittedLayoutReader): CommittedLayoutSource
+
+    @Binds
+    abstract fun bindEditingBaseWriter(impl: PageLayoutEditingBaseWriter): EditingBaseWriter
+
+    @Binds
     @IntoSet
     abstract fun bindSignatureWriteTempOwner(impl: SignatureWriteTempOwner): ProcessLeftoverOwner
 

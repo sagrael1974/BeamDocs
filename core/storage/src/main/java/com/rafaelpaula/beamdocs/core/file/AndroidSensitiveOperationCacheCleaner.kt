@@ -19,6 +19,7 @@ import javax.inject.Singleton
  * [ProcessLeftoverOwner] names its own temps and each [LiveRunLeftoverOwner] sweeps its dead runs;
  * one owner's ordinary failure is counted without stopping the others. The first-page preview
  * cache's legacy plaintext files (`fpv-*`, SEC2p) are purged by name, whatever the boundary. Each
+ * The derived editing base ([EditingBaseStore], page tools R3a) is wiped with the readable caches.
  * [ExternalScannerCache]
  * (the ML Kit directory, contributed by `:core:scanner`) is wiped too, unless a scanner is active.
  * Restore staging (a
@@ -29,6 +30,7 @@ import javax.inject.Singleton
 class AndroidSensitiveOperationCacheCleaner internal constructor(
     private val context: Context,
     private val firstPagePreviewCache: PdfFirstPagePreviewCache,
+    private val editingBaseStore: EditingBaseStore,
     private val leftoverOwners: Set<ProcessLeftoverOwner>,
     private val liveRunOwners: Set<LiveRunLeftoverOwner>,
     private val externalScannerCaches: Set<ExternalScannerCache>,
@@ -40,11 +42,12 @@ class AndroidSensitiveOperationCacheCleaner internal constructor(
     constructor(
         @ApplicationContext context: Context,
         firstPagePreviewCache: PdfFirstPagePreviewCache,
+        editingBaseStore: EditingBaseStore,
         leftoverOwners: Set<@JvmSuppressWildcards ProcessLeftoverOwner>,
         liveRunOwners: Set<@JvmSuppressWildcards LiveRunLeftoverOwner>,
         externalScannerCaches: Set<@JvmSuppressWildcards ExternalScannerCache>,
         dispatchers: CoroutineDispatchers
-    ) : this(context, firstPagePreviewCache, leftoverOwners, liveRunOwners, externalScannerCaches, dispatchers, File::delete)
+    ) : this(context, firstPagePreviewCache, editingBaseStore, leftoverOwners, liveRunOwners, externalScannerCaches, dispatchers, File::delete)
 
     private val directorySweep = ProcessLeftoverDirectorySweep(deleteFile)
 
@@ -80,6 +83,12 @@ class AndroidSensitiveOperationCacheCleaner internal constructor(
 
         sensitiveCacheDirs(includeExternalScannerCache).forEach { dir ->
             val result = dir.deleteContentsSafely()
+            deleted += result.deletedFiles
+            failed += result.failedDeletes
+        }
+
+        // The derived editing base: its own wipe also stops a build in flight from publishing.
+        editingBaseStore.wipe().also { result ->
             deleted += result.deletedFiles
             failed += result.failedDeletes
         }

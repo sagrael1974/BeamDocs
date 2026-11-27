@@ -9,13 +9,17 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageOpenResult
 import com.rafaelpaula.beamdocs.core.file.PdfPageRenderPriority
 import com.rafaelpaula.beamdocs.core.file.PdfPageResult
 import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentEditingBaseAccess
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerDocument
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerDocumentResolver
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerVersion
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerPageLoader
 import com.rafaelpaula.beamdocs.documents.ui.viewer.PdfViewerViewModel
+import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -214,7 +218,7 @@ class DetailPdfWorkspaceEntryInstrumentedTest {
         composeRule.waitForIdle()
     }
 
-    private fun viewModel(loader: FakePageLoader) = PdfViewerViewModel(loader, SyntheticDocumentResolver)
+    private fun viewModel(loader: FakePageLoader) = PdfViewerViewModel(loader, SyntheticDocumentResolver, NoEditingBase)
 
     private fun document(pageCount: Int = 1) = DocumentDetailUiModel(
         id = 1L,
@@ -243,6 +247,15 @@ private object SyntheticDocumentResolver : PdfViewerDocumentResolver {
         thumbnailUri = null,
         pageCount = PAGE_COUNT
     )
+}
+
+/** These tests never edit: the editing base is never asked for, only released. */
+private object NoEditingBase : DocumentEditingBaseAccess {
+    override suspend fun pdfPath(documentId: Long): String? = throw UnsupportedOperationException()
+    override suspend fun <T> withPdf(documentId: Long, block: suspend (File) -> T): DocumentPdfReadResult<T> =
+        throw UnsupportedOperationException()
+    override suspend fun committedLayout(documentId: Long): PageLayout? = throw UnsupportedOperationException()
+    override fun release(documentId: Long) = Unit
 }
 
 private class FakePageLoader : PdfViewerPageLoader {

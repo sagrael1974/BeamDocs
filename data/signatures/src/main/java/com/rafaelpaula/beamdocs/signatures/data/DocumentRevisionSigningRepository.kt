@@ -57,15 +57,10 @@ class DocumentRevisionSigningRepository @Inject constructor(
         val document = documentsRepository.getDocument(documentId) ?: return RevisionLoadOutcome.DocumentMissing
         val committed = (revisions.read(documentId) as? CommittedRevisionRead.Read)?.revision
             ?: return RevisionLoadOutcome.Unreadable
-        val bytes = committed.elements ?: return RevisionLoadOutcome.Loaded(
-            EditableRevision(committed.revision, emptyList(), null, document.sourceLayout())
-        )
-        val decoded = try {
-            EditableDocumentElementsCodec.decode(bytes, committed.source, committed.revision, document.pageCount)
-        } finally {
-            bytes.fill(0)
+        if (committed.elements == null) {
+            return RevisionLoadOutcome.Loaded(EditableRevision(committed.revision, emptyList(), null, document.sourceLayout()))
         }
-        val payload = decoded?.takeIf { it.elements.ownsOnly(committed.signature) }
+        val payload = committed.decodePayload(document.pageCount)?.takeIf { it.elements.ownsOnly(committed.signature) }
             ?: return RevisionLoadOutcome.Unreadable.also {
                 privacyLogger.error(SafeErrorCode.of("revision_payload_rejected"))
             }
@@ -95,13 +90,7 @@ class DocumentRevisionSigningRepository @Inject constructor(
         // A save renders from the new elements; of the old payload it needs only whether one exists
         // and its page layout.
         val hasPayload = committed.elements != null
-        val decodedLayout = committed.elements?.let { bytes ->
-            try {
-                EditableDocumentElementsCodec.decode(bytes, committed.source, committed.revision, document.pageCount)?.layout
-            } finally {
-                bytes.fill(0)
-            }
-        }
+        val decodedLayout = committed.decodePayload(document.pageCount)?.layout
         if (committed.revision != expectedRevision) return RevisionSaveOutcome.Stale
         // A payload that does not decode may hold any layout, and a save without a layout (`null`,
         // until page tools R3) would silently drop a committed reorder or rotation, an empty save

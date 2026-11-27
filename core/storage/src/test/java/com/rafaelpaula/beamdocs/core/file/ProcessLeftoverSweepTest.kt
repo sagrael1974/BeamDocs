@@ -63,6 +63,23 @@ class ProcessLeftoverSweepTest {
         assertAgedFamily(names, result)
     }
 
+    /** Page tools R3a, AC9: every base and build temp an earlier process left in the private directory goes. */
+    @Test
+    fun `editing base files and temps of an earlier process go whatever their name, files of this process stay`() {
+        val baseDir = File(cacheDir, EditingBaseStore.DIRECTORY)
+        val names = ageFamily(baseDir) { "base-${uuid(it)}.pdf" }
+        val oldTemp = file(baseDir, "base-${uuid(7)}.tmp", OLD)
+        val oldOther = file(baseDir, "anything", OLD)
+
+        val result = sweep(owners = setOf(EditingBaseLeftoverOwner()))
+
+        assertFalse(names.getValue("old").exists())
+        assertFalse(oldTemp.exists())
+        assertFalse(oldOther.exists())
+        (names - "old").forEach { (age, file) -> assertTrue("$age must stay", file.exists()) }
+        assertEquals(ProcessLeftoverSweepResult(removed = 3, kept = 5, failed = 0), result)
+    }
+
     @Test
     fun `OCR text read and write temps older than the boundary minus margin go, all others stay`() {
         val names = ageFamily(cacheDir) { "document_${it}_ocr_layout.bdtxt-${uuid(it)}.txt" }
@@ -410,6 +427,7 @@ class ProcessLeftoverSweepTest {
         val cleaner = AndroidSensitiveOperationCacheCleaner(
             context = context,
             firstPagePreviewCache = PdfFirstPagePreviewCache(context, dispatchers, PrivacyLogger(), SystemDefaultZoneClock, DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())),
+            editingBaseStore = EditingBaseStore(context),
             leftoverOwners = owners,
             liveRunOwners = liveRunOwners,
             externalScannerCaches = emptySet(),

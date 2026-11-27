@@ -32,7 +32,7 @@ class AndroidSensitiveOperationCacheCleanerTest {
         val readablePdf = readableDir.resolve("document.pdf").also { it.writeText("readable") }
         val restoreOwner = mock<LiveRunLeftoverOwner>()
         val cleaner = AndroidSensitiveOperationCacheCleaner(
-            context, firstPagePreviewCache(context), emptySet(), setOf(restoreOwner), setOf(scannerContribution), unconfined
+            context, firstPagePreviewCache(context), EditingBaseStore(context), emptySet(), setOf(restoreOwner), setOf(scannerContribution), unconfined
         )
 
         cleaner.clearReadableCaches(includeExternalScannerCache = true)
@@ -68,7 +68,7 @@ class AndroidSensitiveOperationCacheCleanerTest {
         }
 
         val cleaner = AndroidSensitiveOperationCacheCleaner(
-            context, firstPagePreviewCache(context), emptySet(), emptySet(), setOf(scannerContribution), unconfined
+            context, firstPagePreviewCache(context), EditingBaseStore(context), emptySet(), emptySet(), setOf(scannerContribution), unconfined
         )
         val result = cleaner.clearReadableCaches(includeExternalScannerCache = true)
 
@@ -99,7 +99,7 @@ class AndroidSensitiveOperationCacheCleanerTest {
         val scannerTemp = scannerCache.resolve("scan-cache.tmp").also { it.writeText("scan") }
 
         val cleaner = AndroidSensitiveOperationCacheCleaner(
-            context, firstPagePreviewCache(context), emptySet(), emptySet(), setOf(scannerContribution), unconfined
+            context, firstPagePreviewCache(context), EditingBaseStore(context), emptySet(), emptySet(), setOf(scannerContribution), unconfined
         )
         val result = cleaner.clearReadableCaches(includeExternalScannerCache = false)
 
@@ -107,6 +107,32 @@ class AndroidSensitiveOperationCacheCleanerTest {
         assertEquals(0, result.failedDeletes)
         assertFalse(pdf.exists())
         assertTrue(scannerTemp.exists())
+    }
+
+    /** Page tools R3a, AC7: the App Lock wipe deletes every file of the derived editing base. */
+    @Test
+    fun `app lock wipes the derived editing base and its build temps`() {
+        val cacheRoot = temporaryFolder.newFolder("cache")
+        val context = mock<Context> { on { cacheDir }.thenReturn(cacheRoot) }
+        whenever(context.applicationContext).thenReturn(context)
+        val store = EditingBaseStore(context)
+        val base = requireNotNull(store.publish(store.epoch(), store.newTempFile().also { it.writeText("base") }))
+        val temp = store.newTempFile().also { it.writeText("partial") }
+        val startedBeforeWipe = store.epoch()
+        val cleaner = AndroidSensitiveOperationCacheCleaner(
+            context, firstPagePreviewCache(context), store, emptySet(), emptySet(), setOf(scannerContribution), unconfined
+        )
+
+        val result = cleaner.clearReadableCaches(includeExternalScannerCache = false)
+
+        assertFalse(base.exists())
+        assertFalse(temp.exists())
+        assertEquals(emptyList<String>(), cacheRoot.resolve(EditingBaseStore.DIRECTORY).list()?.toList())
+        assertEquals(2, result.deletedFiles)
+        assertEquals(0, result.failedDeletes)
+        // A build that started before the wipe can no longer publish.
+        assertEquals(null, store.publish(startedBeforeWipe, store.newTempFile().also { it.writeText("late") }))
+        assertEquals(emptyList<String>(), cacheRoot.resolve(EditingBaseStore.DIRECTORY).list()?.toList())
     }
 
     /** Stands in for the `:core:scanner` contribution; `:app` pins the production one. */

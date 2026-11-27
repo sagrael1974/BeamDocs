@@ -299,6 +299,7 @@ class FirstPagePreviewDiskStoreTest {
                 com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock,
                 cipher
             ),
+            editingBaseStore = EditingBaseStore(context),
             leftoverOwners = setOf(FirstPagePreviewTempOwner()),
             liveRunOwners = emptySet(),
             externalScannerCaches = emptySet(),
