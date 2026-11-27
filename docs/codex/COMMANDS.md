@@ -439,6 +439,28 @@ It is wired in the tracked `.claude/settings.json`:
 }
 ```
 
+## Scope Review
+
+`scripts/scope_review.py` sends a slice's scope table to Codex for review
+(`WORKER_BRIEF.md` -> Codex Scope Review). It needs the Codex CLI on `PATH`
+(`npm install -g @openai/codex`, signed in with Rafael's account).
+
+```powershell
+python -I scripts/scope_review.py --scope tmp/<slice>/scope.md --out tmp/<slice>/scope-review --plan <plan file>
+python -I scripts/scope_review.py --scope tmp/<slice>/scope.md --out tmp/<slice>/scope-review --reply tmp/<slice>/scope-reply.md
+python -I scripts/test_scope_review.py
+```
+
+- Round 1 starts a Codex thread with `docs/codex/SCOPE_REVIEW_PROMPT.md`;
+  `--reply` resumes it with the revised table and the coordinator's answer.
+- Codex runs with `--sandbox read-only` and no MCP servers. A round at high
+  effort takes several minutes; run it in the background.
+- Status is OPEN when a blocker or major finding is left, otherwise CLEAN,
+  counted from the findings rather than Codex's verdict. Last stdout line:
+  `scope-review round=<n> status=CLEAN|OPEN blocker=<b> major=<m> minor=<k> out=<path>`.
+- Exit 1 fails closed (Codex error, no thread id, answer not valid JSON);
+  exit 3 means still OPEN after `--max-rounds` (default 3): ask Rafael.
+
 ## Finish Slice
 
 `scripts/finish_slice.py` merges an approved PR and cleans up after it. The

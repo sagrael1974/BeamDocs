@@ -52,8 +52,10 @@ Route documentation updates to the smallest durable source of truth:
   written as `none`.
 - `docs/codex/GIT_WORKFLOW.md` - branches, commits, PRs, tags and stacked PRs.
 - `docs/codex/WORKER_BRIEF.md` - coordinator and workers (subagent by default): brief fields,
-  acceptance criteria gate, independent QA agent, slice size, context cap,
-  verification tiers, review before PR.
+  acceptance criteria gate, Codex scope review, independent QA agent, slice
+  size, context cap, verification tiers, review before PR.
+- `docs/codex/SCOPE_REVIEW_PROMPT.md` - the prompt `scripts/scope_review.py`
+  sends to Codex for a scope-table review.
 - `docs/codex/FEEDBACK_LOOPS.md` - reproducible local feedback loops.
 - `docs/codex/PROJECT_HARNESS.md` - local development harness overview.
 - `docs/codex/BEAMDOCS_PRODUCT_ARCHITECTURE_BRIEF.md` - historical reviewer

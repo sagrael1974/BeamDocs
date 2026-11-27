@@ -18,7 +18,8 @@ about 65-70k, so a subagent worker is about 15-20% cheaper for the same work.
 ## Roles
 
 - **Coordinator:** picks the next slice, writes the scope table with testable
-  acceptance criteria and gets Rafael's approval, starts the QA agent and the
+  acceptance criteria, has Codex review it (see Codex Scope Review) and gets
+  Rafael's approval, starts the QA agent and the
   worker, relays any question to Rafael, checks the PR against the brief (PR
   state, head SHA, diff, `codex_check.ps1 -Mode pr -PrNumber <n>`), merges
   only on Rafael's explicit "scal", records the
@@ -33,8 +34,9 @@ about 65-70k, so a subagent worker is about 15-20% cheaper for the same work.
   writes the slice's test scenarios before the build and checks the PR against
   them after it (see Independent QA). It never changes the worker's branch.
 
-Order of one slice: acceptance criteria gate → QA scenarios → build → review
-→ QA check → Rafael's "scal".
+Order of one slice: acceptance criteria gate → Codex scope review →
+Rafael's approval → QA scenarios → build → review → QA check → Rafael's
+"scal".
 
 ## Acceptance Criteria Gate
 
@@ -51,6 +53,37 @@ be checked:
   the right result is, the coordinator asks him in the same approval question.
 - Failure, cancellation and cleanup paths from `ACCEPTANCE_CRITERIA.md` ->
   Behavioral Evidence get their own criteria when the slice touches them.
+
+## Codex Scope Review
+
+Every scope table gets a second review by Codex before Rafael approves it.
+Until 2026-11 Rafael pasted each table into Codex and its findings back; each
+review found something to fix. The coordinator now runs that loop itself, so
+Rafael sees one approval question with both reviews already in it.
+
+1. Write the table to `tmp/<slice>/scope.md` in the main checkout and run
+   `scripts/scope_review.py` with the plan file (`COMMANDS.md` -> Scope
+   Review). Only its last line and `round-<n>.md` enter the context.
+2. Judge each finding against the code, as with any agent's claim: accept it
+   and revise the table, or reject it with the reason. Codex writing it does
+   not make it right, and disagreeing with the coordinator does not make it
+   wrong.
+3. If the status is OPEN or a finding was rejected, write the answer to each
+   finding in `tmp/<slice>/scope-reply.md` and run again with `--reply`. The
+   same Codex thread continues, so it sees its earlier findings. At most
+   three rounds.
+4. Ask Rafael once, with the final table, a short list of what changed after
+   Codex's review, and every finding still disputed: Codex's view, the
+   coordinator's view and a recommendation. Exit 3 (still OPEN after the
+   last round) or exit 1 (Codex failed) is stated in that question; a failed
+   review is never reported as clean.
+
+- A product or protected-scope question either reviewer raises goes to
+  Rafael. Neither reviewer decides it.
+- Codex uses the model and effort from Rafael's `~/.codex/config.toml` and
+  counts against his ChatGPT plan's limits.
+- Rafael may still review a table in the Codex app himself; the script only
+  replaces the pasting.
 
 ## Worker Kind
 
