@@ -127,6 +127,9 @@ class FillOnPageLayoutInstrumentedTest {
         val base = requireNotNull(basePage)
         assertTrue("the displayed page is turned", base.width > base.height)
         val fieldOnBase = requireNotNull(base.boundsOf(::isField)).relativeTo(base)
+        // The suggestion's rule, in the displayed page's frame: 24 px right of the field, 3.5 % above it.
+        assertNear("suggested left", fieldOnBase.right + FIELD_GAP_PX / base.width, suggestion.xPercent, EXACT)
+        assertNear("suggested top", fieldOnBase.top - FIELD_RISE, suggestion.yPercent, EXACT)
         base.recycle()
 
         val accepted = SignaturePlacement(display, suggestion.xPercent, suggestion.yPercent, suggestion.widthPercent)
@@ -236,6 +239,9 @@ class FillOnPageLayoutInstrumentedTest {
     private companion object {
         const val DOCUMENT_ID = RevisionSaveDeviceHarness.DOCUMENT_ID
         const val TOLERANCE = 0.02f
+        const val EXACT = 0.005f
+        const val FIELD_GAP_PX = 24f
+        const val FIELD_RISE = 0.035f
 
         /** Display order 3-1-2, the second source page turned. */
         val REORDERED_AND_TURNED: PageLayout = requireNotNull(PageLayout.of(listOf(2, 0, 1), listOf(0, 90, 0)))
