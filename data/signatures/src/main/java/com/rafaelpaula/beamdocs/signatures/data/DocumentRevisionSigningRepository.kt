@@ -61,12 +61,10 @@ class DocumentRevisionSigningRepository @Inject constructor(
             // A document without pages has no layout to edit on.
             CommittedPayload.None -> return document.sourceLayout()
                 ?.let { RevisionLoadOutcome.Loaded(EditableRevision(committed.revision, emptyList(), null, it)) }
-                ?: RevisionLoadOutcome.Unreadable
+                ?: refusedLoad(committed, "revision_no_pages")
             CommittedPayload.Undecodable -> null
             is CommittedPayload.Decoded -> read.payload.takeIf { it.elements.ownsOnly(committed.signature) }
-        } ?: return RevisionLoadOutcome.Unreadable.also {
-            privacyLogger.error(SafeErrorCode.of("revision_payload_rejected"))
-        }
+        } ?: return refusedLoad(committed, "revision_payload_rejected")
         // Any committed layout opens: the editor shows display pages and maps them back (K2).
         return RevisionLoadOutcome.Loaded(
             EditableRevision(
@@ -91,7 +89,7 @@ class DocumentRevisionSigningRepository @Inject constructor(
             // A payload that does not decode may hold any layout; the P3-a check below cannot run
             // against it, so it is refused before anything is rendered or published.
             CommittedPayload.Undecodable -> return RevisionSaveOutcome.SaveFailed.also {
-                privacyLogger.error(SafeErrorCode.of("revision_payload_rejected"))
+                privacyLogger.error(SafeErrorCode.of("revision_save_payload_rejected"))
             }
             // A document without pages has nothing to lay out or place on.
             CommittedPayload.None -> document.sourceLayout() ?: return RevisionSaveOutcome.InvalidPlacement
@@ -141,6 +139,13 @@ class DocumentRevisionSigningRepository @Inject constructor(
             clearsSignatureRequest = signature != null
         )
         return publish(request, listOfNotNull(output.pdfPath, output.thumbnailPath))
+    }
+
+    /** A revision that does not open: the decrypted signature is not handed on, so it is wiped here. */
+    private fun refusedLoad(committed: CommittedRevision, code: String): RevisionLoadOutcome {
+        committed.signaturePng?.fill(0)
+        privacyLogger.error(SafeErrorCode.of(code))
+        return RevisionLoadOutcome.Unreadable
     }
 
     private suspend fun reset(document: DocumentItem, committed: CommittedRevision): RevisionSaveOutcome {
