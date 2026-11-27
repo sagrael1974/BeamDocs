@@ -1,11 +1,20 @@
 package com.rafaelpaula.beamdocs.backup.data.usecase
 
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_DOCUMENT_PDF_KIND
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_ELEMENTS_KIND
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_SIGNATURE_KIND
+import com.rafaelpaula.beamdocs.backup.data.BDBAK_SOURCE_PDF_KIND
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_KIND
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_WORKSPACE_ENTRY_REF
 import com.rafaelpaula.beamdocs.backup.data.BdbakArchiveCodec
 import com.rafaelpaula.beamdocs.backup.data.BdbakParseResult
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceDocument
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayload
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadBuilder
+import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceRevision
+import com.rafaelpaula.beamdocs.backup.data.RevisionArchiveFixtures as Fixtures
+import com.rafaelpaula.beamdocs.backup.data.RevisionArchiveFixtures.withInt
+import com.rafaelpaula.beamdocs.backup.data.SCANNED_ORIGIN
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadCodec
 import com.rafaelpaula.beamdocs.backup.data.usecase.PopulatedLibrary.Companion.DOCUMENT_A
 import com.rafaelpaula.beamdocs.backup.domain.BackupWorkspaceSnapshot
@@ -199,6 +208,39 @@ class PopulatedLibraryRestoreFailureTest {
         assertEquals(EncryptedRestoreResult(1, 0, null, EncryptedRestoreSignatureOutcome.NOT_IN_ARCHIVE), result)
         assertEquals(SOURCE_TYPE_RESTORE, library.state().documents.last().sourceType)
         assertEquals("the substitute exists only in the archive", "camera", local.sourceType)
+    }
+
+    /**
+     * Page tools R4 (A1b): an authenticated archive whose only defect is a 45 degree turn in the page
+     * layout of the edited document's revision payload. A valid document comes before it in the same
+     * archive, so a restore that kept the first one would change the state: it must change nothing.
+     */
+    @Test
+    fun anAuthenticatedArchiveWithABrokenPageLayoutRefusesTheWholeRestore() = runTest {
+        val rotationOfThePage = Fixtures.LAYOUT_OFFSET + 4 + 4
+        val edited = BdbakWorkspaceDocument(
+            Fixtures.currentRef, "Synthetic edited.pdf", 1L, 1, 4L, null, false,
+            BdbakWorkspaceRevision(Fixtures.REVISION, Fixtures.sourceRef, Fixtures.elementsRef, Fixtures.signatureRef),
+            SCANNED_ORIGIN
+        )
+        val workspace = BdbakWorkspacePayload(
+            documents = listOf(BdbakWorkspaceDocument(DOCUMENT_A, "Synthetic valid.pdf", 1L, 1, 3L, null, false, origin = SCANNED_ORIGIN), edited)
+        )
+        val archive = PopulatedLibrary.writeArchive(
+            listOf(
+                Triple(BDBAK_WORKSPACE_ENTRY_REF, BDBAK_WORKSPACE_ENTRY_KIND, BdbakWorkspacePayloadCodec.encode(workspace)),
+                Triple(DOCUMENT_A, BDBAK_DOCUMENT_PDF_KIND, byteArrayOf(1, 1, 1)),
+                Triple(Fixtures.currentRef, BDBAK_DOCUMENT_PDF_KIND, byteArrayOf(1, 1)),
+                Triple(Fixtures.sourceRef, BDBAK_SOURCE_PDF_KIND, byteArrayOf(2, 2)),
+                Triple(Fixtures.elementsRef, BDBAK_ELEMENTS_KIND, Fixtures.payload().withInt(rotationOfThePage, 45)),
+                Triple(Fixtures.signatureRef, BDBAK_SIGNATURE_KIND, Fixtures.PNG)
+            )
+        )
+
+        val result = library.restore(ByteArrayInputStream(archive))
+
+        assertEquals(EncryptedRestoreResult(0, 2, EncryptedRestoreError.COMMIT_FAILED), result)
+        assertUnchangedAndNothingReserved()
     }
 
     private fun assertUnchangedAndNothingReserved() {

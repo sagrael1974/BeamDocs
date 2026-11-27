@@ -29,7 +29,20 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadBuilder
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadCodec
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceRevision
 import com.rafaelpaula.beamdocs.backup.data.RestoreFollowUpScheduler
+import com.rafaelpaula.beamdocs.backup.data.BdbakBackupPlanner
+import com.rafaelpaula.beamdocs.backup.data.BdbakDestinationWriter
+import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignatureAccess
+import com.rafaelpaula.beamdocs.backup.data.FakeSavedSignatureRepository
+import com.rafaelpaula.beamdocs.backup.data.NoSignatureExpectedDecoder
 import com.rafaelpaula.beamdocs.backup.data.RevisionArchiveFixtures as Fixtures
+import com.rafaelpaula.beamdocs.backup.data.RevisionArchiveFixtures.withInt
+import com.rafaelpaula.beamdocs.backup.domain.BackupSnapshotRepository
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
+import com.rafaelpaula.beamdocs.core.artifact.DocumentTextArtifactRef
+import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionAssetReader
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRevisionSnapshot
+import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElements
 import com.rafaelpaula.beamdocs.backup.data.SCANNED_ORIGIN
 import com.rafaelpaula.beamdocs.backup.domain.BackupWorkspaceSnapshot
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
@@ -94,6 +107,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import android.content.Context
 import java.io.File
 import java.nio.file.Files
 
@@ -220,6 +234,82 @@ class RevisionArchiveRestoreTest {
             assertEquals(name, BdbakRestoreCommitResult(restored = 0, failed = 1), result)
             assertNothingWritten(name)
         }
+    }
+
+    /**
+     * Page tools R4 (A1): the archive is authenticated and otherwise valid; the only defect is the
+     * page layout inside the revision payload. The document is refused, and with it the whole restore,
+     * before any ref is reserved. Each edit breaks one field of an identity layout of three pages.
+     */
+    @Test
+    fun aBrokenPageLayoutInTheArchivedPayloadFailsBeforeAnythingIsReserved() = runTest {
+        val valid = Fixtures.payload(pageCount = 3)
+        val order = Fixtures.LAYOUT_OFFSET + 4
+        val rotations = order + 3 * 4
+        val cases = mapOf(
+            "rotation 45" to valid.withInt(rotations + 4, 45),
+            "duplicate index" to valid.withInt(order + 4, 0),
+            "missing index" to valid.withInt(order + 8, 1),
+            "index out of range" to valid.withInt(order + 8, 3),
+            "layout shorter than the page count" to valid.withInt(Fixtures.LAYOUT_OFFSET, 2),
+            "layout longer than the page count" to valid.withInt(Fixtures.LAYOUT_OFFSET, 4)
+        )
+        cases.forEach { (name, payload) ->
+            assertEquals(name, BdbakRestoreCommitResult(restored = 0, failed = 1), restore(stage(layoutArchive(payload))))
+            assertNothingWritten(name)
+        }
+    }
+
+    /** The control for A1: the same archive with an unbroken layout restores, so each case above failed for its own edit. */
+    @Test
+    fun theSameArchiveWithAnUnbrokenPageLayoutRestores() = runTest {
+        val staged = stage(layoutArchive(Fixtures.payload(pageCount = 3)))
+
+        assertEquals(BdbakRestoreCommitResult(restored = 1, failed = 0), restore(staged))
+        assertEquals(PageLayout.identity(3), requireNotNull(restoredElements(3)).layout)
+    }
+
+    /**
+     * Page tools R4 (A2): the very bytes a backup run writes restore with the layout intact. A reorder
+     * (3-1-2) with a 90 degree turn on source page 3 and its elements, and a layout-only revision (a
+     * layout is the whole edit: no elements, no signature). The restore binds to the new source ref.
+     */
+    @Test
+    fun aBackupRunsPageLayoutRestoresFromTheArchiveItWrote() = runTest {
+        val layout = requireNotNull(PageLayout.of(listOf(2, 0, 1), listOf(0, 0, 90)))
+        val archived = Fixtures.elements(pageCount = 3, layout = layout).let { value ->
+            value.copy(elements = value.elements.map { it.copy(placement = it.placement.copy(pageIndex = 2)) })
+        }
+
+        assertEquals(BdbakRestoreCommitResult(restored = 1, failed = 0), restore(stage(backedUp(archived, withSignature = true))))
+
+        val edited = workspace.documents.single()
+        val revision = requireNotNull(edited.revision)
+        val newSource = ArtifactRefCodec.decodeOrNull(edited.fileRef, ArtifactKind.DOCUMENT_PDF) as DocumentPdfRef
+        val newSnapshot = ArtifactRefCodec.decodeOrNull(revision.signatureRef, ArtifactKind.DOCUMENT_THUMBNAIL) as DocumentThumbnailRef
+        val restored = requireNotNull(restoredElements(3))
+        assertEquals(listOf(2, 0, 1), restored.layout.displayOrder)
+        assertEquals("the turn stays on source page 3", listOf(0, 0, 90), restored.layout.extraRotations)
+        assertEquals(newSource, restored.source)
+        assertEquals(archived.reboundTo(newSource, newSnapshot), restored)
+    }
+
+    @Test
+    fun aLayoutOnlyRevisionRestoresFromTheArchiveABackupRunWrote() = runTest {
+        val layout = requireNotNull(PageLayout.of(listOf(2, 0, 1), listOf(0, 90, 0)))
+        val archived = Fixtures.elements(signature = null, pageCount = 3, layout = layout).copy(elements = emptyList())
+
+        assertEquals(BdbakRestoreCommitResult(restored = 1, failed = 0), restore(stage(backedUp(archived, withSignature = false))))
+
+        val revision = requireNotNull(workspace.documents.single().revision)
+        val newSource = ArtifactRefCodec.decodeOrNull(workspace.documents.single().fileRef, ArtifactKind.DOCUMENT_PDF) as DocumentPdfRef
+        val restored = requireNotNull(restoredElements(3))
+        assertNull("no signature snapshot travels", revision.signatureRef)
+        assertTrue(restored.elements.isEmpty())
+        assertNull(restored.signatureSnapshot)
+        assertEquals(archived.reboundTo(newSource, null), restored)
+        assertEquals(listOf(2, 0, 1), restored.layout.displayOrder)
+        assertEquals(listOf(0, 90, 0), restored.layout.extraRotations)
     }
 
     @Test
@@ -531,6 +621,73 @@ class RevisionArchiveRestoreTest {
             .stage(ByteArrayInputStream(output.toByteArray()), WipeablePassword.from(PASSWORD.toCharArray()))
             as BdbakRestoreStageResult.Success
     }
+
+    /** A revision archive of three pages carrying [payload]; the PDFs are fake three-page files. */
+    private fun layoutArchive(payload: ByteArray) =
+        editedArchive(payload = payload, source = byteArrayOf(THREE_PAGES), current = byteArrayOf(THREE_PAGES, 1), pages = 3)
+
+    /** The revision payload of the single restored document, decoded against its new source. */
+    private fun restoredElements(pages: Int): EditableDocumentElements? {
+        val edited = workspace.documents.single()
+        val revision = requireNotNull(edited.revision)
+        val newSource = ArtifactRefCodec.decodeOrNull(edited.fileRef, ArtifactKind.DOCUMENT_PDF) as DocumentPdfRef
+        return EditableDocumentElementsCodec.decode(
+            payloadBytes(revision.elementsRef, EncryptedPayloadKind.EDITING_ELEMENTS), newSource, Fixtures.REVISION, pages
+        )
+    }
+
+    /**
+     * The archive [RunEncryptedBackupUseCase] writes for one edited three-page document whose revision
+     * payload is [archived]: the real planner and writer, fakes only at the file store and the folder.
+     */
+    private suspend fun backedUp(archived: EditableDocumentElements, withSignature: Boolean): ByteArray {
+        val tree = RunEncryptedBackupUseCaseTest.InMemoryDocumentTree()
+        val exportStore = RunEncryptedBackupUseCaseTest.FakeSecureDocumentStore(
+            File(root, "export").also(File::mkdirs), availableByDefault = true
+        ).apply {
+            add("secure/current.bdpdf", byteArrayOf(THREE_PAGES, 1))
+            add("secure/source.bdpdf", byteArrayOf(THREE_PAGES))
+        }
+        val payload = EditableDocumentElementsCodec.encode(archived)
+        val assets = object : RevisionAssetReader {
+            override suspend fun elements(ref: DocumentTextArtifactRef): ByteArray? = payload.copyOf().takeIf { ref == Fixtures.ELEMENTS }
+            override suspend fun signature(ref: DocumentThumbnailRef): ByteArray? = Fixtures.PNG.copyOf().takeIf { ref == Fixtures.SIGNATURE }
+        }
+        val snapshot = BackupWorkspaceSnapshot(
+            documents = listOf(
+                DocumentItem(
+                    id = 7L, fileName = "Filled.pdf", fileUri = "secure/current.bdpdf", pdfPath = "secure/current.bdpdf",
+                    thumbnailUri = null, createdAt = 1L, pageCount = 3, fileSizeBytes = 2L
+                )
+            ),
+            folders = emptyList(),
+            reminders = emptyList(),
+            documentArtifactRefs = mapOf(7L to Fixtures.currentRef),
+            documentRevisions = mapOf(
+                7L to DocumentRevisionSnapshot(
+                    7L, Fixtures.REVISION, Fixtures.SOURCE, Fixtures.CURRENT, Fixtures.ELEMENTS,
+                    Fixtures.SIGNATURE.takeIf { withSignature }, null, null
+                )
+            ),
+            sourcePdfPaths = mapOf(7L to "secure/source.bdpdf")
+        )
+        val useCase = RunEncryptedBackupUseCase(
+            context = mock<Context> { on { cacheDir }.thenReturn(File(root, "cache").also(File::mkdirs)) },
+            backupSnapshotRepository = object : BackupSnapshotRepository { override suspend fun snapshot() = snapshot },
+            destinationWriter = BdbakDestinationWriter(tree),
+            planner = BdbakBackupPlanner(exportStore, assets),
+            savedSignatures = BdbakSavedSignatureAccess(FakeSavedSignatureRepository(), NoSignatureExpectedDecoder),
+            dispatchers = backupDispatchers,
+            clock = SystemDefaultZoneClock
+        )
+        val result = useCase(OperationalUri.from(tree.treeUri), WipeablePassword.from(PASSWORD.toCharArray()), includeSavedSignature = false)
+        assertEquals(EncryptedBackupResult(exported = 1, skipped = 0, error = null), result)
+        return tree.archiveBytes
+    }
+
+    private fun stage(archive: ByteArray): BdbakRestoreStageResult.Success =
+        stagerFor(File(root, "staging-${System.nanoTime()}"))
+            .stage(ByteArrayInputStream(archive), WipeablePassword.from(PASSWORD.toCharArray())) as BdbakRestoreStageResult.Success
 
     private fun storedBytes(encodedRef: String): ByteArray {
         val ref = requireNotNull(ArtifactRefCodec.decodeOrNull(encodedRef, ArtifactKind.DOCUMENT_PDF))
