@@ -13,6 +13,7 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayload
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadBuilder
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspaceRevision
 import com.rafaelpaula.beamdocs.backup.data.RevisionArchiveFixtures as Fixtures
+import com.rafaelpaula.beamdocs.backup.data.RevisionArchiveFixtures.layoutSize
 import com.rafaelpaula.beamdocs.backup.data.RevisionArchiveFixtures.withInt
 import com.rafaelpaula.beamdocs.backup.data.SCANNED_ORIGIN
 import com.rafaelpaula.beamdocs.backup.data.BdbakWorkspacePayloadCodec
@@ -218,6 +219,7 @@ class PopulatedLibraryRestoreFailureTest {
     @Test
     fun anAuthenticatedArchiveWithABrokenPageLayoutRefusesTheWholeRestore() = runTest {
         val rotationOfThePage = Fixtures.LAYOUT_OFFSET + 4 + 4
+        assertEquals("the layout starts where the offset assumes", 1, Fixtures.payload().layoutSize())
         val edited = BdbakWorkspaceDocument(
             Fixtures.currentRef, "Synthetic edited.pdf", 1L, 1, 4L, null, false,
             BdbakWorkspaceRevision(Fixtures.REVISION, Fixtures.sourceRef, Fixtures.elementsRef, Fixtures.signatureRef),

@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.backup.data.usecase
 
+import android.content.Context
 import com.rafaelpaula.beamdocs.backup.data.invoke
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_DOCUMENT_PDF_KIND
 import com.rafaelpaula.beamdocs.backup.data.BDBAK_ELEMENTS_KIND
@@ -35,6 +36,7 @@ import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignatureAccess
 import com.rafaelpaula.beamdocs.backup.data.FakeSavedSignatureRepository
 import com.rafaelpaula.beamdocs.backup.data.NoSignatureExpectedDecoder
 import com.rafaelpaula.beamdocs.backup.data.RevisionArchiveFixtures as Fixtures
+import com.rafaelpaula.beamdocs.backup.data.RevisionArchiveFixtures.layoutSize
 import com.rafaelpaula.beamdocs.backup.data.RevisionArchiveFixtures.withInt
 import com.rafaelpaula.beamdocs.backup.domain.BackupSnapshotRepository
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
@@ -107,7 +109,6 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
-import android.content.Context
 import java.io.File
 import java.nio.file.Files
 
@@ -244,12 +245,13 @@ class RevisionArchiveRestoreTest {
     @Test
     fun aBrokenPageLayoutInTheArchivedPayloadFailsBeforeAnythingIsReserved() = runTest {
         val valid = Fixtures.payload(pageCount = 3)
+        assertEquals("the layout starts where the offsets below assume", 3, valid.layoutSize())
         val order = Fixtures.LAYOUT_OFFSET + 4
         val rotations = order + 3 * 4
         val cases = mapOf(
             "rotation 45" to valid.withInt(rotations + 4, 45),
             "duplicate index" to valid.withInt(order + 4, 0),
-            "missing index" to valid.withInt(order + 8, 1),
+            "last index repeated, so index 2 is missing" to valid.withInt(order + 8, 1),
             "index out of range" to valid.withInt(order + 8, 3),
             "layout shorter than the page count" to valid.withInt(Fixtures.LAYOUT_OFFSET, 2),
             "layout longer than the page count" to valid.withInt(Fixtures.LAYOUT_OFFSET, 4)
@@ -617,9 +619,7 @@ class RevisionArchiveRestoreTest {
             )
         }
         assertTrue(written is BdbakStreamWriteResult.Success)
-        return stagerFor(File(root, "staging-${System.nanoTime()}"))
-            .stage(ByteArrayInputStream(output.toByteArray()), WipeablePassword.from(PASSWORD.toCharArray()))
-            as BdbakRestoreStageResult.Success
+        return stage(output.toByteArray())
     }
 
     /** A revision archive of three pages carrying [payload]; the PDFs are fake three-page files. */

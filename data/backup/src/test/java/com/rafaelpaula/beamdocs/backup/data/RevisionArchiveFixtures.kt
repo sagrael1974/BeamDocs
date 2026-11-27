@@ -74,6 +74,9 @@ internal object RevisionArchiveFixtures {
      */
     const val LAYOUT_OFFSET = 4 + 4 + 4 + 36 + 8 + 4
 
+    /** The page count the payload's layout declares: a test checks it before patching, so a moved offset cannot pass unseen. */
+    fun ByteArray.layoutSize(): Int = ByteBuffer.wrap(this).getInt(LAYOUT_OFFSET)
+
     /** A copy of the bytes with one big-endian int replaced, to break exactly one field of a payload. */
     fun ByteArray.withInt(offset: Int, value: Int): ByteArray =
         copyOf().also { ByteBuffer.wrap(it).putInt(offset, value) }
