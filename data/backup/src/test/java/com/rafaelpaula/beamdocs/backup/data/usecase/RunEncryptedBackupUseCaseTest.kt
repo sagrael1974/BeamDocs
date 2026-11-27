@@ -532,7 +532,7 @@ class RunEncryptedBackupUseCaseTest {
         }
     }
 
-    private class FakeSecureDocumentStore(
+    internal class FakeSecureDocumentStore(
         private val root: File,
         private val availableByDefault: Boolean = false
     ) : SecureDocumentStore {
@@ -589,7 +589,7 @@ class RunEncryptedBackupUseCaseTest {
         override fun deleteArtifact(path: String): Boolean = true
     }
 
-    private class InMemoryDocumentTree : BackupDocumentTree {
+    internal class InMemoryDocumentTree : BackupDocumentTree {
         val treeUri: Uri = mock()
         private val rootUri: Uri = mock()
         private val nodes = linkedMapOf<Uri, String>()

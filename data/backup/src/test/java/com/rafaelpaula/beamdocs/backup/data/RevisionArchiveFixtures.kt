@@ -12,6 +12,7 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElements
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableElementContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
+import java.nio.ByteBuffer
 
 /** One edited document as the revision columns name it: synthetic refs, one text and one signature. */
 internal object RevisionArchiveFixtures {
@@ -33,12 +34,14 @@ internal object RevisionArchiveFixtures {
     fun elements(
         source: DocumentPdfRef = SOURCE,
         revision: Long = REVISION,
-        signature: DocumentThumbnailRef? = SIGNATURE
+        signature: DocumentThumbnailRef? = SIGNATURE,
+        pageCount: Int = PAGES,
+        layout: PageLayout = PageLayout.identity(pageCount)
     ): EditableDocumentElements = EditableDocumentElements(
         source = source,
         revision = revision,
-        pageCount = PAGES,
-        layout = PageLayout.identity(PAGES),
+        pageCount = pageCount,
+        layout = layout,
         elements = listOfNotNull(
             EditableDocumentElement(
                 id = 1,
@@ -60,8 +63,23 @@ internal object RevisionArchiveFixtures {
     fun payload(
         source: DocumentPdfRef = SOURCE,
         revision: Long = REVISION,
-        signature: DocumentThumbnailRef? = SIGNATURE
-    ): ByteArray = EditableDocumentElementsCodec.encode(elements(source, revision, signature))
+        signature: DocumentThumbnailRef? = SIGNATURE,
+        pageCount: Int = PAGES,
+        layout: PageLayout = PageLayout.identity(pageCount)
+    ): ByteArray = EditableDocumentElementsCodec.encode(elements(source, revision, signature, pageCount, layout))
+
+    /**
+     * Where the v3 layout starts in a payload: magic, version, source id (4 + 36 bytes), revision and
+     * page count. The codec's own test keeps the same arithmetic privately; production stays closed.
+     */
+    const val LAYOUT_OFFSET = 4 + 4 + 4 + 36 + 8 + 4
+
+    /** The page count the payload's layout declares: a test checks it before patching, so a moved offset cannot pass unseen. */
+    fun ByteArray.layoutSize(): Int = ByteBuffer.wrap(this).getInt(LAYOUT_OFFSET)
+
+    /** A copy of the bytes with one big-endian int replaced, to break exactly one field of a payload. */
+    fun ByteArray.withInt(offset: Int, value: Int): ByteArray =
+        copyOf().also { ByteBuffer.wrap(it).putInt(offset, value) }
 
     private fun id(value: Int) = ArtifactId("00000000-0000-4000-8000-%012d".format(value))
 }
