@@ -228,6 +228,8 @@ coordinator.
   `.claude/compaction/<yyyy-mm-dd>-<hhmm>-<slice>-summary.md` (state, open
   items, next slice, leftovers), records the plan row, and tells Rafael to
   continue in a new session from that file.
+- **Autopilot:** a scheduled coordinator run follows this file too, plus
+  `AUTOPILOT.md` for how it starts, where it stops and how it calls Rafael.
 - **No digging in the coordinator:** reading outside sources, measuring and
   writing plans happen in a subagent or a separate short session, not in the
   coordinator's own context.
