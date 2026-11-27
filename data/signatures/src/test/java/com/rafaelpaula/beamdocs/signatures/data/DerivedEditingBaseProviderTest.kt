@@ -68,7 +68,7 @@ class DerivedEditingBaseProviderTest {
     }
 
     @Test
-    fun `an unreadable revision has no base and reads nothing`() = runTest {
+    fun `a payload that does not decode has no base and reads nothing`() = runTest {
         val provider = provider(testScheduler)
         committed = CommittedLayout.Unreadable
 

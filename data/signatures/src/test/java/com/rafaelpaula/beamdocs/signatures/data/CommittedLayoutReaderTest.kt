@@ -51,14 +51,19 @@ class CommittedLayoutReaderTest {
         assertTrue(signature.all { it == 0.toByte() })
     }
 
+    /** As before R3a: a revision that does not read (e.g. its signature asset) keeps the raw source. */
     @Test
-    fun `a missing document, an unreadable revision and a payload that does not decode are unreadable`() = runTest {
-        assertSame(CommittedLayout.Unreadable, reader.read(DOCUMENT_ID))
+    fun `a missing document and an unreadable revision read the raw source`() = runTest {
+        assertSame(CommittedLayout.Source, reader.read(DOCUMENT_ID))
 
         whenever(documents.getDocument(DOCUMENT_ID)).thenReturn(DOCUMENT)
         read = CommittedRevisionRead.Unreadable
-        assertSame(CommittedLayout.Unreadable, reader.read(DOCUMENT_ID))
+        assertSame(CommittedLayout.Source, reader.read(DOCUMENT_ID))
+    }
 
+    @Test
+    fun `a payload that does not decode is unreadable`() = runTest {
+        whenever(documents.getDocument(DOCUMENT_ID)).thenReturn(DOCUMENT)
         read = CommittedRevisionRead.Read(CommittedRevision(1, SOURCE, byteArrayOf(1, 2, 3), null, null))
         assertSame(CommittedLayout.Unreadable, reader.read(DOCUMENT_ID))
     }

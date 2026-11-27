@@ -731,10 +731,20 @@ class PdfViewerViewModelTest {
         runCurrent()
         assertEquals(listOf(10L, 10L), editingBase.released)
 
+        // Editing that ends on another version still releases its base.
+        viewModel.onEditingChanged(10L, editing = true)
+        runCurrent()
+        viewModel.showVersion(10L, PdfViewerVersion.ORIGINAL)
+        runCurrent()
+        viewModel.onEditingChanged(10L, editing = false)
+        runCurrent()
+        assertEquals(PdfViewerVersion.ORIGINAL, viewModel.version.value)
+        assertEquals(listOf(10L, 10L, 10L), editingBase.released)
+
         viewModel.onEditingChanged(10L, editing = true)
         runCurrent()
         ViewModelStore().apply { put("viewer", viewModel) }.clear()
-        assertEquals(listOf(10L, 10L, 10L), editingBase.released)
+        assertEquals(listOf(10L, 10L, 10L, 10L), editingBase.released)
     }
 
     /**

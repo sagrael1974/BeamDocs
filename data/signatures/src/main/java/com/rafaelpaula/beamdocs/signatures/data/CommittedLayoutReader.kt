@@ -25,7 +25,11 @@ internal fun CommittedRevision.decodePayload(pageCount: Int): EditableDocumentEl
 
 /** The page layout a document's committed revision carries. */
 sealed interface CommittedLayout {
-    /** Nothing committed beyond the source, or the source layout: the raw source is the base. */
+    /**
+     * Nothing committed beyond the source, the source layout, or a revision that does not read
+     * (missing document, unreadable row or asset): the raw source is the base, as before page tools
+     * R3a. Such a revision does not open in Fill either (`loadRevision` is `Unreadable`).
+     */
     data object Source : CommittedLayout
 
     /** A reordered or rotated revision. */
@@ -33,7 +37,7 @@ sealed interface CommittedLayout {
         override fun toString(): String = "Applied(revision=$revision, $layout)"
     }
 
-    /** Missing document, unreadable revision or a payload that does not decode: no layout is known. */
+    /** A payload that does not decode: it may hold any layout, so no base is shown. */
     data object Unreadable : CommittedLayout
 }
 
@@ -48,9 +52,9 @@ class CommittedLayoutReader @Inject constructor(
     private val revisions: CommittedRevisionSource
 ) : CommittedLayoutSource {
     override suspend fun read(documentId: Long): CommittedLayout {
-        val document = documents.getDocument(documentId) ?: return CommittedLayout.Unreadable
+        val document = documents.getDocument(documentId) ?: return CommittedLayout.Source
         val committed = (revisions.read(documentId) as? CommittedRevisionRead.Read)?.revision
-            ?: return CommittedLayout.Unreadable
+            ?: return CommittedLayout.Source
         // The layout read needs no signature; the decrypted snapshot is wiped at once.
         committed.signaturePng?.fill(0)
         if (committed.elements == null) return CommittedLayout.Source

@@ -19,9 +19,9 @@ import javax.inject.Singleton
  * [ProcessLeftoverOwner] names its own temps and each [LiveRunLeftoverOwner] sweeps its dead runs;
  * one owner's ordinary failure is counted without stopping the others. The first-page preview
  * cache's legacy plaintext files (`fpv-*`, SEC2p) are purged by name, whatever the boundary. Each
- * The derived editing base ([EditingBaseStore], page tools R3a) is wiped with the readable caches.
  * [ExternalScannerCache]
  * (the ML Kit directory, contributed by `:core:scanner`) is wiped too, unless a scanner is active.
+ * The derived editing base ([EditingBaseStore], page tools R3a) is wiped with the readable caches.
  * Restore staging (a
  * [LiveRunLeftoverOwner]) is deliberately not in [clearReadableCaches]: a restore keeps running
  * while the app is in the background (SEC2e2, App Lock decision A).

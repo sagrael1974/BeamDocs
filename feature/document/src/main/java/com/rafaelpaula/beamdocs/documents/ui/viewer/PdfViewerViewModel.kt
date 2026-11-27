@@ -134,16 +134,14 @@ class PdfViewerViewModel @Inject constructor(
      * base, so an explicit [PdfViewerVersion.ORIGINAL] view is never cleared by it.
      */
     fun onEditingChanged(documentId: Long, editing: Boolean) {
-        when {
-            editing -> {
-                editedDocumentId = documentId
-                showVersion(documentId, PdfViewerVersion.EDITING_BASE)
-            }
-            _version.value == PdfViewerVersion.EDITING_BASE -> {
-                showVersion(documentId, PdfViewerVersion.CURRENT)
-                releaseEditingBase()
-            }
+        if (editing) {
+            editedDocumentId = documentId
+            showVersion(documentId, PdfViewerVersion.EDITING_BASE)
+            return
         }
+        if (_version.value == PdfViewerVersion.EDITING_BASE) showVersion(documentId, PdfViewerVersion.CURRENT)
+        // Whatever version editing left in view, its base goes with it.
+        releaseEditingBase()
     }
 
     /** A save published a new current file: the viewer shows it, wherever editing left the version. */
