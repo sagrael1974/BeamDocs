@@ -94,6 +94,7 @@ class PdfSigningRenderPageInstrumentedTest {
             privacyLogger = logger,
             dispatchers = dispatchers
         ),
+        UnsupportedTextRecognizer,
         logger,
         dispatchers
     )

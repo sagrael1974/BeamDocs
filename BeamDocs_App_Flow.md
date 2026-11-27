@@ -1218,14 +1218,15 @@ Reminder state rules:
 
 ### Sign Document
 
-**2026-11-26 page layout (target, R0; implementation pending,
-`docs/codex/PAGE_TOOLS_PLAN.md` sections 4.1-4.2):** once a document has a page
+**2026-11-26 page layout (R0; implemented for Fill in R2-R3b, 2026-11-27;
+no screen creates a layout until R5, `docs/codex/PAGE_TOOLS_PLAN.md` sections
+4.1-4.2):** once a document has a page
 layout (turned or reordered pages), Fill opens on the displayed layout, not on
 the bare source: pages appear in the displayed order and turn, and the
 suggested signature field is detected on that same base. Elements stay on
 their page when pages move. Removing every element and saving returns to the
 original only when the layout matches the source; otherwise the layout stays
-as a revision. Until R2-R3 land, the rules below describe production.
+as a revision. The rules below still describe a document without a layout.
 
 **2026-10-23 editor polish (`docs/codex/FILL_SIGN_UX_POLISH_PLAN.md`):** S1
 is implemented. For S2-S4 the rules below stay in force until the named stage

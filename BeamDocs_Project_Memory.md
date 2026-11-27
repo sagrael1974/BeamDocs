@@ -2069,12 +2069,14 @@ Paywall:
 Signatures:
 
 **2026-11-26 page layout in the revision (target, R0; model and payload
-implemented in R1, save path implemented in R2, editor and UI pending,
+implemented in R1, save path implemented in R2, Fill on the displayed layout
+implemented in R3a/R3b, page editor UI pending in R5,
 `docs/codex/PAGE_TOOLS_PLAN.md` sections 4.1-4.2):** this decision
 **supersedes**, since R2, the sentence "Removing all elements and saving
 makes the original current again" below: that holds only under the source
-layout. Until R3/R5 the editor saves the source layout only, so users see no
-difference yet.
+layout. Since R3b Fill opens a document with a committed layout on its
+displayed pages and saves that layout back unchanged; no screen creates a
+layout until R5, so users see no difference yet.
 
 - A revision holds the immutable source, a page layout and the ordered
   elements. The layout is a full permutation of source page indices (display
@@ -2113,18 +2115,19 @@ difference yet.
      placement conversion.
   4. A Fill save writes v3 with the source layout; a save with no elements on
      an edited document still resets and publishes no payload.
-  5. Until R3 (R1 scope, approved 2026-11-26): a committed payload with a
-     non-source layout loads as `RevisionLoadOutcome.Unreadable`, and every
-     save over it, an empty one included, returns `SaveFailed` before render
-     and publish. A committed payload that does not decode is refused the same
-     way, since it may hold such a layout. Narrowed in R2: only a save
-     without a layout (`null`) over a committed non-source layout is
-     refused; the load guard is unchanged.
+  5. A committed payload that does not decode loads as
+     `RevisionLoadOutcome.Unreadable`, and every save over it, an empty one
+     included, returns `SaveFailed` before render and publish, since it may
+     hold any layout. **Superseded by R3b (2026-11-27, scope approved by
+     Rafael):** the R1 guard that also refused a committed non-source layout
+     (load `Unreadable`; narrowed in R2 to a save without a layout) is
+     retired; such a revision opens and saves with its layout (see "Fill on
+     the displayed layout" below).
   6. Backup and restore carry the payload through the same codec; `reboundTo`
      keeps the layout, so a restored revision has the archived layout.
 - Consumers: `DocumentRevisionSigningRepository` (load, save, reset),
   `BdbakRevisionBinding` and `BdbakRestorePreparation` (backup and restore),
-  the editor through `EditableRevision.layout` (R3).
+  the editor through `EditableRevision.layout` (R3b).
 - Tests per invariant: (1) `EditableDocumentElementsCodecTest`,
   `PageLayoutTest`; (2) the fixed v2 bytes in `EditableDocumentElementsCodecTest`
   and the preserved archive `v4-f05345d6.bdbak` in
@@ -2139,10 +2142,10 @@ difference yet.
   their page is displayed, or refuses before anything is published.
 - Invariants:
   1. `DocumentRevisionRepository.saveRevision(documentId, expectedRevision,
-     layout, elements)`; `null` is the source layout (the editor until R3).
-     Checks run in this order, all before render and publish: document,
-     committed read, `Stale`, payload guard (an undecodable committed payload,
-     or `null` over a committed non-source layout -> `SaveFailed`), layout
+     layout, elements)`; the layout is never `null` since R3b (the editor
+     passes the layout it loaded). Checks run in this order, all before render
+     and publish: document, committed read, `Stale`, payload guard (an
+     undecodable committed payload -> `SaveFailed`), layout
      page count = document page count (else `InvalidPlacement`), P3-a against
      the **committed** layout (else `InvalidPlacement`), then reset or render.
   2. Reset only with no elements and the source layout (K1); an empty save
@@ -2169,6 +2172,49 @@ difference yet.
   `DocumentRevisionSigningRepositoryTest`, `SaveDocumentRevisionUseCaseTest`;
   (3), (4) `PageLayoutSaveInstrumentedTest` (I1-I7, emulator) and
   `DocumentRevisionLayoutSaveTest`; (5) `SignedCopyValidationTest`.
+
+**2026-11-27 Fill on the displayed layout (implemented, page tools R3b; scope
+approved by Rafael 2026-11-27, `docs/codex/PAGE_TOOLS_PLAN.md` sections 4.2,
+4.3 rows 4-6):**
+
+- Purpose: a document whose revision has a reorder or extra turns opens in
+  Fill on the pages as displayed, and a save keeps the layout and stores each
+  element on its source page (K2), so nothing is turned or reordered twice.
+- Invariants:
+  1. The editor (UI state, reducers, `StampLimits` per page, default
+     placement, field suggestion, the TalkBack "page N") works on display page
+     indices. `SigningRevisionMapping` is the one conversion: `withRevision`
+     maps source -> display (`onDisplayPage`) and sets the opened revision
+     with its layout; `revisionElements()` maps display -> source
+     (`onSourcePage`) through that layout. A page outside the layout is not
+     mapped, so the save refuses it.
+  2. Opening alone is no change: the opened revision equals the session's
+     elements mapped back.
+  3. The layout the editor loaded reaches `saveRevision` unchanged
+     (`EditableRevision.layout` and the `saveRevision` layout are non-null);
+     a refused or cancelled save maps the same elements again from state.
+  4. `loadRevision` opens any committed layout; an undecodable payload and a
+     document without pages are `Unreadable`. "No payload is the source
+     layout" is decided once, in `CommittedRevision.readPayload`, which the
+     repository and `CommittedLayoutReader` share.
+  5. Signature-field detection renders the same derived editing base and page
+     order as the Fill preview (`PdfSigningRepository.renderPage`), so its
+     page and geometry are display ones; text recognition sits behind
+     `SignatureFieldTextRecognizer` (ML Kit in production, on device).
+  6. Source purposes are unchanged: `DocumentPdfSelector` OCR, SMART,
+     ORIGINAL_* and EDITOR read the raw source; share, print and open-with
+     read the current file.
+- Consumers: `SignDocumentViewModel`, `SaveDocumentRevisionUseCase`,
+  `DocumentRevisionSigningRepository`, `CommittedLayoutReader` (editing base,
+  viewer page mapping), `DetectSignatureFieldUseCase`.
+- Tests per invariant: (1)-(3) `SignDocumentPageLayoutTest`; (3)
+  `SaveDocumentRevisionUseCaseTest`; (4) `DocumentRevisionSigningRepositoryTest`,
+  `DocumentRevisionLayoutSaveTest`, `CommittedLayoutReaderTest`; (3), (5)
+  `FillOnPageLayoutInstrumentedTest` (emulator: no double layout, detection
+  geometry on a moved and turned page with a controlled recognizer answer;
+  real ML Kit recognition is not covered); (6) `DocumentPdfSelectorTest`,
+  `ShareManagerTest` (unchanged). The single mapping site in (1) has no
+  automated structural check (observed in review only).
 
 **2026-10-18 editable Fill and Sign (implemented: R1-R5 merged in #199,
 plan closed 2026-10-19):** this decision **supersedes** the older

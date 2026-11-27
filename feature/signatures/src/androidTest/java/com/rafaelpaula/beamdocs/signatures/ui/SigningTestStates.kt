@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Bitmap
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
@@ -43,7 +44,7 @@ internal fun signedSigningState(): SignDocumentUiState {
         ),
         selectedElementId = TestSignatureId,
         nextElementId = TestSignatureId + 1,
-        opened = EditableRevision(revision = 0L, elements = emptyList(), signaturePng = null)
+        opened = EditableRevision(revision = 0L, elements = emptyList(), signaturePng = null, PageLayout.identity(20))
     )
 }
 

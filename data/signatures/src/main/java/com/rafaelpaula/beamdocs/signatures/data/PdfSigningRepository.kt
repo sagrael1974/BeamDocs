@@ -5,10 +5,6 @@ import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.Text
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
@@ -24,16 +20,19 @@ import com.rafaelpaula.beamdocs.core.privacy.SafeErrorCode
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldKeywords
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePagePreview
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.coroutines.resume
 
+/**
+ * The Fill page preview and signature-field detection. Both read the derived editing base (page
+ * tools R3a), so a detected field's page and geometry are those of the displayed page (K2).
+ */
 @Singleton
 class PdfSigningRepository @Inject constructor(
     private val editingBase: DocumentEditingBaseAccess,
+    private val textRecognizer: SignatureFieldTextRecognizer,
     private val privacyLogger: PrivacyLogger,
     private val dispatchers: CoroutineDispatchers
 ) : com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository {
@@ -78,26 +77,14 @@ class PdfSigningRepository @Inject constructor(
     private suspend fun findSignatureFieldInternal(pagePreview: SignaturePagePreview): SignatureFieldSuggestion? {
         val pageBitmap = pagePreview.decodeBitmap() ?: return null
         return try {
-            val input = InputImage.fromBitmap(pageBitmap, 0)
-            val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-            val text = suspendCancellableCoroutine<Text?> { continuation ->
-                recognizer.process(input)
-                    .addOnSuccessListener { continuation.resume(it) }
-                    .addOnFailureListener {
-                        privacyLogger.warn(SafeErrorCode.of("signature_field_ocr_failed"))
-                        continuation.resume(null)
-                    }
-            } ?: return null
+            val lines = textRecognizer.recognize(pageBitmap) ?: return null
 
             val pageWidth = pageBitmap.width.toFloat()
             val pageHeight = pageBitmap.height.toFloat()
 
-            val candidate = text.textBlocks
-                .flatMap { it.lines }
-                .firstOrNull { line -> SignatureFieldKeywords.matches(line.text) }
-                ?: return null
+            val candidate = lines.firstOrNull { line -> SignatureFieldKeywords.matches(line.text) } ?: return null
 
-            val box = candidate.boundingBox ?: return null
+            val box = candidate.box ?: return null
             val targetWidth = (pageWidth * 0.34f).coerceAtMost(pageWidth - 48f)
             val x = if (box.centerX() < pageWidth * 0.55f) {
                 (box.right + 24f).coerceAtMost(pageWidth - targetWidth - 24f)

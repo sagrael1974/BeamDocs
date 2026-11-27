@@ -19,14 +19,14 @@ class SaveDocumentRevisionUseCaseTest {
     private val save = SaveDocumentRevisionUseCase(repository)
 
     @Test fun `saving what was loaded does no work, an empty new session included`() = runTest {
-        assertEquals(SaveDocumentRevisionResult.Unchanged, save(ID, EditableRevision(0, emptyList(), null), emptyList()))
-        val loaded = EditableRevision(2, listOf(text(1, "a")), null)
+        assertEquals(SaveDocumentRevisionResult.Unchanged, save(ID, EditableRevision(0, emptyList(), null, PageLayout.identity(20)), emptyList()))
+        val loaded = EditableRevision(2, listOf(text(1, "a")), null, PageLayout.identity(20))
         assertEquals(SaveDocumentRevisionResult.Unchanged, save(ID, loaded, listOf(text(1, "a"))))
         assertTrue(repository.saves.isEmpty())
     }
 
     @Test fun `a change is saved against the loaded revision, removing everything included`() = runTest {
-        val loaded = EditableRevision(2, listOf(text(1, "a")), null)
+        val loaded = EditableRevision(2, listOf(text(1, "a")), null, PageLayout.identity(20))
 
         assertEquals(SaveDocumentRevisionResult.Saved(3, null), save(ID, loaded, listOf(text(1, "b"))))
         assertEquals(SaveDocumentRevisionResult.Saved(3, null), save(ID, loaded, emptyList()))
@@ -40,18 +40,18 @@ class SaveDocumentRevisionUseCaseTest {
         val loaded = EditableRevision(2, listOf(text(1, "a")), null, layout)
 
         save(ID, loaded, listOf(text(1, "b")))
-        save(ID, EditableRevision(0, emptyList(), null), listOf(text(1, "b")))
+        save(ID, EditableRevision(0, emptyList(), null, PageLayout.identity(20)), listOf(text(1, "b")))
         // The Unchanged rule still compares only the elements.
         assertEquals(SaveDocumentRevisionResult.Unchanged, save(ID, loaded, listOf(text(1, "a"))))
 
-        assertEquals(listOf(layout, null), repository.layouts)
+        assertEquals(listOf(layout, PageLayout.identity(20)), repository.layouts)
     }
 
     @Test fun `a refused save is reported without a result`() = runTest {
         repository.outcome = RevisionSaveOutcome.Stale
         assertEquals(
             SaveDocumentRevisionResult.Failed(RevisionSaveOutcome.Stale),
-            save(ID, EditableRevision(0, emptyList(), null), listOf(text(1, "a")))
+            save(ID, EditableRevision(0, emptyList(), null, PageLayout.identity(20)), listOf(text(1, "a")))
         )
     }
 
@@ -61,7 +61,7 @@ class SaveDocumentRevisionUseCaseTest {
 
     private class FakeRevisions : DocumentRevisionRepository {
         val saves = mutableListOf<Pair<Long, List<RevisionElement>>>()
-        val layouts = mutableListOf<PageLayout?>()
+        val layouts = mutableListOf<PageLayout>()
         var outcome: RevisionSaveOutcome? = null
 
         override suspend fun loadRevision(documentId: Long): RevisionLoadOutcome = RevisionLoadOutcome.DocumentMissing
@@ -69,7 +69,7 @@ class SaveDocumentRevisionUseCaseTest {
         override suspend fun saveRevision(
             documentId: Long,
             expectedRevision: Long,
-            layout: PageLayout?,
+            layout: PageLayout,
             elements: List<RevisionElement>
         ): RevisionSaveOutcome {
             saves += expectedRevision to elements

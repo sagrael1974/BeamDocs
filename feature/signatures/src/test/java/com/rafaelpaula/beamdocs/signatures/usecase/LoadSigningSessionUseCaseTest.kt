@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.signatures.usecase
 import android.graphics.Bitmap
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionElement
@@ -89,7 +90,7 @@ class LoadSigningSessionUseCaseTest {
     @Test
     fun `multi-page document defaults to the last page and renders it`() = runTest {
         whenever(documentsRepository.getDocument(1L)).thenReturn(document(pageCount = 20))
-        opens(EditableRevision(0L, emptyList(), null))
+        opens(EditableRevision(0L, emptyList(), null, PageLayout.identity(20)))
         whenever(signatureRepository.getDefaultSignature()).thenReturn(null)
         whenever(pdfSigningRepository.renderPage(any(), any(), any()))
             .thenReturn(SignaturePagePreview(ByteArray(1)))
@@ -107,7 +108,7 @@ class LoadSigningSessionUseCaseTest {
     @Test
     fun `single-page document defaults to page zero`() = runTest {
         whenever(documentsRepository.getDocument(1L)).thenReturn(document(pageCount = 1))
-        opens(EditableRevision(0L, emptyList(), null))
+        opens(EditableRevision(0L, emptyList(), null, PageLayout.identity(20)))
         whenever(signatureRepository.getDefaultSignature()).thenReturn(null)
         whenever(pdfSigningRepository.renderPage(any(), any(), any()))
             .thenReturn(SignaturePagePreview(ByteArray(1)))
@@ -123,7 +124,7 @@ class LoadSigningSessionUseCaseTest {
     @Test
     fun `unrenderable document within the limit reports unreadable`() = runTest {
         whenever(documentsRepository.getDocument(1L)).thenReturn(document(pageCount = 3))
-        opens(EditableRevision(0L, emptyList(), null))
+        opens(EditableRevision(0L, emptyList(), null, PageLayout.identity(20)))
         whenever(signatureRepository.getDefaultSignature()).thenReturn(null)
         whenever(pdfSigningRepository.renderPage(any(), any(), any())).thenReturn(null)
 
@@ -138,7 +139,7 @@ class LoadSigningSessionUseCaseTest {
     fun `the committed revision opens with the ink of the signature it owns`() = runTest {
         whenever(documentsRepository.getDocument(1L)).thenReturn(document(pageCount = 3))
         val png = byteArrayOf(1, 2, 3)
-        val revision = EditableRevision(5L, listOf(signatureElement, textElement), png)
+        val revision = EditableRevision(5L, listOf(signatureElement, textElement), png, PageLayout.identity(20))
         opens(revision)
         renders()
 
@@ -156,7 +157,7 @@ class LoadSigningSessionUseCaseTest {
     fun `entering never loads the saved default signature`() = runTest {
         whenever(documentsRepository.getDocument(1L)).thenReturn(document(pageCount = 3))
         whenever(signatureRepository.getDefaultSignature()).thenReturn(SignatureItem("files/default.png", 1L))
-        opens(EditableRevision(0L, emptyList(), null))
+        opens(EditableRevision(0L, emptyList(), null, PageLayout.identity(20)))
         renders()
 
         val success = useCase(1L) as LoadSigningSessionResult.Success
@@ -182,7 +183,7 @@ class LoadSigningSessionUseCaseTest {
     fun `a committed signature whose ink cannot be decoded opens no session`() = runTest {
         whenever(documentsRepository.getDocument(1L)).thenReturn(document(pageCount = 3))
         decodes = false
-        opens(EditableRevision(5L, listOf(signatureElement), byteArrayOf(1)))
+        opens(EditableRevision(5L, listOf(signatureElement), byteArrayOf(1), PageLayout.identity(20)))
         renders()
 
         val success = useCase(1L) as LoadSigningSessionResult.Success
@@ -194,7 +195,7 @@ class LoadSigningSessionUseCaseTest {
     @Test
     fun `a committed signature without its ink opens no session`() = runTest {
         whenever(documentsRepository.getDocument(1L)).thenReturn(document(pageCount = 3))
-        opens(EditableRevision(5L, listOf(signatureElement), null))
+        opens(EditableRevision(5L, listOf(signatureElement), null, PageLayout.identity(20)))
         renders()
 
         val success = useCase(1L) as LoadSigningSessionResult.Success

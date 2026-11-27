@@ -29,24 +29,25 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.signatures.domain.model.DateStampFormat
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
@@ -544,8 +545,8 @@ class SigningElementsInstrumentedTest {
     // has no changes.
     private fun savedSignedState(): SignDocumentUiState {
         val signed = signedState()
-        val loaded = signed.withRevision(EditableRevision(1L, signed.revisionElements(), null), signed.signaturePreview)
-        return loaded.copy(opened = EditableRevision(1L, loaded.revisionElements(), null))
+        val loaded = signed.withRevision(EditableRevision(1L, signed.revisionElements(), null, PageLayout.identity(20)), signed.signaturePreview)
+        return loaded.copy(opened = EditableRevision(1L, loaded.revisionElements(), null, PageLayout.identity(20)))
     }
 
     private fun withText(from: SignDocumentUiState, text: String): SignDocumentUiState =

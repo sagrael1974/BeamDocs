@@ -39,6 +39,9 @@ abstract class SignaturesBindingModule {
     abstract fun bindCommittedLayoutSource(impl: CommittedLayoutReader): CommittedLayoutSource
 
     @Binds
+    abstract fun bindSignatureFieldTextRecognizer(impl: MlKitSignatureFieldTextRecognizer): SignatureFieldTextRecognizer
+
+    @Binds
     abstract fun bindEditingBaseWriter(impl: PageLayoutEditingBaseWriter): EditingBaseWriter
 
     @Binds

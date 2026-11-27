@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
@@ -368,7 +369,7 @@ class SignDocumentElementsTest {
 
     private fun loadSuccess() = LoadSigningSessionResult.Success(
         document = document,
-        revision = EditableRevision(0L, emptyList(), null),
+        revision = EditableRevision(0L, emptyList(), null, PageLayout.identity(20)),
         signaturePreview = null,
         hasSavedSignature = true,
         unavailableReason = null,

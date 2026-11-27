@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
 import androidx.compose.ui.geometry.Rect
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampLimits
@@ -184,6 +185,6 @@ class SigningTextDraftTest {
     private fun editable() = SignDocumentUiState(
         isLoading = false,
         pageCount = 1,
-        opened = EditableRevision(0L, emptyList(), null)
+        opened = EditableRevision(0L, emptyList(), null, PageLayout.identity(20))
     )
 }

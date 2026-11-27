@@ -7,12 +7,13 @@ import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepositor
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionElement
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionSaveOutcome
-import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.SigningUnavailableReason
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
@@ -99,7 +100,7 @@ class SignDocumentViewModelTest {
 
     private fun loadSuccess(
         currentPageIndex: Int = 19,
-        revision: EditableRevision = EditableRevision(0L, emptyList(), null),
+        revision: EditableRevision = EditableRevision(0L, emptyList(), null, PageLayout.identity(20)),
         signatureInk: Bitmap? = null
     ) = LoadSigningSessionResult.Success(
         document = document,
@@ -197,7 +198,7 @@ class SignDocumentViewModelTest {
 
     @Test
     fun `a session without a signature saves its text against the revision it opened`() = runTest {
-        val opened = EditableRevision(3L, emptyList(), null)
+        val opened = EditableRevision(3L, emptyList(), null, PageLayout.identity(20))
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess(revision = opened))
         savesSucceed()
         val vm = viewModel()
@@ -219,7 +220,7 @@ class SignDocumentViewModelTest {
     @Test
     fun `a saved revision reopens with its elements where they were saved`() = runTest {
         val ink = signaturePreview(width = 400, height = 100)
-        val opened = EditableRevision(2L, listOf(committedSignature, committedText), null)
+        val opened = EditableRevision(2L, listOf(committedSignature, committedText), null, PageLayout.identity(20))
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess(revision = opened, signatureInk = ink))
         whenever(detectSignatureFieldUseCase(any(), any())).thenReturn(
             SignatureFieldSuggestion(xPercent = 0.4f, yPercent = 0.8f, widthPercent = 0.3f, pageIndex = 19)
@@ -245,7 +246,7 @@ class SignDocumentViewModelTest {
 
     @Test
     fun `saving a reopened revision without changes saves nothing and stays in the session`() = runTest {
-        val opened = EditableRevision(2L, listOf(committedText), null)
+        val opened = EditableRevision(2L, listOf(committedText), null, PageLayout.identity(20))
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess(revision = opened))
         whenever(saveDocumentRevisionUseCase(any(), any(), any())).thenReturn(SaveDocumentRevisionResult.Unchanged)
         val vm = viewModel()
@@ -264,7 +265,7 @@ class SignDocumentViewModelTest {
 
     @Test
     fun `save applies only while the elements differ from the opened revision`() = runTest {
-        val opened = EditableRevision(2L, listOf(committedText), null)
+        val opened = EditableRevision(2L, listOf(committedText), null, PageLayout.identity(20))
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess(revision = opened))
         val vm = viewModel()
         vm.load(7L, SessionKey)
@@ -291,7 +292,7 @@ class SignDocumentViewModelTest {
 
     @Test
     fun `removing every element saves an empty revision`() = runTest {
-        val opened = EditableRevision(2L, listOf(committedText), null)
+        val opened = EditableRevision(2L, listOf(committedText), null, PageLayout.identity(20))
         whenever(loadSigningSessionUseCase(7L)).thenReturn(loadSuccess(revision = opened))
         savesSucceed()
         val vm = viewModel()
