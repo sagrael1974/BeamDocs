@@ -161,12 +161,12 @@ class DerivedEditingBaseProviderTest {
     }
 
     /**
-     * AC8: the App Lock wipe ([EditingBaseStore.wipe], called by the cache cleaner) during a build:
-     * the finished write is deleted, not published; a caller waiting on that build gets a rebuilt
-     * file, never a path to a deleted one.
+     * AC8: the App Lock wipe ([EditingBaseStore.wipe], called by the cache cleaner) refuses every
+     * request made before it, the one building and the one waiting on the build lock: no plaintext
+     * base exists after the wipe until a request made after it builds one.
      */
     @Test
-    fun `a wipe during the build discards the write and a waiting caller gets a rebuilt base`() = runTest {
+    fun `a wipe refuses the building and the waiting request and only a later request builds`() = runTest {
         val provider = provider(testScheduler)
         writer.gate = CompletableDeferred()
 
@@ -175,15 +175,30 @@ class DerivedEditingBaseProviderTest {
         runCurrent()
         assertEquals(1, writer.writes)
         store.wipe()
-        assertTrue("the wipe removed the partial write", baseFiles().isEmpty())
-        writer.gate = null
-        writer.firstGate.complete(Unit)
+        writer.gate!!.complete(Unit)
 
         assertNull("the build the wipe overtook is not published", building.await())
-        val rebuilt = requireNotNull(waiting.await())
-        assertTrue("the waiting caller never gets a deleted path", File(rebuilt).isFile)
+        assertNull("a request queued before the wipe is refused", waiting.await())
+        assertEquals("the waiting request never writes", 1, writer.writes)
+        assertTrue("no plaintext base after the wipe", baseFiles().isEmpty())
+
+        writer.gate = null
+        val fresh = requireNotNull(provider.pdfPath(DOCUMENT_ID))
+        assertTrue(File(fresh).isFile)
         assertEquals(2, writer.writes)
-        assertEquals(listOf(File(rebuilt).name), baseFiles())
+    }
+
+    @Test
+    fun `a base built before a wipe is not handed out after it`() = runTest {
+        val provider = provider(testScheduler)
+        val before = requireNotNull(provider.pdfPath(DOCUMENT_ID))
+        store.wipe()
+
+        val after = requireNotNull(provider.pdfPath(DOCUMENT_ID))
+
+        assertNotEquals(before, after)
+        assertFalse(File(before).exists())
+        assertEquals(2, writer.writes)
     }
 
     /** AC10: a refused write (an encrypted source) leaves nothing in the directory. */
@@ -265,18 +280,13 @@ class DerivedEditingBaseProviderTest {
         var writes = 0
         val layouts = mutableListOf<PageLayout>()
         var gate: CompletableDeferred<Unit>? = null
-        val firstGate: CompletableDeferred<Unit> get() = requireNotNull(firstWriteGate)
-        private var firstWriteGate: CompletableDeferred<Unit>? = null
         var failure: Throwable? = null
 
         override suspend fun write(source: File, output: File, layout: PageLayout) {
             writes += 1
             layouts += layout
             output.writeText("partial")
-            gate?.let { gate ->
-                if (firstWriteGate == null) firstWriteGate = gate
-                gate.await()
-            }
+            gate?.await()
             failure?.let { throw it }
             output.writeText("base of ${source.readText()} with $layout")
         }

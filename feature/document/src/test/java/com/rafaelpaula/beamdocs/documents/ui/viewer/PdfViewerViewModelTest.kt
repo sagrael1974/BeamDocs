@@ -784,6 +784,48 @@ class PdfViewerViewModelTest {
         collector.cancel()
     }
 
+    /**
+     * Page tools R3a, AC8 at app level: App Lock refuses the editing-base request made before the
+     * wipe; the resume after unlock asks again, so the viewer shows a freshly built base, not an
+     * open failure.
+     */
+    @Test
+    fun `an editing base request refused by the app lock wipe is asked again on resume`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false))
+        val stale = CompletableDeferred<PdfViewerDocument?>()
+        val resolver = object : PdfViewerDocumentResolver {
+            val editingBaseRequests = mutableListOf<Int>()
+            override suspend fun getDocument(documentId: Long, version: PdfViewerVersion): PdfViewerDocument? =
+                if (version != PdfViewerVersion.EDITING_BASE) {
+                    detailDocument()
+                } else {
+                    editingBaseRequests += editingBaseRequests.size
+                    if (editingBaseRequests.size == 1) {
+                        stale.await()
+                    } else {
+                        detailDocument().copy(pdfPath = "base-fresh", isEditingBase = true, currentFilePath = "secure-ref")
+                    }
+                }
+        }
+        val viewModel = PdfViewerViewModel(loader, resolver, FakeEditingBase())
+        viewModel.openDetailEntry()
+        runCurrent()
+
+        viewModel.onEditingChanged(10L, editing = true)
+        runCurrent()
+        viewModel.onBackgroundedOrLocked()
+        runCurrent()
+        stale.complete(null)
+        runCurrent()
+        viewModel.restoreAfterBackgroundIfNeeded()
+        runCurrent()
+
+        assertEquals(2, resolver.editingBaseRequests.size)
+        assertEquals(10L to "base-fresh", loader.openCalls.last())
+        assertNull(viewModel.uiState.value.viewerError)
+        assertEquals(PdfViewerVersion.EDITING_BASE, viewModel.version.value)
+    }
+
     /** Page tools R3a, AC12 (K3 row 3): with layout 3-1-2 a version switch keeps the same page. */
     @Test
     fun `switching between the original and the display order keeps the page in view`() = runTest(dispatcher) {

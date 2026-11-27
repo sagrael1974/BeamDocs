@@ -82,19 +82,31 @@ class DerivedEditingBaseProvider @Inject constructor(
         releaseScope.launch { released.file.delete() }
     }
 
-    private suspend fun resolve(documentId: Long): Base = withContext(dispatchers.io) {
-        when (val committed = layouts.read(documentId)) {
-            CommittedLayout.Source -> Base.RawSource
-            CommittedLayout.Unreadable -> Base.Unavailable.also {
-                privacyLogger.error(SafeErrorCode.of("editing_base_layout_unreadable"))
+    /**
+     * The wipe epoch is taken when the request is made, before it queues on the build lock: an
+     * App Lock wipe refuses every request made before it, building or waiting, so no plaintext base
+     * exists after the wipe until a request made after it builds one.
+     */
+    private suspend fun resolve(documentId: Long): Base {
+        val requestEpoch = store.epoch()
+        return withContext(dispatchers.io) {
+            when (val committed = layouts.read(documentId)) {
+                CommittedLayout.Source -> Base.RawSource
+                CommittedLayout.Unreadable -> Base.Unavailable.also {
+                    privacyLogger.error(SafeErrorCode.of("editing_base_layout_unreadable"))
+                }
+                is CommittedLayout.Applied -> buildLock.withLock { cachedOrBuilt(documentId, committed, requestEpoch) }
             }
-            is CommittedLayout.Applied -> buildLock.withLock { cachedOrBuilt(documentId, committed) }
         }
     }
 
-    private suspend fun cachedOrBuilt(documentId: Long, committed: CommittedLayout.Applied): Base {
+    private suspend fun cachedOrBuilt(documentId: Long, committed: CommittedLayout.Applied, requestEpoch: Long): Base {
+        if (store.epoch() != requestEpoch) {
+            return Base.Unavailable.also { privacyLogger.warn(SafeErrorCode.of("editing_base_wiped_before_build")) }
+        }
         val releasesAtStart = synchronized(lock) {
             val entry = entries[documentId]
+            // A base of an earlier wipe epoch is never live (EditingBaseStore.isLive).
             if (entry != null && entry.revision == committed.revision && store.isLive(entry.file, entry.epoch)) {
                 return Base.Built(entry.file)
             }
@@ -102,17 +114,16 @@ class DerivedEditingBaseProvider @Inject constructor(
             entries.remove(documentId)?.file?.delete()
             releaseCounts[documentId] ?: 0L
         }
-        val epoch = store.epoch()
         val temp = writeTemp(documentId, committed.layout) ?: return Base.Unavailable
         synchronized(lock) {
             if ((releaseCounts[documentId] ?: 0L) != releasesAtStart) {
                 temp.delete()
                 return Base.Unavailable
             }
-            val published = store.publish(epoch, temp) ?: return Base.Unavailable.also {
+            val published = store.publish(requestEpoch, temp) ?: return Base.Unavailable.also {
                 privacyLogger.warn(SafeErrorCode.of("editing_base_wiped_during_build"))
             }
-            entries[documentId] = Entry(committed.revision, epoch, published)
+            entries[documentId] = Entry(committed.revision, requestEpoch, published)
             return Base.Built(published)
         }
     }

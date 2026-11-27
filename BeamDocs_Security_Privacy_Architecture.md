@@ -1261,8 +1261,10 @@ ordered element payloads, original/current PDFs and thumbnails.
     revision, built once for concurrent requests; a new revision replaces it
     and a missing file is built again; (4) it is removed on `release` (editing
     ends, after a save, when the viewer is cleared), by the App Lock wipe
-    (`clearReadableCaches`, which also stops a build in flight from publishing)
-    and by the cold-start sweep (`EditingBaseLeftoverOwner`); (5) share, print
+    (`clearReadableCaches`: every request made before the wipe, building or
+    waiting on the build, ends refused with its temp deleted and the directory
+    empty; only a request made after the wipe builds a base, and the viewer's
+    resume after unlock makes that request) and by the cold-start sweep (`EditingBaseLeftoverOwner`); (5) share, print
     and open-with never get it: while the viewer shows it they get the current
     file; (6) the source layout (and a revision without a payload, or one that
     does not read, which Fill cannot open either) reads the raw `EDITOR` source
@@ -1280,8 +1282,9 @@ ordered element payloads, original/current PDFs and thumbnails.
     saved revision, encrypted source refused) and the failure and cancellation
     cases of `DerivedEditingBaseProviderTest`; (3) `DerivedEditingBaseProviderTest`
     (single build, new revision, missing file); (4) `DerivedEditingBaseProviderTest`
-    (release, release and wipe during a build), `PdfViewerViewModelTest`
-    (release calls), `AndroidSensitiveOperationCacheCleanerTest`,
+    (release, release during a build, wipe refusing the building and the
+    waiting request, no pre-wipe base handed out), `PdfViewerViewModelTest`
+    (release calls, a refused request asked again on resume), `AndroidSensitiveOperationCacheCleanerTest`,
     `EditingBaseStoreTest`, `ProcessLeftoverSweepTest`,
     `ProcessLeftoverOwnerBindingTest`; (5) `PdfViewerViewModelTest` (external
     actions, also after resolving again and a resume); (6)
