@@ -29,11 +29,11 @@ class EditableRevision(
     /** PNG of the document-owned signature, decrypted in memory, when the revision has one. */
     val signaturePng: ByteArray?,
     /**
-     * The committed page layout (page tools K1); element page indices are source indices (K2).
-     * `loadRevision` always sets it. `null` only in a snapshot the editor builds itself, which never
-     * changes the layout until the editor shows one (page tools R3).
+     * The committed page layout (page tools K1): the source layout when nothing else was committed.
+     * Element page indices here are source indices (K2); only the editor's own state holds display
+     * indices, mapped at `SigningRevisionMapping`.
      */
-    val layout: PageLayout? = null
+    val layout: PageLayout
 ) {
     override fun toString(): String = "EditableRevision(redacted)"
 }

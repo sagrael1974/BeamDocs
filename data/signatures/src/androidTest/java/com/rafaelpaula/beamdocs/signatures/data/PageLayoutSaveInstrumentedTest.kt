@@ -139,7 +139,7 @@ class PageLayoutSaveInstrumentedTest {
         val element = signature(sourcePage = 1)
 
         harness.open(source, pageCount = 3)
-        assertTrue(harness.save(null, listOf(element)) is RevisionSaveOutcome.Saved)
+        assertTrue(harness.save(PageLayout.identity(3), listOf(element)) is RevisionSaveOutcome.Saved)
         val inSourceOrder = signatureBounds(harness.published.last().pdf, pageIndex = 1)
         harness.open(source, pageCount = 3)
         assertTrue(harness.save(MOVED, listOf(element)) is RevisionSaveOutcome.Saved)
@@ -178,7 +178,7 @@ class PageLayoutSaveInstrumentedTest {
             val source = File(directory, "shape_$rotation.pdf").also { writeTextPdf(it, size, rotation) }
             harness.open(source, pageCount = 2)
 
-            assertTrue(harness.save(null, listOf(signature(sourcePage = 1))) is RevisionSaveOutcome.Saved)
+            assertTrue(harness.save(PageLayout.identity(2), listOf(signature(sourcePage = 1))) is RevisionSaveOutcome.Saved)
 
             val output = harness.published.last().pdf
             assertSignatureUpright(output, pageIndex = 1)

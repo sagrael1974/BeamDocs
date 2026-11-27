@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
@@ -136,12 +137,12 @@ class SigningExitTest {
     // A saved revision opened again: the text is committed, so the session has no changes.
     private fun reopened(): SignDocumentUiState {
         val withText = changed()
-        return withText.copy(opened = EditableRevision(1L, withText.revisionElements(), null))
+        return withText.copy(opened = EditableRevision(1L, withText.revisionElements(), null, PageLayout.identity(20)))
     }
 
     private fun editable() = SignDocumentUiState(
         isLoading = false,
         pageCount = 1,
-        opened = EditableRevision(0L, emptyList(), null)
+        opened = EditableRevision(0L, emptyList(), null, PageLayout.identity(20))
     )
 }

@@ -34,6 +34,7 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.SelectedDocumentPdf
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElements
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElementsCodec
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionElement
+import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionLoadOutcome
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionSaveOutcome
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -100,7 +101,10 @@ internal class RevisionSaveDeviceHarness(context: Context, private val directory
         committed = CommittedRevision(0, SOURCE, null, null, null)
     }
 
-    suspend fun save(layout: PageLayout?, elements: List<RevisionElement>): RevisionSaveOutcome {
+    /** Reopens the committed revision as Fill does. */
+    suspend fun load(): RevisionLoadOutcome = repository.loadRevision(DOCUMENT_ID)
+
+    suspend fun save(layout: PageLayout, elements: List<RevisionElement>): RevisionSaveOutcome {
         val before = sha256(source)
         val outcome = repository.saveRevision(DOCUMENT_ID, committed.revision, layout, elements)
         assertArrayEquals("the source stays byte for byte", before, sha256(source))

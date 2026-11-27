@@ -20,13 +20,20 @@ internal data class SigningElementLabels(
 )
 
 /**
+ * The page number TalkBack reads for [this] element: the page as Fill shows it. The editor holds
+ * display page indices (page tools K2), so after a reorder this is not the source page.
+ */
+internal val SigningElement.spokenPageNumber: Int
+    get() = placement.pageIndex + 1
+
+/**
  * The signature keeps the words it always had; a text or date element is read out with
  * its content, which is on the page anyway, and the check mark by its name.
  */
 @Composable
 internal fun signingElementLabels(element: SigningElement): SigningElementLabels {
     val placement = element.placement
-    val page = placement.pageIndex + 1
+    val page = element.spokenPageNumber
     val x = (placement.xPercent * 100).roundToInt()
     val y = (placement.yPercent * 100).roundToInt()
     val select = stringResource(R.string.stamp_select)

@@ -57,20 +57,17 @@ class DocumentRevisionSigningRepository @Inject constructor(
         val document = documentsRepository.getDocument(documentId) ?: return RevisionLoadOutcome.DocumentMissing
         val committed = (revisions.read(documentId) as? CommittedRevisionRead.Read)?.revision
             ?: return RevisionLoadOutcome.Unreadable
-        if (committed.elements == null) {
-            return RevisionLoadOutcome.Loaded(EditableRevision(committed.revision, emptyList(), null, document.sourceLayout()))
+        val payload = when (val read = committed.readPayload(document.pageCount)) {
+            // A document without pages has no layout to edit on.
+            CommittedPayload.None -> return document.sourceLayout()
+                ?.let { RevisionLoadOutcome.Loaded(EditableRevision(committed.revision, emptyList(), null, it)) }
+                ?: RevisionLoadOutcome.Unreadable
+            CommittedPayload.Undecodable -> null
+            is CommittedPayload.Decoded -> read.payload.takeIf { it.elements.ownsOnly(committed.signature) }
+        } ?: return RevisionLoadOutcome.Unreadable.also {
+            privacyLogger.error(SafeErrorCode.of("revision_payload_rejected"))
         }
-        val payload = committed.decodePayload(document.pageCount)?.takeIf { it.elements.ownsOnly(committed.signature) }
-            ?: return RevisionLoadOutcome.Unreadable.also {
-                privacyLogger.error(SafeErrorCode.of("revision_payload_rejected"))
-            }
-        // Until the editor shows a layout (page tools R3) it would edit and save the source order,
-        // silently dropping the committed layout; such a revision does not open for editing yet.
-        if (!payload.layout.isSource) {
-            return RevisionLoadOutcome.Unreadable.also {
-                privacyLogger.error(SafeErrorCode.of("revision_layout_not_editable"))
-            }
-        }
+        // Any committed layout opens: the editor shows display pages and maps them back (K2).
         return RevisionLoadOutcome.Loaded(
             EditableRevision(
                 committed.revision, payload.elements.map { it.toRevisionElement() }, committed.signaturePng, payload.layout
@@ -81,29 +78,26 @@ class DocumentRevisionSigningRepository @Inject constructor(
     override suspend fun saveRevision(
         documentId: Long,
         expectedRevision: Long,
-        layout: PageLayout?,
+        layout: PageLayout,
         elements: List<RevisionElement>
     ): RevisionSaveOutcome {
         val document = documentsRepository.getDocument(documentId) ?: return RevisionSaveOutcome.DocumentMissing
         val committed = (revisions.read(documentId) as? CommittedRevisionRead.Read)?.revision
             ?: return RevisionSaveOutcome.SaveFailed
-        // A save renders from the new elements; of the old payload it needs only whether one exists
-        // and its page layout.
-        val hasPayload = committed.elements != null
-        val decodedLayout = committed.decodePayload(document.pageCount)?.layout
+        // A save renders from the new elements; of the old payload it needs only its page layout.
+        val payload = committed.readPayload(document.pageCount)
         if (committed.revision != expectedRevision) return RevisionSaveOutcome.Stale
-        // A payload that does not decode may hold any layout, and a save without a layout (`null`,
-        // until page tools R3) would silently drop a committed reorder or rotation, an empty save
-        // included; both are refused before anything is rendered or published.
-        if ((hasPayload && decodedLayout == null) || (layout == null && decodedLayout?.isSource == false)) {
-            return RevisionSaveOutcome.SaveFailed.also {
-                privacyLogger.error(SafeErrorCode.of("revision_layout_not_editable"))
+        val committedLayout = when (payload) {
+            // A payload that does not decode may hold any layout; the P3-a check below cannot run
+            // against it, so it is refused before anything is rendered or published.
+            CommittedPayload.Undecodable -> return RevisionSaveOutcome.SaveFailed.also {
+                privacyLogger.error(SafeErrorCode.of("revision_payload_rejected"))
             }
+            // A document without pages has nothing to lay out or place on.
+            CommittedPayload.None -> document.sourceLayout() ?: return RevisionSaveOutcome.InvalidPlacement
+            is CommittedPayload.Decoded -> payload.payload.layout
         }
-        // A document without pages has nothing to lay out or place on.
-        val sourceLayout = document.sourceLayout() ?: return RevisionSaveOutcome.InvalidPlacement
-        val committedLayout = decodedLayout ?: sourceLayout
-        val target = layout ?: sourceLayout
+        val target = layout
         if (target.pageCount != document.pageCount) return RevisionSaveOutcome.InvalidPlacement
         // P3-a: a page with an element keeps its committed rotation; it may move (K2).
         if (!RevisionPageLayoutRules.keepsRotationOfPagesWithElements(

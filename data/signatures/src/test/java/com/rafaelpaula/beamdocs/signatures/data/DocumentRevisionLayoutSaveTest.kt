@@ -168,23 +168,25 @@ class DocumentRevisionLayoutSaveTest {
     }
 
     @Test
-    fun `a save without a layout over a committed layout and an undecodable payload are refused, loading stays guarded`() = runTest {
-        committed = CommittedRevision(1, SOURCE, payload(1, MOVED, textElement(4, 0)), null, null)
-        assertEquals(RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, null, listOf(text(1, 0))))
-        committed = CommittedRevision(1, SOURCE, payload(1, MOVED, textElement(4, 0)), null, null)
-        assertEquals(RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, null, emptyList()))
-        committed = CommittedRevision(1, SOURCE, byteArrayOf(1, 2, 3), null, null)
-        assertEquals(RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, MOVED, listOf(text(1, 0))))
+    fun `an undecodable payload is refused with any layout, and a committed layout reopens and saves with itself`() = runTest {
+        listOf(MOVED, PageLayout.identity(PAGES)).forEach { layout ->
+            committed = CommittedRevision(1, SOURCE, byteArrayOf(1, 2, 3), null, null)
+            assertEquals(RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, layout, listOf(text(1, 0))))
+            committed = CommittedRevision(1, SOURCE, byteArrayOf(1, 2, 3), null, null)
+            assertEquals(RevisionSaveOutcome.SaveFailed, repository.saveRevision(DOCUMENT_ID, 1, layout, emptyList()))
+        }
         assertNothingRenderedOrPublished()
 
+        // R3b retired the R1 guard: the layout reopens and the editor passes it back.
         committed = CommittedRevision(1, SOURCE, payload(1, MOVED, textElement(4, 0)), null, null)
-        assertEquals("R1 load guard until R3", RevisionLoadOutcome.Unreadable, repository.loadRevision(DOCUMENT_ID))
+        val loaded = (repository.loadRevision(DOCUMENT_ID) as RevisionLoadOutcome.Loaded).revision
+        assertEquals(MOVED, loaded.layout)
         committed = CommittedRevision(1, SOURCE, payload(1, MOVED, textElement(4, 0)), null, null)
         assertEquals(
-            "a layout given explicitly may save over a committed layout",
             RevisionSaveOutcome.Saved(2, DOCUMENT),
-            repository.saveRevision(DOCUMENT_ID, 1, MOVED, listOf(text(4, 0)))
+            repository.saveRevision(DOCUMENT_ID, 1, loaded.layout, loaded.elements + text(5, 0))
         )
+        assertEquals(listOf(MOVED), renderer.layouts)
     }
 
     @Test

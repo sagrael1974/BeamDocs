@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
@@ -139,6 +140,6 @@ class SigningTapToPlaceTest {
     private fun editable() = SignDocumentUiState(
         isLoading = false,
         pageCount = 1,
-        opened = EditableRevision(0L, emptyList(), null)
+        opened = EditableRevision(0L, emptyList(), null, PageLayout.identity(20))
     )
 }

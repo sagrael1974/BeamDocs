@@ -9,15 +9,30 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElements
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** What a committed revision's payload holds; see [readPayload]. */
+internal sealed interface CommittedPayload {
+    /** No payload: nothing beyond the source was committed, so the layout is the source layout (K1). */
+    data object None : CommittedPayload
+
+    class Decoded(val payload: EditableDocumentElements) : CommittedPayload {
+        override fun toString(): String = "Decoded(redacted)"
+    }
+
+    /** A payload that does not decode: it may hold any layout and any elements. */
+    data object Undecodable : CommittedPayload
+}
+
 /**
- * The one decode of a committed revision payload: the revision load, the revision save and the
- * editing base read it the same way. `null` when there is no payload or it does not decode. The
- * decrypted bytes are wiped either way.
+ * The one read of a committed revision payload: the revision load, the revision save and the
+ * editing base read it the same way, and "no payload is the source layout, not a damaged payload"
+ * is decided here only. The decrypted bytes are wiped either way.
  */
-internal fun CommittedRevision.decodePayload(pageCount: Int): EditableDocumentElements? {
-    val bytes = elements ?: return null
+internal fun CommittedRevision.readPayload(pageCount: Int): CommittedPayload {
+    val bytes = elements ?: return CommittedPayload.None
     return try {
         EditableDocumentElementsCodec.decode(bytes, source, revision, pageCount)
+            ?.let(CommittedPayload::Decoded)
+            ?: CommittedPayload.Undecodable
     } finally {
         bytes.fill(0)
     }
@@ -57,8 +72,11 @@ class CommittedLayoutReader @Inject constructor(
             ?: return CommittedLayout.Source
         // The layout read needs no signature; the decrypted snapshot is wiped at once.
         committed.signaturePng?.fill(0)
-        if (committed.elements == null) return CommittedLayout.Source
-        val layout = committed.decodePayload(document.pageCount)?.layout ?: return CommittedLayout.Unreadable
+        val layout = when (val payload = committed.readPayload(document.pageCount)) {
+            CommittedPayload.None -> return CommittedLayout.Source
+            CommittedPayload.Undecodable -> return CommittedLayout.Unreadable
+            is CommittedPayload.Decoded -> payload.payload.layout
+        }
         return if (layout.isSource) CommittedLayout.Source else CommittedLayout.Applied(committed.revision, layout)
     }
 }

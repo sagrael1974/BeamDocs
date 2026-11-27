@@ -10,7 +10,6 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutput
 import com.rafaelpaula.beamdocs.signatures.domain.model.DateStampFormat
 import com.rafaelpaula.beamdocs.signatures.domain.model.DrawnSignature
-import com.rafaelpaula.beamdocs.signatures.domain.model.EditableRevision
 import com.rafaelpaula.beamdocs.signatures.domain.model.RevisionSaveOutcome
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureFieldSuggestion
@@ -112,13 +111,10 @@ class SignDocumentViewModel @Inject constructor(
                         pageCount = result.pageCount,
                         currentPageIndex = initialPageIndex?.coerceIn(0, lastPage) ?: result.currentPageIndex
                     )
-                    // The committed elements come back where they were saved. The saved default
-                    // signature is only offered; nothing new is put on the page on entry.
-                    val revision = result.revision
-                    val loaded = revision?.let { entry.withRevision(it, result.signaturePreview) } ?: entry
-                    _uiState.value = loaded.copy(
-                        opened = revision?.let { EditableRevision(it.revision, loaded.revisionElements(), null) }
-                    )
+                    // The committed elements come back where they were saved, on their display
+                    // pages, and the session keeps the loaded layout for its save (page tools K2).
+                    // The saved default signature is only offered; nothing new is put on the page.
+                    _uiState.value = result.revision?.let { entry.withRevision(it, result.signaturePreview) } ?: entry
 
                     if (result.unavailableReason == null && !detectionStarted) {
                         detectionStarted = true
@@ -231,6 +227,8 @@ class SignDocumentViewModel @Inject constructor(
 
     private fun detectSignatureField(documentId: Long, pageCount: Int) {
         viewModelScope.launch {
+            // Detection renders the same editing base as the preview, so the suggestion's page and
+            // geometry are display ones, like every element in the editor; the save maps them (K2).
             val suggestion = detectSignatureFieldUseCase(documentId, pageCount) ?: return@launch
             fieldSuggestion = suggestion
             // Never steals control from a signature the user already moved.
