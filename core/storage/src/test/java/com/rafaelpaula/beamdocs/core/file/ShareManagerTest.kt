@@ -74,6 +74,21 @@ class ShareManagerTest {
         assertNull(shareManager.buildShareIntent(document(outsidePdf)))
     }
 
+    /** Page tools R3a, AC6: the derived editing base is never shared, whatever asks for it. */
+    @Test
+    fun `share, view and print refuse a pdf inside the editing base directory`() = runTest {
+        val base = File(cacheDir, "${EditingBaseStore.DIRECTORY}/base-synthetic.pdf").also {
+            it.parentFile?.mkdirs()
+            it.writeText("%PDF")
+        }
+
+        assertNull(shareManager.buildShareIntent(document(base)))
+        assertTrue(shareManager.prepareShare(document(base)) is SharePreparationState.Failed)
+        assertNull(shareManager.buildViewIntentAsync(document(base)))
+        assertNull(shareManager.buildPrintAdapterAsync(document(base), "Synthetic"))
+        assertNull(shareManager.buildBulkShareIntentAsync(listOf(document(base))))
+    }
+
     @Test
     fun `share rejects non pdf inside documents root`() {
         val textFile = File(filesDir, "Documents/not-a-pdf.txt").also {

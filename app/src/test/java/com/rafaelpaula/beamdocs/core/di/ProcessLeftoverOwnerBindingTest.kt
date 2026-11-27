@@ -8,6 +8,8 @@ import com.rafaelpaula.beamdocs.core.file.AndroidSensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.backup.data.BackupBindingModule
 import com.rafaelpaula.beamdocs.backup.data.RestoreStagingRuns
+import com.rafaelpaula.beamdocs.core.file.EditingBaseLeftoverOwner
+import com.rafaelpaula.beamdocs.core.file.EditingBaseStore
 import com.rafaelpaula.beamdocs.core.file.ExternalScannerCache
 import com.rafaelpaula.beamdocs.core.file.FirstPagePreviewTempOwner
 import com.rafaelpaula.beamdocs.core.file.LiveRunLeftoverOwner
@@ -75,12 +77,13 @@ class ProcessLeftoverOwnerBindingTest {
                 SecureTextArtifactTempOwner::class.java,
                 PlaintextPdfLeftoverOwner::class.java,
                 PlaintextThumbnailLeftoverOwner::class.java,
+                EditingBaseLeftoverOwner::class.java,
                 MlKitScannerOutputOwner::class.java,
                 SignatureWriteTempOwner::class.java
             ),
             owners.toSet()
         )
-        assertEquals("one binding per owner", 7, owners.size)
+        assertEquals("one binding per owner", 8, owners.size)
     }
 
     @Test
@@ -193,12 +196,14 @@ class ProcessLeftoverOwnerBindingTest {
         return AndroidSensitiveOperationCacheCleaner(
             context,
             PdfFirstPagePreviewCache(context, dispatchers, PrivacyLogger(), SystemDefaultZoneClock, DocumentEnvelopeCipher(AndroidKeystoreDocumentEncryptionKeyProvider())),
+            EditingBaseStore(context),
             setOf(
                 ReadablePdfDecryptTempOwner(),
                 FirstPagePreviewTempOwner(),
                 SecureTextArtifactTempOwner(),
                 PlaintextPdfLeftoverOwner(),
                 PlaintextThumbnailLeftoverOwner(),
+                EditingBaseLeftoverOwner(),
                 MlKitScannerOutputOwner(),
                 SignatureWriteTempOwner()
             ),

@@ -13,8 +13,7 @@ import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
 import com.rafaelpaula.beamdocs.core.file.PdfProcessingPolicy
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
-import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentEditingBaseAccess
 import com.rafaelpaula.beamdocs.core.file.renderPageBitmap
 import com.rafaelpaula.beamdocs.core.file.usePage
 import com.rafaelpaula.beamdocs.core.file.usePdfRenderer
@@ -34,7 +33,7 @@ import kotlin.coroutines.resume
 
 @Singleton
 class PdfSigningRepository @Inject constructor(
-    private val pdfAccess: DocumentPdfAccess,
+    private val editingBase: DocumentEditingBaseAccess,
     private val privacyLogger: PrivacyLogger,
     private val dispatchers: CoroutineDispatchers
 ) : com.rafaelpaula.beamdocs.signatures.domain.repository.PdfSigningRepository {
@@ -42,7 +41,8 @@ class PdfSigningRepository @Inject constructor(
         withContext(dispatchers.io) {
             val startMs = SystemClock.elapsedRealtime()
             suspendRunCatching {
-                val read = pdfAccess.withPdf(documentId, DocumentPdfPurpose.EDITOR) { pdfFile ->
+                // The page Fill draws on: the source in display order and rotation (page tools R3a).
+                val read = editingBase.withPdf(documentId) { pdfFile ->
                     if (!PdfProcessingPolicy.isWithinFileSizeLimit(pdfFile.length())) return@withPdf null
                     val pfd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
                     pfd.use {

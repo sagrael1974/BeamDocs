@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.core.privacy
 
+import com.rafaelpaula.beamdocs.core.file.EditingBaseStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -23,6 +24,26 @@ class FileProviderHardeningConfigTest {
         assertFalse(paths.contains("ShareDisplayNames"))
         assertFalse(paths.contains("external-path"))
         assertFalse(paths.contains("""path=".""""))
+    }
+
+    /**
+     * Page tools R3a, AC6: the plaintext derived editing base never becomes shareable. No provider root
+     * may contain its directory, and `ShareManager` must not list it among its document roots
+     * (`ShareManagerTest` proves the refusal at runtime).
+     */
+    @Test
+    fun `the editing base directory is not exported and not a share root`() {
+        val paths = read("app/src/main/res/xml/file_paths.xml")
+        val baseDirectory = EditingBaseStore.DIRECTORY + "/"
+        val cachePaths = Regex("""<cache-path[^>]*path="([^"]*)"""").findAll(paths).map { it.groupValues[1] }.toList()
+
+        assertTrue(cachePaths.isNotEmpty())
+        cachePaths.forEach { path ->
+            assertTrue("cache root $path is too broad", path.isNotBlank() && path != "/" && path != ".")
+            assertFalse("cache root $path exposes the editing base", baseDirectory.startsWith(path.trimStart('/')))
+        }
+        assertFalse(paths.contains(EditingBaseStore.DIRECTORY))
+        assertFalse(read("core/storage/src/main/java/com/rafaelpaula/beamdocs/core/file/ShareManager.kt").contains("EditingBase"))
     }
 
     @Test

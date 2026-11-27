@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.file.AndroidKeystoreDocumentEncryptionKeyPr
 import com.rafaelpaula.beamdocs.core.file.AndroidSensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.core.file.AndroidTextArtifactStorageLayout
 import com.rafaelpaula.beamdocs.core.file.DocumentEncryptionKeyProvider
+import com.rafaelpaula.beamdocs.core.file.EditingBaseLeftoverOwner
 import com.rafaelpaula.beamdocs.core.file.EncryptedSecureDocumentStore
 import com.rafaelpaula.beamdocs.core.file.ExternalScannerCache
 import com.rafaelpaula.beamdocs.core.file.FileSystemOrphanTextArtifactStore
@@ -113,6 +114,10 @@ abstract class SecureStorageModule {
     @Binds
     @IntoSet
     abstract fun bindPlaintextThumbnailLeftoverOwner(impl: PlaintextThumbnailLeftoverOwner): ProcessLeftoverOwner
+
+    @Binds
+    @IntoSet
+    abstract fun bindEditingBaseLeftoverOwner(impl: EditingBaseLeftoverOwner): ProcessLeftoverOwner
 
     @Binds
     @IntoSet

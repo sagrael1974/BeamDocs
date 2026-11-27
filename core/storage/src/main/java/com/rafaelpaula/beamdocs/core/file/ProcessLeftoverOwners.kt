@@ -14,6 +14,16 @@ class ReadablePdfDecryptTempOwner @Inject constructor() : ProcessLeftoverOwner {
     override fun isLeftoverName(fileName: String): Boolean = ReadablePdfCache.isDecryptTempName(fileName)
 }
 
+/**
+ * `EditingBase/`, the derived editing base and its build temps (page tools R3a). The directory is
+ * dedicated, so every direct child an earlier process left there is a leftover, whatever its name.
+ */
+class EditingBaseLeftoverOwner @Inject constructor() : ProcessLeftoverOwner {
+    override fun directoryIn(cacheDir: File, filesDir: File): File = File(cacheDir, EditingBaseStore.DIRECTORY)
+
+    override fun isLeftoverName(fileName: String): Boolean = true
+}
+
 /** `FirstPagePreviewCache/fpe-<slotKey>-<ms>.tmp`, the encrypted-envelope temp of the first-page preview cache. */
 class FirstPagePreviewTempOwner @Inject constructor() : ProcessLeftoverOwner {
     override fun directoryIn(cacheDir: File, filesDir: File): File = File(cacheDir, PdfFirstPagePreviewCache.CACHE_DIR_NAME)

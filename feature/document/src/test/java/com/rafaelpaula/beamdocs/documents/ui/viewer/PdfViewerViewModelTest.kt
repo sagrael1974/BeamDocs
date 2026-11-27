@@ -7,14 +7,18 @@ import com.rafaelpaula.beamdocs.core.file.PdfPageResult
 import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentEditingBaseAccess
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
+import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfReadResult
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentViewerEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.OcrPanelPosition
 import com.rafaelpaula.beamdocs.documents.ui.detail.openDetailDocument
+import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CompletableDeferred
@@ -25,6 +29,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -53,7 +58,7 @@ class PdfViewerViewModelTest {
     @Test
     fun `cancel conditional preload before delay prevents session open`() = runTest(dispatcher) {
         val loader = FakePdfViewerPageLoader()
-        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(), FakeEditingBase())
 
         viewModel.startConditionalPreload(documentId = 10L, pdfPath = "secure-ref")
         viewModel.cancelConditionalPreload()
@@ -66,7 +71,7 @@ class PdfViewerViewModelTest {
     @Test
     fun `conditional preload opens document and renders first page after delay`() = runTest(dispatcher) {
         val loader = FakePdfViewerPageLoader()
-        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(), FakeEditingBase())
 
         viewModel.startConditionalPreload(documentId = 10L, pdfPath = "secure-ref")
         advanceTimeBy(400L)
@@ -89,7 +94,7 @@ class PdfViewerViewModelTest {
         val loader = FakePdfViewerPageLoader(
             openResult = PdfPageOpenResult.Error(PdfViewerSessionError.OPEN_FAILED)
         )
-        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(), FakeEditingBase())
 
         viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
         runCurrent()
@@ -101,7 +106,7 @@ class PdfViewerViewModelTest {
     @Test
     fun `background or app lock cancels preload and closes active document`() = runTest(dispatcher) {
         val loader = FakePdfViewerPageLoader()
-        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(), FakeEditingBase())
 
         viewModel.startConditionalPreload(documentId = 10L, pdfPath = "secure-ref")
         advanceTimeBy(400L)
@@ -128,7 +133,7 @@ class PdfViewerViewModelTest {
                 pageCount = 5
             )
         )
-        val viewModel = PdfViewerViewModel(loader, resolver)
+        val viewModel = PdfViewerViewModel(loader, resolver, FakeEditingBase())
 
         viewModel.loadDocument(documentId = 10L)
         runCurrent()
@@ -156,7 +161,7 @@ class PdfViewerViewModelTest {
     fun `stale open after UI detach closes repository session without publishing state`() = runTest(dispatcher) {
         val openResult = CompletableDeferred<PdfPageOpenResult>()
         val loader = FakePdfViewerPageLoader(openResultDeferred = openResult)
-        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(), FakeEditingBase())
 
         viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
         runCurrent()
@@ -187,7 +192,7 @@ class PdfViewerViewModelTest {
                 pageCount = 5
             )
         )
-        val viewModel = PdfViewerViewModel(loader, resolver)
+        val viewModel = PdfViewerViewModel(loader, resolver, FakeEditingBase())
 
         viewModel.loadDocument(documentId = 10L)
         runCurrent()
@@ -205,7 +210,7 @@ class PdfViewerViewModelTest {
         val loader = FakePdfViewerPageLoader(
             openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
         )
-        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(), FakeEditingBase())
         val viewerState = DocumentViewerState(OcrPanelPositionRetainer())
 
         viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
@@ -232,7 +237,7 @@ class PdfViewerViewModelTest {
         val loader = FakePdfViewerPageLoader(
             openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
         )
-        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(), FakeEditingBase())
 
         viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
         runCurrent()
@@ -248,7 +253,7 @@ class PdfViewerViewModelTest {
         val loader = FakePdfViewerPageLoader(
             openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
         )
-        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(), FakeEditingBase())
 
         viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
         runCurrent()
@@ -272,7 +277,7 @@ class PdfViewerViewModelTest {
             openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false),
             renderResult = PdfPageResult.Ready(pageIndex = 0, bitmap = bitmap, fromCache = false)
         )
-        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(), FakeEditingBase())
 
         viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
         runCurrent()
@@ -293,7 +298,7 @@ class PdfViewerViewModelTest {
             openResult = PdfPageOpenResult.Success(pageCount = 3, reusedSession = false),
             renderResult = PdfPageResult.Ready(pageIndex = 0, bitmap = bitmap, fromCache = false)
         )
-        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(), FakeEditingBase())
 
         viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref", targetWidthPx = 1100)
         runCurrent()
@@ -317,7 +322,7 @@ class PdfViewerViewModelTest {
             openResult = PdfPageOpenResult.Success(pageCount = 3, reusedSession = false),
             renderResult = PdfPageResult.Ready(pageIndex = 0, bitmap = bitmap, fromCache = false)
         )
-        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(), FakeEditingBase())
 
         viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref", targetWidthPx = 1100)
         runCurrent()
@@ -341,7 +346,7 @@ class PdfViewerViewModelTest {
             openResult = PdfPageOpenResult.Success(pageCount = 3, reusedSession = false)
         )
         val resolver = FakePdfViewerDocumentResolver()
-        val viewModel = PdfViewerViewModel(loader, resolver)
+        val viewModel = PdfViewerViewModel(loader, resolver, FakeEditingBase())
 
         viewModel.openDetailEntryDocument(
             documentId = 10L,
@@ -364,7 +369,7 @@ class PdfViewerViewModelTest {
         val loader = FakePdfViewerPageLoader(
             openResult = PdfPageOpenResult.Success(pageCount = 3, reusedSession = false)
         )
-        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(), FakeEditingBase())
 
         viewModel.openDetailEntryDocument(
             documentId = 10L,
@@ -399,7 +404,7 @@ class PdfViewerViewModelTest {
                 pageCount = 5
             )
         )
-        val viewModel = PdfViewerViewModel(loader, resolver)
+        val viewModel = PdfViewerViewModel(loader, resolver, FakeEditingBase())
 
         viewModel.openDetailEntryDocument(
             documentId = 10L,
@@ -431,7 +436,7 @@ class PdfViewerViewModelTest {
         val loader = FakePdfViewerPageLoader(
             openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
         )
-        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(document = detailDocument()))
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(document = detailDocument()), FakeEditingBase())
         viewModel.openDetailEntry()
         runCurrent()
         viewModel.onVisiblePageChanged(pageIndex = 2, targetWidthPx = 900)
@@ -454,7 +459,7 @@ class PdfViewerViewModelTest {
         val loader = FakePdfViewerPageLoader(
             openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
         )
-        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(document = detailDocument()))
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(document = detailDocument()), FakeEditingBase())
         viewModel.openDetailEntry()
         runCurrent()
         viewModel.onVisiblePageChanged(pageIndex = 2, targetWidthPx = 900)
@@ -478,7 +483,7 @@ class PdfViewerViewModelTest {
         val loader = FakePdfViewerPageLoader(
             openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
         )
-        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver())
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(), FakeEditingBase())
 
         viewModel.openDetailEntry(initialPage = 4)
         runCurrent()
@@ -492,7 +497,7 @@ class PdfViewerViewModelTest {
         val loader = FakePdfViewerPageLoader(
             openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
         )
-        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(detailDocument()))
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(detailDocument()), FakeEditingBase())
 
         // Detail reads its row without a readable thumbnail; the list's handoff supplies one.
         viewModel.openDetailDocument(
@@ -517,7 +522,7 @@ class PdfViewerViewModelTest {
         val loader = FakePdfViewerPageLoader(
             openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
         )
-        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(detailDocument()))
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(detailDocument()), FakeEditingBase())
 
         viewModel.openDetailDocument(
             document = detailUiModel(thumbnailUri = "cache/row-thumbnail.jpg"),
@@ -538,7 +543,7 @@ class PdfViewerViewModelTest {
             openResultsByPath = mapOf("secure-ref" to PdfPageOpenResult.Error(PdfViewerSessionError.SOURCE_UNAVAILABLE))
         )
         val resolver = FakePdfViewerDocumentResolver(document = detailDocument().copy(pdfPath = "saved-ref"))
-        val viewModel = PdfViewerViewModel(loader, resolver)
+        val viewModel = PdfViewerViewModel(loader, resolver, FakeEditingBase())
         val events = mutableListOf<PdfViewerEvent>()
         val collector = backgroundScope.launch { viewModel.events.collect { events += it } }
 
@@ -561,7 +566,7 @@ class PdfViewerViewModelTest {
         val gone = PdfPageOpenResult.Error(PdfViewerSessionError.SOURCE_UNAVAILABLE)
         val loader = FakePdfViewerPageLoader(openResultsByPath = mapOf("secure-ref" to gone, "saved-ref" to gone))
         val resolver = FakePdfViewerDocumentResolver(document = detailDocument().copy(pdfPath = "saved-ref"))
-        val viewModel = PdfViewerViewModel(loader, resolver)
+        val viewModel = PdfViewerViewModel(loader, resolver, FakeEditingBase())
 
         viewModel.openDetailEntry()
         runCurrent()
@@ -575,7 +580,7 @@ class PdfViewerViewModelTest {
     fun `the same path or a renderer failure is not reopened`() = runTest(dispatcher) {
         val sameLoader = FakePdfViewerPageLoader(openResult = PdfPageOpenResult.Error(PdfViewerSessionError.SOURCE_UNAVAILABLE))
         val sameResolver = FakePdfViewerDocumentResolver(document = detailDocument())
-        val same = PdfViewerViewModel(sameLoader, sameResolver)
+        val same = PdfViewerViewModel(sameLoader, sameResolver, FakeEditingBase())
         same.openDetailEntry()
         runCurrent()
         assertEquals(1, sameResolver.getDocumentCalls)
@@ -584,7 +589,7 @@ class PdfViewerViewModelTest {
 
         val brokenLoader = FakePdfViewerPageLoader(openResult = PdfPageOpenResult.Error(PdfViewerSessionError.OPEN_FAILED))
         val brokenResolver = FakePdfViewerDocumentResolver(document = detailDocument().copy(pdfPath = "saved-ref"))
-        val broken = PdfViewerViewModel(brokenLoader, brokenResolver)
+        val broken = PdfViewerViewModel(brokenLoader, brokenResolver, FakeEditingBase())
         broken.openDetailEntry()
         runCurrent()
         assertEquals(0, brokenResolver.getDocumentCalls)
@@ -601,7 +606,7 @@ class PdfViewerViewModelTest {
             document = detailDocument(),
             original = detailDocument().copy(pdfPath = "original-ref")
         )
-        val viewModel = PdfViewerViewModel(loader, resolver)
+        val viewModel = PdfViewerViewModel(loader, resolver, FakeEditingBase())
         viewModel.openDetailEntry()
         runCurrent()
         viewModel.onVisiblePageChanged(pageIndex = 3, targetWidthPx = 900)
@@ -641,7 +646,7 @@ class PdfViewerViewModelTest {
             document = detailDocument(),
             original = detailDocument().copy(pdfPath = "source-ref")
         )
-        val viewModel = PdfViewerViewModel(loader, resolver)
+        val viewModel = PdfViewerViewModel(loader, resolver, FakeEditingBase())
         viewModel.openDetailEntry()
         runCurrent()
 
@@ -672,7 +677,7 @@ class PdfViewerViewModelTest {
             document = detailDocument(),
             original = detailDocument().copy(pdfPath = "original-ref")
         )
-        val viewModel = PdfViewerViewModel(loader, resolver)
+        val viewModel = PdfViewerViewModel(loader, resolver, FakeEditingBase())
         viewModel.openDetailEntry()
         runCurrent()
         viewModel.showVersion(10L, PdfViewerVersion.ORIGINAL)
@@ -692,7 +697,7 @@ class PdfViewerViewModelTest {
             openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false)
         )
         val resolver = FakePdfViewerDocumentResolver(document = detailDocument())
-        val viewModel = PdfViewerViewModel(loader, resolver)
+        val viewModel = PdfViewerViewModel(loader, resolver, FakeEditingBase())
         viewModel.openDetailEntry()
         runCurrent()
 
@@ -701,6 +706,150 @@ class PdfViewerViewModelTest {
 
         assertEquals(0, resolver.getDocumentCalls)
         assertEquals(listOf(10L to "secure-ref"), loader.openCalls)
+    }
+
+    /** Page tools R3a, AC5: the derived base lives only while editing. */
+    @Test
+    fun `the editing base is released when editing ends, after a save and when the view model is cleared`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false))
+        val resolver = FakePdfViewerDocumentResolver(document = detailDocument(), original = detailDocument().copy(pdfPath = "base-ref"))
+        val editingBase = FakeEditingBase()
+        val viewModel = PdfViewerViewModel(loader, resolver, editingBase)
+        viewModel.openDetailEntry()
+        runCurrent()
+
+        viewModel.onEditingChanged(10L, editing = true)
+        runCurrent()
+        assertEquals(emptyList<Long>(), editingBase.released)
+        viewModel.onEditingChanged(10L, editing = false)
+        runCurrent()
+        assertEquals(listOf(10L), editingBase.released)
+
+        viewModel.onEditingChanged(10L, editing = true)
+        runCurrent()
+        viewModel.onRevisionSaved(10L)
+        runCurrent()
+        assertEquals(listOf(10L, 10L), editingBase.released)
+
+        // Editing that ends on another version still releases its base.
+        viewModel.onEditingChanged(10L, editing = true)
+        runCurrent()
+        viewModel.showVersion(10L, PdfViewerVersion.ORIGINAL)
+        runCurrent()
+        viewModel.onEditingChanged(10L, editing = false)
+        runCurrent()
+        assertEquals(PdfViewerVersion.ORIGINAL, viewModel.version.value)
+        assertEquals(listOf(10L, 10L, 10L), editingBase.released)
+
+        viewModel.onEditingChanged(10L, editing = true)
+        runCurrent()
+        ViewModelStore().apply { put("viewer", viewModel) }.clear()
+        assertEquals(listOf(10L, 10L, 10L, 10L), editingBase.released)
+    }
+
+    /**
+     * Page tools R3a, AC11: the editing base never leaves the app. While it is shown, share, print and
+     * open-with get the current file, also after the base was gone and resolved again, and after a
+     * resume from the background.
+     */
+    @Test
+    fun `external actions get the current file while the editing base is shown, also after resolving again`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(
+            openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false),
+            openResultsByPath = mapOf("base-1" to PdfPageOpenResult.Error(PdfViewerSessionError.SOURCE_UNAVAILABLE))
+        )
+        val resolver = EditingBaseSequenceResolver(listOf("base-1", "base-2"))
+        val viewModel = PdfViewerViewModel(loader, resolver, FakeEditingBase())
+        val events = mutableListOf<PdfViewerEvent>()
+        val collector = backgroundScope.launch { viewModel.events.collect { events += it } }
+        viewModel.openDetailEntry()
+        runCurrent()
+
+        viewModel.onEditingChanged(10L, editing = true)
+        runCurrent()
+        assertEquals(listOf(10L to "secure-ref", 10L to "base-1", 10L to "base-2"), loader.openCalls)
+        viewModel.allExternalActions()
+        runCurrent()
+
+        viewModel.onBackgroundedOrLocked()
+        runCurrent()
+        viewModel.restoreAfterBackgroundIfNeeded()
+        runCurrent()
+        assertEquals(10L to "base-2", loader.openCalls.last())
+        viewModel.allExternalActions()
+        runCurrent()
+
+        assertEquals(8, events.size)
+        assertEquals(List(8) { "secure-ref" }, events.map { it.externalPath() })
+        collector.cancel()
+    }
+
+    /**
+     * Page tools R3a, AC8 at app level: App Lock refuses the editing-base request made before the
+     * wipe; the resume after unlock asks again, so the viewer shows a freshly built base, not an
+     * open failure.
+     */
+    @Test
+    fun `an editing base request refused by the app lock wipe is asked again on resume`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(openResult = PdfPageOpenResult.Success(pageCount = 5, reusedSession = false))
+        val stale = CompletableDeferred<PdfViewerDocument?>()
+        val resolver = object : PdfViewerDocumentResolver {
+            val editingBaseRequests = mutableListOf<Int>()
+            override suspend fun getDocument(documentId: Long, version: PdfViewerVersion): PdfViewerDocument? =
+                if (version != PdfViewerVersion.EDITING_BASE) {
+                    detailDocument()
+                } else {
+                    editingBaseRequests += editingBaseRequests.size
+                    if (editingBaseRequests.size == 1) {
+                        stale.await()
+                    } else {
+                        detailDocument().copy(pdfPath = "base-fresh", isEditingBase = true, currentFilePath = "secure-ref")
+                    }
+                }
+        }
+        val viewModel = PdfViewerViewModel(loader, resolver, FakeEditingBase())
+        viewModel.openDetailEntry()
+        runCurrent()
+
+        viewModel.onEditingChanged(10L, editing = true)
+        runCurrent()
+        viewModel.onBackgroundedOrLocked()
+        runCurrent()
+        stale.complete(null)
+        runCurrent()
+        viewModel.restoreAfterBackgroundIfNeeded()
+        runCurrent()
+
+        assertEquals(2, resolver.editingBaseRequests.size)
+        assertEquals(10L to "base-fresh", loader.openCalls.last())
+        assertNull(viewModel.uiState.value.viewerError)
+        assertEquals(PdfViewerVersion.EDITING_BASE, viewModel.version.value)
+    }
+
+    /** Page tools R3a, AC12 (K3 row 3): with layout 3-1-2 a version switch keeps the same page. */
+    @Test
+    fun `switching between the original and the display order keeps the page in view`() = runTest(dispatcher) {
+        val loader = FakePdfViewerPageLoader(openResult = PdfPageOpenResult.Success(pageCount = 3, reusedSession = false))
+        val resolver = FakePdfViewerDocumentResolver(document = detailDocument(), original = detailDocument().copy(pdfPath = "original-ref"))
+        val viewModel = PdfViewerViewModel(loader, resolver, FakeEditingBase(layout = LAYOUT_3_1_2))
+        viewModel.openDetailEntry()
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 1, targetWidthPx = 900)
+        runCurrent()
+
+        // Displayed page 2 is source page 1 (index 0).
+        viewModel.showVersion(10L, PdfViewerVersion.ORIGINAL)
+        runCurrent()
+        assertEquals(0, viewModel.uiState.value.visiblePage)
+        viewModel.showVersion(10L, PdfViewerVersion.CURRENT)
+        runCurrent()
+        assertEquals(1, viewModel.uiState.value.visiblePage)
+        viewModel.showVersion(10L, PdfViewerVersion.EDITING_BASE)
+        runCurrent()
+        assertEquals(1, viewModel.uiState.value.visiblePage)
+        viewModel.showVersion(10L, PdfViewerVersion.ORIGINAL)
+        runCurrent()
+        assertEquals(0, viewModel.uiState.value.visiblePage)
     }
 
     @Test
@@ -718,13 +867,15 @@ class PdfViewerViewModelTest {
         }
         val access = mock<DocumentPdfAccess> {
             onBlocking { pdfPath(10L, DocumentPdfPurpose.ORIGINAL_PREVIEW) } doReturn "secure/original.bdpdf"
-            onBlocking { pdfPath(10L, DocumentPdfPurpose.EDITOR) } doReturn "secure/source.bdpdf"
-        }
-        val resolver = RepositoryPdfViewerDocumentResolver(repository, access)
+            }
+        val resolver = RepositoryPdfViewerDocumentResolver(repository, access, FakeEditingBase(path = "secure/source.bdpdf"))
 
         val base = resolver.getDocument(10L, PdfViewerVersion.EDITING_BASE)
         assertEquals("secure/source.bdpdf", base?.pdfPath)
         assertNull(base?.thumbnailUri)
+        // R3a, AC11: external actions on the editing base get the current file.
+        assertEquals("secure/current.bdpdf", base?.externalPdfPath)
+        assertEquals("secure/current.bdpdf", base?.toDomainDocument()?.currentPdfPath)
 
         val original = resolver.getDocument(10L, PdfViewerVersion.ORIGINAL)
         assertEquals("secure/original.bdpdf", original?.pdfPath)
@@ -733,7 +884,7 @@ class PdfViewerViewModelTest {
         assertEquals("secure/current.bdpdf", resolver.getDocument(10L, PdfViewerVersion.CURRENT)?.pdfPath)
 
         val noOriginal = mock<DocumentPdfAccess>()
-        assertNull(RepositoryPdfViewerDocumentResolver(repository, noOriginal).getDocument(10L, PdfViewerVersion.ORIGINAL))
+        assertNull(RepositoryPdfViewerDocumentResolver(repository, noOriginal, FakeEditingBase()).getDocument(10L, PdfViewerVersion.ORIGINAL))
     }
 
     @Test
@@ -750,7 +901,7 @@ class PdfViewerViewModelTest {
             )
         }
 
-        val document = RepositoryPdfViewerDocumentResolver(repository, mock()).getDocument(10L)
+        val document = RepositoryPdfViewerDocumentResolver(repository, mock(), FakeEditingBase()).getDocument(10L)
 
         assertEquals("secure/document.bdpdf", document?.pdfPath)
     }
@@ -770,7 +921,7 @@ class PdfViewerViewModelTest {
             )
         }
 
-        assertNull(RepositoryPdfViewerDocumentResolver(repository, mock()).getDocument(10L))
+        assertNull(RepositoryPdfViewerDocumentResolver(repository, mock(), FakeEditingBase()).getDocument(10L))
     }
 
     @Test
@@ -787,7 +938,7 @@ class PdfViewerViewModelTest {
             )
         }
 
-        val document = RepositoryPdfViewerDocumentResolver(repository, mock()).getDocument(10L)
+        val document = RepositoryPdfViewerDocumentResolver(repository, mock(), FakeEditingBase()).getDocument(10L)
 
         assertEquals("cache/readable-thumbnail.jpg", document?.thumbnailUri)
     }
@@ -839,6 +990,52 @@ private class FakePdfViewerDocumentResolver(
         val chosen = if (version == PdfViewerVersion.CURRENT) document else original
         return chosen?.takeIf { it.id == documentId }
     }
+}
+
+private val LAYOUT_3_1_2 = requireNotNull(PageLayout.of(listOf(2, 0, 1), listOf(0, 0, 0)))
+
+private class FakeEditingBase(
+    private val path: String? = null,
+    private val layout: PageLayout? = null
+) : DocumentEditingBaseAccess {
+    val released = mutableListOf<Long>()
+
+    override suspend fun pdfPath(documentId: Long): String? = path
+    override suspend fun <T> withPdf(documentId: Long, block: suspend (File) -> T): DocumentPdfReadResult<T> =
+        throw UnsupportedOperationException()
+    override suspend fun committedLayout(documentId: Long): PageLayout? = layout
+    override fun release(documentId: Long) {
+        released += documentId
+    }
+}
+
+/** The current file, and editing bases that change on each resolve (a wiped base built again). */
+private class EditingBaseSequenceResolver(private val basePaths: List<String>) : PdfViewerDocumentResolver {
+    private var resolvedBases = 0
+
+    override suspend fun getDocument(documentId: Long, version: PdfViewerVersion): PdfViewerDocument? = when (version) {
+        PdfViewerVersion.EDITING_BASE -> {
+            val path = basePaths[resolvedBases.coerceAtMost(basePaths.lastIndex)]
+            resolvedBases += 1
+            detailDocument().copy(pdfPath = path, isEditingBase = true, currentFilePath = "secure-ref")
+        }
+        else -> detailDocument()
+    }
+}
+
+private fun PdfViewerViewModel.allExternalActions() {
+    onShareClick()
+    onSharePress()
+    onPrintClick()
+    onOpenExternallyClick()
+}
+
+private fun PdfViewerEvent.externalPath(): String? = when (this) {
+    is PdfViewerEvent.ShareDocument -> document.currentPdfPath
+    is PdfViewerEvent.PrepareShareDocument -> document.currentPdfPath
+    is PdfViewerEvent.PrintDocument -> document.currentPdfPath
+    is PdfViewerEvent.OpenExternally -> document.currentPdfPath
+    is PdfViewerEvent.ShowError -> null
 }
 
 private class FakePdfViewerPageLoader(

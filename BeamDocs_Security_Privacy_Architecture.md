@@ -1241,6 +1241,55 @@ ordered element payloads, original/current PDFs and thumbnails.
   deleted on exit and on App Lock, and never enters routes, `SavedStateHandle`,
   FileProvider or logs. A PDF that is encrypted with an owner password is not
   laid out and is never rastered as a fallback.
+- **Derived editing base (page tools R3a, 2026-11-27; supersedes the storage
+  sentence of the bullet above: the base lives in its own private directory,
+  not in the secure read scope):**
+  - *Purpose:* the page Fill and sign draws on for a reordered or rotated
+    revision: the raw source with the committed layout applied, in display
+    order and rotation, so the viewer's `EDITING_BASE` and the Fill preview
+    show what a save writes. Owner: `DerivedEditingBaseProvider`
+    (`:data:signatures`) behind `DocumentEditingBaseAccess` (`:domain:documents`);
+    directory owner `EditingBaseStore` (`:core:storage`). It is a named
+    provider, not a `DocumentPdfPurpose` value: `DocumentPdfSelector` and the
+    purpose enum are unchanged.
+  - *Invariants:* (1) the plaintext base and its build temp exist only in
+    `cacheDir/EditingBase/`, which no `FileProvider` root and no `ShareManager`
+    document root contains; (2) it is built by `PageLayoutPdfWriter`, the
+    function a revision save uses, with no stamps, into a temp file published
+    only on success, so a refused write (encrypted source, writer error, out of
+    memory) or a cancelled caller leaves no file; (3) one base per document
+    revision, built once for concurrent requests; a new revision replaces it
+    and a missing file is built again; (4) it is removed on `release` (editing
+    ends, after a save, when the viewer is cleared), by the App Lock wipe
+    (`clearReadableCaches`: every request made before the wipe, building or
+    waiting on the build, ends refused with its temp deleted and the directory
+    empty; only a request made after the wipe builds a base, and the viewer's
+    resume after unlock makes that request) and by the cold-start sweep (`EditingBaseLeftoverOwner`); (5) share, print
+    and open-with never get it: while the viewer shows it they get the current
+    file; (6) the source layout (and a revision without a payload, or one that
+    does not read, which Fill cannot open either) reads the raw `EDITOR` source
+    and builds nothing; a payload that does not decode gets no base; `EDITOR` stays the raw source for
+    the save renderer, the reset thumbnail and backup. Logs carry
+    `SafeErrorCode`s only (`editing_base_*`), never paths, ids or layouts.
+  - *Consumers:* the viewer's `EDITING_BASE` version
+    (`RepositoryPdfViewerDocumentResolver`) and `PdfSigningRepository.renderPage`
+    (Fill readability check and signature-field detection). The viewer also
+    reads the committed layout through it to keep the page in view across the
+    original and the display order (K3 row 3).
+  - *Tests per invariant:* (1) `FileProviderHardeningConfigTest`,
+    `ShareManagerTest` (a PDF in the directory is refused); (2)
+    `DerivedEditingBaseInstrumentedTest` (page-for-page render equal to the
+    saved revision, encrypted source refused) and the failure and cancellation
+    cases of `DerivedEditingBaseProviderTest`; (3) `DerivedEditingBaseProviderTest`
+    (single build, new revision, missing file); (4) `DerivedEditingBaseProviderTest`
+    (release, release during a build, wipe refusing the building and the
+    waiting request, no pre-wipe base handed out), `PdfViewerViewModelTest`
+    (release calls, a refused request asked again on resume), `AndroidSensitiveOperationCacheCleanerTest`,
+    `EditingBaseStoreTest`, `ProcessLeftoverSweepTest`,
+    `ProcessLeftoverOwnerBindingTest`; (5) `PdfViewerViewModelTest` (external
+    actions, also after resolving again and a resume); (6)
+    `DerivedEditingBaseProviderTest` (source layout builds nothing),
+    `CommittedLayoutReaderTest`, the unchanged `DocumentPdfSelectorTest`.
 
 ### Reminder And Notification Boundary
 

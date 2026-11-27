@@ -54,7 +54,7 @@ Do zrobienia w tym kroku:
 3. Zapis decyzji w `BeamDocs_UI_System.md` / `docs/design.md`, w tym że F1 zastępuje „Quiet Professional” (wyraźne `supersedes`).
 4. **Fundament w kodzie:** kolory, typografia, kształty i wspólne komponenty w `:core:ui`. Ekrany jeszcze bez zmian. Kontrasty policzone, 150% i 200% czcionki, PL/DE.
 
-**Równolegle (bez UI): obrót stron, etapy R0–R4** z `docs/codex/PAGE_TOOLS_PLAN.md`. P1–P7 rozstrzygnięte 26.11.2026 (sekcja 4.1 planu); R0 scalone 26.11.2026 (#348, `f05345d6`); R1 (#349, `837154b0`: model układu stron, kodek payloadu v3, zachowane archiwum `v4-f05345d6.bdbak`) i R2 (#350, `9aec0e50`: zapis układu w rewizji) scalone 26.11.2026; R4 (testy kopii zapasowej układu stron, bez zmiany kodu produkcyjnego) gotowe na gałęzi `codex/page-tools-r4`, czeka na PR i „scal”; potem R3. Dotyka danych, zapisu rewizji i kopii zapasowej (obszary chronione), nie wyglądu.
+**Równolegle (bez UI): obrót stron, etapy R0–R4** z `docs/codex/PAGE_TOOLS_PLAN.md`. P1–P7 rozstrzygnięte 26.11.2026 (sekcja 4.1 planu); R0 scalone 26.11.2026 (#348, `f05345d6`); R1 (#349, `837154b0`: model układu stron, kodek payloadu v3, zachowane archiwum `v4-f05345d6.bdbak`) i R2 (#350, `9aec0e50`: zapis układu w rewizji) scalone 26.11.2026; R4 (testy kopii zapasowej układu stron, bez zmiany kodu produkcyjnego) scalone 27.11.2026 (#351, `44b6201b`); R3 podzielone na R3a (pochodna baza edycji, bez zmian widocznych dla użytkownika), R3b (mapowanie K2 w edytorze, zdjęcie blokady R1) i R3c (komunikat o stronach bez OCR); R3a na `codex/page-tools-r3`, czeka na PR i „scal”. Dotyka danych, zapisu rewizji i kopii zapasowej (obszary chronione), nie wyglądu.
 
 ### Krok 2 — Redesign B: ekrany
 
