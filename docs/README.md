@@ -54,6 +54,8 @@ Route documentation updates to the smallest durable source of truth:
 - `docs/codex/WORKER_BRIEF.md` - coordinator and workers (subagent by default): brief fields,
   acceptance criteria gate, Codex scope review, independent QA agent, slice
   size, context cap, verification tiers, review before PR.
+- `docs/codex/AUTOPILOT.md` - scheduled coordinator runs: queue, state file,
+  stop points and push calls to Rafael.
 - `docs/codex/SCOPE_REVIEW_PROMPT.md` - the prompt `scripts/scope_review.py`
   sends to Codex for a scope-table review.
 - `docs/codex/FEEDBACK_LOOPS.md` - reproducible local feedback loops.
