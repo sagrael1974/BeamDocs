@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.rafaelpaula.beamdocs.core.file.PdfHandoffRenderCoordinator
@@ -92,26 +93,14 @@ internal fun NavGraph(
             currentDocumentId = backStackEntry?.arguments?.getLong("id")
         )
     )
-    val launchers = rememberScanFlowLaunchers(
-        scanFlow = scanFlow,
-        scanViewModel = scanViewModel,
-        currentRoute = currentRoute,
-        acquisitionInProgress = documentAcquisitionInProgress,
-        onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted
-    )
-    ScanStateEffect(
+    val launchers = rememberWiredScanFlowLaunchers(
         scanFlow = scanFlow,
         scanState = scanState,
         scanViewModel = scanViewModel,
         navController = navController,
         snackbarHostState = snackbarHostState,
-        currentRoute = currentRoute
-    )
-    ScannerLaunchEffects(
-        scanFlow = scanFlow,
-        scanViewModel = scanViewModel,
-        launchers = launchers,
         currentRoute = currentRoute,
+        acquisitionInProgress = documentAcquisitionInProgress,
         onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted
     )
     ShellRouteEffects(
@@ -163,6 +152,48 @@ internal fun NavGraph(
         appLockState = appLockState,
         appLockViewModel = appLockViewModel
     )
+}
+
+/**
+ * The scan-flow wiring of the shell: the acquisition launchers and the two effects
+ * that follow the scan state and start the scanner. Returns the launchers the shell
+ * hands to the chrome and the destinations.
+ */
+@Composable
+private fun rememberWiredScanFlowLaunchers(
+    scanFlow: ScanFlowUiState,
+    scanState: ScanUiState,
+    scanViewModel: ScanViewModel,
+    navController: NavHostController,
+    snackbarHostState: SnackbarHostState,
+    currentRoute: String?,
+    acquisitionInProgress: Boolean,
+    onTrustedExternalActivityStarted: () -> Unit
+): ScanFlowLaunchers {
+    val launchers = rememberScanFlowLaunchers(
+        scanFlow = scanFlow,
+        scanViewModel = scanViewModel,
+        currentRoute = currentRoute,
+        acquisitionInProgress = acquisitionInProgress,
+        snackbarHostState = snackbarHostState,
+        onTrustedExternalActivityStarted = onTrustedExternalActivityStarted
+    )
+    ScanStateEffect(
+        scanFlow = scanFlow,
+        scanState = scanState,
+        scanViewModel = scanViewModel,
+        navController = navController,
+        snackbarHostState = snackbarHostState,
+        currentRoute = currentRoute
+    )
+    ScannerLaunchEffects(
+        scanFlow = scanFlow,
+        scanViewModel = scanViewModel,
+        launchers = launchers,
+        currentRoute = currentRoute,
+        onTrustedExternalActivityStarted = onTrustedExternalActivityStarted
+    )
+    return launchers
 }
 
 @Composable

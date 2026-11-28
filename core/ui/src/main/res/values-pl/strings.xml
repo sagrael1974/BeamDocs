@@ -165,6 +165,7 @@
     <string name="error_delete_failed">Nie udało się usunąć dokumentu.</string>
     <string name="error_share_no_app">Żadna aplikacja nie może udostępnić tego PDF. Dokument pozostaje zapisany w BeamDocs.</string>
     <string name="error_open_no_app">Żadna aplikacja nie może otworzyć tego PDF zewnętrznie. Nadal możesz wyświetlić go w BeamDocs.</string>
+    <string name="error_import_no_picker">Na tym urządzeniu nie ma aplikacji do wybrania pliku PDF.</string>
     <string name="error_print_failed">Nie udało się rozpocząć drukowania tego PDF. Dokument nie został zmieniony.</string>
     <string name="error_apply_suggestion_failed">Nie udało się zastosować sugestii.</string>
     <string name="error_save_changes_failed">Nie udało się zapisać zmian.</string>
