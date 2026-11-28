@@ -73,6 +73,14 @@ class DocumentRevisionSigningRepository @Inject constructor(
         )
     }
 
+    /**
+     * Owns the decrypted signature bytes it is handed: the committed snapshot PNG from the moment
+     * [CommittedRevisionSource.read] returned a read, and a saved signature from the moment
+     * [SavedSignatureRepository.loadSignatureBytes] returned it. Both stay intact while
+     * [RevisionRenderer.render] and [RevisionPublisher.publish] can read them, and are zeroed on
+     * every exit of the save: an early return, a reset, a failed render, every publish outcome, a
+     * throw or a cancellation, including exits before either consumer runs.
+     */
     override suspend fun saveRevision(
         documentId: Long,
         expectedRevision: Long,
@@ -82,6 +90,23 @@ class DocumentRevisionSigningRepository @Inject constructor(
         val document = documentsRepository.getDocument(documentId) ?: return RevisionSaveOutcome.DocumentMissing
         val committed = (revisions.read(documentId) as? CommittedRevisionRead.Read)?.revision
             ?: return RevisionSaveOutcome.SaveFailed
+        val owned = ArrayList<ByteArray>(2).apply { committed.signaturePng?.let(::add) }
+        return try {
+            saveOwned(documentId, document, committed, expectedRevision, layout, elements, owned)
+        } finally {
+            owned.forEach { it.fill(0) }
+        }
+    }
+
+    private suspend fun saveOwned(
+        documentId: Long,
+        document: DocumentItem,
+        committed: CommittedRevision,
+        expectedRevision: Long,
+        layout: PageLayout,
+        elements: List<RevisionElement>,
+        owned: MutableList<ByteArray>
+    ): RevisionSaveOutcome {
         // A save renders from the new elements; of the old payload it needs only its page layout.
         val payload = committed.readPayload(document.pageCount)
         if (committed.revision != expectedRevision) return RevisionSaveOutcome.Stale
@@ -109,7 +134,7 @@ class DocumentRevisionSigningRepository @Inject constructor(
         val signatureElement = elements.filter { it.content is StampContent.Signature }
         if (signatureElement.size > 1) return RevisionSaveOutcome.InvalidPlacement
         val signature = signatureElement.singleOrNull()?.let { element ->
-            signatureOf(element.content as StampContent.Signature, committed) ?: return RevisionSaveOutcome.SignatureMissing
+            signatureOf(element.content as StampContent.Signature, committed, owned) ?: return RevisionSaveOutcome.SignatureMissing
         }
         // The same validation the payload will meet, before anything is rendered.
         val preview = elements.toPayload(document, committed, target, expectedRevision + 1, committed.signature ?: PLACEHOLDER)
@@ -191,7 +216,11 @@ class DocumentRevisionSigningRepository @Inject constructor(
         null
     }
 
-    private suspend fun signatureOf(content: StampContent.Signature, committed: CommittedRevision): SessionSignature? {
+    private suspend fun signatureOf(
+        content: StampContent.Signature,
+        committed: CommittedRevision,
+        owned: MutableList<ByteArray>
+    ): SessionSignature? {
         if (content.ref.isBlank()) return null
         val snapshot = committedSnapshotOf(content)
         if (snapshot != null) {
@@ -200,7 +229,8 @@ class DocumentRevisionSigningRepository @Inject constructor(
             val png = committed.signaturePng ?: return null
             return SessionSignature(content.ref, png, RevisionSignature.Keep)
         }
-        val png = savedSignatures.loadSignatureBytes(content.ref) ?: return null
+        // Ours from here: zeroed with the committed snapshot when the save leaves.
+        val png = savedSignatures.loadSignatureBytes(content.ref)?.also(owned::add) ?: return null
         return SessionSignature(content.ref, png, RevisionSignature.New(png))
     }
 

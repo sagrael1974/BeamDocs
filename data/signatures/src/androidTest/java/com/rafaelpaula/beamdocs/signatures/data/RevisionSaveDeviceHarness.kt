@@ -85,7 +85,8 @@ internal class RevisionSaveDeviceHarness(context: Context, private val directory
             val revision = request.expectedRevision + 1
             val snapshot = SNAPSHOT.takeIf { output.signature != RevisionSignature.None }
             val payload = requireNotNull(output.payload(revision, snapshot)) { "payload must encode" }
-            val png = (output.signature as? RevisionSignature.New)?.pngBytes ?: committed.signaturePng
+            // The save zeroes its PNG after publishing; the commit keeps what it wrote, as the store does.
+            val png = (output.signature as? RevisionSignature.New)?.pngBytes?.copyOf() ?: committed.signaturePng
             published += Published(File(output.currentPdfSourcePath), output.thumbnailSourcePath?.let(::File), payload)
             committed = CommittedRevision(revision, SOURCE, payload, snapshot ?: committed.signature, png)
             DocumentRevisionOutcome.Committed(revision)
@@ -121,7 +122,9 @@ internal class RevisionSaveDeviceHarness(context: Context, private val directory
 
     class Published(val pdf: File, val thumbnail: File?, val payload: ByteArray)
 
-    private fun CommittedRevision.copyPayload() = CommittedRevision(revision, source, elements?.copyOf(), signature, signaturePng)
+    /** Each read decrypts anew: fresh payload and signature arrays the caller owns and wipes. */
+    private fun CommittedRevision.copyPayload() =
+        CommittedRevision(revision, source, elements?.copyOf(), signature, signaturePng?.copyOf())
 
     private fun sha256(file: File): ByteArray = MessageDigest.getInstance("SHA-256").digest(file.readBytes())
 
@@ -176,7 +179,7 @@ internal class RevisionSaveDeviceHarness(context: Context, private val directory
 
     private class Signatures : SavedSignatureRepository {
         override val savedSignatureFlow: Flow<SignatureItem?> get() = unsupported()
-        override suspend fun loadSignatureBytes(ref: String): ByteArray? = SIGNATURE_PNG.takeIf { ref == SIGNATURE_REF }
+        override suspend fun loadSignatureBytes(ref: String): ByteArray? = SIGNATURE_PNG.takeIf { ref == SIGNATURE_REF }?.copyOf()
 
         override suspend fun getDefaultSignature(): SignatureItem? = unsupported()
         override suspend fun saveAsDefault(source: SignatureSource): SignatureItem? = unsupported()
