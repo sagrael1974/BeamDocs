@@ -16,8 +16,12 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -30,6 +34,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -211,6 +216,157 @@ class DocumentRevisionReaderTest {
 
         assertTrue("$failure", failure is IllegalStateException)
         assertWiped()
+    }
+
+    /** Revision read wipe AC0 (I1a): the existing wipe when the signature snapshot does not read. */
+    @Test fun `an unreadable signature snapshot is unreadable and the payload is wiped`() = runTest(dispatcher) {
+        signedRevisionStored(storeSignature = false)
+
+        assertTrue(recordingReader.read(ID) is CommittedRevisionRead.Unreadable)
+
+        assertEquals(listOf(EncryptedPayloadKind.EDITING_ELEMENTS, EncryptedPayloadKind.SIGNATURE_SNAPSHOT), requestedKinds)
+        assertEquals(1, delivered.size)
+        assertWiped()
+    }
+
+    /** Revision read wipe AC1 (I1b, I2): a throwing signature lookup propagates unchanged. */
+    @Test fun `a throwing signature lookup propagates and the payload is wiped`() = runTest(dispatcher) {
+        signedRevisionStored()
+        val failure = IllegalStateException("synthetic")
+        whenever(registry.recordOf(SIGNATURE)).thenThrow(failure)
+
+        val thrown = runCatching { recordingReader.read(ID) }.exceptionOrNull()
+
+        // Stack-trace recovery may hand the call site a copy; the type and message stay the thrown ones.
+        assertTrue("$thrown", thrown is IllegalStateException && thrown.message == failure.message)
+        assertEquals(listOf(EncryptedPayloadKind.EDITING_ELEMENTS), requestedKinds)
+        assertWiped()
+    }
+
+    /** Revision read wipe AC2 (I1c, I2): the caller is cancelled while the signature lookup is suspended. */
+    @Test fun `a caller cancelled during the signature lookup gets cancellation and the payload is wiped`() =
+        runTest(dispatcher) {
+            signedRevisionStored()
+            val lookupSuspended = CompletableDeferred<Unit>()
+            val neverAnswered = CompletableDeferred<ArtifactRecord?>()
+            whenever(registry.recordOf(SIGNATURE)).doSuspendableAnswer {
+                lookupSuspended.complete(Unit)
+                neverAnswered.await()
+            }
+            val outcome = CallSiteOutcome()
+
+            val caller = launch { outcome.record { recordingReader.read(ID) } }
+            lookupSuspended.await()
+            caller.cancel()
+            caller.join()
+
+            outcome.assertCancelledWithBuffersWiped(expectedBuffers = 1)
+        }
+
+    /** Revision read wipe AC3a (I1d, I2): the signed result is dropped at the `withContext` exit. */
+    @Test fun `a signed read dropped at the dispatcher boundary wipes payload and signature`() {
+        runBlocking { signedRevisionStored() }
+        assertDroppedAtBoundaryIsWiped(expectedBuffers = 2)
+    }
+
+    /** Revision read wipe AC3b (I1d, I2): the unsigned result is dropped at the `withContext` exit. */
+    @Test fun `an unsigned read dropped at the dispatcher boundary wipes the payload`() {
+        runBlocking {
+            whenever(access.revisionSnapshot(ID)).thenReturn(snapshot(revision = 3, elements = PAYLOAD, signature = null))
+            registered(PAYLOAD.id, "payload-key")
+        }
+        stored["payload-key"] = byteArrayOf(5, 5)
+        assertDroppedAtBoundaryIsWiped(expectedBuffers = 1)
+    }
+
+    /** Revision read wipe AC4 (I3): a returned read hands over the very arrays it decrypted, intact. */
+    @Test fun `a returned read hands over its decrypted bytes unwiped`() = runTest(dispatcher) {
+        signedRevisionStored()
+
+        val read = (recordingReader.read(ID) as CommittedRevisionRead.Read).revision
+
+        assertEquals(2, delivered.size)
+        assertSame(delivered[0], read.elements)
+        assertSame(delivered[1], read.signaturePng)
+        assertArrayEquals(byteArrayOf(4, 5, 6), read.elements)
+        assertArrayEquals(byteArrayOf(7, 7, 7), read.signaturePng)
+    }
+
+    /**
+     * The caller runs on [ManualDispatcher] `caller`, the read's IO block on `io`, both driven by
+     * this thread. Running `io` finishes the block and enqueues exactly one continuation on `caller`:
+     * the one that resumes `read()` after `withContext`. The caller is cancelled before that
+     * continuation runs, so `withContext` drops the finished result and throws at its exit.
+     */
+    private fun assertDroppedAtBoundaryIsWiped(expectedBuffers: Int) {
+        val caller = ManualDispatcher()
+        val io = ManualDispatcher()
+        val subject = DocumentRevisionReader(access, registry, ::recordedRead, CoroutineDispatchers(io, io, io))
+        val outcome = CallSiteOutcome()
+        val job = CoroutineScope(caller).launch { outcome.record { subject.read(ID) } }
+
+        caller.runQueued()
+        assertEquals("the IO block was dispatched", 1, io.dispatches)
+        val callerDispatchesBefore = caller.dispatches
+        io.runQueued()
+        assertEquals("the read's resumption is enqueued", callerDispatchesBefore + 1, caller.dispatches)
+        assertEquals(expectedBuffers, delivered.size)
+        delivered.forEach { bytes -> assertTrue("finished, not yet delivered", bytes.any { it != 0.toByte() }) }
+
+        job.cancel()
+        caller.runQueued()
+
+        assertTrue(job.isCompleted)
+        outcome.assertCancelledWithBuffersWiped(expectedBuffers)
+    }
+
+    private suspend fun signedRevisionStored(storeSignature: Boolean = true) {
+        whenever(access.revisionSnapshot(ID)).thenReturn(snapshot(revision = 3, elements = PAYLOAD, signature = SIGNATURE))
+        registered(PAYLOAD.id, "payload-key")
+        registered(SIGNATURE.id, "signature-key")
+        stored["payload-key"] = byteArrayOf(4, 5, 6)
+        if (storeSignature) stored["signature-key"] = byteArrayOf(7, 7, 7)
+    }
+
+    /** What the `read()` call site saw, with the captured buffers' state at the moment it caught. */
+    private inner class CallSiteOutcome {
+        var returned: CommittedRevisionRead? = null
+        var caught: Throwable? = null
+        var wipedWhenCaught: List<Boolean> = emptyList()
+
+        suspend fun record(read: suspend () -> CommittedRevisionRead) {
+            try {
+                returned = read()
+            } catch (failure: Throwable) {
+                caught = failure
+                wipedWhenCaught = delivered.map { bytes -> bytes.all { it == 0.toByte() } }
+                throw failure
+            }
+        }
+
+        fun assertCancelledWithBuffersWiped(expectedBuffers: Int) {
+            assertNull("no result reached the call site", returned)
+            assertTrue("$caught", caught is CancellationException)
+            assertEquals(List(expectedBuffers) { true }, wipedWhenCaught)
+        }
+    }
+
+    /** Queues every dispatched block until the test runs it, and counts the dispatches. */
+    private class ManualDispatcher : CoroutineDispatcher() {
+        private val queue = ArrayDeque<Runnable>()
+        var dispatches = 0
+            private set
+
+        override fun isDispatchNeeded(context: CoroutineContext): Boolean = true
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            dispatches++
+            queue.addLast(block)
+        }
+
+        fun runQueued() {
+            while (queue.isNotEmpty()) queue.removeFirst().run()
+        }
     }
 
     private val requestedKinds = mutableListOf<EncryptedPayloadKind>()
