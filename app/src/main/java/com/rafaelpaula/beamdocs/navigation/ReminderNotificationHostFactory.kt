@@ -74,16 +74,33 @@ internal fun rememberReminderNotificationHost(
                 }
             },
             openSettings = { state ->
-                onTrustedExternalActivityStarted()
-                ReminderNotificationSettings.open(
-                    context = context,
-                    // Only ChannelOff has a switch below the app level; every other state is
-                    // fixed one level up, so only it is worth deep-linking into the channel.
-                    deepLinkToChannel = state == ReminderNotificationState.ChannelOff
-                )
+                launchReminderNotificationSettings(context, state, onTrustedExternalActivityStarted)
             }
         )
     }
+}
+
+/**
+ * Opens the system screen that can turn reminders back on. The marker is armed once, only when
+ * a candidate screen actually started; when none resolved the walk returns normally and nothing
+ * is armed, so the next real background still locks.
+ */
+internal fun launchReminderNotificationSettings(
+    context: Context,
+    state: ReminderNotificationState,
+    onTrustedExternalActivityStarted: () -> Unit
+) {
+    startTrustedExternal(
+        start = {
+            ReminderNotificationSettings.open(
+                context = context,
+                // Only ChannelOff has a switch below the app level; every other state is
+                // fixed one level up, so only it is worth deep-linking into the channel.
+                deepLinkToChannel = state == ReminderNotificationState.ChannelOff
+            ) != null
+        },
+        onStarted = onTrustedExternalActivityStarted
+    )
 }
 
 private const val POST_NOTIFICATIONS_PERMISSION = "android.permission.POST_NOTIFICATIONS"

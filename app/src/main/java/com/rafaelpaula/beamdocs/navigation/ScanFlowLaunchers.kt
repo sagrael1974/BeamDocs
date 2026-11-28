@@ -152,7 +152,8 @@ internal fun rememberScanFlowLaunchers(
 /**
  * Starts the PDF import picker. The pending-launch flag is set before [launch], so the
  * acquisition is blocked while the picker opens. [onLaunched] (the App Lock trusted-external
- * marker) runs only after [launch] returned, so a launch that throws arms nothing.
+ * marker) runs only after [launch] returned, through [startTrustedExternal], so a launch that
+ * throws arms nothing.
  *
  * When no app can handle the picker intent, [launch] throws [ActivityNotFoundException]
  * synchronously and the result callback never runs: the flag goes back to false, nothing
@@ -166,14 +167,18 @@ internal fun launchImportPicker(
     onNoPicker: () -> Unit
 ) {
     scanFlow.pendingImportLaunch = true
-    val launched = launchOrNoHandler(
-        launch = launch,
-        onNoHandler = {
-            scanFlow.pendingImportLaunch = false
-            onNoPicker()
-        }
+    startTrustedExternal(
+        start = {
+            launchOrNoHandler(
+                launch = launch,
+                onNoHandler = {
+                    scanFlow.pendingImportLaunch = false
+                    onNoPicker()
+                }
+            )
+        },
+        onStarted = onLaunched
     )
-    if (launched) onLaunched()
 }
 
 /**
