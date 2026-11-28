@@ -3247,9 +3247,9 @@ Near-term:
   learning behavior.
 - External starts with no handler (from the Import PDF fix, 2026-11-28): add
   no-handler guards to the signature image pickers (`SignatureSettingsScreen`,
-  `SignDocumentSession`), the backup folder picker (`BackupFolderPicker`) and
-  restore from file (`BackupSettingsScreen`); handler availability on D1 is
-  not verified for any of them. Move the App Lock trusted-external marker after
+  `SignDocumentSession`) through the shared `:core:ui` helper
+  `launchOrNoHandler` (the backup pickers got theirs in slice B1); handler
+  availability on D1 is not verified for them. Move the App Lock trusted-external marker after
   a successful start for the Settings privacy policy and store listing
   (`SettingsPlatformHostFactory`) and the reminder notification settings walk
   (`ReminderNotificationHostFactory`), where a failed start can leave the

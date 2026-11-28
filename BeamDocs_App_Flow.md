@@ -752,6 +752,10 @@ synchronously and the result callback never runs.
 - **Consumers:** the import entries reaching `ScanFlowLaunchers.startImport`
   (decision in `launchImportPicker`, `navigation/ScanFlowLaunchers.kt`), and
   `StartupEffects` and `ReminderDeepLinkEffect` through the acquisition flag.
+  Since 2026-11-28 (backup no-picker slice) the classification of I4 comes from
+  the shared `:core:ui` helper `launchOrNoHandler` (`core/ui/launch/
+  ExternalActivityLaunch.kt`); the flag reset, message and marker order stay in
+  `launchImportPicker` and the behaviour is unchanged.
 - **Checks:** `ImportPickerLaunchInstrumentedTest` (AC1-AC3, emulator D1, with
   mutations); D1 device steps for the base crash and the fixed snackbar and
   retry (AC4); D0 regression with a picker (AC5); the key in all 8 `:core:ui`
@@ -1647,6 +1651,34 @@ Background process quality rules:
   validated `auto_manifest_<yyyy-MM>*.json` files; if a PDF is exported but the
   manifest write fails, the worker retries/fails instead of reporting a clean
   success.
+- No picker for a backup start (2026-11-28, Rafael, slice B1). Before this, a
+  device with no app for `ACTION_OPEN_DOCUMENT_TREE` (the backup folder picker,
+  `BackupFolderPicker`) or for `ACTION_OPEN_DOCUMENT` with the `.bdbak` MIME
+  types (Restore from backup, `BackupSettingsScreen`) crashed with
+  `ActivityNotFoundException` (observed on D0 with the documents app disabled).
+  - **Purpose:** a backup or restore picker that cannot start must not crash
+    the app or change backup state; the user is told why
+    (`error_backup_folder_no_picker`, `error_backup_file_no_picker`).
+  - **Invariants:** (I1) a backup picker start with no handler shows its
+    localized message on the Backup screen's snackbar and writes no data: the
+    configured folder, its grant, the auto-backup toggle and restore state are
+    unchanged and no dialog opens (observed). (I2) No pending picker state
+    survives the failed start (the folder picker's pending selection is cleared,
+    no restore source is set), the next request is honoured without replay, and
+    a retry replaces the visible message instead of queueing (observed).
+    (I3) Only `ActivityNotFoundException` is translated, in one place, the
+    `:core:ui` helper `launchOrNoHandler`; other exceptions propagate unchanged.
+    (I4) With a handler present, intents, MIME types, result routing and cancel
+    are unchanged.
+  - **Consumers:** `SettingsRoutes` (binding), and the unchanged request
+    producers `BackupSettingsViewModel` (`ManualBackup`, `AutoBackupEnable`,
+    `ChangeFolder`), `EncryptedBackupCoordinator` (`Neutral`) and
+    `BackupFolderSelectionPolicy`; the screen's own `Neutral` and `RestoreAuto`
+    starts; `launchImportPicker` (repointed to the helper).
+  - **Checks:** I1 D0 device steps AC5-AC7; I2 `BackupPickerNoHandlerInstrumentedTest`
+    (AC2, D1) and D0 AC5/AC7; I3 `LaunchOrNoHandlerInstrumentedTest` (AC1),
+    AC2, `ImportPickerLaunchInstrumentedTest` (AC3) and mutations (AC10);
+    I4 D0 device steps with the documents app enabled (AC8).
 - Encrypted local storage and `.bdbak` backup/restore are current trust-layer
   baseline behavior. Future flow changes must preserve secure document refs,
   staged restore, merge-as-new semantics, cache cleanup and privacy-safe errors.

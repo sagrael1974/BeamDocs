@@ -155,6 +155,8 @@
     <string name="error_share_no_app">No se encontró ninguna app para compartir el archivo.</string>
     <string name="error_open_no_app">No se encontró ninguna app para abrir este PDF.</string>
     <string name="error_import_no_picker">No hay ninguna app en este dispositivo para elegir un archivo PDF.</string>
+    <string name="error_backup_folder_no_picker">No hay ninguna app en este dispositivo para elegir una carpeta.</string>
+    <string name="error_backup_file_no_picker">No hay ninguna app en este dispositivo para elegir un archivo de backup.</string>
     <string name="error_print_failed">No se pudo iniciar la impresión de este PDF.</string>
     <string name="error_apply_suggestion_failed">No se pudo aplicar la sugerencia.</string>
     <string name="error_save_changes_failed">No se pudieron guardar los cambios.</string>

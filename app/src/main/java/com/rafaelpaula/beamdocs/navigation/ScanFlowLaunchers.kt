@@ -22,6 +22,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfHandoffRenderCoordinator
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
+import com.rafaelpaula.beamdocs.core.ui.launch.launchOrNoHandler
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
@@ -156,7 +157,7 @@ internal fun rememberScanFlowLaunchers(
  * When no app can handle the picker intent, [launch] throws [ActivityNotFoundException]
  * synchronously and the result callback never runs: the flag goes back to false, nothing
  * else in [scanFlow] changes, and [onNoPicker] tells the user. Any other exception
- * propagates unchanged.
+ * propagates unchanged. Which exception means "no picker" is decided by [launchOrNoHandler].
  */
 internal fun launchImportPicker(
     scanFlow: ScanFlowUiState,
@@ -165,14 +166,14 @@ internal fun launchImportPicker(
     onNoPicker: () -> Unit
 ) {
     scanFlow.pendingImportLaunch = true
-    try {
-        launch()
-    } catch (_: ActivityNotFoundException) {
-        scanFlow.pendingImportLaunch = false
-        onNoPicker()
-        return
-    }
-    onLaunched()
+    val launched = launchOrNoHandler(
+        launch = launch,
+        onNoHandler = {
+            scanFlow.pendingImportLaunch = false
+            onNoPicker()
+        }
+    )
+    if (launched) onLaunched()
 }
 
 /**
