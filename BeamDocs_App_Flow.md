@@ -1461,7 +1461,8 @@ Rules:
   Photo (`ACTION_GET_CONTENT`, `image/*`) in Settings > My signature
   (`SignatureSettingsScreen`) and in the editor's signature source sheet
   (`rememberSignDocumentSession`) crashed with `ActivityNotFoundException` on a
-  device with no app that can pick a photo.
+  device with no app that can pick a photo (observed on D0 with every photo
+  handler disabled).
   - **Purpose:** a signature photo picker that cannot start must not crash the
     app or change any signature or signing state; the user is told why
     (`error_signature_photo_no_picker`, one key for both screens).
@@ -1469,15 +1470,15 @@ Rules:
     message on the screen's snackbar (Settings: `SignatureSettingsRoute`'s host;
     editor: the Detail host's) and writes nothing: the saved signature and the
     signing session's elements, selection, armed tool and save state are
-    unchanged. (I2) No source sheet stays open over the message (Settings
+    unchanged (observed). (I2) No source sheet stays open over the message (Settings
     closes it on failure; the editor's is already closed by `onSourceChosen`,
     which `SignatureSourceSheetContent` reports before the source), the next
     source choice works, and a retry replaces the helper's visible message
-    instead of queueing (`rememberReplacingSnackbarMessage`). (I3) Only
+    instead of queueing (`rememberReplacingSnackbarMessage`) (observed). (I3) Only
     `ActivityNotFoundException` is translated, by `launchOrNoHandler`; other
     exceptions propagate unchanged. (I4) With a handler present, the intent,
     result routing, cancel and the Settings sheet lifetime (open until the
-    result) are unchanged.
+    result) are unchanged (observed).
   - **Consumers:** `SettingsRoutes.SignatureSettingsRoute` and
     `SignaturesInPlaceSigningUi` / `DetailSigningHost` (unchanged);
     `rememberInPlaceSigningSession` supplies the editor's message; signing
