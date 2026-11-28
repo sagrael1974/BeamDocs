@@ -41,22 +41,45 @@ class DocumentRevisionReader internal constructor(
         dispatchers: CoroutineDispatchers
     ) : this(access, registry, payloads::read, dispatchers)
 
-    suspend fun read(documentId: Long): CommittedRevisionRead = withContext(dispatchers.io) {
-        val snapshot = access.revisionSnapshot(documentId) ?: return@withContext CommittedRevisionRead.Unreadable
-        val elements = snapshot.elements ?: return@withContext CommittedRevisionRead.Read(
-            CommittedRevision(snapshot.revision, snapshot.source, elements = null, signature = null, signaturePng = null)
-        )
-        val payload = bytesOf(elements, EncryptedPayloadKind.EDITING_ELEMENTS)
-            ?: return@withContext CommittedRevisionRead.Unreadable
-        val signaturePng = snapshot.signature?.let { signature ->
-            bytesOf(signature, EncryptedPayloadKind.SIGNATURE_SNAPSHOT) ?: run {
-                payload.fill(0)
-                return@withContext CommittedRevisionRead.Unreadable
+    /**
+     * The full read for the editor load and the revision save: the decrypted editing payload and
+     * signature snapshot of the committed revision.
+     *
+     * Ownership of the bytes passes to the caller only when a [CommittedRevisionRead.Read] is
+     * returned; they are then intact and the caller's to wipe. Every other exit zeroes every buffer
+     * this read decrypted before it leaves: an unreadable signature snapshot, a throwing or cancelled
+     * signature lookup, and a caller cancelled after the IO block finished, when `withContext` drops
+     * the result at its exit. The exception or cancellation propagates unchanged.
+     */
+    suspend fun read(documentId: Long): CommittedRevisionRead {
+        // Written on the IO context, read here only after `withContext` has completed its block.
+        val decrypted = ArrayList<ByteArray>(2)
+        try {
+            return withContext(dispatchers.io) {
+                val snapshot = access.revisionSnapshot(documentId)
+                    ?: return@withContext CommittedRevisionRead.Unreadable
+                val elements = snapshot.elements ?: return@withContext CommittedRevisionRead.Read(
+                    CommittedRevision(
+                        snapshot.revision, snapshot.source, elements = null, signature = null, signaturePng = null
+                    )
+                )
+                val payload = bytesOf(elements, EncryptedPayloadKind.EDITING_ELEMENTS)
+                    ?.also { decrypted += it }
+                    ?: return@withContext CommittedRevisionRead.Unreadable
+                val signaturePng = snapshot.signature?.let { signature ->
+                    bytesOf(signature, EncryptedPayloadKind.SIGNATURE_SNAPSHOT)?.also { decrypted += it } ?: run {
+                        payload.fill(0)
+                        return@withContext CommittedRevisionRead.Unreadable
+                    }
+                }
+                CommittedRevisionRead.Read(
+                    CommittedRevision(snapshot.revision, snapshot.source, payload, snapshot.signature, signaturePng)
+                )
             }
+        } catch (failure: Throwable) {
+            decrypted.forEach { it.fill(0) }
+            throw failure
         }
-        CommittedRevisionRead.Read(
-            CommittedRevision(snapshot.revision, snapshot.source, payload, snapshot.signature, signaturePng)
-        )
     }
 
     /**

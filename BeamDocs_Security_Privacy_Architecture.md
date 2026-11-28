@@ -1313,9 +1313,34 @@ ordered element payloads, original/current PDFs and thumbnails.
     cancelled on a separate thread) and `CommittedLayoutReaderTest` (no
     signature lookup; wipe after decoded and undecodable payloads); (3) `CommittedLayoutReaderTest`;
     (4) `DocumentDetailViewModelTest`.
-  - *Out of scope:* the full `DocumentRevisionReader.read()` still leaves its
-    payload unwiped when the signature lookup throws or is cancelled; Detail no
-    longer goes through it, and the fix is a separate privacy slice.
+- **Full revision read (revision read wipe, 2026-11-28):** the committed
+  editing payload and signature snapshot for the editor load and the revision
+  save. Owner: `DocumentRevisionReader.read` (`:data:documents`).
+  - *Invariants:* (1) every exit other than a returned `Read` leaves every
+    buffer the read decrypted zeroed: (a) a readable payload with an unreadable
+    signature snapshot (`Unreadable`), (b) any throw from the signature
+    lookup or read, registry or store (for example a Room exception from the
+    registry; `EncryptedDocumentPayloadStore` maps most file and crypto
+    failures to `null`, which takes (a)), (c) a caller
+    cancelled while the signature lookup is suspended, (d) a caller cancelled
+    after the IO block finished, when `withContext` drops the result at its
+    exit; (2) the exception or cancellation propagates unchanged, with no new
+    result type and no log; (3) a returned `Read` carries the bytes intact, and
+    ownership ends there: from then on they are the consumer's to wipe.
+  - *Consumers:* `DefaultCommittedRevisionSource` ->
+    `DocumentRevisionSigningRepository.loadRevision`, `.saveRevision` and
+    `CommittedLayoutReader.read(documentId)`. Observed caller behavior, not
+    changed by this entry: `LoadSigningSessionUseCase` decodes and wipes the
+    signature PNG; the `saveRevision` early returns such as `Stale` do not wipe
+    it (follow-up candidate).
+  - *Tests:* `DocumentRevisionReaderTest`: (1a) unreadable signature snapshot,
+    (1b) throwing signature lookup (registry) and throwing signature read
+    (store seam), (1c) caller cancelled during the lookup,
+    (1d) a signed and an unsigned result dropped at the dispatcher boundary
+    (a manual caller dispatcher that queues the resumption of `read()`, then the
+    caller is cancelled before it runs); (2) the propagation asserts of (1b)-(1d)
+    and diff review for "no new log"; (3) a returned read hands over the very
+    arrays it decrypted, unwiped.
 
 ### Reminder And Notification Boundary
 
