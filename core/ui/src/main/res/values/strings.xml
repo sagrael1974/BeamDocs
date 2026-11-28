@@ -153,6 +153,7 @@
     <string name="error_delete_failed">Could not delete the document.</string>
     <string name="error_share_no_app">No app can share this PDF. The document stays saved in BeamDocs.</string>
     <string name="error_open_no_app">No app can open this PDF externally. You can still view it in BeamDocs.</string>
+    <string name="error_import_no_picker">No app on this device can pick a PDF file.</string>
     <string name="error_print_failed">Could not start printing this PDF. The document stays unchanged.</string>
     <string name="error_apply_suggestion_failed">Could not apply the suggestion.</string>
     <string name="error_save_changes_failed">Could not save changes.</string>

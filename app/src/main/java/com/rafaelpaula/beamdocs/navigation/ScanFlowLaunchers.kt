@@ -1,11 +1,13 @@
 package com.rafaelpaula.beamdocs.navigation
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.ManagedActivityResultLauncher
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -18,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.rafaelpaula.beamdocs.core.file.PdfHandoffRenderCoordinator
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
@@ -25,6 +28,7 @@ import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -46,6 +50,7 @@ internal fun rememberScanFlowLaunchers(
     scanViewModel: ScanViewModel,
     currentRoute: String?,
     acquisitionInProgress: Boolean,
+    snackbarHostState: SnackbarHostState,
     onTrustedExternalActivityStarted: () -> Unit
 ): ScanFlowLaunchers {
     val context = LocalContext.current
@@ -97,6 +102,7 @@ internal fun rememberScanFlowLaunchers(
     }
 
     return remember(scanLauncher, importPdfLauncher) {
+        var noPickerMessage: Job? = null
         ScanFlowLaunchers(
             startScan = startScan@{
                 if (blocked) return@startScan
@@ -117,17 +123,56 @@ internal fun rememberScanFlowLaunchers(
             startImport = startImport@{
                 if (blocked) return@startImport
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                scanFlow.pendingImportLaunch = true
-                // The picker is the user's own next step inside the import, not a departure
-                // from the app. Arming App Lock here would hand the file back behind a lock
-                // screen, the same way share and print are already trusted.
-                startTrustedExternalActivity()
-                importPdfLauncher.launch(PDF_MIME_TYPE)
+                launchImportPicker(
+                    scanFlow = scanFlow,
+                    launch = { importPdfLauncher.launch(PDF_MIME_TYPE) },
+                    // The picker is the user's own next step inside the import, not a departure
+                    // from the app. Arming App Lock here would hand the file back behind a lock
+                    // screen, the same way share and print are already trusted.
+                    onLaunched = { startTrustedExternalActivity() },
+                    onNoPicker = {
+                        // A retry replaces the message instead of queueing another one:
+                        // cancelling showSnackbar dismisses its snackbar.
+                        noPickerMessage?.cancel()
+                        noPickerMessage = previewRenderScope.launch {
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.error_import_no_picker)
+                            )
+                        }
+                    }
+                )
             },
             scanLauncher = scanLauncher,
             scannerClient = scannerClient
         )
     }
+}
+
+/**
+ * Starts the PDF import picker. The pending-launch flag is set before [launch], so the
+ * acquisition is blocked while the picker opens. [onLaunched] (the App Lock trusted-external
+ * marker) runs only after [launch] returned, so a launch that throws arms nothing.
+ *
+ * When no app can handle the picker intent, [launch] throws [ActivityNotFoundException]
+ * synchronously and the result callback never runs: the flag goes back to false, nothing
+ * else in [scanFlow] changes, and [onNoPicker] tells the user. Any other exception
+ * propagates unchanged.
+ */
+internal fun launchImportPicker(
+    scanFlow: ScanFlowUiState,
+    launch: () -> Unit,
+    onLaunched: () -> Unit,
+    onNoPicker: () -> Unit
+) {
+    scanFlow.pendingImportLaunch = true
+    try {
+        launch()
+    } catch (_: ActivityNotFoundException) {
+        scanFlow.pendingImportLaunch = false
+        onNoPicker()
+        return
+    }
+    onLaunched()
 }
 
 /**

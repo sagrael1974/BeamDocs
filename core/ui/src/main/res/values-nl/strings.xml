@@ -153,6 +153,7 @@
     <string name="error_delete_failed">Kan het document niet verwijderen.</string>
     <string name="error_share_no_app">Geen app gevonden om het bestand te delen.</string>
     <string name="error_open_no_app">Geen app gevonden om deze pdf te openen.</string>
+    <string name="error_import_no_picker">Op dit apparaat is geen app om een pdf-bestand te kiezen.</string>
     <string name="error_print_failed">Afdrukken van deze pdf kon niet worden gestart.</string>
     <string name="error_apply_suggestion_failed">Kan de suggestie niet toepassen.</string>
     <string name="error_save_changes_failed">Kan de wijzigingen niet opslaan.</string>
