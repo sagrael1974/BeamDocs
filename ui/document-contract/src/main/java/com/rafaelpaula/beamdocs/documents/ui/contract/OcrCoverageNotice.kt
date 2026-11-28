@@ -9,6 +9,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -82,6 +84,25 @@ internal fun chooseOcrCoverageNotice(
     OcrCoverageNotice.from(preparedCoverage, currentPageLayout)
 } else {
     lastMatchingNotice
+}
+
+/**
+ * [chooseOcrCoverageNotice] across frames, for the panel: the prepared text's JSON and coverage
+ * against the current JSON and layout, remembering the last notice computed from a matching pair.
+ */
+@Composable
+internal fun rememberOcrCoverageNotice(
+    preparedLayoutJson: String?,
+    preparedCoverage: OcrExtractionCoverage?,
+    currentLayoutJson: String?,
+    currentPageLayout: CommittedPageLayout
+): OcrCoverageNotice? {
+    val lastMatchingNotice = remember { arrayOfNulls<OcrCoverageNotice>(1) }
+    val notice = chooseOcrCoverageNotice(
+        preparedLayoutJson, preparedCoverage, currentLayoutJson, currentPageLayout, lastMatchingNotice[0]
+    )
+    SideEffect { lastMatchingNotice[0] = notice }
+    return notice
 }
 
 /** Zero-based page indices as ascending 1-based runs: 2, 6, 7, 8 become 3 and 7..9. */

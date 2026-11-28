@@ -18,10 +18,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -122,8 +120,7 @@ private fun DocumentTextPanel(
     // already on screen stays until its replacement is ready, so an unrelated metadata update
     // neither blanks the panel nor drops the selection. A null value means "still preparing";
     // having nothing to prepare is known on the main thread, so an empty or failed recognition
-    // still explains itself in the first frame. The prepared text keeps the JSON it came from, so
-    // its coverage is labelled only with the layout of that same JSON ([chooseOcrCoverageNotice]).
+    // still explains itself in the first frame. The prepared text keeps the JSON it came from.
     val nothingToPrepare = if (content.text.isNullOrBlank() && content.layoutJson.isNullOrBlank()) {
         content.layoutJson to OcrViewerText.EMPTY
     } else {
@@ -140,11 +137,8 @@ private fun DocumentTextPanel(
         }
     }
     val preparedText = viewerText?.second
-    val lastMatchingNotice = remember { arrayOfNulls<OcrCoverageNotice>(1) }
-    val coverageNotice = chooseOcrCoverageNotice(
-        viewerText?.first, preparedText?.coverage, content.layoutJson, content.pageLayout, lastMatchingNotice[0]
-    )
-    SideEffect { lastMatchingNotice[0] = coverageNotice }
+    val coverageNotice =
+        rememberOcrCoverageNotice(viewerText?.first, preparedText?.coverage, content.layoutJson, content.pageLayout)
     val wordCountText = if (preparedText != null) {
         pluralStringResource(R.plurals.ocr_word_count, preparedText.wordCount, preparedText.wordCount)
     } else {
