@@ -68,10 +68,15 @@ Rafael sees one approval question with both reviews already in it.
    and revise the table, or reject it with the reason. Codex writing it does
    not make it right, and disagreeing with the coordinator does not make it
    wrong.
-3. If the status is OPEN or a finding was rejected, write the answer to each
-   finding in `tmp/<slice>/scope-reply.md` and run again with `--reply`. The
-   same Codex thread continues, so it sees its earlier findings. At most
-   three rounds.
+3. One round is the default. Accepted findings are fixed in the table and
+   go to Rafael without another round. Run a second round, and never a
+   third, only when round 1 had a blocker, so Codex confirms the fix, or
+   when the coordinator rejects a blocker or major finding, so Codex sees
+   the answer. For it, write the answer to each finding in
+   `tmp/<slice>/scope-reply.md` and run again with `--reply`; the same
+   Codex thread continues. Rafael, 2026-11-28: each resumed round re-reads
+   the whole thread and costs more tokens than the first. The last line
+   reports the tokens of each round.
 4. Ask Rafael once, with the final table, a short list of what changed after
    Codex's review, and every finding still disputed: Codex's view, the
    coordinator's view and a recommendation. Exit 3 (still OPEN after the
@@ -80,8 +85,9 @@ Rafael sees one approval question with both reviews already in it.
 
 - A product or protected-scope question either reviewer raises goes to
   Rafael. Neither reviewer decides it.
-- Codex uses the model and effort from Rafael's `~/.codex/config.toml` and
-  counts against his ChatGPT plan's limits.
+- Codex runs on `gpt-6.2-sol` at high effort, set in the script (Rafael,
+  2026-11-28: `gpt-6.2-astra` used too many tokens). It does not follow his
+  `~/.codex/config.toml`, and it counts against his ChatGPT plan's limits.
 - Rafael may still review a table in the Codex app himself; the script only
   replaces the pasting.
 
