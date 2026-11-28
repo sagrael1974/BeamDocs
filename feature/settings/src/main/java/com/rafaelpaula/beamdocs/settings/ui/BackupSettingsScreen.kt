@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,6 +24,7 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
+import com.rafaelpaula.beamdocs.core.ui.components.rememberReplacingSnackbarMessage
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSubpageTopBar
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.launch.launchOrNoHandler
@@ -36,8 +36,6 @@ import com.rafaelpaula.beamdocs.settings.ui.content.BackupEncryptedSection
 import com.rafaelpaula.beamdocs.settings.ui.content.BackupPdfCopiesSection
 import com.rafaelpaula.beamdocs.settings.ui.content.BackupSafetyNote
 import com.rafaelpaula.beamdocs.settings.ui.content.BackupSectionDisclosure
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 
 /**
  * The Backup screen: the recommended encrypted archive, and the advanced plain PDF copies.
@@ -55,7 +53,7 @@ internal fun BackupSettingsScreen(
     onNavigateBack: () -> Unit
 ) {
     var pendingEncryptedRestoreSource by remember { mutableStateOf<OperationalUri?>(null) }
-    val showNoPickerMessage = rememberReplacingMessage(snackbarHostState)
+    val showNoPickerMessage = rememberReplacingSnackbarMessage(snackbarHostState)
     val noFolderPickerMessage = stringResource(R.string.error_backup_folder_no_picker)
     val noFilePickerMessage = stringResource(R.string.error_backup_file_no_picker)
     val folderPicker = rememberBackupFolderPicker(
@@ -208,23 +206,6 @@ private fun BackupSettingsOverlays(
             },
             onDismiss = onEncryptedRestoreSourceConsumed
         )
-    }
-}
-
-/**
- * Shows a message on the screen's snackbar. A new message replaces the one still showing instead of
- * queueing behind it: cancelling `showSnackbar` dismisses its snackbar, so repeated taps on a picker
- * that cannot start never build a backlog.
- */
-@Composable
-private fun rememberReplacingMessage(snackbarHostState: SnackbarHostState): (String) -> Unit {
-    val scope = rememberCoroutineScope()
-    return remember(snackbarHostState, scope) {
-        var current: Job? = null
-        { message: String ->
-            current?.cancel()
-            current = scope.launch { snackbarHostState.showSnackbar(message) }
-        }
     }
 }
 

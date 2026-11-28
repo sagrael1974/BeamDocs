@@ -9,7 +9,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.rememberReplacingSnackbarMessage
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
 import com.rafaelpaula.beamdocs.signing.ui.SelectionToolbarMode
@@ -135,9 +138,12 @@ internal fun rememberInPlaceSigningSession(
     viewModel: SignDocumentViewModel = hiltViewModel()
 ): SignDocumentSession {
     var showDrawDialog by remember { mutableStateOf(false) }
+    val showNoPickerMessage = rememberReplacingSnackbarMessage(snackbarHostState)
+    val noPickerMessage = stringResource(R.string.error_signature_photo_no_picker)
     val session = rememberSignDocumentSession(
         viewModel = viewModel,
-        onDrawSignature = { showDrawDialog = true }
+        onDrawSignature = { showDrawDialog = true },
+        onNoImagePicker = { showNoPickerMessage(noPickerMessage) }
     )
 
     // Load once per document. Keyed on documentId ONLY: [currentPageIndex] just seeds

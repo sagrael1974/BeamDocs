@@ -19,7 +19,9 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSubpageTopBar
+import com.rafaelpaula.beamdocs.core.ui.components.rememberReplacingSnackbarMessage
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.launch.launchOrNoHandler
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
@@ -74,6 +76,8 @@ fun SignatureSettingsScreen(
         if (uri != null) sources.onImage(OperationalUri.from(uri))
         showSignatureSourceSheet = false
     }
+    val showNoPickerMessage = rememberReplacingSnackbarMessage(snackbarHostState)
+    val noPickerMessage = stringResource(R.string.error_signature_photo_no_picker)
     val requestSignatureSource = { showSignatureSourceSheet = true }
 
     Scaffold(
@@ -112,7 +116,12 @@ fun SignatureSettingsScreen(
                         onFailure = { _, _ -> }
                     )
                 },
-                onPick = { imageLauncher.launch("image/*") },
+                onPick = {
+                    launchOrNoHandler(launch = { imageLauncher.launch("image/*") }) {
+                        showSignatureSourceSheet = false // the modal sheet would hide the message
+                        showNoPickerMessage(noPickerMessage)
+                    }
+                },
                 onDismiss = { showSignatureSourceSheet = false }
             )
         }
