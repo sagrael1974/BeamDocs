@@ -3249,11 +3249,20 @@ Near-term:
   backup pickers got their guard in slice B1, the signature photo pickers in
   B2). Repoint the Import PDF no-picker message (`:app` `ScanFlowLaunchers`) to
   the shared replacing-message helper `rememberReplacingSnackbarMessage`
-  instead of its inline copy. Move the App Lock trusted-external marker after
-  a successful start for the Settings privacy policy and store listing
-  (`SettingsPlatformHostFactory`) and the reminder notification settings walk
-  (`ReminderNotificationHostFactory`), where a failed start can leave the
-  marker armed.
+  instead of its inline copy. (The App Lock marker part is done: slice C
+  2026-11-28, `startTrustedExternal`.)
+- Scanner launch and the App Lock marker (from slice C, 2026-11-28):
+  `ScanFlowEffects` arms the trusted-external marker before
+  `scanLauncher.launch`, and the AndroidX intent-sender contract can deliver a
+  send failure as `RESULT_CANCELED`, so the marker may stay armed for the next
+  real background. Different failure path from `startTrustedExternal`; needs
+  its own decision.
+- No-handler crash on the Settings external links (C2, from slice C,
+  2026-11-28): `launchPrivacyPolicy` crashes when no app handles the https
+  intent, `launchStoreListing` when no app handles either store intent. Same
+  class as #360/#362/#363. Proposed: catch via `launchOrNoHandler` and show a
+  localized message (new key in 8 locales) on the shell snackbar host the root
+  Settings route already receives. Needs Rafael's approval.
 - Post-use wipes of a loaded saved signature (from the revision save wipe,
   2026-11-28; the loader already zeroes an array a cancelled caller never
   receives): (a) `SelectSigningSignatureUseCase.decodePreview` does not zero

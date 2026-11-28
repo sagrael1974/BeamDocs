@@ -1441,29 +1441,59 @@ ordered element payloads, original/current PDFs and thumbnails.
   active session on immediate return. The trusted-external marker is one-shot
   and cleared when BeamDocs foregrounds again; ordinary backgrounding still
   locks immediately.
-  PDF import picker (2026-11-28, Rafael):
-  - **Purpose:** a picker launch that cannot start must not leave the marker
-    armed, because an armed marker makes the next real background skip the
-    lock and the readable-cache clearing.
-  - **Invariant (I3):** the import picker arms the marker only after
-    `launch(...)` returned; a launch that throws (`ActivityNotFoundException`
-    or anything else) never arms it. The start is asynchronous, so a successful
-    import still returns without a lock gate. The claim covers only the PDF
-    picker launch.
-  - **Consumers:** `startImport` in `rememberScanFlowLaunchers`
-    (`navigation/ScanFlowLaunchers.kt`) passes the marker callback, which
-    reaches `AppLockViewModel.onTrustedExternalActivityStarted`, as
-    `onLaunched` to `launchImportPicker`; `launchImportPicker` only calls
-    `onLaunched`. The marker owner is unchanged.
-  - **Checks:** `ImportPickerLaunchInstrumentedTest` (AC1, AC3, mutation m1);
-    a D0 no-handler run with App Lock on, where Home after the snackbar must
-    show the gate on return (AC4b). That an unarmed real background locks is
-    pinned by `AppLockViewModelTest`.
-  - **Residual risk:** a marker armed before an unguarded start by another
-    caller (Settings privacy policy and store listing, the reminder
-    notification settings walk) can still be left behind when that start
-    fails. It is not cleared by this slice; open follow-up in
-    `BeamDocs_Project_Memory.md` -> Open Follow-Ups.
+  Marker armed only after a start (PDF import picker 2026-11-28, Rafael;
+  extended to every `:app` marker site except the scanner, slice C
+  2026-11-28). Owner: `startTrustedExternal` in
+  `app/.../navigation/TrustedExternalLaunch.kt`.
+  - **Purpose:** a start that cannot happen must not leave the marker armed,
+    because an armed marker makes the next real background skip the lock and
+    the readable-cache clearing, so decrypted readable caches would survive a
+    background that should have cleared them and the app would reopen without
+    the gate.
+  - **Invariant (I3):** the marker is armed exactly once, only after a
+    confirmed synchronous start success: `start` returned true. A failure
+    (`start` returned false, or threw anything; the exception propagates as
+    the same instance) arms nothing. Building the intent, any fallback between
+    intents and the handling of a failure stay with each site and are
+    unchanged: the privacy policy start and the store listing (`market://`,
+    then the Play web page on `ActivityNotFoundException`) still propagate an
+    unhandled failure; the reminder walk (`ReminderNotificationSettings`)
+    still returns normally when no candidate resolved, and now arms nothing
+    then; the import picker still shows its no-picker message. The marker
+    stays one-shot and is cleared when BeamDocs foregrounds again. A start is
+    asynchronous, so a successful start still returns without a lock gate.
+  - **Consumers:** the four sites, each passing the marker callback (it
+    reaches `AppLockViewModel.onTrustedExternalActivityStarted`, unchanged) to
+    `startTrustedExternal`: `launchPrivacyPolicy` and `launchStoreListing` in
+    `navigation/SettingsPlatformHostFactory.kt`, reached unchanged through
+    `ShellDestinations` -> `SettingsSections` -> `SettingsPlatformHost`;
+    `launchReminderNotificationSettings` in
+    `navigation/ReminderNotificationHostFactory.kt`, reached unchanged through
+    `DocumentWorkspaceDestinations` -> `DocumentDetailRoute` -> the
+    saved-reminder snackbar in `ReminderNotificationHost`; and
+    `launchImportPicker` in `navigation/ScanFlowLaunchers.kt`. Reminder target
+    selection, the notification permission prompt and reminder scheduling
+    keep their owners.
+  - **Checks:** `TrustedExternalLaunchTest` (JVM, the rule itself);
+    `TrustedExternalLaunchInstrumentedTest` (D1, each production function
+    with a scripted `ContextWrapper`: success arms once after the start,
+    `ActivityNotFoundException` and other failures propagate the same
+    instance and arm nothing, the store fallback and reminder walk order,
+    reminder exhaustion returns normally and arms nothing; mutations m1-m3,
+    arming before the start at each of the three sites, each turn their
+    cases red); `ImportPickerLaunchInstrumentedTest` (unchanged); a D0 run of
+    the three entries showing the external screen with BeamDocs STOPPED in
+    the same process and Back returning to the expected screen. That an
+    unarmed real background locks and clears caches is pinned by
+    `AppLockViewModelTest`. No check stops a caller arming the marker outside
+    `startTrustedExternal` (see `docs/codex/PROTECTED_DECISION_REGISTRY.md`).
+  - **Residual risk:** an external activity that does not take BeamDocs to
+    `ON_STOP` (for example a translucent one) does not consume the marker, so
+    it stays armed for the next Home; this is the pre-existing lifecycle
+    policy, unchanged, and any change is a separate decision. The scanner
+    launch still arms before `scanLauncher.launch` and is not covered: its
+    send failure can arrive as `RESULT_CANCELED` and leave the marker armed;
+    open follow-up in `BeamDocs_Project_Memory.md` -> Open Follow-Ups.
 - The App Lock switch lives on the root Settings screen, so turning the gate on
   or off is a one-tap action. Enabling still requires a configured device
   credential and the system confirmation, and only persists on success.
