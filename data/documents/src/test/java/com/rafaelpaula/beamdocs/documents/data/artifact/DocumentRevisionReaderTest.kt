@@ -31,6 +31,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 class DocumentRevisionReaderTest {
@@ -83,11 +85,16 @@ class DocumentRevisionReaderTest {
         assertTrue(reader.read(ID) is CommittedRevisionRead.Unreadable)
     }
 
-    /** Page tools R3c AC8: the layout-only read never decrypts the signature snapshot. */
+    /**
+     * Page tools R3c AC8: the layout-only read never decrypts the signature snapshot, even when it
+     * is registered and readable, so a signature read would be visible to both recorders.
+     */
     @Test fun `the layout read requests no signature snapshot and wipes what it borrowed`() = runTest(dispatcher) {
         whenever(access.revisionSnapshot(ID)).thenReturn(snapshot(revision = 3, elements = PAYLOAD, signature = SIGNATURE))
         registered(PAYLOAD.id, "payload-key")
+        registered(SIGNATURE.id, "signature-key")
         stored["payload-key"] = byteArrayOf(4, 5, 6)
+        stored["signature-key"] = byteArrayOf(7, 7, 7)
         var seen: Triple<Long, DocumentPdfRef, List<Byte>?>? = null
 
         val result = recordingReader.withLayoutPayload(ID) { revision, source, payload ->
@@ -98,7 +105,15 @@ class DocumentRevisionReaderTest {
         assertSame(CommittedPageLayout.Unknown, result)
         assertEquals(Triple(3L, SOURCE, listOf<Byte>(4, 5, 6)), seen)
         assertEquals(listOf(EncryptedPayloadKind.EDITING_ELEMENTS), requestedKinds)
+        verify(registry, never()).recordOf(SIGNATURE)
         assertWiped()
+
+        // Control: the full read of the same snapshot does request the signature through both seams.
+        recordingReader.read(ID)
+        assertEquals(EncryptedPayloadKind.SIGNATURE_SNAPSHOT, requestedKinds.last())
+        verify(registry).recordOf(SIGNATURE)
+
+        whenever(registry.recordOf(SIGNATURE)).thenReturn(null)
         assertTrue("the full read still needs its signature", reader.read(ID) is CommittedRevisionRead.Unreadable)
     }
 

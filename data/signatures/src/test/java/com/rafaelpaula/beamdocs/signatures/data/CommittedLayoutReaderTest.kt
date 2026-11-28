@@ -155,6 +155,7 @@ class CommittedLayoutReaderTest {
 
         assertEquals(CommittedPageLayout.Applied(MOVED), reader.read(DOCUMENT_ID, 3, PAGES))
         verify(payloads, never()).read(any(), eq(EncryptedPayloadKind.SIGNATURE_SNAPSHOT))
+        verify(registry, never()).recordOf(SIGNATURE)
     }
 
     /** Detail shows revision N; a committed N+1 with another order of the same pages lends nothing. */
