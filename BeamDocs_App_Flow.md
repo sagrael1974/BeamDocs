@@ -1457,6 +1457,37 @@ Rules:
   signed copy unless the user opts to save it for next time
 - in Settings a new signature replaces the saved one only once it is completely
   stored; closing the drawing or a failed save keeps the previous one
+- No picker for a signature photo (2026-11-28, Rafael, slice B2). Before this,
+  Photo (`ACTION_GET_CONTENT`, `image/*`) in Settings > My signature
+  (`SignatureSettingsScreen`) and in the editor's signature source sheet
+  (`rememberSignDocumentSession`) crashed with `ActivityNotFoundException` on a
+  device with no app that can pick a photo.
+  - **Purpose:** a signature photo picker that cannot start must not crash the
+    app or change any signature or signing state; the user is told why
+    (`error_signature_photo_no_picker`, one key for both screens).
+  - **Invariants:** (I1) a Photo start with no handler shows the localized
+    message on the screen's snackbar (Settings: `SignatureSettingsRoute`'s host;
+    editor: the Detail host's) and writes nothing: the saved signature and the
+    signing session's elements, selection, armed tool and save state are
+    unchanged. (I2) No source sheet stays open over the message (Settings
+    closes it on failure; the editor's is already closed by `onSourceChosen`,
+    which `SignatureSourceSheetContent` reports before the source), the next
+    source choice works, and a retry replaces the helper's visible message
+    instead of queueing (`rememberReplacingSnackbarMessage`). (I3) Only
+    `ActivityNotFoundException` is translated, by `launchOrNoHandler`; other
+    exceptions propagate unchanged. (I4) With a handler present, the intent,
+    result routing, cancel and the Settings sheet lifetime (open until the
+    result) are unchanged.
+  - **Consumers:** `SettingsRoutes.SignatureSettingsRoute` and
+    `SignaturesInPlaceSigningUi` / `DetailSigningHost` (unchanged);
+    `rememberInPlaceSigningSession` supplies the editor's message; signing
+    androidTest fixtures that build `SignDocumentSession` directly (unchanged
+    constructor).
+  - **Checks:** I1 `SignaturePhotoNoPickerInstrumentedTest` in
+    `:feature:settings` (AC2) and `:feature:signatures` (AC3), D0 device steps
+    AC5/AC6; I2 `ReplacingSnackbarMessageInstrumentedTest` (AC1), AC2, AC3 and
+    D0 AC6; I3 AC2, AC3 and mutations (AC9); I4 D0 device steps with the
+    handlers restored (AC7).
 - temporary handles/guides are UI only and must never be written into the PDF
 - Detail is the only signing surface (Rafael, 2026-09-14). Sign in Detail's
   action rail signs in place; Sign in a document card menu (Start, a filtered
@@ -1665,9 +1696,11 @@ Background process quality rules:
     unchanged and no dialog opens (observed). (I2) No pending picker state
     survives the failed start (the folder picker's pending selection is cleared,
     no restore source is set), the next request is honoured without replay, and
-    a retry replaces the visible message instead of queueing (observed).
+    a retry replaces the visible message instead of queueing (observed), through
+    the shared `:core:ui` helper `rememberReplacingSnackbarMessage`.
     (I3) Only `ActivityNotFoundException` is translated, in one place for the
-    picker starts (Import PDF and both backup pickers), the `:core:ui` helper
+    picker starts (Import PDF, both backup pickers and the signature photo
+    starts in Settings and the editor), the `:core:ui` helper
     `launchOrNoHandler`; other exceptions propagate unchanged. No automated
     check enforces the single site yet: share, notification-settings and
     store-listing starts still catch it themselves.
