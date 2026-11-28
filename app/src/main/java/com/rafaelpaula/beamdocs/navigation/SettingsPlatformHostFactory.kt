@@ -24,8 +24,9 @@ private const val PRIVACY_POLICY_URL = "https://sagrael1974.github.io/beamdocs-p
  * credential launcher, and reports outcomes back as plain values. It decides nothing — whether a
  * confirmed credential enables App Lock is still the feature's call.
  *
- * Both external destinations report themselves as trusted before they start, so returning from them
- * does not trip the App Lock gate.
+ * Both external destinations report themselves as trusted only after their start succeeded (see
+ * [startTrustedExternal]), so returning from them does not trip the App Lock gate, and a start that
+ * failed leaves the next real background locking as usual.
  */
 @Composable
 internal fun rememberSettingsPlatformHost(
@@ -54,27 +55,50 @@ internal fun rememberSettingsPlatformHost(
                     credentialLauncher.launch(intent)
                 }
             },
-            openPrivacyPolicy = {
-                onTrustedExternalActivityStarted()
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))
-            },
-            openStoreListing = {
-                onTrustedExternalActivityStarted()
-                try {
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))
-                    )
-                } catch (_: ActivityNotFoundException) {
-                    context.startActivity(
-                        Intent(
-                            Intent.ACTION_VIEW,
-                            Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}")
-                        )
-                    )
-                }
-            },
+            openPrivacyPolicy = { launchPrivacyPolicy(context, onTrustedExternalActivityStarted) },
+            openStoreListing = { launchStoreListing(context, onTrustedExternalActivityStarted) },
         )
     }
+}
+
+/**
+ * Opens the privacy policy in a browser. The marker is armed only after the start returned; a
+ * start that throws propagates unchanged and arms nothing.
+ */
+internal fun launchPrivacyPolicy(context: Context, onTrustedExternalActivityStarted: () -> Unit) {
+    startTrustedExternal(
+        start = {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))
+            true
+        },
+        onStarted = onTrustedExternalActivityStarted
+    )
+}
+
+/**
+ * Opens the store listing: the `market://` link first, the Play web page when no app handles
+ * it. The marker is armed once, after whichever start returned; when both fail, the web
+ * start's exception propagates unchanged and nothing is armed.
+ */
+internal fun launchStoreListing(context: Context, onTrustedExternalActivityStarted: () -> Unit) {
+    startTrustedExternal(
+        start = {
+            try {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))
+                )
+            } catch (_: ActivityNotFoundException) {
+                context.startActivity(
+                    Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse("https://play.google.com/store/apps/details?id=${context.packageName}")
+                    )
+                )
+            }
+            true
+        },
+        onStarted = onTrustedExternalActivityStarted
+    )
 }
 
 private fun Context.createAppLockCredentialIntent(): Intent? =
