@@ -183,7 +183,8 @@ colors:
     info-blue: "#A8B4D6"
 paletteProposals:
   quiet-professional:
-    status: active
+    status: superseded-pending-code
+    supersededBy: redesignB (2026-11-28; still the values in Color.kt until the step 1 code foundation lands)
     intent: Calm BeamDocs palette for the app-wide token system.
     rationale: Reduces saturated mint, indigo, amber and red accents so the app reads like a precise private document workspace rather than a colorful productivity dashboard.
     light:
@@ -264,6 +265,242 @@ paletteProposals:
       error: "#D99A96"
       error-container: "#402525"
       favorite: "#B7BE8C"
+redesignB:
+  status: accepted-target
+  decided: 2026-11-28
+  supersedes: paletteProposals.quiet-professional and the Roboto-Flex-only type scale (2026-11-28)
+  source: Rafael's design canvas "BeamDocs - 3 kierunki", page "B · Ekspresja", boards B-System-Kolory, B-System-Kolory-Korekta, B-System-Typografia, B-System-Komponenty, B-Start-Ciemny-Granat
+  note: Target values mapped onto existing token names. The colors, typography and rounded groups above stay the current Color.kt / Type.kt / Shape.kt values until the work order step 1 code foundation replaces them. A key written as "open" was not set on the canvas and is chosen in that slice.
+  colors:
+    light:
+      name: F1 Szafir i słonecznik (18.11, folder correction 24.11)
+      background: "#F2F5FC"
+      bottom-shell-surface: "#F2F5FC"
+      surface: "#FFFFFF"
+      surface-lowest: "#FFFFFF"
+      surface-bright: "#FFFFFF"
+      surface-alt: "#FFFFFF"
+      surface-low: "#E6EBF5"
+      surface-muted: "#E6EBF5"
+      surface-raised: "#E6EBF5"
+      surface-high: "#E6EBF5"
+      on-surface: "#0B1530"
+      on-surface-variant: "#3E4A66"
+      text-sub: "#3E4A66"
+      icon-primary: "#0B1530"
+      icon-secondary: "#556080"
+      divider: "#DBE2F2"
+      border-soft: "#DBE2F2"
+      outline-variant: "#DBE2F2"
+      outline: "#B4C0DE"
+      primary: "#1D4ED8"
+      primary-pressed: "#173EAD"
+      on-primary: "#FFFFFF"
+      focused-border: "#1D4ED8"
+      fab-container: "#1D4ED8"
+      fab-content: "#FFFFFF"
+      bottom-nav-scan-top: "#1D4ED8"
+      bottom-nav-scan-bottom: "#1D4ED8"
+      bottom-nav-scan-content: "#FFFFFF"
+      primary-container: "#D6E2FF"
+      on-primary-container: "#0F2B80"
+      secondary-container: "#D6E2FF"
+      on-secondary-container: "#0F2B80"
+      selected-container: "#D6E2FF"
+      on-selected-container: "#0F2B80"
+      smart-container: "#D6E2FF"
+      bottom-nav-container: "#0B1640"
+      bottom-nav-content: "#A9B8E6"
+      bottom-nav-selected-container: "#4F8BFF"
+      bottom-nav-selected-content: "#FFFFFF"
+      inverse-surface: "#0B1640"
+      inverse-on-surface: "#FFFFFF"
+      warning-container: "#FFD43B"
+      on-warning-container: "#3D2E00"
+      overdue-content: "#FFE88A"
+      error: "#B3261E"
+      on-error: "#FFFFFF"
+      error-container: "#F9DEDC"
+      on-error-container: "#410E0B"
+      scrim: "#0B1640"
+      favorite-star-fill: "#E0A100"
+      favorite-star-outline: "#7A5600"
+      smart: open
+      secondary: open
+      success: open
+      warning: open
+      text-muted: open
+      text-disabled: open
+      withoutTokenToday:
+        overdue-pill: ["#4D3A00", "#FFE88A"]
+        overdue-card-outline: "#D9AE00"
+        last-scan-tile: primary with on-primary
+        document-paper: "#FFFFFF"
+    dark:
+      name: Granat przygaszony (28.11, replaces the 19.11 dark F1)
+      background: "#0C0F17"
+      bottom-shell-surface: "#0C0F17"
+      surface: "#151924"
+      surface-low: "#1B2030"
+      surface-muted: "#1B2030"
+      surface-raised: "#1B2030"
+      surface-high: "#1B2030"
+      on-surface: "#E8EBF2"
+      on-surface-variant: "#A7AEC2"
+      text-sub: "#A7AEC2"
+      icon-primary: "#E8EBF2"
+      icon-secondary: "#8F97AD"
+      divider: "#252B3A"
+      border-soft: "#252B3A"
+      outline-variant: "#252B3A"
+      outline: "#343B4D"
+      primary: "#3D6BF0"
+      on-primary: "#FFFFFF"
+      fab-container: "#3D6BF0"
+      fab-content: "#FFFFFF"
+      bottom-nav-scan-top: "#3D6BF0"
+      bottom-nav-scan-bottom: "#3D6BF0"
+      bottom-nav-scan-content: "#FFFFFF"
+      primary-container: "#1E2C57"
+      on-primary-container: "#C9D6F2"
+      secondary-container: "#1E2C57"
+      on-secondary-container: "#C9D6F2"
+      selected-container: "#1E2C57"
+      on-selected-container: "#C9D6F2"
+      bottom-nav-container: "#121726"
+      bottom-nav-content: "#A7AEC2"
+      bottom-nav-selected-container: "#4A66AE"
+      bottom-nav-selected-content: "#FFFFFF"
+      warning-container: "#3A3216"
+      on-warning-container: "#F2CF5B"
+      badge-deadline-content: "#F2CF5B"
+      error: "#F2B8B5"
+      error-container: "#8C1D18"
+      on-error-container: "#F9DEDC"
+      inverse-surface: "#E8EBF2"
+      inverse-on-surface: "#0B1530"
+      favorite-star-fill: "#E0A100"
+      favorite-star-outline: "#7A5600"
+      scrim: open
+      smart: open
+      success: open
+      text-muted: open
+      text-disabled: open
+      withoutTokenToday:
+        link-on-background: "#9DB8FF"
+        last-scan-tile: ["#1C2A52", "#FFFFFF"]
+        deadline-tile: surface with on-warning-container content, no amber fill
+        favorites-counter: ["#3D3418", "#EBD38A"]
+        document-paper: "#EEF1F8"
+        kept-unremapped: overdue amber pill and PostScan reject outline, not re-checked on the new background
+  folders:
+    note: one fixed colour per folder as [container, content]; no folder colour tokens exist today
+    light:
+      dom: ["#FFB4A8", "#4A0E07"]
+      finanse: ["#5FBF72", "#0B3311"]
+      auto: ["#6FB6F5", "#062F57"]
+      zdrowie: ["#FFB0D4", "#5A0B36"]
+      praca: ["#C6BCFF", "#1F1466"]
+      gwarancje: ["#4CC0C0", "#053F40"]
+      bez-folderu: ["#CDD3E0", "#2C3346"]
+    dark:
+      dom: ["#3B2A27", "#E9C0B9"]
+      finanse: ["#26392C", "#B7D9BE"]
+      auto: ["#243447", "#B9D2EC"]
+      zdrowie: ["#3B2935", "#E6C2D4"]
+      praca: ["#2E2B43", "#CCC6EC"]
+      gwarancje: ["#213838", "#AAD6D6"]
+      bez-folderu: open
+  typography:
+    fonts:
+      text: Roboto Flex (lists, meta, buttons, fields, navigation)
+      titles: Bricolage Grotesque (screen and section titles, large counters, onboarding headings)
+      wordmark: Source Serif 4 (until the logo A wordmark becomes a graphic)
+      removed: Plus Jakarta Sans
+      delivery: bundled in res/font, no downloadable fonts
+    screen-title:
+      fontFamily: Bricolage Grotesque
+      fontSize: 40sp
+      fontWeight: 800
+      lineHeight: 44sp
+      letterSpacing: 0sp
+    display-large:
+      fontFamily: Bricolage Grotesque
+      fontSize: 40sp
+      fontWeight: 800
+      lineHeight: 44sp
+      letterSpacing: 0sp
+    headline-large:
+      fontFamily: Bricolage Grotesque
+      fontSize: 26sp
+      fontWeight: 800
+      lineHeight: 32sp
+      letterSpacing: 0sp
+    headline-small:
+      fontFamily: Bricolage Grotesque
+      fontSize: 22sp
+      fontWeight: 700
+      lineHeight: 28sp
+      letterSpacing: 0sp
+    title-large:
+      fontFamily: Bricolage Grotesque
+      fontSize: 19sp
+      fontWeight: 700
+      lineHeight: 24sp
+      letterSpacing: 0sp
+    title-medium:
+      fontFamily: Roboto Flex
+      fontSize: 16sp
+      fontWeight: 700
+      lineHeight: 22sp
+      letterSpacing: 0sp
+    body-medium:
+      fontFamily: Roboto Flex
+      fontSize: 15sp
+      fontWeight: 400
+      lineHeight: 22sp
+      letterSpacing: 0sp
+    label-large:
+      fontFamily: Roboto Flex
+      fontSize: 14sp
+      fontWeight: 600
+      lineHeight: 20sp
+      letterSpacing: 0sp
+    label-medium:
+      fontFamily: Roboto Flex
+      fontSize: 13sp
+      fontWeight: 600
+      lineHeight: 18sp
+      letterSpacing: 0sp
+    label-small:
+      fontFamily: Roboto Flex
+      fontSize: 12sp
+      fontWeight: 600
+      lineHeight: 16sp
+      letterSpacing: 0sp
+  rounded:
+    compact-action: 10dp
+    lg: 16dp
+    sheet: 24dp
+    xl: 28dp
+    pill: 999dp
+    bottom-shell: 999dp
+    withoutTokenToday:
+      document-row-and-input-field: 24dp
+      search-field: 999dp
+      bento-tile: 28dp (the xl value)
+      preview-container: 36dp
+  stateAlpha:
+    modal-scrim: 0.48 over the scrim colour (light, rgba(11,22,64,0.48)); dark open
+  shapes:
+    folder-icon: squircle, corner radius 29/100 of the side
+    fab-and-settings-icons: circle
+    chips-navigation-commit-buttons: pill
+    favorites-header-counter: sunny 12-point shape, the only place it is used
+    document-thumbnail: paper with a thin frame in the folder colour, never a filled tile
+  largeFont:
+    bento-tiles: min height, never a fixed height; one column from font scale 1.5
+    navigation-labels: scale at most 1.3x; at large font the Scan FAB floats above the bar so the bar gets the full width
 typography:
   brand-title:
     fontFamily: Source Serif 4
@@ -473,7 +710,109 @@ This is the canonical foundation artifact for BeamDocs visual tokens and migrati
 
 Compatibility note: this file deliberately uses a BeamDocs Android extension of the open `design.md` shape. The canonical groups remain `colors`, `typography`, `rounded`, `spacing` and `components`, but BeamDocs also keeps Android-native `dp`/`sp` dimensions and the internal top-level groups `elevation` and `stateAlpha` so agents can map directly to Compose tokens. Strict external parsers may warn on those extensions; for external export, convert `dp`/`sp` to the target unit system and either ignore or map `elevation` and `stateAlpha` explicitly.
 
+## Redesign B (accepted 2026-11-28, pending code)
+
+**Supersedes (Rafael, 2026-11-28):** the Quiet Professional palette, the
+Roboto-Flex-only type scale and the shape rules below are replaced, as the
+target, by Redesign B from the design canvas "BeamDocs - 3 kierunki", page
+"B · Ekspresja". The YAML group `redesignB` holds the values on the existing
+token names. Until work order step 1 point 4 (code foundation in `:core:ui`)
+lands, `Color.kt`, `Type.kt` and `Shape.kt` keep the Quiet Professional values
+and the `colors`, `typography` and `rounded` groups above still describe them;
+that slice moves the `redesignB` values into those groups and into
+`docs/design.html` in the same change. A key marked `open` was not set on the
+canvas and is chosen in that slice; a key under `withoutTokenToday` has no
+token name yet, and that slice names it or maps it onto an existing role.
+
+Colour:
+
+- Light is **F1 Szafir i słonecznik** (chosen 18.11, folder correction
+  24.11). Sapphire `#1D4ED8` is the only strong action colour (primary action,
+  Scan FAB, links). Sunflower `#FFD43B` marks deadlines and reminders only and
+  is never used for Pro. The tonal `#D6E2FF` / `#0F2B80` carries selection,
+  tonal buttons and the Smart container. The bottom navigation is a navy
+  `#0B1640` pill with a `#4F8BFF` active indicator and a white icon.
+- Dark is **Granat przygaszony** (28.11). It replaces the 19.11 dark F1, which
+  Rafael found childish: colour is an accent, not a fill. Full blue
+  `#3D6BF0` appears only on the Scan FAB and filled actions; the last-scan tile
+  is tonal, the deadline tile is a plain card with an amber number, and folders
+  use muted containers with light ink. Document paper thumbnails stay light in
+  both themes.
+- Every folder has one fixed colour pair (`redesignB.folders`) on every
+  screen: folder icon, chip and thumbnail frame. On a thumbnail the folder
+  colour is a thin frame only, never a filled tile.
+- Contrast computed on 2026-11-28. Light: text on background 16.5:1,
+  secondary text 8.1, primary action text 6.7, link 6.1, tonal 9.6, inactive
+  nav 8.9, deadline 9.3, error text 6.0, active nav indicator 5.4 against the
+  bar with a white icon at 3.2, folder inks 5.4-9.1. Dark: text 14.7-16:1,
+  secondary 7.9-8.6, link 9.8, amber 11.6, folder inks 7.9-8.4, FAB 4.2
+  against the background with white on it 4.6, active indicator 3.2 against
+  the bar. Not re-checked: the overdue amber pill and the PostScan reject
+  outline in dark, which keep their earlier values.
+- Known gap: the light snackbar action on the canvas is `#1D4ED8` on the navy
+  inverse surface, 2.6:1, below 4.5:1. The foundation slice picks a passing
+  action colour (for example the `#4F8BFF` indicator, 5.4:1).
+- The favourite star fill `#E0A100` reaches only 2.3:1 on white; its
+  `#7A5600` outline carries the shape and must stay.
+
+Logo (Rafael, 2026-11-25, canvas board B-Logo-Kolory): option **A Granat
+nocny** - the existing B + beam shape (`splash_logo` paths) on a navy
+`#0B1640` splash and launcher background, letters `#D6E2FF`, beam `#4F8BFF`,
+glint white. The reminder notification gets a monochrome B as its small icon
+instead of `R.mipmap.ic_launcher`, and the Play 512 icon follows. Not
+implemented yet; it ships with the redesign rollout.
+
+Typography:
+
+- **Roboto Flex** for all text: lists, meta, buttons, fields and navigation.
+  **Bricolage Grotesque** only for screen and section titles, large counters
+  (bento numbers, the Ulubione counter) and onboarding headings. Plus Jakarta
+  Sans is out. Source Serif 4 stays for the wordmark only; its four files
+  (about 1.3 MB) may go once the logo A wordmark becomes a graphic (note, not a
+  decision).
+- Both families are bundled in `res/font`; no downloadable fonts, so no
+  network traffic for type.
+- Letter spacing stays `0sp` everywhere; Bricolage's optical-size axis does
+  the tightening on large titles.
+- Scale (canvas name -> token): Display 40/44/800 -> `screen-title` and
+  `display-large`; Headline 26/32/800 -> `headline-large`; Title L 22/28/700
+  (section headings such as "Ostatnio dodane") -> `headline-small`; Title
+  19/24/700 (top-bar titles) -> `title-large`; Body L 16/22/700 (document
+  titles) -> `title-medium`; Body 15/22/400 -> `body-medium`; Chip 14/20/600
+  (interactive chips) -> `label-large`; Badge and row meta 13/18/600 ->
+  `label-medium`; Nav 12/16/600 -> `label-small`. Tokens not listed keep their
+  current values until the foundation slice reviews them.
+
+Shapes and radii:
+
+- Squircle (corner radius 29/100 of the side) for every folder icon; circle
+  for the Scan FAB and Settings icons; pill for chips, the navigation bar and
+  commit buttons; the 12-point sunny shape only for the Ulubione header
+  counter.
+- Radii: 10dp PDF page and thumbnail (`compact-action`), 16dp tonal button
+  (`lg`), 24dp document row and input field, 28dp bento tile (`xl`), 36dp
+  preview container, full for chips, navigation and the search field.
+- Spacing on the Typografia board (4 chip icon to label, 8 between list rows,
+  12 row content to thumbnail, 16 screen margin, 22 between sections, 32 above
+  a hero section) differs from today's 20dp phone margin; it is confirmed in
+  the Compose render, not by this document.
+
+Large font (150% and 200%):
+
+- Bento tiles use a minimum height, never a fixed one; from font scale 1.5 the
+  bento is a single column.
+- Navigation labels scale at most 1.3x. At large font the Scan FAB floats above
+  the bar so the bar gets the full width. This replaces, as the target, the
+  wrap/stack fallback the shell uses today (`beamLabelledBarLayoutFor`); the
+  rule that every destination stays labelled and no label is clipped is
+  unchanged.
+- At 360dp width the four tabs beside a 72dp FAB leave about 64dp per tab;
+  the first Compose render checks "Ustawienia" there at 100% and 200%.
+
 ## Palette Direction
+
+**Superseded 2026-11-28 by Redesign B above; kept because it still describes
+the values in code until the foundation slice.**
 
 Rafael's current direction is simpler, calmer and more professional than the saturated Obsidian + Mint + Indigo baseline. The existing palette works technically, but several accents read too loud when shown together: dark Mint, light Mint containers, bright Indigo, warm Amber, dark Error and some badge colors compete with the neutral document workspace. The design system should not feel like a dashboard full of feature colors; it should feel like a precise paper-and-ink tool with a few meaningful signals.
 
@@ -481,7 +820,7 @@ The active direction is `quiet-professional`, an Ink + Paper + Sage + Steel rese
 
 ## Colors
 
-The active BeamDocs color direction is Quiet Professional: Ink + Paper + Sage + Steel. Neutral paper and Obsidian surfaces dominate; Sage is reserved for scan, primary action and selected state; Steel is reserved for OCR and Pro; Iris is reserved for the Smart suggestion mark; muted Brass carries attention, due dates and recoverable warnings; controlled Clay Red carries destructive and failed states. Light mode uses white surfaces over a cool paper canvas; dark mode uses a deliberate Obsidian depth ladder rather than local black cards.
+The sections from here to Components describe the current code; the accepted target is Redesign B above. The color direction in code is Quiet Professional: Ink + Paper + Sage + Steel. Neutral paper and Obsidian surfaces dominate; Sage is reserved for scan, primary action and selected state; Steel is reserved for OCR and Pro; Iris is reserved for the Smart suggestion mark; muted Brass carries attention, due dates and recoverable warnings; controlled Clay Red carries destructive and failed states. Light mode uses white surfaces over a cool paper canvas; dark mode uses a deliberate Obsidian depth ladder rather than local black cards.
 
 Token layers should stay explicit and should be read in this order:
 

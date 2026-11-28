@@ -1,6 +1,6 @@
 # BeamDocs — kolejność prac (plan nadrzędny)
 
-**Data:** 26.11.2026 · **Status:** kolejność przyjęta przez Rafaela 26.11.2026 („tego będziemy się trzymali”).
+**Data:** 26.11.2026 (krok 1 zaktualizowany 28.11.2026) · **Status:** kolejność przyjęta przez Rafaela 26.11.2026 („tego będziemy się trzymali”).
 **Baza:** `origin/main` `c6b5d22c` (#345, SEC2p).
 **Rola pliku:** mówi tylko **co i w jakiej kolejności**. Szczegóły każdego punktu żyją w jego własnym planie, a decyzje produktowe w dokumentach właścicielskich (`docs/README.md` → Authority And Maintenance). Ten plik niczego nie rozstrzyga w obszarach chronionych z `AGENTS.md`: każdy punkt, który ich dotyka, najpierw dostaje własny plan i zgodę Rafaela na zakres.
 
@@ -13,7 +13,7 @@
 | # | Krok | Stan |
 |---|---|---|
 | 0 | Rozgrzewka: liczba mnoga w komunikatach + zaległe sprawdzenia na telefonie | w toku: 0a zrobione 26.11 (#346); 0b w PR (`codex/plurals-backup-signature`); zaległe sprawdzenia na telefonie otwarte |
-| 1 | Redesign B — domknięcie tablic i fundament w kodzie; równolegle obrót stron R0–R4 | do zrobienia |
+| 1 | Redesign B — domknięcie tablic i fundament w kodzie; równolegle obrót stron R0–R4 | w toku: decyzje zamknięte i zapisane 28.11 (`codex/redesign-b-docs`); zostały ciemne tablice (albo decyzja, że sprawdzamy je w renderze Compose) i fundament w `:core:ui`; R0–R4 i R3a–R3c scalone |
 | 2 | Redesign B — ekrany | do zrobienia |
 | 3 | Narzędzia stron — interfejs: obrót (R5) i zmiana kolejności stron | do zrobienia |
 | 4 | Skan dowodu / paszportu | do zrobienia |
@@ -41,26 +41,29 @@ Terminy obok kolejności (wchodzą między slice'y, nie przerywają otwartego sl
 
 ### Krok 1 — Redesign B: domknięcie i fundament
 
-Źródło: płótno „BeamDocs – 3 kierunki”, strona „B · Ekspresja” (prywatny artefakt Rafaela). Stan na 26.11:
+Źródło: płótno „BeamDocs – 3 kierunki”, strona „B · Ekspresja” (prywatny artefakt Rafaela). Stan na 28.11:
 
-- przyjęte: paleta **F1 Szafir i słonecznik** (18.11), korekta kolorów (24.11), tryb ciemny F1 dla 10 głównych ekranów (19.11); wariant „Stonowany” odrzucony;
-- gotowe tylko w jasnym: puste stany, onboarding (propozycja, 3 ekrany), grupa 1 (przeglądarka PDF, „Więcej”, Przenieś, Dodaj przypomnienie, Usuń, Zaznaczanie, tekst OCR i stany przycisku);
-- propozycje: kolory logo, warianty ikon folderów.
+- przyjęte: paleta **F1 Szafir i słonecznik** (18.11) z korektą kolorów folderów (24.11); tryb ciemny **„Granat przygaszony”** (28.11) na wszystkich 10 ciemnych tablicach głównych ekranów i w tablicy Komponenty — zastępuje ciemny F1 z 19.11 (Rafael: „dziecięco”); wariant „Stonowany” odrzucony (19.11);
+- przyjęte: fonty **Roboto Flex** w tekście i **Bricolage Grotesque** w tytułach i dużych licznikach (28.11), Plus Jakarta Sans odpada; rozmiary: chipy 14, odznaka i meta 13, nawigacja 12, odstęp liter 0; kształty (squircle folderów, koło FAB, pigułki) i zaokrąglenia z tablicy Typografia; logo A „Granat nocny” (25.11); ikony folderów: zestaw 1, squircle;
+- przyjęte decyzje ekranów (28.11): Start z bento zastępuje obecne zasady Startu, chipy filtrów w Ulubionych jako nowa funkcja, fragment rozpoznanego tekstu w Szukaj (Free/Pro później), nawigacja przy dużym foncie (etykiety najwyżej 1,3×, FAB nad paskiem), bento z minimalną wysokością i jedną kolumną od 1,5×, onboarding w 3 ekranach (wdrożenie dopiero z planem Free/Pro), grupa 2: błąd hasła w oknie przywracania, tonalny „Przywróć z kopii”, granatowy ekran blokady, kółko w przycisku „Utwórz backup” zamiast paska postępu;
+- narysowane tylko w jasnym: puste stany, onboarding, grupa 1 (przeglądarka PDF, „Więcej”, Przenieś, Dodaj przypomnienie, Usuń, Zaznaczanie, tekst OCR i stany przycisku), grupa 2 (backup, hasło, przywracanie, podpis, prywatność, blokada, przygotowanie).
 
 Do zrobienia w tym kroku:
 
-1. Ciemne wersje pustych stanów i grupy 1.
-2. Decyzje Rafaela, które jeszcze są otwarte: onboarding (przyjąć czy nie), ikony folderów, logo, decyzja 6 (fragment rozpoznanego tekstu w wynikach wyszukiwania).
-3. Zapis decyzji w `BeamDocs_UI_System.md` / `docs/design.md`, w tym że F1 zastępuje „Quiet Professional” (wyraźne `supersedes`).
-4. **Fundament w kodzie:** kolory, typografia, kształty i wspólne komponenty w `:core:ui`. Ekrany jeszcze bez zmian. Kontrasty policzone, 150% i 200% czcionki, PL/DE.
+1. Ciemne wersje pustych stanów, onboardingu, grupy 1 i grupy 2 — albo decyzja Rafaela, że ciemny tryb tych ekranów sprawdzamy dopiero w renderze Compose z tokenów „Granat przygaszony”.
+2. ~~Decyzje Rafaela, które były otwarte~~ — zamknięte 28.11 (lista wyżej).
+3. ~~Zapis decyzji w dokumentach właścicielskich~~ — zrobione 28.11 na `codex/redesign-b-docs`: `docs/design.md` → Redesign B i grupa `redesignB` (`supersedes` „Quiet Professional”), `docs/design.html`, `BeamDocs_App_Flow.md` (Redesign Decisions, Start, Ulubione, Szukaj, onboarding, grupa 2 w Settings), wskazania w `BeamDocs_UI_System.md` i `BeamDocs_Project_Memory.md`.
+4. **Fundament w kodzie:** kolory, typografia, kształty i wspólne komponenty w `:core:ui`. Ekrany jeszcze bez zmian. Wartości z `docs/design.md` → `redesignB`; ten slice uzupełnia klucze `open` i `withoutTokenToday`, przenosi wartości do grup `colors`/`typography`/`rounded` i `docs/design.html`, dodaje Bricolage do `res/font`. Znane luki do rozwiązania w nim: akcja snackbara w jasnym (#1D4ED8 na granacie, 2,6:1), ciemne kolory bez ponownego sprawdzenia (pigułka „po terminie”, obrys „Odrzuć” w PostScan), ciemny „Bez folderu” i scrim. Kontrasty policzone, 150% i 200% czcionki, PL/DE.
 
-**Równolegle (bez UI): obrót stron, etapy R0–R4** z `docs/codex/PAGE_TOOLS_PLAN.md`. P1–P7 rozstrzygnięte 26.11.2026 (sekcja 4.1 planu); R0 scalone 26.11.2026 (#348, `f05345d6`); R1 (#349, `837154b0`: model układu stron, kodek payloadu v3, zachowane archiwum `v4-f05345d6.bdbak`) i R2 (#350, `9aec0e50`: zapis układu w rewizji) scalone 26.11.2026; R4 (testy kopii zapasowej układu stron, bez zmiany kodu produkcyjnego) scalone 27.11.2026 (#351, `44b6201b`); R3 podzielone na R3a (pochodna baza edycji, bez zmian widocznych dla użytkownika), R3b (mapowanie K2 w edytorze, zdjęcie blokady R1) i R3c (komunikat o stronach bez OCR); R3a scalone 27.11.2026 (#352, `827bcd03`); R3b scalone 27.11.2026 (#355, `d8d7ee57`); R3c (numery wyświetlane w komunikacie o stronach bez OCR, zakres zatwierdzony 28.11.2026, wariant B) na `codex/page-tools-r3c`, czeka na PR i „scal”. Dotyka danych, zapisu rewizji i kopii zapasowej (obszary chronione), nie wyglądu.
+Otwarte poza tym krokiem: paywall czeka na plan Free/Pro; ilustracje pustych stanów to istniejące drawable aplikacji w nowych kolorach, nie odznaki z płótna; odstępy z tablicy Typografia (margines ekranu 16 zamiast 20) potwierdza render Compose.
+
+**Równolegle (bez UI): obrót stron, etapy R0–R4** z `docs/codex/PAGE_TOOLS_PLAN.md`. P1–P7 rozstrzygnięte 26.11.2026 (sekcja 4.1 planu); R0 scalone 26.11.2026 (#348, `f05345d6`); R1 (#349, `837154b0`: model układu stron, kodek payloadu v3, zachowane archiwum `v4-f05345d6.bdbak`) i R2 (#350, `9aec0e50`: zapis układu w rewizji) scalone 26.11.2026; R4 (testy kopii zapasowej układu stron, bez zmiany kodu produkcyjnego) scalone 27.11.2026 (#351, `44b6201b`); R3 podzielone na R3a (pochodna baza edycji, bez zmian widocznych dla użytkownika), R3b (mapowanie K2 w edytorze, zdjęcie blokady R1) i R3c (komunikat o stronach bez OCR); R3a scalone 27.11.2026 (#352, `827bcd03`); R3b scalone 27.11.2026 (#355, `d8d7ee57`); R3c (numery wyświetlane w komunikacie o stronach bez OCR, wariant B) scalone 28.11.2026 (#357, `c916f2ec`). Dotyka danych, zapisu rewizji i kopii zapasowej (obszary chronione), nie wyglądu.
 
 ### Krok 2 — Redesign B: ekrany
 
 Start, Foldery, Ulubione, Folder, PostScan, Podgląd (Detail), Szukaj, Ustawienia, Przypomnienia, Wypełnij i podpisz, potem grupa 1 i puste stany. Każdy ekran lub mała grupa to osobny slice z QA na urządzeniu (jasny/ciemny, PL/DE, 150%/200%).
 
-Uwaga z płótna: kafle bento łamią obecną regułę Startu „bez modułu szybkich akcji”, a chipy filtrów w Ulubionych to nowa funkcja — obie wymagają decyzji zapisanej w dokumencie właścicielskim przed slice'em.
+Kafle bento na Starcie i chipy filtrów w Ulubionych: decyzje zapisane 28.11 w `BeamDocs_App_Flow.md` (Start / Home Route, Ulubione). Szczegóły zachowania (np. liczba wierszy „Ostatnio dodane”, wybór chipów) rozstrzyga plan każdego slice'a.
 
 ### Krok 3 — narzędzia stron: interfejs
 
@@ -148,3 +151,4 @@ Do zrobienia przy wdrożeniu:
 
 - 26.11.2026 — pierwsza wersja; Redesign B wznowiony (nie jest już wstrzymany), billing odłożony na krok 6, dodane: zmiana kolejności stron, skan dowodu/paszportu, łączenie PDF.
 - 26.11.2026 — zaległe sprawdzenia na telefonie z kroku 0 (punkt 2) odłożone. Rafael: „te sprawdzenia narazie pominiemy”. Przypomnieć przed krokiem 2, zanim redesign zmieni te ekrany.
+- 28.11.2026 — krok 1: decyzje Redesign B zamknięte przez Rafaela i zapisane w dokumentach właścicielskich (`codex/redesign-b-docs`); kolejność bez zmian.

@@ -354,8 +354,41 @@
 
     <section>
       <h2>Palette Direction</h2>
-      <p class="section-note">Quiet Professional is now the active BeamDocs palette. It keeps the same semantic roles, then lowers chroma so the product reads as a precise private document workspace rather than a colorful dashboard. Paper + Ink + Sage remains only as a stricter future alternative.</p>
+      <p class="section-note"><strong>Superseded 2026-11-28:</strong> Redesign B (light F1 Szafir i słonecznik, dark Granat przygaszony, Roboto Flex text with Bricolage Grotesque titles) is the accepted target; see <code>redesignB</code> and "Redesign B" in <code>docs/design.md</code>. Quiet Professional below stays the palette in code until the step 1 code foundation, which moves the Redesign B values into the token tables of this page.</p>
       <div class="proposal-grid">
+        <div class="proposal-card recommended">
+          <h3>Redesign B · F1 + Granat przygaszony (accepted target)</h3>
+          <p>Sapphire is the only strong action colour, sunflower marks deadlines only (never Pro), one fixed colour per folder. Dark mode uses colour as an accent, not fills; full blue only on the Scan FAB. Values pending code.</p>
+          <div class="mini-swatches">
+            <div class="mini-swatch" style="--swatch:#F2F5FC"></div>
+            <div class="mini-swatch" style="--swatch:#1D4ED8"></div>
+            <div class="mini-swatch" style="--swatch:#D6E2FF"></div>
+            <div class="mini-swatch" style="--swatch:#0B1640"></div>
+            <div class="mini-swatch" style="--swatch:#4F8BFF"></div>
+            <div class="mini-swatch" style="--swatch:#FFD43B"></div>
+          </div>
+          <div class="mini-swatches">
+            <div class="mini-swatch" style="--swatch:#0C0F17"></div>
+            <div class="mini-swatch" style="--swatch:#151924"></div>
+            <div class="mini-swatch" style="--swatch:#3D6BF0"></div>
+            <div class="mini-swatch" style="--swatch:#1E2C57"></div>
+            <div class="mini-swatch" style="--swatch:#4A66AE"></div>
+            <div class="mini-swatch" style="--swatch:#F2CF5B"></div>
+          </div>
+          <div class="token-list">
+            <div class="token-row"><strong>Background light/dark</strong><span>#F2F5FC / #0C0F17</span></div>
+            <div class="token-row"><strong>Surface</strong><span>#FFFFFF / #151924</span></div>
+            <div class="token-row"><strong>Text / secondary</strong><span>#0B1530, #3E4A66 / #E8EBF2, #A7AEC2</span></div>
+            <div class="token-row"><strong>Primary action</strong><span>#1D4ED8 / #3D6BF0</span></div>
+            <div class="token-row"><strong>Tonal container</strong><span>#D6E2FF on #0F2B80 / #1E2C57 on #C9D6F2</span></div>
+            <div class="token-row"><strong>Nav bar / active</strong><span>#0B1640, #4F8BFF / #121726, #4A66AE</span></div>
+            <div class="token-row"><strong>Deadline</strong><span>#FFD43B on #3D2E00 / #F2CF5B on card</span></div>
+            <div class="token-row"><strong>Error</strong><span>#B3261E / #F2B8B5</span></div>
+            <div class="token-row"><strong>Folders light</strong><span>Dom #FFB4A8 · Finanse #5FBF72 · Auto #6FB6F5 · Zdrowie #FFB0D4 · Praca #C6BCFF · Gwarancje #4CC0C0</span></div>
+            <div class="token-row"><strong>Folders dark</strong><span>#3B2A27 · #26392C · #243447 · #3B2935 · #2E2B43 · #213838</span></div>
+            <div class="token-row"><strong>Type</strong><span>Roboto Flex text, Bricolage Grotesque titles, tracking 0</span></div>
+          </div>
+        </div>
         <div class="proposal-card">
           <h3>Previous Loud Spots</h3>
           <p>The old Mint, Indigo, Amber and Error values carried correct meaning, but fought the neutral paper/ink base when viewed together.</p>
@@ -374,9 +407,9 @@
             <div class="token-row"><strong>Error dark</strong><span>#FF6B78</span></div>
           </div>
         </div>
-        <div class="proposal-card recommended">
-          <h3>Quiet Professional</h3>
-          <p>Active Ink + Paper + Sage + Steel direction. Sage carries scan and primary action, Steel carries OCR and Pro, Iris marks a Smart suggestion, Brass carries attention, and Clay carries destructive/failure states.</p>
+        <div class="proposal-card">
+          <h3>Quiet Professional (in code, superseded 2026-11-28)</h3>
+          <p>Current-code Ink + Paper + Sage + Steel direction. Sage carries scan and primary action, Steel carries OCR and Pro, Iris marks a Smart suggestion, Brass carries attention, and Clay carries destructive/failure states.</p>
           <div class="mini-swatches">
             <div class="mini-swatch" style="--swatch:#2F6F5E"></div>
             <div class="mini-swatch" style="--swatch:#DDEBE6"></div>
