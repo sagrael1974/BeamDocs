@@ -17,25 +17,65 @@ import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionCoverage
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
+import com.rafaelpaula.beamdocs.documents.domain.repository.CommittedPageLayout
 
 /**
  * The pages recognized text is missing, as 1-based page runs ready to show. Built only from the
  * coverage an artifact recorded: unknown coverage (artifacts older than canonical layout version
  * 2) and complete coverage both show nothing, so the viewer never claims more than it knows.
+ *
+ * OCR runs on the source pages (P5-a), so the page numbers are the **displayed** numbers of the
+ * revision shown (page tools R3c), mapped through [PageLayout.displayIndexOf] only (K3). An
+ * unknown order, or an index the layout does not hold, gives the title alone with no page lists.
  */
 data class OcrCoverageNotice(
     val failedPages: List<IntRange>,
     val skippedPages: List<IntRange>
 ) {
     companion object {
-        fun from(coverage: OcrExtractionCoverage?): OcrCoverageNotice? {
+        fun from(
+            coverage: OcrExtractionCoverage?,
+            pageLayout: CommittedPageLayout = CommittedPageLayout.Source
+        ): OcrCoverageNotice? {
+            // Coverage first: absent or complete coverage shows nothing, whatever the layout.
             if (coverage == null || coverage.isComplete) return null
-            return OcrCoverageNotice(
-                failedPages = displayPageRuns(coverage.failedPageIndices),
-                skippedPages = displayPageRuns(coverage.skippedPageIndices)
-            )
+            val failed = coverage.failedPageIndices.toDisplayIndices(pageLayout)
+            val skipped = coverage.skippedPageIndices.toDisplayIndices(pageLayout)
+            if (failed == null || skipped == null) return TITLE_ONLY
+            return OcrCoverageNotice(failedPages = displayPageRuns(failed), skippedPages = displayPageRuns(skipped))
         }
+
+        private val TITLE_ONLY = OcrCoverageNotice(failedPages = emptyList(), skippedPages = emptyList())
     }
+}
+
+/** Source page indices as displayed indices, or `null` when the order is not known for all of them. */
+private fun List<Int>.toDisplayIndices(pageLayout: CommittedPageLayout): List<Int>? = when (pageLayout) {
+    CommittedPageLayout.Source -> this
+    CommittedPageLayout.Unknown -> null
+    is CommittedPageLayout.Applied -> {
+        val layout = pageLayout.layout
+        if (all { it in 0 until layout.pageCount }) map(layout::displayIndexOf) else null
+    }
+}
+
+/**
+ * The notice the panel shows (page tools R3c, variant B of R3C-15). Coverage is paired with the
+ * current layout only when it was prepared from the current OCR JSON. While they differ (the plain
+ * document before its enrichment, or a re-preparation in flight) the last notice computed from a
+ * matching pair stays, so old coverage is never labelled with a new layout.
+ */
+internal fun chooseOcrCoverageNotice(
+    preparedLayoutJson: String?,
+    preparedCoverage: OcrExtractionCoverage?,
+    currentLayoutJson: String?,
+    currentPageLayout: CommittedPageLayout,
+    lastMatchingNotice: OcrCoverageNotice?
+): OcrCoverageNotice? = if (preparedLayoutJson == currentLayoutJson) {
+    OcrCoverageNotice.from(preparedCoverage, currentPageLayout)
+} else {
+    lastMatchingNotice
 }
 
 /** Zero-based page indices as ascending 1-based runs: 2, 6, 7, 8 become 3 and 7..9. */

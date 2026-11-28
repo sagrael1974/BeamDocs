@@ -98,7 +98,8 @@ internal fun DetailOcrBottomPanel(
                 title = stringResource(R.string.ocr_text_title),
                 text = text,
                 ocrStatus = document.ocrStatus,
-                layoutJson = document.ocrLayoutJson
+                layoutJson = document.ocrLayoutJson,
+                pageLayout = document.ocrPageLayout
             ),
             actions = OcrTextViewerActions(
                 canShare = true,

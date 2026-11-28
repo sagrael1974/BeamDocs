@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderSource
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.repository.CommittedPageLayout
 import com.rafaelpaula.beamdocs.documents.domain.classifier.DocumentCategoryKeys
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentDueDateCandidate
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentDisplayNameResolver
@@ -62,6 +63,8 @@ data class DocumentDetailUiModel(
     val ocrStatus: OcrStatus,
     val extractedText: String?,
     val ocrLayoutJson: String? = null,
+    /** The displayed page order of the revision shown, for the OCR coverage notice (page tools R3c). */
+    val ocrPageLayout: CommittedPageLayout = CommittedPageLayout.Source,
     val folderId: Long? = null,
     val folderName: String? = null,
     val category: String? = null,
@@ -120,6 +123,7 @@ fun DocumentItem.toDetailUiModel(
     canAutoPrefillLearnedTitle: Boolean = false,
     folderName: String? = null,
     ocrLayoutJson: String? = null,
+    ocrPageLayout: CommittedPageLayout = CommittedPageLayout.Source,
     dueDateCandidate: DocumentDueDateCandidate? = null,
     reminder: DocumentReminder? = null,
     canCreateA4Copy: Boolean = false,
@@ -149,6 +153,7 @@ fun DocumentItem.toDetailUiModel(
         ocrStatus = ocrStatus,
         extractedText = extractedText,
         ocrLayoutJson = ocrLayoutJson,
+        ocrPageLayout = ocrPageLayout,
         folderId = folderId,
         folderName = folderName,
         category = safeCategory,

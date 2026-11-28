@@ -18,8 +18,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -35,6 +37,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.repository.CommittedPageLayout
 
 /**
  * What the recognized-text viewer shows. Plain data: the caller resolves the
@@ -44,7 +47,9 @@ data class OcrTextViewerContent(
     val title: String,
     val text: String?,
     val ocrStatus: OcrStatus?,
-    val layoutJson: String? = null
+    val layoutJson: String? = null,
+    /** The displayed page order the coverage notice is labelled with (page tools R3c). */
+    val pageLayout: CommittedPageLayout = CommittedPageLayout.Source
 )
 
 /**
@@ -117,22 +122,29 @@ private fun DocumentTextPanel(
     // already on screen stays until its replacement is ready, so an unrelated metadata update
     // neither blanks the panel nor drops the selection. A null value means "still preparing";
     // having nothing to prepare is known on the main thread, so an empty or failed recognition
-    // still explains itself in the first frame.
+    // still explains itself in the first frame. The prepared text keeps the JSON it came from, so
+    // its coverage is labelled only with the layout of that same JSON ([chooseOcrCoverageNotice]).
     val nothingToPrepare = if (content.text.isNullOrBlank() && content.layoutJson.isNullOrBlank()) {
-        OcrViewerText.EMPTY
+        content.layoutJson to OcrViewerText.EMPTY
     } else {
         null
     }
-    val viewerText: OcrViewerText? by produceState(
+    val prepared: Pair<String?, OcrViewerText>? by produceState(
         initialValue = nothingToPrepare,
         key1 = content.text,
         key2 = content.layoutJson
     ) {
-        value = withContext(Dispatchers.Default) {
-            OcrViewerText.prepare(text = content.text, layoutJson = content.layoutJson)
+        val layoutJson = content.layoutJson
+        value = layoutJson to withContext(Dispatchers.Default) {
+            OcrViewerText.prepare(text = content.text, layoutJson = layoutJson)
         }
     }
-    val preparedText = viewerText
+    val preparedText = prepared?.second
+    val lastMatchingNotice = remember { arrayOfNulls<OcrCoverageNotice>(1) }
+    val coverageNotice = chooseOcrCoverageNotice(
+        prepared?.first, preparedText?.coverage, content.layoutJson, content.pageLayout, lastMatchingNotice[0]
+    )
+    SideEffect { lastMatchingNotice[0] = coverageNotice }
     val wordCountText = if (preparedText != null) {
         pluralStringResource(R.plurals.ocr_word_count, preparedText.wordCount, preparedText.wordCount)
     } else {
@@ -163,7 +175,7 @@ private fun DocumentTextPanel(
             )
 
             if (content.ocrStatus == OcrStatus.DONE) {
-                preparedText?.coverageNotice?.let { notice ->
+                coverageNotice?.let { notice ->
                     OcrCoverageNoticeView(
                         notice = notice,
                         palette = palette,

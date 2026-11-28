@@ -1,7 +1,12 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
+import com.rafaelpaula.beamdocs.documents.domain.repository.CommittedPageLayout
+import com.rafaelpaula.beamdocs.documents.domain.repository.CommittedPageLayoutQuery
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
+import kotlin.coroutines.cancellation.CancellationException
+import timber.log.Timber
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.documents.domain.repository.OcrRequestState
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
@@ -1652,6 +1657,131 @@ class DocumentDetailViewModelTest {
         )
     }
 
+    /** Page tools R3c AC5: only a document with OCR JSON and an edited revision is looked up. */
+    @Test
+    fun `the page layout is not looked up without OCR JSON or an edited revision`() = runTest(dispatcher) {
+        listOf(
+            ocrDocument(revision = 3, ocrStatus = OcrStatus.PENDING) to SYNTHETIC_LAYOUT_JSON,
+            ocrDocument(revision = 3) to " ",
+            ocrDocument(revision = 0) to SYNTHETIC_LAYOUT_JSON
+        ).forEach { (document, layoutJson) ->
+            val query = RecordingPageLayoutQuery()
+
+            val enriched = enrichedDocument(document, layoutJson, query)
+
+            assertEquals("${document.ocrStatus} ${document.revision}", emptyList<Any>(), query.requests)
+            assertEquals(CommittedPageLayout.Source, enriched.ocrPageLayout)
+        }
+    }
+
+    @Test
+    fun `an edited revision with OCR JSON is looked up once and its layout reaches the model`() = runTest(dispatcher) {
+        val layout = CommittedPageLayout.Applied(requireNotNull(PageLayout.of((7 downTo 0).toList(), List(8) { 0 })))
+        val query = RecordingPageLayoutQuery { layout }
+
+        val enriched = enrichedDocument(ocrDocument(revision = 3), SYNTHETIC_LAYOUT_JSON, query)
+
+        assertEquals(listOf(Triple(7L, 3L, 8)), query.requests)
+        assertEquals(layout, enriched.ocrPageLayout)
+    }
+
+    /** A reset keeps a non-zero revision without an editing payload: the query answers the source. */
+    @Test
+    fun `a reset revision is looked up and keeps the source-order labels`() = runTest(dispatcher) {
+        val query = RecordingPageLayoutQuery { CommittedPageLayout.Source }
+
+        val enriched = enrichedDocument(ocrDocument(revision = 2), SYNTHETIC_LAYOUT_JSON, query)
+
+        assertEquals(listOf(Triple(7L, 2L, 8)), query.requests)
+        // Source labels are the one-argument notice (OcrCoverageNoticeTest, AC2).
+        assertEquals(CommittedPageLayout.Source, enriched.ocrPageLayout)
+    }
+
+    /** AC6: a failed lookup leaves the order unknown, keeps the rest and logs nothing about it. */
+    @Test
+    fun `a failing page layout lookup is unknown and the rest of the enrichment is intact`() = runTest(dispatcher) {
+        val logs = RecordingTree()
+        Timber.plant(logs)
+        try {
+            val query = RecordingPageLayoutQuery { throw IllegalStateException(SENSITIVE_MARKER) }
+
+            val enriched = enrichedDocument(ocrDocument(revision = 3), SYNTHETIC_LAYOUT_JSON, query)
+
+            assertEquals(CommittedPageLayout.Unknown, enriched.ocrPageLayout)
+            assertEquals(SYNTHETIC_LAYOUT_JSON, enriched.ocrLayoutJson)
+            assertEquals("Due date 2099-01-10", enriched.extractedText)
+            assertEquals("2099-01-10", enriched.dueDateCandidate?.dueDate)
+            assertTrue(logs.lines.none { it.contains(SENSITIVE_MARKER) })
+        } finally {
+            Timber.uproot(logs)
+        }
+    }
+
+    @Test
+    fun `a cancelled page layout lookup propagates`() = runTest(dispatcher) {
+        val loader = enrichmentLoader(
+            documentsRepository = FakeDocumentsRepository(
+                document = ocrDocument(revision = 3),
+                readyOcrLayoutJson = CompletableDeferred<String?>(SYNTHETIC_LAYOUT_JSON)
+            ),
+            settingsRepository = FakeDocumentSettingsRepository(),
+            pageLayoutQuery = RecordingPageLayoutQuery { throw CancellationException("synthetic") }
+        )
+
+        val failure = runCatching { loader.load(ocrDocument(revision = 3)) }.exceptionOrNull()
+
+        assertTrue("$failure", failure is CancellationException)
+    }
+
+    private fun ocrDocument(revision: Long, ocrStatus: OcrStatus = OcrStatus.DONE) = DocumentItem(
+        id = 7L,
+        fileName = "Synthetic.pdf",
+        fileUri = "secure/synthetic.bdpdf",
+        thumbnailUri = null,
+        createdAt = 1L,
+        pageCount = 8,
+        sourceType = SOURCE_TYPE_SCAN,
+        ocrStatus = ocrStatus,
+        extractedText = "Due date 2099-01-10",
+        revision = revision
+    )
+
+    private fun kotlinx.coroutines.test.TestScope.enrichedDocument(
+        document: DocumentItem,
+        layoutJson: String,
+        query: CommittedPageLayoutQuery
+    ): DocumentDetailUiModel {
+        val viewModel = createViewModel(
+            documentsRepository = FakeDocumentsRepository(
+                document = document,
+                readyOcrLayoutJson = CompletableDeferred<String?>(layoutJson)
+            ),
+            settingsRepository = FakeDocumentSettingsRepository(),
+            pageLayoutQuery = query
+        )
+        viewModel.loadDocument(document.id)
+        runCurrent()
+        return (viewModel.uiState.value as DocumentDetailUiState.Success).document
+    }
+
+    private fun enrichmentLoader(
+        documentsRepository: FakeDocumentsRepository,
+        settingsRepository: DocumentSettingsRepository,
+        pageLayoutQuery: CommittedPageLayoutQuery,
+        foldersRepository: FoldersRepository = FakeFoldersRepository(),
+        correctionMemoryRepository: CorrectionMemoryRepository = FakeCorrectionMemoryRepository(),
+        a4CopyWriter: DocumentA4CopyWriter = FakeDocumentA4CopyWriter()
+    ) = DocumentDetailEnrichmentLoader(
+        documentsRepository = documentsRepository,
+        foldersRepository = foldersRepository,
+        correctionMemoryRepository = correctionMemoryRepository,
+        settingsRepository = settingsRepository,
+        dueDateCandidateDetector = DocumentDueDateCandidateDetector(OcrTextEntityReader.default()),
+        a4CopyWriter = a4CopyWriter,
+        pageLayoutQuery = pageLayoutQuery,
+        clock = SystemDefaultZoneClock
+    )
+
     private fun createViewModel(
         documentsRepository: FakeDocumentsRepository,
         settingsRepository: DocumentSettingsRepository,
@@ -1664,6 +1794,7 @@ class DocumentDetailViewModelTest {
         reminderScheduler: ReminderScheduler = FakeReminderScheduler(),
         smartNamingShadowStatsRecorder: SmartNamingShadowStatsRecorder = SmartNamingShadowStatsRecorder(),
         proAccessManager: ProAccessManager = FakeProAccessManager(),
+        pageLayoutQuery: CommittedPageLayoutQuery = RecordingPageLayoutQuery(),
         pdfPathFor: (Long, DocumentPdfPurpose) -> String? = { _, _ -> null }
     ): DocumentDetailViewModel {
         val resolveTargetFolder = ResolveTargetFolderUseCase(foldersRepository)
@@ -1723,14 +1854,13 @@ class DocumentDetailViewModelTest {
             streams = DocumentDetailStreams(
                 repository = documentsRepository,
                 remindersRepository = remindersRepository,
-                enrichmentLoader = DocumentDetailEnrichmentLoader(
+                enrichmentLoader = enrichmentLoader(
                     documentsRepository = documentsRepository,
+                    settingsRepository = settingsRepository,
+                    pageLayoutQuery = pageLayoutQuery,
                     foldersRepository = foldersRepository,
                     correctionMemoryRepository = correctionMemoryRepository,
-                    settingsRepository = settingsRepository,
-                    dueDateCandidateDetector = DocumentDueDateCandidateDetector(OcrTextEntityReader.default()),
-                    a4CopyWriter = a4CopyWriter,
-                    clock = SystemDefaultZoneClock
+                    a4CopyWriter = a4CopyWriter
                 ),
                 settingsRepository = settingsRepository,
                 checkDocumentCreationCapacity = checkDocumentCreationCapacity,
@@ -2186,3 +2316,27 @@ private class FakeDocumentA4CopyWriter : DocumentA4CopyWriter {
         limit: DocumentCreationLimit
     ): A4CopyOutcome = A4CopyOutcome.Rejected(A4CopyRejection.SourceUnavailable)
 }
+
+/** Records every page layout lookup Detail makes and answers with [answer]. */
+private class RecordingPageLayoutQuery(
+    private val answer: () -> CommittedPageLayout = { CommittedPageLayout.Source }
+) : CommittedPageLayoutQuery {
+    val requests = mutableListOf<Triple<Long, Long, Int>>()
+
+    override suspend fun read(documentId: Long, expectedRevision: Long, pageCount: Int): CommittedPageLayout {
+        requests += Triple(documentId, expectedRevision, pageCount)
+        return answer()
+    }
+}
+
+/** Every line anything logged through Timber while planted. */
+private class RecordingTree : Timber.Tree() {
+    val lines = mutableListOf<String>()
+
+    override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+        lines += listOfNotNull(message, t?.toString())
+    }
+}
+
+private const val SYNTHETIC_LAYOUT_JSON = """{"layoutVersion":2,"synthetic":true}"""
+private const val SENSITIVE_MARKER = "SYNTHETIC-SENSITIVE-MARKER"
