@@ -1403,12 +1403,15 @@ ordered element payloads, original/current PDFs and thumbnails.
     armed, because an armed marker makes the next real background skip the
     lock and the readable-cache clearing.
   - **Invariant (I3):** the import picker arms the marker only after
-    `launch(...)` returned; a launch that throws `ActivityNotFoundException`
-    never arms it. The start is asynchronous, so a successful import still
-    returns without a lock gate. The claim covers only the PDF picker launch.
-  - **Consumers:** `launchImportPicker` (`navigation/ScanFlowLaunchers.kt`)
-    calls `AppLockViewModel.onTrustedExternalActivityStarted`; the marker owner
-    is unchanged.
+    `launch(...)` returned; a launch that throws (`ActivityNotFoundException`
+    or anything else) never arms it. The start is asynchronous, so a successful
+    import still returns without a lock gate. The claim covers only the PDF
+    picker launch.
+  - **Consumers:** `startImport` in `rememberScanFlowLaunchers`
+    (`navigation/ScanFlowLaunchers.kt`) passes the marker callback, which
+    reaches `AppLockViewModel.onTrustedExternalActivityStarted`, as
+    `onLaunched` to `launchImportPicker`; `launchImportPicker` only calls
+    `onLaunched`. The marker owner is unchanged.
   - **Checks:** `ImportPickerLaunchInstrumentedTest` (AC1, AC3, mutation m1);
     a D0 no-handler run with App Lock on, where Home after the snackbar must
     show the gate on return (AC4b). That an unarmed real background locks is
