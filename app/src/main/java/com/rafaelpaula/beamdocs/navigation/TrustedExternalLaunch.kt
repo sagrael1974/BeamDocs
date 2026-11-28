@@ -2,7 +2,8 @@ package com.rafaelpaula.beamdocs.navigation
 
 /**
  * The single owner of the rule "arm the App Lock trusted-external marker only after a confirmed
- * synchronous start".
+ * synchronous start". The scanner launch (`ScanFlowEffects`) still arms on its own and is an
+ * open follow-up.
  *
  * The marker makes the next background skip the lock and the readable-cache clearing, because
  * the app is expected to come straight back from the external screen. A start that did not

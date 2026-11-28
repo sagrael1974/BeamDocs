@@ -189,10 +189,11 @@ class TrustedExternalLaunchInstrumentedTest {
     private fun assertThrowsSame(expected: Throwable, block: () -> Unit) {
         try {
             block()
-            fail("Expected ${expected.javaClass.simpleName} to propagate")
         } catch (thrown: Throwable) {
             assertSame(expected, thrown)
+            return
         }
+        fail("Expected ${expected.javaClass.simpleName} to propagate")
     }
 
     private companion object {
