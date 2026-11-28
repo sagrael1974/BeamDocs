@@ -168,6 +168,7 @@
     <string name="error_import_no_picker">Na tym urządzeniu nie ma aplikacji do wybrania pliku PDF.</string>
     <string name="error_backup_folder_no_picker">Na tym urządzeniu nie ma aplikacji do wybrania folderu.</string>
     <string name="error_backup_file_no_picker">Na tym urządzeniu nie ma aplikacji do wybrania pliku backupu.</string>
+    <string name="error_signature_photo_no_picker">Na tym urządzeniu nie ma aplikacji do wybrania zdjęcia.</string>
     <string name="error_print_failed">Nie udało się rozpocząć drukowania tego PDF. Dokument nie został zmieniony.</string>
     <string name="error_apply_suggestion_failed">Nie udało się zastosować sugestii.</string>
     <string name="error_save_changes_failed">Nie udało się zapisać zmian.</string>

@@ -3245,11 +3245,11 @@ Near-term:
 - Run a focused Pro PostScanReview smoke for Correction Memory V2 auto-prefill
   with a seeded strong learned-title rule, including manual edit and Save
   learning behavior.
-- External starts with no handler (from the Import PDF fix, 2026-11-28): add
-  no-handler guards to the signature image pickers (`SignatureSettingsScreen`,
-  `SignDocumentSession`) through the shared `:core:ui` helper
-  `launchOrNoHandler` (the backup pickers got theirs in slice B1); handler
-  availability on D1 is not verified for them. Move the App Lock trusted-external marker after
+- External starts with no handler (from the Import PDF fix, 2026-11-28; the
+  backup pickers got their guard in slice B1, the signature photo pickers in
+  B2). Repoint the Import PDF no-picker message (`:app` `ScanFlowLaunchers`) to
+  the shared replacing-message helper `rememberReplacingSnackbarMessage`
+  instead of its inline copy. Move the App Lock trusted-external marker after
   a successful start for the Settings privacy policy and store listing
   (`SettingsPlatformHostFactory`) and the reminder notification settings walk
   (`ReminderNotificationHostFactory`), where a failed start can leave the

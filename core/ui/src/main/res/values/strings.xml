@@ -156,6 +156,7 @@
     <string name="error_import_no_picker">No app on this device can pick a PDF file.</string>
     <string name="error_backup_folder_no_picker">No app on this device can pick a folder.</string>
     <string name="error_backup_file_no_picker">No app on this device can pick a backup file.</string>
+    <string name="error_signature_photo_no_picker">No app on this device can pick a photo.</string>
     <string name="error_print_failed">Could not start printing this PDF. The document stays unchanged.</string>
     <string name="error_apply_suggestion_failed">Could not apply the suggestion.</string>
     <string name="error_save_changes_failed">Could not save changes.</string>

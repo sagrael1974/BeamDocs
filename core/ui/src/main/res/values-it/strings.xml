@@ -157,6 +157,7 @@
     <string name="error_import_no_picker">Nessuna app su questo dispositivo permette di scegliere un file PDF.</string>
     <string name="error_backup_folder_no_picker">Nessuna app su questo dispositivo permette di scegliere una cartella.</string>
     <string name="error_backup_file_no_picker">Nessuna app su questo dispositivo permette di scegliere un file di backup.</string>
+    <string name="error_signature_photo_no_picker">Nessuna app su questo dispositivo permette di scegliere una foto.</string>
     <string name="error_print_failed">Impossibile avviare la stampa di questo PDF.</string>
     <string name="error_apply_suggestion_failed">Impossibile applicare il suggerimento.</string>
     <string name="error_save_changes_failed">Impossibile salvare le modifiche.</string>

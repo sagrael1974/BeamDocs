@@ -9,11 +9,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.ui.launch.launchOrNoHandler
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
@@ -126,11 +128,15 @@ internal class SigningSessionElements(
  * Drawing is the one source the session cannot own: the dialog is host chrome, so the
  * host raises it through [onDrawSignature] and feeds the result back to the ViewModel.
  * Loading the document, collecting events and showing dialogs stay with the host.
+ *
+ * [onNoImagePicker] runs when no app on the device can pick a photo; the source sheet is already
+ * closed by then (`SignatureSourceSheetContent` reports the choice first).
  */
 @Composable
 internal fun rememberSignDocumentSession(
     viewModel: SignDocumentViewModel,
-    onDrawSignature: () -> Unit
+    onDrawSignature: () -> Unit,
+    onNoImagePicker: () -> Unit
 ): SignDocumentSession {
     val context = LocalContext.current
     // A date starts from today in the app language's format.
@@ -150,6 +156,8 @@ internal fun rememberSignDocumentSession(
     val imageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) viewModel.saveSignatureFromImage(OperationalUri.from(uri))
     }
+    // The session below is remembered per state, so a click reads the latest callback.
+    val currentOnNoImagePicker by rememberUpdatedState(onNoImagePicker)
 
     return remember(state, locale) {
         SignDocumentSession(
@@ -165,7 +173,12 @@ internal fun rememberSignDocumentSession(
                     onFailure = { _, _ -> }
                 )
             },
-            onPickSignature = { imageLauncher.launch("image/*") },
+            onPickSignature = {
+                launchOrNoHandler(
+                    launch = { imageLauncher.launch("image/*") },
+                    onNoHandler = { currentOnNoImagePicker() }
+                )
+            },
             elements = SigningSessionElements(
                 actions = SigningElementActions(
                     onSelect = viewModel.elements::select,
