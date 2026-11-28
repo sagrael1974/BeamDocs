@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.contract
 
 import com.rafaelpaula.beamdocs.core.ocr.CanonicalOcrLayoutCodec
+import com.rafaelpaula.beamdocs.core.ocr.OcrExtractionCoverage
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextBlock
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextEntitySpan
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextLayout
@@ -13,13 +14,17 @@ import com.rafaelpaula.beamdocs.documents.domain.ocr.formatting.CanonicalOcrText
  * canonical layout decides blocks and page order when it is readable and has text, otherwise the
  * stored flat text is formatted into blocks. Both copy and share hand over [plainText]; every
  * readable block's lines joined by a newline are exactly its range of [plainText].
+ *
+ * [coverage] is the decoded page coverage, not a finished notice: the panel labels it with the
+ * displayed page order in composition ([chooseOcrCoverageNotice]), so preparing the text never
+ * depends on the layout.
  */
 data class OcrViewerText(
     val plainText: String,
     val readableBlocks: List<OcrTextBlock>,
     val entitySpans: List<OcrTextEntitySpan>,
     val wordCount: Int,
-    val coverageNotice: OcrCoverageNotice?
+    val coverage: OcrExtractionCoverage?
 ) {
     companion object {
         /** Nothing recognized: what the viewer shows before any text exists to prepare. */
@@ -28,7 +33,7 @@ data class OcrViewerText(
             readableBlocks = emptyList(),
             entitySpans = emptyList(),
             wordCount = 0,
-            coverageNotice = null
+            coverage = null
         )
 
         fun prepare(
@@ -49,7 +54,7 @@ data class OcrViewerText(
                 readableBlocks = layout.blocks.filter { block -> block.lines.any { it.text.isNotBlank() } },
                 entitySpans = entityReader.read(layout).entities,
                 wordCount = plainText.trim().takeIf { it.isNotBlank() }?.split(Regex("\\s+"))?.size ?: 0,
-                coverageNotice = OcrCoverageNotice.from(canonical?.coverage)
+                coverage = canonical?.coverage
             )
         }
     }

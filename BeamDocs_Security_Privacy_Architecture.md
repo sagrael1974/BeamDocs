@@ -1290,6 +1290,32 @@ ordered element payloads, original/current PDFs and thumbnails.
     actions, also after resolving again and a resume); (6)
     `DerivedEditingBaseProviderTest` (source layout builds nothing),
     `CommittedLayoutReaderTest`, the unchanged `DocumentPdfSelectorTest`.
+- **Layout-only payload read for Detail (page tools R3c, 2026-11-28):** the
+  OCR coverage notice names displayed page numbers, so Detail reads the page
+  order of the revision it shows. Owner: `DocumentRevisionReader.withLayoutPayload`
+  (`:data:documents`), decoded by `CommittedLayoutReader` (`:data:signatures`)
+  behind `CommittedPageLayoutQuery` (`:domain:documents`).
+  - *Invariants:* (1) it decrypts the editing payload only, never the signature
+    snapshot; (2) the bytes are borrowed: the decode runs inside the read on the
+    same IO context, only the layout outcome (`Source`, `Applied(layout)` or
+    `Unknown`) is returned, and the payload is wiped in `finally` on every exit,
+    including a throwing decode and a caller cancelled before delivery, so no
+    decrypted byte crosses a dispatcher boundary; (3) a missing or malformed
+    row, a payload that does not read or decode, a page count other than the
+    one Detail shows and a snapshot of another revision than the one shown are
+    `Unknown`, and the notice then shows its title without page numbers; (4)
+    the query is made only for a document with OCR layout JSON and a revision
+    above 0, a failed query is `Unknown`, and nothing about it is logged.
+  - *Tests:* (1)-(2) `DocumentRevisionReaderTest` (no signature registry
+    lookup or signature-kind read even when the signature is registered and
+    readable, while the full read of the same snapshot does request it; wipe
+    whatever the block returns, after a throwing block and after a caller
+    cancelled on a separate thread) and `CommittedLayoutReaderTest` (no
+    signature lookup; wipe after decoded and undecodable payloads); (3) `CommittedLayoutReaderTest`;
+    (4) `DocumentDetailViewModelTest`.
+  - *Out of scope:* the full `DocumentRevisionReader.read()` still leaves its
+    payload unwiped when the signature lookup throws or is cancelled; Detail no
+    longer goes through it, and the fix is a separate privacy slice.
 
 ### Reminder And Notification Boundary
 

@@ -35,6 +35,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
+import com.rafaelpaula.beamdocs.documents.domain.repository.CommittedPageLayout
 
 /**
  * What the recognized-text viewer shows. Plain data: the caller resolves the
@@ -44,7 +45,9 @@ data class OcrTextViewerContent(
     val title: String,
     val text: String?,
     val ocrStatus: OcrStatus?,
-    val layoutJson: String? = null
+    val layoutJson: String? = null,
+    /** The displayed page order the coverage notice is labelled with (page tools R3c). */
+    val pageLayout: CommittedPageLayout = CommittedPageLayout.Source
 )
 
 /**
@@ -117,22 +120,25 @@ private fun DocumentTextPanel(
     // already on screen stays until its replacement is ready, so an unrelated metadata update
     // neither blanks the panel nor drops the selection. A null value means "still preparing";
     // having nothing to prepare is known on the main thread, so an empty or failed recognition
-    // still explains itself in the first frame.
+    // still explains itself in the first frame. The prepared text keeps the JSON it came from.
     val nothingToPrepare = if (content.text.isNullOrBlank() && content.layoutJson.isNullOrBlank()) {
-        OcrViewerText.EMPTY
+        content.layoutJson to OcrViewerText.EMPTY
     } else {
         null
     }
-    val viewerText: OcrViewerText? by produceState(
+    val viewerText: Pair<String?, OcrViewerText>? by produceState(
         initialValue = nothingToPrepare,
         key1 = content.text,
         key2 = content.layoutJson
     ) {
-        value = withContext(Dispatchers.Default) {
-            OcrViewerText.prepare(text = content.text, layoutJson = content.layoutJson)
+        val layoutJson = content.layoutJson
+        value = layoutJson to withContext(Dispatchers.Default) {
+            OcrViewerText.prepare(text = content.text, layoutJson = layoutJson)
         }
     }
-    val preparedText = viewerText
+    val preparedText = viewerText?.second
+    val coverageNotice =
+        rememberOcrCoverageNotice(viewerText?.first, preparedText?.coverage, content.layoutJson, content.pageLayout)
     val wordCountText = if (preparedText != null) {
         pluralStringResource(R.plurals.ocr_word_count, preparedText.wordCount, preparedText.wordCount)
     } else {
@@ -163,7 +169,7 @@ private fun DocumentTextPanel(
             )
 
             if (content.ocrStatus == OcrStatus.DONE) {
-                preparedText?.coverageNotice?.let { notice ->
+                coverageNotice?.let { notice ->
                     OcrCoverageNoticeView(
                         notice = notice,
                         palette = palette,

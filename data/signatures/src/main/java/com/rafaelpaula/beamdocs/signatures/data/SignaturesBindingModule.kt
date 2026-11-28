@@ -39,6 +39,11 @@ abstract class SignaturesBindingModule {
     abstract fun bindCommittedLayoutSource(impl: CommittedLayoutReader): CommittedLayoutSource
 
     @Binds
+    abstract fun bindCommittedPageLayoutQuery(
+        impl: CommittedLayoutReader
+    ): com.rafaelpaula.beamdocs.documents.domain.repository.CommittedPageLayoutQuery
+
+    @Binds
     abstract fun bindSignatureFieldTextRecognizer(impl: MlKitSignatureFieldTextRecognizer): SignatureFieldTextRecognizer
 
     @Binds

@@ -91,6 +91,7 @@ class DocumentDetailStreams @Inject constructor(
             acceptedSmartFingerprintKeys = enrichment.acceptedSmartFingerprintKeys,
             folderName = enrichment.folderName,
             ocrLayoutJson = enrichment.ocrLayoutJson,
+            ocrPageLayout = enrichment.ocrPageLayout,
             dueDateCandidate = enrichment.dueDateCandidate,
             reminder = activeReminder,
             canCreateA4Copy = enrichment.canCreateA4Copy

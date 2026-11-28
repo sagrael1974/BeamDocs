@@ -1,8 +1,12 @@
 package com.rafaelpaula.beamdocs.signatures.data
 
+import com.rafaelpaula.beamdocs.core.artifact.DocumentPdfRef
 import com.rafaelpaula.beamdocs.documents.data.artifact.CommittedRevision
 import com.rafaelpaula.beamdocs.documents.data.artifact.CommittedRevisionRead
+import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionReader
 import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
+import com.rafaelpaula.beamdocs.documents.domain.repository.CommittedPageLayout
+import com.rafaelpaula.beamdocs.documents.domain.repository.CommittedPageLayoutQuery
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElements
 import com.rafaelpaula.beamdocs.signatures.domain.model.EditableDocumentElementsCodec
@@ -25,17 +29,30 @@ internal sealed interface CommittedPayload {
 /**
  * The one read of a committed revision payload: the revision load, the revision save and the
  * editing base read it the same way, and "no payload is the source layout, not a damaged payload"
- * is decided here only. The decrypted bytes are wiped either way.
+ * is decided in [classifyCommittedPayload] only. The decrypted bytes are wiped either way.
  */
-internal fun CommittedRevision.readPayload(pageCount: Int): CommittedPayload {
-    val bytes = elements ?: return CommittedPayload.None
-    return try {
-        EditableDocumentElementsCodec.decode(bytes, source, revision, pageCount)
-            ?.let(CommittedPayload::Decoded)
-            ?: CommittedPayload.Undecodable
+internal fun CommittedRevision.readPayload(pageCount: Int): CommittedPayload =
+    try {
+        classifyCommittedPayload(elements, source, revision, pageCount)
     } finally {
-        bytes.fill(0)
+        elements?.fill(0)
     }
+
+/**
+ * The none / decoded / undecodable classification of decrypted payload bytes, shared by
+ * [readPayload] and the layout-only read [CommittedLayoutReader.read]. It never wipes: each
+ * buffer's owner does.
+ */
+internal fun classifyCommittedPayload(
+    bytes: ByteArray?,
+    source: DocumentPdfRef,
+    revision: Long,
+    pageCount: Int
+): CommittedPayload {
+    bytes ?: return CommittedPayload.None
+    return EditableDocumentElementsCodec.decode(bytes, source, revision, pageCount)
+        ?.let(CommittedPayload::Decoded)
+        ?: CommittedPayload.Undecodable
 }
 
 /** The page layout a document's committed revision carries. */
@@ -64,19 +81,40 @@ fun interface CommittedLayoutSource {
 @Singleton
 class CommittedLayoutReader @Inject constructor(
     private val documents: DocumentQueries,
-    private val revisions: CommittedRevisionSource
-) : CommittedLayoutSource {
+    private val revisions: CommittedRevisionSource,
+    private val revisionReader: DocumentRevisionReader
+) : CommittedLayoutSource, CommittedPageLayoutQuery {
     override suspend fun read(documentId: Long): CommittedLayout {
         val document = documents.getDocument(documentId) ?: return CommittedLayout.Source
         val committed = (revisions.read(documentId) as? CommittedRevisionRead.Read)?.revision
             ?: return CommittedLayout.Source
         // The layout read needs no signature; the decrypted snapshot is wiped at once.
         committed.signaturePng?.fill(0)
-        val layout = when (val payload = committed.readPayload(document.pageCount)) {
-            CommittedPayload.None -> return CommittedLayout.Source
-            CommittedPayload.Undecodable -> return CommittedLayout.Unreadable
-            is CommittedPayload.Decoded -> payload.payload.layout
-        }
-        return if (layout.isSource) CommittedLayout.Source else CommittedLayout.Applied(committed.revision, layout)
+        val payload = committed.readPayload(document.pageCount)
+        if (payload == CommittedPayload.Undecodable) return CommittedLayout.Unreadable
+        return payload.nonSourceLayout()?.let { CommittedLayout.Applied(committed.revision, it) }
+            ?: CommittedLayout.Source
     }
+
+    /**
+     * Page tools R3c: the layout of exactly [expectedRevision], decoded inside the borrowed payload
+     * read, so the decrypted bytes never leave the IO context and the signature is never read.
+     * Another revision, a wrong [pageCount] or a payload that does not decode is
+     * [CommittedPageLayout.Unknown]. No document lookup: the caller names the page count it shows.
+     */
+    override suspend fun read(documentId: Long, expectedRevision: Long, pageCount: Int): CommittedPageLayout =
+        revisionReader.withLayoutPayload(documentId) { revision, source, payload ->
+            if (revision != expectedRevision) return@withLayoutPayload CommittedPageLayout.Unknown
+            val read = classifyCommittedPayload(payload, source, revision, pageCount)
+            if (read == CommittedPayload.Undecodable) return@withLayoutPayload CommittedPageLayout.Unknown
+            read.nonSourceLayout()?.let(CommittedPageLayout::Applied) ?: CommittedPageLayout.Source
+        }
 }
+
+/**
+ * The reordered or rotated layout a readable payload commits, or `null` when it commits the source
+ * layout (no payload, or a decoded source-order layout). Both reads decide "source or applied" here;
+ * each maps [CommittedPayload.Undecodable] itself before asking.
+ */
+private fun CommittedPayload.nonSourceLayout(): PageLayout? =
+    (this as? CommittedPayload.Decoded)?.payload?.layout?.takeUnless { it.isSource }

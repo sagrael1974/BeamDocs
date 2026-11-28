@@ -2195,8 +2195,10 @@ approved by Rafael 2026-11-27, `docs/codex/PAGE_TOOLS_PLAN.md` sections 4.2,
      a refused or cancelled save maps the same elements again from state.
   4. `loadRevision` opens any committed layout; an undecodable payload and a
      document without pages are `Unreadable`. "No payload is the source
-     layout" is decided once, in `CommittedRevision.readPayload`, which the
-     repository and `CommittedLayoutReader` share.
+     layout" is decided once, in `classifyCommittedPayload` behind
+     `CommittedRevision.readPayload`, which the repository and
+     `CommittedLayoutReader` share; Detail's layout-only read (R3c) calls the
+     same classification.
   5. Signature-field detection renders the same derived editing base and page
      order as the Fill preview (`PdfSigningRepository.renderPage`), so its
      page and geometry are display ones; text recognition sits behind

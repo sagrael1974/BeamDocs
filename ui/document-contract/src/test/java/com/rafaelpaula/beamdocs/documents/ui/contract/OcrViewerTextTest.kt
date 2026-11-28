@@ -37,7 +37,7 @@ class OcrViewerTextTest {
         )
         assertRenderedTextIsTheCopiedText(viewerText)
         assertEquals(17, viewerText.wordCount)
-        assertEquals(listOf(2..2), viewerText.coverageNotice?.failedPages)
+        assertEquals(listOf(1), viewerText.coverage?.failedPageIndices)
     }
 
     @Test
@@ -91,7 +91,7 @@ class OcrViewerTextTest {
 
         assertEquals("Rechnung\nKundennummer 4711\n\nBetrag 12,50 EUR", viewerText.plainText)
         assertRenderedTextIsTheCopiedText(viewerText)
-        assertNull(viewerText.coverageNotice)
+        assertNull(viewerText.coverage)
     }
 
     @Test
@@ -100,7 +100,7 @@ class OcrViewerTextTest {
 
         assertEquals("Rechnung 2026 Betrag", viewerText.plainText)
         assertEquals(3, viewerText.wordCount)
-        assertNull(viewerText.coverageNotice)
+        assertNull(viewerText.coverage)
     }
 
     @Test

@@ -1184,8 +1184,11 @@ Primary action rules:
 - OCR action row -> persistent in-layout OCR panel with collapsed, half and
   expanded states, selectable text, copy/share and accessibility actions; no
   manual OCR rerun (Project Memory supersedes, 2026-09-13). When the stored
-  coverage lists failed or skipped pages, the panel names them above the text;
-  unknown coverage of older artifacts shows nothing
+  coverage lists failed or skipped pages, the panel names them above the text
+  as the displayed page numbers of the revision Detail shows (page tools R3c;
+  OCR itself still runs on the source pages); when that page order is not
+  known it shows the title only, without page numbers; unknown coverage of
+  older artifacts and complete coverage show nothing
 - in a window of compact height (a phone in landscape, below 480 dp tall and at
   least 600 dp wide) the OCR row, the rail and the signing bar sit in a column
   beside the page, and the OCR panel opens inside that column instead of across

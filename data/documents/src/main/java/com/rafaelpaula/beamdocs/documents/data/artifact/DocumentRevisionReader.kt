@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.core.artifact.DocumentThumbnailRef
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.core.file.EncryptedDocumentPayloadStore
 import com.rafaelpaula.beamdocs.core.file.EncryptedPayloadKind
+import com.rafaelpaula.beamdocs.documents.domain.repository.CommittedPageLayout
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -56,6 +57,29 @@ class DocumentRevisionReader internal constructor(
         CommittedRevisionRead.Read(
             CommittedRevision(snapshot.revision, snapshot.source, payload, snapshot.signature, signaturePng)
         )
+    }
+
+    /**
+     * The layout-only read (page tools R3c): the snapshot and the decrypted editing payload, never
+     * the signature snapshot. [block] classifies the payload (`null` when the source is current) on
+     * the same IO context and returns only the layout outcome, so no copy of the bytes can leave;
+     * the payload is wiped in `finally` before any result crosses back to the caller. A missing or
+     * malformed row, or a referenced payload that does not read, is [CommittedPageLayout.Unknown]
+     * without calling [block].
+     */
+    suspend fun withLayoutPayload(
+        documentId: Long,
+        block: (revision: Long, source: DocumentPdfRef, payload: ByteArray?) -> CommittedPageLayout
+    ): CommittedPageLayout = withContext(dispatchers.io) {
+        val snapshot = access.revisionSnapshot(documentId) ?: return@withContext CommittedPageLayout.Unknown
+        val elements = snapshot.elements ?: return@withContext block(snapshot.revision, snapshot.source, null)
+        val payload = bytesOf(elements, EncryptedPayloadKind.EDITING_ELEMENTS)
+            ?: return@withContext CommittedPageLayout.Unknown
+        try {
+            block(snapshot.revision, snapshot.source, payload)
+        } finally {
+            payload.fill(0)
+        }
     }
 
     override suspend fun elements(ref: DocumentTextArtifactRef): ByteArray? = withContext(dispatchers.io) {

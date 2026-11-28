@@ -14,6 +14,8 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.Documen
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.folders.domain.repository.CorrectionMemoryRepository
+import com.rafaelpaula.beamdocs.documents.domain.repository.CommittedPageLayout
+import com.rafaelpaula.beamdocs.documents.domain.repository.CommittedPageLayoutQuery
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentA4CopyWriter
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentOcrState
 import com.rafaelpaula.beamdocs.folders.domain.repository.FoldersRepository
@@ -21,6 +23,7 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.first
 
 /**
@@ -44,6 +47,7 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
     private val settingsRepository: DocumentSettingsRepository,
     private val dueDateCandidateDetector: DocumentDueDateCandidateDetector,
     private val a4CopyWriter: DocumentA4CopyWriter,
+    private val pageLayoutQuery: CommittedPageLayoutQuery,
     private val clock: Clock
 ) {
 
@@ -100,6 +104,7 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
         } else {
             null
         }
+        val ocrPageLayout = readOcrPageLayout(doc, ocrLayoutJson)
         val dueDateCandidate = if (doc.ocrStatus == OcrStatus.DONE) {
             dueDateCandidateDetector.detect(doc.extractedText)
                 ?.takeIf { it.isTodayOrFuture() }
@@ -120,9 +125,26 @@ class DocumentDetailEnrichmentLoader @Inject constructor(
             acceptedSmartFingerprintKeys = acceptedSmartFingerprintKeys,
             folderName = folderName,
             ocrLayoutJson = ocrLayoutJson,
+            ocrPageLayout = ocrPageLayout,
             dueDateCandidate = dueDateCandidate,
             canCreateA4Copy = canCreateA4Copy
         )
+    }
+
+    /**
+     * The displayed page order the OCR coverage notice maps to (page tools R3c). Only a document
+     * with a layout JSON (so OCR is done) and an edited revision is looked up; a failed lookup is
+     * [CommittedPageLayout.Unknown], so the notice shows its title only. Nothing is logged.
+     */
+    private suspend fun readOcrPageLayout(doc: DocumentItem, ocrLayoutJson: String?): CommittedPageLayout {
+        if (ocrLayoutJson.isNullOrBlank() || doc.revision <= 0L) return CommittedPageLayout.Source
+        return try {
+            pageLayoutQuery.read(doc.id, doc.revision, doc.pageCount)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            CommittedPageLayout.Unknown
+        }
     }
 
     private suspend fun resolveLearnedTitleProposal(doc: DocumentItem): LearnedTitleProposal? {
@@ -178,6 +200,7 @@ data class DocumentDetailEnrichment(
     val acceptedSmartFingerprintKeys: Set<String>,
     val folderName: String?,
     val ocrLayoutJson: String?,
+    val ocrPageLayout: CommittedPageLayout,
     val dueDateCandidate: DocumentDueDateCandidate?,
     /** Resolved by the A4 eligibility path, not by this loader. */
     val canCreateA4Copy: Boolean
