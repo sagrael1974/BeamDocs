@@ -1666,8 +1666,11 @@ Background process quality rules:
     survives the failed start (the folder picker's pending selection is cleared,
     no restore source is set), the next request is honoured without replay, and
     a retry replaces the visible message instead of queueing (observed).
-    (I3) Only `ActivityNotFoundException` is translated, in one place, the
-    `:core:ui` helper `launchOrNoHandler`; other exceptions propagate unchanged.
+    (I3) Only `ActivityNotFoundException` is translated, in one place for the
+    picker starts (Import PDF and both backup pickers), the `:core:ui` helper
+    `launchOrNoHandler`; other exceptions propagate unchanged. No automated
+    check enforces the single site yet: share, notification-settings and
+    store-listing starts still catch it themselves.
     (I4) With a handler present, intents, MIME types, result routing and cancel
     are unchanged.
   - **Consumers:** `SettingsRoutes` (binding), and the unchanged request
