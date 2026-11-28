@@ -859,7 +859,13 @@ theme.
 
 Rules:
 
-- The active color system is Quiet Professional: Ink + Paper + Sage + Steel.
+- **Superseded as the target (Rafael, 2026-11-28):** Redesign B (light F1
+  Szafir i słonecznik, dark Granat przygaszony, Roboto Flex text with
+  Bricolage Grotesque titles) replaces Quiet Professional. Values, shapes and
+  large-font rules live in `docs/design.md` -> Redesign B and its `redesignB`
+  token group. The rules and tables below describe the code until work order
+  step 1 point 4 (code foundation in `:core:ui`) lands and rewrites them.
+- The color system in code is Quiet Professional: Ink + Paper + Sage + Steel.
   Neutral Obsidian/paper surfaces must dominate the UI. Sage is for Scan,
   primary actions and selected states. Steel is for OCR, Smart Organization
   controls and PRO. Iris marks a Smart suggestion - its sparkle, label and

@@ -46,6 +46,28 @@ rail at the start edge; routes, tab order, reselect-Folders, selected origin,
 Scan gating, the import menu and selection actions behave exactly as in the
 bottom shell.
 
+**2026-11-28 Redesign B (accepted by Rafael, pending implementation in work
+order step 2):** the screens on the design canvas "BeamDocs - 3 kierunki",
+page "B · Ekspresja", are the target look; visual values live in
+`docs/design.md` -> Redesign B. Decisions that change a workflow rule are
+recorded in their sections below with `supersedes 2026-11-28`:
+
+- Start: permanent search field, bento tiles and an "Ostatnio dodane" heading
+  replace the header search action, the due-date bar and the no-heading rule
+  (Start / Home Route).
+- Ulubione: filter chips are a new feature in the redesign (Ulubione).
+- Szukaj: a one-line recognized-text snippet under a result whose match is in
+  the recognized text (Start / Home Route, search bullet).
+- Onboarding: three screens accepted as the direction, built only with the
+  Free/Pro plan (First Launch / Welcome Value).
+- Group 2: wrong-password error inside the restore dialog, tonal "Przywróć z
+  kopii", navy App Lock screen, spinner inside "Utwórz backup" (Settings).
+
+Not superseded: routes, tab order, selected origin, Scan/import ownership, the
+full-screen search overlay and its Back behaviour, selection mode and bulk
+actions, App Lock policy, backup/restore semantics and every storage or
+security workflow. Each screen slice in step 2 plans its own details first.
+
 ## Core Loop
 
 ```text
@@ -198,8 +220,44 @@ First launch may show `Poznaj BeamDocs` before Start:
   sits behind a labelled disclosure, collapsed on first run and expanded from
   Settings, and expanding it neither marks first run as seen nor navigates; it
   must not launch purchase or Google Play Billing work
+- **2026-11-28 accepted direction, not scheduled (Rafael):** the first-run
+  screen becomes three explanatory screens (canvas B-Onboarding-1/2/3): scan or
+  import; organise and find, with a Smart suggestion; everything stays on this
+  phone, ending in `Zacznij za darmo` and `Porównaj Free i Pro`. Screens 1-2
+  offer `Pomiń`, page dots and `Dalej`. It is implemented only together with the
+  Free/Pro plan, because screen 3 depends on it. Until then every rule above
+  stays in force. Onboarding is a protected flow: the new copy means new
+  localization keys, and the flag, Back and Settings-entry rules need their own
+  plan and explicit scope.
 
 ### Start / Home Route
+
+- **Supersedes 2026-11-28 (Redesign B, Rafael; target, pending the Start
+  slice of work order step 2):** populated Start becomes, top to bottom: the
+  `Start` title with a tonal `Dodaj plik` (import) action in the header; a
+  permanent full-width search field (`Szukaj w tytułach i tekście`); a bento of
+  tiles - `Ostatni skan` (the newest committed document, opens it; whether an import counts is
+  settled in the Start slice), `Terminy`
+  (due-date count, opens Przypomnienia), `Na tym telefonie` (count of saved
+  documents) and `N dokumentów bez folderu` (opens the unassigned list); then
+  an `Ostatnio dodane` heading with a `Wszystkie` link above the recent rows.
+  This replaces three bullets below, each marked: the header search action,
+  the single-line due-date bar (its two supersedes entries) and the
+  no-recent-heading rule. Unchanged: tapping the search field opens the same
+  full-screen search overlay; Scan and Import stay owned by the shell and the
+  header; `Terminy` counts the same set the bar counted (Design Slice 12
+  rule) and stays an aggregate and an entry, never a list - the canvas text
+  `w tym tyg.` is a label to settle in the Start slice, not a new count rule;
+  the number of inline recent rows and the `Wszystkie` target keep the top 7 /
+  `documents/list/all` rule unless the Start slice decides otherwise. The
+  bento is not the removed carousel or trust card, and the "no folder/filter
+  chips on Start" rule stays.
+- **2026-11-28 Szukaj snippet (Rafael):** a search result whose match is in
+  the recognized (OCR) text, not the title, shows one line of that text with
+  the match highlighted; a title match shows no snippet. The text is local and
+  rendered only in the results list; it must never be logged and follows the same
+  App Lock and secure-window rules as the rest of the list. Whether the
+  snippet is Free or Pro is decided by the Free/Pro plan.
 
 Start is the scanner hub and first screen:
 
@@ -214,6 +272,7 @@ Start is the scanner hub and first screen:
   after the first successfully saved scan and a Settings/help fallback for
   adding a file from the device
 - expose search as a header action, not a permanent full-width search row
+  (*superseded 2026-11-28 as the target by Redesign B, see the first bullet*)
 - keep populated Start free of folder/filter chips; folder navigation and
   folder management belong to Foldery
 - show recent documents as the main content in the current vertical list
@@ -226,9 +285,13 @@ Start is the scanner hub and first screen:
   Home quick-filter mutation
 - do not show a recent-documents heading or duplicate in-content quick actions
   on populated Start; Scan and Import are owned by the shell/top affordances
+  (*heading part superseded 2026-11-28 as the target by Redesign B; the bento
+  tiles are entries and counts, not duplicate quick actions*)
 - do not reintroduce the removed carousel, encryption/trust card or global
   gradient without a new explicit product/design decision
-- **supersedes 2026-08-30** - Start shows a single-line due-date summary bar:
+- **supersedes 2026-08-30** (*superseded 2026-11-28 as the target by the
+  Redesign B `Terminy` tile; the count rule below carries over to it*) -
+  Start shows a single-line due-date summary bar:
   a bell, the count of active (overdue plus upcoming) due dates, the most urgent
   one's status and compact date, and a tap into the full list. The earlier rule
   read `do not show the overdue/upcoming saved reminder widget on Start; saved
@@ -251,7 +314,8 @@ Start is the scanner hub and first screen:
   dziś` / `jutro`, or `Najbliższy termin: <date>`. Urgency order (overdue, then
   upcoming, then later, each by date), status thresholds, schedules and
   notifications are unchanged
-- do not turn that bar into a list: no reminder rows, no document cards and no
+- do not turn that bar (or, from Redesign B, the `Terminy` tile) into a list:
+  no reminder rows, no document cards and no
   per-reminder actions on Start. It is an aggregate and an entry, nothing more
 - use the bottom-navigation pill order `Start`, `Foldery`, `Ulubione`,
   `Ustawienia`, with a separate right-side `Skanuj` action; only the four
@@ -329,6 +393,25 @@ locks according to the App Lock policy. Opening Settings-owned trusted external
 targets such as the privacy policy or Play Store rating page should return to
 Settings without forcing the lock screen immediately.
 
+**2026-11-28 Redesign B group 2 (Rafael; target, pending the step 2 screen
+slices):**
+
+- Restore with a wrong password: the error shows inside the restore password
+  dialog as a field error, and the dialog stays open for another try, instead
+  of a snackbar after it closes. **Supersedes 2026-11-28** the snackbar as the
+  place for that result. The message text, the `WRONG_PASSWORD` /
+  `DAMAGED_ARCHIVE` / invalid-archive split and the guarantee that the library
+  is unchanged stay as in Encrypted backup (.bdbak).
+- `Przywróć z kopii` is a tonal button, not a filled one; creating a backup
+  stays the filled primary action.
+- Backup creation shows no progress bar: a spinner inside the `Utwórz backup`
+  button while it runs, the button keeps its colour, and the fields and
+  `Anuluj` are disabled. A percentage bar comes back only if a device
+  measurement shows a backup over 10 s.
+- The App Lock screen uses the navy `#0B1640` background of the splash. Only
+  its look changes: the App Lock policy, what is composed under it and the
+  secure-window rules are unchanged.
+
 ### Folders
 
 Foldery is the top-level organization surface:
@@ -376,6 +459,14 @@ Ulubione is the cross-folder favorite document surface:
 - keep favorite independent from folder, OCR, signature and file state
 - `Przenieś do folderu` changes folder while preserving favorite state
 - `Usuń z ulubionych` changes only the favorite flag
+- **2026-11-28 new feature in Redesign B (Rafael):** filter chips under the
+  Ulubione header: `Wszystkie`, `Z terminem`, `Podpisane` and one chip per
+  folder that holds a favorite. A chip narrows the favorites list only; it
+  never changes a favorite, folder, due date or signature. Still to plan in
+  the Ulubione slice: single or multiple selection, folder-chip order and
+  overflow, how a chip combines with search and selection mode, whether the
+  chip survives a return from Detail like the shared list state, and the
+  empty result. This does not lift the "no folder/filter chips on Start" rule.
 
 ### Scan / Import
 

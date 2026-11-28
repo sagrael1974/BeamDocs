@@ -1403,6 +1403,13 @@ Current product decisions:
 
 ### Visual system, dialogs and design
 
+- **Supersedes the palette and type entries below as the target (Rafael,
+  2026-11-28):** Redesign B replaces Quiet Professional: light F1 Szafir i
+  słonecznik, dark Granat przygaszony, Roboto Flex for text and Bricolage
+  Grotesque for titles and large counters. Values and rules:
+  `docs/design.md` -> Redesign B; screen decisions: `BeamDocs_App_Flow.md` ->
+  Redesign Decisions. Until the work order step 1 code foundation lands, the
+  code keeps Quiet Professional as described below.
 - Light and dark top-level surfaces are flat/tonal, not global gradients.
   BeamDocs now uses the Quiet Professional palette: neutral paper/obsidian
   surfaces dominate, Sage marks actions and selected states, Steel marks
