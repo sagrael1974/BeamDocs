@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
+import com.rafaelpaula.beamdocs.core.ui.launch.launchOrNoHandler
 
 /**
  * Opens the system folder picker and reports the raw pick back to the ViewModel.
@@ -18,21 +19,36 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
  * The picker can be started by the screen or requested by the ViewModel, and both paths have to
  * remember which selection the result belongs to, so the pending intent is tracked in one place
  * instead of at each call site.
+ *
+ * When no app on the device can pick a folder the launch throws and no result ever arrives, so
+ * the pending intent is cleared again and [onNoHandler] tells the user. Nothing else changes:
+ * the ViewModel acts on a folder only from the result. Any other launch failure propagates.
  */
 internal class BackupFolderPickerController(
     private val launchPicker: () -> Unit,
-    private val setPendingIntent: (BackupFolderSelectionIntent) -> Unit,
+    private val setPendingIntent: (BackupFolderSelectionIntent?) -> Unit,
+    private val onNoHandler: () -> Unit,
 ) {
     fun launch(intent: BackupFolderSelectionIntent) {
         setPendingIntent(intent)
-        launchPicker()
+        launchOrNoHandler(
+            launch = launchPicker,
+            onNoHandler = {
+                setPendingIntent(null)
+                onNoHandler()
+            }
+        )
     }
 }
 
 @Composable
-internal fun rememberBackupFolderPicker(folder: BackupFolderBinding): BackupFolderPickerController {
+internal fun rememberBackupFolderPicker(
+    folder: BackupFolderBinding,
+    onNoHandler: () -> Unit
+): BackupFolderPickerController {
     var activeIntent by remember { mutableStateOf<BackupFolderSelectionIntent?>(null) }
     val currentFolder by rememberUpdatedState(folder)
+    val currentOnNoHandler by rememberUpdatedState(onNoHandler)
 
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -51,7 +67,8 @@ internal fun rememberBackupFolderPicker(folder: BackupFolderBinding): BackupFold
     val controller = remember(launcher) {
         BackupFolderPickerController(
             launchPicker = { launcher.launch(createBackupFolderPickerIntent()) },
-            setPendingIntent = { activeIntent = it }
+            setPendingIntent = { activeIntent = it },
+            onNoHandler = { currentOnNoHandler() }
         )
     }
 
