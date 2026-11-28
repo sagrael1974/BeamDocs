@@ -87,10 +87,14 @@ class SignatureRepository internal constructor(
             ?.let(::signatureItemFor)
     }
 
-    /** Decrypts in memory (BK2c): the PNG never reaches a plaintext cache file. */
-    override suspend fun loadSignatureBytes(ref: String): ByteArray? = withContext(dispatchers.io) {
+    /**
+     * Decrypts in memory (BK2c): the PNG never reaches a plaintext cache file. A returned array is
+     * intact and the caller's; one dropped at the `withContext` exit because the caller was
+     * cancelled is zeroed by [producedOn], and the cancellation propagates.
+     */
+    override suspend fun loadSignatureBytes(ref: String): ByteArray? = producedOn(dispatchers.io, discard = { it?.fill(0) }) {
         val artifact = File(ref)
-        if (!artifact.exists()) return@withContext null
+        if (!artifact.exists()) return@producedOn null
         try {
             cipher.decryptBytes(artifact)
         } catch (_: Throwable) {

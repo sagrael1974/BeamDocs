@@ -87,16 +87,17 @@ class DocumentRevisionSigningRepositoryTest {
     @Test
     fun `a signature new to the session becomes a snapshot the document owns`() = runTest {
         givenDocument()
-        whenever(savedSignatures.loadSignatureBytes(SETTINGS_REF)).thenReturn(PNG)
+        val loaded = png()
+        whenever(savedSignatures.loadSignatureBytes(SETTINGS_REF)).thenReturn(loaded)
 
         val outcome = repository.saveRevision(DOCUMENT_ID, 0, PageLayout.identity(PAGES), listOf(signature(1, SETTINGS_REF), text(2, "Date")))
 
         assertEquals(RevisionSaveOutcome.Saved(1, DOCUMENT), outcome)
-        assertSame(PNG, renderer.inMemory[SETTINGS_REF])
+        assertSame(loaded, renderer.inMemory[SETTINGS_REF])
         val request = publisher.requests.single()
         assertTrue(request.clearsSignatureRequest)
         val output = request.output as DocumentRevisionOutput.Edited
-        assertSame(PNG, (output.signature as RevisionSignature.New).pngBytes)
+        assertSame(loaded, (output.signature as RevisionSignature.New).pngBytes)
         val decoded = decode(output.payload(1, SNAPSHOT)!!, revision = 1)
         assertEquals(EditableElementContent.Signature(SNAPSHOT), decoded.elements.first().content)
     }
@@ -104,22 +105,24 @@ class DocumentRevisionSigningRepositoryTest {
     @Test
     fun `reopening and saving again keeps the owned snapshot and never reads Settings`() = runTest {
         givenDocument()
-        committed = CommittedRevision(2, SOURCE, payload(2, signatureElement(1), textElement(4)), SNAPSHOT, PNG)
+        val firstRead = png()
+        committed = CommittedRevision(2, SOURCE, payload(2, signatureElement(1), textElement(4)), SNAPSHOT, firstRead)
 
         val loaded = (repository.loadRevision(DOCUMENT_ID) as RevisionLoadOutcome.Loaded).revision
         assertEquals(2L, loaded.revision)
-        assertSame(PNG, loaded.signaturePng)
+        assertSame(firstRead, loaded.signaturePng)
         assertEquals(PageLayout.identity(PAGES), loaded.layout)
         assertEquals(committedSignature(SNAPSHOT), loaded.elements.first().content)
-        // Each read decrypts the payload anew; the load wiped its copy.
-        committed = CommittedRevision(2, SOURCE, payload(2, signatureElement(1), textElement(4)), SNAPSHOT, PNG)
+        // Each read decrypts the payload and the signature anew; the load wiped its payload copy.
+        val secondRead = png()
+        committed = CommittedRevision(2, SOURCE, payload(2, signatureElement(1), textElement(4)), SNAPSHOT, secondRead)
 
         val outcome = repository.saveRevision(DOCUMENT_ID, 2, PageLayout.identity(PAGES), loaded.elements)
 
         assertEquals(RevisionSaveOutcome.Saved(3, DOCUMENT), outcome)
         val output = publisher.requests.single().output as DocumentRevisionOutput.Edited
         assertSame(RevisionSignature.Keep, output.signature)
-        assertSame(PNG, renderer.inMemory[committedSignature(SNAPSHOT).ref])
+        assertSame(secondRead, renderer.inMemory[committedSignature(SNAPSHOT).ref])
         assertEquals(listOf(1L, 4L), decode(output.payload(3, SNAPSHOT)!!, revision = 3).elements.map { it.id })
         verify(savedSignatures, never()).loadSignatureBytes(any())
     }
@@ -219,7 +222,7 @@ class DocumentRevisionSigningRepositoryTest {
         givenDocument()
         committed = CommittedRevision(1, SOURCE, byteArrayOf(1, 2, 3), null, null)
         assertEquals(RevisionLoadOutcome.Unreadable, repository.loadRevision(DOCUMENT_ID))
-        val decryptedSignature = PNG.copyOf()
+        val decryptedSignature = png()
         committed = CommittedRevision(1, SOURCE, payload(1, signatureElement(1)), OTHER_SNAPSHOT, decryptedSignature)
         assertEquals(RevisionLoadOutcome.Unreadable, repository.loadRevision(DOCUMENT_ID))
         assertTrue("a refused load wipes the decrypted signature", decryptedSignature.all { it == 0.toByte() })
@@ -322,7 +325,8 @@ class DocumentRevisionSigningRepositoryTest {
         val OTHER_SOURCE = DocumentPdfRef(ArtifactId("00000000-0000-4000-8000-000000000004"))
         val SNAPSHOT = DocumentThumbnailRef(ArtifactId("00000000-0000-4000-8000-000000000002"))
         val OTHER_SNAPSHOT = DocumentThumbnailRef(ArtifactId("00000000-0000-4000-8000-000000000003"))
-        val PNG = byteArrayOf(9, 8, 7)
+        /** A fresh array per read or load, as decryption gives one: the save wipes what it owns. */
+        fun png() = byteArrayOf(9, 8, 7)
         val PLACEMENT = SignaturePlacement(pageIndex = 1, xPercent = 0.2f, yPercent = 0.3f, widthPercent = 0.3f)
         val REORDERED = requireNotNull(PageLayout.of(listOf(1, 0), listOf(0, 0)))
         val ROTATED = requireNotNull(PageLayout.of(listOf(0, 1), listOf(0, 90)))
