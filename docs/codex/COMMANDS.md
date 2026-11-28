@@ -458,9 +458,11 @@ python -I scripts/test_scope_review.py
   effort takes several minutes; run it in the background.
 - Status is OPEN when a blocker or major finding is left, otherwise CLEAN,
   counted from the findings rather than Codex's verdict. Last stdout line:
-  `scope-review round=<n> status=CLEAN|OPEN blocker=<b> major=<m> minor=<k> out=<path>`.
+  `scope-review round=<n> status=CLEAN|OPEN blocker=<b> major=<m> minor=<k> tokens_in=<i> cached=<c> tokens_out=<o> out=<path>`
+  (token counts from Codex's `turn.completed` events, `?` when it reported none).
 - Exit 1 fails closed (Codex error, no thread id, answer not valid JSON);
-  exit 3 means still OPEN after `--max-rounds` (default 3): ask Rafael.
+  exit 3 means still OPEN after `--max-rounds` (default 2: one round, plus
+  one follow-up only when WORKER_BRIEF allows it): ask Rafael.
 
 ## Finish Slice
 

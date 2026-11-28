@@ -37,7 +37,9 @@ class FakeCodex:
         answer = self.answers.pop(0)
         Path(out).write_text(answer if isinstance(answer, str) else json.dumps(answer), encoding="utf-8")
         events = json.dumps({"type": "thread.started", "thread_id": THREAD}) if self.thread else ""
-        return 0, events + "\n" + json.dumps({"type": "turn.completed"}) + "\n", ""
+        done = {"type": "turn.completed", "usage": {"input_tokens": 1000, "cached_input_tokens": 800,
+                                                    "output_tokens": 50}}
+        return 0, events + "\n" + json.dumps(done) + "\n", ""
 
 
 class ScopeReviewTest(unittest.TestCase):
@@ -62,7 +64,8 @@ class ScopeReviewTest(unittest.TestCase):
         self.assertEqual(code, 0)
         report = self.out / "round-1.md"
         self.assertEqual(out.strip().splitlines()[-1],
-                         f"scope-review round=1 status=OPEN blocker=0 major=1 minor=0 out={report}")
+                         "scope-review round=1 status=OPEN blocker=0 major=1 minor=0 "
+                         f"tokens_in=1000 cached=800 tokens_out=50 out={report}")
         self.assertEqual((self.out / "thread.txt").read_text().strip(), THREAD)
         argv, stdin = fake.calls[0]
         self.assertEqual(argv[:2], ["codex", "exec"])
@@ -97,6 +100,21 @@ class ScopeReviewTest(unittest.TestCase):
         self.assertEqual(argv[argv.index("-m") + 1], "gpt-6.2-sol")
         self.assertIn("F1 accepted", stdin)
         self.assertIn("| AC1 | works |", stdin)
+
+    def test_usage_missing_prints_question_marks(self):
+        self.assertIsNone(sr.usage_from('{"type": "turn.completed"}\nnot json\n'))
+        both = "\n".join(json.dumps({"type": "turn.completed", "usage": {"input_tokens": n, "output_tokens": 1}})
+                         for n in (10, 5))
+        self.assertEqual(sr.usage_from(both), {"input_tokens": 15, "cached_input_tokens": 0, "output_tokens": 2})
+
+    def test_default_allows_one_follow_up_round_only(self):
+        fake = FakeCodex([{"verdict": "CHANGES", "findings": [finding("major")]}] * 2)
+        self.assertEqual(self.run_main(fake)[0], 0)
+        self.assertEqual(self.run_main(fake, "--reply", str(self.reply))[0], 3)
+        code, _, err = self.run_main(fake, "--reply", str(self.reply))
+        self.assertEqual(code, 1)
+        self.assertIn("over --max-rounds 2", err)
+        self.assertEqual(len(fake.calls), 2)
 
     def test_open_at_last_round_exits_3(self):
         fake = FakeCodex([{"verdict": "CHANGES", "findings": [finding("major")]}] * 2)

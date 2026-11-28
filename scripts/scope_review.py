@@ -16,11 +16,13 @@ servers.
 Writes `<out>/round-<n>.json` and `<out>/round-<n>.md`. The status comes from
 the findings, not from Codex's own verdict: OPEN when any blocker or major
 finding is left, otherwise CLEAN. Last stdout line:
-`scope-review round=<n> status=CLEAN|OPEN blocker=<b> major=<m> minor=<k> out=<path>`.
+`scope-review round=<n> status=CLEAN|OPEN blocker=<b> major=<m> minor=<k> tokens_in=<i> cached=<c> tokens_out=<o> out=<path>`
+(`?` when Codex reported no usage).
 
 Exit 0: CLEAN or OPEN. Exit 1: Codex failed or its answer is not valid
 (fail closed, nothing reported as clean). Exit 3: OPEN after the last
-allowed round (`--max-rounds`, default 3): stop and ask Rafael.
+allowed round (`--max-rounds`, default 2): stop and ask Rafael. One round is
+the default; round 2 runs only when WORKER_BRIEF -> Codex Scope Review says so.
 """
 import argparse
 import json
@@ -88,6 +90,23 @@ def thread_id_from(jsonl):
         if isinstance(ev, dict) and ev.get("type") == "thread.started" and ev.get("thread_id"):
             return ev["thread_id"]
     return None
+
+
+def usage_from(jsonl):
+    """Sum the token usage of every `turn.completed` event; None when Codex reported none."""
+    total, seen = {"input_tokens": 0, "cached_input_tokens": 0, "output_tokens": 0}, False
+    for line in jsonl.splitlines():
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            continue
+        usage = ev.get("usage") if isinstance(ev, dict) and ev.get("type") == "turn.completed" else None
+        if isinstance(usage, dict):
+            seen = True
+            for key in total:
+                if isinstance(usage.get(key), int):
+                    total[key] += usage[key]
+    return total if seen else None
 
 
 def parse_findings(raw):
@@ -183,8 +202,11 @@ def review(args, run=real_run):
     md = out / f"round-{round_no}.md"
     md.write_text(render(round_no, data, counts, status), encoding="utf-8")
     answer_file.unlink()
+    usage = usage_from(stdout)
+    tok = {k: (usage[k] if usage else "?") for k in ("input_tokens", "cached_input_tokens", "output_tokens")}
     print(f"scope-review round={round_no} status={status} blocker={counts['blocker']} "
-          f"major={counts['major']} minor={counts['minor']} out={md}")
+          f"major={counts['major']} minor={counts['minor']} tokens_in={tok['input_tokens']} "
+          f"cached={tok['cached_input_tokens']} tokens_out={tok['output_tokens']} out={md}")
     return 3 if status == "OPEN" and round_no >= args.max_rounds else 0
 
 
@@ -194,7 +216,7 @@ def main(argv=None, run=real_run):
     ap.add_argument("--out", required=True, help="review folder for this slice, under tmp/")
     ap.add_argument("--plan", help="plan file the slice comes from (round 1)")
     ap.add_argument("--reply", help="coordinator's reply to the last round's findings")
-    ap.add_argument("--max-rounds", type=int, default=3)
+    ap.add_argument("--max-rounds", type=int, default=2)
     args = ap.parse_args(argv)
     try:
         return review(args, run)
