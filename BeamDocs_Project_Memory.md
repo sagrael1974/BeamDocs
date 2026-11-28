@@ -3245,6 +3245,15 @@ Near-term:
 - Run a focused Pro PostScanReview smoke for Correction Memory V2 auto-prefill
   with a seeded strong learned-title rule, including manual edit and Save
   learning behavior.
+- External starts with no handler (from the Import PDF fix, 2026-11-28): add
+  no-handler guards to the signature image pickers (`SignatureSettingsScreen`,
+  `SignDocumentSession`), the backup folder picker (`BackupFolderPicker`) and
+  restore from file (`BackupSettingsScreen`); handler availability on D1 is
+  not verified for any of them. Move the App Lock trusted-external marker after
+  a successful start for the Settings privacy policy and store listing
+  (`SettingsPlatformHostFactory`) and the reminder notification settings walk
+  (`ReminderNotificationHostFactory`), where a failed start can leave the
+  marker armed.
 
 Release blockers:
 - Verify the Stage 3 billing/Pro release boundary before release and confirm no

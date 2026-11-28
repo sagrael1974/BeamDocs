@@ -1398,6 +1398,26 @@ ordered element payloads, original/current PDFs and thumbnails.
   active session on immediate return. The trusted-external marker is one-shot
   and cleared when BeamDocs foregrounds again; ordinary backgrounding still
   locks immediately.
+  PDF import picker (2026-11-28, Rafael):
+  - **Purpose:** a picker launch that cannot start must not leave the marker
+    armed, because an armed marker makes the next real background skip the
+    lock and the readable-cache clearing.
+  - **Invariant (I3):** the import picker arms the marker only after
+    `launch(...)` returned; a launch that throws `ActivityNotFoundException`
+    never arms it. The start is asynchronous, so a successful import still
+    returns without a lock gate. The claim covers only the PDF picker launch.
+  - **Consumers:** `launchImportPicker` (`navigation/ScanFlowLaunchers.kt`)
+    calls `AppLockViewModel.onTrustedExternalActivityStarted`; the marker owner
+    is unchanged.
+  - **Checks:** `ImportPickerLaunchInstrumentedTest` (AC1, AC3, mutation m1);
+    a D0 no-handler run with App Lock on, where Home after the snackbar must
+    show the gate on return (AC4b). That an unarmed real background locks is
+    pinned by `AppLockViewModelTest`.
+  - **Residual risk:** a marker armed before an unguarded start by another
+    caller (Settings privacy policy and store listing, the reminder
+    notification settings walk) can still be left behind when that start
+    fails. It is not cleared by this slice; open follow-up in
+    `BeamDocs_Project_Memory.md` -> Open Follow-Ups.
 - The App Lock switch lives on the root Settings screen, so turning the gate on
   or off is a one-tap action. Enabling still requires a configured device
   credential and the system confirmation, and only persists on success.

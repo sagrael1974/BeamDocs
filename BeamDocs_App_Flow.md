@@ -733,6 +733,29 @@ natural action menu, and the right-side `Skanuj` long-press/custom accessibility
 action. It must not compete with tap-to-scan and must not require a separate
 global `+`.
 
+No picker for the import intent (2026-11-28, Rafael). Before this, a device with
+no app for `ACTION_GET_CONTENT` + `application/pdf` crashed on Import PDF
+(observed on D1, 2026-11-28): the launch throws `ActivityNotFoundException`
+synchronously and the result callback never runs.
+- **Purpose:** Import PDF on such a device keeps the app running and tells the
+  user, instead of crashing or leaving the acquisition stuck.
+- **Invariants:** (I1) the app keeps running and shows `error_import_no_picker`
+  on the shell's one `SnackbarHostState`. (I2) Only `pendingImportLaunch` goes
+  back to `false`; the route and every other scan-flow field are unchanged, Scan
+  and Import stay tappable, and a retry shows a fresh snackbar. (I4) Only
+  `ActivityNotFoundException` thrown by the PDF launch is translated; any other
+  exception propagates unchanged, with no callback run and no log line.
+  (I5) With a picker present the intent, MIME type, result and cancellation
+  handling are unchanged. The trusted-external marker ordering (I3) is owned by
+  `BeamDocs_Security_Privacy_Architecture.md`.
+- **Consumers:** the import entries reaching `ScanFlowLaunchers.startImport`
+  (decision in `launchImportPicker`, `navigation/ScanFlowLaunchers.kt`), and
+  `StartupEffects` and `ReminderDeepLinkEffect` through the acquisition flag.
+- **Checks:** `ImportPickerLaunchInstrumentedTest` (AC1-AC3, emulator D1, with
+  mutations); D1 device steps for the base crash and the fixed snackbar and
+  retry (AC4); D0 regression with a picker (AC5); the key in all 8 `:core:ui`
+  locales and none in `:app`, PL/DE at 200 % font scale (AC6).
+
 Normal scans default to fast processing. After ML Kit output has been copied
 into app storage, BeamDocs treats the saved ML Kit PDF as the base file,
 inspects whether it already satisfies the portrait A4 policy, and uses it
