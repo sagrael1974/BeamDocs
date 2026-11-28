@@ -1334,7 +1334,8 @@ ordered element payloads, original/current PDFs and thumbnails.
     signature PNG; the `saveRevision` early returns such as `Stale` do not wipe
     it (follow-up candidate).
   - *Tests:* `DocumentRevisionReaderTest`: (1a) unreadable signature snapshot,
-    (1b) throwing signature lookup, (1c) caller cancelled during the lookup,
+    (1b) throwing signature lookup (registry) and throwing signature read
+    (store seam), (1c) caller cancelled during the lookup,
     (1d) a signed and an unsigned result dropped at the dispatcher boundary
     (a manual caller dispatcher that queues the resumption of `read()`, then the
     caller is cancelled before it runs); (2) the propagation asserts of (1b)-(1d)

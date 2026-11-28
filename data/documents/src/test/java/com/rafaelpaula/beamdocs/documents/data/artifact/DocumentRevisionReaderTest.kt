@@ -239,7 +239,32 @@ class DocumentRevisionReaderTest {
 
         // Stack-trace recovery may hand the call site a copy; the type and message stay the thrown ones.
         assertTrue("$thrown", thrown is IllegalStateException && thrown.message == failure.message)
+        assertSame(failure, thrown!!.cause ?: thrown)
         assertEquals(listOf(EncryptedPayloadKind.EDITING_ELEMENTS), requestedKinds)
+        assertWiped()
+    }
+
+    /** Revision read wipe AC1, T1b (I1b, I2): a throwing signature store read propagates unchanged. */
+    @Test fun `a throwing signature store read propagates and the payload is wiped`() = runTest(dispatcher) {
+        signedRevisionStored()
+        val failure = IllegalStateException("synthetic")
+        val subject = DocumentRevisionReader(
+            access = access,
+            registry = registry,
+            readPayload = { key, kind: EncryptedPayloadKind ->
+                if (kind == EncryptedPayloadKind.SIGNATURE_SNAPSHOT) throw failure
+                recordedRead(key, kind)
+            },
+            dispatchers = CoroutineDispatchers(dispatcher, dispatcher, dispatcher)
+        )
+
+        val thrown = runCatching { subject.read(ID) }.exceptionOrNull()
+
+        // Stack-trace recovery may hand the call site a copy; the type and message stay the thrown ones.
+        assertTrue("$thrown", thrown is IllegalStateException && thrown.message == failure.message)
+        assertSame(failure, thrown!!.cause ?: thrown)
+        assertEquals(listOf(EncryptedPayloadKind.EDITING_ELEMENTS), requestedKinds)
+        verify(registry).recordOf(SIGNATURE)
         assertWiped()
     }
 
