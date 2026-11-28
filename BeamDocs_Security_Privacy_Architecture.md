@@ -1318,9 +1318,10 @@ ordered element payloads, original/current PDFs and thumbnails.
   save. Owner: `DocumentRevisionReader.read` (`:data:documents`).
   - *Invariants:* (1) every exit other than a returned `Read` leaves every
     buffer the read decrypted zeroed: (a) a readable payload with an unreadable
-    signature snapshot (`Unreadable`), (b) a throwing signature lookup (for
-    example a Room exception from the registry; file and crypto failures of
-    `EncryptedDocumentPayloadStore` read as `null` and take (a)), (c) a caller
+    signature snapshot (`Unreadable`), (b) any throw from the signature
+    lookup or read, registry or store (for example a Room exception from the
+    registry; `EncryptedDocumentPayloadStore` maps most file and crypto
+    failures to `null`, which takes (a)), (c) a caller
     cancelled while the signature lookup is suspended, (d) a caller cancelled
     after the IO block finished, when `withContext` drops the result at its
     exit; (2) the exception or cancellation propagates unchanged, with no new
