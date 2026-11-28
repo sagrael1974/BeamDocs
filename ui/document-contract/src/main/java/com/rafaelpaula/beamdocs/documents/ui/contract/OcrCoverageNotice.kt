@@ -27,7 +27,8 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.CommittedPageLayout
  *
  * OCR runs on the source pages (P5-a), so the page numbers are the **displayed** numbers of the
  * revision shown (page tools R3c), mapped through [PageLayout.displayIndexOf] only (K3). An
- * unknown order, or an index the layout does not hold, gives the title alone with no page lists.
+ * unknown order, an index the layout does not hold, or coverage of another page count than the
+ * layout gives the title alone with no page lists.
  */
 data class OcrCoverageNotice(
     val failedPages: List<IntRange>,
@@ -40,8 +41,8 @@ data class OcrCoverageNotice(
         ): OcrCoverageNotice? {
             // Coverage first: absent or complete coverage shows nothing, whatever the layout.
             if (coverage == null || coverage.isComplete) return null
-            val failed = coverage.failedPageIndices.toDisplayIndices(pageLayout)
-            val skipped = coverage.skippedPageIndices.toDisplayIndices(pageLayout)
+            val failed = coverage.failedPageIndices.toDisplayIndices(coverage.totalPages, pageLayout)
+            val skipped = coverage.skippedPageIndices.toDisplayIndices(coverage.totalPages, pageLayout)
             if (failed == null || skipped == null) return TITLE_ONLY
             return OcrCoverageNotice(failedPages = displayPageRuns(failed), skippedPages = displayPageRuns(skipped))
         }
@@ -50,15 +51,20 @@ data class OcrCoverageNotice(
     }
 }
 
-/** Source page indices as displayed indices, or `null` when the order is not known for all of them. */
-private fun List<Int>.toDisplayIndices(pageLayout: CommittedPageLayout): List<Int>? = when (pageLayout) {
-    CommittedPageLayout.Source -> this
-    CommittedPageLayout.Unknown -> null
-    is CommittedPageLayout.Applied -> {
-        val layout = pageLayout.layout
-        if (all { it in 0 until layout.pageCount }) map(layout::displayIndexOf) else null
+/**
+ * Source page indices as displayed indices, or `null` when the order is not known for all of them:
+ * an applied layout maps only coverage recorded for the same number of pages.
+ */
+private fun List<Int>.toDisplayIndices(coveredPages: Int, pageLayout: CommittedPageLayout): List<Int>? =
+    when (pageLayout) {
+        CommittedPageLayout.Source -> this
+        CommittedPageLayout.Unknown -> null
+        is CommittedPageLayout.Applied -> {
+            val layout = pageLayout.layout
+            val fits = coveredPages == layout.pageCount && all { it in 0 until layout.pageCount }
+            if (fits) map(layout::displayIndexOf) else null
+        }
     }
-}
 
 /**
  * The notice the panel shows (page tools R3c, variant B of R3C-15). Coverage is paired with the

@@ -129,7 +129,7 @@ private fun DocumentTextPanel(
     } else {
         null
     }
-    val prepared: Pair<String?, OcrViewerText>? by produceState(
+    val viewerText: Pair<String?, OcrViewerText>? by produceState(
         initialValue = nothingToPrepare,
         key1 = content.text,
         key2 = content.layoutJson
@@ -139,10 +139,10 @@ private fun DocumentTextPanel(
             OcrViewerText.prepare(text = content.text, layoutJson = layoutJson)
         }
     }
-    val preparedText = prepared?.second
+    val preparedText = viewerText?.second
     val lastMatchingNotice = remember { arrayOfNulls<OcrCoverageNotice>(1) }
     val coverageNotice = chooseOcrCoverageNotice(
-        prepared?.first, preparedText?.coverage, content.layoutJson, content.pageLayout, lastMatchingNotice[0]
+        viewerText?.first, preparedText?.coverage, content.layoutJson, content.pageLayout, lastMatchingNotice[0]
     )
     SideEffect { lastMatchingNotice[0] = coverageNotice }
     val wordCountText = if (preparedText != null) {

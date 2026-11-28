@@ -102,15 +102,17 @@ class DocumentRevisionReaderTest {
         assertTrue("the full read still needs its signature", reader.read(ID) is CommittedRevisionRead.Unreadable)
     }
 
-    @Test fun `valid and undecodable payload bytes are both wiped after the layout read`() = runTest(dispatcher) {
+    /** The decoder is not in this module: `CommittedLayoutReaderTest` wipes decoded and undecodable bytes. */
+    @Test fun `the borrowed payload is wiped whatever the block returns`() = runTest(dispatcher) {
         whenever(access.revisionSnapshot(ID)).thenReturn(snapshot(revision = 3, elements = PAYLOAD, signature = null))
         registered(PAYLOAD.id, "payload-key")
         listOf(byteArrayOf(1, 2, 3), byteArrayOf(9)).forEach { bytes ->
             stored["payload-key"] = bytes
             recordingReader.withLayoutPayload(ID) { _, _, _ -> CommittedPageLayout.Source }
+            recordingReader.withLayoutPayload(ID) { _, _, _ -> CommittedPageLayout.Unknown }
         }
 
-        assertEquals(2, delivered.size)
+        assertEquals(4, delivered.size)
         assertWiped()
     }
 

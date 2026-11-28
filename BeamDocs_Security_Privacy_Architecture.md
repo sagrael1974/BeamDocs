@@ -1307,8 +1307,9 @@ ordered element payloads, original/current PDFs and thumbnails.
     the query is made only for a document with OCR layout JSON and a revision
     above 0, a failed query is `Unknown`, and nothing about it is logged.
   - *Tests:* (1)-(2) `DocumentRevisionReaderTest` (signature kind never
-    requested, wipe after valid, undecodable and throwing reads and after a
-    cancelled caller on separate threads); (3) `CommittedLayoutReaderTest`;
+    requested, wipe whatever the block returns, after a throwing block and
+    after a caller cancelled on a separate thread) and `CommittedLayoutReaderTest`
+    (wipe after decoded and undecodable payloads); (3) `CommittedLayoutReaderTest`;
     (4) `DocumentDetailViewModelTest`.
   - *Out of scope:* the full `DocumentRevisionReader.read()` still leaves its
     payload unwiped when the signature lookup throws or is cancelled; Detail no

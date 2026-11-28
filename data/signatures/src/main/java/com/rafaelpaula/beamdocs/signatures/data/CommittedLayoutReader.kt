@@ -90,12 +90,10 @@ class CommittedLayoutReader @Inject constructor(
             ?: return CommittedLayout.Source
         // The layout read needs no signature; the decrypted snapshot is wiped at once.
         committed.signaturePng?.fill(0)
-        val layout = when (val payload = committed.readPayload(document.pageCount)) {
-            CommittedPayload.None -> return CommittedLayout.Source
-            CommittedPayload.Undecodable -> return CommittedLayout.Unreadable
-            is CommittedPayload.Decoded -> payload.payload.layout
-        }
-        return if (layout.isSource) CommittedLayout.Source else CommittedLayout.Applied(committed.revision, layout)
+        val payload = committed.readPayload(document.pageCount)
+        if (payload == CommittedPayload.Undecodable) return CommittedLayout.Unreadable
+        return payload.nonSourceLayout()?.let { CommittedLayout.Applied(committed.revision, it) }
+            ?: CommittedLayout.Source
     }
 
     /**
@@ -107,12 +105,16 @@ class CommittedLayoutReader @Inject constructor(
     override suspend fun read(documentId: Long, expectedRevision: Long, pageCount: Int): CommittedPageLayout =
         revisionReader.withLayoutPayload(documentId) { revision, source, payload ->
             if (revision != expectedRevision) return@withLayoutPayload CommittedPageLayout.Unknown
-            when (val read = classifyCommittedPayload(payload, source, revision, pageCount)) {
-                CommittedPayload.None -> CommittedPageLayout.Source
-                CommittedPayload.Undecodable -> CommittedPageLayout.Unknown
-                is CommittedPayload.Decoded -> read.payload.layout.let { layout ->
-                    if (layout.isSource) CommittedPageLayout.Source else CommittedPageLayout.Applied(layout)
-                }
-            }
+            val read = classifyCommittedPayload(payload, source, revision, pageCount)
+            if (read == CommittedPayload.Undecodable) return@withLayoutPayload CommittedPageLayout.Unknown
+            read.nonSourceLayout()?.let(CommittedPageLayout::Applied) ?: CommittedPageLayout.Source
         }
 }
+
+/**
+ * The reordered or rotated layout a readable payload commits, or `null` when it commits the source
+ * layout (no payload, or a decoded source-order layout). Both reads decide "source or applied" here;
+ * each maps [CommittedPayload.Undecodable] itself before asking.
+ */
+private fun CommittedPayload.nonSourceLayout(): PageLayout? =
+    (this as? CommittedPayload.Decoded)?.payload?.layout?.takeUnless { it.isSource }

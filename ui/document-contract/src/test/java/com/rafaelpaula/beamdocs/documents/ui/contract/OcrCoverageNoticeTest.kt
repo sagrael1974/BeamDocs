@@ -107,6 +107,18 @@ class OcrCoverageNoticeTest {
         assertEquals(titleOnly, OcrCoverageNotice.from(coverage, CommittedPageLayout.Applied(twoPages)))
     }
 
+    /** Coverage of another page count than the layout: even in-range indices are not mapped. */
+    @Test
+    fun `coverage recorded for another page count gives the title only`() {
+        val outcomes = List(40) { index -> if (index == 2) OcrPageOutcome.OCR_FAILED else OcrPageOutcome.OCR_TEXT }
+        val reversed45 = requireNotNull(PageLayout.of((44 downTo 0).toList(), List(45) { 0 }))
+
+        assertEquals(
+            OcrCoverageNotice(failedPages = emptyList(), skippedPages = emptyList()),
+            OcrCoverageNotice.from(coverageOf(*outcomes.toTypedArray()), CommittedPageLayout.Applied(reversed45))
+        )
+    }
+
     /** Variant B of R3C-15: old coverage is never labelled with a new layout. */
     @Test
     fun `a matching pair gives its own notice`() {
