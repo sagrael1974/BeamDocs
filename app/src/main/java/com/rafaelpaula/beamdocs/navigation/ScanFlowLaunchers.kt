@@ -28,6 +28,7 @@ import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -101,6 +102,7 @@ internal fun rememberScanFlowLaunchers(
     }
 
     return remember(scanLauncher, importPdfLauncher) {
+        var noPickerMessage: Job? = null
         ScanFlowLaunchers(
             startScan = startScan@{
                 if (blocked) return@startScan
@@ -129,7 +131,10 @@ internal fun rememberScanFlowLaunchers(
                     // screen, the same way share and print are already trusted.
                     onLaunched = { startTrustedExternalActivity() },
                     onNoPicker = {
-                        previewRenderScope.launch {
+                        // A retry replaces the message instead of queueing another one:
+                        // cancelling showSnackbar dismisses its snackbar.
+                        noPickerMessage?.cancel()
+                        noPickerMessage = previewRenderScope.launch {
                             snackbarHostState.showSnackbar(
                                 context.getString(R.string.error_import_no_picker)
                             )

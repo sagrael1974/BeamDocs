@@ -742,7 +742,8 @@ synchronously and the result callback never runs.
 - **Invariants:** (I1) the app keeps running and shows `error_import_no_picker`
   on the shell's one `SnackbarHostState`. (I2) Only `pendingImportLaunch` goes
   back to `false`; the route and every other scan-flow field are unchanged, Scan
-  and Import stay tappable, and a retry shows a fresh snackbar. (I4) Only
+  and Import stay tappable, and a retry shows a fresh snackbar that replaces
+  the previous one instead of queueing behind it. (I4) Only
   `ActivityNotFoundException` thrown by the PDF launch is translated; any other
   exception propagates unchanged, with no callback run and no log line.
   (I5) With a picker present the intent, MIME type, result and cancellation
