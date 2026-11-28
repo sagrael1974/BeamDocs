@@ -68,6 +68,8 @@ class ScopeReviewTest(unittest.TestCase):
         self.assertEqual(argv[:2], ["codex", "exec"])
         self.assertIn("read-only", argv)
         self.assertIn("mcp_servers={}", argv)
+        self.assertEqual(argv[argv.index("-m") + 1], "gpt-6.2-sol")
+        self.assertIn('model_reasoning_effort="high"', argv)
         self.assertIn("| AC1 | works |", stdin)
         self.assertIn("PAGE_TOOLS_PLAN.md", stdin)
         self.assertIn("second reviewer", stdin)
@@ -92,6 +94,7 @@ class ScopeReviewTest(unittest.TestCase):
         self.assertIn("round=2 status=CLEAN", out)
         argv, stdin = fake.calls[1]
         self.assertEqual(argv[:4], ["codex", "exec", "resume", THREAD])
+        self.assertEqual(argv[argv.index("-m") + 1], "gpt-6.2-sol")
         self.assertIn("F1 accepted", stdin)
         self.assertIn("| AC1 | works |", stdin)
 

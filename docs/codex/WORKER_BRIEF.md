@@ -80,8 +80,9 @@ Rafael sees one approval question with both reviews already in it.
 
 - A product or protected-scope question either reviewer raises goes to
   Rafael. Neither reviewer decides it.
-- Codex uses the model and effort from Rafael's `~/.codex/config.toml` and
-  counts against his ChatGPT plan's limits.
+- Codex runs on `gpt-6.2-sol` at high effort, set in the script (Rafael,
+  2026-11-28: `gpt-6.2-astra` used too many tokens). It does not follow his
+  `~/.codex/config.toml`, and it counts against his ChatGPT plan's limits.
 - Rafael may still review a table in the Codex app himself; the script only
   replaces the pasting.
 

@@ -9,8 +9,9 @@ The coordinator runs this instead of Rafael pasting the table into Codex
 Round 1 starts a Codex thread with `docs/codex/SCOPE_REVIEW_PROMPT.md`.
 A call with `--reply` resumes the same thread (`<out>/thread.txt`) with the
 revised table and the coordinator's answer to each finding, so Codex keeps
-its earlier findings in mind. Codex runs read-only, with the model and effort
-from Rafael's `~/.codex/config.toml` and no MCP servers.
+its earlier findings in mind. Codex runs read-only, on MODEL at EFFORT
+(Rafael's choice, independent of his `~/.codex/config.toml`) and with no MCP
+servers.
 
 Writes `<out>/round-<n>.json` and `<out>/round-<n>.md`. The status comes from
 the findings, not from Codex's own verdict: OPEN when any blocker or major
@@ -31,6 +32,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PROMPT = ROOT / "docs" / "codex" / "SCOPE_REVIEW_PROMPT.md"
 SEVERITIES = ("blocker", "major", "minor")
+# Rafael 2026-11-28: gpt-6.2-astra used too many tokens; reviews run on sol, high.
+MODEL = "gpt-6.2-sol"
+EFFORT = "high"
 TIMEOUT_S = 40 * 60
 
 SCHEMA = {
@@ -143,7 +147,8 @@ def review(args, run=real_run):
     answer_file = out / f"round-{round_no}.answer.json"
     if answer_file.exists():
         answer_file.unlink()
-    common = ["--sandbox", "read-only", "--json", "--output-schema", str(schema_file.resolve()),
+    common = ["-m", MODEL, "-c", f'model_reasoning_effort="{EFFORT}"',
+              "--sandbox", "read-only", "--json", "--output-schema", str(schema_file.resolve()),
               "-o", str(answer_file.resolve()), "-c", "mcp_servers={}"]
 
     if args.reply:
