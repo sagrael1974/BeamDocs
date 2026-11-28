@@ -3254,6 +3254,14 @@ Near-term:
   (`SettingsPlatformHostFactory`) and the reminder notification settings walk
   (`ReminderNotificationHostFactory`), where a failed start can leave the
   marker armed.
+- Post-use wipes of a loaded saved signature (from the revision save wipe,
+  2026-11-28; the loader already zeroes an array a cancelled caller never
+  receives): (a) `SelectSigningSignatureUseCase.decodePreview` does not zero
+  the PNG after decoding the editor preview; (b) `LoadSavedSignatureBitmapUseCase`
+  does not zero it after decoding the Settings preview; (c) the
+  `StampBitmapLoader` fallback that loads its own bytes when none are held does
+  not zero them; production always passes held bytes, so consider removing the
+  fallback instead.
 
 Release blockers:
 - Verify the Stage 3 billing/Pro release boundary before release and confirm no

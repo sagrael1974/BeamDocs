@@ -193,7 +193,8 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
         openDatabases.clear()
     }
 
-    private fun documentsRepository(
+    /** The production document queries over [database], as a revision save reads its document. */
+    fun documentsRepository(
         database: AppDatabase,
         documentStore: EncryptedSecureDocumentStore
     ): DocumentsRepositoryImpl {

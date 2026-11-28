@@ -1331,8 +1331,8 @@ ordered element payloads, original/current PDFs and thumbnails.
     `DocumentRevisionSigningRepository.loadRevision`, `.saveRevision` and
     `CommittedLayoutReader.read(documentId)`. Observed caller behavior, not
     changed by this entry: `LoadSigningSessionUseCase` decodes and wipes the
-    signature PNG; the `saveRevision` early returns such as `Stale` do not wipe
-    it (follow-up candidate).
+    signature PNG; `saveRevision` zeroes it on every exit (see "Revision save
+    signature wipe" below).
   - *Tests:* `DocumentRevisionReaderTest`: (1a) unreadable signature snapshot,
     (1b) throwing signature lookup (registry) and throwing signature read
     (store seam), (1c) caller cancelled during the lookup,
@@ -1341,6 +1341,49 @@ ordered element payloads, original/current PDFs and thumbnails.
     caller is cancelled before it runs); (2) the propagation asserts of (1b)-(1d)
     and diff review for "no new log"; (3) a returned read hands over the very
     arrays it decrypted, unwiped.
+- **Revision save signature wipe (2026-11-28):** the save side of the full
+  revision read. Owner: `DocumentRevisionSigningRepository.saveRevision`
+  (`:data:signatures`); the loader hand-off is owned by
+  `SignatureRepository.loadSignatureBytes`.
+  - *Buffers:* the committed snapshot PNG (`CommittedRevision.signaturePng`
+    from the full revision read), the saved PNG a signature new to the session
+    loads (`loadSignatureBytes`), and the loader's own decrypted array before
+    it reaches its caller.
+  - *Invariants:* (I1) the save owns each PNG array from its successful
+    hand-off: the read returned a `Read`, or `loadSignatureBytes` returned;
+    (I2) it keeps the array intact while `RevisionRenderer.render` (held bytes
+    of `StampBitmapLoader`) or `RevisionPublisher.publish`
+    (`DocumentRevisionCommitter` writes `RevisionSignature.New.pngBytes` into
+    the snapshot during the commit) can read it; (I3) it zeroes it in one
+    `finally` on every exit of `saveRevision`: an early validation return, a
+    reset, a failed or throwing render, every publish outcome, the
+    post-commit refresh, a throwing or cancelled saved-signature load, any
+    other throw or cancellation, including exits before either consumer runs;
+    outcomes, exceptions and cancellations propagate unchanged; (I4) an array
+    `loadSignatureBytes` decrypted that `withContext` drops at its exit because
+    the caller was cancelled is zeroed (through `producedOn`) and the
+    cancellation propagates; a returned array is intact and the caller's.
+  - *Consumers:* `SaveDocumentRevisionUseCase` (API unchanged),
+    `PdfRevisionRenderer` / `StampBitmapLoader`, `DocumentRevisionCommitter`
+    (does not wipe; ownership stays with the save); for (I4) the five
+    `loadSignatureBytes` callers (`DocumentRevisionSigningRepository`,
+    `SelectSigningSignatureUseCase`, `LoadSavedSignatureBitmapUseCase`,
+    `BdbakSavedSignature`, the `StampBitmapLoader` fallback). Their own
+    post-use wipes are not part of this entry (Project Memory, Open
+    Follow-Ups).
+  - *Test doubles:* `RevisionSaveFakes` (copies the bytes inside the render
+    and publish calls), the `DocumentRevisionSigningRepositoryTest` fakes and
+    `RevisionSaveDeviceHarness` (a fresh array per read and load; the fake
+    publisher copies `New.pngBytes` while publishing).
+  - *Tests:* (I1)/(I3) `RevisionSaveSignatureWipeTest`: every validation exit,
+    the new and the kept signature through every render and publish outcome,
+    reset, cancellation from render, publish, the reset thumbnail, the
+    post-commit refresh and the saved-signature load; (I2) the same tests
+    assert copies taken during render and publish, and on a device
+    `RevisionSaveSnapshotDeviceTest` (`:app` androidTest, production
+    committer) proves the committed snapshot decrypts to the fixture PNG;
+    (I4) `SignatureLoadHandOffTest`. A dropped wipe is behaviourally tested,
+    not statically detected (review only).
 
 ### Reminder And Notification Boundary
 
