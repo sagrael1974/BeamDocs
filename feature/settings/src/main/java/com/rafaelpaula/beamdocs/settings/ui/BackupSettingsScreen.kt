@@ -24,8 +24,8 @@ import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
-import com.rafaelpaula.beamdocs.core.ui.components.rememberReplacingSnackbarMessage
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSubpageTopBar
+import com.rafaelpaula.beamdocs.core.ui.components.rememberReplacingSnackbarMessage
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.launch.launchOrNoHandler
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
