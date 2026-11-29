@@ -857,6 +857,36 @@ Redesign B contrast rules, and Rafael confirms it on the F4 token sheet render.
 Kotlin roles and that dataset equal (every key, both modes, folder pairs, scrim
 alpha).
 
+**Token sheet (F4b, landed 2026-11-29).** The 12 renders (light and dark,
+Polish and German, font scale 100, 150 and 200 percent) are drawn off screen by
+`RedesignBTokenSheetInstrumentedTest` in the `:core:ui` androidTest on the
+emulator `BeamDocs_D1`, at 412 dp and a fixed density of 2.0 (824 px wide), and
+published by the procedure in `docs/codex/COMMANDS.md` -> Redesign B token
+sheet. Each sheet shows, from the real `RedesignB*` objects: every `derived`
+colour of its mode as a `tlo` area with a `tresc` area in the partner role it
+is read with (for example `snackbar-message` on `snackbar-container`), all
+colour roles with their hex, the folder pairs, all type styles with their
+`size/lineHeight`, all radii, and the real `RedesignBSunnyShape` (96x96 and
+120x80 dp, closed outline) and `RedesignBFolderIconShape` (48 and 56 dp) beside
+the canvas paths in the same field (`RedesignBCanvasGeometry`).
+`RedesignBDerivedTokens` lists the 54 marked values (46 F1, 6 F2, 2 F3) and
+`RedesignBDerivedTokensSyncTest` holds that list equal to the `# derived`
+lines of this group. The marks stay as the provenance of the values.
+**Confirmed (Rafael, 2026-11-29):** every `derived (F1)`, `derived (F2)` and
+`derived (F3)` value, on the set rendered from commit
+`ea5379d79a224172568124386df23d51c31a8a03` (manifest run
+`39d86f49-8369-4ca8-894d-fd9fd282df9c`). A later change of a value needs a new
+set and a new confirmation.
+
+**Font scale in the renders (measured on `BeamDocs_D1`, API 34, 2026-11-29).**
+The 150 and 200 percent variants of the F2 type render and of this sheet use
+Compose's `Density(density, fontScale)`, which applies the Android 14
+nonlinear font scaling: at 200 percent a 14 sp text grows 1.85 times and a
+30 sp text 1.27 times. So the renders show what Android 14 and newer draw, not
+a linear worst case. Android 10 to 13 (minSdk 29) scales linearly, a 30 sp
+title is 60 sp there at 200 percent, and no render covers that yet: each step 2
+screen slice checks 200 percent on an Android version below 14 as well.
+
 Colour:
 
 - Light is **F1 Szafir i słonecznik** (chosen 18.11, folder correction

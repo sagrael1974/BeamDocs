@@ -309,6 +309,40 @@ python -I scripts/qa/test_device.py   # unit tests, no device needed
   (`emulator -avd BeamDocs_D0`); if `adb devices` shows it `unauthorized`, run
   `adb -s emulator-5554 reconnect`.
 
+### Redesign B token sheet
+
+The 12 PNG that Rafael checks (F4b) come from one instrumented run on
+`BeamDocs_D1` and reach the host only when that run's own assertions passed.
+No other device, phone or AVD is used.
+
+1. `adb devices` only lists the devices. The chosen `emulator-NNNN` must
+   answer `BeamDocs_D1` to `adb -s <serial> emu avd name`. If none, or more
+   than one, answers `BeamDocs_D1`, stop: there is no run without an
+   unambiguous serial.
+2. Run the test on that serial, passing the full HEAD SHA. The root
+   `gradle.properties` keeps `leaveApksInstalledAfterRun=true` (see Device QA):
+
+   ```powershell
+   $env:ANDROID_SERIAL = "<serial>"
+   .\gradlew.bat :core:ui:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.rafaelpaula.beamdocs.core.ui.theme.RedesignBTokenSheetInstrumentedTest" "-Pandroid.testInstrumentationRunnerArguments.beamdocsSheetSha=<full SHA of HEAD>" --console=plain
+   ```
+
+   The test empties its output directory first and writes `manifest.json`
+   (SHA, run id, 12 names, mode, language, scale, size, SHA-256) last, after
+   every assertion. A red run leaves PNGs without a manifest.
+3. Publish the set with the same serial and SHA:
+
+   ```powershell
+   python -I scripts/qa/pull_token_sheet.py --serial <serial> --sha <full SHA of HEAD>
+   ```
+
+   It copies to `tmp/redesign-b-token-sheet/<first 8 of the SHA>/` (or
+   `--dest-root <dir>`) only when the manifest exists and names this SHA,
+   exactly the 12 PNGs are there, and every size and SHA-256 matches; any
+   other outcome exits non-zero and leaves the previous set untouched.
+   `python -I scripts/qa/test_pull_token_sheet.py` tests it without a device;
+   like `test_device.py` it is not part of `codex_check.ps1`.
+
 ## Document Open Performance
 
 Generate the local Baseline Profile for the Home -> Detail first-page path:
