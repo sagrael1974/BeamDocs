@@ -270,7 +270,7 @@ redesignB:
   decided: 2026-11-28
   supersedes: paletteProposals.quiet-professional and the Roboto-Flex-only type scale (2026-11-28)
   source: Rafael's design canvas "BeamDocs - 3 kierunki", page "B · Ekspresja", boards B-System-Kolory, B-System-Kolory-Korekta, B-System-Typografia, B-System-Komponenty, B-Start-Ciemny-Granat
-  note: Target values mapped onto existing token names. Colours are in `:core:ui` since the F1 foundation slice (RedesignBColor.kt, RedesignBPalette.kt), complete (no key is open) and held equal to this group by RedesignBDesignSyncTest and the redesignB-tokens dataset in docs/design.html. A line ending in "# derived (F1)" was not set on the canvas and was chosen in F1 against the contrast floors; Rafael confirms those on the F4 token sheet render. The colors, typography and rounded groups above stay the current Color.kt / Type.kt / Shape.kt values and no screen reads the B colours until the theme switch (F4) and each screen's opt-in; this group moves into them when the last screen has migrated.
+  note: Target values mapped onto existing token names. Colours are in `:core:ui` since the F1 foundation slice (RedesignBColor.kt, RedesignBPalette.kt), complete (no key is open) and held equal to this group by RedesignBDesignSyncTest and the redesignB-tokens dataset in docs/design.html. A line ending in "# derived (F1)" was not set on the canvas and was chosen in F1 against the contrast floors; Rafael confirms those on the F4 token sheet render. The colors, typography and rounded groups above stay the current Color.kt / Type.kt / Shape.kt values and no screen reads the B colours until the theme switch (F4) and each screen's opt-in; this group moves into them when the last screen has migrated. Typography is in `:core:ui` since the F2 slice (RedesignBType.kt, res/font/bricolage_grotesque.ttf), held equal to the typography group below by RedesignBTypeSyncTest; a line ending in "# derived (F2)" was not set on the canvas and is confirmed by Rafael on the F4 render.
   colors:
     light:
       # F1 Szafir i słonecznik (18.11, folder correction 24.11); F1 foundation 29.11
@@ -485,6 +485,11 @@ redesignB:
       wordmark: Source Serif 4 (until the logo A wordmark becomes a graphic)
       removed: Plus Jakarta Sans
       delivery: bundled in res/font, no downloadable fonts
+    foundation:
+      roles: Bricolage Grotesque for screen-title, display*, headline* and title-large; Roboto Flex (wght axis only, as AppFontFamily today) for every other slot; Source Serif 4 stays the wordmark
+      opsz: a fixed number per style equal to its nominal size in sp, set with FontVariation.Setting(opsz), the same at every font scale (Compose loads Font(resId) with the application context font scale and caches without it, so FontVariation.opticalSizing is not used); wdth stays 100; tracking 0
+      file: core/ui/src/main/res/font/bricolage_grotesque.ttf (BricolageGrotesque[opsz,wdth,wght].ttf unchanged, google/fonts 6ce172f74aa355ea43eb964fa4a91570a4d3064d, licence in docs/licenses/fonts/Bricolage_Grotesque_OFL.txt)
+      consumers: none in production until the theme switch (F4); RedesignBAdoptionGuardTest holds that
     screen-title:
       fontFamily: Bricolage Grotesque
       fontSize: 40sp
@@ -497,11 +502,29 @@ redesignB:
       fontWeight: 800
       lineHeight: 44sp
       letterSpacing: 0sp
+    display-medium:
+      fontFamily: Bricolage Grotesque
+      fontSize: 34sp
+      fontWeight: 800
+      lineHeight: 40sp  # derived (F2)
+      letterSpacing: 0sp
+    display-small:
+      fontFamily: Bricolage Grotesque
+      fontSize: 30sp
+      fontWeight: 800
+      lineHeight: 36sp  # derived (F2)
+      letterSpacing: 0sp
     headline-large:
       fontFamily: Bricolage Grotesque
       fontSize: 26sp
       fontWeight: 800
       lineHeight: 32sp
+      letterSpacing: 0sp
+    headline-medium:
+      fontFamily: Bricolage Grotesque
+      fontSize: 24sp
+      fontWeight: 800
+      lineHeight: 30sp  # derived (F2)
       letterSpacing: 0sp
     headline-small:
       fontFamily: Bricolage Grotesque
@@ -515,11 +538,23 @@ redesignB:
       fontWeight: 700
       lineHeight: 24sp
       letterSpacing: 0sp
+    title-small:
+      fontFamily: Roboto Flex
+      fontSize: 15sp
+      fontWeight: 700
+      lineHeight: 20sp  # derived (F2)
+      letterSpacing: 0sp
     title-medium:
       fontFamily: Roboto Flex
       fontSize: 16sp
       fontWeight: 700
       lineHeight: 22sp
+      letterSpacing: 0sp
+    body-large:
+      fontFamily: Roboto Flex
+      fontSize: 16sp
+      fontWeight: 400
+      lineHeight: 24sp  # derived (F2)
       letterSpacing: 0sp
     body-medium:
       fontFamily: Roboto Flex
@@ -544,6 +579,12 @@ redesignB:
       fontSize: 12sp
       fontWeight: 600
       lineHeight: 16sp
+      letterSpacing: 0sp
+    body-small:
+      fontFamily: Roboto Flex
+      fontSize: 12sp
+      fontWeight: 400
+      lineHeight: 16sp  # derived (F2)
       letterSpacing: 0sp
   rounded:
     compact-action: 10dp
