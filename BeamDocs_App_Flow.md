@@ -509,7 +509,9 @@ called only through `ScannerClient.parseResult`.
   `SignatureSettingsScreen` and `SignDocumentSession` ignore `ScanFailed` as they
   ignore `Cancelled` (no visible change there; pinned by review only).
 - **Tests per invariant:** `PdfReady`, missing PDF and the send-failure mapper
-  function: `ScannerResultMapperTest` (JVM, `:core:scanner`). Classifier
+  function: `ScannerResultMapperTest` (JVM, `:core:scanner`; the mapper function
+  alone, not that `parseResult` calls it). `:core:scanner` JVM tests have no
+  Robolectric, so every case on a real `Intent` runs on D1 only, not in CI. Classifier
   positive and negatives (null data, action without the extra, wrong or missing
   action with the extra, `RESULT_OK` with the shape), `parseResult` giving
   `ScanFailed` for the shape and `Cancelled` for the cancelled negatives, a
