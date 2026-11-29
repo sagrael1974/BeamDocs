@@ -1164,7 +1164,7 @@ future extraction, not a component to import.
 | `BeamDestructiveConfirmDialog` | Shared confirmation surface for irreversible local actions; use it for document, folder, reminder, signature, scan-discard and comparable deletion/forget flows. | same name |
 | `BeamDialog` | Non-destructive decision or short input - consent, a name, a password, a choice from a list. Renders through the same `BeamDialogFrame` as the destructive dialog: title, optional message, content, Cancel and a plain primary confirm. | same name |
 | `BeamUnsavedChangesDialog` | Leaving would lose unsaved work: Discard (danger pill, start of the row), Keep editing (the dismiss, also Back and a tap outside) and Save (plain primary, end of the row), through the same `BeamDialogFrame`. Used by the fill-and-sign editor's exit. | same name |
-| `BeamSnackbarHost` | The one snackbar appearance: Material's queue, duration, action and live region on `surfaceFloating` with a primary action, plus the swipe-to-dismiss Material does not provide. The caller keeps its own bottom reservation above sticky bars and docks. | same name |
+| `BeamSnackbarHost` | The one snackbar appearance: Material's queue, duration, action and live region on `surfaceFloating` with a primary action under Quiet Professional (under Redesign B the four `snackbar-*` roles, `docs/design.md` -> Redesign B D4a), plus the swipe-to-dismiss Material does not provide. The caller keeps its own bottom reservation above sticky bars and docks. | same name |
 | `SelectionTopAppBar` | Shared multi-select header for document surfaces; preserve the regular top-level header footprint so selection never shifts list content. | none shared: `HomeTopBar`, `DocumentsTopBar`, `SearchOverlaySelectionHeader` |
 | `BeamQuickActions` | Adaptive quick action layout that stacks safely at narrow width or large font scale. | same name |
 | Feature-local bottom rail | Short, repeated document-workspace actions when one-handed access matters; keep 48dp+ touch targets, use equal footprints unless a workflow explicitly needs a dominant sticky CTA, and allow labels to wrap before truncating. | `DetailRailShell`, `DetailActionRail` |
@@ -1838,7 +1838,9 @@ Rules:
 - **Supersedes, 2026-09-10 (Design Consistency Slice 14):** snackbars are not
   the inverse surface. `BeamSnackbarHost` puts them on `surfaceFloating` with a
   primary action, so a routine confirmation is not the loudest element on
-  screen. A success and a failure share the look; the message names which. A
+  screen. Under Redesign B the host reads the four `snackbar-*` roles instead
+  (`docs/design.md` -> Redesign B D4a); the queue, results and gesture below do
+  not change. A success and a failure share the look; the message names which. A
   message that only announces the screen the user is already looking at is not
   shown.
 - **Supersedes, 2026-09-20:** a snackbar can be swiped away. Material3's

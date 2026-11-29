@@ -1,0 +1,41 @@
+package com.rafaelpaula.beamdocs.core.ui.theme
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+
+/**
+ * The visual design the theme root renders (F4a of the Redesign B foundation). Quiet Professional is
+ * the shipped design; Redesign B is the one `docs/design.md` -> Redesign B describes. Only
+ * `ScannerAppTheme` takes a value; `RedesignBAdoptionGuardTest` keeps every screen from naming it
+ * until a screen slice opts in.
+ */
+enum class BeamDesign { QuietProfessional, RedesignB }
+
+internal val LocalBeamDesign = staticCompositionLocalOf { BeamDesign.QuietProfessional }
+
+/** The colour scheme, type scale, shapes and palette of one design in one mode. */
+@Immutable
+internal class BeamThemeValues(
+    val colorScheme: ColorScheme,
+    val typography: Typography,
+    val shapes: Shapes,
+    val palette: BeamPalette
+)
+
+private val QuietProfessionalLight =
+    BeamThemeValues(LightColorScheme, AppTypography, BeamShapes, BeamPaletteLight)
+private val QuietProfessionalDark =
+    BeamThemeValues(DarkColorScheme, AppTypography, BeamShapes, BeamPaletteDark)
+private val RedesignBLight =
+    BeamThemeValues(RedesignBLightColorScheme, RedesignBType.typography, RedesignBShapes, RedesignBPaletteLight)
+private val RedesignBDark =
+    BeamThemeValues(RedesignBDarkColorScheme, RedesignBType.typography, RedesignBShapes, RedesignBPaletteDark)
+
+/** The one place that picks a design's values; the same instances every call. */
+internal fun beamThemeValues(design: BeamDesign, dark: Boolean): BeamThemeValues = when (design) {
+    BeamDesign.QuietProfessional -> if (dark) QuietProfessionalDark else QuietProfessionalLight
+    BeamDesign.RedesignB -> if (dark) RedesignBDark else RedesignBLight
+}

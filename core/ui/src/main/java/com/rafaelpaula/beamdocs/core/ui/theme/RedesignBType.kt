@@ -15,8 +15,8 @@ import com.rafaelpaula.beamdocs.core.ui.R
  * `docs/design.md` -> `redesignB.typography` name, and `RedesignBTypeSyncTest` holds this file equal
  * to `design.md`.
  *
- * Nothing in the app reads these yet: `AppTypography` in `Type.kt` stays the one in use until the
- * theme switch (F4) and the per-screen opt-in, and `RedesignBAdoptionGuardTest` keeps
+ * Since F4a the theme switch (`beamThemeValues`) reads them, but no screen has opted in, so
+ * `AppTypography` in `Type.kt` stays the one in use, and `RedesignBAdoptionGuardTest` keeps
  * `R.font.bricolage_grotesque` out of every other production file. Values marked `derived (F2)` in
  * `design.md` were not set on the design canvas.
  *

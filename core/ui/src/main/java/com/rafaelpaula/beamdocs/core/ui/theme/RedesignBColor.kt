@@ -7,8 +7,9 @@ import androidx.compose.ui.graphics.Color
  * its `docs/design.md` -> `redesignB` name, and `RedesignBDesignSyncTest` holds this file equal to
  * `design.md` and to the `redesignB-tokens` dataset in `docs/design.html`.
  *
- * Nothing in the app reads these yet: the Quiet Professional palette in `Color.kt` stays the one
- * in use until the theme switch (F4) and the per-screen opt-in. Values marked `derived (F1)` in
+ * Since F4a the theme switch (`beamThemeValues`) and the snackbar host (`beamSnackbarColors`) read
+ * these, but no screen has opted in, so the Quiet Professional palette in `Color.kt` stays the one
+ * in use. Values marked `derived (F1)` in
  * `design.md` were chosen against the contrast floors in `RedesignBPaletteContractTest`, not
  * taken from the design canvas.
  */
