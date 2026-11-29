@@ -7,7 +7,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -535,24 +534,6 @@ internal val BeamPaletteLight = BeamPalette(
     bottomNavScanBottom = BottomNavScanBottomLight,
     bottomNavScanContent = BottomNavScanContentLight,
 )
-
-object BeamColors {
-    val current: BeamPalette
-        @Composable
-        @ReadOnlyComposable
-        get() {
-            val scheme = MaterialTheme.colorScheme
-            val isDark = scheme.surface.luminance() < 0.5f
-            return if (isDark) BeamPaletteDark else BeamPaletteLight
-        }
-
-    /**
-     * Palette for chrome drawn on top of a rendered PDF page. The page bitmap is
-     * white in both themes, so this chrome must not follow ThemeMode.
-     */
-    val onPaper: BeamPalette
-        get() = BeamPaletteLight
-}
 
 enum class DensityMode {
     Compact,

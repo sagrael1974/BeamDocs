@@ -7,8 +7,8 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * Redesign B palettes and colour schemes (F1 of the Redesign B foundation), built from the roles in
- * [RedesignBColor]. No screen uses them yet: `ScannerAppTheme` and `BeamColors` still pick the Quiet
- * Professional pair until the theme switch (F4) and each screen's opt-in.
+ * [RedesignBColor]. Since F4a the theme switch (`beamThemeValues`) reads them, but no screen has
+ * opted in, so `ScannerAppTheme` and `BeamColors` still render the Quiet Professional pair.
  *
  * Every field of [BeamPalette] and every role of the pinned Material 3 [ColorScheme] has an entry in
  * the field-to-role maps below, and `RedesignBPaletteMapTest` holds the two declarations (the

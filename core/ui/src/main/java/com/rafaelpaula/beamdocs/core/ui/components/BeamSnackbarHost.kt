@@ -13,7 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
+import com.rafaelpaula.beamdocs.core.ui.theme.LocalBeamDesign
+import com.rafaelpaula.beamdocs.core.ui.theme.beamSnackbarColors
 
 /**
  * The one snackbar in BeamDocs.
@@ -23,7 +24,9 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
  * louder than anything else on screen. This host keeps Material's mechanics
  * untouched: queueing, duration, the action and dismiss results and the
  * accessibility live region all come from `SnackbarHost` and `Snackbar`. Only
- * the appearance moves onto the floating surface menus and dialogs already use.
+ * the appearance moves onto the floating surface menus and dialogs already use
+ * under Quiet Professional, or onto the `snackbar-*` roles of Redesign B
+ * (`docs/design.md` -> Redesign B, D4a); `beamSnackbarColors` picks the four colours.
  *
  * Swipe is the one mechanic Material does not bring. `SnackbarHost` exposes a
  * dismiss action to TalkBack and nothing to a finger, so a confirmation sits
@@ -45,6 +48,7 @@ fun BeamSnackbarHost(
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
+    val colors = beamSnackbarColors(LocalBeamDesign.current, palette.isDark, palette)
     val positionalThreshold = SwipeToDismissBoxDefaults.positionalThreshold
     SnackbarHost(hostState = hostState, modifier = modifier) { data ->
         val swipeState = remember(data) {
@@ -61,11 +65,11 @@ fun BeamSnackbarHost(
             Snackbar(
                 snackbarData = data,
                 shape = RoundedCornerShape(BeamRadius.lg),
-                containerColor = BeamSurface.surfaceFloating,
-                contentColor = palette.text,
-                actionColor = palette.primary,
-                actionContentColor = palette.primary,
-                dismissActionContentColor = palette.textSub
+                containerColor = colors.container,
+                contentColor = colors.message,
+                actionColor = colors.action,
+                actionContentColor = colors.action,
+                dismissActionContentColor = colors.dismiss
             )
         }
     }

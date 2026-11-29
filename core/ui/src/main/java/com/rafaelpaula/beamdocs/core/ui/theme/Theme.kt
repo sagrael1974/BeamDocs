@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -110,6 +111,7 @@ internal val LightColorScheme = lightColorScheme(
 @Composable
 fun ScannerAppTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
+    design: BeamDesign = BeamDesign.QuietProfessional,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (themeMode) {
@@ -117,48 +119,32 @@ fun ScannerAppTheme(
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+
+    val values = beamThemeValues(design, darkTheme)
+    val background = values.colorScheme.background
     val view = LocalView.current
 
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = if (darkTheme) {
-                BeamDarkBackground.toArgb()
-            } else {
-                BeamLightBackground.toArgb()
-            }
+            window.statusBarColor = background.toArgb()
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
         }
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = AppTypography,
-        shapes = BeamShapes
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .beamAppBackground(darkTheme)
+    CompositionLocalProvider(LocalBeamDesign provides design) {
+        MaterialTheme(
+            colorScheme = values.colorScheme,
+            typography = values.typography,
+            shapes = values.shapes
         ) {
-            content()
-        }
-    }
-}
-
-private val BeamDarkBackground = BackgroundDark
-private val BeamLightBackground = BackgroundLight
-
-private fun Modifier.beamAppBackground(darkTheme: Boolean): Modifier {
-    return if (darkTheme) {
-        drawBehind {
-            drawRect(BeamDarkBackground)
-        }
-    } else {
-        drawBehind {
-            drawRect(BeamLightBackground)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawBehind { drawRect(background) }
+            ) {
+                content()
+            }
         }
     }
 }
