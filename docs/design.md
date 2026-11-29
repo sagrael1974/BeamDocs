@@ -857,6 +857,23 @@ Redesign B contrast rules, and Rafael confirms it on the F4 token sheet render.
 Kotlin roles and that dataset equal (every key, both modes, folder pairs, scrim
 alpha).
 
+**Token sheet (F4b, landed 2026-11-29).** The 12 renders (light and dark,
+Polish and German, font scale 100, 150 and 200 percent) are drawn off screen by
+`RedesignBTokenSheetInstrumentedTest` in the `:core:ui` androidTest on the
+emulator `BeamDocs_D1`, at 412 dp and a fixed density of 2.0 (824 px wide), and
+published by the procedure in `docs/codex/COMMANDS.md` -> Redesign B token
+sheet. Each sheet shows, from the real `RedesignB*` objects: every `derived`
+colour of its mode as a `tlo` area with a `tresc` area in the partner role it
+is read with (for example `snackbar-message` on `snackbar-container`), all
+colour roles with their hex, the folder pairs, all type styles with their
+`size/lineHeight`, all radii, and the real `RedesignBSunnyShape` (96x96 and
+120x80 dp, closed outline) and `RedesignBFolderIconShape` (48 and 56 dp) beside
+the canvas paths in the same field (`RedesignBCanvasGeometry`).
+`RedesignBDerivedTokens` lists the 54 marked values (46 F1, 6 F2, 2 F3) and
+`RedesignBDerivedTokensSyncTest` holds that list equal to the `# derived`
+lines of this group. The marks stay as the provenance of the values. Rafael's
+confirmation of the values is not recorded yet.
+
 Colour:
 
 - Light is **F1 Szafir i słonecznik** (chosen 18.11, folder correction
