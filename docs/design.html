@@ -354,41 +354,259 @@
 
     <section>
       <h2>Palette Direction</h2>
-      <p class="section-note"><strong>Superseded 2026-11-28:</strong> Redesign B (light F1 Szafir i słonecznik, dark Granat przygaszony, Roboto Flex text with Bricolage Grotesque titles) is the accepted target; see <code>redesignB</code> and "Redesign B" in <code>docs/design.md</code>. Quiet Professional below stays the palette in code until the step 1 code foundation, which moves the Redesign B values into the token tables of this page.</p>
+      <p class="section-note"><strong>Superseded 2026-11-28:</strong> Redesign B (light F1 Szafir i słonecznik, dark Granat przygaszony, Roboto Flex text with Bricolage Grotesque titles) is the accepted target; see <code>redesignB</code> and "Redesign B" in <code>docs/design.md</code>. Its colours are in <code>:core:ui</code> since the F1 foundation, but no screen reads them yet: Quiet Professional below stays the palette on every screen, and the token tables of this page move to the Redesign B values when the last screen has migrated.</p>
       <div class="proposal-grid">
-        <div class="proposal-card recommended">
+        <!-- redesignB:begin -->
+        <div class="proposal-card recommended" id="redesignB-card">
           <h3>Redesign B · F1 + Granat przygaszony (accepted target)</h3>
-          <p>Sapphire is the only strong action colour, sunflower marks deadlines only (never Pro), one fixed colour per folder. Dark mode uses colour as an accent, not fills; full blue only on the Scan FAB. Values pending code.</p>
-          <div class="mini-swatches">
-            <div class="mini-swatch" style="--swatch:#F2F5FC"></div>
-            <div class="mini-swatch" style="--swatch:#1D4ED8"></div>
-            <div class="mini-swatch" style="--swatch:#D6E2FF"></div>
-            <div class="mini-swatch" style="--swatch:#0B1640"></div>
-            <div class="mini-swatch" style="--swatch:#4F8BFF"></div>
-            <div class="mini-swatch" style="--swatch:#FFD43B"></div>
-          </div>
-          <div class="mini-swatches">
-            <div class="mini-swatch" style="--swatch:#0C0F17"></div>
-            <div class="mini-swatch" style="--swatch:#151924"></div>
-            <div class="mini-swatch" style="--swatch:#3D6BF0"></div>
-            <div class="mini-swatch" style="--swatch:#1E2C57"></div>
-            <div class="mini-swatch" style="--swatch:#4A66AE"></div>
-            <div class="mini-swatch" style="--swatch:#F2CF5B"></div>
-          </div>
-          <div class="token-list">
-            <div class="token-row"><strong>Background light/dark</strong><span>#F2F5FC / #0C0F17</span></div>
-            <div class="token-row"><strong>Surface</strong><span>#FFFFFF / #151924</span></div>
-            <div class="token-row"><strong>Text / secondary</strong><span>#0B1530, #3E4A66 / #E8EBF2, #A7AEC2</span></div>
-            <div class="token-row"><strong>Primary action</strong><span>#1D4ED8 / #3D6BF0</span></div>
-            <div class="token-row"><strong>Tonal container</strong><span>#D6E2FF on #0F2B80 / #1E2C57 on #C9D6F2</span></div>
-            <div class="token-row"><strong>Nav bar / active</strong><span>#0B1640, #4F8BFF / #121726, #4A66AE</span></div>
-            <div class="token-row"><strong>Deadline</strong><span>#FFD43B on #3D2E00 / #F2CF5B on card</span></div>
-            <div class="token-row"><strong>Error</strong><span>#B3261E / #F2B8B5</span></div>
-            <div class="token-row"><strong>Folders light</strong><span>Dom #FFB4A8 · Finanse #5FBF72 · Auto #6FB6F5 · Zdrowie #FFB0D4 · Praca #C6BCFF · Gwarancje #4CC0C0</span></div>
-            <div class="token-row"><strong>Folders dark</strong><span>#3B2A27 · #26392C · #243447 · #3B2935 · #2E2B43 · #213838</span></div>
-            <div class="token-row"><strong>Type</strong><span>Roboto Flex text, Bricolage Grotesque titles, tracking 0</span></div>
-          </div>
+          <p>Sapphire is the only strong action colour, sunflower marks deadlines only (never Pro), one fixed colour per folder. Dark mode uses colour as an accent, not fills; full blue only on the Scan FAB. The values are in <code>:core:ui</code> (<code>RedesignBColor.kt</code>) since the F1 foundation but no screen reads them yet; every swatch and value below is built from the <code>redesignB-tokens</code> dataset, which a test holds equal to <code>docs/design.md</code> and the Kotlin roles.</p>
+          <div class="mini-swatches" id="redesignB-swatches-light"></div>
+          <div class="mini-swatches" id="redesignB-swatches-dark"></div>
+          <div class="token-list" id="redesignB-rows"></div>
+          <script type="application/json" id="redesignB-tokens">
+          {
+            "colors": {
+              "light": {
+                  "background": "#F2F5FC",
+                  "bottom-shell-surface": "#F2F5FC",
+                  "surface": "#FFFFFF",
+                  "surface-lowest": "#FFFFFF",
+                  "surface-bright": "#FFFFFF",
+                  "surface-dim": "#DBE2F2",
+                  "surface-alt": "#FFFFFF",
+                  "surface-low": "#E6EBF5",
+                  "surface-muted": "#E6EBF5",
+                  "surface-raised": "#E6EBF5",
+                  "surface-high": "#E6EBF5",
+                  "surface-highest": "#DBE2F2",
+                  "on-surface": "#0B1530",
+                  "on-surface-variant": "#3E4A66",
+                  "text-sub": "#3E4A66",
+                  "text-muted": "#556080",
+                  "text-disabled": "#8A93AD",
+                  "icon-primary": "#0B1530",
+                  "icon-secondary": "#556080",
+                  "divider": "#DBE2F2",
+                  "border-soft": "#DBE2F2",
+                  "outline-variant": "#DBE2F2",
+                  "outline": "#B4C0DE",
+                  "outline-strong": "#7480A3",
+                  "primary": "#1D4ED8",
+                  "primary-pressed": "#173EAD",
+                  "on-primary": "#FFFFFF",
+                  "primary-label": "#1D4ED8",
+                  "focused-border": "#1D4ED8",
+                  "fab-container": "#1D4ED8",
+                  "fab-content": "#FFFFFF",
+                  "bottom-nav-scan-top": "#1D4ED8",
+                  "bottom-nav-scan-bottom": "#1D4ED8",
+                  "bottom-nav-scan-content": "#FFFFFF",
+                  "primary-container": "#D6E2FF",
+                  "on-primary-container": "#0F2B80",
+                  "secondary": "#3E4A66",
+                  "on-secondary": "#FFFFFF",
+                  "secondary-container": "#D6E2FF",
+                  "on-secondary-container": "#0F2B80",
+                  "selected-container": "#D6E2FF",
+                  "on-selected-container": "#0F2B80",
+                  "smart": "#5B4CB0",
+                  "smart-container": "#D6E2FF",
+                  "success": "#1E7A45",
+                  "on-success": "#FFFFFF",
+                  "success-container": "#D6F0E0",
+                  "on-success-container": "#0F3D22",
+                  "warning": "#7A5600",
+                  "warning-container": "#FFD43B",
+                  "on-warning-container": "#3D2E00",
+                  "badge-deadline-content": "#7A5600",
+                  "overdue-content": "#4D3A00",
+                  "overdue-pill-container": "#FFE88A",
+                  "overdue-pill-content": "#4D3A00",
+                  "overdue-card-outline": "#D9AE00",
+                  "error": "#B3261E",
+                  "on-error": "#FFFFFF",
+                  "error-container": "#F9DEDC",
+                  "on-error-container": "#410E0B",
+                  "inverse-surface": "#0B1640",
+                  "inverse-on-surface": "#FFFFFF",
+                  "inverse-primary": "#4F8BFF",
+                  "snackbar-container": "#0B1640",
+                  "snackbar-message": "#FFFFFF",
+                  "snackbar-action": "#4F8BFF",
+                  "snackbar-dismiss": "#A9B8E6",
+                  "scrim": "#0B1640",
+                  "bottom-nav-container": "#0B1640",
+                  "bottom-nav-content": "#A9B8E6",
+                  "bottom-nav-selected-container": "#4F8BFF",
+                  "bottom-nav-selected-content": "#FFFFFF",
+                  "favorite-star-fill": "#E0A100",
+                  "favorite-star-outline": "#7A5600",
+                  "document-paper": "#FFFFFF",
+                  "last-scan-tile-container": "#1D4ED8",
+                  "last-scan-tile-content": "#FFFFFF",
+                  "favorites-counter-container": "#FFD43B",
+                  "favorites-counter-content": "#3D2E00"
+              },
+              "dark": {
+                  "background": "#0C0F17",
+                  "bottom-shell-surface": "#0C0F17",
+                  "surface": "#151924",
+                  "surface-lowest": "#0C0F17",
+                  "surface-bright": "#212739",
+                  "surface-dim": "#0C0F17",
+                  "surface-alt": "#151924",
+                  "surface-low": "#1B2030",
+                  "surface-muted": "#1B2030",
+                  "surface-raised": "#1B2030",
+                  "surface-high": "#1B2030",
+                  "surface-highest": "#212739",
+                  "on-surface": "#E8EBF2",
+                  "on-surface-variant": "#A7AEC2",
+                  "text-sub": "#A7AEC2",
+                  "text-muted": "#8F97AD",
+                  "text-disabled": "#626A80",
+                  "icon-primary": "#E8EBF2",
+                  "icon-secondary": "#8F97AD",
+                  "divider": "#252B3A",
+                  "border-soft": "#252B3A",
+                  "outline-variant": "#252B3A",
+                  "outline": "#343B4D",
+                  "outline-strong": "#6B7489",
+                  "primary": "#3D6BF0",
+                  "primary-pressed": "#3359D6",
+                  "on-primary": "#FFFFFF",
+                  "primary-label": "#9DB8FF",
+                  "focused-border": "#3D6BF0",
+                  "fab-container": "#3D6BF0",
+                  "fab-content": "#FFFFFF",
+                  "bottom-nav-scan-top": "#3D6BF0",
+                  "bottom-nav-scan-bottom": "#3D6BF0",
+                  "bottom-nav-scan-content": "#FFFFFF",
+                  "primary-container": "#1E2C57",
+                  "on-primary-container": "#C9D6F2",
+                  "secondary": "#A7AEC2",
+                  "on-secondary": "#0C0F17",
+                  "secondary-container": "#1E2C57",
+                  "on-secondary-container": "#C9D6F2",
+                  "selected-container": "#1E2C57",
+                  "on-selected-container": "#C9D6F2",
+                  "smart": "#B8ABF5",
+                  "smart-container": "#1E2C57",
+                  "success": "#7FCF9A",
+                  "on-success": "#0C0F17",
+                  "success-container": "#1F3A2B",
+                  "on-success-container": "#CDEFD8",
+                  "warning": "#F2CF5B",
+                  "warning-container": "#3A3216",
+                  "on-warning-container": "#F2CF5B",
+                  "badge-deadline-content": "#F2CF5B",
+                  "overdue-content": "#FFB89C",
+                  "overdue-pill-container": "#FFE88A",
+                  "overdue-pill-content": "#4D3A00",
+                  "overdue-card-outline": "#D9AE00",
+                  "error": "#F2B8B5",
+                  "on-error": "#410E0B",
+                  "error-container": "#8C1D18",
+                  "on-error-container": "#F9DEDC",
+                  "inverse-surface": "#E8EBF2",
+                  "inverse-on-surface": "#0B1530",
+                  "inverse-primary": "#1D4ED8",
+                  "snackbar-container": "#E8EBF2",
+                  "snackbar-message": "#0B1530",
+                  "snackbar-action": "#1D4ED8",
+                  "snackbar-dismiss": "#3E4A66",
+                  "scrim": "#000000",
+                  "bottom-nav-container": "#121726",
+                  "bottom-nav-content": "#A7AEC2",
+                  "bottom-nav-selected-container": "#4A66AE",
+                  "bottom-nav-selected-content": "#FFFFFF",
+                  "favorite-star-fill": "#E0A100",
+                  "favorite-star-outline": "#7A5600",
+                  "document-paper": "#EEF1F8",
+                  "last-scan-tile-container": "#1C2A52",
+                  "last-scan-tile-content": "#FFFFFF",
+                  "favorites-counter-container": "#3D3418",
+                  "favorites-counter-content": "#EBD38A"
+              }
+            },
+            "folders": {
+              "light": {
+                  "dom": ["#FFB4A8", "#4A0E07"],
+                  "finanse": ["#5FBF72", "#0B3311"],
+                  "auto": ["#6FB6F5", "#062F57"],
+                  "zdrowie": ["#FFB0D4", "#5A0B36"],
+                  "praca": ["#C6BCFF", "#1F1466"],
+                  "gwarancje": ["#4CC0C0", "#053F40"],
+                  "bez-folderu": ["#CDD3E0", "#2C3346"]
+              },
+              "dark": {
+                  "dom": ["#3B2A27", "#E9C0B9"],
+                  "finanse": ["#26392C", "#B7D9BE"],
+                  "auto": ["#243447", "#B9D2EC"],
+                  "zdrowie": ["#3B2935", "#E6C2D4"],
+                  "praca": ["#2E2B43", "#CCC6EC"],
+                  "gwarancje": ["#213838", "#AAD6D6"],
+                  "bez-folderu": ["#262B38", "#C3C9D8"]
+              }
+            },
+            "scrimAlpha": {
+              "light": 0.48,
+              "dark": 0.6
+            }
+          }
+          </script>
+          <script>
+            (function () {
+              const data = JSON.parse(document.getElementById("redesignB-tokens").textContent);
+              const light = data.colors.light;
+              const dark = data.colors.dark;
+              const swatches = (id, tokens, keys) => {
+                const host = document.getElementById(id);
+                keys.forEach((key) => {
+                  const swatch = document.createElement("div");
+                  swatch.className = "mini-swatch";
+                  swatch.title = key + " " + tokens[key];
+                  swatch.style.setProperty("--swatch", tokens[key]);
+                  host.appendChild(swatch);
+                });
+              };
+              swatches("redesignB-swatches-light", light, ["background", "primary", "primary-container", "inverse-surface", "bottom-nav-selected-container", "warning-container"]);
+              swatches("redesignB-swatches-dark", dark, ["background", "surface", "primary", "primary-container", "bottom-nav-selected-container", "on-warning-container"]);
+              const pair = (keys) => keys.map((key) => light[key]).join(", ") + " / " + keys.map((key) => dark[key]).join(", ");
+              const folders = (mode) => Object.entries(data.folders[mode]).map(([name, colors]) => name + " " + colors.join(" on ")).join(" · ");
+              const rows = [
+                ["Background", pair(["background"])],
+                ["Surface / surface-high", pair(["surface", "surface-high"])],
+                ["Text / secondary / muted", pair(["on-surface", "text-sub", "text-muted"])],
+                ["Primary action / primary label", pair(["primary", "primary-label"])],
+                ["Tonal container", pair(["primary-container", "on-primary-container"])],
+                ["Smart (ink, container)", pair(["smart", "smart-container"])],
+                ["Outline / strong outline", pair(["outline", "outline-strong"])],
+                ["Nav bar / active", pair(["bottom-nav-container", "bottom-nav-selected-container"])],
+                ["Deadline (container, ink)", pair(["warning-container", "on-warning-container"])],
+                ["Overdue (pill, pill ink, bare text)", pair(["overdue-pill-container", "overdue-pill-content", "overdue-content"])],
+                ["Snackbar (container, action)", pair(["snackbar-container", "snackbar-action"])],
+                ["Error", pair(["error"])],
+                ["Scrim colour / alpha", pair(["scrim"]) + " at " + data.scrimAlpha.light + " / " + data.scrimAlpha.dark],
+                ["Folders light (container on ink)", folders("light")],
+                ["Folders dark (container on ink)", folders("dark")],
+                ["Type", "Roboto Flex text, Bricolage Grotesque titles, tracking 0"]
+              ];
+              const host = document.getElementById("redesignB-rows");
+              rows.forEach(([label, value]) => {
+                const row = document.createElement("div");
+                row.className = "token-row";
+                const name = document.createElement("strong");
+                name.textContent = label;
+                const text = document.createElement("span");
+                text.textContent = value;
+                row.append(name, text);
+                host.appendChild(row);
+              });
+            })();
+          </script>
         </div>
+        <!-- redesignB:end -->
         <div class="proposal-card">
           <h3>Previous Loud Spots</h3>
           <p>The old Mint, Indigo, Amber and Error values carried correct meaning, but fought the neutral paper/ink base when viewed together.</p>

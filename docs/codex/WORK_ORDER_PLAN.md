@@ -12,8 +12,8 @@
 
 | # | Krok | Stan |
 |---|---|---|
-| 0 | Rozgrzewka: liczba mnoga w komunikatach + zaległe sprawdzenia na telefonie | w toku: 0a zrobione 26.11 (#346); 0b w PR (`codex/plurals-backup-signature`); zaległe sprawdzenia na telefonie otwarte |
-| 1 | Redesign B — domknięcie tablic i fundament w kodzie; równolegle obrót stron R0–R4 | w toku: decyzje zamknięte i zapisane 28.11 (`codex/redesign-b-docs`); zostały ciemne tablice (albo decyzja, że sprawdzamy je w renderze Compose) i fundament w `:core:ui`; R0–R4 i R3a–R3c scalone |
+| 0 | Rozgrzewka: liczba mnoga w komunikatach + zaległe sprawdzenia na telefonie | w toku: 0a zrobione 26.11 (#346); 0b zrobione (#347, scalone bez QA D0 na decyzję Rafaela); zaległe sprawdzenia na telefonie nadal odłożone (sekcja 6), przypomnieć przed krokiem 2 |
+| 1 | Redesign B — domknięcie tablic i fundament w kodzie; równolegle obrót stron R0–R4 | w toku: decyzje zamknięte i zapisane 28.11 (`codex/redesign-b-docs`); ciemne tablice: bez kolejnych, ciemny tryb sprawdzamy w renderach Compose (decyzja 29.11, render dopiero w F4 i w slice'ach ekranów); fundament w `:core:ui` w czterech slice'ach F1–F4, F1 kolory w PR `codex/redesign-b-colors`; R0–R4 i R3a–R3c scalone |
 | 2 | Redesign B — ekrany | do zrobienia |
 | 3 | Narzędzia stron — interfejs: obrót (R5) i zmiana kolejności stron | do zrobienia |
 | 4 | Skan dowodu / paszportu | do zrobienia |
@@ -50,10 +50,15 @@ Terminy obok kolejności (wchodzą między slice'y, nie przerywają otwartego sl
 
 Do zrobienia w tym kroku:
 
-1. Ciemne wersje pustych stanów, onboardingu, grupy 1 i grupy 2 — albo decyzja Rafaela, że ciemny tryb tych ekranów sprawdzamy dopiero w renderze Compose z tokenów „Granat przygaszony”.
+1. ~~Ciemne wersje pustych stanów, onboardingu, grupy 1 i grupy 2~~ — zamknięte 29.11 (D5): **nie rysujemy więcej tablic**, ciemny tryb tych ekranów sprawdzamy w renderach Compose z tokenów „Granat przygaszony”. Samo sprawdzenie renderu jest jeszcze do zrobienia: token sheet w F4 i każdy slice ekranu w kroku 2.
 2. ~~Decyzje Rafaela, które były otwarte~~ — zamknięte 28.11 (lista wyżej).
 3. ~~Zapis decyzji w dokumentach właścicielskich~~ — zrobione 28.11 na `codex/redesign-b-docs`: `docs/design.md` → Redesign B i grupa `redesignB` (`supersedes` „Quiet Professional”), `docs/design.html`, `BeamDocs_App_Flow.md` (Redesign Decisions, Start, Ulubione, Szukaj, onboarding, grupa 2 w Settings), wskazania w `BeamDocs_UI_System.md` i `BeamDocs_Project_Memory.md`.
-4. **Fundament w kodzie:** kolory, typografia, kształty i wspólne komponenty w `:core:ui`. Ekrany jeszcze bez zmian. Wartości z `docs/design.md` → `redesignB`; ten slice uzupełnia klucze `open` i `withoutTokenToday`, przenosi wartości do grup `colors`/`typography`/`rounded` i `docs/design.html`, dodaje Bricolage do `res/font`. Znane luki do rozwiązania w nim: akcja snackbara w jasnym (#1D4ED8 na granacie, 2,6:1), ciemne kolory bez ponownego sprawdzenia (pigułka „po terminie”, obrys „Odrzuć” w PostScan), ciemny „Bez folderu” i scrim. Kontrasty policzone, 150% i 200% czcionki, PL/DE.
+4. **Fundament w kodzie** w `:core:ui`, cztery slice'y (D6, 29.11). Ekrany jeszcze bez zmian: kolory B dochodzą obok Quiet Professional jako osobne palety i schematy (D1), a żaden ekran ich nie czyta, dopóki F4 nie doda przełącznika `ScannerAppTheme(design = ...)` (domyślnie Quiet Professional) i dopóki ekran nie przejdzie w kroku 2. `redesignB` zostaje osobną grupą w `docs/design.md` i przenosi się do `colors`/`typography`/`rounded` oraz tablic `docs/design.html` dopiero, gdy migruje ostatni ekran.
+   - **F1 kolory** (PR `codex/redesign-b-colors`, bez urządzenia): `RedesignBColor.kt`, `RedesignBPalette.kt`, uzupełnione klucze `open` i `withoutTokenToday` (wartości spoza płótna z oznaczeniem `derived (F1)`, Rafael potwierdza je na renderze F4), mapa pól do ról, testy: mapa, kontrast, zgodność design.md ↔ Kotlin ↔ design.html i strażnik „żaden ekran nie czyta B”. Luki z płótna rozstrzygnięte w tokenach (D2: ciemna drabina powierzchni z progiem 1,07; D3: Smart; D4: snackbar, pigułka i tekst „po terminie”, `primary-label` i obrys w ciemnym, „Bez folderu”, scrim); podpięcie konsumentów (`BeamSnackbarHost`, obrys „Odrzuć”, scrim arkusza) to F4 albo slice ekranu.
+   - **F2 typografia:** Bricolage Grotesque w `res/font` (licencja OFL poza `res/font`), `RedesignBType.kt`; render na D1, PL/DE, 150% i 200%.
+   - **F3 kształty:** promienie, squircle, 12-punktowy „słoneczny” kształt; test geometrii.
+   - **F4 przełącznik motywu i token sheet:** `ScannerAppTheme(design = ...)`, render arkusza tokenów (jasny/ciemny, 100/150/200%, PL/DE); tu Rafael potwierdza wartości `derived (F1)`.
+   - **Wspólne komponenty B** (bento, ikona squircle, chipy) przechodzą z tego punktu do pierwszego slice'a kroku 2, który ich potrzebuje (reguła „sprawdzone jako wielokrotnego użytku” z `BeamDocs_Development_Rules.md`); PL/DE i 150%/200% na prawdziwych ekranach należą do każdego slice'a kroku 2.
 
 Otwarte poza tym krokiem: paywall czeka na plan Free/Pro; ilustracje pustych stanów to istniejące drawable aplikacji w nowych kolorach, nie odznaki z płótna; odstępy z tablicy Typografia (margines ekranu 16 zamiast 20) potwierdza render Compose.
 
@@ -62,6 +67,8 @@ Otwarte poza tym krokiem: paywall czeka na plan Free/Pro; ilustracje pustych sta
 ### Krok 2 — Redesign B: ekrany
 
 Start, Foldery, Ulubione, Folder, PostScan, Podgląd (Detail), Szukaj, Ustawienia, Przypomnienia, Wypełnij i podpisz, potem grupa 1 i puste stany. Każdy ekran lub mała grupa to osobny slice z QA na urządzeniu (jasny/ciemny, PL/DE, 150%/200%).
+
+**Reguła zgodności z tablicą (Rafael, 29.11):** każdy slice ekranu przechwytuje swoją tablicę z kanwy HTML w szerokości telefonu oraz ekran Compose na emulatorze w tej samej szerokości dp z tą samą syntetyczną zawartością, pokazuje oba obok siebie z listą różnic (układ, odstępy, tokeny kolorów, rozmiary pisma; bez porównania pikseli) i dostaje zgodę Rafaela w czacie. Slice działa na przydzielonym emulatorze BeamDocs; wynik to „brak nierozstrzygniętej różnicy”, a każda zamierzona różnica powołuje się na regułę z dokumentu właścicielskiego albo zatwierdzoną decyzję. Prywatne zrzuty tablic nie trafiają do dowodów w PR. Dokumenty właścicielskie (tokeny `docs/design.md`, reguły 150/200%, dostępność) wygrywają z tablicą; tablice tylko jasne porównujemy w ciemnym z tokenami „Granat przygaszony”.
 
 Kafle bento na Starcie i chipy filtrów w Ulubionych: decyzje zapisane 28.11 w `BeamDocs_App_Flow.md` (Start / Home Route, Ulubione). Szczegóły zachowania (np. liczba wierszy „Ostatnio dodane”, wybór chipów) rozstrzyga plan każdego slice'a.
 
@@ -152,3 +159,7 @@ Do zrobienia przy wdrożeniu:
 - 26.11.2026 — pierwsza wersja; Redesign B wznowiony (nie jest już wstrzymany), billing odłożony na krok 6, dodane: zmiana kolejności stron, skan dowodu/paszportu, łączenie PDF.
 - 26.11.2026 — zaległe sprawdzenia na telefonie z kroku 0 (punkt 2) odłożone. Rafael: „te sprawdzenia narazie pominiemy”. Przypomnieć przed krokiem 2, zanim redesign zmieni te ekrany.
 - 28.11.2026 — krok 1: decyzje Redesign B zamknięte przez Rafaela i zapisane w dokumentach właścicielskich (`codex/redesign-b-docs`); kolejność bez zmian.
+- 29.11.2026 — krok 1, D1 (kolejność przy „ekrany bez zmian”): kolory B jako osobna paleta obok Quiet Professional, żaden ekran ich nie czyta do F4 i migracji ekranu; `redesignB` zostaje osobną grupą do migracji ostatniego ekranu.
+- 29.11.2026 — krok 1, D5: nie rysujemy więcej ciemnych tablic; ciemny tryb pustych stanów, onboardingu i grup 1–2 sprawdzamy w renderach Compose (F4 i slice'y ekranów), render jeszcze do zrobienia.
+- 29.11.2026 — krok 1, D6: fundament w czterech slice'ach F1 kolory, F2 typografia z Bricolage, F3 kształty, F4 przełącznik motywu i token sheet; wspólne komponenty B (bento, ikona squircle, chipy) przeniesione do pierwszego slice'a kroku 2, który ich potrzebuje.
+- 29.11.2026 — krok 2, reguła zgodności z tablicą (Rafael: „Dopisz”): każdy slice ekranu pokazuje tablicę z kanwy i render Compose obok siebie z listą różnic, na przydzielonym emulatorze BeamDocs.
