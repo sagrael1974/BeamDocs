@@ -34,4 +34,7 @@ internal object ScannerResultMapper {
     }
 
     fun fromStartFailure(): ScannerResult.ScannerUnavailable = ScannerResult.ScannerUnavailable
+
+    /** The scanner launch returned but its start failed: shown as a failed scan, not a cancellation. */
+    fun fromStartSendFailure(): ScannerResult.ScanFailed = ScannerResult.ScanFailed
 }

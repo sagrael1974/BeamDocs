@@ -480,6 +480,51 @@ the platform `IntentSenderRequest`, maps `ActivityResult -> ScannerResult`
 through `ScannerClient.parseResult(...)`, then hands the clean result back to
 the ViewModel.
 
+**Scanner result mapping and the scanner start failure (`scanner-start-failure-message`,
+2026-11-29, Rafael: variant A).** Owner of the mapping: `:core:scanner`
+(`ScannerResultMapper` in `scannerapi/ScannerResult.kt` and the send-failure
+classifier `isIntentSenderStartFailure` in `scannerapi/ScannerStartFailure.kt`),
+called only through `ScannerClient.parseResult`.
+
+- **Purpose:** a scanner start that fails after `launch` returned is reported to
+  the user as a failed scan, not swallowed as a cancellation.
+- **Invariants:**
+
+  | Result the scanner launcher receives | `ScannerResult` | User sees | Tracker call |
+  |---|---|---|---|
+  | `RESULT_OK`, decode gives a PDF | `PdfReady` | review | `trackScanCompleted` |
+  | `RESULT_OK` without a PDF | `ScanFailed` | snackbar `error_scan_failed` | `trackPdfSaveFailed(_, "scan_failed")` |
+  | any code, decode throws (not the send-failure shape) | `ScanFailed` | as above | as above |
+  | `RESULT_CANCELED` with the AndroidX send-failure shape (action `StartIntentSenderForResult.ACTION_INTENT_SENDER_REQUEST` + extra `EXTRA_SEND_INTENT_EXCEPTION`, AndroidX activity 1.13.0) | `ScanFailed` (was `Cancelled` before this slice), decided before the decode | snackbar `error_scan_failed` (was nothing); Scan/Import available again after the snackbar is dismissed or times out (observed: `documentAcquisitionInProgress` treats `ScanUiState.Error` as busy and `ScanFlowEffects` resets after `showSnackbar` returns) | `trackPdfSaveFailed(_, "scan_failed")` (was `trackScanCancelled`) |
+  | any other non-OK result, decode succeeds (user backs out) | `Cancelled` | nothing, flow back to Idle | `trackScanCancelled` |
+  | App Lock (I3s) for the same shape | unchanged: one disarm before the result handler and replay of a skipped background (`BeamDocs_Security_Privacy_Architecture.md` -> App Lock Boundary, I3s) | | |
+
+  The classifier reads only the result code, the action and the presence of the
+  extra; the intent and the exception are not logged, stored or forwarded, and
+  no log line is added. `AnalyticsTracker` is a no-op today (observed), so the
+  tracker column names which method is called. No string or `ScanError` changed.
+- **Consumers:** the shell `onScannerActivityResult` (`navigation/ScanFlowLaunchers.kt`)
+  -> `ScanViewModel.onScannerResult`; `rememberScannerResultLauncher` ->
+  `disarmIfTrustedStartFailed` (I3s, same classifier); the signature scan callers
+  `SignatureSettingsScreen` and `SignDocumentSession` ignore `ScanFailed` as they
+  ignore `Cancelled` (no visible change there; pinned by review only).
+- **Tests per invariant:** `PdfReady`, missing PDF and the send-failure mapper
+  function: `ScannerResultMapperTest` (JVM, `:core:scanner`). Classifier
+  positive and negatives (null data, action without the extra, wrong or missing
+  action with the extra, `RESULT_OK` with the shape), `parseResult` giving
+  `ScanFailed` for the shape and `Cancelled` for the cancelled negatives, a
+  cancelled result whose ML Kit payload fails to decode giving `ScanFailed`, and
+  the production path (a real cancelled `PendingIntent` through
+  `launchScannerTrusted` into `rememberScannerResultLauncher`: launch, arm,
+  disarm once, then the result handler, whose `parseResult` is `ScanFailed`):
+  `ScannerResultLauncherInstrumentedTest` (D1). `ScanViewModel` given `ScanFailed`
+  (state `Error(ScanFailed)`, one `trackPdfSaveFailed(flowId, "scan_failed")`, no
+  `trackScanCancelled`, no pending session, guard released): `ScanViewModelTest`
+  `guard resets after parse failure` (JVM). The visible snackbar is not checked
+  by an automated shell test (Rafael, 2026-11-29: it comes from the unchanged
+  `ScanUiState.Error` branch) and not on a device (a real send failure cannot be
+  provoked with the ML Kit scanner).
+
 Flow:
 
 ```text

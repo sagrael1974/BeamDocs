@@ -60,4 +60,9 @@ class ScannerResultMapperTest {
     fun `start failure maps to scanner unavailable`() {
         assertSame(ScannerResult.ScannerUnavailable, ScannerResultMapper.fromStartFailure())
     }
+
+    @Test
+    fun `start send failure maps to scan failed`() {
+        assertSame(ScannerResult.ScanFailed, ScannerResultMapper.fromStartSendFailure())
+    }
 }
