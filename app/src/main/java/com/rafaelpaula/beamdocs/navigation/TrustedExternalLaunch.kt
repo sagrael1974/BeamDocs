@@ -1,8 +1,7 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import android.app.Activity
 import android.content.Intent
-import androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult
+import com.rafaelpaula.beamdocs.scanner.scannerapi.isIntentSenderStartFailure
 
 /**
  * The single owner of the rule "arm the App Lock trusted-external marker only after a confirmed
@@ -53,15 +52,11 @@ internal fun launchScannerTrusted(launch: () -> Unit, onLaunched: () -> Unit) {
  * Calls [onNotStarted] exactly once when the scanner result is the AndroidX send-failure shape:
  * the launch returned, but `startIntentSenderForResult` threw and the registry posted a
  * cancelled result carrying the exception. Any other result, including an ordinary
- * cancellation, calls nothing. Reads only the result code, the action and the presence of the
- * extra; the intent and the exception are not logged, stored or forwarded.
+ * cancellation, calls nothing. The shape is decided by [isIntentSenderStartFailure] in
+ * `:core:scanner`, its single owner.
  */
 internal fun disarmIfTrustedStartFailed(resultCode: Int, data: Intent?, onNotStarted: () -> Unit) {
-    if (
-        resultCode == Activity.RESULT_CANCELED &&
-        data?.action == StartIntentSenderForResult.ACTION_INTENT_SENDER_REQUEST &&
-        data.hasExtra(StartIntentSenderForResult.EXTRA_SEND_INTENT_EXCEPTION)
-    ) {
+    if (isIntentSenderStartFailure(resultCode, data)) {
         onNotStarted()
     }
 }

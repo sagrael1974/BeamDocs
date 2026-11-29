@@ -29,6 +29,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.check
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -162,8 +163,18 @@ class ScanViewModelTest {
         val effects = collectEffects(viewModel)
 
         viewModel.startScan()
+        advanceUntilIdle()
+        val flowId = argumentCaptor<String>()
+        verify(analytics).trackScanStarted(flowId.capture())
+        // Also the result of a scanner start that failed after its launch returned.
         viewModel.onScannerResult(ScannerResult.ScanFailed)
         advanceUntilIdle()
+
+        assertEquals(ScanUiState.Error(ScanError.ScanFailed), viewModel.uiState.value)
+        verify(analytics, times(1)).trackPdfSaveFailed(eq(flowId.firstValue), eq("scan_failed"))
+        verify(analytics, never()).trackScanCancelled(any())
+        verify(createSessionUseCase, never()).invoke(any())
+
         viewModel.startScan()
         advanceUntilIdle()
 

@@ -1493,10 +1493,13 @@ ordered element payloads, original/current PDFs and thumbnails.
     it stays armed for the next Home; this is the pre-existing lifecycle
     policy, unchanged, and any change is a separate decision. The scanner is
     covered by I3s below.
-- Scanner launch and the App Lock marker (I3s, slice 3 2026-11-29). Owner:
+- Scanner launch and the App Lock marker (I3s, slice 3 2026-11-29). Owners:
+  the send-failure classifier `isIntentSenderStartFailure` in
+  `core/scanner/.../scannerapi/ScannerStartFailure.kt` (moved there by
+  `scanner-start-failure-message`, logic unchanged); the marker callbacks
   `launchScannerTrusted` and `disarmIfTrustedStartFailed` in
-  `app/.../navigation/TrustedExternalLaunch.kt`, and the skipped-background
-  record in `AppLockViewModel`.
+  `app/.../navigation/TrustedExternalLaunch.kt`; the skipped-background
+  record and replay in `AppLockViewModel`.
   - **Purpose:** the scanner launch returns normally even when the scanner
     never starts: AndroidX activity catches the
     `IntentSender.SendIntentException` of `startIntentSenderForResult` and
@@ -1524,9 +1527,10 @@ ordered element payloads, original/current PDFs and thumbnails.
     the cleaner runs, so a cleaner failure propagates with the app already
     locked. The classifier reads only the result code, the action and the
     presence of the extra; the intent and the exception are not logged,
-    stored or forwarded. The send failure still maps to
-    `ScannerResult.Cancelled` and `ScanViewModel` handles it as a
-    cancellation, unchanged.
+    stored or forwarded. `ScannerClient.parseResult` calls the same
+    classifier, so the send failure maps to `ScannerResult.ScanFailed`
+    (`BeamDocs_App_Flow.md` -> Scan / Import, scanner start failure); the
+    disarm and the replay above do not depend on that mapping.
   - **Consumers:** `ScannerLaunchEffects` (`navigation/ScanFlowEffects.kt`)
     calls `launchScannerTrusted` with the real `scanLauncher.launch`;
     `rememberScannerResultLauncher` (`navigation/ScanFlowLaunchers.kt`) runs

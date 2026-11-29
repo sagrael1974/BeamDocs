@@ -48,11 +48,17 @@ class ScannerClient @Inject constructor(
     /**
      * Parse the raw ActivityResult into a [ScannerResult].
      * Call this inside the launcher callback.
+     *
+     * A scanner start that failed after its launch returned ([isIntentSenderStartFailure]) is a
+     * failed scan, decided before the decode; every other result goes through the decode.
      */
     fun parseResult(
         resultCode: Int,
         data: Intent?
     ): ScannerResult {
+        if (isIntentSenderStartFailure(resultCode, data)) {
+            return ScannerResultMapper.fromStartSendFailure()
+        }
         return try {
             val result = GmsDocumentScanningResult.fromActivityResultIntent(data)
             val pdf = result?.pdf

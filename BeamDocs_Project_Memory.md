@@ -3245,12 +3245,12 @@ Near-term:
 - Run a focused Pro PostScanReview smoke for Correction Memory V2 auto-prefill
   with a seeded strong learned-title rule, including manual edit and Save
   learning behavior.
-- Send failure of the scanner start is silent (from slice 3, 2026-11-29):
-  when `startIntentSenderForResult` fails, AndroidX posts a cancelled result
-  that maps to `ScannerResult.Cancelled`, so the user sees nothing and
-  `ScanViewModel` records a cancellation. App Lock now disarms on it (I3s in
-  `BeamDocs_Security_Privacy_Architecture.md` -> App Lock Boundary). Candidate:
-  a user-visible message; needs Rafael's decision.
+- Signature scan ignores a failed scanner start (from
+  `scanner-start-failure-message`, 2026-11-29): `SignatureSettingsScreen` and
+  `SignDocumentSession` call `ScannerClient.parseResult` and ignore every result
+  but `PdfReady`, so a scanner start that fails (now `ScanFailed`, see
+  `BeamDocs_App_Flow.md` -> Scan / Import) still shows nothing there.
+  Candidate: the same message as the document scan; needs Rafael's decision.
 - No-handler crash on the Settings external links (C2, from slice C,
   2026-11-28): `launchPrivacyPolicy` crashes when no app handles the https
   intent, `launchStoreListing` when no app handles either store intent. Same
