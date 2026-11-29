@@ -874,6 +874,15 @@ the canvas paths in the same field (`RedesignBCanvasGeometry`).
 lines of this group. The marks stay as the provenance of the values. Rafael's
 confirmation of the values is not recorded yet.
 
+**Font scale in the renders (measured on `BeamDocs_D1`, API 34, 2026-11-29).**
+The 150 and 200 percent variants of the F2 type render and of this sheet use
+Compose's `Density(density, fontScale)`, which applies the Android 14
+nonlinear font scaling: at 200 percent a 14 sp text grows 1.85 times and a
+30 sp text 1.27 times. So the renders show what Android 14 and newer draw, not
+a linear worst case. Android 10 to 13 (minSdk 29) scales linearly, a 30 sp
+title is 60 sp there at 200 percent, and no render covers that yet: each step 2
+screen slice checks 200 percent on an Android version below 14 as well.
+
 Colour:
 
 - Light is **F1 Szafir i słonecznik** (chosen 18.11, folder correction

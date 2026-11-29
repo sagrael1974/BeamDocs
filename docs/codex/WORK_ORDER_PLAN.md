@@ -67,7 +67,7 @@ Otwarte poza tym krokiem: paywall czeka na plan Free/Pro; ilustracje pustych sta
 
 ### Krok 2 — Redesign B: ekrany
 
-Start, Foldery, Ulubione, Folder, PostScan, Podgląd (Detail), Szukaj, Ustawienia, Przypomnienia, Wypełnij i podpisz, potem grupa 1 i puste stany. Każdy ekran lub mała grupa to osobny slice z QA na urządzeniu (jasny/ciemny, PL/DE, 150%/200%).
+Start, Foldery, Ulubione, Folder, PostScan, Podgląd (Detail), Szukaj, Ustawienia, Przypomnienia, Wypełnij i podpisz, potem grupa 1 i puste stany. Każdy ekran lub mała grupa to osobny slice z QA na urządzeniu (jasny/ciemny, PL/DE, 150%/200%). Skalę 200% sprawdzamy także na Androidzie poniżej 14 (Rafael, 29.11): Android 14+ skaluje czcionkę nieliniowo (pomiar na D1: 14 sp ×1,85, 30 sp ×1,27), a Android 10–13 liniowo, więc tytuły są tam wyraźnie większe; rendery F2 i F4b pokazują tylko wariant Androida 14.
 
 **Reguła zgodności z tablicą (Rafael, 29.11):** każdy slice ekranu przechwytuje swoją tablicę z kanwy HTML w szerokości telefonu oraz ekran Compose na emulatorze w tej samej szerokości dp z tą samą syntetyczną zawartością, pokazuje oba obok siebie z listą różnic (układ, odstępy, tokeny kolorów, rozmiary pisma; bez porównania pikseli) i dostaje zgodę Rafaela w czacie. Slice działa na przydzielonym emulatorze BeamDocs; wynik to „brak nierozstrzygniętej różnicy”, a każda zamierzona różnica powołuje się na regułę z dokumentu właścicielskiego albo zatwierdzoną decyzję. Prywatne zrzuty tablic nie trafiają do dowodów w PR. Dokumenty właścicielskie (tokeny `docs/design.md`, reguły 150/200%, dostępność) wygrywają z tablicą; tablice tylko jasne porównujemy w ciemnym z tokenami „Granat przygaszony”.
 
