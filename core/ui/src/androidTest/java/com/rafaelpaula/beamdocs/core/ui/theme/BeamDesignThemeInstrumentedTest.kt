@@ -217,8 +217,7 @@ class BeamDesignThemeInstrumentedTest {
             ).forEach { config ->
                 select(config, chosen)
                 val label = "$chosen ${config.label}"
-                val palette = beamThemeValues(chosen, config.dark).palette
-                val expected = beamSnackbarColors(chosen, config.dark, palette)
+                val expected = expectedSnackbar(chosen, config.dark)
 
                 val host = rule.onNodeWithTag(HOST).captureToImage().toPixelMap()
                 val inset = (18 * rule.activity.resources.displayMetrics.density).toInt()
@@ -234,6 +233,17 @@ class BeamDesignThemeInstrumentedTest {
                     rule.onNodeWithContentDescription(DISMISS).captureToImage().contains(expected.dismiss)
                 )
             }
+        }
+    }
+
+    /** Written out, not read from `beamSnackbarColors`, so a mutated pick cannot move the expectation. */
+    private fun expectedSnackbar(chosen: BeamDesign, dark: Boolean): BeamSnackbarColors = when {
+        chosen == BeamDesign.RedesignB && !dark ->
+            BeamSnackbarColors(Color(0xFF0B1640), Color(0xFFFFFFFF), Color(0xFF4F8BFF), Color(0xFFA9B8E6))
+        chosen == BeamDesign.RedesignB ->
+            BeamSnackbarColors(Color(0xFFE8EBF2), Color(0xFF0B1530), Color(0xFF1D4ED8), Color(0xFF3E4A66))
+        else -> quietProfessional(dark).palette.let {
+            BeamSnackbarColors(it.surfaceRaised, it.text, it.primary, it.textSub)
         }
     }
 
