@@ -12,7 +12,7 @@ import org.junit.Test
 
 /**
  * The bundled Bricolage Grotesque file covers the app (AC2): every character of every
- * `values*` `strings.xml` of every module (en, de, es, fr, it, nl, pl, pt) has a glyph in the font's
+ * `values*` `*.xml` resource file (strings, plurals, arrays) of every module (en, de, es, fr, it, nl, pl, pt) has a glyph in the font's
  * `cmap`, and the `fvar` table has the `opsz` and `wght` axes with a range that holds every value the
  * [RedesignBType] styles ask for. The file is read directly (a minimal TrueType table parser, no
  * dependency), so a font swapped for a subset or a static instance fails here with the character or
@@ -65,16 +65,16 @@ class RedesignBFontCoverageTest {
         return values
     }
 
-    /** Code point -> the first `strings.xml` it appears in, whitespace and control characters left out. */
+    /** Code point -> the first `values*` XML file it appears in, whitespace and control characters left out. */
     private fun stringCharacters(root: File): Map<Int, String> {
         val found = linkedMapOf<Int, String>()
         val files = root.walkTopDown()
             .onEnter { it.name !in IGNORED_DIRECTORIES }
-            .filter { it.isFile && it.name == "strings.xml" && it.parentFile.name.startsWith("values") }
+            .filter { it.isFile && it.extension == "xml" && it.parentFile.name.startsWith("values") }
             .filter { "src/main/res" in it.invariantPath() }
             .sortedBy { it.path }
             .toList()
-        assertTrue("no strings.xml found under $root", files.isNotEmpty())
+        assertTrue("no values XML found under $root", files.isNotEmpty())
         val builder = DocumentBuilderFactory.newInstance().newDocumentBuilder()
         files.forEach { file ->
             val text = builder.parse(file).documentElement.textContent

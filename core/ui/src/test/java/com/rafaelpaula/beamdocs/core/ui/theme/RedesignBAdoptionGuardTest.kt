@@ -7,7 +7,7 @@ import org.junit.Test
 /**
  * Screens stay unchanged while the Redesign B colours and type land (AC3): no production source of any
  * module, apart from the three new Redesign B files, mentions `RedesignB`, and no production Kotlin,
- * Java or XML file other than `RedesignBType.kt` names the bundled Bricolage Grotesque font. The shipped source sets of
+ * Java or XML file other than `RedesignBType.kt` names the bundled Bricolage Grotesque font (the bare resource name `bricolage_grotesque`, so an alias or `getIdentifier` is caught too). The shipped source sets of
  * every module are inputs of this test task (the repository-scanning convention in
  * `core/ui/build.gradle.kts`), so a reference added in an untouched module reruns and fails it. A
  * source reaches the B roles only by naming a `RedesignB...` symbol, so the text match is the whole
@@ -68,7 +68,7 @@ class RedesignBAdoptionGuardTest {
     private companion object {
         const val THEME = "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/theme"
         val NEW_FILES = setOf("$THEME/RedesignBColor.kt", "$THEME/RedesignBPalette.kt", "$THEME/RedesignBType.kt")
-        val FONT_REFERENCES = listOf("R.font.bricolage_grotesque", "@font/bricolage_grotesque")
+        val FONT_REFERENCES = listOf("bricolage_grotesque")
         val SOURCE_SETS = listOf("main", "debug", "release")
         val SOURCE_EXTENSIONS = setOf("kt", "java")
         val IGNORED_DIRECTORIES = setOf(".git", ".gradle", ".idea", ".kotlin", ".claude", "build", "build-logic", "tmp", "node_modules")

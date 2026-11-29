@@ -76,12 +76,15 @@ class RedesignBTypeSyncTest {
             bricolageFont(style) != null -> BRICOLAGE
             else -> "unknown font family ${style.fontFamily}"
         }
-        "fontSize" -> "${style.fontSize.value.toInt()}sp"
+        "fontSize" -> "${trimmed(style.fontSize.value)}sp"
         "fontWeight" -> style.fontWeight?.weight?.toString()
-        "lineHeight" -> "${style.lineHeight.value.toInt()}sp"
-        "letterSpacing" -> "${style.letterSpacing.value.toInt()}sp"
+        "lineHeight" -> "${trimmed(style.lineHeight.value)}sp"
+        "letterSpacing" -> "${trimmed(style.letterSpacing.value)}sp"
         else -> null
     }
+
+    /** `15.0` -> `15`, `22.5` stays: a fractional value must not match a whole one in design.md. */
+    private fun trimmed(value: Float): String = value.toString().removeSuffix(".0")
 
     private fun bricolageFont(style: TextStyle): ResourceFont? =
         (style.fontFamily as? FontListFontFamily)?.fonts?.singleOrNull() as? ResourceFont

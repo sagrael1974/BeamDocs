@@ -489,6 +489,7 @@ redesignB:
       roles: Bricolage Grotesque for screen-title, display*, headline* and title-large; Roboto Flex (wght axis only, as AppFontFamily today) for every other slot; Source Serif 4 stays the wordmark
       opsz: a fixed number per style equal to its nominal size in sp, set with FontVariation.Setting(opsz), the same at every font scale (Compose loads Font(resId) with the application context font scale and caches without it, so FontVariation.opticalSizing is not used); wdth stays 100; tracking 0
       file: core/ui/src/main/res/font/bricolage_grotesque.ttf (BricolageGrotesque[opsz,wdth,wght].ttf unchanged, google/fonts 6ce172f74aa355ea43eb964fa4a91570a4d3064d, licence in docs/licenses/fonts/Bricolage_Grotesque_OFL.txt)
+      weight: each Bricolage style is one font pinned to its own wght (700 or 800); a screen must not override fontWeight on a title style, it picks another style instead
       consumers: none in production until the theme switch (F4); RedesignBAdoptionGuardTest holds that
     screen-title:
       fontFamily: Bricolage Grotesque
