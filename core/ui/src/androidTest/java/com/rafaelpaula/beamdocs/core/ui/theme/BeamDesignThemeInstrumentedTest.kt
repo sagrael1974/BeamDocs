@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Typography
@@ -187,6 +189,26 @@ class BeamDesignThemeInstrumentedTest {
             select(config, BeamDesign.QuietProfessional)
             assertValues("QuietProfessional ${config.label}", quietProfessional(config.dark), config.dark)
         }
+    }
+
+    @Test
+    fun beamColorsFollowTheSchemeOfANestedMaterialThemeWithinTheDesign() {
+        var onPaper: BeamPalette? = null
+        var nestedLight: BeamPalette? = null
+        var nestedDark: BeamPalette? = null
+        setThemeContent {
+            onPaper = BeamColors.onPaper
+            MaterialTheme(colorScheme = lightColorScheme()) { nestedLight = BeamColors.current }
+            MaterialTheme(colorScheme = darkColorScheme()) { nestedDark = BeamColors.current }
+        }
+        select(Config("DARK", ThemeMode.DARK, systemNight = false, dark = true), BeamDesign.RedesignB)
+        assertSame("onPaper", BeamPaletteLight, onPaper)
+        assertSame("RedesignB nested light", RedesignBPaletteLight, nestedLight)
+        assertSame("RedesignB nested dark", RedesignBPaletteDark, nestedDark)
+
+        select(Config("LIGHT", ThemeMode.LIGHT, systemNight = false, dark = false), null)
+        assertSame("default nested dark", BeamPaletteDark, nestedDark)
+        assertSame("default nested light", BeamPaletteLight, nestedLight)
     }
 
     @Test
