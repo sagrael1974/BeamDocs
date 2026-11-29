@@ -184,7 +184,7 @@ colors:
 paletteProposals:
   quiet-professional:
     status: superseded-pending-code
-    supersededBy: redesignB (2026-11-28; still the values in Color.kt until the step 1 code foundation lands)
+    supersededBy: redesignB (2026-11-28; still the values in Color.kt and on every screen until each screen opts into B)
     intent: Calm BeamDocs palette for the app-wide token system.
     rationale: Reduces saturated mint, indigo, amber and red accents so the app reads like a precise private document workspace rather than a colorful productivity dashboard.
     light:
@@ -270,131 +270,198 @@ redesignB:
   decided: 2026-11-28
   supersedes: paletteProposals.quiet-professional and the Roboto-Flex-only type scale (2026-11-28)
   source: Rafael's design canvas "BeamDocs - 3 kierunki", page "B · Ekspresja", boards B-System-Kolory, B-System-Kolory-Korekta, B-System-Typografia, B-System-Komponenty, B-Start-Ciemny-Granat
-  note: Target values mapped onto existing token names. The colors, typography and rounded groups above stay the current Color.kt / Type.kt / Shape.kt values until the work order step 1 code foundation replaces them. A key written as "open" was not set on the canvas and is chosen in that slice.
+  note: Target values mapped onto existing token names. Colours are in `:core:ui` since the F1 foundation slice (RedesignBColor.kt, RedesignBPalette.kt), complete (no key is open) and held equal to this group by RedesignBDesignSyncTest and the redesignB-tokens dataset in docs/design.html. A line ending in "# derived (F1)" was not set on the canvas and was chosen in F1 against the contrast floors; Rafael confirms those on the F4 token sheet render. The colors, typography and rounded groups above stay the current Color.kt / Type.kt / Shape.kt values and no screen reads the B colours until the theme switch (F4) and each screen's opt-in; this group moves into them when the last screen has migrated.
   colors:
     light:
-      name: F1 Szafir i słonecznik (18.11, folder correction 24.11)
+      # F1 Szafir i słonecznik (18.11, folder correction 24.11); F1 foundation 29.11
+      # Surfaces and ladder
       background: "#F2F5FC"
       bottom-shell-surface: "#F2F5FC"
       surface: "#FFFFFF"
       surface-lowest: "#FFFFFF"
       surface-bright: "#FFFFFF"
+      surface-dim: "#DBE2F2"  # derived (F1)
       surface-alt: "#FFFFFF"
       surface-low: "#E6EBF5"
       surface-muted: "#E6EBF5"
       surface-raised: "#E6EBF5"
       surface-high: "#E6EBF5"
+      surface-highest: "#DBE2F2"  # derived (F1)
+      # Text and icons
       on-surface: "#0B1530"
       on-surface-variant: "#3E4A66"
       text-sub: "#3E4A66"
+      text-muted: "#556080"  # derived (F1)
+      text-disabled: "#8A93AD"  # derived (F1)
       icon-primary: "#0B1530"
       icon-secondary: "#556080"
+      # Lines
       divider: "#DBE2F2"
       border-soft: "#DBE2F2"
       outline-variant: "#DBE2F2"
       outline: "#B4C0DE"
+      outline-strong: "#7480A3"  # derived (F1)
+      # Primary action
       primary: "#1D4ED8"
       primary-pressed: "#173EAD"
       on-primary: "#FFFFFF"
+      primary-label: "#1D4ED8"  # derived (F1)
       focused-border: "#1D4ED8"
       fab-container: "#1D4ED8"
       fab-content: "#FFFFFF"
       bottom-nav-scan-top: "#1D4ED8"
       bottom-nav-scan-bottom: "#1D4ED8"
       bottom-nav-scan-content: "#FFFFFF"
+      # Tonal containers
       primary-container: "#D6E2FF"
       on-primary-container: "#0F2B80"
+      # Secondary, Smart, success, warning
+      secondary: "#3E4A66"  # derived (F1)
+      on-secondary: "#FFFFFF"  # derived (F1)
       secondary-container: "#D6E2FF"
       on-secondary-container: "#0F2B80"
       selected-container: "#D6E2FF"
       on-selected-container: "#0F2B80"
+      smart: "#5B4CB0"
       smart-container: "#D6E2FF"
-      bottom-nav-container: "#0B1640"
-      bottom-nav-content: "#A9B8E6"
-      bottom-nav-selected-container: "#4F8BFF"
-      bottom-nav-selected-content: "#FFFFFF"
-      inverse-surface: "#0B1640"
-      inverse-on-surface: "#FFFFFF"
+      success: "#1E7A45"  # derived (F1)
+      on-success: "#FFFFFF"  # derived (F1)
+      success-container: "#D6F0E0"  # derived (F1)
+      on-success-container: "#0F3D22"  # derived (F1)
+      warning: "#7A5600"  # derived (F1)
       warning-container: "#FFD43B"
       on-warning-container: "#3D2E00"
-      overdue-content: "#FFE88A"
+      badge-deadline-content: "#7A5600"  # derived (F1)
+      # Deadline and overdue
+      overdue-content: "#4D3A00"
+      overdue-pill-container: "#FFE88A"
+      overdue-pill-content: "#4D3A00"
+      overdue-card-outline: "#D9AE00"
+      # Error
       error: "#B3261E"
       on-error: "#FFFFFF"
       error-container: "#F9DEDC"
       on-error-container: "#410E0B"
+      # Inverse surface and snackbar
+      inverse-surface: "#0B1640"
+      inverse-on-surface: "#FFFFFF"
+      inverse-primary: "#4F8BFF"  # derived (F1)
+      snackbar-container: "#0B1640"
+      snackbar-message: "#FFFFFF"  # derived (F1)
+      snackbar-action: "#4F8BFF"
+      snackbar-dismiss: "#A9B8E6"  # derived (F1)
+      # Scrim
       scrim: "#0B1640"
+      # Bottom navigation
+      bottom-nav-container: "#0B1640"
+      bottom-nav-content: "#A9B8E6"
+      bottom-nav-selected-container: "#4F8BFF"
+      bottom-nav-selected-content: "#FFFFFF"
+      # Favourite star
       favorite-star-fill: "#E0A100"
       favorite-star-outline: "#7A5600"
-      smart: open
-      secondary: open
-      success: open
-      warning: open
-      text-muted: open
-      text-disabled: open
-      withoutTokenToday:
-        overdue-pill: ["#4D3A00", "#FFE88A"]
-        overdue-card-outline: "#D9AE00"
-        last-scan-tile: primary with on-primary
-        document-paper: "#FFFFFF"
+      # Home tiles and paper
+      document-paper: "#FFFFFF"
+      last-scan-tile-container: "#1D4ED8"  # derived (F1)
+      last-scan-tile-content: "#FFFFFF"  # derived (F1)
+      favorites-counter-container: "#FFD43B"  # derived (F1)
+      favorites-counter-content: "#3D2E00"  # derived (F1)
     dark:
-      name: Granat przygaszony (28.11, replaces the 19.11 dark F1)
+      # Granat przygaszony (28.11, replaces the 19.11 dark F1); F1 foundation 29.11
+      # Surfaces and ladder
       background: "#0C0F17"
       bottom-shell-surface: "#0C0F17"
       surface: "#151924"
+      surface-lowest: "#0C0F17"  # derived (F1)
+      surface-bright: "#212739"  # derived (F1)
+      surface-dim: "#0C0F17"  # derived (F1)
+      surface-alt: "#151924"  # derived (F1)
       surface-low: "#1B2030"
       surface-muted: "#1B2030"
       surface-raised: "#1B2030"
       surface-high: "#1B2030"
+      surface-highest: "#212739"  # derived (F1)
+      # Text and icons
       on-surface: "#E8EBF2"
       on-surface-variant: "#A7AEC2"
       text-sub: "#A7AEC2"
+      text-muted: "#8F97AD"  # derived (F1)
+      text-disabled: "#626A80"  # derived (F1)
       icon-primary: "#E8EBF2"
       icon-secondary: "#8F97AD"
+      # Lines
       divider: "#252B3A"
       border-soft: "#252B3A"
       outline-variant: "#252B3A"
       outline: "#343B4D"
+      outline-strong: "#6B7489"
+      # Primary action
       primary: "#3D6BF0"
+      primary-pressed: "#3359D6"  # derived (F1)
       on-primary: "#FFFFFF"
+      primary-label: "#9DB8FF"
+      focused-border: "#3D6BF0"  # derived (F1)
       fab-container: "#3D6BF0"
       fab-content: "#FFFFFF"
       bottom-nav-scan-top: "#3D6BF0"
       bottom-nav-scan-bottom: "#3D6BF0"
       bottom-nav-scan-content: "#FFFFFF"
+      # Tonal containers
       primary-container: "#1E2C57"
       on-primary-container: "#C9D6F2"
+      # Secondary, Smart, success, warning
+      secondary: "#A7AEC2"  # derived (F1)
+      on-secondary: "#0C0F17"  # derived (F1)
       secondary-container: "#1E2C57"
       on-secondary-container: "#C9D6F2"
       selected-container: "#1E2C57"
       on-selected-container: "#C9D6F2"
+      smart: "#B8ABF5"
+      smart-container: "#1E2C57"
+      success: "#7FCF9A"  # derived (F1)
+      on-success: "#0C0F17"  # derived (F1)
+      success-container: "#1F3A2B"  # derived (F1)
+      on-success-container: "#CDEFD8"  # derived (F1)
+      warning: "#F2CF5B"  # derived (F1)
+      warning-container: "#3A3216"
+      on-warning-container: "#F2CF5B"
+      badge-deadline-content: "#F2CF5B"
+      # Deadline and overdue
+      overdue-content: "#FFB89C"
+      overdue-pill-container: "#FFE88A"  # derived (F1)
+      overdue-pill-content: "#4D3A00"  # derived (F1)
+      overdue-card-outline: "#D9AE00"  # derived (F1)
+      # Error
+      error: "#F2B8B5"
+      on-error: "#410E0B"  # derived (F1)
+      error-container: "#8C1D18"
+      on-error-container: "#F9DEDC"
+      # Inverse surface and snackbar
+      inverse-surface: "#E8EBF2"
+      inverse-on-surface: "#0B1530"
+      inverse-primary: "#1D4ED8"  # derived (F1)
+      snackbar-container: "#E8EBF2"
+      snackbar-message: "#0B1530"  # derived (F1)
+      snackbar-action: "#1D4ED8"  # derived (F1)
+      snackbar-dismiss: "#3E4A66"  # derived (F1)
+      # Scrim
+      scrim: "#000000"
+      # Bottom navigation
       bottom-nav-container: "#121726"
       bottom-nav-content: "#A7AEC2"
       bottom-nav-selected-container: "#4A66AE"
       bottom-nav-selected-content: "#FFFFFF"
-      warning-container: "#3A3216"
-      on-warning-container: "#F2CF5B"
-      badge-deadline-content: "#F2CF5B"
-      error: "#F2B8B5"
-      error-container: "#8C1D18"
-      on-error-container: "#F9DEDC"
-      inverse-surface: "#E8EBF2"
-      inverse-on-surface: "#0B1530"
+      # Favourite star
       favorite-star-fill: "#E0A100"
       favorite-star-outline: "#7A5600"
-      scrim: open
-      smart: open
-      success: open
-      text-muted: open
-      text-disabled: open
-      withoutTokenToday:
-        link-on-background: "#9DB8FF"
-        last-scan-tile: ["#1C2A52", "#FFFFFF"]
-        deadline-tile: surface with on-warning-container content, no amber fill
-        favorites-counter: ["#3D3418", "#EBD38A"]
-        document-paper: "#EEF1F8"
-        kept-unremapped: overdue amber pill and PostScan reject outline, not re-checked on the new background
+      # Home tiles and paper
+      document-paper: "#EEF1F8"
+      last-scan-tile-container: "#1C2A52"
+      last-scan-tile-content: "#FFFFFF"
+      favorites-counter-container: "#3D3418"
+      favorites-counter-content: "#EBD38A"
   folders:
-    note: one fixed colour per folder as [container, content]; no folder colour tokens exist today
+    # one fixed colour per folder as [container, content]; no folder colour assignment exists in code yet (F1 adds the pairs only)
     light:
       dom: ["#FFB4A8", "#4A0E07"]
       finanse: ["#5FBF72", "#0B3311"]
@@ -410,7 +477,7 @@ redesignB:
       zdrowie: ["#3B2935", "#E6C2D4"]
       praca: ["#2E2B43", "#CCC6EC"]
       gwarancje: ["#213838", "#AAD6D6"]
-      bez-folderu: open
+      bez-folderu: ["#262B38", "#C3C9D8"]  # derived (F1)
   typography:
     fonts:
       text: Roboto Flex (lists, meta, buttons, fields, navigation)
@@ -491,7 +558,8 @@ redesignB:
       bento-tile: 28dp (the xl value)
       preview-container: 36dp
   stateAlpha:
-    modal-scrim: 0.48 over the scrim colour (light, rgba(11,22,64,0.48)); dark open
+    modal-scrim-light: 0.48  # alpha of the light scrim colour over the page, rgba(11,22,64,0.48)
+    modal-scrim-dark: 0.60  # alpha of the dark scrim colour (black) over the page (D4d)
   shapes:
     folder-icon: squircle, corner radius 29/100 of the side
     fab-and-settings-icons: circle
@@ -710,19 +778,29 @@ This is the canonical foundation artifact for BeamDocs visual tokens and migrati
 
 Compatibility note: this file deliberately uses a BeamDocs Android extension of the open `design.md` shape. The canonical groups remain `colors`, `typography`, `rounded`, `spacing` and `components`, but BeamDocs also keeps Android-native `dp`/`sp` dimensions and the internal top-level groups `elevation` and `stateAlpha` so agents can map directly to Compose tokens. Strict external parsers may warn on those extensions; for external export, convert `dp`/`sp` to the target unit system and either ignore or map `elevation` and `stateAlpha` explicitly.
 
-## Redesign B (accepted 2026-11-28, pending code)
+## Redesign B (accepted 2026-11-28, colours in code since F1, screens not yet migrated)
 
 **Supersedes (Rafael, 2026-11-28):** the Quiet Professional palette, the
 Roboto-Flex-only type scale and the shape rules below are replaced, as the
 target, by Redesign B from the design canvas "BeamDocs - 3 kierunki", page
 "B · Ekspresja". The YAML group `redesignB` holds the values on the existing
-token names. Until work order step 1 point 4 (code foundation in `:core:ui`)
-lands, `Color.kt`, `Type.kt` and `Shape.kt` keep the Quiet Professional values
-and the `colors`, `typography` and `rounded` groups above still describe them;
-that slice moves the `redesignB` values into those groups and into
-`docs/design.html` in the same change. A key marked `open` was not set on the
-canvas and is chosen in that slice; a key under `withoutTokenToday` has no
-token name yet, and that slice names it or maps it onto an existing role.
+token names. The foundation (work order step 1 point 4) is split: F1 colours
+(landed: `RedesignBColor.kt` and `RedesignBPalette.kt` in `:core:ui`, plus the
+dark-ladder, Smart and gap decisions below), F2 typography and Bricolage, F3
+shapes, F4 the theme switch `ScannerAppTheme(design = ...)` (default Quiet
+Professional) and token sheet renders. `Color.kt`, `Type.kt`, `Shape.kt` and
+every screen keep the Quiet Professional values until F4 and the step 2 screen
+slices opt screens in one by one; the `colors`, `typography` and `rounded`
+groups above keep describing those values. **Adoption milestone:** the
+`redesignB` values move into `colors`, `typography`, `rounded` and the token
+tables of `docs/design.html` when the last screen has migrated, not at the
+foundation. A line marked `# derived (F1)` in `redesignB` was not set on the
+canvas: F1 chose it against the contrast floors in `BeamDocs_UI_System.md` ->
+Redesign B contrast rules, and Rafael confirms it on the F4 token sheet render.
+`docs/design.html` builds its Redesign B swatches from the
+`redesignB-tokens` dataset, and `RedesignBDesignSyncTest` holds `design.md`, the
+Kotlin roles and that dataset equal (every key, both modes, folder pairs, scrim
+alpha).
 
 Colour:
 
@@ -747,13 +825,80 @@ Colour:
   bar with a white icon at 3.2, folder inks 5.4-9.1. Dark: text 14.7-16:1,
   secondary 7.9-8.6, link 9.8, amber 11.6, folder inks 7.9-8.4, FAB 4.2
   against the background with white on it 4.6, active indicator 3.2 against
-  the bar. Not re-checked: the overdue amber pill and the PostScan reject
-  outline in dark, which keep their earlier values.
-- Known gap: the light snackbar action on the canvas is `#1D4ED8` on the navy
-  inverse surface, 2.6:1, below 4.5:1. The foundation slice picks a passing
-  action colour (for example the `#4F8BFF` indicator, 5.4:1).
+  the bar. The F1 foundation re-checked every pair in
+  `RedesignBPaletteContractTest` (floors in `BeamDocs_UI_System.md` -> Redesign
+  B contrast rules) and fixed the gaps the canvas left:
+  - Snackbar (D4a): the B snackbar has its own roles `snackbar-container`,
+    `snackbar-message`, `snackbar-action` and `snackbar-dismiss`. The light
+    action is `#4F8BFF` on the navy `#0B1640` at 5.38:1 (the canvas `#1D4ED8` was
+    2.6:1); the dark container is the inverse `#E8EBF2` with `#1D4ED8` at 5.62:1.
+    The host (`BeamSnackbarHost`, today `surfaceFloating` + `primary`) is wired
+    in F4, and B is not enabled on a screen with a snackbar before the host
+    reads these roles.
+  - Overdue (D4b): the canvas `overdue-content #FFE88A` is the pill fill, not
+    text (1.12:1 as bare text). `overdue-content` is now the bare-text role
+    (`#4D3A00` light 10.0:1, `#FFB89C` dark 11.5:1) and the pill has its own
+    `overdue-pill-container #FFE88A` and `overdue-pill-content #4D3A00` (8.93:1)
+    in both modes. The overdue card outline `#D9AE00` (2.10:1 on white) is a
+    secondary cue and exempt from 3:1 because the pill carries the state.
+  - Dark primary (D4d): `primary` `#3D6BF0` stays the fill (white label 4.61:1)
+    but is 4.16:1 as text, so text and link use `primary-label` `#9DB8FF`
+    (9.79:1; light `primary-label` is `#1D4ED8`). The outlined-button, PostScan
+    Discard and Smart sheet Reject outline is `outline-strong` (dark `#6B7489`,
+    4.09:1 on the page; the canvas `#343B4D` reached 1.71:1). Dark "Bez
+    folderu" is `#C3C9D8` on `#262B38` (8.53:1). The dark scrim is black at
+    0.60 (the light one stays navy at 0.48).
+  - Dark ladder (D2): the canvas surfaces keep their values, which measure
+    1.09 / 1.08 / 1.09 per step (background -> surface -> surface-high ->
+    surface-highest `#212739`, derived). For B the Quiet Professional rule of
+    1.18 per step is replaced by a floor of 1.07 per step; a dark card that
+    needs separation gets a named cue (outline or tonal container). Frameless
+    dark folder groups, which rely on tonal separation today, must show that
+    cue in their screen slice before B is enabled there.
+  - Smart (D3): light ink `#5B4CB0` on `#D6E2FF` (5.21:1), dark ink `#B8ABF5`
+    on `#1E2C57` (6.56:1), the same containers as secondary. For B the rule
+    narrows to "Smart ink differs from secondary ink"; the sparkle keeps 3:1 on
+    its container.
+  - Exempt from 3:1 as decorative (D4c), each with its cue: the default light
+    outline (1.82:1; cards separate by tone and shape), the overdue card
+    outline above, and the dark sheet edge over the scrim (1.22:1; cue: the
+    sheet shape and its drag handle). `text-disabled` has no floor.
 - The favourite star fill `#E0A100` reaches only 2.3:1 on white; its
   `#7A5600` outline carries the shape and must stay.
+
+Field-to-role map (F1, `RedesignBPalette.kt`; held equal to the code by
+`RedesignBPaletteMapTest`, which fails for a `BeamPalette` field or a Material 3
+`ColorScheme` role without an entry). A field reads one `redesignB` key of its
+mode, is an alias of another field of the same instance, is `kept` on its Quiet
+Professional value, or is not a colour:
+
+| `BeamPalette` field(s) | Source |
+|---|---|
+| `bg`, `surfaceLowest`, `surfaceLow`, `surface`, `surfaceHigh`, `surfaceHighest`, `surfaceVar`, `surfaceRaised`, `surfaceMuted` | `background`, `surface-lowest`, `surface-low`, `surface`, `surface-high`, `surface-highest`, `surface-alt`, `surface-raised`, `surface-muted` |
+| `outline`, `borderSoft`, `outlineStrong`, `outlineVariant`, `divider` | `outline`, `border-soft`, `outline-strong`, `outline-variant`, `divider` |
+| `text`, `textPrimary`, `textSub`, `textMuted`, `iconPrimary`, `iconSecondary`, `disabledContent` | `on-surface` (twice), `text-sub`, `text-muted`, `icon-primary`, `icon-secondary`, `text-disabled` |
+| `primary`, `primaryPressed`, `onPrimary`, `primaryCont`, `onPrimaryCont`, `focusedBorder`, `fabContainer`, `fabContent`, `bottomNavScan*` | the key of the same name (`primary-container`, `on-primary-container`, `fab-*`, `bottom-nav-scan-*`) |
+| `secondary*`, `smart`, `smartCont`, `success*`, `warning*`, `error*` | `secondary`, `on-secondary`, `secondary-container`, `on-secondary-container`, `smart`, `smart-container`, `success`, `on-success`, `success-container`, `on-success-container`, `warning`, `warning-container`, `on-warning-container`, `error`, `on-error`, `error-container`, `on-error-container` |
+| `inverseSurface`, `inverseOnSurface`, `inversePrimary`, `scrim`, `selectedSurface` | `inverse-surface`, `inverse-on-surface`, `inverse-primary`, `scrim` (colour only; alpha is `stateAlpha`), `selected-container` |
+| `badgeDeadlineContent`, `overdueContent`, `favoriteStarFill`, `favoriteStarOutline`, `bottomNav*` | `badge-deadline-content`, `overdue-content` (bare text), `favorite-star-fill`, `favorite-star-outline`, `bottom-nav-*` |
+| `folderChipContainer`, `folderChipContent` | `folders` "bez-folderu" container and ink |
+| alias | `tertiary*` = `secondary*`; `textTertiary` = `textMuted`; `pressedSurface` = `surfaceHigh`; `danger`, `dangerCont`, `actionDestructiveContainer`, `badgeErrorContainer`, `badgeErrorContent` = the error family; `actionDefaultContainer` = `surfaceMuted`; `actionEmphasizedContainer` = `primaryCont`; `documentPillContainer` = `surfaceLow`; `documentPillBorder`, `bottomNavBorder` = `borderSoft`, `divider`; `badgePendingContent` = `textSub`; `badgeSuccess*` = the success container family; `badgeProcessing*` = the secondary container family; `smartSuggestionBorder` = `outline` |
+| `kept` (Quiet Professional value) | `previewOverlay`, `onPreviewOverlay` (chrome over a rendered PDF), `documentThumbnailBorder`, `thumbnailBrightness` (document paper dimming; the paper tone `document-paper` is a named role for the screen slices) |
+| not a colour | `isDark` |
+
+The Material 3 `ColorScheme` takes the same keys by role (`primary`, `onPrimary`,
+the container roles, `surface`, `surfaceVariant` = `surface-raised`, the
+`surfaceContainer*` ladder, `surfaceBright`, `surfaceDim`, `outline` =
+`outline-strong`, `outlineVariant`, `scrim`, `error*`, `inverse*`); the
+tertiary and the fixed-colour roles are aliases of the secondary and container
+roles, and `surfaceTint` is transparent. Keys no field or role reads are named
+roles for F4 and the screen slices: `bottom-shell-surface`, `primary-label`,
+`on-selected-container`, `overdue-pill-container`, `overdue-pill-content`,
+`overdue-card-outline`, `snackbar-container`, `snackbar-message`,
+`snackbar-action`, `snackbar-dismiss`, `document-paper`, `last-scan-tile-*` and
+`favorites-counter-*`. Their consumers (`BeamSnackbarHost`, the PostScan Discard
+and Smart sheet Reject outlines, `BeamBottomSheet` scrim, the home tiles) stay
+on the Quiet Professional roles until F4 or the named screen slice.
 
 Logo (Rafael, 2026-11-25, canvas board B-Logo-Kolory): option **A Granat
 nocny** - the existing B + beam shape (`splash_logo` paths) on a navy

@@ -863,8 +863,41 @@ Rules:
   Szafir i słonecznik, dark Granat przygaszony, Roboto Flex text with
   Bricolage Grotesque titles) replaces Quiet Professional. Values, shapes and
   large-font rules live in `docs/design.md` -> Redesign B and its `redesignB`
-  token group. The rules and tables below describe the code until work order
-  step 1 point 4 (code foundation in `:core:ui`) lands and rewrites them.
+  token group. The rules and tables below describe the code, which every screen
+  still uses; they are rewritten to the Redesign B values when the last screen
+  has migrated to B (the adoption milestone in `docs/design.md`), not at the
+  foundation. The F1 foundation (29.11) put the B colours in `:core:ui`
+  (`RedesignBColor.kt`, `RedesignBPalette.kt`) beside Quiet Professional; no
+  screen reads them until the theme switch (F4) and that screen's opt-in.
+- **Redesign B contrast rules** (reusable for every B screen; values and the
+  field-to-role map live in `docs/design.md` -> Redesign B, the floors are
+  enforced by `RedesignBPaletteContractTest`). Both modes. Text roles
+  (`on-surface`, `text-sub`) reach 4.5:1 on background, surface and
+  surface-high; `text-muted` 4.5:1 on background and surface-low; the primary
+  text role `primary-label` 4.5:1 on background and surface (dark `primary` is
+  a fill, not text); a filled action label 4.5:1 on its fill (primary, error,
+  tonal); snackbar message and action 4.5:1 on the B snackbar container and its
+  dismiss icon 3:1; overdue bare text 4.5:1 on background and card and the pill
+  ink 4.5:1 on its fill; every folder ink 4.5:1 on its container (seven folders
+  per mode, dark "Bez folderu" included); bare icons, the star (outline on
+  light, fill on dark), the drag handle, outlines and borders (outlined button,
+  PostScan Discard, Smart sheet Reject, text-field border unfocused, focused and
+  error) 3:1 on the surface they sit on; the selected nav icon 3:1 on its
+  indicator and nav labels 4.5:1 on the bar. Exceptions, each with its cue and
+  no floor: `text-disabled`; the overdue card outline (the pill and the bare
+  text carry the state), the default decorative outline (cards separate by tone
+  and shape) and the dark sheet edge over the scrim (the sheet shape and drag
+  handle); these are decorative.
+- **Dark surface ladder for B (D2, replaces the Quiet Professional 1.18 rule
+  for B only):** each of the three steps background -> surface -> surface-high
+  -> surface-highest reaches 1.07:1 (measured 1.09 / 1.08 / 1.09 on the canvas
+  values). A dark card that needs separation carries a named cue, an outline or a
+  tonal container; a frameless dark folder group, which relies on tonal
+  separation today, must show that cue in its screen slice before B is enabled on
+  that screen. The Quiet Professional 1.18 test stays for Quiet Professional.
+- **Smart for B (D3):** the Smart ink must differ from the secondary ink (light
+  `#5B4CB0`, dark `#B8ABF5`, both on the secondary container); the label reaches
+  4.5:1 on the B card and review surfaces and the sparkle 3:1 on its container.
 - The color system in code is Quiet Professional: Ink + Paper + Sage + Steel.
   Neutral Obsidian/paper surfaces must dominate the UI. Sage is for Scan,
   primary actions and selected states. Steel is for OCR, Smart Organization
