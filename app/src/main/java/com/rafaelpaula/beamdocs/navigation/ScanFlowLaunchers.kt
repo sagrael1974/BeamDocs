@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import com.rafaelpaula.beamdocs.core.file.PdfHandoffRenderCoordinator
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.rememberReplacingSnackbarMessage
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.launch.launchOrNoHandler
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
@@ -29,7 +30,6 @@ import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerResult
 import com.rafaelpaula.beamdocs.scanner.ui.ScanViewModel
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
@@ -70,11 +70,13 @@ internal fun rememberScanFlowLaunchers(
         ).pdfHandoffRenderCoordinator()
     }
     val previewRenderScope = rememberCoroutineScope()
+    val showNoPickerMessage = rememberReplacingSnackbarMessage(snackbarHostState)
     // Read at click time, not at construction time: the launchers object is
     // remembered, so a captured boolean would freeze on its first value.
     val blocked by rememberUpdatedState(acquisitionInProgress)
     val route by rememberUpdatedState(currentRoute)
     val startTrustedExternalActivity by rememberUpdatedState(onTrustedExternalActivityStarted)
+    val showNoPicker by rememberUpdatedState(showNoPickerMessage)
 
     val scanLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
@@ -103,7 +105,6 @@ internal fun rememberScanFlowLaunchers(
     }
 
     return remember(scanLauncher, importPdfLauncher) {
-        var noPickerMessage: Job? = null
         ScanFlowLaunchers(
             startScan = startScan@{
                 if (blocked) return@startScan
@@ -131,16 +132,7 @@ internal fun rememberScanFlowLaunchers(
                     // from the app. Arming App Lock here would hand the file back behind a lock
                     // screen, the same way share and print are already trusted.
                     onLaunched = { startTrustedExternalActivity() },
-                    onNoPicker = {
-                        // A retry replaces the message instead of queueing another one:
-                        // cancelling showSnackbar dismisses its snackbar.
-                        noPickerMessage?.cancel()
-                        noPickerMessage = previewRenderScope.launch {
-                            snackbarHostState.showSnackbar(
-                                context.getString(R.string.error_import_no_picker)
-                            )
-                        }
-                    }
+                    onNoPicker = { showNoPicker(context.getString(R.string.error_import_no_picker)) }
                 )
             },
             scanLauncher = scanLauncher,

@@ -3245,12 +3245,6 @@ Near-term:
 - Run a focused Pro PostScanReview smoke for Correction Memory V2 auto-prefill
   with a seeded strong learned-title rule, including manual edit and Save
   learning behavior.
-- External starts with no handler (from the Import PDF fix, 2026-11-28; the
-  backup pickers got their guard in slice B1, the signature photo pickers in
-  B2). Repoint the Import PDF no-picker message (`:app` `ScanFlowLaunchers`) to
-  the shared replacing-message helper `rememberReplacingSnackbarMessage`
-  instead of its inline copy. (The App Lock marker part is done: slice C
-  2026-11-28, `startTrustedExternal`.)
 - Scanner launch and the App Lock marker (from slice C, 2026-11-28):
   `ScanFlowEffects` arms the trusted-external marker before
   `scanLauncher.launch`, and the AndroidX intent-sender contract can deliver a
