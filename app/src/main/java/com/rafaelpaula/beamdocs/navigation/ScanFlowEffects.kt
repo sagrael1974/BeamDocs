@@ -194,10 +194,14 @@ internal fun ScannerLaunchEffects(
                             // and print are trusted. Without this the lock arms as soon as the
                             // scanner takes the foreground, and the finished scan comes back
                             // behind a lock screen with nothing left to save.
-                            startTrustedExternalActivity()
-                            launchers.scanLauncher.launch(
-                                request,
-                                ActivityOptionsCompat.makeCustomAnimation(context, 0, 0)
+                            launchScannerTrusted(
+                                launch = {
+                                    launchers.scanLauncher.launch(
+                                        request,
+                                        ActivityOptionsCompat.makeCustomAnimation(context, 0, 0)
+                                    )
+                                },
+                                onLaunched = { startTrustedExternalActivity() }
                             )
                         },
                         onFailure = { result, _ ->

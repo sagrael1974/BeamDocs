@@ -52,7 +52,7 @@ internal fun rememberScanFlowLaunchers(
     currentRoute: String?,
     acquisitionInProgress: Boolean,
     snackbarHostState: SnackbarHostState,
-    onTrustedExternalActivityStarted: () -> Unit
+    trustedExternal: TrustedExternalCallbacks
 ): ScanFlowLaunchers {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -75,11 +75,11 @@ internal fun rememberScanFlowLaunchers(
     // remembered, so a captured boolean would freeze on its first value.
     val blocked by rememberUpdatedState(acquisitionInProgress)
     val route by rememberUpdatedState(currentRoute)
-    val startTrustedExternalActivity by rememberUpdatedState(onTrustedExternalActivityStarted)
+    val startTrustedExternalActivity by rememberUpdatedState(trustedExternal.onStarted)
     val showNoPicker by rememberUpdatedState(showNoPickerMessage)
 
-    val scanLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartIntentSenderForResult()
+    val scanLauncher = rememberScannerResultLauncher(
+        onNotStarted = trustedExternal.onNotStarted
     ) { result ->
         onScannerActivityResult(
             result = result,
@@ -140,6 +140,27 @@ internal fun rememberScanFlowLaunchers(
         )
     }
 }
+
+/**
+ * Registers the scanner result launcher. Every result first goes through
+ * [disarmIfTrustedStartFailed], so a scanner start that failed after its launch returned
+ * disarms the App Lock marker ([onNotStarted]); then [onResult] runs exactly once, in a
+ * `finally`, even if [onNotStarted] throws (that exception then propagates).
+ */
+@Composable
+internal fun rememberScannerResultLauncher(
+    onNotStarted: () -> Unit,
+    onResult: (ActivityResult) -> Unit
+): ManagedActivityResultLauncher<IntentSenderRequest, ActivityResult> =
+    rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        try {
+            disarmIfTrustedStartFailed(result.resultCode, result.data, onNotStarted)
+        } finally {
+            onResult(result)
+        }
+    }
 
 /**
  * Starts the PDF import picker. The pending-launch flag is set before [launch], so the
