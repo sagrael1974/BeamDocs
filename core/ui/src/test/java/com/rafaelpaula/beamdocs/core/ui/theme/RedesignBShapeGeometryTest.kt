@@ -51,7 +51,7 @@ class RedesignBShapeGeometryTest {
     @Test
     fun everyCanvasPointLiesOnTheGeneratedPolyline() {
         val p = points(100f)
-        CANVAS_POINTS.forEachIndexed { i, (x, y) ->
+        RedesignBCanvasGeometry.SUNNY_POINTS.forEachIndexed { i, (x, y) ->
             val distance = p.indices.minOf { segmentDistance(x, y, p[it], p[(it + 1) % p.size]) }
             assertTrue("canvas point $i ($x, $y) is $distance from the polyline", distance <= 0.15f)
         }
@@ -117,23 +117,5 @@ class RedesignBShapeGeometryTest {
         val lengthSquared = dx * dx + dy * dy
         val t = if (lengthSquared == 0f) 0f else min(1f, max(0f, ((x - a.x) * dx + (y - a.y) * dy) / lengthSquared))
         return hypot(x - (a.x + t * dx), y - (a.y + t * dy))
-    }
-
-    private companion object {
-        /** Sunny (12) path of the design canvas "BeamDocs - 3 kierunki", board B System Typografia i ksztalty, viewBox 100. Design geometry only. */
-        val CANVAS_POINTS: List<Pair<Float, Float>> = listOf(
-            50.0f to 0.0f, 54.2f to 1.4f, 58.0f to 4.5f, 61.6f to 6.5f, 65.8f to 6.5f, 70.6f to 5.8f,
-            75.0f to 6.7f, 78.0f to 10.1f, 79.7f to 14.6f, 81.8f to 18.2f, 85.4f to 20.3f, 89.9f to 22.0f,
-            93.3f to 25.0f, 94.2f to 29.4f, 93.5f to 34.2f, 93.5f to 38.4f, 95.5f to 42.0f, 98.6f to 45.8f,
-            100.0f to 50.0f, 98.6f to 54.2f, 95.5f to 58.0f, 93.5f to 61.6f, 93.5f to 65.8f, 94.2f to 70.6f,
-            93.3f to 75.0f, 89.9f to 78.0f, 85.4f to 79.7f, 81.8f to 81.8f, 79.7f to 85.4f, 78.0f to 89.9f,
-            75.0f to 93.3f, 70.6f to 94.2f, 65.8f to 93.5f, 61.6f to 93.5f, 58.0f to 95.5f, 54.2f to 98.6f,
-            50.0f to 100.0f, 45.8f to 98.6f, 42.0f to 95.5f, 38.4f to 93.5f, 34.2f to 93.5f, 29.4f to 94.2f,
-            25.0f to 93.3f, 22.0f to 89.9f, 20.3f to 85.4f, 18.2f to 81.8f, 14.6f to 79.7f, 10.1f to 78.0f,
-            6.7f to 75.0f, 5.8f to 70.6f, 6.5f to 65.8f, 6.5f to 61.6f, 4.5f to 58.0f, 1.4f to 54.2f,
-            0.0f to 50.0f, 1.4f to 45.8f, 4.5f to 42.0f, 6.5f to 38.4f, 6.5f to 34.2f, 5.8f to 29.4f,
-            6.7f to 25.0f, 10.1f to 22.0f, 14.6f to 20.3f, 18.2f to 18.2f, 20.3f to 14.6f, 22.0f to 10.1f,
-            25.0f to 6.7f, 29.4f to 5.8f, 34.2f to 6.5f, 38.4f to 6.5f, 42.0f to 4.5f, 45.8f to 1.4f
-        )
     }
 }
