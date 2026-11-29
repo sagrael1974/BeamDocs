@@ -871,8 +871,12 @@ colour roles with their hex, the folder pairs, all type styles with their
 the canvas paths in the same field (`RedesignBCanvasGeometry`).
 `RedesignBDerivedTokens` lists the 54 marked values (46 F1, 6 F2, 2 F3) and
 `RedesignBDerivedTokensSyncTest` holds that list equal to the `# derived`
-lines of this group. The marks stay as the provenance of the values. Rafael's
-confirmation of the values is not recorded yet.
+lines of this group. The marks stay as the provenance of the values.
+**Confirmed (Rafael, 2026-11-29):** every `derived (F1)`, `derived (F2)` and
+`derived (F3)` value, on the set rendered from commit
+`ea5379d79a224172568124386df23d51c31a8a03` (manifest run
+`39d86f49-8369-4ca8-894d-fd9fd282df9c`). A later change of a value needs a new
+set and a new confirmation.
 
 **Font scale in the renders (measured on `BeamDocs_D1`, API 34, 2026-11-29).**
 The 150 and 200 percent variants of the F2 type render and of this sheet use
