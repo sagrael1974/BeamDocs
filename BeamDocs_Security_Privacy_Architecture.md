@@ -1443,7 +1443,8 @@ ordered element payloads, original/current PDFs and thumbnails.
   locks immediately.
   Marker armed only after a start (PDF import picker 2026-11-28, Rafael;
   extended to every `:app` marker site except the scanner, slice C
-  2026-11-28). Owner: `startTrustedExternal` in
+  2026-11-28; the scanner follows its own form I3s below, slice 3
+  2026-11-29). Owner: `startTrustedExternal` in
   `app/.../navigation/TrustedExternalLaunch.kt`.
   - **Purpose:** a start that cannot happen must not leave the marker armed,
     because an armed marker makes the next real background skip the lock and
@@ -1490,10 +1491,69 @@ ordered element payloads, original/current PDFs and thumbnails.
   - **Residual risk:** an external activity that does not take BeamDocs to
     `ON_STOP` (for example a translucent one) does not consume the marker, so
     it stays armed for the next Home; this is the pre-existing lifecycle
-    policy, unchanged, and any change is a separate decision. The scanner
-    launch still arms before `scanLauncher.launch` and is not covered: its
-    send failure can arrive as `RESULT_CANCELED` and leave the marker armed;
-    open follow-up in `BeamDocs_Project_Memory.md` -> Open Follow-Ups.
+    policy, unchanged, and any change is a separate decision. The scanner is
+    covered by I3s below.
+- Scanner launch and the App Lock marker (I3s, slice 3 2026-11-29). Owner:
+  `launchScannerTrusted` and `disarmIfTrustedStartFailed` in
+  `app/.../navigation/TrustedExternalLaunch.kt`, and the skipped-background
+  record in `AppLockViewModel`.
+  - **Purpose:** the scanner launch returns normally even when the scanner
+    never starts: AndroidX activity catches the
+    `IntentSender.SendIntentException` of `startIntentSenderForResult` and
+    posts a `RESULT_CANCELED` result whose intent has the action
+    `StartIntentSenderForResult.ACTION_INTENT_SENDER_REQUEST` and the extra
+    `EXTRA_SEND_INTENT_EXCEPTION`. A marker left armed then would make the
+    next real background skip the lock and the readable-cache clearing; a
+    background the marker already skipped would stay skipped.
+  - **Invariants (I3s):**
+
+    | Case | Marker | Next real background |
+    |---|---|---|
+    | `launch` returns normally, scanner starts | armed once, after `launch` returned | the scanner's own `ON_STOP` is skipped (as before); `ON_START` on return consumes the marker |
+    | `launch` throws synchronously | never armed; the same exception instance propagates (otherwise unhandled, as before) | locks and clears per policy |
+    | posted send failure, delivered before any `ON_STOP` | disarmed when the result arrives | locks and clears per policy |
+    | posted send failure, delivered after an `ON_STOP` that the marker skipped (`ON_START` not yet run) | disarmed, and the skipped background is applied at that moment: `backgroundedSinceUnlock`, lock per policy, `clearReadableCaches` with the `externalScannerActive` value recorded at that `ON_STOP` | the following `ON_START` (marker now false) refreshes the lock state, so the gate shows |
+    | posted send failure, delivered after both a skipped `ON_STOP` and the `ON_START` that consumed the marker (main-thread stall) | marker already consumed; the skipped background is applied when the failure arrives, as above | the gate shows from that moment; content may have been visible between `ON_START` and the failure (residual risk) |
+    | ordinary cancellation (user backs out; `RESULT_CANCELED` without the send-failure shape) | untouched (consumed by `ON_START`, as before) | unchanged |
+    | configuration change while armed | `ON_STOP` with `configurationChangeInProgress` returns first and records nothing | unchanged |
+
+    The skipped-background record is reset by every arm
+    (`onTrustedExternalActivityStarted`), kept by the foreground that
+    consumes the marker, and cleared by the replay. The replay shares one
+    private function with `onAppBackgrounded`; the lock state is set before
+    the cleaner runs, so a cleaner failure propagates with the app already
+    locked. The classifier reads only the result code, the action and the
+    presence of the extra; the intent and the exception are not logged,
+    stored or forwarded. The send failure still maps to
+    `ScannerResult.Cancelled` and `ScanViewModel` handles it as a
+    cancellation, unchanged.
+  - **Consumers:** `ScannerLaunchEffects` (`navigation/ScanFlowEffects.kt`)
+    calls `launchScannerTrusted` with the real `scanLauncher.launch`;
+    `rememberScannerResultLauncher` (`navigation/ScanFlowLaunchers.kt`) runs
+    `disarmIfTrustedStartFailed` on every scanner result, then the unchanged
+    `onScannerActivityResult` in a `finally`; `NavGraph` builds
+    `TrustedExternalCallbacks` from
+    `AppLockViewModel.onTrustedExternalActivityStarted` and
+    `onTrustedExternalActivityNotStarted`. Only the scanner result calls
+    `onTrustedExternalActivityNotStarted`. The four I3 sites, the lifecycle
+    caller (`AppShellEffects`), `AppLockUiState` and the cache cleaner are
+    unchanged.
+  - **Tests per invariant:** arm after `launch`, never on a throw:
+    `TrustedExternalLaunchTest` (JVM). Posted send failure through the real
+    activity registry (a cancelled `PendingIntent`): order launch, arm,
+    disarm once, then the result handler: `ScannerResultLauncherInstrumentedTest`
+    (D1); the same class pins the classifier negatives (null data, action
+    without the extra, wrong or missing action with the extra, `RESULT_OK`)
+    and that a throwing disarm still runs the result handler once and
+    propagates. Failure before a background, after a skipped background, the
+    stall order, the throwing cleaner, the configuration change and the
+    unchanged successful start with a record reset by a new arm:
+    `AppLockViewModelTest` (JVM). Mutations m1-m10 each turn these red
+    (slice 3 report). Not automatically checked: that `NavGraph` passes
+    `onNotStarted` and that `ScannerLaunchEffects` calls
+    `launchScannerTrusted`; both are two-line wiring checked by review and by
+    the real-scanner D0 run (Back from the scanner, and a finished scan, each
+    return without the gate; Home then locks).
 - The App Lock switch lives on the root Settings screen, so turning the gate on
   or off is a one-tap action. Enabling still requires a configured device
   credential and the system confirmation, and only persists on success.

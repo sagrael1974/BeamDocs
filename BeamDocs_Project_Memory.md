@@ -3245,12 +3245,12 @@ Near-term:
 - Run a focused Pro PostScanReview smoke for Correction Memory V2 auto-prefill
   with a seeded strong learned-title rule, including manual edit and Save
   learning behavior.
-- Scanner launch and the App Lock marker (from slice C, 2026-11-28):
-  `ScanFlowEffects` arms the trusted-external marker before
-  `scanLauncher.launch`, and the AndroidX intent-sender contract can deliver a
-  send failure as `RESULT_CANCELED`, so the marker may stay armed for the next
-  real background. Different failure path from `startTrustedExternal`; needs
-  its own decision.
+- Send failure of the scanner start is silent (from slice 3, 2026-11-29):
+  when `startIntentSenderForResult` fails, AndroidX posts a cancelled result
+  that maps to `ScannerResult.Cancelled`, so the user sees nothing and
+  `ScanViewModel` records a cancellation. App Lock now disarms on it (I3s in
+  `BeamDocs_Security_Privacy_Architecture.md` -> App Lock Boundary). Candidate:
+  a user-visible message; needs Rafael's decision.
 - No-handler crash on the Settings external links (C2, from slice C,
   2026-11-28): `launchPrivacyPolicy` crashes when no app handles the https
   intent, `launchStoreListing` when no app handles either store intent. Same

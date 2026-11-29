@@ -101,7 +101,12 @@ internal fun NavGraph(
         snackbarHostState = snackbarHostState,
         currentRoute = currentRoute,
         acquisitionInProgress = documentAcquisitionInProgress,
-        onTrustedExternalActivityStarted = appLockViewModel::onTrustedExternalActivityStarted
+        trustedExternal = remember(appLockViewModel) {
+            TrustedExternalCallbacks(
+                onStarted = appLockViewModel::onTrustedExternalActivityStarted,
+                onNotStarted = appLockViewModel::onTrustedExternalActivityNotStarted
+            )
+        }
     )
     ShellRouteEffects(
         scanFlow = scanFlow,
@@ -168,7 +173,7 @@ private fun rememberWiredScanFlowLaunchers(
     snackbarHostState: SnackbarHostState,
     currentRoute: String?,
     acquisitionInProgress: Boolean,
-    onTrustedExternalActivityStarted: () -> Unit
+    trustedExternal: TrustedExternalCallbacks
 ): ScanFlowLaunchers {
     val launchers = rememberScanFlowLaunchers(
         scanFlow = scanFlow,
@@ -176,7 +181,7 @@ private fun rememberWiredScanFlowLaunchers(
         currentRoute = currentRoute,
         acquisitionInProgress = acquisitionInProgress,
         snackbarHostState = snackbarHostState,
-        onTrustedExternalActivityStarted = onTrustedExternalActivityStarted
+        trustedExternal = trustedExternal
     )
     ScanStateEffect(
         scanFlow = scanFlow,
@@ -191,7 +196,7 @@ private fun rememberWiredScanFlowLaunchers(
         scanViewModel = scanViewModel,
         launchers = launchers,
         currentRoute = currentRoute,
-        onTrustedExternalActivityStarted = onTrustedExternalActivityStarted
+        onTrustedExternalActivityStarted = trustedExternal.onStarted
     )
     return launchers
 }

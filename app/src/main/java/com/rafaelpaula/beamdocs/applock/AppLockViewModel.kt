@@ -30,6 +30,11 @@ class AppLockViewModel @Inject constructor(
     val uiState: StateFlow<AppLockUiState> = _uiState.asStateFlow()
     private var trustedExternalActivityInProgress = false
 
+    // The `externalScannerActive` value of the background the armed marker skipped, or null when
+    // none was skipped since the last arm. Kept past the foreground that consumes the marker, so
+    // a scanner start that failed late can still apply that background (I3s).
+    private var skippedBackgroundScannerActive: Boolean? = null
+
     init {
         viewModelScope.launch {
             settingsRepository.appLockEnabledFlow.collect { enabled ->
@@ -47,7 +52,15 @@ class AppLockViewModel @Inject constructor(
         configurationChangeInProgress: Boolean = false
     ) {
         if (configurationChangeInProgress) return
-        if (trustedExternalActivityInProgress) return
+        if (trustedExternalActivityInProgress) {
+            skippedBackgroundScannerActive = externalScannerActive
+            return
+        }
+        applyBackgroundPolicy(externalScannerActive)
+    }
+
+    // The lock state is set before the cleaner runs, so a cleaner failure still leaves it locked.
+    private fun applyBackgroundPolicy(externalScannerActive: Boolean) {
         val current = _uiState.value
         if (current.appLockEnabled) {
             _uiState.value = current
@@ -67,6 +80,19 @@ class AppLockViewModel @Inject constructor(
 
     fun onTrustedExternalActivityStarted() {
         trustedExternalActivityInProgress = true
+        skippedBackgroundScannerActive = null
+    }
+
+    /**
+     * The scanner launch returned but the scanner never started (I3s). Disarms the marker and,
+     * when the marker already skipped a background since its arm, applies that background now.
+     * Only the scanner result calls this, always after its own arm.
+     */
+    fun onTrustedExternalActivityNotStarted() {
+        trustedExternalActivityInProgress = false
+        val skipped = skippedBackgroundScannerActive ?: return
+        skippedBackgroundScannerActive = null
+        applyBackgroundPolicy(externalScannerActive = skipped)
     }
 
     fun onUnlockSucceeded() {
