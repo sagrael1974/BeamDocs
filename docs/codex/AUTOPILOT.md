@@ -6,7 +6,11 @@ so Rafael is called only when a decision is his. It follows
 stops and how it calls Rafael.
 
 Decided by Rafael on 2026-11-27: three runs a day, work only from the queue,
-calls by push notification to phone and desktop.
+calls by push notification to phone and desktop. Changed by Rafael on
+2026-11-29: no push notifications for now. Sessions started by the scheduled
+task do not connect to Remote Control, so the R3c push never reached his
+phone. The run calls him with its final message, and the app's desktop
+notification when the turn ends is the signal.
 
 ## Trigger
 
@@ -46,8 +50,9 @@ session list, and changes nothing else.
    `queue.md`.
 2. If `state.md` says `working` or `waiting` and that session still exists
    unarchived (`get_session`), the work is in hand:
-   - `waiting` since more than 24 hours and `reminded` is not today: send one
-     reminder push (Calling Rafael), set `reminded` to today.
+   - `waiting` since more than 24 hours and `reminded` is not today: end
+     this run with one reminder (Calling Rafael, step 3, naming the waiting
+     session), set `reminded` to today.
    - Otherwise change nothing.
 
    Then stop. If that session is gone or archived, treat the state as `idle`
@@ -88,10 +93,8 @@ them itself:
 ## Calling Rafael
 
 1. Set `state.md` to `waiting` with the question in one line.
-2. Send one `PushNotification` (under 200 characters, no markdown):
-   `BeamDocs autopilot <slice>: <what he must decide>`. New sessions connect
-   to Remote Control by the app default, so the push reaches his phone and
-   he can answer from it.
+2. Send no `PushNotification` (off since 2026-11-29 until Rafael turns it
+   back on). The app's desktop notification when the turn ends is the call.
 3. End the turn with the question in full, in Polish, and nothing after it.
 
 When he answers, set `state.md` back to `working` and continue in the same
@@ -103,8 +106,8 @@ session.
   coordinator does, and take the next queue item if the Coordinator Cap
   allows it.
 - Otherwise, or when the queue is empty: write the handoff if work is left,
-  set `state.md` to `idle`, and send one push only if Rafael needs to know
-  something (for example "kolejka pusta, R3c scalone").
+  set `state.md` to `idle`, and say it in the final message only if Rafael
+  needs to know something (for example "kolejka pusta, R3c scalone").
 
 ## Never
 
@@ -113,4 +116,6 @@ session.
   emulators named in `WORKER_BRIEF.md` only.
 - Change Claude or Codex settings, hooks, permissions or scheduled tasks.
 - Add, reorder or start queue items Rafael did not approve.
-- Send more than one push per stop point, or a push for routine progress.
+- Send a `PushNotification` while pushes are off (since 2026-11-29); when
+  Rafael turns them back on, at most one per stop point and none for routine
+  progress.
