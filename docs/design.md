@@ -270,7 +270,7 @@ redesignB:
   decided: 2026-11-28
   supersedes: paletteProposals.quiet-professional and the Roboto-Flex-only type scale (2026-11-28)
   source: Rafael's design canvas "BeamDocs - 3 kierunki", page "B · Ekspresja", boards B-System-Kolory, B-System-Kolory-Korekta, B-System-Typografia, B-System-Komponenty, B-Start-Ciemny-Granat
-  note: Target values mapped onto existing token names. Colours are in `:core:ui` since the F1 foundation slice (RedesignBColor.kt, RedesignBPalette.kt), complete (no key is open) and held equal to this group by RedesignBDesignSyncTest and the redesignB-tokens dataset in docs/design.html. A line ending in "# derived (F1)" was not set on the canvas and was chosen in F1 against the contrast floors; Rafael confirms those on the F4 token sheet render. The colors, typography and rounded groups above stay the current Color.kt / Type.kt / Shape.kt values and no screen reads the B colours until the theme switch (F4) and each screen's opt-in; this group moves into them when the last screen has migrated. Typography is in `:core:ui` since the F2 slice (RedesignBType.kt, res/font/bricolage_grotesque.ttf), held equal to the typography group below by RedesignBTypeSyncTest; a line ending in "# derived (F2)" was not set on the canvas and is confirmed by Rafael on the F4 render.
+  note: Target values mapped onto existing token names. Colours are in `:core:ui` since the F1 foundation slice (RedesignBColor.kt, RedesignBPalette.kt), complete (no key is open) and held equal to this group by RedesignBDesignSyncTest and the redesignB-tokens dataset in docs/design.html. A line ending in "# derived (F1)" was not set on the canvas and was chosen in F1 against the contrast floors; Rafael confirms those on the F4 token sheet render. The colors, typography and rounded groups above stay the current Color.kt / Type.kt / Shape.kt values and no screen reads the B colours until the theme switch (F4) and each screen's opt-in; this group moves into them when the last screen has migrated. Shapes and radii are in `:core:ui` since the F3 slice (RedesignBShape.kt), held equal to the rounded group below by RedesignBShapeSyncTest; a line ending in "# derived (F3)" was not set on the canvas and is confirmed by Rafael on the F4 render. Typography is in `:core:ui` since the F2 slice (RedesignBType.kt, res/font/bricolage_grotesque.ttf), held equal to the typography group below by RedesignBTypeSyncTest; a line ending in "# derived (F2)" was not set on the canvas and is confirmed by Rafael on the F4 render.
   colors:
     light:
       # F1 Szafir i słonecznik (18.11, folder correction 24.11); F1 foundation 29.11
@@ -589,20 +589,32 @@ redesignB:
       letterSpacing: 0sp
   rounded:
     compact-action: 10dp
+    sm: 8dp  # derived (F3)
+    md: 12dp  # derived (F3)
     lg: 16dp
     sheet: 24dp
     xl: 28dp
     pill: 999dp
     bottom-shell: 999dp
+    bottom-shell-inner: 999dp
     withoutTokenToday:
-      document-row-and-input-field: 24dp
+      document-row: 24dp
+      input-field: 24dp
       search-field: 999dp
-      bento-tile: 28dp (the xl value)
+      bento-tile: 28dp  # = xl
       preview-container: 36dp
   stateAlpha:
     modal-scrim-light: 0.48  # alpha of the light scrim colour over the page, rgba(11,22,64,0.48)
     modal-scrim-dark: 0.60  # alpha of the dark scrim colour (black) over the page (D4d)
   shapes:
+    foundation:
+      squircle: circular corners of 29/100 of the side (not a superellipse); in Kotlin RoundedCornerShape(percent = 29), RedesignBFolderIconShape
+      sunny: polar curve r(theta) = R * (0.95 + 0.05 * cos 12 theta), 12 arms, valleys at 0.9 R; the first arm points up and the polygon runs clockwise; it fills the centred square whose side is the shorter side of the field (R = half that side), is a closed polygon of 360 points (one per degree), and an empty field (width or height <= 0) gives an empty outline; RedesignBSunnyShape
+      circle: CircleShape
+      full-rounding: the 999dp token (Compose clamps it to half the shorter side), no separate pill shape
+      sunny-use: only the Favorites header counter, a rule that stays after adoption
+      file: core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/theme/RedesignBShape.kt, held equal to the rounded group by RedesignBShapeSyncTest and to the canvas geometry by RedesignBShapeGeometryTest
+      consumers: none in production until the theme switch (F4); RedesignBAdoptionGuardTest holds that
     folder-icon: squircle, corner radius 29/100 of the side
     fab-and-settings-icons: circle
     chips-navigation-commit-buttons: pill
