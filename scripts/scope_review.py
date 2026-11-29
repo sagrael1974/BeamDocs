@@ -167,7 +167,7 @@ def review(args, run=real_run):
     if answer_file.exists():
         answer_file.unlink()
     common = ["-m", MODEL, "-c", f'model_reasoning_effort="{EFFORT}"',
-              "--sandbox", "read-only", "--json", "--output-schema", str(schema_file.resolve()),
+              "--json", "--output-schema", str(schema_file.resolve()),
               "-o", str(answer_file.resolve()), "-c", "mcp_servers={}"]
 
     if args.reply:
@@ -177,11 +177,12 @@ def review(args, run=real_run):
                       "revised table again under the same rules and severity scale.\n\n"
                       f"## Coordinator reply\n\n{reply.read_text(encoding='utf-8')}\n\n"
                       f"## Revised scope table\n\n{scope.read_text(encoding='utf-8')}")
-        argv = ["codex", "exec", "resume", thread] + common + ["-"]
+        # `codex exec resume` has no --sandbox flag (codex-cli 0.172); the config key does the same.
+        argv = ["codex", "exec", "resume", thread] + common + ["-c", 'sandbox_mode="read-only"', "-"]
     else:
         plan = f"\n\nPlan file for this slice: `{args.plan}`." if args.plan else ""
         stdin_text = f"{prompt_body()}{plan}\n\n## Scope table\n\n{scope.read_text(encoding='utf-8')}"
-        argv = ["codex", "exec", "-C", str(ROOT)] + common + ["-"]
+        argv = ["codex", "exec", "-C", str(ROOT)] + common + ["--sandbox", "read-only", "-"]
 
     code, stdout, stderr = run(argv, stdin_text, str(ROOT))
     if code != 0:

@@ -98,6 +98,11 @@ class ScopeReviewTest(unittest.TestCase):
         argv, stdin = fake.calls[1]
         self.assertEqual(argv[:4], ["codex", "exec", "resume", THREAD])
         self.assertEqual(argv[argv.index("-m") + 1], "gpt-6.2-sol")
+        # `codex exec resume` rejects --sandbox; read-only must come from the config key.
+        self.assertNotIn("--sandbox", argv)
+        self.assertEqual(argv[argv.index('sandbox_mode="read-only"') - 1], "-c")
+        round1_argv = fake.calls[0][0]
+        self.assertEqual(round1_argv[round1_argv.index("--sandbox") + 1], "read-only")
         self.assertIn("F1 accepted", stdin)
         self.assertIn("| AC1 | works |", stdin)
 
