@@ -963,7 +963,7 @@ Professional value, or is not a colour:
 | `bg`, `surfaceLowest`, `surfaceLow`, `surface`, `surfaceHigh`, `surfaceHighest`, `surfaceVar`, `surfaceRaised`, `surfaceMuted` | `background`, `surface-lowest`, `surface-low`, `surface`, `surface-high`, `surface-highest`, `surface-alt`, `surface-raised`, `surface-muted` |
 | `outline`, `borderSoft`, `outlineStrong`, `outlineVariant`, `divider` | `outline`, `border-soft`, `outline-strong`, `outline-variant`, `divider` |
 | `text`, `textPrimary`, `textSub`, `textMuted`, `iconPrimary`, `iconSecondary`, `disabledContent` | `on-surface` (twice), `text-sub`, `text-muted`, `icon-primary`, `icon-secondary`, `text-disabled` |
-| `primary`, `primaryPressed`, `onPrimary`, `primaryCont`, `onPrimaryCont`, `focusedBorder`, `fabContainer`, `fabContent`, `bottomNavScan*` | the key of the same name (`primary-container`, `on-primary-container`, `fab-*`, `bottom-nav-scan-*`) |
+| `primary`, `primaryLabel`, `primaryPressed`, `onPrimary`, `primaryCont`, `onPrimaryCont`, `focusedBorder`, `fabContainer`, `fabContent`, `bottomNavScan*` | the key of the same name (`primary-container`, `on-primary-container`, `fab-*`, `bottom-nav-scan-*`) |
 | `secondary*`, `smart`, `smartCont`, `success*`, `warning*`, `error*` | `secondary`, `on-secondary`, `secondary-container`, `on-secondary-container`, `smart`, `smart-container`, `success`, `on-success`, `success-container`, `on-success-container`, `warning`, `warning-container`, `on-warning-container`, `error`, `on-error`, `error-container`, `on-error-container` |
 | `inverseSurface`, `inverseOnSurface`, `inversePrimary`, `scrim`, `selectedSurface` | `inverse-surface`, `inverse-on-surface`, `inverse-primary`, `scrim` (colour only; alpha is `stateAlpha`), `selected-container` |
 | `badgeDeadlineContent`, `overdueContent`, `favoriteStarFill`, `favoriteStarOutline`, `bottomNav*` | `badge-deadline-content`, `overdue-content` (bare text), `favorite-star-fill`, `favorite-star-outline`, `bottom-nav-*` |
@@ -978,14 +978,24 @@ the container roles, `surface`, `surfaceVariant` = `surface-raised`, the
 `outline-strong`, `outlineVariant`, `scrim`, `error*`, `inverse*`); the
 tertiary and the fixed-colour roles are aliases of the secondary and container
 roles, and `surfaceTint` is transparent. Keys no field or role reads are named
-roles for F4 and the screen slices: `bottom-shell-surface`, `primary-label`,
+roles for F4 and the screen slices: `bottom-shell-surface`,
 `on-selected-container`, `overdue-pill-container`, `overdue-pill-content`,
 `overdue-card-outline`, `snackbar-container`, `snackbar-message`,
 `snackbar-action`, `snackbar-dismiss`, `document-paper`, `last-scan-tile-*` and
 `favorites-counter-*`. Their consumers (`BeamSnackbarHost`, the PostScan Discard
 and Smart sheet Reject outlines, `BeamBottomSheet` scrim, the home tiles) stay
 on the Quiet Professional roles until the named screen slice; the snackbar host
-reads the four `snackbar-*` roles since F4a.
+reads the four `snackbar-*` roles since F4a. `primary-label` left the named roles
+in step 2 slice 2.1: the palette field `primaryLabel` reads it, and components
+take it through `BeamColors.current.primaryLabel` for primary-coloured text and
+links (D4d); `primary` stays the fill. Quiet Professional's `primaryLabel` is its
+`primary` in both modes, so a text moved onto it keeps its colour on every
+Quiet Professional screen. Consumers since 2.1: the section header action and
+its chevron (`BeamSectionHeader`, Start "Zobacz wszystkie"), the neutral dialog
+confirm (`BeamDialogConfirmButton`), the Move sheet "New folder" label and its
+icon, the focused label of the create-folder field (`CreateFolderDialog`), the
+text buttons of the filtered-list empty state (`FilteredEmptyState`) and the
+Import PDF outlined button of the empty Start (`HomeEmptyState`).
 
 ### Theme switch (F4a)
 
@@ -1082,6 +1092,14 @@ Invariants:
    (20 dp) until the group 1 slice. The `BeamRadius` reads on the rendered Start
    path were `md` and `lg` when 2.1 was planned (observed, not held by a source
    check), and those two are equal in both designs.
+6. Inside Start in B, primary-coloured text and links (and an icon that is part
+   of a link) read `primary-label` through `BeamColors.current.primaryLabel`
+   (D4d; consumers in Redesign B -> named roles above); fills with an
+   `on-primary` label keep `primary`. Large text may stay on `primary` at 3:1
+   or more: the wordmark "Docs" (24 sp) measures 4.16:1 on the dark page. Quiet
+   Professional's `primaryLabel` equals its `primary`, so the shared components
+   (Move sheet, dialogs, section header) stay unchanged on Folders, Favorites
+   and every other Quiet Professional screen.
 
 Consumers: the Start destination (`DocumentListDestinations.kt`), the Search
 overlay host, `BeamColors.current`, `BeamSurface`, the `BeamType` getters,
@@ -1107,7 +1125,11 @@ literals of the `redesignB` group; `RetryClick` once; the Search overlay over
 Start in Quiet Professional and its visibility report); (4)
 `BeamScreenThemeInstrumentedTest` (status bar colour and icons and
 `FLAG_SECURE`, set and unset, unchanged in Start, in Search and after both
-wrappers leave); (5) `BeamScreenRegistryTest` for the radii.
+wrappers leave); (5) `BeamScreenRegistryTest` for the radii; (6)
+`BeamThemeValuesTest` (Quiet Professional `primaryLabel` equals its scheme's
+`primary` in both modes; Redesign B gives the `primary-label` literals) and
+`DocumentsStartBInstrumentedTest` (the "Zobacz wszystkie" link and the empty
+Start's Import PDF label in the `primary-label` literal per mode).
 
 #### Screen registry
 

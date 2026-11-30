@@ -63,7 +63,8 @@ import org.junit.runner.RunWith
  * `selected-container`) and the reminder bar (`surface-muted`); the skeleton (`groupInset` with its
  * alpha on the page), the empty state and the error state with exactly one `RetryClick`; the Search
  * overlay over Start in Quiet Professional, its visibility report, and no "no results" message
- * while the query result is loading or failed.
+ * while the query result is loading or failed. Text and links read `primary-label` (D4d), not the
+ * `primary` fill: the "view all" link of the recent section and the empty Start's Import PDF label.
  */
 @RunWith(AndroidJUnit4::class)
 class DocumentsStartBInstrumentedTest {
@@ -116,6 +117,18 @@ class DocumentsStartBInstrumentedTest {
     }
 
     @Test
+    fun theViewAllLinkReadsThePrimaryLabelRoleInBothModes() {
+        uiState = success(total = Documents.size + 1)
+        setScene()
+        MODES.forEach { (chosen, dark) ->
+            update { mode = chosen }
+            val b = if (dark) B_DARK else B_LIGHT
+            val link = composeRule.onNode(hasText(string(R.string.view_all)), useUnmergedTree = true)
+            assertTrue("$chosen view all link in ${hex(b.primaryLabel.toArgb())}", contains(link, b.primaryLabel))
+        }
+    }
+
+    @Test
     fun skeletonEmptyAndErrorAreRedesignBAndRetrySendsOneAction() {
         composeRule.mainClock.autoAdvance = false
         uiState = DocumentsUiState.Loading
@@ -137,6 +150,8 @@ class DocumentsStartBInstrumentedTest {
             composeRule.mainClock.advanceTimeBy(SETTLE_MILLIS)
             assertTrue("$chosen empty title", contains(composeRule.onNodeWithText(string(R.string.no_documents_title)), b.onSurface))
             assertTrue("$chosen empty body", contains(composeRule.onNodeWithText(string(R.string.empty_welcome_body)), b.textSub))
+            val importLabel = composeRule.onNode(hasText(string(R.string.import_pdf)), useUnmergedTree = true)
+            assertTrue("$chosen empty import label", contains(importLabel, b.primaryLabel))
             val emptyTitle = bounds(composeRule.onNodeWithText(string(R.string.no_documents_title)))
             assertPixel("$chosen empty background", b.background, capture(), 2.dp.px, emptyTitle.center.y)
 
@@ -304,7 +319,8 @@ class DocumentsStartBInstrumentedTest {
         val selectedContainer: Color,
         val onSurface: Color,
         val textSub: Color,
-        val primary: Color
+        val primary: Color,
+        val primaryLabel: Color
     )
 
     private companion object {
@@ -330,7 +346,8 @@ class DocumentsStartBInstrumentedTest {
             selectedContainer = Color(0xFFD6E2FF),
             onSurface = Color(0xFF0B1530),
             textSub = Color(0xFF3E4A66),
-            primary = Color(0xFF1D4ED8)
+            primary = Color(0xFF1D4ED8),
+            primaryLabel = Color(0xFF1D4ED8)
         )
         val B_DARK = Roles(
             background = Color(0xFF0C0F17),
@@ -341,16 +358,18 @@ class DocumentsStartBInstrumentedTest {
             selectedContainer = Color(0xFF1E2C57),
             onSurface = Color(0xFFE8EBF2),
             textSub = Color(0xFFA7AEC2),
-            primary = Color(0xFF3D6BF0)
+            primary = Color(0xFF3D6BF0),
+            primaryLabel = Color(0xFF9DB8FF)
         )
 
         /** Quiet Professional `colors.background` (light and dark) in `docs/design.md`. */
         val QP_BACKGROUND_LIGHT = Color(0xFFF5F7FA)
         val QP_BACKGROUND_DARK = Color(0xFF090D12)
 
-        fun success() = DocumentsUiState.Success(
+        /** [total] above the three rows makes the recent section offer "view all". */
+        fun success(total: Int = Documents.size) = DocumentsUiState.Success(
             documents = Documents,
-            homeViewCounts = HomeViewCounts(all = Documents.size),
+            homeViewCounts = HomeViewCounts(all = total),
             reminderSummary = ReminderSummary(count = 2, mostUrgent = Reminder)
         )
 

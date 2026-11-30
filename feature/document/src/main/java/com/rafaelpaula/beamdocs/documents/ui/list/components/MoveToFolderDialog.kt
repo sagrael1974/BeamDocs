@@ -89,14 +89,14 @@ private fun MoveToFolderSheetContent(
             headlineContent = {
                 Text(
                     text = stringResource(R.string.new_folder_option),
-                    color = palette.primary
+                    color = palette.primaryLabel
                 )
             },
             leadingContent = {
                 Icon(
                     BeamIcons.FolderPlus,
                     contentDescription = null,
-                    tint = palette.primary
+                    tint = palette.primaryLabel
                 )
             },
             colors = folderListItemColors,

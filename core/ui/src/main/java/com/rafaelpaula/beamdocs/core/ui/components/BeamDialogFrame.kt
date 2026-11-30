@@ -150,10 +150,10 @@ internal fun BeamDialogConfirmButton(
     enabled: Boolean = true
 ) {
     val palette = BeamColors.current
-    // A neutral confirm is plain primary text. Only a destructive one carries a
+    // A neutral confirm is plain primary text (the label role). Only a destructive one carries a
     // tinted container, so an irreversible choice never looks like an ordinary one.
     val (content, container) = when (tone) {
-        BeamDialogConfirmTone.Neutral -> palette.primary to Color.Transparent
+        BeamDialogConfirmTone.Neutral -> palette.primaryLabel to Color.Transparent
         BeamDialogConfirmTone.Destructive -> palette.danger to palette.dangerCont
     }
     TextButton(

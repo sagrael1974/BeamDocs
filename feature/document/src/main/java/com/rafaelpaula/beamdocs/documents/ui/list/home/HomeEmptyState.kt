@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -26,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStateIllustration
@@ -127,7 +129,8 @@ private fun HomeEmptyStateActions(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = BeamUi.space20)
-            .heightIn(min = BeamUi.minTouchTarget)
+            .heightIn(min = BeamUi.minTouchTarget),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = BeamColors.current.primaryLabel)
     ) {
         Text(stringResource(R.string.import_pdf))
     }
