@@ -55,7 +55,6 @@ internal val RedesignBDarkColorScheme: ColorScheme = redesignBScheme(RedesignBCo
  * inventing a second value.
  */
 internal val RedesignBNamedRoles: Set<String> = setOf(
-    "bottom-shell-surface",
     "on-selected-container",
     "overdue-pill-container",
     "overdue-pill-content",
@@ -170,6 +169,7 @@ private fun redesignBPalette(
         bottomNavScanTop = k("bottom-nav-scan-top"),
         bottomNavScanBottom = k("bottom-nav-scan-bottom"),
         bottomNavScanContent = k("bottom-nav-scan-content"),
+        bottomShellSurface = k("bottom-shell-surface"),
         lastScanTileContainer = k("last-scan-tile-container"),
         lastScanTileContent = k("last-scan-tile-content")
     )
@@ -329,6 +329,7 @@ internal fun redesignBPaletteSources(dark: Boolean): Map<String, RedesignBSource
         "bottomNavScanTop" to token("bottom-nav-scan-top"),
         "bottomNavScanBottom" to token("bottom-nav-scan-bottom"),
         "bottomNavScanContent" to token("bottom-nav-scan-content"),
+        "bottomShellSurface" to token("bottom-shell-surface"),
         "lastScanTileContainer" to token("last-scan-tile-container"),
         "lastScanTileContent" to token("last-scan-tile-content")
     )

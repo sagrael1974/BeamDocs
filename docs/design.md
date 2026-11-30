@@ -979,11 +979,11 @@ the container roles, `surface`, `surfaceVariant` = `surface-raised`, the
 `outline-strong`, `outlineVariant`, `scrim`, `error*`, `inverse*`); the
 tertiary and the fixed-colour roles are aliases of the secondary and container
 roles, and `surfaceTint` is transparent. Keys no field or role reads are named
-roles for F4 and the screen slices: `bottom-shell-surface`,
+roles for F4 and the screen slices:
 `on-selected-container`, `overdue-pill-container`, `overdue-pill-content`,
 `overdue-card-outline`, `snackbar-container`, `snackbar-message`,
 `snackbar-action`, `snackbar-dismiss`, `document-paper` and
-`favorites-counter-*` (`last-scan-tile-*` left the named roles in slice 2.2). Their consumers (`BeamSnackbarHost`, the PostScan Discard
+`favorites-counter-*` (`last-scan-tile-*` left the named roles in slice 2.2, `bottom-shell-surface` in slice 2.3a: the palette field `bottomShellSurface` reads it for the shell's band). Their consumers (`BeamSnackbarHost`, the PostScan Discard
 and Smart sheet Reject outlines, `BeamBottomSheet` scrim, the home tiles) stay
 on the Quiet Professional roles until the named screen slice; the snackbar host
 reads the four `snackbar-*` roles since F4a. `primary-label` left the named roles
@@ -1147,6 +1147,7 @@ Start's Import PDF label in the `primary-label` literal per mode).
 | `Settings` | `QuietProfessional` | - |
 | `Reminders` | `QuietProfessional` | - |
 | `FillSign` | `QuietProfessional` | - |
+| `Shell` | `RedesignB` | step 2 slice 2.3a (`redesign-b-shell`): the bottom bar's band and tabs, the floating Scan and the shell snackbar host, through `ShellTheme` |
 
 Logo (Rafael, 2026-11-25, canvas board B-Logo-Kolory): option **A Granat
 nocny** - the existing B + beam shape (`splash_logo` paths) on a navy

@@ -18,8 +18,8 @@ import org.junit.Test
  * (step 2)). Every `BeamScreenTheme` call in the shipped and debug Kotlin of every module names its
  * screen as a literal `BeamScreen.X`; Start has exactly one wrapper, inside the `Routes.DOCUMENTS`
  * destination lambda of `DocumentListDestinations.kt`, around its `DocumentsRoute`; Search has
- * exactly one, in `DocumentsSearchOverlayHost.kt`, around its `SearchOverlay`; no other screen has a
- * wrapper yet. A screen slice that adds a wrapper adds its rule here.
+ * exactly one, in `DocumentsSearchOverlayHost.kt`, around its `SearchOverlay`; Shell has exactly one, the
+ * body of `ShellTheme` in `ShellTheme.kt`; no other screen has a wrapper yet. A screen slice that adds a wrapper adds its rule here.
  *
  * Limits of a parse without type resolution: names are matched as written, with import aliases of
  * `BeamScreenTheme` and `BeamScreen` followed. A wrapper reached through a function reference is
@@ -38,12 +38,12 @@ class BeamScreenThemeCallSiteTest {
 
     @Test
     fun theGateAcceptsTheValidShapeAndAnAliasedScreenType() {
-        assertEquals(emptyList<String>(), violations(listOf(destinations(), host())))
+        assertEquals(emptyList<String>(), violations(listOf(destinations(), host(), shellTheme())))
         val aliased = destinations(
             imports = "import $THEME.BeamScreen as Screen\nimport $THEME.BeamScreenTheme",
             start = "BeamScreenTheme(Screen.Start) { DocumentsRoute(entry = home) }"
         )
-        assertEquals(emptyList<String>(), violations(listOf(aliased, host())))
+        assertEquals(emptyList<String>(), violations(listOf(aliased, host(), shellTheme())))
     }
 
     @Test
@@ -52,13 +52,13 @@ class BeamScreenThemeCallSiteTest {
             start = "DocumentsRoute(entry = home)",
             list = "BeamScreenTheme(BeamScreen.Start) { DocumentsRoute(entry = list) }"
         )
-        assertTrue(violations(listOf(moved, host())).any { "outside the Routes.DOCUMENTS destination" in it })
+        assertTrue(violations(listOf(moved, host(), shellTheme())).any { "outside the Routes.DOCUMENTS destination" in it })
     }
 
     @Test
     fun theGateFailsForAWrapperThatDoesNotEncloseTheRoute() {
         val sibling = destinations(start = "BeamScreenTheme(BeamScreen.Start) { }\nDocumentsRoute(entry = home)")
-        val problems = violations(listOf(sibling, host()))
+        val problems = violations(listOf(sibling, host(), shellTheme()))
         assertTrue(problems.toString(), problems.any { "does not enclose DocumentsRoute" in it })
         assertTrue(problems.toString(), problems.any { "DocumentsRoute outside the Start wrapper" in it })
     }
@@ -66,7 +66,7 @@ class BeamScreenThemeCallSiteTest {
     @Test
     fun theGateFailsForAComputedScreen() {
         val computed = destinations(start = "val screen = BeamScreen.Start\nBeamScreenTheme(screen) { DocumentsRoute(entry = home) }")
-        assertTrue(violations(listOf(computed, host())).any { "not a literal BeamScreen" in it })
+        assertTrue(violations(listOf(computed, host(), shellTheme())).any { "not a literal BeamScreen" in it })
     }
 
     @Test
@@ -76,14 +76,14 @@ class BeamScreenThemeCallSiteTest {
             "package x\nimport $THEME.BeamScreen\nimport $THEME.BeamScreenTheme as Themed\n" +
                 "fun Extra() { Themed(BeamScreen.Start) { } }"
         )
-        val problems = violations(listOf(destinations(), host(), extra))
+        val problems = violations(listOf(destinations(), host(), extra, shellTheme()))
         assertTrue(problems.toString(), problems.any { "Start: 2 wrappers" in it })
     }
 
     @Test
     fun theGateFailsForAMissingSearchWrapperAndAnUnregisteredScreen() {
         val bare = source(HOST, "package x\nfun Host() { SearchOverlay(visible = true) { } }")
-        val problems = violations(listOf(destinations(), bare))
+        val problems = violations(listOf(destinations(), bare, shellTheme()))
         assertTrue(problems.toString(), problems.any { "Search: 0 wrappers" in it })
         assertTrue(problems.toString(), problems.any { "SearchOverlay outside the Search wrapper" in it })
 
@@ -91,12 +91,18 @@ class BeamScreenThemeCallSiteTest {
             "feature/x/src/main/java/Folders.kt",
             "package x\nimport $THEME.BeamScreen\nimport $THEME.BeamScreenTheme\nfun F() { BeamScreenTheme(BeamScreen.Folders) { } }"
         )
-        assertTrue(violations(listOf(destinations(), host(), folders)).any { "Folders: 1 wrappers" in it })
+        assertTrue(violations(listOf(destinations(), host(), folders, shellTheme())).any { "Folders: 1 wrappers" in it })
     }
 
     private class Source(val key: String, val file: KtFile)
 
     private fun source(key: String, text: String) = Source(key, KotlinSourceAnalyzer.parse(key, text))
+
+    private fun shellTheme(): Source = source(
+        SHELL_THEME,
+        "package x\nimport $THEME.BeamScreen\nimport $THEME.BeamScreenTheme\n" +
+            "fun ShellTheme(content: () -> Unit) { BeamScreenTheme(BeamScreen.Shell, content) }"
+    )
 
     private fun violations(files: List<Source>): List<String> {
         val problems = mutableListOf<String>()
@@ -112,6 +118,9 @@ class BeamScreenThemeCallSiteTest {
                 problems += "${wrapper.key}: Start wrapper outside the Routes.DOCUMENTS destination"
             }
             if (!encloses(wrapper.call, START_CONTENT)) problems += "${wrapper.key}: Start wrapper does not enclose $START_CONTENT"
+        }
+        byScreen[BeamScreen.Shell.name].orEmpty().forEach { wrapper ->
+            if (wrapper.key != SHELL_THEME) problems += "${wrapper.key}: Shell wrapper outside $SHELL_THEME"
         }
         byScreen[BeamScreen.Search.name].orEmpty().forEach { wrapper ->
             if (wrapper.key != HOST) problems += "${wrapper.key}: Search wrapper outside $HOST"
@@ -228,6 +237,7 @@ class BeamScreenThemeCallSiteTest {
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsSearchOverlayHost.kt"
 
         /** The screens with a wrapper today: one each. Every other value has none until its slice. */
-        val WRAPPED = setOf(BeamScreen.Start, BeamScreen.Search)
+        val WRAPPED = setOf(BeamScreen.Start, BeamScreen.Search, BeamScreen.Shell)
+        const val SHELL_THEME = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/ShellTheme.kt"
     }
 }

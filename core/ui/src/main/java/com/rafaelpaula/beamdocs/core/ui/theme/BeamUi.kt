@@ -364,6 +364,12 @@ data class BeamPalette(
     val bottomNavScanBottom: Color,
     val bottomNavScanContent: Color,
     /**
+     * The band behind the shell's bottom bar (`bottom-shell-surface`, slice 2.3a). Quiet Professional
+     * keeps the colours the slot painted before: the page background in light, the graphite
+     * [BottomShellSurfaceDark] in dark. Detail's dock keeps `beamBottomBarSurface()`.
+     */
+    val bottomShellSurface: Color,
+    /**
      * Start's "Ostatni skan" tile (`last-scan-tile-container` / `-content`). Quiet Professional has no
      * such tile and reads its primary fill and label, so the field exists in both designs.
      */
@@ -464,6 +470,7 @@ internal val BeamPaletteDark = BeamPalette(
     bottomNavScanTop = BottomNavScanTopDark,
     bottomNavScanBottom = BottomNavScanBottomDark,
     bottomNavScanContent = BottomNavScanContentDark,
+    bottomShellSurface = BottomShellSurfaceDark,
     lastScanTileContainer = PrimaryDark,
     lastScanTileContent = OnPrimaryDark,
 )
@@ -561,6 +568,7 @@ internal val BeamPaletteLight = BeamPalette(
     bottomNavScanTop = BottomNavScanTopLight,
     bottomNavScanBottom = BottomNavScanBottomLight,
     bottomNavScanContent = BottomNavScanContentLight,
+    bottomShellSurface = BackgroundLight,
     lastScanTileContainer = PrimaryLight,
     lastScanTileContent = OnPrimaryLight,
 )
