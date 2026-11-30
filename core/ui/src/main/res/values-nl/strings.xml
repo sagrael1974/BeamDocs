@@ -49,9 +49,20 @@
     <string name="reminder_status_tomorrow">Morgen</string>
     <string name="reminder_status_upcoming">Aankomend</string>
     <string name="reminder_status_later">Later</string>
-    <string name="home_reminders_next_today">Volgende vervaldatum: vandaag</string>
-    <string name="home_reminders_next_tomorrow">Volgende vervaldatum: morgen</string>
-    <string name="home_reminders_next_date">Volgende vervaldatum: %1$s</string>
+    <string name="home_add_file">Bestand toevoegen</string>
+    <string name="home_search_field_hint">Zoeken in titels en tekst</string>
+    <string name="home_tile_last_scan">Laatste scan</string>
+    <string name="home_tile_due_dates">Deadlines</string>
+    <string name="home_tile_on_this_phone">Op deze telefoon</string>
+    <string name="home_view_all_short">Alle</string>
+    <plurals name="home_tile_documents">
+        <item quantity="one">%d document</item>
+        <item quantity="other">%d documenten</item>
+    </plurals>
+    <plurals name="home_tile_unfiled">
+        <item quantity="one">%d document zonder map</item>
+        <item quantity="other">%d documenten zonder map</item>
+    </plurals>
     <string name="reminder_delete">Herinnering verwijderen</string>
     <string name="reminder_delete_title">Herinnering verwijderen?</string>
     <string name="reminder_delete_body">Hiermee wordt de datum van “%1$s” gewist en de melding geannuleerd.</string>

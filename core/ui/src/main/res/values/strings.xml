@@ -58,9 +58,20 @@
     <string name="reminder_status_tomorrow">Tomorrow</string>
     <string name="reminder_status_upcoming">Upcoming</string>
     <string name="reminder_status_later">Later</string>
-    <string name="home_reminders_next_today">Next due date: today</string>
-    <string name="home_reminders_next_tomorrow">Next due date: tomorrow</string>
-    <string name="home_reminders_next_date">Next due date: %1$s</string>
+    <string name="home_add_file">Add file</string>
+    <string name="home_search_field_hint">Search titles and text</string>
+    <string name="home_tile_last_scan">Last scan</string>
+    <string name="home_tile_due_dates">Due dates</string>
+    <string name="home_tile_on_this_phone">On this phone</string>
+    <string name="home_view_all_short">All</string>
+    <plurals name="home_tile_documents">
+        <item quantity="one">%d document</item>
+        <item quantity="other">%d documents</item>
+    </plurals>
+    <plurals name="home_tile_unfiled">
+        <item quantity="one">%d document in no folder</item>
+        <item quantity="other">%d documents in no folder</item>
+    </plurals>
     <string name="reminder_delete">Delete reminder</string>
     <string name="reminder_delete_title">Delete reminder?</string>
     <string name="reminder_delete_body">This clears the due date for “%1$s” and cancels its notification.</string>

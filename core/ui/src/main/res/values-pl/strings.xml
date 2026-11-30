@@ -58,9 +58,24 @@
     <string name="reminder_status_tomorrow">Jutro</string>
     <string name="reminder_status_upcoming">Nadchodzące</string>
     <string name="reminder_status_later">Później</string>
-    <string name="home_reminders_next_today">Najbliższy termin: dziś</string>
-    <string name="home_reminders_next_tomorrow">Najbliższy termin: jutro</string>
-    <string name="home_reminders_next_date">Najbliższy termin: %1$s</string>
+    <string name="home_add_file">Dodaj plik</string>
+    <string name="home_search_field_hint">Szukaj w tytułach i tekście</string>
+    <string name="home_tile_last_scan">Ostatni skan</string>
+    <string name="home_tile_due_dates">Terminy</string>
+    <string name="home_tile_on_this_phone">Na tym telefonie</string>
+    <string name="home_view_all_short">Wszystkie</string>
+    <plurals name="home_tile_documents">
+        <item quantity="one">%d dokument</item>
+        <item quantity="few">%d dokumenty</item>
+        <item quantity="many">%d dokumentów</item>
+        <item quantity="other">%d dokumentu</item>
+    </plurals>
+    <plurals name="home_tile_unfiled">
+        <item quantity="one">%d dokument bez folderu</item>
+        <item quantity="few">%d dokumenty bez folderu</item>
+        <item quantity="many">%d dokumentów bez folderu</item>
+        <item quantity="other">%d dokumentu bez folderu</item>
+    </plurals>
     <string name="reminder_delete">Usuń przypomnienie</string>
     <string name="reminder_delete_title">Usunąć przypomnienie?</string>
     <string name="reminder_delete_body">Usuwa termin dla „%1$s” i anuluje jego powiadomienie.</string>

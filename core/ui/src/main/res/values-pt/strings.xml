@@ -56,9 +56,20 @@
     <string name="reminder_status_tomorrow">Amanhã</string>
     <string name="reminder_status_upcoming">Próxima</string>
     <string name="reminder_status_later">Mais tarde</string>
-    <string name="home_reminders_next_today">Próxima data limite: hoje</string>
-    <string name="home_reminders_next_tomorrow">Próxima data limite: amanhã</string>
-    <string name="home_reminders_next_date">Próxima data limite: %1$s</string>
+    <string name="home_add_file">Adicionar arquivo</string>
+    <string name="home_search_field_hint">Pesquisar em títulos e texto</string>
+    <string name="home_tile_last_scan">Última digitalização</string>
+    <string name="home_tile_due_dates">Prazos</string>
+    <string name="home_tile_on_this_phone">Neste telefone</string>
+    <string name="home_view_all_short">Todos</string>
+    <plurals name="home_tile_documents">
+        <item quantity="one">%d documento</item>
+        <item quantity="other">%d documentos</item>
+    </plurals>
+    <plurals name="home_tile_unfiled">
+        <item quantity="one">%d documento sem pasta</item>
+        <item quantity="other">%d documentos sem pasta</item>
+    </plurals>
     <string name="reminder_delete">Eliminar lembrete</string>
     <string name="reminder_delete_title">Eliminar lembrete?</string>
     <string name="reminder_delete_body">Isto remove a data de “%1$s” e cancela a sua notificação.</string>
