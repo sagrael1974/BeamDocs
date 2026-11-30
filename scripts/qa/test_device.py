@@ -90,6 +90,16 @@ class GuardTests(unittest.TestCase):
         for name in dv.ALLOWED_AVDS:
             self.assertEqual(dv.Device("emulator-5556", FakeAdb(avd=name)).avd, name)
 
+    def test_accepts_d2_explicitly(self):
+        self.assertIn("BeamDocs_D2", dv.ALLOWED_AVDS)
+        self.assertEqual(dv.Device("emulator-5554", FakeAdb(avd="BeamDocs_D2")).avd, "BeamDocs_D2")
+
+    def test_still_refuses_phone_and_foreign_avd_with_d2_allowed(self):
+        with self.assertRaises(dv.QaError):
+            dv.Device("yh5xjz6pcy6lztsw", FakeAdb(avd="BeamDocs_D2"))
+        with self.assertRaises(dv.QaError):
+            dv.Device("emulator-5554", FakeAdb(avd="Pixel_9"))
+
     def test_avd_check_is_first_call(self):
         _, fake = make_device()
         self.assertEqual(fake.calls[0], ["-s", "emulator-5554", "emu", "avd", "name"])

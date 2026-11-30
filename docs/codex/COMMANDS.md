@@ -280,7 +280,7 @@ python -I scripts/qa/test_device.py   # unit tests, no device needed
 ```
 
 - **Device guard:** runs only on `emulator-NNNN` whose `adb emu avd name` is
-  `BeamDocs_D0` or `BeamDocs_D1`. Any other serial (phones, other AVDs) is
+  `BeamDocs_D0`, `BeamDocs_D1` or `BeamDocs_D2`. Any other serial (phones, other AVDs) is
   refused with a non-zero exit before any other adb command. There is no
   override.
 - **Scenario:** `{"name": "...", "steps": [...]}`. Step `kind` values:
@@ -308,6 +308,20 @@ python -I scripts/qa/test_device.py   # unit tests, no device needed
 - Never uninstalls, never clears data. Start the emulator first
   (`emulator -avd BeamDocs_D0`); if `adb devices` shows it `unauthorized`, run
   `adb -s emulator-5554 reconnect`.
+- **`BeamDocs_D2`** (Android < 14 checks, for example 200% font scale): AVD on
+  `system-images;android-33;google_apis;x86_64`, pixel_6 profile, headless
+  (`emulator -avd BeamDocs_D2 -no-window -no-audio`). `hw.ramSize=4096` must be
+  written in the AVD `config.ini` (the emulator ignores `4G` and boots with 2
+  GB). Observed once on `emulator-5554`; always identify it with
+  `adb -s <serial> emu avd name`, never by port. Create it with
+  `android sdk install` (cmdline-tools 23.0 replaces `sdkmanager`) and
+  `avdmanager create avd`. Synthetic library seeding: generate small text-only
+  PDFs on the host (one title of 60+ characters with Polish letters), push them
+  to `/sdcard/Download/bdqa/`, run `MEDIA_SCANNER_SCAN_FILE` for each, then in the
+  app use Start -> Import PDF -> bdqa -> file -> Save document (one file per
+  import; the first launch shows onboarding, "Start for free"). Give one
+  document a due date through Document options -> Add reminder (accept the
+  notification permission). No document in D2 is real.
 
 ### Redesign B token sheet
 
