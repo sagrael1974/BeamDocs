@@ -67,6 +67,7 @@ document surfaces and restrained Sage for primary workflow emphasis.
 | `textMuted` | `#647184` | Low-emphasis helper text. |
 | `textDisabled` | `#8C96A3` | Disabled content only. |
 | `primary` | `#2F6F5E` | Sage main CTA, selected icon/text, focused border. |
+| `primaryLabel` | `#2F6F5E` | Primary-coloured text and links (`primary-label`, D4d); equals `primary` in Quiet Professional, Redesign B gives its own value. |
 | `primaryPressed` | `#275C4F` | Pressed primary controls. |
 | `onPrimary` | `#FFFFFF` | Text/icons on primary controls. |
 | `primaryContainer` / `onPrimaryContainer` | `#DDEBE6` / `#153B31` | Selected/action containers. |
@@ -132,6 +133,7 @@ with Sage reserved for primary actions and selected interactive states.
 | `textMuted` | `#8C99AA` | Low-emphasis helper text. |
 | `textDisabled` | `#647080` | Disabled content only. |
 | `primary` | `#8FC7B8` | Sage main CTA, selected icon/text, focused border. |
+| `primaryLabel` | `#8FC7B8` | Primary-coloured text and links (`primary-label`, D4d); equals `primary` in Quiet Professional, Redesign B gives its own value. |
 | `primaryPressed` | `#77B7A7` | Pressed primary controls. |
 | `onPrimary` | `#052016` | Text/icons on primary controls. |
 | `primaryContainer` / `onPrimaryContainer` | `#183C33` / `#C7E5DC` | Selected/action containers. |

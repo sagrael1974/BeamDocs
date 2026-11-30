@@ -967,6 +967,7 @@ Professional value, or is not a colour:
 | `secondary*`, `smart`, `smartCont`, `success*`, `warning*`, `error*` | `secondary`, `on-secondary`, `secondary-container`, `on-secondary-container`, `smart`, `smart-container`, `success`, `on-success`, `success-container`, `on-success-container`, `warning`, `warning-container`, `on-warning-container`, `error`, `on-error`, `error-container`, `on-error-container` |
 | `inverseSurface`, `inverseOnSurface`, `inversePrimary`, `scrim`, `selectedSurface` | `inverse-surface`, `inverse-on-surface`, `inverse-primary`, `scrim` (colour only; alpha is `stateAlpha`), `selected-container` |
 | `badgeDeadlineContent`, `overdueContent`, `favoriteStarFill`, `favoriteStarOutline`, `bottomNav*` | `badge-deadline-content`, `overdue-content` (bare text), `favorite-star-fill`, `favorite-star-outline`, `bottom-nav-*` |
+| `lastScanTileContainer`, `lastScanTileContent` | `last-scan-tile-container`, `last-scan-tile-content` (slice 2.2; Quiet Professional reads its `primary` and `on-primary`) |
 | `folderChipContainer`, `folderChipContent` | `folders` "bez-folderu" container and ink |
 | alias | `tertiary*` = `secondary*`; `textTertiary` = `textMuted`; `pressedSurface` = `surfaceHigh`; `danger`, `dangerCont`, `actionDestructiveContainer`, `badgeErrorContainer`, `badgeErrorContent` = the error family; `actionDefaultContainer` = `surfaceMuted`; `actionEmphasizedContainer` = `primaryCont`; `documentPillContainer` = `surfaceLow`; `documentPillBorder`, `bottomNavBorder` = `borderSoft`, `divider`; `badgePendingContent` = `textSub`; `badgeSuccess*` = the success container family; `badgeProcessing*` = the secondary container family; `smartSuggestionBorder` = `outline` |
 | `kept` (Quiet Professional value) | `previewOverlay`, `onPreviewOverlay` (chrome over a rendered PDF), `documentThumbnailBorder`, `thumbnailBrightness` (document paper dimming; the paper tone `document-paper` is a named role for the screen slices) |
@@ -981,8 +982,8 @@ roles, and `surfaceTint` is transparent. Keys no field or role reads are named
 roles for F4 and the screen slices: `bottom-shell-surface`,
 `on-selected-container`, `overdue-pill-container`, `overdue-pill-content`,
 `overdue-card-outline`, `snackbar-container`, `snackbar-message`,
-`snackbar-action`, `snackbar-dismiss`, `document-paper`, `last-scan-tile-*` and
-`favorites-counter-*`. Their consumers (`BeamSnackbarHost`, the PostScan Discard
+`snackbar-action`, `snackbar-dismiss`, `document-paper` and
+`favorites-counter-*` (`last-scan-tile-*` left the named roles in slice 2.2). Their consumers (`BeamSnackbarHost`, the PostScan Discard
 and Smart sheet Reject outlines, `BeamBottomSheet` scrim, the home tiles) stay
 on the Quiet Professional roles until the named screen slice; the snackbar host
 reads the four `snackbar-*` roles since F4a. `primary-label` left the named roles
@@ -1086,9 +1087,10 @@ Invariants:
    own). The shell (navigation bar, selection bar, Scan action, shell snackbar
    host and scaffold background), the scan and import covers and every other
    destination stay in the root design until their slices (shell: 2.3).
-5. Inside Start in B the fixed styles named in Theme switch above stay Quiet
-   Professional (the top bar title and the reminder counter typography) until
-   the Start structure slice 2.2, and `BeamDialogFrame` keeps `BeamRadius.xl`
+5. Inside Start in B the Start title reads the B `screen-title` style through
+   `BeamType.screenTitle` (slice 2.2, picked by the design provided, Quiet
+   Professional keeps `BeamScreenTitleStyle`); the selection count keeps
+   `BeamScreenTitleStyle`, and `BeamDialogFrame` keeps `BeamRadius.xl`
    (20 dp) until the group 1 slice. The `BeamRadius` reads on the rendered Start
    path were `md` and `lg` when 2.1 was planned (observed, not held by a source
    check), and those two are equal in both designs.
@@ -1135,7 +1137,7 @@ Start's Import PDF label in the `primary-label` literal per mode).
 
 | Screen (`BeamScreen`) | Design | Slice |
 |---|---|---|
-| `Start` | `RedesignB` | step 2 slice 2.1 (`redesign-b-start-optin`), current layout until the structure slice 2.2 |
+| `Start` | `RedesignB` | step 2 slice 2.1 (`redesign-b-start-optin`); structure since slice 2.2 (`redesign-b-start-structure`) |
 | `Folders` | `QuietProfessional` | - |
 | `Favorites` | `QuietProfessional` | - |
 | `Folder` | `QuietProfessional` | - |

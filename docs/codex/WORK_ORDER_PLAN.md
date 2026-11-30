@@ -14,7 +14,7 @@
 |---|---|---|
 | 0 | Rozgrzewka: liczba mnoga w komunikatach + zaległe sprawdzenia na telefonie | w toku: 0a zrobione 26.11 (#346); 0b zrobione (#347, scalone bez QA D0 na decyzję Rafaela); zaległe sprawdzenia na telefonie nadal odłożone (sekcja 6), przypomnieć przed krokiem 2 |
 | 1 | Redesign B — domknięcie tablic i fundament w kodzie; równolegle obrót stron R0–R4 | w toku: decyzje zamknięte i zapisane 28.11 (`codex/redesign-b-docs`); ciemne tablice: bez kolejnych, ciemny tryb sprawdzamy w renderach Compose (decyzja 29.11, render dopiero w F4 i w slice'ach ekranów); fundament w `:core:ui` w czterech slice'ach F1–F4, F1 kolory scalone (#369), F2 typografia scalona (#370), F3 kształty scalone (#371), F4a przełącznik motywu i snackbar scalone (#372, `2639b885`), F4b token sheet scalony (#373, `12e0eda4`; wartości `derived` potwierdzone 29.11); R0–R4 i R3a–R3c scalone |
-| 2 | Redesign B — ekrany | w toku: 2.1 `codex/redesign-b-start-optin` (mechanizm włączania ekranów, rejestr, Start w B w obecnym układzie); 2.0 emulator `BeamDocs_D2` osobno |
+| 2 | Redesign B — ekrany | 2.0 emulator `BeamDocs_D2` (#374) i 2.1 mechanizm + Start w B (#375) scalone; w toku: 2.2 `codex/redesign-b-start-structure` (struktura Startu B) |
 | 3 | Narzędzia stron — interfejs: obrót (R5) i zmiana kolejności stron | do zrobienia |
 | 4 | Skan dowodu / paszportu | do zrobienia |
 | 5 | Łączenie PDF | do zrobienia |
