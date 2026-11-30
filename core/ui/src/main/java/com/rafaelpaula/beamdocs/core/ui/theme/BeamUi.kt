@@ -807,7 +807,40 @@ object BeamUi {
     val navigationRailScanActionSize = 56.dp
 
     /**
-     * End padding of a list above the bottom shell. The destination already ends above the
+     * The bottom shell in Redesign B (step 2 slice 2.3a; `docs/design.md` -> Large font, the
+     * `B-Start` board): a pill navigation bar at least [shellNavBarMinHeight] high with
+     * [shellNavBarPadding] inside, [shellEdgeMargin] from the sides and [shellBottomMargin] above
+     * the navigation-bar inset; four equal tabs, each a [shellNavIndicatorWidth] x
+     * [shellNavIndicatorHeight] indicator around a [shellNavIconSize] icon over its label
+     * ([shellNavTabGap] apart), the label growing with the font scale up to
+     * [shellNavLabelMaxScale]; Scan a [shellScanFabSize] circle with a [shellScanIconSize] icon,
+     * [shellBarFabGap] beside the bar or, when the labels do not fit beside it (always from
+     * [shellLargeTextFontScale]), [shellFabAboveBar] above a full-width bar and [shellFabEndMargin]
+     * from the end. The two-row bar of the largest text rounds its corners by
+     * [shellNavCompactRadius]. Lists end [shellListEndGap] above whatever the shell puts over them.
+     * Bottom variant only: the navigation rail and Detail's dock keep their own tokens.
+     */
+    val shellNavBarMinHeight = 72.dp
+    val shellNavBarPadding = 6.dp
+    val shellNavCompactRadius = 36.dp
+    val shellNavIndicatorWidth = 52.dp
+    val shellNavIndicatorHeight = 30.dp
+    val shellNavIconSize = 22.dp
+    val shellNavTabGap = space4
+    val shellScanFabSize = 72.dp
+    val shellScanIconSize = 28.dp
+    val shellEdgeMargin = space12
+    val shellBottomMargin = space16
+    val shellBarFabGap = space10
+    val shellFabAboveBar = space12
+    val shellFabEndMargin = space16
+    val shellListEndGap = space16
+    const val shellNavLabelMaxScale = 1.3f
+    const val shellLargeTextFontScale = 1.5f
+
+    /**
+     * End padding of a list above the bottom shell where no shell provides its own
+     * (`LocalShellListEndPadding`: the navigation rail, tests, previews). The destination already ends above the
      * measured tabs, so the shell height is never added; the list only clears Scan floating above
      * them (its height plus Material's 16 dp action spacing) and keeps a 24 dp breathing gap, so
      * the last item can scroll fully clear of Scan.
