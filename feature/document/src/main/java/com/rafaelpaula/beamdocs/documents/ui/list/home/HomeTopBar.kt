@@ -66,7 +66,11 @@ internal fun HomeTopBar(
                     .semantics { if (selectionActive) liveRegion = LiveRegionMode.Polite },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(modifier = Modifier.weight(1f)) {
+                // At least the action's height, so the title does not move when the action arrives.
+                Box(
+                    modifier = Modifier.weight(1f).heightIn(min = BeamUi.minTouchTarget),
+                    contentAlignment = Alignment.CenterStart
+                ) {
                     if (selectionActive) SelectionTitle(selectionCount) else StartTitle()
                 }
                 when {

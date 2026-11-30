@@ -158,7 +158,7 @@ class DocumentsStartBInstrumentedTest {
             assertPixel("$chosen unfiled tile", b.surface, image, unfiled.left + 12.dp.px, unfiled.center.y)
             assertPixel("$chosen unfiled arrow circle", b.unfiledCircle, image, unfiled.right - 16.dp.px, unfiled.center.y - 12.dp.px)
             val field = bounds(composeRule.onNodeWithTag(DocumentListTestTags.HomeSearchField))
-            assertPixel("$chosen search field", b.surface, image, field.center.x, field.center.y)
+            assertPixel("$chosen search field", b.surface, image, field.right - 12.dp.px, field.center.y)
             val add = bounds(composeRule.onNodeWithContentDescription(string(R.string.home_add_file)))
             assertPixel("$chosen add file square", b.primaryContainer, image, add.left + 6.dp.px, add.center.y)
         }
