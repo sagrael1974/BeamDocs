@@ -1,0 +1,18 @@
+package com.rafaelpaula.beamdocs.navigation
+
+import androidx.compose.runtime.Composable
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
+
+/**
+ * The shell's design (step 2 slice 2.3a, `docs/design.md` -> Screen opt-in (step 2), invariant 4):
+ * the bottom bar's band and tabs, the floating Scan with its import menu and the shell snackbar host
+ * render [BeamScreen.Shell], one design on every tab. It wraps those parts only - never the
+ * Scaffold, the `NavHost`, a destination, the navigation rail or the selection bar - so every
+ * screen keeps its own design under it. `BeamScreenThemeCallSiteTest` holds that this is the only
+ * `BeamScreen.Shell` wrapper and where it is called.
+ */
+@Composable
+internal fun ShellTheme(content: @Composable () -> Unit) {
+    BeamScreenTheme(BeamScreen.Shell, content)
+}

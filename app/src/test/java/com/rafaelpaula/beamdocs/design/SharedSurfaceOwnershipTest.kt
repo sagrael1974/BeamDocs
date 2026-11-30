@@ -78,8 +78,9 @@ class SharedSurfaceOwnershipTest {
 
     /**
      * The Start list header uses primary text and only its view-all action keeps the action colour.
-     * The bottom tabs and Detail's action bar share one docked surface: the page background with a
-     * top hairline in light mode, their own graphite in dark mode.
+     * Detail's action bar keeps the docked surface: the page background with a top hairline in light
+     * mode, its own graphite in dark mode. The shell's band left it in slice 2.3a for its own
+     * `bottomShellSurface` role, without a line.
      */
     @Test
     fun `bottom navigation and the Start list header follow the list colour hierarchy`() {
@@ -88,8 +89,12 @@ class SharedSurfaceOwnershipTest {
             "BeamBottomBarSurface(color = BottomShellSurfaceDark, line = null)",
             "BeamBottomBarSurface(color = MaterialTheme.colorScheme.background, line = palette.bottomNavBorder)"
         )
-        listOf(BottomNavOwner, DetailActionBarOwner).forEach { owner ->
-            assertOwnerNames(owner, "beamBottomBarSurface()", "drawBeamBottomBarSurface(")
+        // Detail's dock keeps the shared surface; the shell's band reads its own role since slice 2.3a.
+        assertOwnerNames(DetailActionBarOwner, "beamBottomBarSurface()", "drawBeamBottomBarSurface(")
+        assertOwnerNames(BottomNavOwner, "val color = BeamColors.current.bottomShellSurface")
+        val slot = ownerSource(BottomNavOwner)
+        listOf("beamBottomBarSurface", "drawBeamBottomBarSurface", "bottomNavBorder").forEach { fragment ->
+            assertTrue("$BottomNavOwner must not paint $fragment on the shell band.", !slot.contains(fragment))
         }
         assertOwnerNames(RecentDocumentsHeaderOwner, "titleColor = BeamColors.current.textPrimary")
     }

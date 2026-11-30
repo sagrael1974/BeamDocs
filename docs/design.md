@@ -979,11 +979,11 @@ the container roles, `surface`, `surfaceVariant` = `surface-raised`, the
 `outline-strong`, `outlineVariant`, `scrim`, `error*`, `inverse*`); the
 tertiary and the fixed-colour roles are aliases of the secondary and container
 roles, and `surfaceTint` is transparent. Keys no field or role reads are named
-roles for F4 and the screen slices: `bottom-shell-surface`,
+roles for F4 and the screen slices:
 `on-selected-container`, `overdue-pill-container`, `overdue-pill-content`,
 `overdue-card-outline`, `snackbar-container`, `snackbar-message`,
 `snackbar-action`, `snackbar-dismiss`, `document-paper` and
-`favorites-counter-*` (`last-scan-tile-*` left the named roles in slice 2.2). Their consumers (`BeamSnackbarHost`, the PostScan Discard
+`favorites-counter-*` (`last-scan-tile-*` left the named roles in slice 2.2, `bottom-shell-surface` in slice 2.3a: the palette field `bottomShellSurface` reads it for the shell's band). Their consumers (`BeamSnackbarHost`, the PostScan Discard
 and Smart sheet Reject outlines, `BeamBottomSheet` scrim, the home tiles) stay
 on the Quiet Professional roles until the named screen slice; the snackbar host
 reads the four `snackbar-*` roles since F4a. `primary-label` left the named roles
@@ -1084,9 +1084,15 @@ Invariants:
 4. The wrapper writes nothing to the window: the status bar colour and icon
    appearance stay the ones `ScannerAppTheme` set, `FLAG_SECURE` stays with
    `SecureWindowEffect`, and no background is painted (the screen paints its
-   own). The shell (navigation bar, selection bar, Scan action, shell snackbar
-   host and scaffold background), the scan and import covers and every other
-   destination stay in the root design until their slices (shell: 2.3).
+   own). Since slice 2.3a the shell's navigation bar (its band and tabs), the
+   Scan action with its import menu and the shell snackbar host render
+   `BeamScreen.Shell` (Redesign B) on every tab and route they show on, through
+   the one helper `ShellTheme` in `:app`, the only
+   `BeamScreenTheme(BeamScreen.Shell)`; it wraps those parts only, never the
+   Scaffold, the `NavHost`, a destination or the rail. The selection bar
+   (2.3b), the scan and import covers (2.3c), the document-menu scrim, the
+   navigation rail, the scaffold background and every other destination stay
+   in the root design until their slices.
 5. Inside Start in B the Start title reads the B `screen-title` style through
    `BeamType.screenTitle` (slice 2.2, picked by the design provided, Quiet
    Professional keeps `BeamScreenTitleStyle`); the selection count keeps
@@ -1105,7 +1111,8 @@ Invariants:
 
 Consumers: the Start destination (`DocumentListDestinations.kt`), the Search
 overlay host, `BeamColors.current`, `BeamSurface`, the `BeamType` getters,
-`BeamSnackbarHost` instances inside a destination (the shell host is outside),
+`BeamSnackbarHost` instances inside a destination and the shell host (inside `ShellTheme`),
+the shell's slot, tabs and Scan (`BottomShellSlot`, `BottomNavTabs`, `ShellScanFab`),
 the dialogs and sheets hosted by Start, `SavingOverlay` and
 `ScannerLoadingOverlay`. Test doubles: none (no interface); the Compose tests of
 the Start components wrap them in `ScannerAppTheme()` and keep testing Quiet
@@ -1127,7 +1134,12 @@ literals of the `redesignB` group; `RetryClick` once; the Search overlay over
 Start in Quiet Professional and its visibility report); (4)
 `BeamScreenThemeInstrumentedTest` (status bar colour and icons and
 `FLAG_SECURE`, set and unset, unchanged in Start, in Search and after both
-wrappers leave); (5) `BeamScreenRegistryTest` for the radii; (6)
+wrappers leave), `BeamScreenThemeCallSiteTest` (the one Shell wrapper in
+`ShellTheme.kt`; `ShellTheme` only around the band, the tabs' layer, Scan and
+the snackbar host, never around the Scaffold, content, rail or selection bar)
+and `ShellBInstrumentedTest` (B literals of band, pill, indicator, tab
+content, Scan and snackbar over Start in B and over a Quiet Professional tab,
+light and dark; the window unchanged with and without the shell); (5) `BeamScreenRegistryTest` for the radii; (6)
 `BeamThemeValuesTest` (Quiet Professional `primaryLabel` equals its scheme's
 `primary` in both modes; Redesign B gives the `primary-label` literals) and
 `DocumentsStartBInstrumentedTest` (the "Zobacz wszystkie" link and the empty
@@ -1147,6 +1159,7 @@ Start's Import PDF label in the `primary-label` literal per mode).
 | `Settings` | `QuietProfessional` | - |
 | `Reminders` | `QuietProfessional` | - |
 | `FillSign` | `QuietProfessional` | - |
+| `Shell` | `RedesignB` | step 2 slice 2.3a (`redesign-b-shell`): the bottom bar's band and tabs, the floating Scan and the shell snackbar host, through `ShellTheme` |
 
 Logo (Rafael, 2026-11-25, canvas board B-Logo-Kolory): option **A Granat
 nocny** - the existing B + beam shape (`splash_logo` paths) on a navy
@@ -1194,13 +1207,24 @@ Large font (150% and 200%):
 
 - Bento tiles use a minimum height, never a fixed one; from font scale 1.5 the
   bento is a single column.
-- Navigation labels scale at most 1.3x. At large font the Scan FAB floats above
-  the bar so the bar gets the full width. This replaces, as the target, the
-  wrap/stack fallback the shell uses today (`beamLabelledBarLayoutFor`); the
-  rule that every destination stays labelled and no label is clipped is
-  unchanged.
-- At 360dp width the four tabs beside a 72dp FAB leave about 64dp per tab;
-  the first Compose render checks "Ustawienia" there at 100% and 200%.
+- Navigation labels scale at most 1.3x (12 sp grows to at most 15.6 sp
+  equivalent, capped in pixels so non-linear scaling on Android 14+ is capped
+  too; `ShellNavLabelScaleInstrumentedTest`).
+- The bottom shell is measured once (`ShellBarLayout`, slice 2.3a), always as
+  if Scan were shown, so hiding Scan never moves the bar: **A** Scan 10 dp
+  beside the pill when, below font scale 1.5, every label measured at weight
+  700 fits on one line in a tab of at least 48 dp; **B** Scan 12 dp above a
+  full-width pill, 16 dp from the end, when A does not fit and always from
+  font scale 1.5; **C** as B with the tabs in a 2 x 2 grid (radius 36 dp) when
+  B does not fit either. Every destination stays labelled and no label is
+  clipped. `beamLabelledBarLayoutFor` stays for Detail and PostScan.
+- A tab beside a 72 dp FAB is (width - 24 - 10 - 72 - 12) / 4: 73.5 dp at
+  412 dp and 60.5 dp at 360 dp (the earlier "~64" left out the pill's 6 dp
+  padding). Measured on the emulator (`BottomNavTabsInstrumentedTest`,
+  2026-11-30): Polish 412 dp at 100% gives A and at 130% B; Polish 360 dp
+  gives B at 100% and at 200%; Polish 320 dp gives B at 100% and C from 130%;
+  German ("Einstellungen") gives B at 412 dp and 360 dp at 100% and C from 130%
+  or at 320 dp; 280 dp gives C in both languages.
 
 ## Palette Direction
 

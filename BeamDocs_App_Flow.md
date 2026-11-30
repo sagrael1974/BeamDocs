@@ -355,8 +355,11 @@ Start is the scanner hub and first screen:
   destinations are selectable
 - **supersedes an icon-only destination fallback:** normal shell composition
   visibly labels all four destinations and keeps Scan separate. At narrow
-  widths or large text, the shell may use only Slice 1a's measured,
-  all-labelled fallback; it must not hide a destination, clip a label or change
+  widths or large text, the shell uses only its measured, all-labelled layout
+  (slice 2.3a, `docs/design.md` -> Large font): Scan beside the pill while
+  every label fits on one line, otherwise - and always from font scale 1.5 -
+  Scan above a full-width pill, with the tabs in two rows when even that does
+  not fit; it must not hide a destination, clip a label or change
   selected-origin behavior
 - keep normal scan as a one-tap right-side shell action when the top-level
   shell is visible; `Skanuj` is not a route, not a tab and not selected

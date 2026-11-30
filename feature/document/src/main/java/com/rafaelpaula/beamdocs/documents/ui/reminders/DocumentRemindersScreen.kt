@@ -35,6 +35,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSubpageTopBar
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSubsectionHeader
+import com.rafaelpaula.beamdocs.core.ui.layout.LocalShellListEndPadding
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
@@ -199,7 +200,7 @@ private fun ReminderGroupsContent(
             start = BeamUi.space16,
             top = BeamUi.space16,
             end = BeamUi.space16,
-            bottom = BeamUi.topLevelBottomShellListPadding
+            bottom = LocalShellListEndPadding.current
         ),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
     ) {
@@ -232,7 +233,7 @@ private fun EmptyReminderListContent(
             start = BeamUi.space16,
             top = BeamUi.space16,
             end = BeamUi.space16,
-            bottom = BeamUi.topLevelBottomShellListPadding
+            bottom = LocalShellListEndPadding.current
         ),
         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
     ) {

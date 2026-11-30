@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.navigation
 
 import androidx.activity.ComponentActivity
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -73,8 +75,20 @@ class BottomNavigationInstrumentedTest {
         assertDestinationVisible(foldersLabel)
         assertDestinationVisible(favoritesLabel)
         assertDestinationVisible(settingsLabel)
-        composeRule.onNodeWithText(string(CoreUiR.string.scan_action)).assertIsDisplayed()
+        // Since slice 2.3a Scan is a round icon button: TalkBack reads cd_scan_fab, no visible text.
         composeRule.onNodeWithContentDescription(scanDescription).assertIsDisplayed()
+    }
+
+    @Test
+    fun scanIsOneRoundButtonWithoutVisibleText() {
+        composeRule.setContent { BottomNavigationTestScene() }
+
+        val scan = composeRule.onNodeWithContentDescription(string(CoreUiR.string.cd_scan_fab))
+        scan.assertHasButtonRole()
+        composeRule.onAllNodesWithText(string(CoreUiR.string.scan_action)).assertCountEquals(0)
+        val bounds = scan.getUnclippedBoundsInRoot()
+        assertEquals(BeamUi.shellScanFabSize.value, (bounds.right - bounds.left).value, 0.5f)
+        assertEquals(BeamUi.shellScanFabSize.value, (bounds.bottom - bounds.top).value, 0.5f)
     }
 
     @Test
@@ -196,6 +210,8 @@ private fun BottomNavigationTestScene(
     scanEnabled: Boolean = true
 ) {
     ScannerAppTheme(themeMode = ThemeMode.LIGHT) {
+        // The shell's parts in the shell's design, as `AppShellChrome` and `BottomShellSlot` wrap them.
+        ShellTheme {
         Column(horizontalAlignment = Alignment.End) {
             ShellScanFloatingAction(
                 visible = true,
@@ -209,8 +225,10 @@ private fun BottomNavigationTestScene(
             )
             BeamDocsBottomNavigation(
                 selectedDestination = BottomDestination.Start,
-                onDestinationClick = { BottomNavigationTestRecorder.destinationClicks += it }
+                onDestinationClick = { BottomNavigationTestRecorder.destinationClicks += it },
+                variant = ShellBarVariant.ScanAbove
             )
+        }
         }
     }
 }
