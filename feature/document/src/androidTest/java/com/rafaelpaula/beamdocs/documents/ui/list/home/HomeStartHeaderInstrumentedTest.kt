@@ -13,6 +13,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -258,24 +260,28 @@ class HomeStartHeaderInstrumentedTest {
     private fun listBounds(): Rect = bounds(composeRule.onNodeWithTag(DocumentListTestTags.List))
 
     private fun offsetInList(name: String): Float? {
-        if (composeRule.onAllNodesWithText(name).fetchSemanticsNodes().size != 1) return null
-        return textTop(name) - listBounds().top
+        if (composeRule.onAllNodes(card(name), useUnmergedTree = true).fetchSemanticsNodes().size != 1) return null
+        return cardTop(name) - listBounds().top
     }
 
+    /** The row of [name]: the card node, which merges its title, so one node per document. */
+    private fun card(name: String) = hasTestTag(DocumentListTestTags.HomeRecentCard) and hasAnyDescendant(hasText(name))
+
     /**
-     * The unclipped top of [name]'s text: a clipped bound sits at the list top for a title that is
-     * partly scrolled away, which would make it look fully visible.
+     * The unclipped top of [name]'s card. A clipped bound sits at the list top for a row that is
+     * partly scrolled away, and a title's own text node is not a stable measure across recreation
+     * (the same card, at the same place, reported its title 12 dp apart before and after restore).
      */
-    private fun textTop(name: String): Float = composeRule.onNodeWithText(name).getUnclippedBoundsInRoot().top.value
+    private fun cardTop(name: String): Float = composeRule.onNode(card(name), useUnmergedTree = true).getUnclippedBoundsInRoot().top.value
 
     private fun firstFullyVisibleDocument(): Anchor {
         val list = listBounds()
         val anchor = Documents.firstNotNullOfOrNull { document ->
-            if (composeRule.onAllNodesWithText(document.displayName).fetchSemanticsNodes().size != 1) {
+            if (composeRule.onAllNodes(card(document.displayName), useUnmergedTree = true).fetchSemanticsNodes().size != 1) {
                 return@firstNotNullOfOrNull null
             }
-            val top = textTop(document.displayName)
-            if (top >= list.top) Anchor(document.displayName, top - list.top) else null
+            val top = cardTop(document.displayName)
+            if (top >= list.top - onePixel) Anchor(document.displayName, top - list.top) else null
         }
         assertNotNull("no fully visible document to anchor on", anchor)
         return anchor!!
