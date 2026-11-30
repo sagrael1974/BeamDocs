@@ -232,8 +232,9 @@ First launch may show `Poznaj BeamDocs` before Start:
 
 ### Start / Home Route
 
-- **Supersedes 2026-11-28 (Redesign B, Rafael; target, pending the Start
-  slice of work order step 2):** populated Start becomes, top to bottom: the
+- **Supersedes 2026-11-28 (Redesign B, Rafael; implemented in step 2 slice
+  2.2 `redesign-b-start-structure`, decisions D1-D5 below, Rafael
+  2026-11-30):** populated Start becomes, top to bottom: the
   `Start` title with a tonal `Dodaj plik` (import) action in the header; a
   permanent full-width search field (`Szukaj w tytułach i tekście`); a bento of
   tiles - `Ostatni skan` (the newest committed document, opens it; whether an import counts is
@@ -252,6 +253,38 @@ First launch may show `Poznaj BeamDocs` before Start:
   `documents/list/all` rule unless the Start slice decides otherwise. The
   bento is not the removed carousel or trust card, and the "no folder/filter
   chips on Start" rule stays.
+  - Contract (2.2). Purpose: Start leads with its title, one import action,
+    one search entry and whole-library facts before the recent rows.
+    Invariants: (1) the header (title, `Dodaj plik`, search field) is fixed
+    outside the list and does not move when the list scrolls; `Dodaj plik`
+    runs the existing import with the existing enabled state; the field opens
+    the existing Search overlay (same scope, Back, rotation and query reset).
+    (2) In selection the header shows the count and Clear, the field stays in
+    place disabled, and every tile is shown without an action. (3) D2:
+    `Ostatni skan` is the newest committed document whose `sourceType` is
+    `scan`, by `createdAt` (a scan restored from a v4 archive keeps `scan` and
+    counts; imports and legacy `restore` rows do not); it shows the name, the
+    folder chip (the cards' unfiled label `unfiled_documents`, `Nieprzypisane`, when unfiled), `N stron · <day heading label>`
+    and opens Detail; no scan, no tile, and the right column takes the full
+    width. (4) D3: `Terminy` shows the reminder summary count (Later
+    included) and the most urgent due date in the document card's words
+    (`deadlineWords`: overdue + date, today, tomorrow, compact date with the
+    year in another year); it opens Przypomnienia. (5) `Na tym telefonie` is
+    the committed document count, not a button. (6) `N dokumentów bez
+    folderu` counts the committed documents in no folder over the whole
+    library and opens `documents/list/unassigned` from Start. (7) A tile with
+    nothing to show is absent; from font scale 1.5 the bento is one column.
+    (8) D5: the recent section shows 6 rows; `Wszystkie` appears from 7
+    committed documents and opens `documents/list/all`. (9) D1: on compact
+    widths the titles (`Start`, `Ostatnio dodane`) sit 20 dp in and the field,
+    bento and rows 16 dp; medium and expanded keep the screen padding.
+    Consumers: `DocumentsScreen`, `HomeRootContent`, the action dispatcher
+    (unchanged), the Search overlay, Przypomnienia, the unassigned and all
+    lists. Tests: (1, 2) `HomeStartHeaderInstrumentedTest`; (3, 6) the Room
+    reads in `DocumentsDaoPendingVisibilityTest` and the stream in
+    `HomeStartBentoStreamTest`; (3-5, 7) `HomeBentoInstrumentedTest`,
+    `HomeBentoModelTest`; (8) `HomeBentoModelTest` (D5); (9) observed on the
+    AC8 Compose captures, held by `homeStartInsets`.
 - **2026-11-28 Szukaj snippet (Rafael):** a search result whose match is in
   the recognized (OCR) text, not the title, shows one line of that text with
   the match highlighted; a title match shows no snippet. The text is local and
@@ -278,10 +311,10 @@ Start is the scanner hub and first screen:
 - show recent documents as the main content in the current vertical list
   baseline
 - treat `Ostatnie` / recent documents as the newest committed documents, not a
-  7-day date filter: Start shows the top 7 inline, while
+  7-day date filter: Start shows the top 6 inline (D5, slice 2.2), while
   `documents/list/recent` shows the top 10 newest documents
-- use `documents/list/all` for Home `Zobacz wszystkie` when more than 7
-  committed documents exist; this is a drill-down list entry, not an in-place
+- use `documents/list/all` for Home `Wszystkie` when 7 or more committed
+  documents exist (D5, slice 2.2); this is a drill-down list entry, not an in-place
   Home quick-filter mutation
 - do not show a recent-documents heading or duplicate in-content quick actions
   on populated Start; Scan and Import are owned by the shell/top affordances

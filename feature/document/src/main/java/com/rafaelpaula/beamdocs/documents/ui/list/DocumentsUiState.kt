@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import androidx.annotation.StringRes
+import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeLatestScan
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderSummary
 
@@ -25,6 +26,8 @@ sealed class DocumentsUiState {
          * incomplete and unread.
          */
         val reminderDocumentsById: Map<Long, DocumentUiModel> = emptyMap(),
+        /** Start's "Ostatni skan" tile; only the home stream fills it, `null` when the library holds no scan. */
+        val homeLatestScan: HomeLatestScan? = null,
         /** The query inputs this result was computed from; `null` only outside the streams. */
         val identity: DocumentsResultIdentity? = null
     ) : DocumentsUiState()
@@ -33,6 +36,7 @@ sealed class DocumentsUiState {
 
 data class HomeViewCounts(
     val all: Int = 0,
+    /** Documents in no folder. On Start it is the whole-library count, not the preview's. */
     val unfiled: Int = 0,
     val recent: Int = 0,
     val thisMonth: Int = 0,

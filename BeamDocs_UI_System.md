@@ -367,6 +367,24 @@ space. This supersedes the static `EmptyStateMotif` rule for these three roots;
 that motif still serves an empty individual-folder list.
 
 
+## 2026-11-30 Start header in Redesign B (step 2 slice 2.2)
+
+Supersedes the Start wordmark and its `TopActionPill` (Import, Search) below
+for Start only; Folders and Favorites keep the pill.
+
+- The Start header shows the title `Start` (`bottom_nav_home`) in the B
+  `screen-title` style (`BeamType.screenTitle`, Bricolage 800 40/44) and, at
+  the end of the title row, a 48 dp tonal `Dodaj plik` square
+  (`primary-container` / `on-primary-container`, `BeamIcons.Import`) running
+  the same import. Under the title, pinned in the header, a full-width search
+  field: at least 56 dp, pill, 1 dp `border-soft` outline on `surface`, the
+  search icon and the hint `Szukaj w tytułach i tekście`, which wraps at a
+  large font. It is a button that opens the Search overlay, never a text
+  input.
+- Selection: the count and Clear replace the title and `Dodaj plik`; the
+  field stays in place, disabled. The empty Start and the loading Start show
+  the title only.
+
 ## 2026-09-25 header action icons 24 dp in the primary text colour
 
 Rafael chose variant C from a Compose render of three variants on A065
@@ -1949,7 +1967,7 @@ Common state expectations:
 | State | Preferred pattern |
 | --- | --- |
 | No documents | Calm empty state with Scan as the clear next action. |
-| Start loading | Start header without actions; blank for 150 ms (`HOME_SKELETON_DELAY_MS`), then static skeleton rows with the card geometry, starting where the first card starts. No spinner, shimmer, names, counts or folders. The result replaces the skeleton in one change; the header, navigation and top of the list do not move, and header actions arrive with the result. After a cold start this is seen only on the slow path, after the splash cap. |
+| Start loading | Start header with the title `Start` only (no `Dodaj plik`, no search field); blank for 150 ms (`HOME_SKELETON_DELAY_MS`), then static skeleton rows with the card geometry, starting where the first card starts. No spinner, shimmer, names, counts or folders. The result replaces the skeleton in one change; the title, navigation and top of the list do not move, and header actions arrive with the result. **Exception (slice 2.2):** a result with documents brings the search field and the bento, which push the list down; the title stays in place. After a cold start this is seen only on the slow path, after the splash cap. |
 | Document list loading | A document list or Favorites opened before its first matching read (seen on Favorites and Unfiled): blank for 150 ms (`LIST_LOADING_INDICATOR_DELAY_MS`), then a centred spinner. A faster read replaces the blank page directly, so entering a list never flashes a spinner (L4 QA, 2026-10-22). |
 | No search results | Suggest a shorter phrase or reset filters. |
 | OCR processing | Status in the Detail OCR row and panel that says processing is local/on this device when appropriate (no shared progress card yet). |

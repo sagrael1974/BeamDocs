@@ -7,14 +7,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionActionPresentation
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSectionHeader
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListGap
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
@@ -29,18 +29,20 @@ import com.rafaelpaula.beamdocs.documents.ui.list.home.card.HomeDocumentCard
 
 internal fun LazyListScope.recentDocumentsSectionItems(
     data: RecentDocumentsData,
+    titleExtraInset: Dp,
     showViewAll: Boolean,
     callbacks: HomeDashboardCallbacks
 ) {
     item(key = "home-recent-documents-heading") {
+        // The title lines up with the Start title (D1); the link keeps the 48 dp target at the edge.
         BeamSectionHeader(
             title = stringResource(R.string.recent_documents),
-            actionText = stringResource(R.string.view_all).takeIf { showViewAll },
+            actionText = stringResource(R.string.home_view_all_short).takeIf { showViewAll },
             onActionClick = callbacks.onViewAllDocumentsClick,
-            titleStyle = BeamType.sectionHeader.copy(fontWeight = FontWeight.Medium),
+            titleStyle = MaterialTheme.typography.headlineSmall,
             titleColor = BeamColors.current.textPrimary,
-            actionPresentation = BeamSectionActionPresentation.Link,
-            modifier = Modifier.padding(top = BeamUi.space12)
+            actionPresentation = BeamSectionActionPresentation.Button,
+            modifier = Modifier.padding(start = titleExtraInset, top = BeamUi.space20)
         )
     }
     itemsIndexed(

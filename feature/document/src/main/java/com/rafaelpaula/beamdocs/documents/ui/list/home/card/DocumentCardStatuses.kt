@@ -69,7 +69,7 @@ internal fun DocumentCardStatusRegion(
 
 /**
  * The due date of one document. A future or today's date reads in amber: today and tomorrow in
- * words, like Start's reminder bar ([reminderDueWording]), later dates as the compact date; overdue
+ * words, like Start's due-date tile ([deadlineWords]), later dates as the compact date; overdue
  * keeps the overdue colour and names the state in words. A screen reader hears the state and the
  * full date once: the mark carries the description and its visible text is hidden from
  * accessibility, while staying in the semantics tree for tests.
@@ -78,35 +78,57 @@ internal fun DocumentCardStatusRegion(
 private fun DocumentDeadlineMark(reminder: DocumentReminderUiModel) {
     val palette = BeamColors.current
     val style = BeamType.documentCardStatus
-    if (reminder.status != ReminderStatus.OVERDUE) {
-        DocumentStatusMark(
-            contentColor = palette.badgeDeadlineContent,
-            description = reminder.formattedDueDate
-        ) {
-            StatusIcon(imageVector = BeamIcons.Reminder)
+    val words = deadlineWords(reminder)
+    DocumentStatusMark(
+        contentColor = if (words.label == null) palette.badgeDeadlineContent else palette.overdueContent,
+        description = words.description
+    ) {
+        StatusIcon(imageVector = BeamIcons.Reminder)
+        if (words.label == null) {
             Text(
-                text = when (reminderDueWording(reminder.status)) {
-                    ReminderDueWording.Today -> stringResource(R.string.reminder_status_today)
-                    ReminderDueWording.Tomorrow -> stringResource(R.string.reminder_status_tomorrow)
-                    ReminderDueWording.Overdue,
-                    ReminderDueWording.OnDate -> reminder.compactDueDate
-                },
+                text = words.value,
                 modifier = SpokenByTheMark,
                 style = style,
                 maxLines = 1,
                 softWrap = false
             )
+        } else {
+            StatusLabelAndValue(label = words.label, value = words.value, style = style)
         }
-        return
     }
-    val statusLabel = stringResource(R.string.reminder_status_overdue)
-    DocumentStatusMark(
-        contentColor = palette.overdueContent,
-        description = "$statusLabel, ${reminder.formattedDueDate}"
-    ) {
-        StatusIcon(imageVector = BeamIcons.Reminder)
-        StatusLabelAndValue(label = statusLabel, value = reminder.compactDueDate, style = style)
+}
+
+/**
+ * What a due date says: the visible [label] (only for an overdue date) and [value], and the
+ * [description] a screen reader hears once - the state and the full date. The one owner of the
+ * deadline wording; the card's mark and Start's due-date tile both read it.
+ */
+internal data class DeadlineWords(val label: String?, val value: String, val description: String) {
+    /** [label] and [value] on one line, as the mark writes them when they fit. */
+    val oneLine: String get() = if (label == null) value else label + DOCUMENT_META_SEPARATOR + value
+}
+
+/**
+ * Today and tomorrow read in words ([reminderDueWording]), later dates as the compact date; overdue
+ * names the state in words before the compact date.
+ */
+@Composable
+internal fun deadlineWords(reminder: DocumentReminderUiModel): DeadlineWords {
+    if (reminder.status == ReminderStatus.OVERDUE) {
+        val statusLabel = stringResource(R.string.reminder_status_overdue)
+        return DeadlineWords(
+            label = statusLabel,
+            value = reminder.compactDueDate,
+            description = "$statusLabel, ${reminder.formattedDueDate}"
+        )
     }
+    val value = when (reminderDueWording(reminder.status)) {
+        ReminderDueWording.Today -> stringResource(R.string.reminder_status_today)
+        ReminderDueWording.Tomorrow -> stringResource(R.string.reminder_status_tomorrow)
+        ReminderDueWording.Overdue,
+        ReminderDueWording.OnDate -> reminder.compactDueDate
+    }
+    return DeadlineWords(label = null, value = value, description = reminder.formattedDueDate)
 }
 
 /**

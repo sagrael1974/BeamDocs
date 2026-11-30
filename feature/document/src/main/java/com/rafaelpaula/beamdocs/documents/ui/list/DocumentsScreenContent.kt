@@ -226,7 +226,8 @@ private fun DocumentsSuccessContent(
                 listItems = success.listItems,
                 counts = success.homeViewCounts,
                 remindersByDocumentId = remindersByDocumentId,
-                reminderSummary = success.reminderSummary
+                reminderSummary = success.reminderSummary,
+                latestScan = success.homeLatestScan
             ),
             selectedIds = selectedIds,
             callbacks = binding.callbacks,

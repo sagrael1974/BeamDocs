@@ -49,9 +49,22 @@
     <string name="reminder_status_tomorrow">Demain</string>
     <string name="reminder_status_upcoming">À venir</string>
     <string name="reminder_status_later">Plus tard</string>
-    <string name="home_reminders_next_today">Prochaine échéance : aujourd’hui</string>
-    <string name="home_reminders_next_tomorrow">Prochaine échéance : demain</string>
-    <string name="home_reminders_next_date">Prochaine échéance : %1$s</string>
+    <string name="home_add_file">Ajouter un fichier</string>
+    <string name="home_search_field_hint">Rechercher dans les titres et le texte</string>
+    <string name="home_tile_last_scan">Dernier scan</string>
+    <string name="home_tile_due_dates">Échéances</string>
+    <string name="home_tile_on_this_phone">Sur ce téléphone</string>
+    <string name="home_view_all_short">Tous</string>
+    <plurals name="home_tile_documents">
+        <item quantity="one">%d document</item>
+        <item quantity="many">%d documents</item>
+        <item quantity="other">%d documents</item>
+    </plurals>
+    <plurals name="home_tile_unfiled">
+        <item quantity="one">%d document sans dossier</item>
+        <item quantity="many">%d documents sans dossier</item>
+        <item quantity="other">%d documents sans dossier</item>
+    </plurals>
     <string name="reminder_delete">Supprimer le rappel</string>
     <string name="reminder_delete_title">Supprimer le rappel ?</string>
     <string name="reminder_delete_body">Supprime l’échéance de « %1$s » et annule sa notification.</string>

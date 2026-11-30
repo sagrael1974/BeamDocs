@@ -44,6 +44,7 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.Documen
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrDocumentText
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.OcrTextSource
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.components.TextCleaner
+import com.rafaelpaula.beamdocs.documents.domain.model.LatestScanSummary
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
@@ -1192,6 +1193,8 @@ class OcrWorkProcessorTest {
         override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> =
             getDocuments().map { documents -> documents.take(limit.coerceAtLeast(0)) }
         override fun getDocumentCount(): Flow<Int> = getDocuments().map { documents -> documents.size }
+        override fun observeUnfiledCount(): Flow<Int> = throw UnsupportedOperationException("not read by the OCR tests")
+        override fun observeLatestScan(): Flow<LatestScanSummary?> = throw UnsupportedOperationException("not read by the OCR tests")
         override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? =
             getDocument(id)
         override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = null

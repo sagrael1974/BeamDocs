@@ -13,6 +13,8 @@ import com.rafaelpaula.beamdocs.documents.ui.list.HomeViewCounts
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardContent
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeDashboardData
+import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeLatestScan
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderSummary
 
@@ -22,7 +24,8 @@ internal data class HomeRootData(
     val listItems: List<DocumentListItem>,
     val counts: HomeViewCounts,
     val remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
-    val reminderSummary: ReminderSummary?
+    val reminderSummary: ReminderSummary?,
+    val latestScan: HomeLatestScan? = null
 )
 
 /**
@@ -51,7 +54,9 @@ internal fun HomeRootContent(
             remindersByDocumentId = data.remindersByDocumentId,
             selectedIds = selectedIds,
             totalDocumentCount = data.counts.all,
-            reminderSummary = data.reminderSummary
+            reminderSummary = data.reminderSummary,
+            unfiledCount = data.counts.unfiled,
+            latestScan = data.latestScan
         ),
         callbacks = HomeDashboardCallbacks(
             onDocumentClick = {
@@ -74,6 +79,9 @@ internal fun HomeRootContent(
             },
             onViewAllRemindersClick = {
                 callbacks.onAction(DocumentsAction.ViewAllRemindersClick)
+            },
+            onUnfiledClick = {
+                callbacks.onAction(DocumentsAction.OpenDocumentListFilter(DocumentListFilter.UNASSIGNED))
             },
             onScanClick = { callbacks.onAction(DocumentsAction.ScanClick) }
         ),

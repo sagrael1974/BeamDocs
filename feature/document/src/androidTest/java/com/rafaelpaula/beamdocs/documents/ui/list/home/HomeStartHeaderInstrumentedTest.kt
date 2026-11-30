@@ -8,7 +8,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -29,6 +37,7 @@ import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsFilterBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsImportAction
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListCallbacks
@@ -51,7 +60,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The Start header is one bar outside the list: the wordmark and its actions never move while the
+ * The Start header is one bar outside the list: the title, `Dodaj plik` and the search field never move while the
  * list scrolls, the list viewport starts below the header, the selection count stays visible at
  * any scroll position, and a restored or search-covered list comes back on the same document at
  * the same offset.
@@ -62,11 +71,14 @@ class HomeStartHeaderInstrumentedTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    private val searchLabel: String
-        get() = composeRule.activity.getString(R.string.search_documents_pro)
-
     private val importLabel: String
-        get() = composeRule.activity.getString(R.string.import_pdf)
+        get() = composeRule.activity.getString(R.string.home_add_file)
+
+    private var importEnabled by mutableStateOf(true)
+    private var importClicks = 0
+    private val actions = mutableListOf<DocumentsAction>()
+
+    private fun searchField() = composeRule.onNodeWithTag(DocumentListTestTags.HomeSearchField)
 
     private val onePixel: Float
         get() = 1f / composeRule.activity.resources.displayMetrics.density
@@ -76,16 +88,16 @@ class HomeStartHeaderInstrumentedTest {
         composeRule.setContent { StartScene(documents = Documents) }
 
         val headerAtRest = bounds(composeRule.onNodeWithTag(DocumentListTestTags.TopBar))
-        val searchAtRest = bounds(composeRule.onNodeWithContentDescription(searchLabel))
+        val searchAtRest = bounds(searchField())
         assertListStartsBelowHeader(headerAtRest)
 
         scrollList(times = 3)
 
         assertSameBounds("header", headerAtRest, bounds(composeRule.onNodeWithTag(DocumentListTestTags.TopBar)))
-        assertSameBounds("search", searchAtRest, bounds(composeRule.onNodeWithContentDescription(searchLabel)))
+        assertSameBounds("search", searchAtRest, bounds(searchField()))
         assertListStartsBelowHeader(headerAtRest)
         // One copy of each action: no pinned overlay and no invisible placeholder beside it.
-        composeRule.onAllNodesWithContentDescription(searchLabel).assertCountEquals(1)
+        composeRule.onAllNodesWithTag(DocumentListTestTags.HomeSearchField).assertCountEquals(1)
         composeRule.onAllNodesWithContentDescription(importLabel).assertCountEquals(1)
     }
 
@@ -94,7 +106,7 @@ class HomeStartHeaderInstrumentedTest {
         composeRule.setContent { StartScene(documents = emptyList()) }
 
         composeRule.onNodeWithTag(DocumentListTestTags.TopBar).assertExists()
-        composeRule.onAllNodesWithContentDescription(searchLabel).assertCountEquals(0)
+        composeRule.onAllNodesWithTag(DocumentListTestTags.HomeSearchField).assertCountEquals(0)
         composeRule.onAllNodesWithContentDescription(importLabel).assertCountEquals(0)
     }
 
@@ -111,6 +123,57 @@ class HomeStartHeaderInstrumentedTest {
         assertInside("selection count", bounds(composeRule.onNodeWithText(count)), header)
         val clear = composeRule.activity.getString(R.string.cd_clear_selection)
         assertInside("clear selection", bounds(composeRule.onNodeWithContentDescription(clear)), header)
+    }
+
+    /** AC1: header, then the field, then the bento, then the section heading, then the rows. */
+    @Test
+    fun startReadsHeaderFieldBentoSectionThenRows() {
+        composeRule.setContent { StartScene(documents = Documents, counts = HomeViewCounts(all = Documents.size, unfiled = 2)) }
+
+        val title = bounds(composeRule.onNodeWithText(composeRule.activity.getString(R.string.bottom_nav_home)))
+        val field = bounds(searchField())
+        val bento = bounds(composeRule.onNodeWithTag(DocumentListTestTags.HomeBento))
+        val heading = bounds(composeRule.onNodeWithText(composeRule.activity.getString(R.string.recent_documents)))
+        val firstRow = bounds(composeRule.onAllNodesWithTag(DocumentListTestTags.HomeRecentCard)[0])
+        val tops = listOf(title.top, field.top, bento.top, heading.top, firstRow.top)
+        assertEquals("top-to-bottom order $tops", tops.sorted(), tops)
+        searchField().assertHasClickAction()
+        // The field's one label is its visible hint.
+        searchField().assert(hasText(composeRule.activity.getString(R.string.home_search_field_hint)))
+    }
+
+    /** AC1: in selection the field stays in place but does nothing, and the tiles have no action. */
+    @Test
+    fun selectionKeepsTheFieldInPlaceDisabledAndTheTilesInert() {
+        var selectedIds by mutableStateOf(emptySet<Long>())
+        composeRule.setContent {
+            StartScene(documents = Documents, selectedIds = selectedIds, counts = HomeViewCounts(all = Documents.size, unfiled = 2))
+        }
+        val fieldAtRest = bounds(searchField())
+
+        composeRule.runOnIdle { selectedIds = setOf(Documents.first().id) }
+
+        assertSameBounds("field in selection", fieldAtRest, bounds(searchField()))
+        searchField().assertIsNotEnabled()
+        searchField().performClick()
+        composeRule.onNodeWithTag(DocumentListTestTags.SearchOverlay).assertDoesNotExist()
+        composeRule.onNodeWithTag(DocumentListTestTags.HomeTileUnfiled).assertHasNoClickAction()
+        composeRule.onAllNodesWithContentDescription(importLabel).assertCountEquals(0)
+        composeRule.onNodeWithTag(DocumentListTestTags.HomeTileUnfiled).performClick()
+        assertTrue("an inert tile sent $actions", actions.none { it is DocumentsAction.OpenDocumentListFilter })
+    }
+
+    /** AC1: `Dodaj plik` runs the existing import once, and nothing while acquisition disables it. */
+    @Test
+    fun addFileRunsTheImportOnceAndNothingWhileDisabled() {
+        composeRule.setContent { StartScene(documents = Documents) }
+
+        composeRule.onNodeWithContentDescription(importLabel).performClick()
+        composeRule.runOnIdle { assertEquals(1, importClicks) }
+
+        composeRule.runOnIdle { importEnabled = false }
+        composeRule.onNodeWithContentDescription(importLabel).assertIsNotEnabled().performClick()
+        composeRule.runOnIdle { assertEquals(1, importClicks) }
     }
 
     @Test
@@ -152,7 +215,7 @@ class HomeStartHeaderInstrumentedTest {
         scrollList(times = 1)
         val anchor = firstFullyVisibleDocument()
 
-        composeRule.onNodeWithContentDescription(searchLabel).performClick()
+        searchField().performClick()
         composeRule.onNodeWithTag(DocumentListTestTags.SearchOverlay).assertExists()
         // The first Back only releases the field's focus; the second closes the search.
         repeat(2) {
@@ -169,7 +232,8 @@ class HomeStartHeaderInstrumentedTest {
     @androidx.compose.runtime.Composable
     private fun StartScene(
         documents: List<DocumentUiModel>,
-        selectedIds: Set<Long> = emptySet()
+        selectedIds: Set<Long> = emptySet(),
+        counts: HomeViewCounts = HomeViewCounts(all = documents.size)
     ) {
         ScannerAppTheme {
             Box(modifier = Modifier.size(width = SceneWidth, height = SceneHeight)) {
@@ -177,7 +241,7 @@ class HomeStartHeaderInstrumentedTest {
                     binding = binding(),
                     uiState = DocumentsUiState.Success(
                         documents = documents,
-                        homeViewCounts = HomeViewCounts(all = documents.size)
+                        homeViewCounts = counts
                     ),
                     selectedIds = selectedIds,
                     overlays = DocumentsOverlayState(isScanning = false, isSaving = false)
@@ -196,17 +260,28 @@ class HomeStartHeaderInstrumentedTest {
     private fun listBounds(): Rect = bounds(composeRule.onNodeWithTag(DocumentListTestTags.List))
 
     private fun offsetInList(name: String): Float? {
-        val node = composeRule.onAllNodesWithText(name).fetchSemanticsNodes().singleOrNull() ?: return null
-        return node.boundsInRoot.top / composeRule.density.density - listBounds().top
+        if (composeRule.onAllNodes(card(name), useUnmergedTree = true).fetchSemanticsNodes().size != 1) return null
+        return cardTop(name) - listBounds().top
     }
+
+    /** The row of [name]: the card node, which merges its title, so one node per document. */
+    private fun card(name: String) = hasTestTag(DocumentListTestTags.HomeRecentCard) and hasAnyDescendant(hasText(name))
+
+    /**
+     * The unclipped top of [name]'s card. A clipped bound sits at the list top for a row that is
+     * partly scrolled away, and a title's own text node is not a stable measure across recreation
+     * (the same card, at the same place, reported its title 12 dp apart before and after restore).
+     */
+    private fun cardTop(name: String): Float = composeRule.onNode(card(name), useUnmergedTree = true).getUnclippedBoundsInRoot().top.value
 
     private fun firstFullyVisibleDocument(): Anchor {
         val list = listBounds()
         val anchor = Documents.firstNotNullOfOrNull { document ->
-            val node = composeRule.onAllNodesWithText(document.displayName).fetchSemanticsNodes()
-                .singleOrNull() ?: return@firstNotNullOfOrNull null
-            val top = node.boundsInRoot.top / composeRule.density.density
-            if (top >= list.top) Anchor(document.displayName, top - list.top) else null
+            if (composeRule.onAllNodes(card(document.displayName), useUnmergedTree = true).fetchSemanticsNodes().size != 1) {
+                return@firstNotNullOfOrNull null
+            }
+            val top = cardTop(document.displayName)
+            if (top >= list.top - onePixel) Anchor(document.displayName, top - list.top) else null
         }
         assertNotNull("no fully visible document to anchor on", anchor)
         return anchor!!
@@ -247,7 +322,7 @@ class HomeStartHeaderInstrumentedTest {
             quickFilter = null,
             sortOrder = SortOrder.DATE_DESC
         ),
-        importAction = DocumentsImportAction(enabled = true, onClick = {}),
+        importAction = DocumentsImportAction(enabled = importEnabled, onClick = { importClicks++ }),
         folderSearch = FolderHubSearchBinding(
             query = "",
             uiState = FolderHubSearchUiState(),
@@ -256,7 +331,7 @@ class HomeStartHeaderInstrumentedTest {
             onQueryChange = {}
         ),
         callbacks = DocumentsListCallbacks(
-            onAction = {},
+            onAction = { actions += it },
             onDocumentPressStart = {},
             thumbnails = ThumbnailCallbacks(),
             onDocumentMenuExpandedChange = {}

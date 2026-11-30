@@ -63,7 +63,9 @@ class HomeDashboardDataTest {
             remindersByDocumentId = emptyMap(),
             selectedIds = setOf(documentIds.first()),
             totalDocumentCount = documentIds.size,
-            reminderSummary = null
+            reminderSummary = null,
+            unfiledCount = 0,
+            latestScan = null
         )
     }
 

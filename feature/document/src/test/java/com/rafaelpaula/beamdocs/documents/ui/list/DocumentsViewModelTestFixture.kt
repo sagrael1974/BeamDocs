@@ -11,6 +11,8 @@ import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
+import com.rafaelpaula.beamdocs.documents.domain.model.LatestScanSummary
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrScheduler
 import com.rafaelpaula.beamdocs.documents.domain.reminders.DeleteDocumentReminderUseCase
 import com.rafaelpaula.beamdocs.documents.domain.reminders.ReminderScheduler
@@ -138,6 +140,32 @@ internal class FakeDocumentsRepository(
     }
 
     override fun getDocumentCount(): Flow<Int> = MutableStateFlow(documents.value.size)
+
+    /** Replaces the unfiled-count read when set, so a test can hold or fail it. */
+    var unfiledCountSource: Flow<Int>? = null
+
+    /** Replaces the latest-scan read when set, so a test can hold or fail it. */
+    var latestScanSource: Flow<LatestScanSummary?>? = null
+
+    override fun observeUnfiledCount(): Flow<Int> =
+        unfiledCountSource ?: documents.map { list -> list.count { !it.isPending && it.folderId == null } }
+
+    override fun observeLatestScan(): Flow<LatestScanSummary?> =
+        latestScanSource ?: documents.map { list ->
+            list.filter { !it.isPending && it.sourceType == SOURCE_TYPE_SCAN }
+                .maxWithOrNull(compareBy<DocumentItem>({ it.createdAt }, { it.id }))
+                ?.let { scan ->
+                    LatestScanSummary(
+                        id = scan.id,
+                        fileName = scan.fileName,
+                        folderId = scan.folderId,
+                        folderName = null,
+                        createdAt = scan.createdAt,
+                        pageCount = scan.pageCount,
+                        nameSource = scan.nameSource
+                    )
+                }
+        }
 
     override suspend fun getDocument(id: Long): DocumentItem? = documents.value.firstOrNull { it.id == id }
     override fun getDocumentFlow(id: Long, resolveReadableThumbnail: Boolean): Flow<DocumentItem?> = emptyFlow()

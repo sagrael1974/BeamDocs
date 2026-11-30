@@ -23,6 +23,7 @@ import com.rafaelpaula.beamdocs.documents.data.artifact.CommittedRevisionRead
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionOutcome
 import com.rafaelpaula.beamdocs.documents.data.artifact.DocumentRevisionOutput
 import com.rafaelpaula.beamdocs.documents.data.artifact.RevisionSignature
+import com.rafaelpaula.beamdocs.documents.domain.model.LatestScanSummary
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfAccess
@@ -171,6 +172,8 @@ internal class RevisionSaveDeviceHarness(context: Context, private val directory
         override fun getDocuments(): Flow<List<DocumentItem>> = unsupported()
         override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> = unsupported()
         override fun getDocumentCount(): Flow<Int> = unsupported()
+        override fun observeUnfiledCount(): Flow<Int> = unsupported()
+        override fun observeLatestScan(): Flow<LatestScanSummary?> = unsupported()
         override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? = unsupported()
         override fun getDocumentFlow(id: Long, resolveReadableThumbnail: Boolean): Flow<DocumentItem?> = unsupported()
         override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = unsupported()

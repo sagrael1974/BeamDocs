@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.common.SystemDefaultZoneClock
 import com.rafaelpaula.beamdocs.documents.domain.repository.CommittedPageLayout
 import com.rafaelpaula.beamdocs.documents.domain.repository.CommittedPageLayoutQuery
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
+import com.rafaelpaula.beamdocs.documents.domain.model.LatestScanSummary
 import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import kotlin.coroutines.cancellation.CancellationException
 import timber.log.Timber
@@ -2076,6 +2077,8 @@ private class FakeDocumentsRepository(
     override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> =
         getDocuments().map { documents -> documents.take(limit.coerceAtLeast(0)) }
     override fun getDocumentCount(): Flow<Int> = getDocuments().map { documents -> documents.size }
+    override fun observeUnfiledCount(): Flow<Int> = throw UnsupportedOperationException("not read by Detail")
+    override fun observeLatestScan(): Flow<LatestScanSummary?> = throw UnsupportedOperationException("not read by Detail")
     override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? =
         getDocument(id)
     override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = null

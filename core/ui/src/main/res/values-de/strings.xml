@@ -13,9 +13,20 @@
     <string name="reminder_status_tomorrow">Morgen</string>
     <string name="reminder_status_upcoming">Anstehend</string>
     <string name="reminder_status_later">Später</string>
-    <string name="home_reminders_next_today">Nächste Fälligkeit: heute</string>
-    <string name="home_reminders_next_tomorrow">Nächste Fälligkeit: morgen</string>
-    <string name="home_reminders_next_date">Nächste Fälligkeit: %1$s</string>
+    <string name="home_add_file">Datei hinzufügen</string>
+    <string name="home_search_field_hint">In Titeln und Text suchen</string>
+    <string name="home_tile_last_scan">Letzter Scan</string>
+    <string name="home_tile_due_dates">Fristen</string>
+    <string name="home_tile_on_this_phone">Auf diesem Telefon</string>
+    <string name="home_view_all_short">Alle</string>
+    <plurals name="home_tile_documents">
+        <item quantity="one">%d Dokument</item>
+        <item quantity="other">%d Dokumente</item>
+    </plurals>
+    <plurals name="home_tile_unfiled">
+        <item quantity="one">%d Dokument ohne Ordner</item>
+        <item quantity="other">%d Dokumente ohne Ordner</item>
+    </plurals>
     <string name="reminder_delete">Erinnerung löschen</string>
     <string name="reminder_delete_title">Erinnerung löschen?</string>
     <string name="reminder_delete_body">Entfernt den Termin für „%1$s” und bricht die Benachrichtigung ab.</string>

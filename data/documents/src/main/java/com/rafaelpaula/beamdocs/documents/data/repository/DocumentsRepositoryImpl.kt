@@ -15,10 +15,12 @@ import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentArtifactPa
 import com.rafaelpaula.beamdocs.documents.data.local.artifact.DocumentPdfSelector
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentPdfPurpose
 import com.rafaelpaula.beamdocs.documents.data.local.toDomain
+import com.rafaelpaula.beamdocs.documents.data.local.toSummary
 import com.rafaelpaula.beamdocs.documents.data.local.toInitialNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentTypeSource
+import com.rafaelpaula.beamdocs.documents.domain.model.LatestScanSummary
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentMaintenance
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
@@ -82,6 +84,11 @@ class DocumentsRepositoryImpl @Inject constructor(
         }
 
     override fun getDocumentCount(): Flow<Int> = dao.observeCommittedCount()
+
+    override fun observeUnfiledCount(): Flow<Int> = dao.observeUnfiledCount()
+
+    override fun observeLatestScan(): Flow<LatestScanSummary?> =
+        dao.observeLatestScan().map { row -> row?.toSummary() }
 
     override suspend fun getDocument(id: Long): DocumentItem? =
         getDocumentSnapshot(id, resolveReadableThumbnail = true)

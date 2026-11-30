@@ -43,6 +43,7 @@ import com.rafaelpaula.beamdocs.core.settings.BackupSettings
 import com.rafaelpaula.beamdocs.core.settings.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
+import com.rafaelpaula.beamdocs.documents.domain.model.LatestScanSummary
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
@@ -727,6 +728,8 @@ class CommitBdbakRestoreUseCaseTest {
         override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> =
             getDocuments().map { documents -> documents.take(limit.coerceAtLeast(0)) }
         override fun getDocumentCount(): Flow<Int> = getDocuments().map { documents -> documents.size }
+        override fun observeUnfiledCount(): Flow<Int> = throw UnsupportedOperationException("not read by the restore tests")
+        override fun observeLatestScan(): Flow<LatestScanSummary?> = throw UnsupportedOperationException("not read by the restore tests")
         override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? =
             getDocument(id)
         override suspend fun resolveReadableThumbnail(thumbnailRef: String?): String? = null

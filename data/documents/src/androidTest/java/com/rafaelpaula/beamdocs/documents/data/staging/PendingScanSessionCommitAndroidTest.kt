@@ -55,6 +55,7 @@ import com.rafaelpaula.beamdocs.documents.data.scan.cleanup.ScanCleanupResult
 import com.rafaelpaula.beamdocs.documents.data.scan.optimization.ScanPdfOptimizationReason
 import com.rafaelpaula.beamdocs.documents.data.scan.optimization.ScanPdfOptimizationResult
 import com.rafaelpaula.beamdocs.documents.data.scan.optimization.ScanPdfOptimizer
+import com.rafaelpaula.beamdocs.documents.domain.model.LatestScanSummary
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
@@ -380,6 +381,8 @@ private object FreeTier : ProAccessManager {
 
 private object NoDocuments : DocumentQueries {
     override fun getDocumentCount(): Flow<Int> = flowOf(0)
+    override fun observeUnfiledCount(): Flow<Int> = unsupported()
+    override fun observeLatestScan(): Flow<LatestScanSummary?> = unsupported()
     override fun getDocuments(): Flow<List<DocumentItem>> = unsupported()
     override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> = unsupported()
     override suspend fun getDocument(id: Long): DocumentItem? = unsupported()
