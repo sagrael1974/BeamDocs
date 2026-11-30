@@ -48,6 +48,10 @@ object BeamStateAlpha {
     const val SelectedContainerSoftBlend = 0.5f
 }
 
+/**
+ * Surface roles of the current theme. They read `MaterialTheme.colorScheme` and [BeamColors.current],
+ * so they follow the design and mode the nearest theme provides, a screen's `BeamScreenTheme` included.
+ */
 object BeamSurface {
     val background: Color
         @Composable

@@ -8,8 +8,9 @@ import androidx.compose.ui.graphics.Color
  * `design.md` and to the `redesignB-tokens` dataset in `docs/design.html`.
  *
  * Since F4a the theme switch (`beamThemeValues`) and the snackbar host (`beamSnackbarColors`) read
- * these, but no screen has opted in, so the Quiet Professional palette in `Color.kt` stays the one
- * in use. Values marked `derived (F1)` in
+ * these. A screen renders them only through its `BeamScreenTheme` entry in the screen registry
+ * (`BeamScreen.kt`; Start since step 2); every other screen keeps the Quiet Professional palette in
+ * `Color.kt`. Values marked `derived (F1)` in
  * `design.md` were chosen against the contrast floors in `RedesignBPaletteContractTest`, not
  * taken from the design canvas.
  */

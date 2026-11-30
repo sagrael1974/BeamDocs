@@ -9,6 +9,8 @@ import androidx.navigation.navArgument
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListOrigin
 import com.rafaelpaula.beamdocs.core.navigation.Routes
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRoute
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRouteChrome
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRouteEntry
@@ -40,72 +42,74 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
         val documentsViewModel: DocumentsViewModel = hiltViewModel()
         val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
         TopLevelDestination(chrome.shellPadding) {
-            DocumentsRoute(
-                entry = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Home),
-                chrome = DocumentsRouteChrome(
-                    snackbarHostState = chrome.snackbarHostState,
-                    selectionChromeOwnerId = selectionChromeOwnerId,
-                    onSelectionChromeChanged = chrome.onDocumentSelectionChromeChanged,
-                    onScanClick = chrome.onScanClick,
-                    onImportPdfClick = chrome.onImportPdfClick,
-                    importPdfEnabled = chrome.importPdfEnabled,
-                    onHomeEmptyChanged = chrome.onHomeEmptyChanged,
-                    onSearchOverlayChanged = chrome.onSearchOverlayChanged,
-                    onFirstFrame = onDocumentsFirstFrame,
-                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
-                    startupReveal = graph.documentsStartupReveal(backStackEntry)
-                ),
-                navigation = DocumentsRouteNavigation(
-                    onNavigateToDetail = { id, thumbnailUri ->
-                        graph.warmUpDetailEntry(id, thumbnailUri)
-                        beginDocumentDetailNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = id,
-                            thumbnailUri = thumbnailUri,
-                            originKey = TopLevelDestinationKey.Home
-                        )
-                    },
-                    onNavigateToDocumentReminder = { id, thumbnailUri ->
-                        graph.warmUpDetailEntry(id, thumbnailUri)
-                        beginDocumentDetailFadeNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = id,
-                            thumbnailUri = thumbnailUri,
-                            openReminder = true
-                        )
-                    },
-                    onNavigateToReminders = {
-                        navController.navigate(Routes.documentReminders(DocumentListOrigin.Start)) {
-                            launchSingleTop = true
+            BeamScreenTheme(BeamScreen.Start) {
+                DocumentsRoute(
+                    entry = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Home),
+                    chrome = DocumentsRouteChrome(
+                        snackbarHostState = chrome.snackbarHostState,
+                        selectionChromeOwnerId = selectionChromeOwnerId,
+                        onSelectionChromeChanged = chrome.onDocumentSelectionChromeChanged,
+                        onScanClick = chrome.onScanClick,
+                        onImportPdfClick = chrome.onImportPdfClick,
+                        importPdfEnabled = chrome.importPdfEnabled,
+                        onHomeEmptyChanged = chrome.onHomeEmptyChanged,
+                        onSearchOverlayChanged = chrome.onSearchOverlayChanged,
+                        onFirstFrame = onDocumentsFirstFrame,
+                        onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
+                        startupReveal = graph.documentsStartupReveal(backStackEntry)
+                    ),
+                    navigation = DocumentsRouteNavigation(
+                        onNavigateToDetail = { id, thumbnailUri ->
+                            graph.warmUpDetailEntry(id, thumbnailUri)
+                            beginDocumentDetailNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                documentId = id,
+                                thumbnailUri = thumbnailUri,
+                                originKey = TopLevelDestinationKey.Home
+                            )
+                        },
+                        onNavigateToDocumentReminder = { id, thumbnailUri ->
+                            graph.warmUpDetailEntry(id, thumbnailUri)
+                            beginDocumentDetailFadeNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                documentId = id,
+                                thumbnailUri = thumbnailUri,
+                                openReminder = true
+                            )
+                        },
+                        onNavigateToReminders = {
+                            navController.navigate(Routes.documentReminders(DocumentListOrigin.Start)) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToSettings = {
+                            navController.navigate(Routes.SETTINGS) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToSignDocument = { id, thumbnailUri ->
+                            graph.warmUpDetailEntry(id, thumbnailUri)
+                            beginDocumentDetailFadeNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                documentId = id,
+                                thumbnailUri = thumbnailUri,
+                                startSigning = true
+                            )
+                        },
+                        onNavigateToDocumentList = { filter ->
+                            navController.navigate(
+                                Routes.documentList(filter, DocumentListOrigin.Start)
+                            ) {
+                                launchSingleTop = true
+                            }
                         }
-                    },
-                    onNavigateToSettings = {
-                        navController.navigate(Routes.SETTINGS) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToSignDocument = { id, thumbnailUri ->
-                        graph.warmUpDetailEntry(id, thumbnailUri)
-                        beginDocumentDetailFadeNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = id,
-                            thumbnailUri = thumbnailUri,
-                            startSigning = true
-                        )
-                    },
-                    onNavigateToDocumentList = { filter ->
-                        navController.navigate(
-                            Routes.documentList(filter, DocumentListOrigin.Start)
-                        ) {
-                            launchSingleTop = true
-                        }
-                    }
-                ),
-                viewModel = documentsViewModel
-            )
+                    ),
+                    viewModel = documentsViewModel
+                )
+            }
         }
     }
 

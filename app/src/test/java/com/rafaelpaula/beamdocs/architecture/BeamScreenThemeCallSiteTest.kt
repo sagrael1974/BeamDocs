@@ -1,0 +1,233 @@
+package com.rafaelpaula.beamdocs.architecture
+
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
+import org.jetbrains.kotlin.com.intellij.psi.PsiElement
+import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil
+import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
+import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
+import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtLambdaExpression
+import org.jetbrains.kotlin.psi.KtNameReferenceExpression
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Where a screen opts into its design (Redesign B step 2, `docs/design.md` -> Screen opt-in
+ * (step 2)). Every `BeamScreenTheme` call in the shipped and debug Kotlin of every module names its
+ * screen as a literal `BeamScreen.X`; Start has exactly one wrapper, inside the `Routes.DOCUMENTS`
+ * destination lambda of `DocumentListDestinations.kt`, around its `DocumentsRoute`; Search has
+ * exactly one, in `DocumentsSearchOverlayHost.kt`, around its `SearchOverlay`; no other screen has a
+ * wrapper yet. A screen slice that adds a wrapper adds its rule here.
+ *
+ * Limits of a parse without type resolution: names are matched as written, with import aliases of
+ * `BeamScreenTheme` and `BeamScreen` followed. A wrapper reached through a function reference is
+ * reported, not followed; a fully qualified `BeamScreen` receiver is reported as not a literal.
+ */
+class BeamScreenThemeCallSiteTest {
+
+    @Test
+    fun productionWrappersSitWhereTheRegistryExpects() {
+        val files = ProductionSourceCorpus.files(listOf("main", "release", "debug")).map { file ->
+            val key = file.relativeTo(ProductionSourceCorpus.rootDir).invariantSeparatorsPath
+            Source(key, KotlinSourceAnalyzer.parse(key, file.readText()))
+        }
+        assertEquals("BeamScreenTheme call sites", emptyList<String>(), violations(files))
+    }
+
+    @Test
+    fun theGateAcceptsTheValidShapeAndAnAliasedScreenType() {
+        assertEquals(emptyList<String>(), violations(listOf(destinations(), host())))
+        val aliased = destinations(
+            imports = "import $THEME.BeamScreen as Screen\nimport $THEME.BeamScreenTheme",
+            start = "BeamScreenTheme(Screen.Start) { DocumentsRoute(entry = home) }"
+        )
+        assertEquals(emptyList<String>(), violations(listOf(aliased, host())))
+    }
+
+    @Test
+    fun theGateFailsForAWrapperOutsideTheStartDestination() {
+        val moved = destinations(
+            start = "DocumentsRoute(entry = home)",
+            list = "BeamScreenTheme(BeamScreen.Start) { DocumentsRoute(entry = list) }"
+        )
+        assertTrue(violations(listOf(moved, host())).any { "outside the Routes.DOCUMENTS destination" in it })
+    }
+
+    @Test
+    fun theGateFailsForAWrapperThatDoesNotEncloseTheRoute() {
+        val sibling = destinations(start = "BeamScreenTheme(BeamScreen.Start) { }\nDocumentsRoute(entry = home)")
+        val problems = violations(listOf(sibling, host()))
+        assertTrue(problems.toString(), problems.any { "does not enclose DocumentsRoute" in it })
+        assertTrue(problems.toString(), problems.any { "DocumentsRoute outside the Start wrapper" in it })
+    }
+
+    @Test
+    fun theGateFailsForAComputedScreen() {
+        val computed = destinations(start = "val screen = BeamScreen.Start\nBeamScreenTheme(screen) { DocumentsRoute(entry = home) }")
+        assertTrue(violations(listOf(computed, host())).any { "not a literal BeamScreen" in it })
+    }
+
+    @Test
+    fun theGateFollowsAnAliasedWrapper() {
+        val extra = source(
+            "feature/x/src/main/java/Extra.kt",
+            "package x\nimport $THEME.BeamScreen\nimport $THEME.BeamScreenTheme as Themed\n" +
+                "fun Extra() { Themed(BeamScreen.Start) { } }"
+        )
+        val problems = violations(listOf(destinations(), host(), extra))
+        assertTrue(problems.toString(), problems.any { "Start: 2 wrappers" in it })
+    }
+
+    @Test
+    fun theGateFailsForAMissingSearchWrapperAndAnUnregisteredScreen() {
+        val bare = source(HOST, "package x\nfun Host() { SearchOverlay(visible = true) { } }")
+        val problems = violations(listOf(destinations(), bare))
+        assertTrue(problems.toString(), problems.any { "Search: 0 wrappers" in it })
+        assertTrue(problems.toString(), problems.any { "SearchOverlay outside the Search wrapper" in it })
+
+        val folders = source(
+            "feature/x/src/main/java/Folders.kt",
+            "package x\nimport $THEME.BeamScreen\nimport $THEME.BeamScreenTheme\nfun F() { BeamScreenTheme(BeamScreen.Folders) { } }"
+        )
+        assertTrue(violations(listOf(destinations(), host(), folders)).any { "Folders: 1 wrappers" in it })
+    }
+
+    private class Source(val key: String, val file: KtFile)
+
+    private fun source(key: String, text: String) = Source(key, KotlinSourceAnalyzer.parse(key, text))
+
+    private fun violations(files: List<Source>): List<String> {
+        val problems = mutableListOf<String>()
+        val wrappers = files.flatMap { wrappersIn(it, problems) }
+        val byScreen = wrappers.groupBy { it.screen }
+        BeamScreen.entries.forEach { screen ->
+            val count = byScreen[screen.name].orEmpty().size
+            val expected = if (screen in WRAPPED) 1 else 0
+            if (count != expected) problems += "${screen.name}: $count wrappers, expected $expected"
+        }
+        byScreen[BeamScreen.Start.name].orEmpty().forEach { wrapper ->
+            if (wrapper.key != DESTINATIONS || !isInStartDestination(wrapper.call)) {
+                problems += "${wrapper.key}: Start wrapper outside the Routes.DOCUMENTS destination"
+            }
+            if (!encloses(wrapper.call, START_CONTENT)) problems += "${wrapper.key}: Start wrapper does not enclose $START_CONTENT"
+        }
+        byScreen[BeamScreen.Search.name].orEmpty().forEach { wrapper ->
+            if (wrapper.key != HOST) problems += "${wrapper.key}: Search wrapper outside $HOST"
+            if (!encloses(wrapper.call, SEARCH_CONTENT)) problems += "${wrapper.key}: Search wrapper does not enclose $SEARCH_CONTENT"
+        }
+        files.firstOrNull { it.key == DESTINATIONS }?.let { source ->
+            calls(source.file, setOf(START_CONTENT)).filter { isInStartDestination(it) }
+                .filterNot { route -> wrappers.any { it.screen == BeamScreen.Start.name && insideLambdaOf(route, it.call) } }
+                .forEach { _ -> problems += "$DESTINATIONS: $START_CONTENT outside the Start wrapper" }
+        }
+        files.firstOrNull { it.key == HOST }?.let { source ->
+            calls(source.file, setOf(SEARCH_CONTENT))
+                .filterNot { overlay -> wrappers.any { it.screen == BeamScreen.Search.name && insideLambdaOf(overlay, it.call) } }
+                .forEach { _ -> problems += "$HOST: $SEARCH_CONTENT outside the Search wrapper" }
+        }
+        return problems
+    }
+
+    private class Wrapper(val key: String, val screen: String?, val call: KtCallExpression)
+
+    private fun wrappersIn(source: Source, problems: MutableList<String>): List<Wrapper> {
+        val key = source.key
+        val file = source.file
+        val themeNames = namesOf(file, "$THEME.$WRAPPER", WRAPPER)
+        val screenNames = namesOf(file, "$THEME.BeamScreen", "BeamScreen")
+        PsiTreeUtil.findChildrenOfType(file, KtCallableReferenceExpression::class.java)
+            .filter { it.callableReference.getReferencedName() in themeNames }
+            .forEach { _ -> problems += "$key: $WRAPPER used as a function reference" }
+        return calls(file, themeNames).map { call ->
+            val screen = screenLiteral(call, screenNames)
+            if (screen == null) problems += "$key: $WRAPPER argument is not a literal BeamScreen value"
+            Wrapper(key, screen, call)
+        }
+    }
+
+    /** The simple name plus every import alias of [fqName] in [file]. */
+    private fun namesOf(file: KtFile, fqName: String, simple: String): Set<String> =
+        setOf(simple) + file.importDirectives.filter { it.importedFqName?.asString() == fqName }.mapNotNull { it.aliasName }
+
+    private fun calls(root: PsiElement, names: Set<String>): List<KtCallExpression> =
+        PsiTreeUtil.findChildrenOfType(root, KtCallExpression::class.java)
+            .filter { (it.calleeExpression as? KtNameReferenceExpression)?.getReferencedName() in names }
+
+    private fun screenLiteral(call: KtCallExpression, screenNames: Set<String>): String? {
+        val argument = call.valueArguments.firstOrNull { it.getArgumentName()?.asName?.asString() == "screen" }
+            ?: call.valueArguments.firstOrNull { !it.isNamed() && it.getArgumentExpression() !is KtLambdaExpression }
+        val expression = argument?.getArgumentExpression() as? KtDotQualifiedExpression ?: return null
+        val receiver = (expression.receiverExpression as? KtNameReferenceExpression)?.getReferencedName()
+        val value = (expression.selectorExpression as? KtNameReferenceExpression)?.getReferencedName()
+        return value.takeIf { receiver in screenNames && BeamScreen.entries.any { it.name == value } }
+    }
+
+    private fun lambdasOf(call: KtCallExpression): List<KtLambdaExpression> =
+        call.valueArguments.mapNotNull { it.getArgumentExpression() as? KtLambdaExpression }
+
+    private fun encloses(call: KtCallExpression, name: String): Boolean =
+        lambdasOf(call).any { lambda -> calls(lambda, setOf(name)).isNotEmpty() }
+
+    private fun insideLambdaOf(element: PsiElement, call: KtCallExpression): Boolean =
+        lambdasOf(call).any { PsiTreeUtil.isAncestor(it, element, true) }
+
+    /** Whether the nearest enclosing `composable(...)` call is the `Routes.DOCUMENTS` destination, with [element] in its lambda. */
+    private fun isInStartDestination(element: PsiElement): Boolean {
+        var parent = PsiTreeUtil.getParentOfType(element, KtCallExpression::class.java, true)
+        while (parent != null) {
+            if ((parent.calleeExpression as? KtNameReferenceExpression)?.getReferencedName() == "composable") {
+                val route = parent.valueArguments.firstOrNull { it.getArgumentName()?.asName?.asString() == "route" }
+                    ?: parent.valueArguments.firstOrNull()
+                val routeText = route?.getArgumentExpression()?.text?.filterNot(Char::isWhitespace)
+                return routeText == "Routes.DOCUMENTS" && insideLambdaOf(element, parent)
+            }
+            parent = PsiTreeUtil.getParentOfType(parent, KtCallExpression::class.java, true)
+        }
+        return false
+    }
+
+    private fun destinations(
+        imports: String = "import $THEME.BeamScreen\nimport $THEME.BeamScreenTheme",
+        start: String = "BeamScreenTheme(BeamScreen.Start) { DocumentsRoute(entry = home) }",
+        list: String = "DocumentsRoute(entry = list)"
+    ): Source = source(
+        DESTINATIONS,
+        """
+        package com.rafaelpaula.beamdocs.navigation
+        $imports
+        fun NavGraphBuilder.documentListDestinations() {
+            composable(route = Routes.DOCUMENTS, enterTransition = { enter() }) { entry ->
+                TopLevelDestination(padding) {
+                    $start
+                }
+            }
+            composable(route = Routes.DOCUMENT_LIST) { entry ->
+                TopLevelDestination(padding) {
+                    $list
+                }
+            }
+        }
+        """.trimIndent()
+    )
+
+    private fun host(): Source = source(
+        HOST,
+        "package x\nimport $THEME.BeamScreen\nimport $THEME.BeamScreenTheme\n" +
+            "fun Host() {\n    report()\n    BeamScreenTheme(BeamScreen.Search) { SearchOverlay(visible = true) { } }\n}"
+    )
+
+    private companion object {
+        const val THEME = "com.rafaelpaula.beamdocs.core.ui.theme"
+        const val WRAPPER = "BeamScreenTheme"
+        const val START_CONTENT = "DocumentsRoute"
+        const val SEARCH_CONTENT = "SearchOverlay"
+        const val DESTINATIONS = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/DocumentListDestinations.kt"
+        const val HOST =
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsSearchOverlayHost.kt"
+
+        /** The screens with a wrapper today: one each. Every other value has none until its slice. */
+        val WRAPPED = setOf(BeamScreen.Start, BeamScreen.Search)
+    }
+}
