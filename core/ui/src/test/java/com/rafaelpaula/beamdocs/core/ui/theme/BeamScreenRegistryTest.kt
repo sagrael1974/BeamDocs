@@ -13,8 +13,8 @@ import org.junit.Test
  *   unknown and no duplicate row. `design.md` is an input of this test task
  *   (`core/ui/build.gradle.kts`), so a docs-only edit reruns it.
  * - R2: [beamDesignFor] gives Redesign B exactly for the registered screens.
- * - R3: the `md` and `lg` radii, the only [BeamRadius] reads on the rendered Start path, are equal in
- *   both designs, so Start in Redesign B keeps its radii until its structure slice.
+ * - R3: the `md` and `lg` radii, the [BeamRadius] reads observed on the rendered Start path when 2.1
+ *   was planned (not held by a source check), are equal in both designs.
  */
 class BeamScreenRegistryTest {
 

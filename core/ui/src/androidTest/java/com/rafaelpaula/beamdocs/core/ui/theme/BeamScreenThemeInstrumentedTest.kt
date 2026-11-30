@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -32,7 +33,8 @@ import org.junit.runner.RunWith
  *
  * - [startRendersRedesignBAndNestedSearchQuietProfessional]: under Start the scheme roles, typography,
  *   shapes and `BeamColors.current` are Redesign B; Search nested in Start is Quiet Professional again
- *   (roles compared, a nested `MaterialTheme` copies the scheme), in light and dark.
+ *   (roles compared, a nested `MaterialTheme` copies the scheme), in light and dark, and the content
+ *   colour is each design's `onBackground`.
  * - [anUnregisteredScreenReadsTheParentInstances]: a screen outside the registry, and Start inside
  *   Start, run their content as it is, so it reads the very instances of the parent.
  * - [theWindowIsUntouchedInEveryStep] (both modes, `FLAG_SECURE` set and unset): status bar colour,
@@ -44,7 +46,13 @@ import org.junit.runner.RunWith
 class BeamScreenThemeInstrumentedTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private class Snapshot(val scheme: ColorScheme, val typography: Typography, val shapes: Shapes, val palette: BeamPalette)
+    private class Snapshot(
+        val scheme: ColorScheme,
+        val typography: Typography,
+        val shapes: Shapes,
+        val palette: BeamPalette,
+        val content: Color
+    )
 
     private class Expected(val scheme: ColorScheme, val typography: Typography, val shapes: Shapes, val palette: BeamPalette)
 
@@ -55,7 +63,13 @@ class BeamScreenThemeInstrumentedTest {
 
     @Composable
     private fun Probe(key: String) {
-        val snapshot = Snapshot(MaterialTheme.colorScheme, MaterialTheme.typography, MaterialTheme.shapes, BeamColors.current)
+        val snapshot = Snapshot(
+            MaterialTheme.colorScheme,
+            MaterialTheme.typography,
+            MaterialTheme.shapes,
+            BeamColors.current,
+            LocalContentColor.current
+        )
         SideEffect { snapshots[key] = snapshot }
         Box(Modifier.fillMaxSize())
     }
@@ -98,6 +112,8 @@ class BeamScreenThemeInstrumentedTest {
             assertDesign("root $chosen", quietProfessional(dark), ROOT)
             assertDesign("Start $chosen", redesignB(dark), START)
             assertDesign("Search in Start $chosen", quietProfessional(dark), SEARCH)
+            assertEquals("Start content colour $chosen", redesignB(dark).scheme.onBackground, snapshot("Start", START).content)
+            assertEquals("Search content colour $chosen", quietProfessional(dark).scheme.onBackground, snapshot("Search", SEARCH).content)
         }
     }
 

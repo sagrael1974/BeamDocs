@@ -1059,14 +1059,16 @@ Invariants:
 2. Everything hosted inside the wrapped destination inherits its design:
    content, loading, skeleton, empty and error states, the saving and scanner
    overlays, the row menu, the Move sheet and the delete confirmation drawn by
-   the screen. A pinned overlay wraps itself in its own screen and keeps that
+   the screen, and the filtered list Start shows in its own destination (for
+   example after "Show" on the move snackbar). The same list on its own route
+   (`documents/list/*`) stays Quiet Professional until its slice. A pinned overlay wraps itself in its own screen and keeps that
    design over a screen in B: Search (`DocumentsSearchOverlayHost`) renders
    `BeamScreen.Search`, Quiet Professional; its visibility report stays outside
    the wrapper.
 3. `BeamScreenTheme` takes the mode from the surrounding scheme (the
    `BeamColors.current` rule) and provides `LocalBeamDesign`, the colour scheme,
    the typography and the shapes of the design and mode from
-   `beamThemeValues`. When the design is already the provided one it runs the
+   `beamThemeValues`, and that scheme's `onBackground` as the content colour. When the design is already the provided one it runs the
    content as it is, so the content reads the parent's instances.
 4. The wrapper writes nothing to the window: the status bar colour and icon
    appearance stay the ones `ScannerAppTheme` set, `FLAG_SECURE` stays with
@@ -1077,8 +1079,9 @@ Invariants:
 5. Inside Start in B the fixed styles named in Theme switch above stay Quiet
    Professional (the top bar title and the reminder counter typography) until
    the Start structure slice 2.2, and `BeamDialogFrame` keeps `BeamRadius.xl`
-   (20 dp) until the group 1 slice. The `md` and `lg` radii Start reads are
-   equal in both designs.
+   (20 dp) until the group 1 slice. The `BeamRadius` reads on the rendered Start
+   path were `md` and `lg` when 2.1 was planned (observed, not held by a source
+   check), and those two are equal in both designs.
 
 Consumers: the Start destination (`DocumentListDestinations.kt`), the Search
 overlay host, `BeamColors.current`, `BeamSurface`, the `BeamType` getters,
