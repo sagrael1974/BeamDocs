@@ -26,7 +26,7 @@ internal fun LazyListScope.homeDashboardItems(
                     onUnfiledClick = callbacks.onUnfiledClick
                 )
             },
-            modifier = Modifier.padding(top = BeamUi.space12)
+            modifier = Modifier.padding(top = HomeStartGap)
         )
     }
     recentDocumentsSectionItems(

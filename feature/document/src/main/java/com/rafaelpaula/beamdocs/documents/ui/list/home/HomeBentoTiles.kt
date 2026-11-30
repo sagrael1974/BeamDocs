@@ -40,6 +40,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.sp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -83,7 +84,8 @@ internal fun LastScanTile(
             Spacer(Modifier.weight(1f).heightIn(min = BeamUi.space8))
             Text(
                 text = document.listTitle,
-                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.fillMaxWidth(),
+                style = LastScanTitleStyle(),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -92,7 +94,7 @@ internal fun LastScanTile(
                 horizontalArrangement = Arrangement.spacedBy(BeamUi.space6),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FolderChip(document.folderName ?: stringResource(R.string.folders_unfiled_title), palette)
+                FolderChip(document.folderName ?: stringResource(R.string.unfiled_documents), palette)
             }
             Text(
                 text = meta,
@@ -178,6 +180,7 @@ internal fun OnThisPhoneTile(count: Int, modifier: Modifier = Modifier) {
 internal fun UnfiledTile(count: Int, onClick: (() -> Unit)?) {
     val palette = BeamColors.current
     val text = pluralStringResource(R.plurals.home_tile_unfiled, count, count)
+    val countWithNoun = pluralStringResource(R.plurals.home_tile_documents, count, count)
     BentoSurface(
         onClick = onClick,
         color = palette.surface,
@@ -203,7 +206,7 @@ internal fun UnfiledTile(count: Int, onClick: (() -> Unit)?) {
                 modifier = Modifier.size(BeamUi.iconLg)
             )
             Text(
-                text = numberAsBold(text, count),
+                text = countAndNounAsBold(text, countWithNoun, count),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Normal)
             )
@@ -357,8 +360,25 @@ private fun numberAsBig(text: String, count: Int): AnnotatedString {
     return styleNumber(text, count, SpanStyle(fontFamily = big.fontFamily, fontWeight = big.fontWeight, fontSize = big.fontSize))
 }
 
-private fun numberAsBold(text: String, count: Int): AnnotatedString =
-    styleNumber(text, count, SpanStyle(fontWeight = FontWeight.Bold))
+/**
+ * [text] with the count and its noun in bold ("**7 dokumentów** bez folderu"): [countWithNoun] is the
+ * same count's `home_tile_documents` form. A locale whose sentence does not contain that form bolds
+ * the number alone. One string, so a screen reader reads one sentence.
+ */
+private fun countAndNounAsBold(text: String, countWithNoun: String, count: Int): AnnotatedString {
+    val bold = SpanStyle(fontWeight = FontWeight.Bold)
+    val start = text.indexOf(countWithNoun)
+    if (start < 0) return styleNumber(text, count, bold)
+    return buildAnnotatedString {
+        append(text)
+        addStyle(bold, start, start + countWithNoun.length)
+    }
+}
+
+/** The board's last-scan title, 21/23 sp in the `headline-small` family. */
+@Composable
+private fun LastScanTitleStyle(): TextStyle =
+    MaterialTheme.typography.headlineSmall.copy(fontSize = 21.sp, lineHeight = 23.sp)
 
 private fun styleNumber(text: String, count: Int, style: SpanStyle): AnnotatedString {
     val number = count.toString()

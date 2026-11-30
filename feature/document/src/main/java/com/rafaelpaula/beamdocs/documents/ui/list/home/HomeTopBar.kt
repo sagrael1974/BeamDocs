@@ -59,12 +59,11 @@ internal fun HomeTopBar(
     val selectionActive = selectionCount > 0
     val insets = homeStartInsets(horizontalPadding)
     BeamTopLevelHeaderFrame(modifier = Modifier.testTag(DocumentListTestTags.TopBar)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(bottom = BeamUi.space4)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = BeamUi.topLevelHeaderMinHeight)
-                    .padding(start = insets.title, end = insets.content, top = BeamUi.space12)
+                    .padding(start = insets.title, end = insets.content, top = HomeStartGap)
                     .semantics { if (selectionActive) liveRegion = LiveRegionMode.Polite },
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -98,7 +97,7 @@ internal fun HomeTopBar(
                     modifier = Modifier.padding(
                         start = insets.content,
                         end = insets.content,
-                        top = BeamUi.space12
+                        top = HomeStartGap
                     )
                 )
             }
@@ -157,6 +156,9 @@ private fun HomeAddFileButton(importAction: DocumentsImportAction) {
         }
     }
 }
+
+/** The board's 14 dp between the title row, the search field and the bento (the header top is 8 + 14). */
+internal val HomeStartGap = BeamUi.space6 + BeamUi.space8
 
 /** Where Start's titles and its content start (D1): titles at least 20 dp in, content at the screen padding. */
 internal data class HomeStartInsets(val title: Dp, val content: Dp)

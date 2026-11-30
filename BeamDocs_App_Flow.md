@@ -264,7 +264,7 @@ First launch may show `Poznaj BeamDocs` before Start:
     `Ostatni skan` is the newest committed document whose `sourceType` is
     `scan`, by `createdAt` (a scan restored from a v4 archive keeps `scan` and
     counts; imports and legacy `restore` rows do not); it shows the name, the
-    folder chip (`Bez folderu` when unfiled), `N stron · <day heading label>`
+    folder chip (the cards' unfiled label `unfiled_documents`, `Nieprzypisane`, when unfiled), `N stron · <day heading label>`
     and opens Detail; no scan, no tile, and the right column takes the full
     width. (4) D3: `Terminy` shows the reminder summary count (Later
     included) and the most urgent due date in the document card's words

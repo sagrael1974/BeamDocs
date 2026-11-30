@@ -143,6 +143,11 @@ class HomeBentoInstrumentedTest {
                 )
                 composeRule.onNodeWithTag(DocumentListTestTags.HomeTileUnfiled, useUnmergedTree = false)
                     .assert(hasText(labels.second))
+                // The count and its noun are one bold span inside the one sentence.
+                val sentence = composeRule.onNodeWithText(labels.second, useUnmergedTree = true)
+                    .fetchSemanticsNode().config[SemanticsProperties.Text].single()
+                val bold = sentence.spanStyles.single { it.item.fontWeight == androidx.compose.ui.text.font.FontWeight.Bold }
+                assertEquals("$chosen $count bold span", labels.first, sentence.text.substring(bold.start, bold.end))
             }
         }
     }

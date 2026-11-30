@@ -258,16 +258,23 @@ class HomeStartHeaderInstrumentedTest {
     private fun listBounds(): Rect = bounds(composeRule.onNodeWithTag(DocumentListTestTags.List))
 
     private fun offsetInList(name: String): Float? {
-        val node = composeRule.onAllNodesWithText(name).fetchSemanticsNodes().singleOrNull() ?: return null
-        return node.boundsInRoot.top / composeRule.density.density - listBounds().top
+        if (composeRule.onAllNodesWithText(name).fetchSemanticsNodes().size != 1) return null
+        return textTop(name) - listBounds().top
     }
+
+    /**
+     * The unclipped top of [name]'s text: a clipped bound sits at the list top for a title that is
+     * partly scrolled away, which would make it look fully visible.
+     */
+    private fun textTop(name: String): Float = composeRule.onNodeWithText(name).getUnclippedBoundsInRoot().top.value
 
     private fun firstFullyVisibleDocument(): Anchor {
         val list = listBounds()
         val anchor = Documents.firstNotNullOfOrNull { document ->
-            val node = composeRule.onAllNodesWithText(document.displayName).fetchSemanticsNodes()
-                .singleOrNull() ?: return@firstNotNullOfOrNull null
-            val top = node.boundsInRoot.top / composeRule.density.density
+            if (composeRule.onAllNodesWithText(document.displayName).fetchSemanticsNodes().size != 1) {
+                return@firstNotNullOfOrNull null
+            }
+            val top = textTop(document.displayName)
             if (top >= list.top) Anchor(document.displayName, top - list.top) else null
         }
         assertNotNull("no fully visible document to anchor on", anchor)
