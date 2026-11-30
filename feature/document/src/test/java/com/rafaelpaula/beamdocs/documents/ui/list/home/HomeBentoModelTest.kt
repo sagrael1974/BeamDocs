@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.LatestScanSummary
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListDateContext
@@ -81,7 +82,7 @@ class HomeBentoModelTest {
     fun `latest scan reuses the preview model and reads the list's day heading`() {
         val context = DocumentListDateContext.at(Instant.parse("2026-11-30T10:00:00Z"), ZoneOffset.UTC)
         val inPreview = document(id = 5L)
-        val summary = LatestScanSummary(5L, "Scan.pdf", null, null, Instant.parse("2026-11-29T08:00:00Z").toEpochMilli(), 3)
+        val summary = LatestScanSummary(5L, "Scan.pdf", null, null, Instant.parse("2026-11-29T08:00:00Z").toEpochMilli(), 3, DocumentNameSource.USER)
 
         val scan = summary.toHomeLatestScan(preview = listOf(inPreview), dateContext = context)
 
@@ -93,12 +94,14 @@ class HomeBentoModelTest {
     @Test
     fun `latest scan outside the preview is built from the projection alone`() {
         val context = DocumentListDateContext.at(Instant.parse("2026-11-30T10:00:00Z"), ZoneOffset.UTC)
-        val summary = LatestScanSummary(9L, "Old scan.pdf", 4L, "Folder", 0L, 2)
+        val summary = LatestScanSummary(9L, "faktura prad.pdf", 4L, "Folder", 0L, 2, DocumentNameSource.GENERATED)
 
         val scan = summary.toHomeLatestScan(preview = emptyList(), dateContext = context)
 
         assertEquals(9L, scan.document.id)
-        assertEquals("Old scan", scan.document.displayName)
+        assertEquals("faktura prad", scan.document.displayName)
+        // The card's casing rule, so the tile and the card never name one scan differently.
+        assertEquals("Faktura prad", scan.document.listTitle)
         assertEquals("Folder", scan.document.folderName)
         assertEquals(2, scan.document.pageCount)
         assertNull(scan.document.extractedText)

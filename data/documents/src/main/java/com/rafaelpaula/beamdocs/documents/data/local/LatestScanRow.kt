@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.data.local
 
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentNameSource
 import com.rafaelpaula.beamdocs.documents.domain.model.LatestScanSummary
 
 /** The columns `DocumentsDao.observeLatestScan` reads. */
@@ -9,7 +10,8 @@ data class LatestScanRow(
     val folderId: Long?,
     val folderName: String?,
     val createdAt: Long,
-    val pageCount: Int
+    val pageCount: Int,
+    val nameSource: DocumentNameSource
 )
 
 fun LatestScanRow.toSummary(): LatestScanSummary = LatestScanSummary(
@@ -18,5 +20,6 @@ fun LatestScanRow.toSummary(): LatestScanSummary = LatestScanSummary(
     folderId = folderId,
     folderName = folderName,
     createdAt = createdAt,
-    pageCount = pageCount
+    pageCount = pageCount,
+    nameSource = nameSource
 )

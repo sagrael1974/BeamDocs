@@ -35,7 +35,7 @@ interface DocumentsDao {
      */
     @Query(
         "SELECT d.id AS id, d.fileName AS fileName, d.folderId AS folderId, f.name AS folderName, " +
-            "d.createdAt AS createdAt, d.pageCount AS pageCount " +
+            "d.createdAt AS createdAt, d.pageCount AS pageCount, d.nameSource AS nameSource " +
             "FROM documents d LEFT JOIN folders f ON f.id = d.folderId " +
             "WHERE d.isPending = 0 AND d.sourceType = 'scan' " +
             "ORDER BY d.createdAt DESC, d.id DESC LIMIT 1"

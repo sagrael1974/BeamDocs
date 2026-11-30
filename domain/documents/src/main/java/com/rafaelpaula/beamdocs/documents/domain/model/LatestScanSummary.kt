@@ -16,5 +16,7 @@ data class LatestScanSummary(
     /** The name of [folderId]'s folder; `null` for an unfiled scan or a folder that no longer exists. */
     val folderName: String?,
     val createdAt: Long,
-    val pageCount: Int
+    val pageCount: Int,
+    /** Decides the title casing, as on the document's card (`DocumentDisplayNameResolver`). */
+    val nameSource: DocumentNameSource
 )

@@ -64,10 +64,12 @@
     <string name="home_view_all_short">Todos</string>
     <plurals name="home_tile_documents">
         <item quantity="one">%d documento</item>
+        <item quantity="many">%d documentos</item>
         <item quantity="other">%d documentos</item>
     </plurals>
     <plurals name="home_tile_unfiled">
         <item quantity="one">%d documento sem pasta</item>
+        <item quantity="many">%d documentos sem pasta</item>
         <item quantity="other">%d documentos sem pasta</item>
     </plurals>
     <string name="reminder_delete">Eliminar lembrete</string>

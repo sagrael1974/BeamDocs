@@ -15,6 +15,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -71,7 +73,10 @@ internal fun HomeTopBar(
                     modifier = Modifier.weight(1f).heightIn(min = BeamUi.minTouchTarget),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    if (selectionActive) SelectionTitle(selectionCount) else StartTitle()
+                    // The Start title keeps its place (invisible) under the count, so the header
+                    // has one height in and out of selection and the field below never jumps.
+                    StartTitle(visible = !selectionActive)
+                    if (selectionActive) SelectionTitle(selectionCount)
                 }
                 when {
                     selectionActive -> IconButton(
@@ -102,10 +107,14 @@ internal fun HomeTopBar(
 }
 
 @Composable
-private fun StartTitle() {
+private fun StartTitle(visible: Boolean) {
     Text(
         text = stringResource(R.string.bottom_nav_home),
-        modifier = Modifier.semantics { heading() },
+        modifier = if (visible) {
+            Modifier.semantics { heading() }
+        } else {
+            Modifier.alpha(0f).clearAndSetSemantics {}
+        },
         style = BeamType.screenTitle,
         color = BeamColors.current.text,
         maxLines = 1,

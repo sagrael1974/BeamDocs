@@ -57,10 +57,12 @@
     <string name="home_view_all_short">Tutti</string>
     <plurals name="home_tile_documents">
         <item quantity="one">%d documento</item>
+        <item quantity="many">%d documenti</item>
         <item quantity="other">%d documenti</item>
     </plurals>
     <plurals name="home_tile_unfiled">
         <item quantity="one">%d documento senza cartella</item>
+        <item quantity="many">%d documenti senza cartella</item>
         <item quantity="other">%d documenti senza cartella</item>
     </plurals>
     <string name="reminder_delete">Elimina promemoria</string>

@@ -76,12 +76,13 @@ internal fun LastScanTile(
         border = null,
         modifier = modifier.testTag(DocumentListTestTags.HomeTileLastScan)
     ) {
-        DecorativePaper(modifier = Modifier.align(Alignment.TopEnd))
         Column(modifier = Modifier.fillMaxHeight().padding(BeamUi.space16)) {
             TileLabel(stringResource(R.string.home_tile_last_scan))
-            Spacer(Modifier.weight(1f).heightIn(min = BeamUi.space12))
+            // In the flow, never under the title: light text over the light paper would not read.
+            DecorativePaper(modifier = Modifier.align(Alignment.End))
+            Spacer(Modifier.weight(1f).heightIn(min = BeamUi.space8))
             Text(
-                text = document.displayName,
+                text = document.listTitle,
                 style = MaterialTheme.typography.headlineSmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -129,10 +130,21 @@ internal fun DueDatesTile(
         Column(modifier = Modifier.fillMaxHeight().padding(BeamUi.space16).semantics { hideFromAccessibility() }) {
             TileLabel(label)
             Spacer(Modifier.weight(1f).heightIn(min = BeamUi.space8))
-            Text(
-                text = countWithWords(summary.count.toString(), " " + words.oneLine, bigNumber = true),
-                style = countLineStyle()
-            )
+            if (words.label == null) {
+                Text(
+                    text = countWithWords(summary.count.toString(), " " + words.value, bigNumber = true),
+                    style = countLineStyle()
+                )
+            } else {
+                // Overdue gets its own line in the overdue colour, so the count never reads as
+                // "N overdue" when only the most urgent one is.
+                Text(text = countWithWords(summary.count.toString(), "", bigNumber = true), style = countLineStyle())
+                Text(
+                    text = words.oneLine,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (palette.isDark) palette.overdueContent else colors.second
+                )
+            }
         }
     }
 }
@@ -294,7 +306,7 @@ private fun DecorativePaper(modifier: Modifier) {
     val paper = BeamColors.onPaper
     Column(
         modifier = modifier
-            .padding(top = BeamUi.space40, end = BeamUi.space12)
+            .padding(end = BeamUi.space4)
             .rotate(6f)
             .width(LastScanPaperWidth)
             .heightIn(min = LastScanPaperHeight)

@@ -161,7 +161,8 @@ internal class FakeDocumentsRepository(
                         folderId = scan.folderId,
                         folderName = null,
                         createdAt = scan.createdAt,
-                        pageCount = scan.pageCount
+                        pageCount = scan.pageCount,
+                        nameSource = scan.nameSource
                     )
                 }
         }

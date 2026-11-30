@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 import androidx.compose.runtime.Immutable
 import com.rafaelpaula.beamdocs.documents.domain.model.LatestScanSummary
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
+import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentDisplayNameResolver
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListDateContext
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
@@ -31,6 +32,8 @@ internal fun LatestScanSummary.toHomeLatestScan(
         id = id,
         fileName = fileName,
         displayName = DisplayNameFormatter.fromPdfFileName(fileName),
+        listTitle = DocumentDisplayNameResolver.storedTitle(DisplayNameFormatter.fromPdfFileName(fileName), nameSource),
+        nameSource = nameSource,
         createdAtMillis = createdAt,
         formattedDate = "",
         pageCount = pageCount,

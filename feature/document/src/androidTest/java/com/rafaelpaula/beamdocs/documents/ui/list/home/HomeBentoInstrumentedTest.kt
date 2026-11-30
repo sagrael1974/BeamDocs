@@ -103,7 +103,9 @@ class HomeBentoInstrumentedTest {
             tile.assert(
                 SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("$title, $count, $spoken"))
             )
-            composeRule.onNodeWithText("3 $visible", useUnmergedTree = true).assertExists()
+            // Overdue reads on its own line under the count; every other date follows the count.
+            val line = if (reminder.status == ReminderStatus.OVERDUE) visible else "3 $visible"
+            composeRule.onNodeWithText(line, useUnmergedTree = true).assertExists()
         }
     }
 
