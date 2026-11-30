@@ -32,6 +32,7 @@ import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
@@ -56,8 +57,8 @@ import org.junit.runner.RunWith
  * `docs/design.md` (`redesignB`, and the Quiet Professional `colors` for Search), never read from
  * the registry or a palette, so a wrong pick cannot move the expectation.
  *
- * Points per AC1, light and dark: the page background (start padding of a resting row, the row is
- * transparent), the separator above the second row (`border-soft`, equal to `divider`), the fill of
+ * Points per AC1, light and dark: the page background (the page margin beside a resting row, which
+ * is transparent), the separator above the second row (`border-soft`, equal to `divider`), the fill of
  * a selected row (`BeamStateLayer.selectedContainerSoft`: `surface` blended halfway to
  * `selected-container`) and the reminder bar (`surface-muted`); the skeleton (`groupInset` with its
  * alpha on the page), the empty state and the error state with exactly one `RetryClick`; the Search
@@ -89,8 +90,9 @@ class DocumentsStartBInstrumentedTest {
             val rows = rows()
             val image = capture()
             val third = rows[2]
-            assertPixel("$chosen page background", b.background, image, third.left + 6.dp.px, third.center.y)
-            val separatorX = (rows[1].left + documentRowTextStart(DocumentCardMetrics().stableThumbnailSize).px + 24.dp.px)
+            // The thumbnail sits flush with the page margin: the margin beside a row is page background.
+            assertPixel("$chosen page background", b.background, image, 2.dp.px, third.center.y)
+            val separatorX = rows[1].left + documentRowTextStart(HomeRowMetrics.stableThumbnailSize).px + 24.dp.px
             val separatorRows = (rows[1].top.toInt() - 1..rows[1].top.toInt() + 2).map { image.getPixel(separatorX.toInt(), it) }
             assertTrue(
                 "$chosen separator ${separatorRows.map(::hex)} has no ${hex(b.divider.toArgb())}",
@@ -105,7 +107,8 @@ class DocumentsStartBInstrumentedTest {
                 "$chosen selected row",
                 lerp(b.surface, b.selectedContainer, 0.5f),
                 capture(),
-                selected.left + 6.dp.px,
+                // The gap between the thumbnail and the text column, inside the row fill.
+                selected.left + HomeRowMetrics.stableThumbnailSize.px + 6.dp.px,
                 selected.center.y,
                 tolerance = 2
             )
@@ -159,8 +162,15 @@ class DocumentsStartBInstrumentedTest {
             composeRule.onNodeWithContentDescription(string(R.string.search_documents_pro)).performClick()
             composeRule.waitForIdle()
             assertEquals("$chosen open report", true, overlayReports.last())
+            // The first Back only releases the field's focus, so the keyboard window (which a root
+            // capture cannot copy) leaves while the overlay stays.
+            composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag(DocumentListTestTags.SearchOverlay).assertExists()
+            assertEquals("$chosen report with the field released", true, overlayReports.last())
             val overlay = bounds(composeRule.onNodeWithTag(DocumentListTestTags.SearchOverlay))
-            assertPixel("$chosen overlay background", if (dark) QP_BACKGROUND_DARK else QP_BACKGROUND_LIGHT, capture(), overlay.center.x, overlay.bottom - 24.dp.px)
+            val expected = if (dark) QP_BACKGROUND_DARK else QP_BACKGROUND_LIGHT
+            assertPixel("$chosen overlay background", expected, capture(), overlay.center.x, overlay.bottom - 24.dp.px)
 
             update { hosted = false }
             assertEquals("$chosen report after the host left", false, overlayReports.last())
@@ -304,6 +314,12 @@ class DocumentsStartBInstrumentedTest {
         const val QUERY = "synthetic"
 
         val MODES = listOf(ThemeMode.LIGHT to false, ThemeMode.DARK to true)
+
+        /** The metrics of a Start row (`RecentDocumentsSection`). */
+        val HomeRowMetrics = DocumentCardMetrics(
+            thumbnailSize = BeamUi.homeCardThumbnailSize,
+            verticalPadding = BeamUi.homeCardVerticalPadding
+        )
 
         val B_LIGHT = Roles(
             background = Color(0xFFF2F5FC),

@@ -76,7 +76,9 @@ class BeamScreenThemeInstrumentedTest {
     }
 
     private fun update(block: () -> Unit) {
-        rule.runOnIdle { snapshots.clear(); block() }
+        // A probe records on every composition that reads a changed value, so the map always holds
+        // what each probe read last.
+        rule.runOnIdle(block)
         rule.waitForIdle()
     }
 
