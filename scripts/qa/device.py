@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 import zlib
 
 PACKAGE = "com.rafaelpaula.beamdocs"
-ALLOWED_AVDS = ("BeamDocs_D0", "BeamDocs_D1")
+ALLOWED_AVDS = ("BeamDocs_D0", "BeamDocs_D1", "BeamDocs_D2")
 EMULATOR_SERIAL = re.compile(r"^emulator-\d+$")
 BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
