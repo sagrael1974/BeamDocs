@@ -29,6 +29,7 @@ import com.rafaelpaula.beamdocs.applock.createAppLockCredentialIntent
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeSurface
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupSurface
+import com.rafaelpaula.beamdocs.core.ui.layout.LocalShellListEndPadding
 
 /** One frame of shell state, passed down instead of a dozen parameters. */
 internal data class AppShellSurfaceState(
@@ -112,29 +113,32 @@ private fun AppShellLayers(
                             )
                         }
                     },
-                    floatingActionButton = {
-                        if (!useRail && layout.renderBottomShellSlot) {
-                            AppShellScanAction(
-                                state = state,
-                                launchers = launchers,
-                                snackbarAnchor = snackbarAnchor
-                            )
-                        }
-                    },
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     containerColor = MaterialTheme.colorScheme.background
                 ) { scaffoldPadding ->
-                    AppShellContent(
-                        // One owner of the clearance: the bottom slot, or the rail beside the content.
-                        shellPadding = if (useRail) railPadding else scaffoldPadding,
-                        state = state,
-                        navController = navController,
-                        documentTransitionCoordinator = documentTransitionCoordinator,
-                        snackbarHostState = snackbarHostState,
-                        launchers = launchers,
-                        appLockViewModel = appLockViewModel
-                    )
+                    CompositionLocalProvider(LocalShellListEndPadding provides shellListEndPadding(snackbarAnchor, useRail)) {
+                        AppShellContent(
+                            // One owner of the clearance: the bottom slot, or the rail beside the content.
+                            shellPadding = if (useRail) railPadding else scaffoldPadding,
+                            state = state,
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            snackbarHostState = snackbarHostState,
+                            launchers = launchers,
+                            appLockViewModel = appLockViewModel
+                        )
+                    }
                 }
+            }
+            if (!useRail && layout.renderBottomShellSlot) {
+                AppShellScanAction(
+                    state = state,
+                    launchers = launchers,
+                    snackbarAnchor = snackbarAnchor,
+                    modifier = Modifier
+                        .alpha(scaffoldAlpha)
+                        .shellInertSemantics(layout.appScaffoldInert)
+                )
             }
             if (layout.renderShellSnackbarHost) {
                 ShellSnackbarHost(

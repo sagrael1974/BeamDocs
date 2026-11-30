@@ -22,6 +22,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeaderFrame
+import com.rafaelpaula.beamdocs.core.ui.layout.LocalShellListEndPadding
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.settings.ui.content.SettingsAboutSection
@@ -73,7 +74,7 @@ internal fun SettingsScreen(
                     start = metrics.screenPaddingHorizontal,
                     end = metrics.screenPaddingHorizontal,
                     top = BeamUi.space16,
-                    bottom = BeamUi.topLevelBottomShellListPadding
+                    bottom = LocalShellListEndPadding.current
                 ),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
             ) {

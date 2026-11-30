@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -34,6 +35,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -54,6 +56,7 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -141,9 +144,10 @@ internal fun ShellScanActionWithMenu(
     )
 }
 
-/** How Scan draws itself: the extended action floating over the tabs, or the rail's square one. */
+/** How Scan draws itself: the shell's round floating action, or the rail's square one. */
 internal enum class ScanActionPresentation {
-    Extended,
+    /** The Redesign B circle with its icon alone (slice 2.3a); TalkBack still reads `cd_scan_fab`. */
+    Fab,
 
     /** The square action with its label under it, like the tabs below. */
     Rail,
@@ -166,11 +170,12 @@ internal fun BeamDocsCenterScanAction(
     onImportMenuDismiss: () -> Unit,
     onImportPdfClick: () -> Unit,
     enabled: Boolean,
-    presentation: ScanActionPresentation = ScanActionPresentation.Extended,
+    presentation: ScanActionPresentation = ScanActionPresentation.Fab,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
     val visuals = bottomNavVisuals(palette = palette)
+    val look = scanActionLook(presentation, palette, visuals)
     val haptic = LocalHapticFeedback.current
     val scanDocumentLabel = stringResource(CoreUiR.string.cd_scan_fab)
     val scanActionLabel = stringResource(CoreUiR.string.scan_action)
@@ -184,10 +189,9 @@ internal fun BeamDocsCenterScanAction(
     }
     val contentAlpha = if (enabled) 1f else BeamStateAlpha.DisabledContent
     val containerAlpha = if (enabled) 1f else BeamStateAlpha.DisabledContainer
-    // Extended-FAB geometry: the rounder corner matches the cards, and the
-    // light lift keeps the action from reading as a flat block pasted onto the
+    // The light lift keeps the action from reading as a flat block pasted onto the
     // shell surface. A disabled action stays flat.
-    val scanShape = RoundedCornerShape(BeamRadius.lg)
+    val scanShape = look.shape
     val interaction = Modifier
         .combinedClickable(
             enabled = enabled,
@@ -218,15 +222,9 @@ internal fun BeamDocsCenterScanAction(
         )
         .clip(scanShape)
     val fill = Modifier
-        .background(visuals.scanContainerColor.copy(alpha = containerAlpha))
-        .border(
-            BorderStroke(
-                BeamUi.borderHairline,
-                palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.46f else 0.30f)
-            ),
-            scanShape
-        )
-    val iconTint = palette.bottomNavScanContent.copy(alpha = contentAlpha)
+        .background(look.container.copy(alpha = containerAlpha))
+        .then(look.border?.let { Modifier.border(BorderStroke(BeamUi.borderHairline, it), scanShape) } ?: Modifier)
+    val iconTint = look.content.copy(alpha = contentAlpha)
     Box(modifier = modifier) {
         ScanActionFace(
             presentation = presentation,
@@ -269,6 +267,24 @@ internal fun ScanIcon(tint: Color) {
     )
 }
 
+/** Scan's shape and colours: the shell's B circle (`fab-*`), or the rail's square with its hairline. */
+private class ScanActionLook(val shape: Shape, val container: Color, val content: Color, val border: Color?)
+
+private fun scanActionLook(
+    presentation: ScanActionPresentation,
+    palette: BeamPalette,
+    visuals: BottomNavVisuals
+): ScanActionLook = if (presentation == ScanActionPresentation.Fab) {
+    ScanActionLook(CircleShape, palette.fabContainer, palette.fabContent, border = null)
+} else {
+    ScanActionLook(
+        shape = RoundedCornerShape(BeamRadius.lg),
+        container = visuals.scanContainerColor,
+        content = palette.bottomNavScanContent,
+        border = palette.bottomNavBorder.copy(alpha = if (palette.isDark) 0.46f else 0.30f)
+    )
+}
+
 /** The modifiers every Scan face shares: its touch and semantics, its lifted shape, its fill. */
 internal class ScanActionFrame(
     val interaction: Modifier,
@@ -284,8 +300,8 @@ private fun ScanActionFace(
     iconTint: Color,
     railLabelColor: Color
 ) {
-    if (presentation == ScanActionPresentation.Extended) {
-        ShellScanFabFace(label = label, frame = frame, iconTint = iconTint)
+    if (presentation == ScanActionPresentation.Fab) {
+        ShellScanFabFace(frame = frame, iconTint = iconTint)
     } else {
         // The whole square with its label is the one touch target, like a tab below it.
         Column(

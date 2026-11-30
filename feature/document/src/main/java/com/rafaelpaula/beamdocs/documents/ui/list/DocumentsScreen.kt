@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.layout.LocalShellListEndPadding
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentsTopBar
 import com.rafaelpaula.beamdocs.documents.ui.list.components.FavoritesRootTopBar
@@ -154,7 +155,7 @@ private fun DocumentsScreenScaffold(
                 height = maxHeight,
                 fontScale = LocalDensity.current.fontScale
             ).screenPaddingHorizontal,
-            bottomContentPadding = BeamUi.topLevelBottomShellListPadding
+            bottomContentPadding = LocalShellListEndPadding.current
         )
         Scaffold(
             // The covered tab stays composed under the overlay but leaves the accessibility tree.
@@ -201,7 +202,7 @@ private fun DocumentsScreenScaffold(
                 val layout = DocumentsListLayout(
                     listState = listState,
                     horizontalContentPadding = layoutMetrics.screenPaddingHorizontal,
-                    bottomContentPadding = BeamUi.topLevelBottomShellListPadding
+                    bottomContentPadding = LocalShellListEndPadding.current
                 )
 
                 DocumentsScreenContent(

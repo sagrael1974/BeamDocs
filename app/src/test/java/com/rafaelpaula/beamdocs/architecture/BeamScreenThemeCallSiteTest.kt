@@ -94,6 +94,64 @@ class BeamScreenThemeCallSiteTest {
         assertTrue(violations(listOf(destinations(), host(), folders, shellTheme())).any { "Folders: 1 wrappers" in it })
     }
 
+    @Test
+    fun shellThemeWrapsOnlyTheShellParts() {
+        val files = ProductionSourceCorpus.files(listOf("main", "release", "debug")).map { file ->
+            val key = file.relativeTo(ProductionSourceCorpus.rootDir).invariantSeparatorsPath
+            Source(key, KotlinSourceAnalyzer.parse(key, file.readText()))
+        }
+        assertEquals("ShellTheme call sites", emptyList<String>(), shellThemeViolations(files))
+    }
+
+    @Test
+    fun theShellGateFailsForAShellThemeAroundTheScaffoldOrTheSelectionBar() {
+        val around = source(
+            SHELL_SLOT,
+            "package x\nfun Slot() { ShellTheme { Scaffold { }; BulkActionBar() } }\n" +
+                "fun Parts() { ShellTheme { ShellBand() }; ShellTheme { ShellNavigationLayer() } }"
+        )
+        val problems = shellThemeViolations(listOf(around, chrome()))
+        assertTrue(problems.toString(), problems.any { "wraps Scaffold" in it })
+        assertTrue(problems.toString(), problems.any { "wraps BulkActionBar" in it })
+        val elsewhere = source("app/src/main/java/x/Other.kt", "package x\nfun O() { ShellTheme { ShellBand() } }")
+        val moved = shellThemeViolations(listOf(slot(), chrome(), elsewhere))
+        assertTrue(moved.toString(), moved.any { "ShellTheme outside the shell parts' files" in it })
+        assertTrue(moved.toString(), moved.any { "ShellBand: 2 ShellTheme wrappers" in it })
+        assertEquals(emptyList<String>(), shellThemeViolations(listOf(slot(), chrome())))
+    }
+
+    private fun slot() = source(
+        SHELL_SLOT,
+        "package x\nfun S() { ShellTheme { ShellBand() }; ShellTheme { ShellNavigationLayer() }; BulkActionBar() }"
+    )
+
+    private fun chrome() = source(
+        SHELL_CHROME,
+        "package x\nfun C() { ShellTheme { BeamSnackbarHost() }; ShellTheme { ShellScanFloatingAction() } }"
+    )
+
+    /**
+     * `ShellTheme` sits only in the shell's slot and chrome files, each call around one shell part
+     * (the band, the tabs' layer, Scan, the snackbar host) and around none of the content, the
+     * scaffold, the rail or the selection bar; each part has exactly one.
+     */
+    private fun shellThemeViolations(files: List<Source>): List<String> {
+        val problems = mutableListOf<String>()
+        val wrappers = files.flatMap { source -> calls(source.file, setOf(SHELL_THEME_NAME)).map { source.key to it } }
+        wrappers.forEach { (key, call) ->
+            if (key != SHELL_SLOT && key != SHELL_CHROME && key != SHELL_THEME) {
+                problems += "$key: ShellTheme outside the shell parts' files"
+            }
+            SHELL_FORBIDDEN.filter { encloses(call, it) }.forEach { problems += "$key: ShellTheme wraps $it" }
+            if (SHELL_PARTS.none { encloses(call, it) }) problems += "$key: ShellTheme wraps no shell part"
+        }
+        SHELL_PARTS.forEach { part ->
+            val count = wrappers.count { (_, call) -> encloses(call, part) }
+            if (count != 1) problems += "$part: $count ShellTheme wrappers, expected 1"
+        }
+        return problems
+    }
+
     private class Source(val key: String, val file: KtFile)
 
     private fun source(key: String, text: String) = Source(key, KotlinSourceAnalyzer.parse(key, text))
@@ -239,5 +297,13 @@ class BeamScreenThemeCallSiteTest {
         /** The screens with a wrapper today: one each. Every other value has none until its slice. */
         val WRAPPED = setOf(BeamScreen.Start, BeamScreen.Search, BeamScreen.Shell)
         const val SHELL_THEME = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/ShellTheme.kt"
+        const val SHELL_SLOT = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/BottomShellSlot.kt"
+        const val SHELL_CHROME = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppShellChrome.kt"
+        const val SHELL_THEME_NAME = "ShellTheme"
+        val SHELL_PARTS = listOf("ShellBand", "ShellNavigationLayer", "ShellScanFloatingAction", "BeamSnackbarHost")
+        val SHELL_FORBIDDEN = listOf(
+            "Scaffold", "BeamDocsAppNavHost", "NavHost", "AppShellContent", "TopLevelDestination",
+            "ShellRailFrame", "ShellNavigationRail", "AppShellRail", "BulkActionBar", "BulkActionRail"
+        )
     }
 }

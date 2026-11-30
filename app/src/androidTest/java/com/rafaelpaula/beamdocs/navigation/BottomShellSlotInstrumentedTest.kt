@@ -44,7 +44,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.BottomShellSurfaceDark
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
@@ -56,10 +55,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The fixed bottom shell (2026-09-24, corrected after device QA): every destination ends above the
- * tabs, the tabs sit on the page background under one hairline while a layer is on screen, Scan
- * floats above them over the list, selection swaps layers without moving the slot or the list, and
- * the snackbar clears whatever is actually shown.
+ * The fixed bottom shell in Redesign B (slice 2.3a): every destination ends above the slot, the
+ * band is `bottom-shell-surface` without a line while a layer is on screen, Scan stands beside the
+ * pill (A) or floats above it over the list (B/C) and the list ends clear of it, hiding Scan,
+ * search or selection never moves the bar, the slot or the list, and the snackbar clears whatever
+ * is actually shown.
  */
 @RunWith(AndroidJUnit4::class)
 class BottomShellSlotInstrumentedTest {
@@ -73,7 +73,7 @@ class BottomShellSlotInstrumentedTest {
 
     private fun shellBounds(): DpRect = composeRule.onNodeWithTag(BottomShellTag).getUnclippedBoundsInRoot()
 
-    private fun listBounds(): DpRect = composeRule.onNodeWithTag(ListTag).getUnclippedBoundsInRoot()
+    private fun listBounds(): DpRect = composeRule.onNodeWithTag(ShellListTag).getUnclippedBoundsInRoot()
 
     private fun scanBounds(): DpRect = composeRule
         .onNodeWithContentDescription(string(CoreUiR.string.cd_scan_fab))
@@ -88,28 +88,49 @@ class BottomShellSlotInstrumentedTest {
         assertTrue("list bottom ${list.bottom} runs under shell top ${shell.top}", list.bottom <= shell.top + Tolerance)
     }
 
+    private fun pillBounds(): DpRect = composeRule.onNodeWithTag(ShellNavPillTag).getUnclippedBoundsInRoot()
+
     @Test
-    fun lastRowAtTheEndOfTheListScrollsFullyClearOfScan() {
+    fun withScanBesideThePillTheLastRowEndsAGapAboveTheSlot() {
         composeRule.setContent { ShellOverList(scene) }
-        composeRule.onNodeWithTag(ListTag).performScrollToIndex(RowCount - 1)
+        composeRule.onNodeWithTag(ShellListTag).performScrollToIndex(ShellRowCount - 1)
         composeRule.waitForIdle()
 
-        val lastRow = composeRule.onNodeWithTag(rowTag(RowCount - 1)).getUnclippedBoundsInRoot()
-        // The list adds only its own end padding; the tab height is never added a second time.
+        assertEquals(ShellBarVariant.ScanBeside, scene.anchor.barLayout?.variant)
+        val lastRow = composeRule.onNodeWithTag(shellRowTag(ShellRowCount - 1)).getUnclippedBoundsInRoot()
+        // The list adds only its own end gap; the slot height is never added a second time.
+        assertEquals((shellBounds().top - BeamUi.shellListEndGap).value, lastRow.bottom.value, Tolerance.value)
+        assertTrue("last row ${lastRow.bottom} over the pill ${pillBounds().top}", lastRow.bottom <= pillBounds().top)
+        val scan = scanBounds()
+        assertTrue("Scan $scan stands in the slot beside the pill", scan.top >= shellBounds().top - Tolerance)
+    }
+
+    @Test
+    fun withScanAboveThePillTheLastRowScrollsFullyClearOfScan() {
+        scene.config.value = ShellConfig(fontScale = 2f)
+        composeRule.setContent { ShellOverList(scene) }
+        composeRule.onNodeWithTag(ShellListTag).performScrollToIndex(ShellRowCount - 1)
+        composeRule.waitForIdle()
+
+        assertTrue(scene.anchor.barLayout?.scanBeside == false)
+        val scan = scanBounds()
+        val lastRow = composeRule.onNodeWithTag(shellRowTag(ShellRowCount - 1)).getUnclippedBoundsInRoot()
         assertEquals(
-            (shellBounds().top - BeamUi.topLevelBottomShellListPadding).value,
-            lastRow.bottom.value,
+            "Scan stands 12 dp above the pill",
+            BeamUi.shellFabAboveBar.value,
+            (pillBounds().top - scan.bottom).value,
             Tolerance.value
         )
         assertTrue(
-            "last row ${lastRow.bottom} must end at least 24 dp above Scan ${scanBounds().top}",
-            lastRow.bottom <= scanBounds().top - BeamUi.space24 + Tolerance
+            "last row ${lastRow.bottom} must end at least 16 dp above Scan ${scan.top}",
+            lastRow.bottom <= scan.top - BeamUi.shellListEndGap + Tolerance
         )
     }
 
     @Test
     fun swipeBesideScanScrollsTheList() {
         lateinit var listState: LazyListState
+        scene.config.value = ShellConfig(fontScale = 2f)
         scene.listState = { rememberLazyListState().also { listState = it } }
         composeRule.setContent { ShellOverList(scene) }
         val scan = scanBounds()
@@ -125,6 +146,32 @@ class BottomShellSlotInstrumentedTest {
             "a swipe beside Scan did not reach the list",
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
         )
+    }
+
+    @Test
+    fun hidingScanSearchOrSelectionKeepsTheBarTheSlotAndTheListEnd() {
+        composeRule.setContent { ShellOverList(scene) }
+        composeRule.waitForIdle()
+        val pill = pillBounds()
+        val shell = shellBounds()
+        val list = listBounds()
+        val layout = scene.anchor.barLayout
+
+        listOf<() -> Unit>(
+            { scene.scanShown.value = false },
+            { scene.selected.value = BottomDestination.Settings },
+            { scene.selection.value = selectionChrome(mutableIntStateOf(0)) },
+            { scene.selection.value = null; scene.normalShellVisible.value = false }
+        ).forEach { change ->
+            composeRule.runOnIdle(change)
+            composeRule.waitForIdle()
+            assertEquals(shell, shellBounds())
+            assertEquals(list, listBounds())
+            assertEquals(layout, scene.anchor.barLayout)
+        }
+        composeRule.runOnIdle { scene.normalShellVisible.value = true }
+        composeRule.waitForIdle()
+        assertEquals(pill, pillBounds())
     }
 
     @Test
@@ -145,73 +192,45 @@ class BottomShellSlotInstrumentedTest {
     }
 
     @Test
-    fun scanFloatsOverTheListAndTheTabsSitOnTheBackground() {
-        composeRule.setContent { ShellOverList(scene) }
-        composeRule.waitForIdle()
-
-        val shell = shellBounds()
-        val scan = scanBounds()
-        val startTab = composeRule.onNodeWithText(string(CoreUiR.string.bottom_nav_home))
-            .getUnclippedBoundsInRoot()
-        val pixels = composeRule.onRoot().captureToImage().toPixelMap()
-        with(composeRule.density) {
-            val x = (shell.left + 4.dp).roundToPx()
-            assertTrue("sample must be left of Scan", x < scan.left.roundToPx())
-            assertTrue("Scan must float above the tabs", scan.bottom <= shell.top)
-            val besideScan = pixels[x, ((scan.top + scan.bottom) / 2).roundToPx()]
-            val besideTabs = pixels[x, ((startTab.top + startTab.bottom) / 2).roundToPx()]
-            val windowEdge = pixels[x, pixels.height - 2]
-            // The hairline is thinner than a pixel, so it is antialiased: look for the darkest row.
-            val lineRed = (0..3).minOf { pixels[x, shell.top.roundToPx() + it].red }
-            assertColorNear("the list beside Scan", RowColor, besideScan)
-            assertColorNear("beside the tabs", scene.background, besideTabs)
-            assertColorNear("at the window edge", scene.background, windowEdge)
-            assertTrue(
-                "no hairline on top of the tabs: darkest red $lineRed vs background ${scene.background.red}",
-                scene.background.red - lineRed > 0.03f
-            )
-        }
+    fun lightBandAndNavigationInsetUseTheShellSurfaceWithoutTopLineThroughSelectionSwap() {
+        assertBand(ThemeMode.LIGHT, BandLight)
     }
 
     @Test
-    fun darkShellAndNavigationInsetUseGraphiteWithoutTopLineThroughSelectionSwap() {
+    fun darkBandAndNavigationInsetUseTheShellSurfaceWithoutTopLineThroughSelectionSwap() {
         val originalContrastEnforcement = composeRule.activity.window.isNavigationBarContrastEnforced
-        scene.themeMode = ThemeMode.DARK
+        assertBand(ThemeMode.DARK, BandDark)
+        composeRule.runOnIdle { scene.normalShellVisible.value = false; scene.selection.value = null }
+        composeRule.waitForIdle()
+        assertEquals(originalContrastEnforcement, composeRule.activity.window.isNavigationBarContrastEnforced)
+    }
+
+    private fun assertBand(mode: ThemeMode, band: Color) {
+        scene.themeMode = mode
         composeRule.setContent { ShellOverList(scene) }
+        composeRule.waitForIdle()
         val shellBefore = shellBounds()
         val listBefore = listBounds()
 
-        fun assertGraphite() {
+        fun assertSurface() {
             val shell = shellBounds()
             val pixels = composeRule.onRoot().captureToImage().toPixelMap()
             with(composeRule.density) {
                 val x = (shell.left + 4.dp).roundToPx()
                 val top = shell.top.roundToPx()
-                (0..3).forEach { dy ->
-                    assertColorNear("dark shell top row $dy", BottomShellSurfaceDark, pixels[x, top + dy])
-                }
-                assertColorNear("dark shell beside tabs", BottomShellSurfaceDark, pixels[x, (shell.bottom - 12.dp).roundToPx()])
-                assertColorNear("dark navigation inset", BottomShellSurfaceDark, pixels[x, pixels.height - 2])
+                (0..3).forEach { dy -> assertColorNear("$mode band top row $dy", band, pixels[x, top + dy]) }
+                assertColorNear("$mode band beside the bar", band, pixels[x, (shell.bottom - 40.dp).roundToPx()])
+                assertColorNear("$mode navigation inset", band, pixels[x, pixels.height - 2])
             }
         }
 
-        composeRule.waitForIdle()
-        assertGraphite()
-        assertEquals(false, composeRule.activity.window.isNavigationBarContrastEnforced)
+        assertSurface()
+        if (mode == ThemeMode.DARK) assertEquals(false, composeRule.activity.window.isNavigationBarContrastEnforced)
         composeRule.runOnIdle { scene.selection.value = selectionChrome(mutableIntStateOf(0)) }
         composeRule.waitForIdle()
         assertEquals(shellBefore, shellBounds())
         assertEquals(listBefore, listBounds())
-        assertGraphite()
-
-        composeRule.runOnIdle { scene.normalShellVisible.value = false; scene.selection.value = null }
-        composeRule.waitForIdle()
-        assertEquals(originalContrastEnforcement, composeRule.activity.window.isNavigationBarContrastEnforced)
-        val pixels = composeRule.onRoot().captureToImage().toPixelMap()
-        with(composeRule.density) {
-            val x = (shellBefore.left + 4.dp).roundToPx()
-            assertColorNear("hidden dark shell", scene.background, pixels[x, shellBefore.top.roundToPx() + 2])
-        }
+        assertSurface()
     }
 
     @Test
@@ -336,90 +355,6 @@ class BottomShellSlotInstrumentedTest {
     }
 }
 
-/** Mutable inputs of the scene, set before or during a test. */
-private class ShellScene {
-    var themeMode: ThemeMode = ThemeMode.LIGHT
-    val selection: MutableState<DocumentSelectionChrome?> = mutableStateOf(null)
-    val normalShellVisible: MutableState<Boolean> = mutableStateOf(true)
-    val anchor = BottomShellSnackbarAnchor()
-    var onScan: () -> Unit = {}
-    var onTab: () -> Unit = {}
-    var listState: @Composable () -> LazyListState = { rememberLazyListState() }
-    var background: Color = Color.Unspecified
-    var line: Color = Color.Unspecified
-    var navigationBarPx: Int = 0
-}
-
-private const val RowCount = 40
-private const val ListTag = "list_over_shell"
 private val Tolerance = 1.dp
-private val RowColor = Color(0xFF7A1FA2)
-
-private fun rowTag(index: Int) = "row_$index"
-
-/** The shell's real structure: tabs as the bottom bar, Scan as the floating action, content above. */
-@Composable
-private fun ShellOverList(scene: ShellScene) {
-    ScannerAppTheme(themeMode = scene.themeMode) {
-        val background = MaterialTheme.colorScheme.background
-        val line = BeamColors.current.bottomNavBorder
-        val navigationBarPx = WindowInsets.navigationBars.getBottom(LocalDensity.current)
-        SideEffect {
-            scene.background = background
-            scene.line = line
-            scene.navigationBarPx = navigationBarPx
-        }
-        val actions = BottomNavActions(
-            onDestinationClick = { scene.onTab() },
-            onScanClick = { scene.onScan() },
-            onImportPdfClick = {}
-        )
-        Scaffold(
-            bottomBar = {
-                BottomShellSlot(
-                    selectedDestination = BottomDestination.Start,
-                    selectionChrome = scene.selection.value,
-                    normalShellVisible = scene.normalShellVisible.value,
-                    enabled = true,
-                    onDestinationClick = actions.onDestinationClick,
-                    snackbarAnchor = scene.anchor
-                )
-            },
-            floatingActionButton = {
-                ShellScanFloatingAction(
-                    visible = scene.normalShellVisible.value && scene.selection.value == null,
-                    enabled = true,
-                    actions = actions,
-                    snackbarAnchor = scene.anchor
-                )
-            },
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            containerColor = background
-        ) { shellPadding ->
-            TopLevelDestination(shellPadding) {
-                ListRows(listState = scene.listState())
-            }
-        }
-    }
-}
-
-@Composable
-private fun ListRows(listState: LazyListState) {
-    LazyColumn(
-        state = listState,
-        modifier = Modifier
-            .fillMaxSize()
-            .testTag(ListTag),
-        contentPadding = PaddingValues(bottom = BeamUi.topLevelBottomShellListPadding)
-    ) {
-        items(RowCount) { index ->
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(BeamUi.documentCardOuterMinHeight)
-                    .background(RowColor)
-                    .testTag(rowTag(index))
-            )
-        }
-    }
-}
+private val BandLight = Color(0xFFF2F5FC)
+private val BandDark = Color(0xFF0C0F17)

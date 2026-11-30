@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -17,6 +19,8 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.rafaelpaula.beamdocs.core.navigation.Routes
@@ -39,10 +43,11 @@ internal fun rememberShellUsesRail(): Boolean {
 }
 
 /**
- * The shell's one snackbar host. It sits above floating Scan while Scan is shown, otherwise above
- * the bottom-shell layer that is on screen - the tabs, the shorter selection bar, or during a swap
- * the higher of the two - and above the navigation bar or the keyboard when no layer is, never
- * above the empty stable reserve. Beside a navigation rail it spans only the content.
+ * The shell's one snackbar host, in the shell's Redesign B ([ShellTheme]) on every route it renders
+ * on. It sits above Scan while Scan is shown floating above the pill, otherwise above the
+ * bottom-shell layer that is on screen - the pill (with Scan beside it), the shorter selection bar,
+ * or during a swap the higher of the two - and above the navigation bar or the keyboard when no
+ * layer is, never above the empty stable reserve. Beside a navigation rail it spans only the content.
  */
 @Composable
 internal fun BoxScope.ShellSnackbarHost(
@@ -54,41 +59,72 @@ internal fun BoxScope.ShellSnackbarHost(
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
     val shellClearance = with(density) {
-        if (anchor.scanActionPx > 0) {
-            // Material places the floating action FabSpacing above the whole bottom bar.
-            (anchor.slotHeightPx + anchor.scanActionPx).toDp() + ScaffoldFabSpacing
+        if (anchor.scanActionPx > 0 && anchor.barLayout?.scanBeside != true) {
+            // Scan floats shellFabAboveBar above the pill.
+            (anchor.navigationHeightPx + anchor.scanActionPx).toDp() + BeamUi.shellFabAboveBar
         } else {
             anchor.clearancePx.toDp()
         }
     }
     val rail = with(density) { anchor.railWidthPx.toDp() }
-    BeamSnackbarHost(
-        hostState = hostState,
-        modifier = modifier
-            .align(Alignment.BottomCenter)
-            .padding(start = rail, bottom = maxOf(keyboard, navigationBar + shellClearance))
-    )
+    val placement = modifier
+        .align(Alignment.BottomCenter)
+        .padding(start = rail, bottom = maxOf(keyboard, navigationBar + shellClearance))
+    ShellTheme { BeamSnackbarHost(hostState = hostState, modifier = placement) }
 }
 
-/** Material 3 Scaffold's gap between the bottom bar and the floating action. */
-private val ScaffoldFabSpacing = BeamUi.space16
-
-/** Scan floats above the tabs wherever the tabs are live and the destination lists documents. */
+/**
+ * Scan wherever the tabs are live and the destination lists documents, in the shell's Redesign B,
+ * placed by [shellScanPlacement]. The rail draws its own Scan.
+ */
 @Composable
-internal fun AppShellScanAction(
+internal fun BoxScope.AppShellScanAction(
     state: AppShellSurfaceState,
     launchers: ScanFlowLaunchers,
-    snackbarAnchor: BottomShellSnackbarAnchor
+    snackbarAnchor: BottomShellSnackbarAnchor,
+    modifier: Modifier = Modifier
 ) {
-    ShellScanFloatingAction(
-        visible = shellScanVisible(state, shown = state.layout.bottomShellSlotShown),
-        enabled = shellScanEnabled(state),
-        actions = shellScanActions(launchers),
-        importMenuDismissKey = state.currentRoute to state.documentAcquisitionInProgress,
-        snackbarAnchor = snackbarAnchor,
-        followsDetail = shellDetailMotion(state),
-        touchable = state.layout.bottomShellSlotEnabled
-    )
+    val placement = modifier
+        .align(Alignment.BottomEnd)
+        .shellScanPlacement(snackbarAnchor)
+    ShellTheme {
+        ShellScanFloatingAction(
+            visible = shellScanVisible(state, shown = state.layout.bottomShellSlotShown),
+            enabled = shellScanEnabled(state),
+            actions = shellScanActions(launchers),
+            importMenuDismissKey = state.currentRoute to state.documentAcquisitionInProgress,
+            snackbarAnchor = snackbarAnchor,
+            followsDetail = shellDetailMotion(state),
+            touchable = state.layout.bottomShellSlotEnabled,
+            modifier = placement
+        )
+    }
+}
+
+/**
+ * Scan's place at the bottom end of the shell, from the slot's one measurement ([ShellBarLayout]):
+ * beside the pill, in the room the tabs' layer holds for it ([BeamUi.shellEdgeMargin] from the end,
+ * [BeamUi.shellBottomMargin] above the navigation-bar inset); otherwise [BeamUi.shellFabAboveBar]
+ * above the pill and [BeamUi.shellFabEndMargin] from the end. Read during placement, so a new
+ * measurement moves Scan in the same frame.
+ */
+internal fun Modifier.shellScanPlacement(anchor: BottomShellSnackbarAnchor): Modifier = this
+    .navigationBarsPadding()
+    .offset {
+        val beside = anchor.barLayout?.scanBeside == true
+        val end = if (beside) BeamUi.shellEdgeMargin else BeamUi.shellFabEndMargin
+        val bottom = if (beside) {
+            BeamUi.shellBottomMargin.roundToPx()
+        } else {
+            anchor.navigationHeightPx + BeamUi.shellFabAboveBar.roundToPx()
+        }
+        IntOffset(-end.roundToPx(), -bottom)
+    }
+
+/** The end padding the bottom shell gives top-level lists; beside the rail, the default. */
+internal fun shellListEndPadding(anchor: BottomShellSnackbarAnchor, useRail: Boolean): Dp {
+    val measured = anchor.barLayout?.listEndPaddingDp
+    return if (useRail || measured == null) BeamUi.topLevelBottomShellListPadding else Dp(measured)
 }
 
 @Composable
