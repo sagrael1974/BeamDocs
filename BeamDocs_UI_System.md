@@ -367,6 +367,49 @@ space. This supersedes the static `EmptyStateMotif` rule for these three roots;
 that motif still serves an empty individual-folder list.
 
 
+## 2026-11 shell B (step 2 slice 2.3a)
+
+The bottom shell renders Redesign B on every tab (Rafael, 2026-11-30, D1-D3 of
+2.3a): the band and the tabs of the slot, the floating Scan with its import
+menu and the shell snackbar host sit in `ShellTheme`, the one
+`BeamScreenTheme(BeamScreen.Shell)` (`docs/design.md` -> Screen opt-in
+(step 2), invariant 4). The destinations under it keep their own design.
+
+- Band: the slot is still a fixed full-width band and destinations still end
+  above it (D3: content does not scroll under the bar, no board fade). Its
+  colour is `bottomShellSurface` (`bottom-shell-surface`, #F2F5FC / #0C0F17),
+  with no line. Detail's dock keeps `beamBottomBarSurface()` and its Quiet
+  Professional look.
+- Navigation: a pill, at least 72 dp high, fully rounded, `bottom-nav-container`,
+  6 dp inside, lifted by `BeamUi.fabElevation`; 12 dp from the sides and 16 dp
+  above the navigation-bar inset. Four equal tabs: a 52 x 30 indicator
+  (`bottom-nav-selected-container`) around a 22 dp icon, the label 4 dp below
+  in B `label-small` (12/16, 600, selected 700), `bottom-nav-selected-content` /
+  `bottom-nav-content`. Labels grow with the font scale up to 1.3x and no
+  further.
+- Scan: a 72 dp circle in `fab-container` with a 28 dp `fab-content` icon and
+  no visible text; TalkBack still reads `cd_scan_fab`, tap scans, long-press
+  and the accessibility action open Import PDF.
+- Layout, measured once by the slot as if Scan were shown (`ShellBarLayout`):
+  A Scan 10 dp beside the pill while every label fits on one line in its tab
+  (below font scale 1.5); otherwise B Scan 12 dp above a full-width pill, 16 dp
+  from the end; C as B with the tabs in a 2 x 2 grid (radius 36 dp) when B
+  does not fit either. Lists end 16 dp above what stands over them: 16 dp in
+  A, 72 + 12 + 16 = 100 dp in B/C, provided as `LocalShellListEndPadding`. The
+  rail keeps 88 dp.
+- Snackbar: shell host in the B `snackbar-*` roles, shape unchanged (16 dp);
+  above the pill in A, above Scan in B/C, above the selection bar in
+  selection, none on Detail.
+
+Supersedes, for the bottom shell only (Detail's dock and the navigation rail
+unchanged): the 2026-09-24 fixed shell's band on the page background with a
+top hairline, Scan 16 dp from the end and 16 dp above the tabs, the 64 dp
+indicator capsule and the fixed 88 dp list end; the 2026-09-30 dark graphite
+band; and, for the shell's part, the 2026-10-10 shared bottom-bar surface
+(Detail stays on it). Still in force: the 2026-09-24 rule that content does
+not scroll under the shell. Not yet in B: the selection bar (2.3b), the scan
+covers (2.3c), the document-menu scrim and the rail (deferred).
+
 ## 2026-11-30 Start header in Redesign B (step 2 slice 2.2)
 
 Supersedes the Start wordmark and its `TopActionPill` (Import, Search) below
