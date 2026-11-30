@@ -63,6 +63,42 @@ class DocumentsDaoPendingVisibilityTest {
         assertEquals(listOf(3L), dao.getUnfiled().first().map { it.id })
     }
 
+    /**
+     * Start's bento reads (step 2 slice 2.2): a newer pending scan draft and a newer committed import
+     * do not displace an older committed scan, which is found even when it is outside the newest ten;
+     * the unfiled count covers the whole committed library. Both reads follow later writes.
+     */
+    @Test
+    fun startBentoReadsSkipDraftsAndImportsAndCountTheWholeLibrary() = runBlocking {
+        database.folderDao().insertFolder(FolderEntity(id = 7L, name = "Synthetic folder", createdAt = 1L))
+        dao.insert(source(id = 1L, sourceType = "scan", folderId = 7L))
+        dao.insertAll((2L..12L).map { source(id = it, sourceType = "import", folderId = if (it % 2 == 0L) null else 7L) })
+        dao.insert(source(id = 13L, sourceType = "restore", folderId = null))
+        dao.insert(source(id = 14L, sourceType = "scan", folderId = null, isPending = true))
+
+        val latest = dao.observeLatestScan().first()
+        assertEquals(1L, latest?.id)
+        assertEquals("Synthetic folder", latest?.folderName)
+        assertEquals(3, latest?.pageCount)
+        // 2, 4, 6, 8, 10, 12 and the restore row 13; the pending draft 14 is not counted.
+        assertEquals(7, dao.observeUnfiledCount().first())
+
+        dao.markCommitted(14L)
+        assertEquals(14L, dao.observeLatestScan().first()?.id)
+        assertEquals(8, dao.observeUnfiledCount().first())
+
+        dao.updateDocumentsFolder(listOf(14L, 2L), 7L)
+        assertEquals(6, dao.observeUnfiledCount().first())
+        assertEquals("Synthetic folder", dao.observeLatestScan().first()?.folderName)
+
+        dao.deleteByIds(listOf(14L, 1L))
+        assertEquals(null, dao.observeLatestScan().first())
+    }
+
+    private fun source(id: Long, sourceType: String, folderId: Long?, isPending: Boolean = false) =
+        document(id = id, fileName = "Synthetic $id.pdf", folderId = folderId, extractedText = null, isPending = isPending)
+            .copy(sourceType = sourceType, pageCount = 3)
+
     @Test
     fun simultaneousLimitedCreatesAtFiftyNineCommitExactlyOneDocument() = runBlocking {
         dao.insertAll((1L..59L).map(::committedDocument))

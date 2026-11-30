@@ -25,6 +25,23 @@ interface DocumentsDao {
     @Query("SELECT COUNT(*) FROM documents WHERE isPending = 0")
     fun observeCommittedCount(): Flow<Int>
 
+    /** Start's "bez folderu" tile: committed documents with no folder, over the whole library. */
+    @Query("SELECT COUNT(*) FROM documents WHERE isPending = 0 AND folderId IS NULL")
+    fun observeUnfiledCount(): Flow<Int>
+
+    /**
+     * Start's "Ostatni skan" tile: the newest committed `scan` row by `createdAt` (the id breaks a
+     * tie), with its folder's name. Only the columns the tile shows are read.
+     */
+    @Query(
+        "SELECT d.id AS id, d.fileName AS fileName, d.folderId AS folderId, f.name AS folderName, " +
+            "d.createdAt AS createdAt, d.pageCount AS pageCount " +
+            "FROM documents d LEFT JOIN folders f ON f.id = d.folderId " +
+            "WHERE d.isPending = 0 AND d.sourceType = 'scan' " +
+            "ORDER BY d.createdAt DESC, d.id DESC LIMIT 1"
+    )
+    fun observeLatestScan(): Flow<LatestScanRow?>
+
     @Query("SELECT COUNT(*) FROM documents WHERE isPending = 0")
     suspend fun getCommittedCount(): Int
 

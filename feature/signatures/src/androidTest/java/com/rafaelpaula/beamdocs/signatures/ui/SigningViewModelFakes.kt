@@ -4,6 +4,7 @@ import com.rafaelpaula.beamdocs.core.platform.StringResourceProvider
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRestoreResult
 import com.rafaelpaula.beamdocs.core.platform.signatures.SignatureSource
+import com.rafaelpaula.beamdocs.documents.domain.model.LatestScanSummary
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.PageLayout
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
@@ -77,6 +78,8 @@ private class UnsupportedDocumentQueries : DocumentQueries {
     override fun getDocuments(): Flow<List<DocumentItem>> = unsupported()
     override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> = unsupported()
     override fun getDocumentCount(): Flow<Int> = unsupported()
+    override fun observeUnfiledCount(): Flow<Int> = unsupported()
+    override fun observeLatestScan(): Flow<LatestScanSummary?> = unsupported()
     override suspend fun getDocument(id: Long): DocumentItem? = unsupported()
     override suspend fun getDocumentSnapshot(id: Long, resolveReadableThumbnail: Boolean): DocumentItem? =
         unsupported()
