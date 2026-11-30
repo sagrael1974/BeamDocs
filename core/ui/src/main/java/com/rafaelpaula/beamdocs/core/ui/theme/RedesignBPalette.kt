@@ -7,8 +7,9 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * Redesign B palettes and colour schemes (F1 of the Redesign B foundation), built from the roles in
- * [RedesignBColor]. Since F4a the theme switch (`beamThemeValues`) reads them, but no screen has
- * opted in, so `ScannerAppTheme` and `BeamColors` still render the Quiet Professional pair.
+ * [RedesignBColor]. Since F4a the theme switch (`beamThemeValues`) reads them; a screen renders them
+ * once it opts in through the screen registry (`BeamScreen.kt`, Start since step 2 slice 2.1), and
+ * `ScannerAppTheme` and every other screen keep the Quiet Professional pair.
  *
  * Every field of [BeamPalette] and every role of the pinned Material 3 [ColorScheme] has an entry in
  * the field-to-role maps below, and `RedesignBPaletteMapTest` holds the two declarations (the
@@ -50,12 +51,11 @@ internal val RedesignBDarkColorScheme: ColorScheme = redesignBScheme(RedesignBCo
 
 /**
  * Colour roles that no palette field or scheme role reads. They are named here so that F4 and the
- * screen slices wire them (snackbar host, primary-coloured text, overdue pill, home tiles) instead of
+ * screen slices wire them (snackbar host, overdue pill, home tiles) instead of
  * inventing a second value.
  */
 internal val RedesignBNamedRoles: Set<String> = setOf(
     "bottom-shell-surface",
-    "primary-label",
     "on-selected-container",
     "overdue-pill-container",
     "overdue-pill-content",
@@ -103,6 +103,7 @@ private fun redesignBPalette(
         iconPrimary = k("icon-primary"),
         iconSecondary = k("icon-secondary"),
         primary = k("primary"),
+        primaryLabel = k("primary-label"),
         primaryPressed = k("primary-pressed"),
         onPrimary = k("on-primary"),
         primaryCont = k("primary-container"),
@@ -259,6 +260,7 @@ internal fun redesignBPaletteSources(dark: Boolean): Map<String, RedesignBSource
         "iconPrimary" to token("icon-primary"),
         "iconSecondary" to token("icon-secondary"),
         "primary" to token("primary"),
+        "primaryLabel" to token("primary-label"),
         "primaryPressed" to token("primary-pressed"),
         "onPrimary" to token("on-primary"),
         "primaryCont" to token("primary-container"),

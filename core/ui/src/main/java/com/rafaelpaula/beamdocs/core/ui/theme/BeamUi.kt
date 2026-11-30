@@ -48,6 +48,10 @@ object BeamStateAlpha {
     const val SelectedContainerSoftBlend = 0.5f
 }
 
+/**
+ * Surface roles of the current theme. They read `MaterialTheme.colorScheme` and [BeamColors.current],
+ * so they follow the design and mode the nearest theme provides, a screen's `BeamScreenTheme` included.
+ */
 object BeamSurface {
     val background: Color
         @Composable
@@ -272,6 +276,11 @@ data class BeamPalette(
     val iconPrimary: Color,
     val iconSecondary: Color,
     val primary: Color,
+    /**
+     * Primary-coloured text and links on a page or surface (`primary-label`, D4d): [primary] stays the
+     * fill. Quiet Professional reads its `primary`, so a text moved onto this role keeps its colour.
+     */
+    val primaryLabel: Color,
     val primaryPressed: Color,
     val onPrimary: Color,
     val primaryCont: Color,
@@ -371,6 +380,7 @@ internal val BeamPaletteDark = BeamPalette(
     iconPrimary = IconPrimaryDark,
     iconSecondary = IconSecondaryDark,
     primary = PrimaryDark,
+    primaryLabel = PrimaryDark,
     primaryPressed = PrimaryPressedDark,
     onPrimary = OnPrimaryDark,
     primaryCont = SelectedContainerDark,
@@ -465,6 +475,7 @@ internal val BeamPaletteLight = BeamPalette(
     iconPrimary = IconPrimaryLight,
     iconSecondary = IconSecondaryLight,
     primary = PrimaryLight,
+    primaryLabel = PrimaryLight,
     primaryPressed = PrimaryPressedLight,
     onPrimary = OnPrimaryLight,
     primaryCont = SelectedContainerLight,

@@ -5,21 +5,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Screens stay unchanged while Redesign B lands (AC3): no production source of any module, apart
- * from the four Redesign B files and the theme-switch files (`BeamDesign.kt`, `BeamSnackbarColors.kt`),
- * mentions `RedesignB`; no production source of any module outside the theme-switch files (`BeamDesign.kt`,
- * `Theme.kt`, `BeamColors.kt`, `BeamSnackbarColors.kt`, `BeamSnackbarHost.kt`) names `BeamDesign` (a
- * design cannot be handed to the theme root without naming the type, so a literal, a variable and a
- * multi-line call are all caught); the production `ScannerAppTheme` call in `MainActivity.kt` has no
- * `design` argument; and no production Kotlin,
+ * Screens reach Redesign B only through the screen registry (AC3 of F4a, kept by step 2): no
+ * production source of any module, apart from the four Redesign B files and the theme-switch files
+ * (`BeamDesign.kt`, `BeamSnackbarColors.kt`, `BeamScreen.kt`, `BeamScreenTheme.kt`), mentions
+ * `RedesignB`; no production source of any module outside the theme-switch files (`BeamDesign.kt`,
+ * `Theme.kt`, `BeamColors.kt`, `BeamSnackbarColors.kt`, `BeamSnackbarHost.kt`, `BeamScreen.kt`,
+ * `BeamScreenTheme.kt`) names `BeamDesign` (a design cannot be handed to a theme without naming the
+ * type, so a literal, a variable and a multi-line call are all caught); the production
+ * `ScannerAppTheme` call in `MainActivity.kt` has no `design` argument; and no production Kotlin,
  * Java or XML file other than `RedesignBType.kt` names the bundled Bricolage Grotesque font (the bare resource name `bricolage_grotesque`, so an alias or `getIdentifier` is caught too). The shipped source sets of
  * every module are inputs of this test task (the repository-scanning convention in
  * `core/ui/build.gradle.kts`), so a reference added in an untouched module reruns and fails it. A
  * source reaches the B roles only by naming a `RedesignB...` symbol, so the text match is the whole
  * boundary for the first check; the font check also reads the XML files (resources, manifests) for
  * `@font/bricolage_grotesque`.
- * Keep this guard until the last screen has migrated: F4a added the theme switch, but no screen has
- * opted in.
+ * A screen opts in only by an entry in `RedesignBScreens` and its one `BeamScreenTheme(BeamScreen.X)`
+ * wrapper (`BeamScreenRegistryTest`, `BeamScreenThemeCallSiteTest`), so it never names either symbol.
+ * Keep this guard until the last screen has migrated.
  */
 class RedesignBAdoptionGuardTest {
 
@@ -109,14 +111,16 @@ class RedesignBAdoptionGuardTest {
         const val THEME = "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/theme"
         const val MAIN_ACTIVITY = "app/src/main/java/com/rafaelpaula/beamdocs/MainActivity.kt"
         val REDESIGN_B_SOURCES = setOf("$THEME/RedesignBColor.kt", "$THEME/RedesignBPalette.kt", "$THEME/RedesignBType.kt", "$THEME/RedesignBShape.kt")
-        val REDESIGN_B_FILES = REDESIGN_B_SOURCES + setOf("$THEME/BeamDesign.kt", "$THEME/BeamSnackbarColors.kt")
+        val SCREEN_OPT_IN_FILES = setOf("$THEME/BeamScreen.kt", "$THEME/BeamScreenTheme.kt")
+        val REDESIGN_B_FILES =
+            REDESIGN_B_SOURCES + setOf("$THEME/BeamDesign.kt", "$THEME/BeamSnackbarColors.kt") + SCREEN_OPT_IN_FILES
         val BEAM_DESIGN_FILES = setOf(
             "$THEME/BeamDesign.kt",
             "$THEME/Theme.kt",
             "$THEME/BeamColors.kt",
             "$THEME/BeamSnackbarColors.kt",
             "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/components/BeamSnackbarHost.kt"
-        )
+        ) + SCREEN_OPT_IN_FILES
         val FONT_REFERENCES = listOf("bricolage_grotesque")
         val SOURCE_SETS = listOf("main", "debug", "release")
         val SOURCE_EXTENSIONS = setOf("kt", "java")

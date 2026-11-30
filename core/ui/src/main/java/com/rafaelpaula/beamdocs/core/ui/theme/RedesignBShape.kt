@@ -21,8 +21,10 @@ import kotlin.math.sin
  * radii equal to `docs/design.md` -> `redesignB.rounded`; `RedesignBShapeGeometryTest` holds the
  * sunny and squircle geometry equal to the design canvas.
  *
- * Since F4a the theme switch (`beamThemeValues`) reads the shapes, but no screen has opted in, so
- * `BeamRadius` and `BeamShapes` stay the ones in use, and `RedesignBAdoptionGuardTest` keeps every other
+ * Since F4a the theme switch (`beamThemeValues`) reads the shapes, and a screen gets them only
+ * through its `BeamScreenTheme` entry in the screen registry (`BeamScreen.kt`; Start since step 2),
+ * as `MaterialTheme.shapes`. `BeamRadius` and `BeamShapes` stay the fixed values the screens read,
+ * and `RedesignBAdoptionGuardTest` keeps every other
  * production file from naming a `RedesignB` symbol. Values marked `derived (F3)` in `design.md` were
  * not set on the design canvas. The 999 dp tokens mean full rounding; Compose clamps a corner radius
  * to half the shorter side.

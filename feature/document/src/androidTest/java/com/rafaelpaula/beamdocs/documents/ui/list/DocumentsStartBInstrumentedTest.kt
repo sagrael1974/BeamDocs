@@ -1,0 +1,402 @@
+package com.rafaelpaula.beamdocs.documents.ui.list
+
+import android.graphics.Bitmap
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
+import com.rafaelpaula.beamdocs.documents.ui.list.home.HOME_SKELETON_DELAY_MS
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardMetrics
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.documentRowTextStart
+import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
+import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
+import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderSummary
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
+import kotlin.math.abs
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Start in Redesign B (step 2 slice 2.1): the production `DocumentsScreen` of Start inside its
+ * `BeamScreenTheme(BeamScreen.Start)` under the default root theme, with a controlled state.
+ * Emulator `BeamDocs_D1` only, synthetic documents. Every expected colour is a hex literal from
+ * `docs/design.md` (`redesignB`, and the Quiet Professional `colors` for Search), never read from
+ * the registry or a palette, so a wrong pick cannot move the expectation.
+ *
+ * Points per AC1, light and dark: the page background (the page margin beside a resting row, which
+ * is transparent), the separator above the second row (`border-soft`, equal to `divider`), the fill of
+ * a selected row (`BeamStateLayer.selectedContainerSoft`: `surface` blended halfway to
+ * `selected-container`) and the reminder bar (`surface-muted`); the skeleton (`groupInset` with its
+ * alpha on the page), the empty state and the error state with exactly one `RetryClick`; the Search
+ * overlay over Start in Quiet Professional, its visibility report, and no "no results" message
+ * while the query result is loading or failed. Text and links read `primary-label` (D4d), not the
+ * `primary` fill: the "view all" link of the recent section and the empty Start's Import PDF label.
+ */
+@RunWith(AndroidJUnit4::class)
+class DocumentsStartBInstrumentedTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private var mode by mutableStateOf(ThemeMode.LIGHT)
+    private var uiState by mutableStateOf<DocumentsUiState>(success())
+    private var selectedIds by mutableStateOf(emptySet<Long>())
+    private var query by mutableStateOf("")
+    private var hosted by mutableStateOf(true)
+    private val actions = mutableListOf<DocumentsAction>()
+    private val overlayReports = mutableListOf<Boolean>()
+
+    private val density: Float get() = composeRule.density.density
+
+    @Test
+    fun resultPointsAreRedesignBInBothModes() {
+        setScene()
+        MODES.forEach { (chosen, dark) ->
+            update { mode = chosen; selectedIds = emptySet() }
+            val b = if (dark) B_DARK else B_LIGHT
+            val rows = rows()
+            val image = capture()
+            val third = rows[2]
+            // The thumbnail sits flush with the page margin: the margin beside a row is page background.
+            assertPixel("$chosen page background", b.background, image, 2.dp.px, third.center.y)
+            val separatorX = rows[1].left + documentRowTextStart(HomeRowMetrics.stableThumbnailSize).px + 24.dp.px
+            val separatorRows = (rows[1].top.toInt() - 1..rows[1].top.toInt() + 2).map { image.getPixel(separatorX.toInt(), it) }
+            assertTrue(
+                "$chosen separator ${separatorRows.map(::hex)} has no ${hex(b.divider.toArgb())}",
+                b.divider.toArgb() in separatorRows
+            )
+            val bar = bounds(composeRule.onNode(hasContentDescription(string(R.string.reminders_screen_title), substring = true)))
+            assertPixel("$chosen reminder bar", b.surfaceMuted, image, bar.left + 6.dp.px, bar.center.y)
+
+            update { selectedIds = setOf(1L) }
+            val selected = rows().first()
+            assertPixel(
+                "$chosen selected row",
+                lerp(b.surface, b.selectedContainer, 0.5f),
+                capture(),
+                // The gap between the thumbnail and the text column, inside the row fill.
+                selected.left + HomeRowMetrics.stableThumbnailSize.px + 6.dp.px,
+                selected.center.y,
+                tolerance = 2
+            )
+        }
+    }
+
+    @Test
+    fun theViewAllLinkReadsThePrimaryLabelRoleInBothModes() {
+        uiState = success(total = Documents.size + 1)
+        setScene()
+        MODES.forEach { (chosen, dark) ->
+            update { mode = chosen }
+            val b = if (dark) B_DARK else B_LIGHT
+            val link = composeRule.onNode(hasText(string(R.string.view_all)), useUnmergedTree = true)
+            assertTrue("$chosen view all link in ${hex(b.primaryLabel.toArgb())}", contains(link, b.primaryLabel))
+        }
+    }
+
+    @Test
+    fun skeletonEmptyAndErrorAreRedesignBAndRetrySendsOneAction() {
+        composeRule.mainClock.autoAdvance = false
+        uiState = DocumentsUiState.Loading
+        setScene()
+        MODES.forEach { (chosen, dark) ->
+            val b = if (dark) B_DARK else B_LIGHT
+            mode = chosen
+            uiState = DocumentsUiState.Loading
+            composeRule.mainClock.advanceTimeBy(HOME_SKELETON_DELAY_MS + FRAME_MILLIS)
+            val row = bounds(composeRule.onAllNodesWithTag(DocumentListTestTags.HomeLoadingSkeletonRow)[0])
+            val metrics = DocumentCardMetrics()
+            val block = if (dark) over(b.surface, 0.48f, b.background) else over(b.surfaceLow, 0.82f, b.background)
+            assertPixel(
+                "$chosen skeleton block", block, capture(),
+                row.left + 8.dp.px, row.top + metrics.verticalPadding.px + metrics.stableThumbnailSize.px / 2, tolerance = 2
+            )
+
+            uiState = DocumentsUiState.Empty()
+            composeRule.mainClock.advanceTimeBy(SETTLE_MILLIS)
+            assertTrue("$chosen empty title", contains(composeRule.onNodeWithText(string(R.string.no_documents_title)), b.onSurface))
+            assertTrue("$chosen empty body", contains(composeRule.onNodeWithText(string(R.string.empty_welcome_body)), b.textSub))
+            val importLabel = composeRule.onNode(hasText(string(R.string.import_pdf)), useUnmergedTree = true)
+            assertTrue("$chosen empty import label", contains(importLabel, b.primaryLabel))
+            val emptyTitle = bounds(composeRule.onNodeWithText(string(R.string.no_documents_title)))
+            assertPixel("$chosen empty background", b.background, capture(), 2.dp.px, emptyTitle.center.y)
+
+            uiState = DocumentsUiState.Error(R.string.error_load_failed)
+            composeRule.mainClock.advanceTimeBy(SETTLE_MILLIS)
+            val retry = composeRule.onNodeWithText(string(R.string.retry))
+            val button = bounds(retry)
+            val image = capture()
+            assertPixel("$chosen retry button", b.primary, image, button.left + 6.dp.px, button.center.y)
+            assertPixel("$chosen error background", b.background, image, 2.dp.px, button.center.y)
+            actions.clear()
+            retry.performClick()
+            composeRule.mainClock.advanceTimeBy(SETTLE_MILLIS)
+            assertEquals("$chosen retry actions", listOf<DocumentsAction>(DocumentsAction.RetryClick), actions.toList())
+        }
+    }
+
+    @Test
+    fun searchOverStartStaysQuietProfessionalAndReportsItsVisibility() {
+        setScene()
+        MODES.forEach { (chosen, dark) ->
+            update { mode = chosen; hosted = true; query = "" }
+            composeRule.onNodeWithContentDescription(string(R.string.search_documents_pro)).performClick()
+            composeRule.waitForIdle()
+            assertEquals("$chosen open report", true, overlayReports.last())
+            // The first Back only releases the field's focus, so the keyboard window (which a root
+            // capture cannot copy) leaves while the overlay stays.
+            composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag(DocumentListTestTags.SearchOverlay).assertExists()
+            assertEquals("$chosen report with the field released", true, overlayReports.last())
+            val overlay = bounds(composeRule.onNodeWithTag(DocumentListTestTags.SearchOverlay))
+            val expected = if (dark) QP_BACKGROUND_DARK else QP_BACKGROUND_LIGHT
+            assertPixel("$chosen overlay background", expected, capture(), overlay.center.x, overlay.bottom - 24.dp.px)
+
+            update { hosted = false }
+            assertEquals("$chosen report after the host left", false, overlayReports.last())
+        }
+    }
+
+    @Test
+    fun aLoadingOrFailedQueryShowsTheFieldWithoutANoResultsFlash() {
+        composeRule.mainClock.autoAdvance = false
+        query = QUERY
+        setScene()
+        listOf(DocumentsUiState.Loading, DocumentsUiState.Error(R.string.error_load_failed)).forEach { state ->
+            uiState = state
+            repeat(FRAMES_TO_WATCH) {
+                composeRule.mainClock.advanceTimeByFrame()
+                composeRule.onNodeWithTag(DocumentListTestTags.SearchOverlay).assertExists()
+                composeRule.onNode(hasSetTextAction()).assertExists()
+                composeRule.onNode(hasText(string(R.string.search_empty_for_query, QUERY), substring = true)).assertDoesNotExist()
+            }
+            assertEquals("$state report", true, overlayReports.last())
+            val overlay = bounds(composeRule.onNodeWithTag(DocumentListTestTags.SearchOverlay))
+            assertPixel("$state overlay background", QP_BACKGROUND_LIGHT, capture(), overlay.center.x, overlay.bottom - 24.dp.px)
+        }
+    }
+
+    private fun setScene() {
+        composeRule.setContent { StartScene() }
+    }
+
+    @Composable
+    private fun StartScene() {
+        ScannerAppTheme(themeMode = mode) {
+            Box(modifier = Modifier.size(width = 360.dp, height = 640.dp)) {
+                if (hosted) {
+                    BeamScreenTheme(BeamScreen.Start) {
+                        val binding = binding(query)
+                        DocumentsScreen(
+                            binding = binding,
+                            page = DocumentsPresentedPage(uiState = uiState, filters = binding.filters),
+                            selectedIds = selectedIds,
+                            overlays = DocumentsOverlayState(isScanning = false, isSaving = false),
+                            onSearchOverlayChanged = { overlayReports += it }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun update(block: () -> Unit) {
+        composeRule.runOnIdle(block)
+        composeRule.waitForIdle()
+    }
+
+    private fun rows(): List<Rect> = composeRule.onAllNodesWithTag(DocumentListTestTags.HomeRecentCard)
+        .fetchSemanticsNodes().map { it.boundsInRoot }.sortedBy { it.top }
+        .also { assertTrue("expected three rows, got ${it.size}", it.size == 3) }
+
+    private fun bounds(node: androidx.compose.ui.test.SemanticsNodeInteraction): Rect = node.fetchSemanticsNode().boundsInRoot
+
+    private fun capture(): Bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+
+    private fun contains(node: androidx.compose.ui.test.SemanticsNodeInteraction, color: Color): Boolean {
+        val image = node.captureToImage().asAndroidBitmap()
+        val wanted = color.toArgb()
+        for (y in 0 until image.height) for (x in 0 until image.width) if (image.getPixel(x, y) == wanted) return true
+        return false
+    }
+
+    private fun assertPixel(label: String, expected: Color, image: Bitmap, x: Float, y: Float, tolerance: Int = 0) {
+        val actual = image.getPixel(x.toInt(), y.toInt())
+        val want = expected.toArgb()
+        val distance = listOf(16, 8, 0).maxOf { shift -> abs((actual shr shift and 0xFF) - (want shr shift and 0xFF)) }
+        assertTrue("$label: ${hex(actual)}, expected ${hex(want)} (tolerance $tolerance)", distance <= tolerance)
+    }
+
+    /** [top] with [alpha] drawn on the opaque [bottom], per sRGB channel, as the skeleton block paints. */
+    private fun over(top: Color, alpha: Float, bottom: Color): Color =
+        Color(
+            red = top.red * alpha + bottom.red * (1 - alpha),
+            green = top.green * alpha + bottom.green * (1 - alpha),
+            blue = top.blue * alpha + bottom.blue * (1 - alpha)
+        )
+
+    private fun hex(argb: Int): String = "#%06X".format(argb and 0xFFFFFF)
+
+    private fun string(id: Int): String = composeRule.activity.getString(id)
+
+    private fun string(id: Int, value: String): String = composeRule.activity.getString(id, value)
+
+    private val Dp.px: Float get() = value * density
+
+    private fun binding(searchQuery: String) = DocumentsScreenBinding(
+        topLevelMode = DocumentsTopLevelMode.Home,
+        forceDocumentList = false,
+        sortOrder = SortOrder.DATE_DESC,
+        folders = emptyList(),
+        filters = DocumentsFilterBinding(
+            searchQuery = searchQuery,
+            documentListFilter = null,
+            currentFilter = FolderFilter.All,
+            categoryFilter = null,
+            quickFilter = null,
+            sortOrder = SortOrder.DATE_DESC
+        ),
+        importAction = DocumentsImportAction(enabled = true, onClick = {}),
+        folderSearch = FolderHubSearchBinding(
+            query = "",
+            uiState = FolderHubSearchUiState(),
+            createdFromSearch = null,
+            tabReselectionVersion = 0,
+            onQueryChange = {}
+        ),
+        callbacks = DocumentsListCallbacks(
+            onAction = { actions += it },
+            onDocumentPressStart = {},
+            thumbnails = ThumbnailCallbacks(),
+            onDocumentMenuExpandedChange = {}
+        ),
+        canNavigateBackFromDocumentList = false,
+        onNavigateBack = {}
+    )
+
+    /** The `redesignB` roles the points read, written out from `docs/design.md`. */
+    private class Roles(
+        val background: Color,
+        val surface: Color,
+        val surfaceLow: Color,
+        val surfaceMuted: Color,
+        val divider: Color,
+        val selectedContainer: Color,
+        val onSurface: Color,
+        val textSub: Color,
+        val primary: Color,
+        val primaryLabel: Color
+    )
+
+    private companion object {
+        const val FRAME_MILLIS = 16L
+        const val SETTLE_MILLIS = 1_000L
+        const val FRAMES_TO_WATCH = 30
+        const val QUERY = "synthetic"
+
+        val MODES = listOf(ThemeMode.LIGHT to false, ThemeMode.DARK to true)
+
+        /** The metrics of a Start row (`RecentDocumentsSection`). */
+        val HomeRowMetrics = DocumentCardMetrics(
+            thumbnailSize = BeamUi.homeCardThumbnailSize,
+            verticalPadding = BeamUi.homeCardVerticalPadding
+        )
+
+        val B_LIGHT = Roles(
+            background = Color(0xFFF2F5FC),
+            surface = Color(0xFFFFFFFF),
+            surfaceLow = Color(0xFFE6EBF5),
+            surfaceMuted = Color(0xFFE6EBF5),
+            divider = Color(0xFFDBE2F2),
+            selectedContainer = Color(0xFFD6E2FF),
+            onSurface = Color(0xFF0B1530),
+            textSub = Color(0xFF3E4A66),
+            primary = Color(0xFF1D4ED8),
+            primaryLabel = Color(0xFF1D4ED8)
+        )
+        val B_DARK = Roles(
+            background = Color(0xFF0C0F17),
+            surface = Color(0xFF151924),
+            surfaceLow = Color(0xFF1B2030),
+            surfaceMuted = Color(0xFF1B2030),
+            divider = Color(0xFF252B3A),
+            selectedContainer = Color(0xFF1E2C57),
+            onSurface = Color(0xFFE8EBF2),
+            textSub = Color(0xFFA7AEC2),
+            primary = Color(0xFF3D6BF0),
+            primaryLabel = Color(0xFF9DB8FF)
+        )
+
+        /** Quiet Professional `colors.background` (light and dark) in `docs/design.md`. */
+        val QP_BACKGROUND_LIGHT = Color(0xFFF5F7FA)
+        val QP_BACKGROUND_DARK = Color(0xFF090D12)
+
+        /** [total] above the three rows makes the recent section offer "view all". */
+        fun success(total: Int = Documents.size) = DocumentsUiState.Success(
+            documents = Documents,
+            homeViewCounts = HomeViewCounts(all = total),
+            reminderSummary = ReminderSummary(count = 2, mostUrgent = Reminder)
+        )
+
+        val Documents: List<DocumentUiModel> = (1..3).map { index ->
+            DocumentUiModel(
+                id = index.toLong(),
+                fileName = "document-$index.pdf",
+                displayName = "Synthetic document $index",
+                formattedDate = "1. Jan 2026",
+                pageCount = 1,
+                thumbnailUri = null,
+                fileUri = "file:///document-$index.pdf",
+                formattedSize = "1 MB",
+                ocrStatus = OcrStatus.DONE,
+                extractedText = null
+            )
+        }
+
+        val Reminder = DocumentReminderUiModel(
+            reminderId = "reminder-1",
+            documentId = 1L,
+            title = "Synthetic reminder",
+            documentName = "Synthetic document 1",
+            dueDateIso = "2026-12-03",
+            formattedDueDate = "3 Dec 2026",
+            compactDueDate = "03.12",
+            status = ReminderStatus.LATER
+        )
+    }
+}

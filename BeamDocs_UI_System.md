@@ -867,8 +867,12 @@ Rules:
   still uses; they are rewritten to the Redesign B values when the last screen
   has migrated to B (the adoption milestone in `docs/design.md`), not at the
   foundation. The F1 foundation (29.11) put the B colours in `:core:ui`
-  (`RedesignBColor.kt`, `RedesignBPalette.kt`) beside Quiet Professional; no
-  screen reads them until the theme switch (F4) and that screen's opt-in.
+  (`RedesignBColor.kt`, `RedesignBPalette.kt`) beside Quiet Professional. A
+  screen renders B only through `BeamScreenTheme(BeamScreen.X)` and its entry in
+  the screen registry (`docs/design.md` -> Screen opt-in (step 2)); Start is in
+  B since step 2 slice 2.1, in its current layout. The window, the shell and
+  the shell snackbar host stay in the root design until the shell slice 2.3, so
+  a snackbar raised from Start is Quiet Professional until then.
 - **Redesign B contrast rules** (reusable for every B screen; values and the
   field-to-role map live in `docs/design.md` -> Redesign B, the floors are
   enforced by `RedesignBPaletteContractTest`). Both modes. Text roles

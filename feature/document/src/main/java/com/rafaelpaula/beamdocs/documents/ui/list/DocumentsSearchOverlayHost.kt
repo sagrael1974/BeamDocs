@@ -11,6 +11,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchOverlay
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchOverlayField
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchOverlaySelection
@@ -75,54 +77,58 @@ internal fun DocumentsSearchOverlayHost(
     DisposableEffect(Unit) { onDispose { latestOnVisibleChanged(false) } }
     if (search == null) return
 
-    SearchOverlay(
-        visible = visible,
-        field = SearchOverlayField(
-            query = search.query,
-            placeholder = stringResource(
-                if (surface == DocumentsSearchSurface.Folders) {
-                    R.string.folder_search_placeholder
-                } else {
-                    R.string.search_documents_pro
-                }
-            ),
-            openRequestVersion = search.state.openRequestVersion,
-            onQueryChange = search.onQueryChange,
-            onFocusChanged = search.onFocusChanged,
-            onClose = search.onClose
-        ),
-        selection = selectedIds.takeIf { it.isNotEmpty() }?.let { ids ->
-            SearchOverlaySelection(
-                count = ids.size,
-                onClear = { binding.callbacks.onAction(DocumentsAction.ClearSelection) }
-            )
-        },
-        horizontalPadding = layout.horizontalContentPadding
-    ) {
-        if (search.query.isBlank()) return@SearchOverlay
-        if (surface == DocumentsSearchSurface.Folders) {
-            FoldersSearchResultsContent(
-                data = binding.foldersRootData(uiState),
-                search = binding.folderSearch,
-                onSearchClose = search.onClose,
-                screenState = state,
-                callbacks = binding.callbacks,
-                layout = layout
-            )
-        } else {
-            DocumentSearchResults(
-                binding = binding,
-                uiState = uiState,
-                selectedIds = selectedIds,
-                layout = layout,
-                presentation = DocumentsListPresentation(
-                    card = if (surface == DocumentsSearchSurface.Favorites) {
-                        DocumentCardPresentation.FavoritesList
+    // The overlay is pinned to its own design (the registry entry of Search), also over a screen in
+    // Redesign B. The visibility report above stays outside, whatever renders.
+    BeamScreenTheme(BeamScreen.Search) {
+        SearchOverlay(
+            visible = visible,
+            field = SearchOverlayField(
+                query = search.query,
+                placeholder = stringResource(
+                    if (surface == DocumentsSearchSurface.Folders) {
+                        R.string.folder_search_placeholder
                     } else {
-                        DocumentCardPresentation.Standard
+                        R.string.search_documents_pro
                     }
+                ),
+                openRequestVersion = search.state.openRequestVersion,
+                onQueryChange = search.onQueryChange,
+                onFocusChanged = search.onFocusChanged,
+                onClose = search.onClose
+            ),
+            selection = selectedIds.takeIf { it.isNotEmpty() }?.let { ids ->
+                SearchOverlaySelection(
+                    count = ids.size,
+                    onClear = { binding.callbacks.onAction(DocumentsAction.ClearSelection) }
                 )
-            )
+            },
+            horizontalPadding = layout.horizontalContentPadding
+        ) {
+            if (search.query.isBlank()) return@SearchOverlay
+            if (surface == DocumentsSearchSurface.Folders) {
+                FoldersSearchResultsContent(
+                    data = binding.foldersRootData(uiState),
+                    search = binding.folderSearch,
+                    onSearchClose = search.onClose,
+                    screenState = state,
+                    callbacks = binding.callbacks,
+                    layout = layout
+                )
+            } else {
+                DocumentSearchResults(
+                    binding = binding,
+                    uiState = uiState,
+                    selectedIds = selectedIds,
+                    layout = layout,
+                    presentation = DocumentsListPresentation(
+                        card = if (surface == DocumentsSearchSurface.Favorites) {
+                            DocumentCardPresentation.FavoritesList
+                        } else {
+                            DocumentCardPresentation.Standard
+                        }
+                    )
+                )
+            }
         }
     }
 }

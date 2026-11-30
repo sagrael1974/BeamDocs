@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.contract
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,6 +15,7 @@ import androidx.compose.ui.text.style.TextAlign
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.folders.domain.model.MAX_FOLDER_NAME_LENGTH
 
 /** Asks for a new folder name. The typed name lives only as long as the dialog does. */
@@ -59,6 +61,7 @@ fun CreateFolderDialog(
             onValueChange = { if (it.length <= MAX_FOLDER_NAME_LENGTH) onNameChange(it) },
             label = { Text(stringResource(R.string.folder_name_label)) },
             singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(focusedLabelColor = BeamColors.current.primaryLabel),
             supportingText = {
                 Text(
                     text = "${name.length}/$MAX_FOLDER_NAME_LENGTH",

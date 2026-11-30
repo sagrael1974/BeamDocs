@@ -184,7 +184,7 @@ colors:
 paletteProposals:
   quiet-professional:
     status: superseded-pending-code
-    supersededBy: redesignB (2026-11-28; still the values in Color.kt and on every screen until each screen opts into B)
+    supersededBy: redesignB (2026-11-28; still the values in Color.kt and on every screen that has not opted into B; Start is in B since step 2 slice 2.1)
     intent: Calm BeamDocs palette for the app-wide token system.
     rationale: Reduces saturated mint, indigo, amber and red accents so the app reads like a precise private document workspace rather than a colorful productivity dashboard.
     light:
@@ -270,7 +270,7 @@ redesignB:
   decided: 2026-11-28
   supersedes: paletteProposals.quiet-professional and the Roboto-Flex-only type scale (2026-11-28)
   source: Rafael's design canvas "BeamDocs - 3 kierunki", page "B · Ekspresja", boards B-System-Kolory, B-System-Kolory-Korekta, B-System-Typografia, B-System-Komponenty, B-Start-Ciemny-Granat
-  note: Target values mapped onto existing token names. Colours are in `:core:ui` since the F1 foundation slice (RedesignBColor.kt, RedesignBPalette.kt), complete (no key is open) and held equal to this group by RedesignBDesignSyncTest and the redesignB-tokens dataset in docs/design.html. A line ending in "# derived (F1)" was not set on the canvas and was chosen in F1 against the contrast floors; Rafael confirms those on the F4 token sheet render. The colors, typography and rounded groups above stay the current Color.kt / Type.kt / Shape.kt values and no screen reads the B colours until each screen opts in (since F4a only the theme switch reads them, and the snackbar host reads the snackbar roles); this group moves into them when the last screen has migrated. Shapes and radii are in `:core:ui` since the F3 slice (RedesignBShape.kt), held equal to the rounded group below by RedesignBShapeSyncTest; a line ending in "# derived (F3)" was not set on the canvas and is confirmed by Rafael on the F4 render. Typography is in `:core:ui` since the F2 slice (RedesignBType.kt, res/font/bricolage_grotesque.ttf), held equal to the typography group below by RedesignBTypeSyncTest; a line ending in "# derived (F2)" was not set on the canvas and is confirmed by Rafael on the F4 render.
+  note: Target values mapped onto existing token names. Colours are in `:core:ui` since the F1 foundation slice (RedesignBColor.kt, RedesignBPalette.kt), complete (no key is open) and held equal to this group by RedesignBDesignSyncTest and the redesignB-tokens dataset in docs/design.html. A line ending in "# derived (F1)" was not set on the canvas and was chosen in F1 against the contrast floors; Rafael confirms those on the F4 token sheet render. The colors, typography and rounded groups above stay the current Color.kt / Type.kt / Shape.kt values and a screen reads the B colours only once it opts in (since F4a the theme switch reads them and the snackbar host reads the snackbar roles; since step 2 slice 2.1 Start reads them through its `BeamScreenTheme(BeamScreen.Start)` wrapper, see Screen opt-in (step 2)); this group moves into them when the last screen has migrated. Shapes and radii are in `:core:ui` since the F3 slice (RedesignBShape.kt), held equal to the rounded group below by RedesignBShapeSyncTest; a line ending in "# derived (F3)" was not set on the canvas and is confirmed by Rafael on the F4 render. Typography is in `:core:ui` since the F2 slice (RedesignBType.kt, res/font/bricolage_grotesque.ttf), held equal to the typography group below by RedesignBTypeSyncTest; a line ending in "# derived (F2)" was not set on the canvas and is confirmed by Rafael on the F4 render.
   colors:
     light:
       # F1 Szafir i słonecznik (18.11, folder correction 24.11); F1 foundation 29.11
@@ -490,7 +490,7 @@ redesignB:
       opsz: a fixed number per style equal to its nominal size in sp, set with FontVariation.Setting(opsz), the same at every font scale (Compose loads Font(resId) with the application context font scale and caches without it, so FontVariation.opticalSizing is not used); wdth stays 100; tracking 0
       file: core/ui/src/main/res/font/bricolage_grotesque.ttf (BricolageGrotesque[opsz,wdth,wght].ttf unchanged, google/fonts 6ce172f74aa355ea43eb964fa4a91570a4d3064d, licence in docs/licenses/fonts/Bricolage_Grotesque_OFL.txt)
       weight: each Bricolage style is one font pinned to its own wght (700 or 800); a screen must not override fontWeight on a title style, it picks another style instead
-      consumers: since F4a only the theme switch (`beamThemeValues`) reads this, no screen opts in; RedesignBAdoptionGuardTest holds that
+      consumers: the theme switch (`beamThemeValues`, since F4a) and the screens of the registry through `BeamScreenTheme` (Start since step 2 slice 2.1); RedesignBAdoptionGuardTest keeps every other production file from naming B
     screen-title:
       fontFamily: Bricolage Grotesque
       fontSize: 40sp
@@ -614,7 +614,7 @@ redesignB:
       full-rounding: the 999dp token (Compose clamps it to half the shorter side), no separate pill shape
       sunny-use: only the Favorites header counter, a rule that stays after adoption
       file: core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/theme/RedesignBShape.kt, held equal to the rounded group by RedesignBShapeSyncTest and to the canvas geometry by RedesignBShapeGeometryTest
-      consumers: since F4a only the theme switch (`beamThemeValues`) reads this, no screen opts in; RedesignBAdoptionGuardTest holds that
+      consumers: the theme switch (`beamThemeValues`, since F4a) and the screens of the registry through `BeamScreenTheme` (Start since step 2 slice 2.1); RedesignBAdoptionGuardTest keeps every other production file from naming B
     folder-icon: squircle, corner radius 29/100 of the side
     fab-and-settings-icons: circle
     chips-navigation-commit-buttons: pill
@@ -832,7 +832,7 @@ This is the canonical foundation artifact for BeamDocs visual tokens and migrati
 
 Compatibility note: this file deliberately uses a BeamDocs Android extension of the open `design.md` shape. The canonical groups remain `colors`, `typography`, `rounded`, `spacing` and `components`, but BeamDocs also keeps Android-native `dp`/`sp` dimensions and the internal top-level groups `elevation` and `stateAlpha` so agents can map directly to Compose tokens. Strict external parsers may warn on those extensions; for external export, convert `dp`/`sp` to the target unit system and either ignore or map `elevation` and `stateAlpha` explicitly.
 
-## Redesign B (accepted 2026-11-28, foundation in code since F1-F4a, screens not yet migrated)
+## Redesign B (accepted 2026-11-28, foundation in code since F1-F4b, screens migrating since step 2: Start)
 
 **Supersedes (Rafael, 2026-11-28):** the Quiet Professional palette, the
 Roboto-Flex-only type scale and the shape rules below are replaced, as the
@@ -844,8 +844,9 @@ dark-ladder, Smart and gap decisions below), F2 typography and Bricolage, F3
 shapes, F4a the theme switch `ScannerAppTheme(design = ...)` (default Quiet
 Professional) and the snackbar host (landed, see Theme switch below), F4b the
 token sheet renders and Rafael's confirmation of the `derived` values. `Color.kt`, `Type.kt`, `Shape.kt` and
-every screen keep the Quiet Professional values until F4 and the step 2 screen
-slices opt screens in one by one; the `colors`, `typography` and `rounded`
+every screen keep the Quiet Professional values until the step 2 screen slices
+opt screens in one by one through the screen registry (Screen opt-in (step 2)
+below; Start since slice 2.1); the `colors`, `typography` and `rounded`
 groups above keep describing those values. **Adoption milestone:** the
 `redesignB` values move into `colors`, `typography`, `rounded` and the token
 tables of `docs/design.html` when the last screen has migrated, not at the
@@ -962,7 +963,7 @@ Professional value, or is not a colour:
 | `bg`, `surfaceLowest`, `surfaceLow`, `surface`, `surfaceHigh`, `surfaceHighest`, `surfaceVar`, `surfaceRaised`, `surfaceMuted` | `background`, `surface-lowest`, `surface-low`, `surface`, `surface-high`, `surface-highest`, `surface-alt`, `surface-raised`, `surface-muted` |
 | `outline`, `borderSoft`, `outlineStrong`, `outlineVariant`, `divider` | `outline`, `border-soft`, `outline-strong`, `outline-variant`, `divider` |
 | `text`, `textPrimary`, `textSub`, `textMuted`, `iconPrimary`, `iconSecondary`, `disabledContent` | `on-surface` (twice), `text-sub`, `text-muted`, `icon-primary`, `icon-secondary`, `text-disabled` |
-| `primary`, `primaryPressed`, `onPrimary`, `primaryCont`, `onPrimaryCont`, `focusedBorder`, `fabContainer`, `fabContent`, `bottomNavScan*` | the key of the same name (`primary-container`, `on-primary-container`, `fab-*`, `bottom-nav-scan-*`) |
+| `primary`, `primaryLabel`, `primaryPressed`, `onPrimary`, `primaryCont`, `onPrimaryCont`, `focusedBorder`, `fabContainer`, `fabContent`, `bottomNavScan*` | the key of the same name (`primary-container`, `on-primary-container`, `fab-*`, `bottom-nav-scan-*`) |
 | `secondary*`, `smart`, `smartCont`, `success*`, `warning*`, `error*` | `secondary`, `on-secondary`, `secondary-container`, `on-secondary-container`, `smart`, `smart-container`, `success`, `on-success`, `success-container`, `on-success-container`, `warning`, `warning-container`, `on-warning-container`, `error`, `on-error`, `error-container`, `on-error-container` |
 | `inverseSurface`, `inverseOnSurface`, `inversePrimary`, `scrim`, `selectedSurface` | `inverse-surface`, `inverse-on-surface`, `inverse-primary`, `scrim` (colour only; alpha is `stateAlpha`), `selected-container` |
 | `badgeDeadlineContent`, `overdueContent`, `favoriteStarFill`, `favoriteStarOutline`, `bottomNav*` | `badge-deadline-content`, `overdue-content` (bare text), `favorite-star-fill`, `favorite-star-outline`, `bottom-nav-*` |
@@ -977,20 +978,30 @@ the container roles, `surface`, `surfaceVariant` = `surface-raised`, the
 `outline-strong`, `outlineVariant`, `scrim`, `error*`, `inverse*`); the
 tertiary and the fixed-colour roles are aliases of the secondary and container
 roles, and `surfaceTint` is transparent. Keys no field or role reads are named
-roles for F4 and the screen slices: `bottom-shell-surface`, `primary-label`,
+roles for F4 and the screen slices: `bottom-shell-surface`,
 `on-selected-container`, `overdue-pill-container`, `overdue-pill-content`,
 `overdue-card-outline`, `snackbar-container`, `snackbar-message`,
 `snackbar-action`, `snackbar-dismiss`, `document-paper`, `last-scan-tile-*` and
 `favorites-counter-*`. Their consumers (`BeamSnackbarHost`, the PostScan Discard
 and Smart sheet Reject outlines, `BeamBottomSheet` scrim, the home tiles) stay
 on the Quiet Professional roles until the named screen slice; the snackbar host
-reads the four `snackbar-*` roles since F4a.
+reads the four `snackbar-*` roles since F4a. `primary-label` left the named roles
+in step 2 slice 2.1: the palette field `primaryLabel` reads it, and components
+take it through `BeamColors.current.primaryLabel` for primary-coloured text and
+links (D4d); `primary` stays the fill. Quiet Professional's `primaryLabel` is its
+`primary` in both modes, so a text moved onto it keeps its colour on every
+Quiet Professional screen. Consumers since 2.1: the section header action and
+its chevron (`BeamSectionHeader`, Start "Zobacz wszystkie"), the neutral dialog
+confirm (`BeamDialogConfirmButton`), the Move sheet "New folder" label and its
+icon, the focused label of the create-folder field (`CreateFolderDialog`), the
+text buttons of the filtered-list empty state (`FilteredEmptyState`) and the
+Import PDF outlined button of the empty Start (`HomeEmptyState`).
 
 ### Theme switch (F4a)
 
 Purpose: choose which design the theme root renders, in one place, without any
-screen choosing it. Quiet Professional stays the default and no screen has opted
-in to B.
+screen choosing it. Quiet Professional stays the default of the root; a screen
+opts into B only through the screen registry (Screen opt-in (step 2) below).
 
 Invariants:
 
@@ -1006,7 +1017,13 @@ Invariants:
   the current scheme (`surface.luminance() < 0.5f`); `BeamColors.onPaper` stays
   the light Quiet Professional palette in both designs.
 - `BeamSurface` reads `MaterialTheme.colorScheme` and `BeamColors.current`, so it
-  follows the design as an indirect consumer.
+  follows the design as an indirect consumer, also under a nested
+  `BeamScreenTheme`. The `BeamType` getters that read `MaterialTheme.typography`
+  follow it too; the fixed styles of `Type.kt` (`BeamBrandTitleStyle`,
+  `BeamScreenTitleStyle`), the `BeamType.documentCard*` styles
+  (`BeamDocumentListType`) and `BeamCountBadgeTokens.label` (built from
+  `AppTypography`) do not, and stay Quiet Professional until a screen slice
+  moves them.
 - `BeamSnackbarHost` reads four colours from `beamSnackbarColors(design, dark,
   palette)`: Quiet Professional the palette values of today, Redesign B the
   `snackbar-container`, `-message`, `-action` and `-dismiss` roles of the mode.
@@ -1016,8 +1033,9 @@ Invariants:
   `BeamShapes`, `AppTypography`, `AppFontFamily`, `BeamType`,
   `BeamDocumentListType`, `BeamCountBadgeTokens`) is work of the screen slices,
   not of the switch. A switch reading B is different from a screen opting in:
-  only `ScannerAppTheme` takes a `BeamDesign`, and no production file outside the
-  theme-switch files names the type.
+  only `ScannerAppTheme` takes a `BeamDesign`, a screen opts in through the
+  registry, and no production file outside the theme-switch and registry files
+  names the type.
 
 Consumers: `MainActivity` (default design), the previews `BeamIconPreviews.kt`
 and `ThemeTokenPreview.kt`, the `androidTest` files that wrap content in
@@ -1030,9 +1048,103 @@ background pixel and status bar per design and mode, with the system mode set on
 the composition (`BeamDesignThemeInstrumentedTest`, D1); the default and explicit
 Quiet Professional values equal to the shipped constants (the same class); the
 snackbar colours (`BeamThemeValuesTest`, and the host's container, message,
-action and dismiss pixels in `BeamDesignThemeInstrumentedTest`); no screen opts
-in (`RedesignBAdoptionGuardTest`: `RedesignB` and `BeamDesign` stay inside the
-named files, and the `MainActivity` call passes no `design`).
+action and dismiss pixels in `BeamDesignThemeInstrumentedTest`); a screen opts in
+only through the registry (`RedesignBAdoptionGuardTest`: `RedesignB` and
+`BeamDesign` stay inside the named files, and the `MainActivity` call passes no
+`design`).
+
+### Screen opt-in (step 2)
+
+Purpose: let one screen at a time render Redesign B while the window, the shell
+and every other screen keep the design of the root, with one place that decides
+which screens are in B.
+
+Invariants:
+
+1. A screen opts into Redesign B only by an entry in `RedesignBScreens`
+   (`BeamScreen.kt` in `:core:ui` theme) and one `BeamScreenTheme(BeamScreen.X)`
+   wrapper around its destination content. `beamDesignFor(screen)` is the only
+   pick: Redesign B for a registered screen, Quiet Professional otherwise. The
+   table below lists the same set.
+2. Everything hosted inside the wrapped destination inherits its design:
+   content, loading, skeleton, empty and error states, the saving and scanner
+   overlays, the row menu, the Move sheet and the delete confirmation drawn by
+   the screen, and the filtered list Start shows in its own destination (for
+   example after "Show" on the move snackbar). The same list on its own route
+   (`documents/list/*`) stays Quiet Professional until its slice. A pinned overlay wraps itself in its own screen and keeps that
+   design over a screen in B: Search (`DocumentsSearchOverlayHost`) renders
+   `BeamScreen.Search`, Quiet Professional; its visibility report stays outside
+   the wrapper.
+3. `BeamScreenTheme` takes the mode from the surrounding scheme (the
+   `BeamColors.current` rule) and provides `LocalBeamDesign`, the colour scheme,
+   the typography and the shapes of the design and mode from
+   `beamThemeValues`, and that scheme's `onBackground` as the content colour. When the design is already the provided one it runs the
+   content as it is, so the content reads the parent's instances.
+4. The wrapper writes nothing to the window: the status bar colour and icon
+   appearance stay the ones `ScannerAppTheme` set, `FLAG_SECURE` stays with
+   `SecureWindowEffect`, and no background is painted (the screen paints its
+   own). The shell (navigation bar, selection bar, Scan action, shell snackbar
+   host and scaffold background), the scan and import covers and every other
+   destination stay in the root design until their slices (shell: 2.3).
+5. Inside Start in B the fixed styles named in Theme switch above stay Quiet
+   Professional (the top bar title and the reminder counter typography) until
+   the Start structure slice 2.2, and `BeamDialogFrame` keeps `BeamRadius.xl`
+   (20 dp) until the group 1 slice. The `BeamRadius` reads on the rendered Start
+   path were `md` and `lg` when 2.1 was planned (observed, not held by a source
+   check), and those two are equal in both designs.
+6. Inside Start in B, primary-coloured text and links (and an icon that is part
+   of a link) read `primary-label` through `BeamColors.current.primaryLabel`
+   (D4d; consumers in Redesign B -> named roles above); fills with an
+   `on-primary` label keep `primary`. Large text may stay on `primary` at 3:1
+   or more: the wordmark "Docs" (24 sp) measures 4.16:1 on the dark page. Quiet
+   Professional's `primaryLabel` equals its `primary`, so the shared components
+   (Move sheet, dialogs, section header) stay unchanged on Folders, Favorites
+   and every other Quiet Professional screen.
+
+Consumers: the Start destination (`DocumentListDestinations.kt`), the Search
+overlay host, `BeamColors.current`, `BeamSurface`, the `BeamType` getters,
+`BeamSnackbarHost` instances inside a destination (the shell host is outside),
+the dialogs and sheets hosted by Start, `SavingOverlay` and
+`ScannerLoadingOverlay`. Test doubles: none (no interface); the Compose tests of
+the Start components wrap them in `ScannerAppTheme()` and keep testing Quiet
+Professional.
+
+Tests per invariant: (1) `BeamScreenRegistryTest` (the registry equals the
+table below in both directions and has a row per `BeamScreen` value;
+`beamDesignFor` gives B exactly for the set; the Start radii are equal) and
+`BeamScreenThemeCallSiteTest` in `:app` (every wrapper names a literal
+`BeamScreen.X`; one Start wrapper inside the `Routes.DOCUMENTS` destination
+around `DocumentsRoute`; one Search wrapper in the host around `SearchOverlay`;
+no other screen wrapped yet) and `RedesignBAdoptionGuardTest`; (2, 3)
+`BeamScreenThemeInstrumentedTest` (B roles, typography, shapes and palette
+under Start; Quiet Professional roles for Search nested in Start; the parent's
+instances for an unregistered screen; a mode change with Search open) and
+`DocumentsStartBInstrumentedTest` (page background, row separator, selected row
+and reminder bar, skeleton, empty and error states of Start in B, against
+literals of the `redesignB` group; `RetryClick` once; the Search overlay over
+Start in Quiet Professional and its visibility report); (4)
+`BeamScreenThemeInstrumentedTest` (status bar colour and icons and
+`FLAG_SECURE`, set and unset, unchanged in Start, in Search and after both
+wrappers leave); (5) `BeamScreenRegistryTest` for the radii; (6)
+`BeamThemeValuesTest` (Quiet Professional `primaryLabel` equals its scheme's
+`primary` in both modes; Redesign B gives the `primary-label` literals) and
+`DocumentsStartBInstrumentedTest` (the "Zobacz wszystkie" link and the empty
+Start's Import PDF label in the `primary-label` literal per mode).
+
+#### Screen registry
+
+| Screen (`BeamScreen`) | Design | Slice |
+|---|---|---|
+| `Start` | `RedesignB` | step 2 slice 2.1 (`redesign-b-start-optin`), current layout until the structure slice 2.2 |
+| `Folders` | `QuietProfessional` | - |
+| `Favorites` | `QuietProfessional` | - |
+| `Folder` | `QuietProfessional` | - |
+| `PostScan` | `QuietProfessional` | - |
+| `Detail` | `QuietProfessional` | - |
+| `Search` | `QuietProfessional` | pinned overlay, wrapped since 2.1 |
+| `Settings` | `QuietProfessional` | - |
+| `Reminders` | `QuietProfessional` | - |
+| `FillSign` | `QuietProfessional` | - |
 
 Logo (Rafael, 2026-11-25, canvas board B-Logo-Kolory): option **A Granat
 nocny** - the existing B + beam shape (`splash_logo` paths) on a navy

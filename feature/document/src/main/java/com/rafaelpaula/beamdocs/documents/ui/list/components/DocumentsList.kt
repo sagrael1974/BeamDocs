@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -361,19 +362,20 @@ internal fun FilteredEmptyState(
             textAlign = TextAlign.Center
         )
 
+        val linkColors = ButtonDefaults.textButtonColors(contentColor = BeamColors.current.primaryLabel)
         if (query.isNotBlank()) {
             Spacer(Modifier.height(BeamUi.space16))
-            TextButton(onClick = onClearSearch) {
+            TextButton(onClick = onClearSearch, colors = linkColors) {
                 Text(stringResource(R.string.clear_search))
             }
         } else if (emptyStateKind == DocumentListEmptyStateKind.Folder) {
             Spacer(Modifier.height(BeamUi.space16))
-            TextButton(onClick = onResetFilters) {
+            TextButton(onClick = onResetFilters, colors = linkColors) {
                 Text(stringResource(R.string.empty_folder_view_all_documents))
             }
         } else if (hasActiveViewFilter) {
             Spacer(Modifier.height(BeamUi.space16))
-            TextButton(onClick = onResetFilters) {
+            TextButton(onClick = onResetFilters, colors = linkColors) {
                 Text(stringResource(R.string.view_all))
             }
         }

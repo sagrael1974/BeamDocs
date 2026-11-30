@@ -83,6 +83,23 @@ class BeamThemeValuesTest {
     }
 
     @Test
+    fun quietProfessionalPrimaryLabelIsItsSchemePrimaryInBothModes() {
+        listOf(false, true).forEach { dark ->
+            val values = beamThemeValues(BeamDesign.QuietProfessional, dark)
+            assertEquals("dark=$dark", values.colorScheme.primary, values.palette.primaryLabel)
+        }
+    }
+
+    @Test
+    fun redesignBPrimaryLabelIsTheLabelRoleOfItsModeNotTheFill() {
+        // `primary-label` in docs/design.md -> Redesign B (D4d); dark `primary` #3D6BF0 stays the fill.
+        assertEquals(Color(0xFF1D4ED8), beamThemeValues(BeamDesign.RedesignB, dark = false).palette.primaryLabel)
+        val dark = beamThemeValues(BeamDesign.RedesignB, dark = true)
+        assertEquals(Color(0xFF9DB8FF), dark.palette.primaryLabel)
+        assertEquals(Color(0xFF3D6BF0), dark.colorScheme.primary)
+    }
+
+    @Test
     fun onPaperStaysTheLightQuietProfessionalPalette() {
         assertSame(BeamPaletteLight, BeamColors.onPaper)
     }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -181,7 +180,7 @@ private fun BeamSectionAction(
             Text(
                 text = actionText,
                 style = style,
-                color = MaterialTheme.colorScheme.primary,
+                color = BeamColors.current.primaryLabel,
                 maxLines = 2,
                 overflow = TextOverflow.Clip
             )
@@ -190,7 +189,7 @@ private fun BeamSectionAction(
                 Icon(
                     imageVector = BeamIcons.ChevronRight,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = BeamColors.current.primaryLabel,
                     modifier = Modifier.size(BeamUi.iconSm)
                 )
             }
