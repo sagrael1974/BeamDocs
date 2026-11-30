@@ -15,7 +15,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -37,6 +38,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HOME_SKELETON_DELAY_MS
+import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeLatestScan
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardMetrics
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.documentRowTextStart
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
@@ -60,7 +62,7 @@ import org.junit.runner.RunWith
  * Points per AC1, light and dark: the page background (the page margin beside a resting row, which
  * is transparent), the separator above the second row (`border-soft`, equal to `divider`), the fill of
  * a selected row (`BeamStateLayer.selectedContainerSoft`: `surface` blended halfway to
- * `selected-container`) and the reminder bar (`surface-muted`); the skeleton (`groupInset` with its
+ * `selected-container`) and the due-date tile (2.2); the skeleton (`groupInset` with its
  * alpha on the page), the empty state and the error state with exactly one `RetryClick`; the Search
  * overlay over Start in Quiet Professional, its visibility report, and no "no results" message
  * while the query result is loading or failed. Text and links read `primary-label` (D4d), not the
@@ -99,8 +101,8 @@ class DocumentsStartBInstrumentedTest {
                 "$chosen separator ${separatorRows.map(::hex)} has no ${hex(b.divider.toArgb())}",
                 b.divider.toArgb() in separatorRows
             )
-            val bar = bounds(composeRule.onNode(hasContentDescription(string(R.string.reminders_screen_title), substring = true)))
-            assertPixel("$chosen reminder bar", b.surfaceMuted, image, bar.left + 6.dp.px, bar.center.y)
+            val due = bounds(composeRule.onNodeWithTag(DocumentListTestTags.HomeTileDueDates))
+            assertPixel("$chosen due-date tile", b.dueTile, image, due.left + 12.dp.px, due.center.y)
 
             update { selectedIds = setOf(1L) }
             val selected = rows().first()
@@ -123,8 +125,42 @@ class DocumentsStartBInstrumentedTest {
         MODES.forEach { (chosen, dark) ->
             update { mode = chosen }
             val b = if (dark) B_DARK else B_LIGHT
-            val link = composeRule.onNode(hasText(string(R.string.view_all)), useUnmergedTree = true)
+            val link = composeRule.onNode(hasText(string(R.string.home_view_all_short)), useUnmergedTree = true)
             assertTrue("$chosen view all link in ${hex(b.primaryLabel.toArgb())}", contains(link, b.primaryLabel))
+            val heading = composeRule.onNode(hasText(string(R.string.recent_documents)), useUnmergedTree = true)
+            assertTrue("$chosen section heading in on-surface", contains(heading, b.onSurface))
+            val title = composeRule.onNode(hasText(string(R.string.bottom_nav_home)) and hasAnyAncestor(hasTestTag(DocumentListTestTags.TopBar)))
+            assertTrue("$chosen Start title in on-surface", contains(title, b.onSurface))
+        }
+    }
+
+    /**
+     * AC5 of slice 2.2: each bento tile, the search field and the `Dodaj plik` square read their B role
+     * (`last-scan-tile-container`, the due-date tile per mode, `surface` with `border-soft`, the
+     * `bez-folderu` circle, `primary-container`), light and dark.
+     */
+    @Test
+    fun bentoSearchFieldAndAddFileReadRedesignBRolesInBothModes() {
+        uiState = bentoSuccess()
+        setScene()
+        MODES.forEach { (chosen, dark) ->
+            update { mode = chosen }
+            val b = if (dark) B_DARK else B_LIGHT
+            val image = capture()
+            val scan = bounds(composeRule.onNodeWithTag(DocumentListTestTags.HomeTileLastScan))
+            assertPixel("$chosen last-scan tile", b.lastScanTile, image, scan.left + 12.dp.px, scan.bottom - 6.dp.px)
+            val due = bounds(composeRule.onNodeWithTag(DocumentListTestTags.HomeTileDueDates))
+            assertPixel("$chosen due-date tile", b.dueTile, image, due.left + 12.dp.px, due.center.y)
+            val phone = bounds(composeRule.onNodeWithTag(DocumentListTestTags.HomeTileOnThisPhone))
+            assertPixel("$chosen on-this-phone tile", b.surface, image, phone.left + 12.dp.px, phone.center.y)
+            assertTrue("$chosen on-this-phone outline", b.divider.toArgb() in column(image, phone.center.x, phone.top))
+            val unfiled = bounds(composeRule.onNodeWithTag(DocumentListTestTags.HomeTileUnfiled))
+            assertPixel("$chosen unfiled tile", b.surface, image, unfiled.left + 12.dp.px, unfiled.center.y)
+            assertPixel("$chosen unfiled arrow circle", b.unfiledCircle, image, unfiled.right - 16.dp.px, unfiled.center.y - 12.dp.px)
+            val field = bounds(composeRule.onNodeWithTag(DocumentListTestTags.HomeSearchField))
+            assertPixel("$chosen search field", b.surface, image, field.center.x, field.center.y)
+            val add = bounds(composeRule.onNodeWithContentDescription(string(R.string.home_add_file)))
+            assertPixel("$chosen add file square", b.primaryContainer, image, add.left + 6.dp.px, add.center.y)
         }
     }
 
@@ -174,7 +210,7 @@ class DocumentsStartBInstrumentedTest {
         setScene()
         MODES.forEach { (chosen, dark) ->
             update { mode = chosen; hosted = true; query = "" }
-            composeRule.onNodeWithContentDescription(string(R.string.search_documents_pro)).performClick()
+            composeRule.onNodeWithTag(DocumentListTestTags.HomeSearchField).performClick()
             composeRule.waitForIdle()
             assertEquals("$chosen open report", true, overlayReports.last())
             // The first Back only releases the field's focus, so the keyboard window (which a root
@@ -218,7 +254,7 @@ class DocumentsStartBInstrumentedTest {
     @Composable
     private fun StartScene() {
         ScannerAppTheme(themeMode = mode) {
-            Box(modifier = Modifier.size(width = 360.dp, height = 640.dp)) {
+            Box(modifier = Modifier.size(width = 360.dp, height = 760.dp)) {
                 if (hosted) {
                     BeamScreenTheme(BeamScreen.Start) {
                         val binding = binding(query)
@@ -245,6 +281,10 @@ class DocumentsStartBInstrumentedTest {
         .also { assertTrue("expected three rows, got ${it.size}", it.size == 3) }
 
     private fun bounds(node: androidx.compose.ui.test.SemanticsNodeInteraction): Rect = node.fetchSemanticsNode().boundsInRoot
+
+    /** The pixels of [x] from two above [top] to two below it: a one-pixel outline lies among them. */
+    private fun column(image: Bitmap, x: Float, top: Float): List<Int> =
+        (top.toInt() - 2..top.toInt() + 2).map { image.getPixel(x.toInt(), it) }
 
     private fun capture(): Bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
 
@@ -320,7 +360,11 @@ class DocumentsStartBInstrumentedTest {
         val onSurface: Color,
         val textSub: Color,
         val primary: Color,
-        val primaryLabel: Color
+        val primaryLabel: Color,
+        val primaryContainer: Color,
+        val lastScanTile: Color,
+        val dueTile: Color,
+        val unfiledCircle: Color
     )
 
     private companion object {
@@ -347,7 +391,11 @@ class DocumentsStartBInstrumentedTest {
             onSurface = Color(0xFF0B1530),
             textSub = Color(0xFF3E4A66),
             primary = Color(0xFF1D4ED8),
-            primaryLabel = Color(0xFF1D4ED8)
+            primaryLabel = Color(0xFF1D4ED8),
+            primaryContainer = Color(0xFFD6E2FF),
+            lastScanTile = Color(0xFF1D4ED8),
+            dueTile = Color(0xFFFFD43B),
+            unfiledCircle = Color(0xFFCDD3E0)
         )
         val B_DARK = Roles(
             background = Color(0xFF0C0F17),
@@ -359,7 +407,11 @@ class DocumentsStartBInstrumentedTest {
             onSurface = Color(0xFFE8EBF2),
             textSub = Color(0xFFA7AEC2),
             primary = Color(0xFF3D6BF0),
-            primaryLabel = Color(0xFF9DB8FF)
+            primaryLabel = Color(0xFF9DB8FF),
+            primaryContainer = Color(0xFF1E2C57),
+            lastScanTile = Color(0xFF1C2A52),
+            dueTile = Color(0xFF151924),
+            unfiledCircle = Color(0xFF262B38)
         )
 
         /** Quiet Professional `colors.background` (light and dark) in `docs/design.md`. */
@@ -371,6 +423,18 @@ class DocumentsStartBInstrumentedTest {
             documents = Documents,
             homeViewCounts = HomeViewCounts(all = total),
             reminderSummary = ReminderSummary(count = 2, mostUrgent = Reminder)
+        )
+
+        /** Every tile present: a scan outside the rows, due dates, the total and documents in no folder. */
+        fun bentoSuccess() = success(total = 12).copy(
+            homeViewCounts = HomeViewCounts(all = 12, unfiled = 4),
+            homeLatestScan = HomeLatestScan(
+                document = Documents.first().copy(id = 40L, displayName = "Synthetic scan"),
+                day = DocumentListItem.DateAddedHeader(
+                    java.time.LocalDate.of(2026, 11, 30),
+                    DocumentListRelativeDay.Today
+                )
+            )
         )
 
         val Documents: List<DocumentUiModel> = (1..3).map { index ->

@@ -65,8 +65,6 @@ internal val RedesignBNamedRoles: Set<String> = setOf(
     "snackbar-action",
     "snackbar-dismiss",
     "document-paper",
-    "last-scan-tile-container",
-    "last-scan-tile-content",
     "favorites-counter-container",
     "favorites-counter-content"
 )
@@ -171,7 +169,9 @@ private fun redesignBPalette(
         bottomNavSelectedContent = k("bottom-nav-selected-content"),
         bottomNavScanTop = k("bottom-nav-scan-top"),
         bottomNavScanBottom = k("bottom-nav-scan-bottom"),
-        bottomNavScanContent = k("bottom-nav-scan-content")
+        bottomNavScanContent = k("bottom-nav-scan-content"),
+        lastScanTileContainer = k("last-scan-tile-container"),
+        lastScanTileContent = k("last-scan-tile-content")
     )
 }
 
@@ -328,7 +328,9 @@ internal fun redesignBPaletteSources(dark: Boolean): Map<String, RedesignBSource
         "bottomNavSelectedContent" to token("bottom-nav-selected-content"),
         "bottomNavScanTop" to token("bottom-nav-scan-top"),
         "bottomNavScanBottom" to token("bottom-nav-scan-bottom"),
-        "bottomNavScanContent" to token("bottom-nav-scan-content")
+        "bottomNavScanContent" to token("bottom-nav-scan-content"),
+        "lastScanTileContainer" to token("last-scan-tile-container"),
+        "lastScanTileContent" to token("last-scan-tile-content")
     )
 }
 

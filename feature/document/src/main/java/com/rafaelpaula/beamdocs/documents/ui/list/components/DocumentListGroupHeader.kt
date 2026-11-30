@@ -86,7 +86,7 @@ internal val DocumentListGap.spacing: Dp
     }
 
 @Composable
-private fun documentListHeaderLabel(header: DocumentListItem.Header): DocumentListHeaderLabel {
+internal fun documentListHeaderLabel(header: DocumentListItem.Header): DocumentListHeaderLabel {
     val locale = LocalConfiguration.current.locales[0]
     val today = stringResource(R.string.document_list_today)
     val yesterday = stringResource(R.string.document_list_yesterday)

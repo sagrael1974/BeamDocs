@@ -14,6 +14,7 @@ import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentRemindersRepository
 import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
+import com.rafaelpaula.beamdocs.documents.ui.list.home.toHomeLatestScan
 import com.rafaelpaula.beamdocs.documents.ui.reminders.buildReminderUiModels
 import com.rafaelpaula.beamdocs.documents.ui.reminders.reminderSummary
 import java.time.Clock
@@ -286,14 +287,24 @@ class DocumentsListStreams @Inject constructor(
             HomeRecentDocuments(previewDocs = previewDocs, recentDocs = recentDocs, dateContext = context)
         }
 
+        // Whole-library reads for the bento: the preview above is bounded, so a count or the newest
+        // scan taken from it would be wrong as soon as the library is longer than the preview.
+        val libraryFacts = combine(
+            repository.getDocumentCount(),
+            repository.observeUnfiledCount(),
+            repository.observeLatestScan()
+        ) { documentCount, unfiledCount, latestScan ->
+            HomeLibraryFacts(documentCount = documentCount, unfiledCount = unfiledCount, latestScan = latestScan)
+        }
+
         return combine(
             homeRecentDocuments,
-            repository.getDocumentCount(),
+            libraryFacts,
             remindersRepository.observeCommittedReminders(),
             inputs.thumbnails,
             inputs.folders
         ) { homeRecent: HomeRecentDocuments,
-            documentCount: Int,
+            facts: HomeLibraryFacts,
             reminders: List<DocumentReminder>,
             thumbnailMap: Map<Long, ResolvedThumbnail>,
             folderList: List<FolderItem> ->
@@ -309,6 +320,7 @@ class DocumentsListStreams @Inject constructor(
                 includeMissingDocuments = true
             )
             val nowMillis = clock.millis()
+            val documentCount = facts.documentCount
             val state = if (documentCount == 0 && folderList.isEmpty() && allReminderUiModels.isEmpty()) {
                 DocumentsUiState.Empty(DocumentsResultIdentity.HomePreview)
             } else {
@@ -322,7 +334,7 @@ class DocumentsListStreams @Inject constructor(
                     ),
                     homeViewCounts = HomeViewCounts(
                         all = documentCount,
-                        unfiled = applyQuickFilter(mapped, QuickFilter.Unfiled, nowMillis).size,
+                        unfiled = facts.unfiledCount,
                         recent = homeRecent.recentDocs.size,
                         thisMonth = applyQuickFilter(mapped, QuickFilter.ThisMonth, nowMillis).size,
                         receipts = applyQuickFilter(mapped, QuickFilter.Receipts, nowMillis).size,
@@ -330,6 +342,10 @@ class DocumentsListStreams @Inject constructor(
                     ),
                     reminderSummary = reminderSummary(allReminderUiModels),
                     allReminders = allReminderUiModels,
+                    homeLatestScan = facts.latestScan?.toHomeLatestScan(
+                        preview = mapped,
+                        dateContext = homeRecent.dateContext
+                    ),
                     identity = DocumentsResultIdentity.HomePreview
                 )
             }

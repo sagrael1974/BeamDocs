@@ -1,126 +1,152 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.sp
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.components.BeamDocsWordmark
-import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeaderFrame
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamBrandTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTitleStyle
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsImportAction
-import com.rafaelpaula.beamdocs.documents.ui.list.components.TopActionPill
-import com.rafaelpaula.beamdocs.documents.ui.list.components.TopActionPillAction
 
 /**
- * The Start header: one opaque bar under the status bar, outside the list, so the wordmark, its
- * actions and the selection count never scroll. It owns the status-bar inset of the Start screen.
+ * The Start header: one opaque bar under the status bar, outside the list, so the title, the
+ * `Dodaj plik` action, the search field and the selection count never scroll. It owns the
+ * status-bar inset of the Start screen. The title row sits at [HomeStartInsets.title], the search
+ * field at [HomeStartInsets.content] (D1 of step 2 slice 2.2).
+ *
+ * In selection the count and Clear replace the title and the action; the field stays in place,
+ * disabled, so the list below does not jump.
  */
 @Composable
 internal fun HomeTopBar(
     horizontalPadding: Dp,
     selectionCount: Int,
     onClearSelection: () -> Unit,
-    /** Null on the empty Start: there is nothing to search yet. */
+    /** Null on the empty and loading Start: there is nothing to search yet. */
     onSearchClick: (() -> Unit)?,
-    /** Null on the empty Start, whose welcome hero offers import itself. */
+    /** Null on the empty and loading Start, whose welcome hero offers import itself. */
     importAction: DocumentsImportAction?
 ) {
     val selectionActive = selectionCount > 0
+    val insets = homeStartInsets(horizontalPadding)
     BeamTopLevelHeaderFrame(modifier = Modifier.testTag(DocumentListTestTags.TopBar)) {
-        BeamTopLevelHeader(
-            titleContent = {
-                if (selectionActive) {
-                    Text(
-                        text = stringResource(R.string.selection_count, selectionCount),
-                        style = BeamScreenTitleStyle.copy(fontWeight = FontWeight.Bold),
-                        color = BeamColors.current.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                } else {
-                    HomeHeaderWordmark()
+        Column(modifier = Modifier.fillMaxWidth().padding(bottom = BeamUi.space4)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = BeamUi.topLevelHeaderMinHeight)
+                    .padding(start = insets.title, end = insets.content, top = BeamUi.space12)
+                    .semantics { if (selectionActive) liveRegion = LiveRegionMode.Polite },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    if (selectionActive) SelectionTitle(selectionCount) else StartTitle()
                 }
-            },
-            modifier = Modifier
-                .padding(horizontal = horizontalPadding)
-                .semantics {
-                    if (selectionActive) liveRegion = LiveRegionMode.Polite
-                },
-            action = {
-                Row {
-                    if (selectionActive) {
-                        IconButton(
-                            onClick = onClearSelection,
-                            modifier = Modifier.size(BeamUi.minTouchTarget)
-                        ) {
-                            Icon(
-                                imageVector = BeamIcons.Close,
-                                contentDescription = stringResource(R.string.cd_clear_selection)
-                            )
-                        }
-                    } else {
-                        TopActionPill(actions = homeHeaderActions(importAction, onSearchClick))
+                when {
+                    selectionActive -> IconButton(
+                        onClick = onClearSelection,
+                        modifier = Modifier.size(BeamUi.minTouchTarget)
+                    ) {
+                        Icon(
+                            imageVector = BeamIcons.Close,
+                            contentDescription = stringResource(R.string.cd_clear_selection)
+                        )
                     }
+                    importAction != null -> HomeAddFileButton(importAction)
                 }
             }
-        )
+            if (onSearchClick != null) {
+                HomeSearchField(
+                    enabled = !selectionActive,
+                    onClick = onSearchClick,
+                    modifier = Modifier.padding(
+                        start = insets.content,
+                        end = insets.content,
+                        top = BeamUi.space12
+                    )
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun homeHeaderActions(
-    importAction: DocumentsImportAction?,
-    onSearchClick: (() -> Unit)?
-): List<TopActionPillAction> = buildList {
-    if (importAction != null) {
-        add(
-            TopActionPillAction(
-                icon = BeamIcons.Import,
-                contentDescription = stringResource(R.string.import_pdf),
-                enabled = importAction.enabled,
-                onClick = importAction.onClick
-            )
-        )
-    }
-    if (onSearchClick != null) {
-        add(
-            TopActionPillAction(
-                icon = BeamIcons.Search,
-                contentDescription = stringResource(R.string.search_documents_pro),
-                onClick = onSearchClick
-            )
-        )
-    }
-}
-
-@Composable
-private fun HomeHeaderWordmark() {
-    BeamDocsWordmark(
-        style = BeamBrandTitleStyle.copy(
-            fontWeight = FontWeight.Medium,
-            fontSize = 24.sp,
-            lineHeight = 30.sp
-        ),
-        color = BeamColors.current.textSub
+private fun StartTitle() {
+    Text(
+        text = stringResource(R.string.bottom_nav_home),
+        modifier = Modifier.semantics { heading() },
+        style = BeamType.screenTitle,
+        color = BeamColors.current.text,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
     )
 }
+
+@Composable
+private fun SelectionTitle(selectionCount: Int) {
+    Text(
+        text = stringResource(R.string.selection_count, selectionCount),
+        style = BeamScreenTitleStyle.copy(fontWeight = FontWeight.Bold),
+        color = BeamColors.current.text,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+/** The tonal 48 dp square that runs the same import as before, with the same [DocumentsImportAction.enabled]. */
+@Composable
+private fun HomeAddFileButton(importAction: DocumentsImportAction) {
+    val palette = BeamColors.current
+    val label = stringResource(R.string.home_add_file)
+    Surface(
+        onClick = importAction.onClick,
+        enabled = importAction.enabled,
+        modifier = Modifier
+            .size(BeamUi.minTouchTarget)
+            .semantics { contentDescription = label },
+        shape = MaterialTheme.shapes.large,
+        color = palette.primaryCont,
+        contentColor = palette.onPrimaryCont
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = BeamIcons.Import,
+                contentDescription = null,
+                modifier = Modifier.size(BeamUi.iconLg)
+            )
+        }
+    }
+}
+
+/** Where Start's titles and its content start (D1): titles at least 20 dp in, content at the screen padding. */
+internal data class HomeStartInsets(val title: Dp, val content: Dp)
+
+internal fun homeStartInsets(screenPadding: Dp): HomeStartInsets =
+    HomeStartInsets(title = maxOf(screenPadding, BeamUi.space20), content = screenPadding)

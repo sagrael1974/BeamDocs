@@ -3,8 +3,11 @@ package com.rafaelpaula.beamdocs.core.ui.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.text.TextStyle
 
 /**
  * The visual design the theme root renders (F4a of the Redesign B foundation). Quiet Professional is
@@ -38,4 +41,12 @@ private val RedesignBDark =
 internal fun beamThemeValues(design: BeamDesign, dark: Boolean): BeamThemeValues = when (design) {
     BeamDesign.QuietProfessional -> if (dark) QuietProfessionalDark else QuietProfessionalLight
     BeamDesign.RedesignB -> if (dark) RedesignBDark else RedesignBLight
+}
+
+/** The screen title style of the design provided here; `BeamType.screenTitle` reads it. */
+@Composable
+@ReadOnlyComposable
+internal fun currentScreenTitleStyle(): TextStyle = when (LocalBeamDesign.current) {
+    BeamDesign.QuietProfessional -> BeamScreenTitleStyle
+    BeamDesign.RedesignB -> RedesignBType.screenTitle
 }

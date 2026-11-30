@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import com.rafaelpaula.beamdocs.documents.domain.model.LatestScanSummary
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
@@ -57,4 +58,11 @@ internal data class HomeRecentDocuments(
     val previewDocs: List<DocumentItem>,
     val recentDocs: List<DocumentItem>,
     val dateContext: DocumentListDateContext
+)
+
+/** The whole-library reads of Start, read together so Start stays loading until all have arrived. */
+internal data class HomeLibraryFacts(
+    val documentCount: Int,
+    val unfiledCount: Int,
+    val latestScan: LatestScanSummary?
 )

@@ -24,8 +24,19 @@ internal data class HomeDashboardData(
     val remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
     val selectedIds: Set<Long>,
     val totalDocumentCount: Int,
-    val reminderSummary: ReminderSummary?
-)
+    val reminderSummary: ReminderSummary?,
+    /** Documents in no folder over the whole library, not the preview. */
+    val unfiledCount: Int,
+    val latestScan: HomeLatestScan?
+) {
+    val bento: HomeBentoData
+        get() = HomeBentoData(
+            latestScan = latestScan,
+            dueDates = reminderSummary,
+            documentCount = totalDocumentCount,
+            unfiledCount = unfiledCount
+        )
+}
 
 /** Everything the home dashboard reports back to the route. */
 @Stable
@@ -39,6 +50,7 @@ internal data class HomeDashboardCallbacks(
     val onClearSelection: () -> Unit,
     val onViewAllDocumentsClick: () -> Unit,
     val onViewAllRemindersClick: () -> Unit,
+    val onUnfiledClick: () -> Unit,
     val onScanClick: () -> Unit
 )
 
@@ -68,4 +80,8 @@ internal fun HomeDashboardData.recentDocuments(
 internal data class HomeDashboardLayout(
     val horizontalPadding: Dp,
     val bottomContentPadding: Dp
-)
+) {
+    /** How much further in than the content a title sits (D1); zero from the medium width up. */
+    val titleExtraInset: Dp
+        get() = homeStartInsets(horizontalPadding).let { it.title - it.content }
+}

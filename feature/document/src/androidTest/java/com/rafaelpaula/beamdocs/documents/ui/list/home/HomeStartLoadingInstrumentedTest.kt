@@ -22,6 +22,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -123,6 +124,7 @@ class HomeStartLoadingInstrumentedTest(private val fontScale: Float) {
         setScene()
         composeRule.mainClock.advanceTimeByFrame()
         val blankHeader = bounds(composeRule.onNodeWithTag(DocumentListTestTags.TopBar))
+        val blankTitle = startTitle()
 
         composeRule.mainClock.advanceTimeBy(HOME_SKELETON_DELAY_MS + FrameMillis)
         val skeletonHeader = bounds(composeRule.onNodeWithTag(DocumentListTestTags.TopBar))
@@ -131,15 +133,23 @@ class HomeStartLoadingInstrumentedTest(private val fontScale: Float) {
 
         uiState = success()
         composeRule.mainClock.advanceTimeBy(SettleMillis)
-        val resultHeader = bounds(composeRule.onNodeWithTag(DocumentListTestTags.TopBar))
+        val resultTitle = startTitle()
         val listTop = bounds(composeRule.onNodeWithTag(DocumentListTestTags.List)).top
         val cardTop = bounds(composeRule.onAllNodesWithTag(DocumentListTestTags.HomeRecentCard)[0]).top
 
         assertSameHeader("skeleton", blankHeader, skeletonHeader)
-        assertSameHeader("result", blankHeader, resultHeader)
-        assertTrue("$case: skeleton top $skeletonTop, list top $listTop", abs(skeletonTop - listTop) <= onePixel)
-        assertTrue("$case: first skeleton row $skeletonRowTop, first card $cardTop", abs(skeletonRowTop - cardTop) <= onePixel)
+        // The one exception (BeamDocs_UI_System.md -> Start loading, slice 2.2): a result with
+        // documents brings the search field and the bento, which push the list down; the title stays.
+        assertTrue(
+            "$case: title moved from $blankTitle to $resultTitle",
+            abs(blankTitle.left - resultTitle.left) <= onePixel && abs(blankTitle.top - resultTitle.top) <= onePixel
+        )
+        assertTrue("$case: skeleton top $skeletonTop, list top $listTop", listTop >= skeletonTop - onePixel)
+        assertTrue("$case: first skeleton row $skeletonRowTop, first card $cardTop", cardTop >= skeletonRowTop - onePixel)
     }
+
+    private fun startTitle(): Rect =
+        bounds(composeRule.onNodeWithText(composeRule.activity.getString(R.string.bottom_nav_home)))
 
     @Test
     fun emptyResultNeverShowsTheHeaderActions() {
@@ -165,8 +175,8 @@ class HomeStartLoadingInstrumentedTest(private val fontScale: Float) {
         uiState = success()
         composeRule.mainClock.advanceTimeByFrame()
 
-        headerActions(R.string.search_documents_pro).assertCountEquals(1)
-        headerActions(R.string.import_pdf).assertCountEquals(1)
+        headerSearchField().assertCountEquals(1)
+        headerActions(R.string.home_add_file).assertCountEquals(1)
     }
 
     private fun setScene() {
@@ -198,9 +208,13 @@ class HomeStartLoadingInstrumentedTest(private val fontScale: Float) {
             hasAnyAncestor(hasTestTag(DocumentListTestTags.TopBar))
     )
 
+    private fun headerSearchField() = composeRule.onAllNodes(
+        hasTestTag(DocumentListTestTags.HomeSearchField) and hasAnyAncestor(hasTestTag(DocumentListTestTags.TopBar))
+    )
+
     private fun assertNoHeaderActions(phase: String) {
-        val search = headerActions(R.string.search_documents_pro).fetchSemanticsNodes().size
-        val import = headerActions(R.string.import_pdf).fetchSemanticsNodes().size
+        val search = headerSearchField().fetchSemanticsNodes().size
+        val import = headerActions(R.string.home_add_file).fetchSemanticsNodes().size
         assertTrue("$case $phase: search $search, import $import", search == 0 && import == 0)
     }
 

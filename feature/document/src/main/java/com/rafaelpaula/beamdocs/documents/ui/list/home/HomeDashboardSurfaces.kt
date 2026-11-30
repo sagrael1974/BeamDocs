@@ -49,7 +49,7 @@ internal fun HomeEmptyDashboard(
     }
 }
 
-/** The non-empty Start list under the fixed header: reminder summary, section heading and cards. */
+/** The non-empty Start list under the fixed header: bento, section heading and cards. */
 @Composable
 internal fun HomeDocumentsDashboard(
     data: HomeDashboardData,
@@ -68,6 +68,6 @@ internal fun HomeDocumentsDashboard(
             bottom = layout.bottomContentPadding
         )
     ) {
-        homeDashboardItems(data = data, callbacks = callbacks)
+        homeDashboardItems(data = data, callbacks = callbacks, titleExtraInset = layout.titleExtraInset)
     }
 }

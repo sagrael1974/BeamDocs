@@ -183,6 +183,15 @@ object BeamStateLayer {
 }
 
 object BeamType {
+    /**
+     * The 40 sp title of a top-level screen in the design of the surrounding screen (Start since step 2
+     * slice 2.2). Quiet Professional keeps [BeamScreenTitleStyle].
+     */
+    val screenTitle: TextStyle
+        @Composable
+        @ReadOnlyComposable
+        get() = currentScreenTitleStyle()
+
     val sectionHeader: TextStyle
         @Composable
         @ReadOnlyComposable
@@ -354,6 +363,12 @@ data class BeamPalette(
     val bottomNavScanTop: Color,
     val bottomNavScanBottom: Color,
     val bottomNavScanContent: Color,
+    /**
+     * Start's "Ostatni skan" tile (`last-scan-tile-container` / `-content`). Quiet Professional has no
+     * such tile and reads its primary fill and label, so the field exists in both designs.
+     */
+    val lastScanTileContainer: Color,
+    val lastScanTileContent: Color,
 )
 
 internal val BeamPaletteDark = BeamPalette(
@@ -449,6 +464,8 @@ internal val BeamPaletteDark = BeamPalette(
     bottomNavScanTop = BottomNavScanTopDark,
     bottomNavScanBottom = BottomNavScanBottomDark,
     bottomNavScanContent = BottomNavScanContentDark,
+    lastScanTileContainer = PrimaryDark,
+    lastScanTileContent = OnPrimaryDark,
 )
 
 internal val BeamPaletteLight = BeamPalette(
@@ -544,6 +561,8 @@ internal val BeamPaletteLight = BeamPalette(
     bottomNavScanTop = BottomNavScanTopLight,
     bottomNavScanBottom = BottomNavScanBottomLight,
     bottomNavScanContent = BottomNavScanContentLight,
+    lastScanTileContainer = PrimaryLight,
+    lastScanTileContent = OnPrimaryLight,
 )
 
 enum class DensityMode {
