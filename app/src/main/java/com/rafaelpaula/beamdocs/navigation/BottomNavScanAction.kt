@@ -1,13 +1,8 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -16,9 +11,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -44,7 +36,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -59,8 +50,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDropdownMenu
-import com.rafaelpaula.beamdocs.core.ui.debug.StartupAnimation
-import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeAnimation
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
@@ -68,55 +57,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-
-/**
- * Scan floating above the right side of the tabs, the shell Scaffold's floating action. Lists may
- * scroll under it and end with [BeamUi.topLevelBottomShellListPadding], which lets their last item
- * clear it. It is only composed while [visible], so a hidden Scan takes no touch, focus or
- * accessibility; the import menu closes whenever Scan hides, is disabled or [importMenuDismissKey]
- * changes. Its measured height goes to [snackbarAnchor] so messages sit above it. With
- * [followsDetail] it leaves and returns with the list under Detail, like the tabs; returning, it
- * looks as it will once live, but takes nothing until [touchable].
- */
-@Composable
-internal fun ShellScanFloatingAction(
-    visible: Boolean,
-    enabled: Boolean,
-    actions: BottomNavActions,
-    importMenuDismissKey: Any? = Unit,
-    snackbarAnchor: BottomShellSnackbarAnchor? = null,
-    followsDetail: DocumentDetailMotion? = null,
-    touchable: Boolean = true,
-    modifier: Modifier = Modifier
-) {
-    val importMenu = rememberScanImportMenu(
-        visible = visible,
-        enabled = enabled,
-        importMenuDismissKey = importMenuDismissKey
-    )
-    val reducedMotion = rememberShellReducedMotion()
-    AnimatedVisibility(
-        visible = visible,
-        enter = if (reducedMotion) EnterTransition.None else followsDetail?.listSideEnter() ?: fadeIn(),
-        exit = if (reducedMotion) ExitTransition.None else followsDetail?.listSideExit() ?: fadeOut(),
-        modifier = modifier.takesNoInputUnless(touchable)
-    ) {
-        StartupProbeAnimation(StartupAnimation.SCAN) { transition.isRunning }
-        if (snackbarAnchor != null) {
-            DisposableEffect(snackbarAnchor) { onDispose { snackbarAnchor.scanActionPx = 0 } }
-        }
-        ShellScanActionWithMenu(
-            importMenu = importMenu,
-            actions = actions,
-            // A fading Scan is already on its way out and must not start a scan.
-            enabled = enabled && visible,
-            presentation = ScanActionPresentation.Extended,
-            modifier = Modifier
-                .heightIn(min = BeamUi.bottomNavScanActionHeight)
-                .onSizeChanged { snackbarAnchor?.scanActionPx = it.height }
-        )
-    }
-}
 
 /**
  * Scan heading the navigation rail. Unlike the floating action it stays composed and measured
@@ -158,7 +98,7 @@ internal fun ShellRailScanAction(
 
 /** Whether Scan's Import PDF menu is open; it closes when Scan hides, is disabled or the key changes. */
 @Composable
-private fun rememberScanImportMenu(
+internal fun rememberScanImportMenu(
     visible: Boolean,
     enabled: Boolean,
     importMenuDismissKey: Any?
@@ -174,7 +114,7 @@ private fun rememberScanImportMenu(
 }
 
 @Composable
-private fun ShellScanActionWithMenu(
+internal fun ShellScanActionWithMenu(
     importMenu: MutableState<Boolean>,
     actions: BottomNavActions,
     enabled: Boolean,
@@ -320,7 +260,7 @@ internal fun BeamDocsCenterScanAction(
 }
 
 @Composable
-private fun ScanIcon(tint: Color) {
+internal fun ScanIcon(tint: Color) {
     Icon(
         imageVector = BeamIcons.Scan,
         contentDescription = null,
@@ -330,7 +270,7 @@ private fun ScanIcon(tint: Color) {
 }
 
 /** The modifiers every Scan face shares: its touch and semantics, its lifted shape, its fill. */
-private class ScanActionFrame(
+internal class ScanActionFrame(
     val interaction: Modifier,
     val container: Modifier,
     val fill: Modifier
@@ -345,28 +285,7 @@ private fun ScanActionFace(
     railLabelColor: Color
 ) {
     if (presentation == ScanActionPresentation.Extended) {
-        Box(
-            modifier = Modifier
-                .heightIn(min = BeamUi.bottomNavScanActionHeight)
-                .then(frame.container)
-                .then(frame.interaction)
-                .then(frame.fill),
-            contentAlignment = Alignment.Center
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = BeamUi.space12),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ScanIcon(tint = iconTint)
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = iconTint
-                )
-            }
-        }
+        ShellScanFabFace(label = label, frame = frame, iconTint = iconTint)
     } else {
         // The whole square with its label is the one touch target, like a tab below it.
         Column(
