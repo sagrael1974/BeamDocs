@@ -1,7 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.contract
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,29 +18,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
@@ -184,40 +171,6 @@ internal fun bulkActionLayoutFor(
     return if (fitsColumns) BulkActionLayout.ThreeColumns else BulkActionLayout.ThreeRows
 }
 
-internal data class BulkAction(
-    val icon: ImageVector,
-    val label: String,
-    val contentDescription: String,
-    val onClick: () -> Unit
-)
-
-/** The three selection actions in reading order, shared by the bottom bar and the rail. */
-@Composable
-internal fun bulkActions(
-    onMoveClick: () -> Unit,
-    onShareClick: () -> Unit,
-    onMoreClick: () -> Unit
-): List<BulkAction> = listOf(
-    BulkAction(
-        icon = BeamIcons.Share,
-        label = stringResource(R.string.bulk_action_share),
-        contentDescription = stringResource(R.string.cd_bulk_share),
-        onClick = onShareClick
-    ),
-    BulkAction(
-        icon = BeamIcons.Folder,
-        label = stringResource(R.string.bulk_action_move_short),
-        contentDescription = stringResource(R.string.bulk_action_move),
-        onClick = onMoveClick
-    ),
-    BulkAction(
-        icon = BeamIcons.MoreHorizontal,
-        label = stringResource(R.string.bulk_action_more),
-        contentDescription = stringResource(R.string.cd_bulk_more),
-        onClick = onMoreClick
-    )
-)
-
 @Composable
 private fun BulkActionColumns(
     actions: List<BulkAction>,
@@ -253,45 +206,12 @@ private fun RowScope.BulkActionColumn(
     action: BulkAction,
     enabled: Boolean
 ) {
-    BulkActionStacked(action = action, enabled = enabled, modifier = Modifier.weight(1f))
-}
-
-/**
- * One action with its icon above its label: a column of the bar, or a step down the rail. The icon
- * is the tabs' size, so swapping the shell layers does not shrink the glyphs.
- */
-@Composable
-internal fun BulkActionStacked(
-    action: BulkAction,
-    enabled: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val tint = BeamColors.current.text
-    BulkActionSurface(
+    BulkActionStacked(
         action = action,
         enabled = enabled,
-        tint = tint,
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = BeamUi.space4, vertical = BeamUi.space4),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = action.icon,
-                contentDescription = null,
-                modifier = Modifier.size(BeamUi.bottomNavIconSize),
-                tint = tint
-            )
-            Spacer(Modifier.height(BeamUi.space4))
-            BulkActionLabel(
-                label = action.label,
-                tint = tint,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
+        modifier = Modifier.weight(1f),
+        appearance = bulkActionRailAppearance
+    )
 }
 
 @Composable
@@ -299,11 +219,13 @@ private fun ColumnScope.BulkActionRow(
     action: BulkAction,
     enabled: Boolean
 ) {
-    val tint = BeamColors.current.text
+    val appearance = bulkActionRailAppearance
+    val tint = appearance.tint
     BulkActionSurface(
         action = action,
         enabled = enabled,
         tint = tint,
+        shape = appearance.shape,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -319,46 +241,12 @@ private fun ColumnScope.BulkActionRow(
             Spacer(Modifier.width(BeamUi.space8))
             BulkActionLabel(
                 label = action.label,
+                style = appearance.labelStyle,
                 tint = tint,
                 textAlign = TextAlign.Start
             )
         }
     }
-}
-
-@Composable
-private fun BulkActionSurface(
-    action: BulkAction,
-    enabled: Boolean,
-    tint: Color,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    Surface(
-        modifier = modifier
-            .heightIn(min = BeamUi.minTouchTarget)
-            .clickable(enabled = enabled, role = Role.Button, onClick = action.onClick)
-            // One node per action: the icon is decorative and the name may be longer than the
-            // visible label, as `Przenieś` is announced as `Przenieś do folderu`.
-            .semantics { contentDescription = action.contentDescription },
-        color = Color.Transparent,
-        contentColor = tint,
-        content = content
-    )
-}
-
-@Composable
-private fun BulkActionLabel(
-    label: String,
-    tint: Color,
-    textAlign: TextAlign
-) {
-    Text(
-        text = label,
-        style = bulkActionLabelStyle,
-        color = tint,
-        textAlign = textAlign
-    )
 }
 
 /**
@@ -368,4 +256,4 @@ private fun BulkActionLabel(
 private val bulkActionLabelStyle: TextStyle
     @Composable
     @ReadOnlyComposable
-    get() = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium)
+    get() = bulkActionRailAppearance.labelStyle
