@@ -18,6 +18,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import com.rafaelpaula.beamdocs.core.file.PdfHandoffRenderCoordinator
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -56,6 +57,7 @@ internal fun rememberScanFlowLaunchers(
 ): ScanFlowLaunchers {
     val context = LocalContext.current
     val activity = context as? Activity
+    val resources by rememberUpdatedState(LocalResources.current)
     val haptic = LocalHapticFeedback.current
     val scannerClient = remember(context) {
         EntryPointAccessors.fromApplication(
@@ -132,7 +134,7 @@ internal fun rememberScanFlowLaunchers(
                     // from the app. Arming App Lock here would hand the file back behind a lock
                     // screen, the same way share and print are already trusted.
                     onLaunched = { startTrustedExternalActivity() },
-                    onNoPicker = { showNoPicker(context.getString(R.string.error_import_no_picker)) }
+                    onNoPicker = { showNoPicker(resources.getString(R.string.error_import_no_picker)) }
                 )
             },
             scanLauncher = scanLauncher,
