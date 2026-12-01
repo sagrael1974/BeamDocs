@@ -270,7 +270,7 @@ redesignB:
   decided: 2026-11-28
   supersedes: paletteProposals.quiet-professional and the Roboto-Flex-only type scale (2026-11-28)
   source: Rafael's design canvas "BeamDocs - 3 kierunki", page "B · Ekspresja", boards B-System-Kolory, B-System-Kolory-Korekta, B-System-Typografia, B-System-Komponenty, B-Start-Ciemny-Granat
-  note: Target values mapped onto existing token names. Colours are in `:core:ui` since the F1 foundation slice (RedesignBColor.kt, RedesignBPalette.kt), complete (no key is open) and held equal to this group by RedesignBDesignSyncTest and the redesignB-tokens dataset in docs/design.html. A line ending in "# derived (F1)" was not set on the canvas and was chosen in F1 against the contrast floors; Rafael confirms those on the F4 token sheet render. The colors, typography and rounded groups above stay the current Color.kt / Type.kt / Shape.kt values and a screen reads the B colours only once it opts in (since F4a the theme switch reads them and the snackbar host reads the snackbar roles; since step 2 slice 2.1 Start reads them through its `BeamScreenTheme(BeamScreen.Start)` wrapper, see Screen opt-in (step 2)); this group moves into them when the last screen has migrated. Shapes and radii are in `:core:ui` since the F3 slice (RedesignBShape.kt), held equal to the rounded group below by RedesignBShapeSyncTest; a line ending in "# derived (F3)" was not set on the canvas and is confirmed by Rafael on the F4 render. Typography is in `:core:ui` since the F2 slice (RedesignBType.kt, res/font/bricolage_grotesque.ttf), held equal to the typography group below by RedesignBTypeSyncTest; a line ending in "# derived (F2)" was not set on the canvas and is confirmed by Rafael on the F4 render.
+  note: Target values mapped onto existing token names. Colours are in `:core:ui` since the F1 foundation slice (RedesignBColor.kt, RedesignBPalette.kt), complete (no key is open) and held equal to this group by RedesignBDesignSyncTest and the redesignB-tokens dataset in docs/design.html. A line ending in "# derived (F1)" was not set on the canvas and was chosen in F1 against the contrast floors; Rafael confirms those on the F4 token sheet render. A line ending in "# derived (2.3b)" was chosen in that screen slice and approved by Rafael with its scope (2026-12-01); the derived-token sheet lists only the F1-F3 marks. The colors, typography and rounded groups above stay the current Color.kt / Type.kt / Shape.kt values and a screen reads the B colours only once it opts in (since F4a the theme switch reads them and the snackbar host reads the snackbar roles; since step 2 slice 2.1 Start reads them through its `BeamScreenTheme(BeamScreen.Start)` wrapper, see Screen opt-in (step 2)); this group moves into them when the last screen has migrated. Shapes and radii are in `:core:ui` since the F3 slice (RedesignBShape.kt), held equal to the rounded group below by RedesignBShapeSyncTest; a line ending in "# derived (F3)" was not set on the canvas and is confirmed by Rafael on the F4 render. Typography is in `:core:ui` since the F2 slice (RedesignBType.kt, res/font/bricolage_grotesque.ttf), held equal to the typography group below by RedesignBTypeSyncTest; a line ending in "# derived (F2)" was not set on the canvas and is confirmed by Rafael on the F4 render.
   colors:
     light:
       # F1 Szafir i słonecznik (18.11, folder correction 24.11); F1 foundation 29.11
@@ -624,7 +624,7 @@ redesignB:
     document-thumbnail: paper with a thin frame in the folder colour, never a filled tile
   largeFont:
     bento-tiles: min height, never a fixed height; one column from font scale 1.5
-    navigation-labels: scale at most 1.3x; at large font the Scan FAB floats above the bar so the bar gets the full width
+    navigation-labels: navigation and selection-bar labels scale at most 1.3x (one cap, cappedShellLabelStyle in :core:ui; the selection bar since slice 2.3b); at large font the Scan FAB floats above the bar so the bar gets the full width. Selection bar layout measured in BulkActionBarLayoutInstrumentedTest (2.3b, BeamDocs_D0): three columns at 412 dp for every scale (PL and DE) and at 360 dp for PL at every scale; DE 360, PL/DE 320 and PL 280 keep columns at 1.0 and take three rows from 1.3; DE 280 takes rows at every scale
 typography:
   brand-title:
     fontFamily: Source Serif 4
@@ -1092,10 +1092,14 @@ Invariants:
    `BeamScreen.Shell` (Redesign B) on every tab and route they show on, through
    the one helper `ShellTheme` in `:app`, the only
    `BeamScreenTheme(BeamScreen.Shell)`; it wraps those parts only, never the
-   Scaffold, the `NavHost`, a destination or the rail. The selection bar
-   (2.3b), the scan and import covers (2.3c), the document-menu scrim, the
-   navigation rail, the scaffold background and every other destination stay
-   in the root design until their slices.
+   Scaffold, the `NavHost`, a destination or the rail. Since slice 2.3b the
+   bottom selection bar (`BulkActionBar`) renders `BeamScreen.Shell` too,
+   through a third `ShellTheme` in the slot, and its More sheet, composed by
+   the bar, inherits it; the navigation rail and its selection actions
+   (`BulkActionRail`) stay in the root design. The scan and import covers
+   (2.3c), the document-menu scrim, the navigation rail, the scaffold
+   background and every other destination stay in the root design until their
+   slices.
 5. Inside Start in B the Start title reads the B `screen-title` style through
    `BeamType.screenTitle` (slice 2.2, picked by the design provided, Quiet
    Professional keeps `BeamScreenTitleStyle`); the selection count keeps
@@ -1116,6 +1120,7 @@ Consumers: the Start destination (`DocumentListDestinations.kt`), the Search
 overlay host, `BeamColors.current`, `BeamSurface`, the `BeamType` getters,
 `BeamSnackbarHost` instances inside a destination and the shell host (inside `ShellTheme`),
 the shell's slot, tabs and Scan (`BottomShellSlot`, `BottomNavTabs`, `ShellScanFab`),
+the selection bar and its More sheet (`BulkActionBar`, `BulkSelectionMoreSheet`; since 2.3b),
 the dialogs and sheets hosted by Start, `SavingOverlay` and
 `ScannerLoadingOverlay`. Test doubles: none (no interface); the Compose tests of
 the Start components wrap them in `ScannerAppTheme()` and keep testing Quiet
@@ -1138,11 +1143,24 @@ Start in Quiet Professional and its visibility report); (4)
 `BeamScreenThemeInstrumentedTest` (status bar colour and icons and
 `FLAG_SECURE`, set and unset, unchanged in Start, in Search and after both
 wrappers leave), `BeamScreenThemeCallSiteTest` (the one Shell wrapper in
-`ShellTheme.kt`; `ShellTheme` only around the band, the tabs' layer, Scan and
-the snackbar host, never around the Scaffold, content, rail or selection bar)
-and `ShellBInstrumentedTest` (B literals of band, pill, indicator, tab
-content, Scan and snackbar over Start in B and over a Quiet Professional tab,
-light and dark; the window unchanged with and without the shell); (5) `BeamScreenRegistryTest` for the radii; (6)
+`ShellTheme.kt`; `ShellTheme` only around the band, the tabs' layer, the
+selection bar, Scan and the snackbar host, exactly three in the slot and the
+selection bar's only there, never around the Scaffold, content, rail or the
+rail's selection actions), `ShellBInstrumentedTest` (B literals of band, pill,
+indicator, tab content, Scan and snackbar over Start in B and over a Quiet
+Professional tab, light and dark; the window unchanged with and without the
+shell; since 2.3b the selection pill, its `selection-bar-content` icons and
+labels, no fill behind an action, and the More sheet's `surface-high`,
+`on-surface` title and `error` Delete), `NavigationRailInstrumentedTest` (the
+rail's selection actions keep the root ink and 24 dp icon),
+`BottomShellSelectionBarInstrumentedTest` (the selection pill 72 dp at 100%,
+the slot's height, still through selection and More, shared edges, the
+snackbar's anchor), `BulkActionBarLabelScaleInstrumentedTest`,
+`BulkActionBarLayoutInstrumentedTest` and `BulkActionBarLayoutTest` (the
+capped labels and the measured columns/rows), the bar's accessibility and More
+sheet tests under `BeamScreenTheme(BeamScreen.Shell)`, `SharedSurfaceOwnershipTest`
+(the pill's roles, no floating surface or light/dark branch) and
+`ShellLabelCapOwnershipTest` (one cap conversion); (5) `BeamScreenRegistryTest` for the radii; (6)
 `BeamThemeValuesTest` (Quiet Professional `primaryLabel` equals its scheme's
 `primary` in both modes; Redesign B gives the `primary-label` literals) and
 `DocumentsStartBInstrumentedTest` (the "Zobacz wszystkie" link and the empty
