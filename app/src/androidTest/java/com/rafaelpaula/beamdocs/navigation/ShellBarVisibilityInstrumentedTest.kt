@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.navigation
 
+import android.os.Build
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.SnackbarDuration
@@ -16,10 +17,13 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import org.junit.After
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -32,9 +36,11 @@ import org.junit.runner.RunWith
  * scanner, and the first frames back from it), the bottom shell lays out on the navigation bar
  * ignoring its visibility (`BeamSystemBarInsets.kt`). The slot, the list end it gives, Scan and the
  * shell snackbar stay where they are; the snackbar still clears the keyboard, and without a slot
- * it stands on the stable navigation bar.
+ * it stands on the stable navigation bar. Below API 30 the shell follows the visible bar by
+ * contract, so the test starts at API 30.
  */
 @RunWith(AndroidJUnit4::class)
+@SdkSuppress(minSdkVersion = Build.VERSION_CODES.R)
 class ShellBarVisibilityInstrumentedTest {
 
     @get:Rule
@@ -46,6 +52,15 @@ class ShellBarVisibilityInstrumentedTest {
         get() = 1f / composeRule.activity.resources.displayMetrics.density
 
     private var navigationBarPx = 0
+    private var injectedNavigationBarPx = -1
+
+    /** Runs the indefinite snackbar; cancelled after each test so it never outlives its scene. */
+    private val snackbarScope = CoroutineScope(Dispatchers.Main)
+
+    @After
+    fun cancelSnackbar() {
+        snackbarScope.cancel()
+    }
 
     @Test
     fun hiddenNavigationBarKeepsTheShellWithScanBesideThePill() = assertNavigationBarPulse(fontScale = 1f, scanBeside = true)
@@ -109,7 +124,7 @@ class ShellBarVisibilityInstrumentedTest {
                 .takeIf { it > 0 } ?: (48 / onePixel).toInt()
         }
         injectInsets(navigationVisible = true)
-        CoroutineScope(Dispatchers.Main).launch {
+        snackbarScope.launch {
             scene.snackbar.showSnackbar("Moved", actionLabel = "Show", duration = SnackbarDuration.Indefinite)
         }
         composeRule.waitForIdle()
@@ -135,10 +150,14 @@ class ShellBarVisibilityInstrumentedTest {
                 .build()
             ViewCompat.dispatchApplyWindowInsets(view, insets)
         }
+        injectedNavigationBarPx = if (navigationVisible) navigationBarPx else 0
         composeRule.waitForIdle()
-        composeRule.runOnIdle {
-            assertEquals("navigation bar seen by Compose", if (navigationVisible) navigationBarPx else 0, scene.navigationBarPx)
-        }
+        assertInjectionHolds()
+    }
+
+    /** The system may re-send the real insets; every measurement checks Compose still sees the injected ones. */
+    private fun assertInjectionHolds() {
+        composeRule.runOnIdle { assertEquals("navigation bar seen by Compose", injectedNavigationBarPx, scene.navigationBarPx) }
     }
 
     private fun composeView(): ViewGroup =
@@ -165,7 +184,10 @@ class ShellBarVisibilityInstrumentedTest {
         assertTrue("$what moved from $expected to $actual", edges.all { (e, a) -> abs(e - a) <= 1f })
     }
 
-    private fun snackbarBottomPx(): Float = boundsPx(composeRule.onNodeWithText("Moved", useUnmergedTree = true)).bottom
+    private fun snackbarBottomPx(): Float {
+        assertInjectionHolds()
+        return boundsPx(composeRule.onNodeWithText("Moved", useUnmergedTree = true)).bottom
+    }
 
     private fun rootBottomPx(): Float = boundsPx(composeRule.onRoot()).bottom
 

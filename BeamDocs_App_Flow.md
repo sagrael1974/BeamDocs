@@ -628,8 +628,9 @@ on the bars' insets ignoring visibility (`core:ui` `BeamSystemBarInsets.kt`),
 so the hidden scaffold keeps its layout: a cancelled scan returns to the same
 card at the same offset also at the end of the list, and the header and the
 shell do not flash on return. Outside this guarantee: the navigation rail
-(`safeDrawing`), the open-folder list (`DocumentsTopBar`) and API below 30
-(the visible insets, as before). Tests: `StartBarVisibilityInstrumentedTest`
+(`safeDrawing`), the open-folder list (`DocumentsTopBar`), search mode
+(`SearchTopAppBar`, `SearchOverlay`) and API below 30 (the visible insets, as
+before). Tests: `StartBarVisibilityInstrumentedTest`
 (header), `ShellBarVisibilityInstrumentedTest` (slot, Scan, snackbar),
 `BeamSystemBarInsetsTest` (API choice).
 

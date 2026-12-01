@@ -128,6 +128,10 @@ class SharedSurfaceOwnershipTest {
     @Test
     fun `every top-level destination header sits in the shared frame`() {
         assertOwnerNames(HeaderFrameOwner, ".stableStatusBarsPadding()", ".padding(top = BeamUi.space8)")
+        val frame = ownerSource(HeaderFrameOwner)
+        listOf("statusBars", "systemBars", "safeDrawing", "safeContent").forEach { fragment ->
+            assertTrue("$HeaderFrameOwner must not read $fragment.", !frame.contains(fragment))
+        }
         RootTopBarOwners.forEach { owner ->
             val calls = KotlinSourceAnalyzer.analyze(owner, ownerSource(owner)).memberUsages
                 .filter { usage -> !usage.isCallableReference }
@@ -147,7 +151,7 @@ class SharedSurfaceOwnershipTest {
         assertOwnerNames(ShellChromeOwner, ".stableNavigationBarsPadding()", "stableNavigationBarsBottom()")
         listOf(BottomNavOwner, ShellChromeOwner).forEach { owner ->
             val source = ownerSource(owner)
-            listOf("navigationBarsPadding()", "WindowInsets.navigationBars").forEach { fragment ->
+            listOf("navigationBars", "systemBars", "safeDrawing", "safeContent").forEach { fragment ->
                 assertTrue("$owner must not read $fragment.", !source.contains(fragment))
             }
         }

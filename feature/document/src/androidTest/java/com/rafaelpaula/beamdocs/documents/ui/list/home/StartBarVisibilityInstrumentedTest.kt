@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
+import android.os.Build
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
@@ -58,16 +60,19 @@ import org.junit.runner.RunWith
  * scanner) gives the hidden Start a frame with a 0 status bar while the bar's height ignoring
  * visibility stays. Start, scrolled to the end of its preview, keeps the same first card at the
  * same place in its viewport through that frame and after the bar comes back: the tab header lays
- * out on the status bar ignoring its visibility (`BeamSystemBarInsets.kt`).
+ * out on the status bar ignoring its visibility (`BeamSystemBarInsets.kt`). Below API 30 the header
+ * follows the visible bar by contract, so the test starts at API 30.
  */
 @RunWith(AndroidJUnit4::class)
+@SdkSuppress(minSdkVersion = Build.VERSION_CODES.R)
 class StartBarVisibilityInstrumentedTest {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    /** The status bar top Compose saw on the last composition, in px. */
+    /** The status bar top Compose saw on the last composition, and the one last injected, in px. */
     private var seenStatusBarTop = -1
+    private var injectedStatusBarTop = -1
 
     private val onePixel: Float
         get() = 1f / composeRule.activity.resources.displayMetrics.density
@@ -117,8 +122,9 @@ class StartBarVisibilityInstrumentedTest {
                 .build()
             ViewCompat.dispatchApplyWindowInsets(view, insets)
         }
+        injectedStatusBarTop = visibleTopPx
         composeRule.waitForIdle()
-        composeRule.runOnIdle { assertEquals("status bar top seen by Compose", visibleTopPx, seenStatusBarTop) }
+        assertInjectionHolds()
     }
 
     private fun composeView(): ViewGroup =
@@ -137,7 +143,13 @@ class StartBarVisibilityInstrumentedTest {
         error("the list did not reach its end in $MaxSwipes swipes")
     }
 
+    /** The system may re-send the real insets; every measurement checks Compose still sees the injected ones. */
+    private fun assertInjectionHolds() {
+        composeRule.runOnIdle { assertEquals("status bar top seen by Compose", injectedStatusBarTop, seenStatusBarTop) }
+    }
+
     private fun assertAnchor(step: String, name: String, expected: Float) {
+        assertInjectionHolds()
         val first = firstCard()
         assertEquals("$step: first card", name, first.name)
         assertEquals("$step: bottom of $name below the viewport top", expected, first.bottom - listBounds().top, onePixel)
