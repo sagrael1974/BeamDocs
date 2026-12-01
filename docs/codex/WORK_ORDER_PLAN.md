@@ -14,7 +14,7 @@
 |---|---|---|
 | 0 | Rozgrzewka: liczba mnoga w komunikatach + zaległe sprawdzenia na telefonie | w toku: 0a zrobione 26.11 (#346); 0b zrobione (#347, scalone bez QA D0 na decyzję Rafaela); zaległe sprawdzenia na telefonie nadal odłożone (sekcja 6), przypomnieć przed krokiem 2 |
 | 1 | Redesign B — domknięcie tablic i fundament w kodzie; równolegle obrót stron R0–R4 | w toku: decyzje zamknięte i zapisane 28.11 (`codex/redesign-b-docs`); ciemne tablice: bez kolejnych, ciemny tryb sprawdzamy w renderach Compose (decyzja 29.11, render dopiero w F4 i w slice'ach ekranów); fundament w `:core:ui` w czterech slice'ach F1–F4, F1 kolory scalone (#369), F2 typografia scalona (#370), F3 kształty scalone (#371), F4a przełącznik motywu i snackbar scalone (#372, `2639b885`), F4b token sheet scalony (#373, `12e0eda4`; wartości `derived` potwierdzone 29.11); R0–R4 i R3a–R3c scalone |
-| 2 | Redesign B — ekrany | 2.0 emulator `BeamDocs_D2` (#374), 2.1 mechanizm + Start w B (#375), 2.2 struktura Startu B (#376, bdb6a66c) i 2.3a shell w B (#377, 27708fbd) scalone; w toku 2.3b `codex/redesign-b-selection-bar` (pasek zaznaczenia), potem 2.3c osłony skanu |
+| 2 | Redesign B — ekrany | 2.0 emulator `BeamDocs_D2` (#374), 2.1 mechanizm + Start w B (#375), 2.2 struktura Startu B (#376, bdb6a66c) 2.3a shell w B (#377, 27708fbd) i 2.3b pasek zaznaczenia (#378, efdaca9b) scalone; w toku 2.3c `codex/redesign-b-scan-covers` (osłony skanu) |
 | 3 | Narzędzia stron — interfejs: obrót (R5) i zmiana kolejności stron | do zrobienia |
 | 4 | Skan dowodu / paszportu | do zrobienia |
 | 5 | Łączenie PDF | do zrobienia |
@@ -171,3 +171,5 @@ Do zrobienia przy wdrożeniu:
 - 30.11.2026 — krok 2: 2.2 scalone (#376) z decyzjami D1–D3 i D5, AC8 przyjęte; 2.3 podzielone na 2.3a / 2.3b / 2.3c, decyzje D1–D3 slice'a 2.3a zatwierdzone (Rafael: „Tak, wg rekomendacji”); kolejność kroków bez zmian.
 - 30.11.2026 — krok 2: 2.3a scalone (#377), AC8 2.3a przyjęte (Rafael: „akceptuje roznice”).
 - 01.12.2026 — krok 2: zakres 2.3b zatwierdzony, D1–D4 wg rekomendacji (Rafael: „Tak, wg rekomendacji”).
+- 01.12.2026 — krok 2: 2.3b scalone (#378), AC8 2.3b przyjęte (Rafael: „Akceptuję, scal”).
+- 01.12.2026 — krok 2: zakres 2.3c zatwierdzony, D1–D2 wg rekomendacji (Rafael: „Tak, wg rekomendacji”).

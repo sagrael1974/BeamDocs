@@ -8,6 +8,7 @@ import org.jetbrains.kotlin.psi.KtCallableReferenceExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtLambdaExpression
+import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -19,7 +20,9 @@ import org.junit.Test
  * screen as a literal `BeamScreen.X`; Start has exactly one wrapper, inside the `Routes.DOCUMENTS`
  * destination lambda of `DocumentListDestinations.kt`, around its `DocumentsRoute`; Search has
  * exactly one, in `DocumentsSearchOverlayHost.kt`, around its `SearchOverlay`; Shell has exactly one, the
- * body of `ShellTheme` in `ShellTheme.kt`; no other screen has a wrapper yet. A screen slice that adds a wrapper adds its rule here.
+ * body of `ShellTheme` in `ShellTheme.kt`, called around the shell parts and, since slice 2.3c, once in
+ * `ScanFlowCovers.kt` by `ScanCoverSurface`, which never encloses the review handoff curtain; no
+ * other screen has a wrapper yet. A screen slice that adds a wrapper adds its rule here.
  *
  * Limits of a parse without type resolution: names are matched as written, with import aliases of
  * `BeamScreenTheme` and `BeamScreen` followed. A wrapper reached through a function reference is
@@ -100,6 +103,7 @@ class BeamScreenThemeCallSiteTest {
             val key = file.relativeTo(ProductionSourceCorpus.rootDir).invariantSeparatorsPath
             Source(key, KotlinSourceAnalyzer.parse(key, file.readText()))
         }
+        assertTrue("the scan covers' file is in the corpus", files.any { it.key == SCAN_COVERS })
         assertEquals("ShellTheme call sites", emptyList<String>(), shellThemeViolations(files))
     }
 
@@ -144,6 +148,44 @@ class BeamScreenThemeCallSiteTest {
         assertTrue(moved.toString(), moved.any { "ShellTheme around BulkActionBar outside $SHELL_SLOT" in it })
     }
 
+    @Test
+    fun theScanCoversHaveOneShellThemeThatNeverHoldsTheCurtain() {
+        assertEquals(emptyList<String>(), shellThemeViolations(listOf(slot(), chrome(), covers())))
+
+        val curtainInside = covers(shell = "ScanCoverSurface { ReviewLikeHandoffSurface(preview) }")
+        val inside = shellThemeViolations(listOf(slot(), chrome(), curtainInside))
+        assertTrue(inside.toString(), inside.any { "ScanCoverSurface encloses the review handoff curtain" in it })
+
+        val themedCurtain = covers(shell = "ShellTheme { PostScanReviewHandoffSurface(preview) }")
+        val themed = shellThemeViolations(listOf(slot(), chrome(), themedCurtain))
+        assertTrue(themed.toString(), themed.any { "ShellTheme wraps PostScanReviewHandoffSurface" in it })
+        assertTrue(themed.toString(), themed.any { "2 ShellTheme wrappers in $SCAN_COVERS, expected 1" in it })
+        assertTrue(themed.toString(), themed.any { "ShellTheme outside ScanCoverSurface" in it })
+
+        val second = covers(exit = "ShellTheme { ScanCoverSurface() }")
+        val twice = shellThemeViolations(listOf(slot(), chrome(), second))
+        assertTrue(twice.toString(), twice.any { "2 ShellTheme wrappers in $SCAN_COVERS, expected 1" in it })
+
+        val missing = shellThemeViolations(listOf(slot(), chrome(), source(SCAN_COVERS, "package x\nfun E() { Box() }")))
+        assertTrue(missing.toString(), missing.any { "0 ShellTheme wrappers in $SCAN_COVERS, expected 1" in it })
+    }
+
+    /** The covers' file in the production shape: one `ShellTheme`, in `ScanCoverSurface`, called by the four covers. */
+    private fun covers(
+        shell: String = "ScanCoverSurface { CenteredScanFlowMessage(message) }",
+        exit: String = "ScanCoverSurface()"
+    ) = source(
+        SCAN_COVERS,
+        """
+        package x
+        fun ScanFlowShell() { Box(Modifier.clickable { }) { ReviewLikeHandoffSurface(preview); $shell } }
+        fun ScanCoverSurface(content: () -> Unit) { ShellTheme { Box(content = content) } }
+        fun ExternalCaptureCover() { ScanCoverSurface() }
+        fun PostScanExitCover() { $exit }
+        fun PreparingReviewOverlay() { ScanCoverSurface(Modifier.clickable { }) { CenteredScanFlowMessage(message) } }
+        """.trimIndent()
+    )
+
     private fun slot() = source(
         SHELL_SLOT,
         "package x\nfun S() { ShellTheme { ShellBand() }; ShellTheme { ShellNavigationLayer() }; ShellTheme { BulkActionBar() } }"
@@ -159,17 +201,32 @@ class BeamScreenThemeCallSiteTest {
      * (the band, the tabs' layer, the selection bar, Scan, the snackbar host) and around none of the
      * content, the scaffold or the rail and its selection actions; each part has exactly one. The
      * slot holds exactly three (band, tabs' layer, selection bar; slice 2.3b), and the selection
-     * bar's is in the slot.
+     * bar's is in the slot. Since slice 2.3c the scan covers' file holds exactly one, the body of
+     * `ScanCoverSurface`, which wraps no shell part; no `ShellTheme` and no `ScanCoverSurface` call
+     * encloses the review handoff curtain, which keeps PostScan's design.
      */
     private fun shellThemeViolations(files: List<Source>): List<String> {
         val problems = mutableListOf<String>()
         val wrappers = files.flatMap { source -> calls(source.file, setOf(SHELL_THEME_NAME)).map { source.key to it } }
         wrappers.forEach { (key, call) ->
-            if (key != SHELL_SLOT && key != SHELL_CHROME && key != SHELL_THEME) {
+            if (key != SHELL_SLOT && key != SHELL_CHROME && key != SHELL_THEME && key != SCAN_COVERS) {
                 problems += "$key: ShellTheme outside the shell parts' files"
             }
-            SHELL_FORBIDDEN.filter { encloses(call, it) }.forEach { problems += "$key: ShellTheme wraps $it" }
-            if (SHELL_PARTS.none { encloses(call, it) }) problems += "$key: ShellTheme wraps no shell part"
+            (SHELL_FORBIDDEN + CURTAIN).filter { encloses(call, it) }.forEach { problems += "$key: ShellTheme wraps $it" }
+            if (key == SCAN_COVERS) {
+                val owner = PsiTreeUtil.getParentOfType(call, KtNamedFunction::class.java)?.name
+                if (owner != SCAN_COVER_SURFACE) problems += "$key: ShellTheme outside $SCAN_COVER_SURFACE"
+            } else if (SHELL_PARTS.none { encloses(call, it) }) {
+                problems += "$key: ShellTheme wraps no shell part"
+            }
+        }
+        files.forEach { source ->
+            calls(source.file, setOf(SCAN_COVER_SURFACE)).filter { call -> CURTAIN.any { encloses(call, it) } }
+                .forEach { _ -> problems += "${source.key}: $SCAN_COVER_SURFACE encloses the review handoff curtain" }
+        }
+        val inCovers = wrappers.count { (key, _) -> key == SCAN_COVERS }
+        if (files.any { it.key == SCAN_COVERS } && inCovers != 1) {
+            problems += "$inCovers ShellTheme wrappers in $SCAN_COVERS, expected 1"
         }
         SHELL_PARTS.forEach { part ->
             val count = wrappers.count { (_, call) -> encloses(call, part) }
@@ -332,6 +389,9 @@ class BeamScreenThemeCallSiteTest {
         const val SHELL_THEME_NAME = "ShellTheme"
         const val SELECTION_BAR = "BulkActionBar"
         const val SLOT_WRAPPERS = 3
+        const val SCAN_COVERS = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/ScanFlowCovers.kt"
+        const val SCAN_COVER_SURFACE = "ScanCoverSurface"
+        val CURTAIN = listOf("ReviewLikeHandoffSurface", "PostScanReviewHandoffSurface")
         val SHELL_PARTS = listOf("ShellBand", "ShellNavigationLayer", SELECTION_BAR, "ShellScanFloatingAction", "BeamSnackbarHost")
         val SHELL_FORBIDDEN = listOf(
             "Scaffold", "BeamDocsAppNavHost", "NavHost", "AppShellContent", "TopLevelDestination",

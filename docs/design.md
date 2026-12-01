@@ -1096,10 +1096,15 @@ Invariants:
    bottom selection bar (`BulkActionBar`) renders `BeamScreen.Shell` too,
    through a third `ShellTheme` in the slot, and its More sheet, composed by
    the bar, inherits it; the navigation rail and its selection actions
-   (`BulkActionRail`) stay in the root design. The scan and import covers
-   (2.3c), the document-menu scrim, the navigation rail, the scaffold
-   background and every other destination stay in the root design until their
-   slices.
+   (`BulkActionRail`) stay in the root design. Since slice 2.3c the four
+   plain scan-flow covers (the scan-flow shell without a preview, the external
+   capture cover, the preparing overlay and the exit cover) render
+   `BeamScreen.Shell` through the one `ShellTheme` in `ScanFlowCovers.kt`,
+   inside its private `ScanCoverSurface`; the review handoff curtain stays
+   outside it with PostScan's design, and touch, Back and when a cover shows
+   stay with their owners. The document-menu scrim, the navigation rail, the
+   scaffold background and every other destination stay in the root design
+   until their slices.
 5. Inside Start in B the Start title reads the B `screen-title` style through
    `BeamType.screenTitle` (slice 2.2, picked by the design provided, Quiet
    Professional keeps `BeamScreenTitleStyle`); the selection count keeps
@@ -1121,6 +1126,7 @@ overlay host, `BeamColors.current`, `BeamSurface`, the `BeamType` getters,
 `BeamSnackbarHost` instances inside a destination and the shell host (inside `ShellTheme`),
 the shell's slot, tabs and Scan (`BottomShellSlot`, `BottomNavTabs`, `ShellScanFab`),
 the selection bar and its More sheet (`BulkActionBar`, `BulkSelectionMoreSheet`; since 2.3b),
+the scan-flow covers (`ScanFlowCovers`, drawn by `ScanFlowOverlays`; since 2.3c),
 the dialogs and sheets hosted by Start, `SavingOverlay` and
 `ScannerLoadingOverlay`. Test doubles: none (no interface); the Compose tests of
 the Start components wrap them in `ScannerAppTheme()` and keep testing Quiet
@@ -1146,7 +1152,15 @@ wrappers leave), `BeamScreenThemeCallSiteTest` (the one Shell wrapper in
 `ShellTheme.kt`; `ShellTheme` only around the band, the tabs' layer, the
 selection bar, Scan and the snackbar host, exactly three in the slot and the
 selection bar's only there, never around the Scaffold, content, rail or the
-rail's selection actions), `ShellBInstrumentedTest` (B literals of band, pill,
+rail's selection actions; since 2.3c exactly one in `ScanFlowCovers.kt`, in
+`ScanCoverSurface`, and neither it nor any `ScanCoverSurface` call around the
+review handoff curtain), `ScanFlowCoversBInstrumentedTest` (2.3c: each plain
+cover's B page, card container, text and spinner light and dark, the curtain
+on Quiet Professional's page, nothing painted when the review is ready
+without a preview; the messages at 150% and 200% in Polish and German at 320
+and 412 dp; a window-level tap eaten by the shell and the preparing overlay
+and passed through the external capture and exit covers as on the base),
+`ShellBInstrumentedTest` (B literals of band, pill,
 indicator, tab content, Scan and snackbar over Start in B and over a Quiet
 Professional tab, light and dark; the window unchanged with and without the
 shell; since 2.3b the selection pill, its `selection-bar-content` icons and
