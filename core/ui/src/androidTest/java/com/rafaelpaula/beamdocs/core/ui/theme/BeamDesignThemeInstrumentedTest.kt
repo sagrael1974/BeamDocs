@@ -50,10 +50,11 @@ import org.junit.runner.RunWith
  * the emulator settings stay untouched.
  *
  * - [redesignBThemeAppliesItsValuesInEveryMode]: `ScannerAppTheme(design = RedesignB)` gives the
- *   Redesign B scheme, type, shapes and palette, the root background pixel and the status bar of the
- *   mode.
+ *   Redesign B scheme, type, shapes and palette, the root background pixel and the status bar icons of
+ *   the mode, and leaves the window's status bar colour as it found it.
  * - [defaultAndQuietProfessionalThemeKeepTheShippedValues]: the call without `design` and the call
- *   with `QuietProfessional` give today's constants, background and status bar.
+ *   with `QuietProfessional` give today's constants, background and status bar icons, and leave the
+ *   status bar colour as they found it.
  * - [snackbarHostPaintsTheFourRolesOfTheDesign]: a real `BeamSnackbarHost` paints the container, the
  *   message, the action and the dismiss icon in the colours of the design and mode.
  */
@@ -90,6 +91,8 @@ class BeamDesignThemeInstrumentedTest {
     private var snapshot: Snapshot? = null
 
     private fun setThemeContent(content: @Composable () -> Unit) {
+        // The theme keeps the window's status bar colour (`docs/design.md` -> Theme switch (F4a)).
+        rule.runOnUiThread { rule.activity.window.paintStatusBarSentinel() }
         rule.setContent {
             val base = LocalConfiguration.current
             val night = systemNight.value
@@ -145,7 +148,7 @@ class BeamDesignThemeInstrumentedTest {
         assertEquals("$label root background pixel", expected.background.toArgb(), centre.toArgb())
 
         val window = rule.activity.window
-        assertEquals("$label status bar colour", expected.background.toArgb(), window.statusBarColor)
+        assertEquals("$label status bar colour kept", StatusBarSentinel.toArgb(), window.statusBarArgb)
         assertEquals(
             "$label light status bar icons",
             !dark,

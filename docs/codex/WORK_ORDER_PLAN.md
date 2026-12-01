@@ -173,3 +173,4 @@ Do zrobienia przy wdrożeniu:
 - 01.12.2026 — krok 2: zakres 2.3b zatwierdzony, D1–D4 wg rekomendacji (Rafael: „Tak, wg rekomendacji”).
 - 01.12.2026 — krok 2: 2.3b scalone (#378), AC8 2.3b przyjęte (Rafael: „Akceptuję, scal”).
 - 01.12.2026 — krok 2: zakres 2.3c zatwierdzony, D1–D2 wg rekomendacji (Rafael: „Tak, wg rekomendacji”).
+- 01.12.2026 — krok 2: poprawka po QA 2.3a `codex/status-bar-transparent` (pas Quiet Professional nad Startem w B na API ≤ 34; pasek stanu przezroczysty na każdym API, kontrakt w `docs/design.md` → Theme switch (F4a) → Status bar), zakres v2 zatwierdzony (Rafael: „Tak, po 2.3b”).

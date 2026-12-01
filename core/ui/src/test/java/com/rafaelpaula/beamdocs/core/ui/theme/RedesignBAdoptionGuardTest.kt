@@ -85,28 +85,6 @@ class RedesignBAdoptionGuardTest {
         (REDESIGN_B_FILES + BEAM_DESIGN_FILES + MAIN_ACTIVITY).forEach { path -> assertTrue("$path moved: update the guard", File(root, path).isFile) }
     }
 
-    /** Every file with one of [extensions] (`.kt` and `.java` by default) of the `main`, `debug` and `release` source sets of every module. */
-    private fun productionSourceFiles(root: File, extensions: Set<String> = SOURCE_EXTENSIONS): List<File> =
-        root.walkTopDown()
-            .onEnter { directory -> directory == root || directory.name !in IGNORED_DIRECTORIES || isInsideSourceTree(directory, root) }
-            .filter { it.isDirectory && it.name == "src" && File(it.parentFile, "build.gradle.kts").isFile }
-            .flatMap { src -> SOURCE_SETS.map { File(src, it) }.filter { it.isDirectory }.asSequence() }
-            .flatMap { sourceSet -> sourceSet.walkTopDown().filter { it.isFile && it.extension in extensions } }
-            .toList()
-
-    /** A package folder named like an ignored output folder (`build`, `tmp`) inside `src` is still scanned. */
-    private fun isInsideSourceTree(directory: File, root: File): Boolean =
-        "src" in directory.relativeTo(root).invariantSeparatorsPath.split('/')
-
-    private fun findProjectRoot(): File {
-        var current: File? = File(requireNotNull(System.getProperty("user.dir"))).absoluteFile
-        while (current != null) {
-            if (File(current, "settings.gradle.kts").exists()) return current
-            current = current.parentFile
-        }
-        error("Unable to locate BeamDocs project root")
-    }
-
     private companion object {
         const val THEME = "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/theme"
         const val MAIN_ACTIVITY = "app/src/main/java/com/rafaelpaula/beamdocs/MainActivity.kt"
@@ -122,8 +100,5 @@ class RedesignBAdoptionGuardTest {
             "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/components/BeamSnackbarHost.kt"
         ) + SCREEN_OPT_IN_FILES
         val FONT_REFERENCES = listOf("bricolage_grotesque")
-        val SOURCE_SETS = listOf("main", "debug", "release")
-        val SOURCE_EXTENSIONS = setOf("kt", "java")
-        val IGNORED_DIRECTORIES = setOf(".git", ".gradle", ".idea", ".kotlin", ".claude", "build", "build-logic", "tmp", "node_modules")
     }
 }
