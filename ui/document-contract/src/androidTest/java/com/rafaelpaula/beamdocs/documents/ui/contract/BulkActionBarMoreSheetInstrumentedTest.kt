@@ -18,7 +18,16 @@ import androidx.compose.ui.test.performClick
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -28,7 +37,10 @@ import org.junit.runner.RunWith
 /**
  * `Usuń` moved from the bar into the More sheet. The sheet is local UI state of a bar that stays
  * composed outside selection mode, so these check what only a real composition shows: the sheet
- * closes before delete runs, Back closes only the sheet, and a new selection starts closed.
+ * closes before delete runs, Back, the drag-down gesture and a tap outside each close only the
+ * sheet, a second tap on Delete while the sheet leaves runs nothing more, and a new selection
+ * starts closed. Since slice 2.3b the bar and its sheet render in `BeamScreen.Shell`, as the
+ * shell's slot wraps them.
  */
 @RunWith(AndroidJUnit4::class)
 class BulkActionBarMoreSheetInstrumentedTest {
@@ -49,14 +61,16 @@ class BulkActionBarMoreSheetInstrumentedTest {
             ScannerAppTheme(themeMode = ThemeMode.LIGHT) {
                 // Stands in for the route, whose Back clears the selection.
                 BackHandler(enabled = selectionActive.value) { clears.intValue += 1 }
-                Box(modifier = Modifier.fillMaxSize()) {
-                    BulkActionBar(
-                        onMoveClick = { moves.intValue += 1 },
-                        onShareClick = { shares.intValue += 1 },
-                        onDeleteClick = { deletes.intValue += 1 },
-                        enabled = selectionActive.value,
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    )
+                BeamScreenTheme(BeamScreen.Shell) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        BulkActionBar(
+                            onMoveClick = { moves.intValue += 1 },
+                            onShareClick = { shares.intValue += 1 },
+                            onDeleteClick = { deletes.intValue += 1 },
+                            enabled = selectionActive.value,
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                        )
+                    }
                 }
             }
         }
@@ -111,6 +125,57 @@ class BulkActionBarMoreSheetInstrumentedTest {
         assertEquals(0, clears.intValue)
         assertEquals(0, deletes.intValue)
         composeRule.onNodeWithContentDescription(string(R.string.cd_bulk_more)).assertExists()
+    }
+
+    @Test
+    fun draggingTheSheetDownClosesOnlyTheSheet() {
+        setBar()
+        openMore()
+
+        composeRule.onNodeWithText(string(R.string.bulk_selection_caption)).performTouchInput {
+            swipe(start = center, end = Offset(center.x, center.y + 3000f), durationMillis = 200)
+        }
+        composeRule.waitForIdle()
+
+        assertSheetClosed()
+        assertEquals(0, clears.intValue)
+        assertEquals(0, deletes.intValue)
+        composeRule.onNodeWithContentDescription(string(R.string.cd_bulk_more)).assertExists()
+    }
+
+    @Test
+    fun aTapOutsideTheSheetClosesOnlyTheSheet() {
+        setBar()
+        openMore()
+
+        // The sheet's window spans the screen; its top is the scrim above the sheet.
+        composeRule.onNode(isRoot() and hasAnyDescendant(hasText(string(R.string.bulk_selection_caption))))
+            .performTouchInput { click(Offset(centerX, height * 0.1f)) }
+        composeRule.waitForIdle()
+
+        assertSheetClosed()
+        assertEquals(0, clears.intValue)
+        assertEquals(0, deletes.intValue)
+        assertEquals(0, moves.intValue)
+        assertEquals(0, shares.intValue)
+        composeRule.onNodeWithContentDescription(string(R.string.cd_bulk_more)).assertExists()
+    }
+
+    @Test
+    fun aSecondTapOnDeleteWhileTheSheetLeavesRunsDeleteOnce() {
+        setBar()
+        openMore()
+
+        composeRule.onNodeWithText(string(R.string.bulk_action_delete)).performTouchInput {
+            click()
+            advanceEventTime(40)
+            click()
+        }
+        composeRule.waitForIdle()
+
+        assertSheetClosed()
+        assertEquals(1, deletes.intValue)
+        assertEquals(0, clears.intValue)
     }
 
     @Test

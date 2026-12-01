@@ -847,6 +847,17 @@ object BeamUi {
     const val shellLargeTextFontScale = 1.5f
 
     /**
+     * The selection bar in the bottom shell (step 2 slice 2.3b): a pill like the tabs' (at least
+     * [shellNavBarMinHeight], [shellEdgeMargin] from the sides, [shellBottomMargin] above the inset)
+     * with [selectionBarPadding] inside, three actions [selectionBarActionGap] apart, each a
+     * [selectionBarIconSize] icon over its label, the label capped like the tabs'
+     * ([shellNavLabelMaxScale]).
+     */
+    val selectionBarPadding = space8
+    val selectionBarActionGap = space6
+    val selectionBarIconSize = 22.dp
+
+    /**
      * End padding of a list above the bottom shell where no shell provides its own
      * (`LocalShellListEndPadding`: the navigation rail, tests, previews). The destination already ends above the
      * measured tabs, so the shell height is never added; the list only clears Scan floating above

@@ -19,7 +19,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.core.view.WindowCompat
+import androidx.test.espresso.Espresso
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
+import com.rafaelpaula.beamdocs.documents.ui.contract.SelectionBarPillTag
+import java.util.Locale
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
@@ -41,6 +46,10 @@ import org.junit.runner.RunWith
  * dark. The destination under it keeps its own design, and entering or leaving the shell's theme
  * writes nothing to the window. Detail's dock and the rail keep their Quiet Professional literals
  * (`DetailBottomSlotInstrumentedTest`, `NavigationRailInstrumentedTest`).
+ *
+ * AC4 of slice 2.3b: the selection bar in the slot renders B too - its pill in
+ * `bottom-nav-container`, icons and labels in `selection-bar-content`, no fill behind an action at
+ * rest - and its More sheet the B `surface-high` container, `on-surface` title and `error` Delete.
  */
 @RunWith(AndroidJUnit4::class)
 class ShellBInstrumentedTest {
@@ -86,6 +95,82 @@ class ShellBInstrumentedTest {
 
     @Test
     fun darkShellIsRedesignBOverAQuietProfessionalTab() = assertShell(ThemeMode.DARK, contentInB = false, dark)
+
+    private class SelectionLiterals(val pill: Color, val ink: Color, val sheet: Color, val title: Color, val delete: Color)
+
+    private val selectionLight = SelectionLiterals(
+        pill = Color(0xFF0B1640), ink = Color(0xFFD6E2FF), sheet = Color(0xFFE6EBF5),
+        title = Color(0xFF0B1530), delete = Color(0xFFB3261E)
+    )
+
+    private val selectionDark = SelectionLiterals(
+        pill = Color(0xFF121726), ink = Color(0xFFC9D6F2), sheet = Color(0xFF1B2030),
+        title = Color(0xFFE8EBF2), delete = Color(0xFFF2B8B5)
+    )
+
+    @Test
+    fun lightSelectionBarIsRedesignBOverStart() = assertSelectionBar(ThemeMode.LIGHT, contentInB = true, selectionLight)
+
+    @Test
+    fun lightSelectionBarIsRedesignBOverAQuietProfessionalTab() =
+        assertSelectionBar(ThemeMode.LIGHT, contentInB = false, selectionLight)
+
+    @Test
+    fun darkSelectionBarIsRedesignBOverStart() = assertSelectionBar(ThemeMode.DARK, contentInB = true, selectionDark)
+
+    @Test
+    fun darkSelectionBarIsRedesignBOverAQuietProfessionalTab() =
+        assertSelectionBar(ThemeMode.DARK, contentInB = false, selectionDark)
+
+    private fun assertSelectionBar(mode: ThemeMode, contentInB: Boolean, expected: SelectionLiterals) {
+        scene.themeMode = mode
+        scene.contentInB = contentInB
+        scene.config.value = ShellConfig(locale = Locale.forLanguageTag("pl"))
+        scene.selection.value = DocumentSelectionChrome(selectedCount = 1, onClear = {}, onMove = {}, onShare = {}, onDelete = {})
+        composeRule.setContent { ShellOverList(scene) }
+        composeRule.waitForIdle()
+        val case = "$mode ${if (contentInB) "Start in B" else "Folders in QP"} selection"
+        val pill = composeRule.onNodeWithTag(SelectionBarPillTag).getUnclippedBoundsInRoot()
+        val pixels = composeRule.onRoot().captureToImage().toPixelMap()
+        val context = configuredContext(composeRule.activity, scene.config.value)
+        val actions = listOf(
+            CoreUiR.string.cd_bulk_share to CoreUiR.string.bulk_action_share,
+            CoreUiR.string.bulk_action_move to CoreUiR.string.bulk_action_move_short,
+            CoreUiR.string.cd_bulk_more to CoreUiR.string.bulk_action_more
+        ).map { (name, label) -> context.getString(name) to context.getString(label) }
+        with(composeRule.density) {
+            pixels.assertNear("$case pill", expected.pill, (pill.left + 4.dp).roundToPx(), ((pill.top + pill.bottom) / 2).roundToPx())
+            actions.forEach { (name, label) ->
+                val button = composeRule.onNodeWithContentDescription(name).getUnclippedBoundsInRoot()
+                pixels.assertNear(
+                    "$case no fill behind $label", expected.pill,
+                    (button.left + 3.dp).roundToPx(), ((button.top + button.bottom) / 2).roundToPx()
+                )
+                val text = composeRule.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
+                assertEquals("$case $label ink", expected.ink, text.textLayout().layoutInput.style.color)
+                val icon = pixels.farthestFrom(
+                    expected.pill,
+                    xs = ((button.left + button.right) / 2 - 12.dp).roundToPx()..((button.left + button.right) / 2 + 12.dp).roundToPx(),
+                    ys = button.top.roundToPx() until text.boundsInRoot.top.toInt()
+                )
+                assertColorNear("$case $label icon ink", expected.ink, icon)
+            }
+        }
+        composeRule.onNodeWithContentDescription(actions.last().first).performClick()
+        composeRule.waitForIdle()
+        // The sheet's window takes the activity's own context and language, as in the app.
+        val title = composeRule.onNodeWithText(composeRule.activity.getString(CoreUiR.string.bulk_selection_caption), useUnmergedTree = true)
+            .fetchSemanticsNode()
+        assertEquals("$case sheet title", expected.title, title.textLayout().layoutInput.style.color)
+        val deleteLabel = composeRule.activity.getString(CoreUiR.string.bulk_action_delete)
+        val delete = composeRule.onNodeWithText(deleteLabel, useUnmergedTree = true).fetchSemanticsNode()
+        assertEquals("$case Delete", expected.delete, delete.textLayout().layoutInput.style.color)
+        val row = composeRule.onNodeWithText(deleteLabel).captureToImage().toPixelMap()
+        assertColorNear("$case sheet container", expected.sheet, row[2, 2])
+        Espresso.pressBack()
+        composeRule.waitForIdle()
+        assertTrue("$case sheet closed", composeRule.onAllNodesWithText(deleteLabel).fetchSemanticsNodes().isEmpty())
+    }
 
     @Test
     fun theShellThemeWritesNothingToTheWindow() {
@@ -177,5 +262,16 @@ class ShellBInstrumentedTest {
         val actual = this[x, y]
         val channels = listOf(expected.red to actual.red, expected.green to actual.green, expected.blue to actual.blue)
         assertTrue("$what at ($x, $y): expected $expected, was $actual", channels.all { (e, a) -> abs(e - a) <= 0.03f })
+    }
+
+    private fun assertColorNear(what: String, expected: Color, actual: Color) {
+        val channels = listOf(expected.red to actual.red, expected.green to actual.green, expected.blue to actual.blue)
+        assertTrue("$what: expected $expected, was $actual", channels.all { (e, a) -> abs(e - a) <= 0.03f })
+    }
+
+    /** The pixel in the region that differs most from [background]: the fully covered glyph ink. */
+    private fun PixelMap.farthestFrom(background: Color, xs: IntRange, ys: IntRange): Color {
+        fun distance(c: Color) = abs(c.red - background.red) + abs(c.green - background.green) + abs(c.blue - background.blue)
+        return xs.flatMap { x -> ys.map { y -> this[x, y] } }.maxBy { distance(it) }
     }
 }

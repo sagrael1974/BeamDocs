@@ -5,51 +5,56 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import com.rafaelpaula.beamdocs.core.ui.layout.cappedShellLabelStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
+
+/** Test tag of the selection bar's pill. */
+const val SelectionBarPillTag = "selection_bar_pill"
 
 /**
- * Bulk actions for document selection mode.
+ * Bulk actions for document selection mode, in the bottom shell where the tabs were.
  *
- * Every action always shows its icon and its label. When three equal columns
- * cannot hold the translated labels, the bar switches to three full-width rows
- * with the icon beside the text; it never shrinks type, ellipsizes or drops a
- * label. Height may grow, which is safe because both shell layers stay measured
- * inside `BottomShellSlot`.
+ * Redesign B since step 2 slice 2.3b: the shell's slot wraps the bar in its `ShellTheme`, so the bar
+ * and its More sheet render `BeamScreen.Shell` (`docs/design.md` -> Screen opt-in (step 2),
+ * invariant 4). The bar is a pill like the tabs' - `bottom-nav-container`, fully rounded, lifted
+ * like Scan, at least [BeamUi.shellNavBarMinHeight] high, [BeamUi.shellEdgeMargin] from the sides
+ * and [BeamUi.shellBottomMargin] above the inset, so both layers stand on the same line - with
+ * the three actions in `selection-bar-content`: no fill, no outline, no caption.
  *
- * In light mode the bar is a calm floating surface; in dark mode it has no surface of its own and
- * sits flat on the shell's graphite like the tabs (2026-09-30). No selection fill, outline or caption.
- * The selected count and the exit from selection live in the top bar. It offers
- * `Udostępnij`, `Przenieś` and `Więcej`, all in the same ink; `Usuń` lives in the
- * More sheet, the only place that carries the error accent.
+ * Every action always shows its icon and its label, the B `label-medium` in bold, growing with the
+ * font scale up to the tabs' cap ([cappedShellLabelStyle]). When three equal columns cannot hold
+ * the translated labels, the bar switches to three full-width rows with the icon beside the text
+ * and rounds its corners by [BeamUi.shellNavCompactRadius]; it never shrinks type, ellipsizes or
+ * drops a label. Height may grow, which is safe because both shell layers stay measured inside
+ * `BottomShellSlot`. The selected count and the exit from selection live in the top bar; `Usuń`
+ * lives in the More sheet, the only place that carries the error accent.
  */
 @Composable
 fun BulkActionBar(
@@ -59,12 +64,6 @@ fun BulkActionBar(
     enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val density = LocalDensity.current
-    val minimumShellHeight = if (density.fontScale >= 1.7f) {
-        BeamUi.bottomNavLargeTextSlotHeight
-    } else {
-        BeamUi.bottomNavSlotHeight
-    }
     // Keyed on enabled: the bar stays composed outside selection mode, so leaving it must drop an
     // open sheet rather than show it again on the next selection.
     val moreSheet = remember(enabled) { BulkSelectionMoreSheetState() }
@@ -76,64 +75,37 @@ fun BulkActionBar(
     if (enabled) {
         BulkSelectionMoreSheet(state = moreSheet, onDeleteClick = onDeleteClick)
     }
-    val textMeasurer = rememberTextMeasurer()
-    val actionLabelStyle = bulkActionLabelStyle
-    val labels = actions.map { it.label }
-    val wrapWidths = remember(labels, density, actionLabelStyle) {
-        labels.map { label ->
-            val widestWord = label.split(' ')
-                .filter { it.isNotBlank() }
-                .maxOfOrNull { word ->
-                    textMeasurer.measure(
-                        text = AnnotatedString(word),
-                        style = actionLabelStyle,
-                        maxLines = 1,
-                        softWrap = false
-                    ).size.width
-                } ?: 0
-            with(density) { widestWord.toDp() + BeamUi.space8 }
-        }
-    }
-    val shellShape = RoundedCornerShape(BeamUi.bottomNavShellRadius)
-    val floats = !BeamColors.current.isDark
+    val appearance = selectionBarAppearance()
+    val wrapWidths = rememberWidestWordWidths(actions.map { it.label }, appearance.labelStyle)
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = BeamUi.space16),
-        contentAlignment = Alignment.Center
+            .padding(start = BeamUi.shellEdgeMargin, end = BeamUi.shellEdgeMargin, bottom = BeamUi.shellBottomMargin)
     ) {
-        BoxWithConstraints(
+        val layout = bulkActionLayoutFor(
+            availableWidth = maxWidth - BeamUi.selectionBarPadding * 2,
+            minimumLabelWidths = wrapWidths
+        )
+        val pillShape = if (layout == BulkActionLayout.ThreeRows) {
+            RoundedCornerShape(BeamUi.shellNavCompactRadius)
+        } else {
+            RoundedCornerShape(percent = 50)
+        }
+        Box(
             modifier = Modifier
+                .testTag(SelectionBarPillTag)
                 .fillMaxWidth()
-                .widthIn(max = 520.dp)
-                .heightIn(min = minimumShellHeight)
-                .then(
-                    if (floats) {
-                        Modifier
-                            .shadow(BeamElevation.raised, shellShape, clip = false)
-                            .background(BeamSurface.surfaceFloating, shellShape)
-                    } else {
-                        Modifier
-                    }
-                )
-                .padding(horizontal = BeamUi.space6, vertical = BeamUi.space6),
-            contentAlignment = Alignment.Center
+                .heightIn(min = BeamUi.shellNavBarMinHeight)
+                .shadow(elevation = BeamUi.fabElevation, shape = pillShape, clip = false)
+                .background(BeamColors.current.bottomNavContainer, pillShape)
+                .padding(BeamUi.selectionBarPadding),
+            contentAlignment = Alignment.Center,
+            propagateMinConstraints = true
         ) {
-            val layout = bulkActionLayoutFor(
-                availableWidth = maxWidth,
-                minimumLabelWidths = wrapWidths
-            )
             when (layout) {
-                BulkActionLayout.ThreeColumns -> BulkActionColumns(
-                    actions = actions,
-                    enabled = enabled
-                )
-
-                BulkActionLayout.ThreeRows -> BulkActionRows(
-                    actions = actions,
-                    enabled = enabled
-                )
+                BulkActionLayout.ThreeColumns -> BulkActionColumns(actions, enabled, appearance)
+                BulkActionLayout.ThreeRows -> BulkActionRows(actions, enabled, appearance)
             }
         }
     }
@@ -154,13 +126,15 @@ internal enum class BulkActionLayout {
  * label; shorter words simply wrap onto a second line. Otherwise the actions
  * become full-width rows, which always have room for the whole label.
  *
- * @param minimumLabelWidths width of the widest single word per label, which is
- *   the narrowest column that can render the label without clipping it.
+ * @param availableWidth the width inside the pill's padding.
+ * @param minimumLabelWidths width of the widest single word per label plus the
+ *   button's own padding, which is the narrowest column that can render the label
+ *   without clipping it.
  */
 internal fun bulkActionLayoutFor(
     availableWidth: Dp,
     minimumLabelWidths: List<Dp>,
-    actionGap: Dp = BeamUi.space8,
+    actionGap: Dp = BeamUi.selectionBarActionGap,
     minimumActionWidth: Dp = BeamUi.minTouchTarget
 ): BulkActionLayout {
     if (minimumLabelWidths.isEmpty()) return BulkActionLayout.ThreeRows
@@ -171,17 +145,64 @@ internal fun bulkActionLayoutFor(
     return if (fitsColumns) BulkActionLayout.ThreeColumns else BulkActionLayout.ThreeRows
 }
 
+/**
+ * The bar's look in the design provided (Redesign B inside the shell): `selection-bar-content`
+ * ink, a [BeamUi.selectionBarIconSize] icon, the bold `label-medium` under the shell's label cap,
+ * and fully rounded buttons. The stacked icon and label take no vertical padding of their own:
+ * each column fills the pill's height, at least 48 dp.
+ */
+@Composable
+private fun selectionBarAppearance(): BulkActionAppearance = BulkActionAppearance(
+    iconSize = BeamUi.selectionBarIconSize,
+    labelStyle = cappedShellLabelStyle(MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)),
+    tint = BeamColors.current.selectionBarContent,
+    shape = RoundedCornerShape(percent = 50),
+    verticalPadding = Dp.Hairline
+)
+
+/**
+ * The widest single word of each label in [style], the style the bar renders with, plus a column's
+ * horizontal padding: the narrowest column that holds the label without breaking a word.
+ */
+@Composable
+private fun rememberWidestWordWidths(labels: List<String>, style: TextStyle): List<Dp> {
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(labels, density, style) {
+        labels.map { label ->
+            val widestWord = label.split(' ')
+                .filter { it.isNotBlank() }
+                .maxOfOrNull { word ->
+                    textMeasurer.measure(
+                        text = AnnotatedString(word),
+                        style = style,
+                        maxLines = 1,
+                        softWrap = false
+                    ).size.width
+                } ?: 0
+            with(density) { widestWord.toDp() + BeamUi.space4 * 2 }
+        }
+    }
+}
+
 @Composable
 private fun BulkActionColumns(
     actions: List<BulkAction>,
-    enabled: Boolean
+    enabled: Boolean,
+    appearance: BulkActionAppearance
 ) {
+    // Every column as tall as the tallest, and at least the pill's inner height.
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.selectionBarActionGap)
     ) {
         actions.forEach { action ->
-            BulkActionColumn(action = action, enabled = enabled)
+            BulkActionStacked(
+                action = action,
+                enabled = enabled,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                appearance = appearance
+            )
         }
     }
 }
@@ -189,71 +210,40 @@ private fun BulkActionColumns(
 @Composable
 private fun BulkActionRows(
     actions: List<BulkAction>,
-    enabled: Boolean
+    enabled: Boolean,
+    appearance: BulkActionAppearance
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space4, Alignment.CenterVertically)
     ) {
         actions.forEach { action ->
-            BulkActionRow(action = action, enabled = enabled)
+            BulkActionSurface(
+                action = action,
+                enabled = enabled,
+                tint = appearance.tint,
+                shape = appearance.shape,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.space4),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = action.icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(appearance.iconSize),
+                        tint = appearance.tint
+                    )
+                    Spacer(Modifier.width(BeamUi.space8))
+                    BulkActionLabel(
+                        label = action.label,
+                        style = appearance.labelStyle,
+                        tint = appearance.tint,
+                        textAlign = TextAlign.Start
+                    )
+                }
+            }
         }
     }
 }
-
-@Composable
-private fun RowScope.BulkActionColumn(
-    action: BulkAction,
-    enabled: Boolean
-) {
-    BulkActionStacked(
-        action = action,
-        enabled = enabled,
-        modifier = Modifier.weight(1f),
-        appearance = bulkActionRailAppearance
-    )
-}
-
-@Composable
-private fun ColumnScope.BulkActionRow(
-    action: BulkAction,
-    enabled: Boolean
-) {
-    val appearance = bulkActionRailAppearance
-    val tint = appearance.tint
-    BulkActionSurface(
-        action = action,
-        enabled = enabled,
-        tint = tint,
-        shape = appearance.shape,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.space4),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = action.icon,
-                contentDescription = null,
-                modifier = Modifier.size(BeamUi.iconMd),
-                tint = tint
-            )
-            Spacer(Modifier.width(BeamUi.space8))
-            BulkActionLabel(
-                label = action.label,
-                style = appearance.labelStyle,
-                tint = tint,
-                textAlign = TextAlign.Start
-            )
-        }
-    }
-}
-
-/**
- * The unselected tab label's style, so swapping the shell layers keeps the type size. The column
- * width check measures with it too.
- */
-private val bulkActionLabelStyle: TextStyle
-    @Composable
-    @ReadOnlyComposable
-    get() = bulkActionRailAppearance.labelStyle

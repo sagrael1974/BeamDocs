@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -41,7 +43,8 @@ import org.junit.runner.RunWith
  * Slice 3 of `SELECTION_ACTION_BAR_PLAN.md`: every bar action is one Button node with a decorative
  * icon and a 48 dp target, and its label is never cut or broken inside a word, from a phone at
  * 100 % to a narrow window at 200 %. Locale and font scale are provided to the composition, so the
- * checks do not depend on the phone's own settings (A065 caps font scale at 1.15).
+ * checks do not depend on the phone's own settings (A065 caps font scale at 1.15). Since slice 2.3b
+ * the bar renders in `BeamScreen.Shell`, as the shell's slot wraps it.
  */
 @RunWith(AndroidJUnit4::class)
 class BulkActionBarAccessibilityInstrumentedTest {
@@ -156,13 +159,15 @@ class BulkActionBarAccessibilityInstrumentedTest {
             LocalDensity provides Density(density.density, scenario.fontScale)
         ) {
             ScannerAppTheme(themeMode = ThemeMode.LIGHT) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                    BulkActionBar(
-                        onMoveClick = {},
-                        onShareClick = {},
-                        onDeleteClick = {},
-                        modifier = Modifier.width(scenario.width)
-                    )
+                BeamScreenTheme(BeamScreen.Shell) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                        BulkActionBar(
+                            onMoveClick = {},
+                            onShareClick = {},
+                            onDeleteClick = {},
+                            modifier = Modifier.width(scenario.width)
+                        )
+                    }
                 }
             }
         }

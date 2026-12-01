@@ -100,16 +100,19 @@ class SharedSurfaceOwnershipTest {
     }
 
     /**
-     * The selection bar is a calm floating surface (2026-09-19, `SELECTION_ACTION_BAR_PLAN.md`) in
-     * light mode and sits flat on the dark shell's graphite (2026-09-30): the Sage selection fill,
-     * its outline and the mode caption it used to carry must not return.
+     * The selection bar is a pill on the tabs' container in both modes (2026-12 selection bar B, slice
+     * 2.3b; supersedes the 2026-09-19 light floating island and the 2026-09-30 flat dark bar), its
+     * actions in `selection-bar-content`: no floating surface, no light/dark branch, and the Sage
+     * selection fill, its outline and the mode caption it used to carry must not return.
      */
     @Test
-    fun `the selection action bar sits on the floating surface without selection chrome`() {
-        assertOwnerNames(BulkActionBarOwner, ".background(BeamSurface.surfaceFloating, shellShape)")
-        assertOwnerNames(BulkActionBarOwner, "val floats = !BeamColors.current.isDark")
+    fun `the selection action bar is a pill on the tabs container without selection chrome`() {
+        assertOwnerNames(BulkActionBarOwner, ".background(BeamColors.current.bottomNavContainer, pillShape)")
+        assertOwnerNames(BulkActionBarOwner, "tint = BeamColors.current.selectionBarContent")
         val source = ownerSource(BulkActionBarOwner)
-        listOf("selectedContainer", "selectedBorder", "bulk_selection_caption").forEach { fragment ->
+        listOf(
+            "surfaceFloating", "isDark", "selectedContainer", "selectedBorder", "bulk_selection_caption"
+        ).forEach { fragment ->
             assertTrue(
                 "$BulkActionBarOwner must not draw $fragment on the selection bar.",
                 !source.contains(fragment)

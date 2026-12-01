@@ -104,7 +104,7 @@ class BeamScreenThemeCallSiteTest {
     }
 
     @Test
-    fun theShellGateFailsForAShellThemeAroundTheScaffoldOrTheSelectionBar() {
+    fun theShellGateFailsForAShellThemeAroundTheScaffoldOrTheRail() {
         val around = source(
             SHELL_SLOT,
             "package x\nfun Slot() { ShellTheme { Scaffold { }; BulkActionBar() } }\n" +
@@ -112,7 +112,14 @@ class BeamScreenThemeCallSiteTest {
         )
         val problems = shellThemeViolations(listOf(around, chrome()))
         assertTrue(problems.toString(), problems.any { "wraps Scaffold" in it })
-        assertTrue(problems.toString(), problems.any { "wraps BulkActionBar" in it })
+        val rail = source(
+            SHELL_SLOT,
+            "package x\nfun S() { ShellTheme { ShellBand() }; ShellTheme { ShellNavigationLayer() }; " +
+                "ShellTheme { BulkActionBar() }; ShellTheme { BulkActionRail() } }"
+        )
+        val railProblems = shellThemeViolations(listOf(rail, chrome()))
+        assertTrue(railProblems.toString(), railProblems.any { "wraps BulkActionRail" in it })
+        assertTrue(railProblems.toString(), railProblems.any { "4 ShellTheme wrappers in $SHELL_SLOT, expected 3" in it })
         val elsewhere = source("app/src/main/java/x/Other.kt", "package x\nfun O() { ShellTheme { ShellBand() } }")
         val moved = shellThemeViolations(listOf(slot(), chrome(), elsewhere))
         assertTrue(moved.toString(), moved.any { "ShellTheme outside the shell parts' files" in it })
@@ -120,9 +127,26 @@ class BeamScreenThemeCallSiteTest {
         assertEquals(emptyList<String>(), shellThemeViolations(listOf(slot(), chrome())))
     }
 
+    @Test
+    fun theShellGateKeepsTheSelectionBarWrapperInTheSlot() {
+        val bare = source(
+            SHELL_SLOT,
+            "package x\nfun S() { ShellTheme { ShellBand() }; ShellTheme { ShellNavigationLayer() }; BulkActionBar() }"
+        )
+        val missing = shellThemeViolations(listOf(bare, chrome()))
+        assertTrue(missing.toString(), missing.any { "BulkActionBar: 0 ShellTheme wrappers" in it })
+        val movedBar = source(
+            SHELL_CHROME,
+            "package x\nfun C() { ShellTheme { BeamSnackbarHost() }; ShellTheme { ShellScanFloatingAction() }; " +
+                "ShellTheme { BulkActionBar() } }"
+        )
+        val moved = shellThemeViolations(listOf(bare, movedBar))
+        assertTrue(moved.toString(), moved.any { "ShellTheme around BulkActionBar outside $SHELL_SLOT" in it })
+    }
+
     private fun slot() = source(
         SHELL_SLOT,
-        "package x\nfun S() { ShellTheme { ShellBand() }; ShellTheme { ShellNavigationLayer() }; BulkActionBar() }"
+        "package x\nfun S() { ShellTheme { ShellBand() }; ShellTheme { ShellNavigationLayer() }; ShellTheme { BulkActionBar() } }"
     )
 
     private fun chrome() = source(
@@ -132,8 +156,10 @@ class BeamScreenThemeCallSiteTest {
 
     /**
      * `ShellTheme` sits only in the shell's slot and chrome files, each call around one shell part
-     * (the band, the tabs' layer, Scan, the snackbar host) and around none of the content, the
-     * scaffold, the rail or the selection bar; each part has exactly one.
+     * (the band, the tabs' layer, the selection bar, Scan, the snackbar host) and around none of the
+     * content, the scaffold or the rail and its selection actions; each part has exactly one. The
+     * slot holds exactly three (band, tabs' layer, selection bar; slice 2.3b), and the selection
+     * bar's is in the slot.
      */
     private fun shellThemeViolations(files: List<Source>): List<String> {
         val problems = mutableListOf<String>()
@@ -149,6 +175,10 @@ class BeamScreenThemeCallSiteTest {
             val count = wrappers.count { (_, call) -> encloses(call, part) }
             if (count != 1) problems += "$part: $count ShellTheme wrappers, expected 1"
         }
+        wrappers.filter { (key, call) -> key != SHELL_SLOT && encloses(call, SELECTION_BAR) }
+            .forEach { (key, _) -> problems += "$key: ShellTheme around $SELECTION_BAR outside $SHELL_SLOT" }
+        val inSlot = wrappers.count { (key, _) -> key == SHELL_SLOT }
+        if (inSlot != SLOT_WRAPPERS) problems += "$inSlot ShellTheme wrappers in $SHELL_SLOT, expected $SLOT_WRAPPERS"
         return problems
     }
 
@@ -300,10 +330,12 @@ class BeamScreenThemeCallSiteTest {
         const val SHELL_SLOT = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/BottomShellSlot.kt"
         const val SHELL_CHROME = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppShellChrome.kt"
         const val SHELL_THEME_NAME = "ShellTheme"
-        val SHELL_PARTS = listOf("ShellBand", "ShellNavigationLayer", "ShellScanFloatingAction", "BeamSnackbarHost")
+        const val SELECTION_BAR = "BulkActionBar"
+        const val SLOT_WRAPPERS = 3
+        val SHELL_PARTS = listOf("ShellBand", "ShellNavigationLayer", SELECTION_BAR, "ShellScanFloatingAction", "BeamSnackbarHost")
         val SHELL_FORBIDDEN = listOf(
             "Scaffold", "BeamDocsAppNavHost", "NavHost", "AppShellContent", "TopLevelDestination",
-            "ShellRailFrame", "ShellNavigationRail", "AppShellRail", "BulkActionBar", "BulkActionRail"
+            "ShellRailFrame", "ShellNavigationRail", "AppShellRail", "BulkActionRail"
         )
     }
 }

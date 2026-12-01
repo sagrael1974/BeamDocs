@@ -68,6 +68,9 @@ internal class ShellScene {
     var listState: @Composable () -> LazyListState = { rememberLazyListState() }
     var background: Color = Color.Unspecified
     var navigationBarPx: Int = 0
+
+    /** The list end the shell provided ([LocalShellListEndPadding]) on the last composition. */
+    var listEndPadding: Dp = Dp.Unspecified
 }
 
 internal const val ShellRowCount = 40
@@ -143,6 +146,8 @@ private fun androidx.compose.foundation.layout.BoxScope.ShellParts(scene: ShellS
         containerColor = background
     ) { shellPadding ->
         CompositionLocalProvider(LocalShellListEndPadding provides shellListEndPadding(scene.anchor, useRail = false)) {
+            val listEnd = LocalShellListEndPadding.current
+            SideEffect { scene.listEndPadding = listEnd }
             TopLevelDestination(shellPadding) {
                 if (scene.contentInB) {
                     BeamScreenTheme(BeamScreen.Start) { ShellListRows(scene.listState()) }

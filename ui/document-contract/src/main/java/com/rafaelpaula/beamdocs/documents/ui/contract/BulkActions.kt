@@ -73,14 +73,15 @@ internal fun bulkActions(
 )
 
 /**
- * How one action looks: its icon size, label style and ink, and the [shape] its ripple and focus
- * are clipped to (null: unclipped).
+ * How one action looks: its icon size, label style and ink, the [shape] its ripple and focus are
+ * clipped to (null: unclipped) and the [verticalPadding] around a stacked icon and label.
  */
 internal class BulkActionAppearance(
     val iconSize: Dp,
     val labelStyle: TextStyle,
     val tint: Color,
-    val shape: Shape?
+    val shape: Shape?,
+    val verticalPadding: Dp
 )
 
 /**
@@ -94,7 +95,8 @@ internal val bulkActionRailAppearance: BulkActionAppearance
         iconSize = BeamUi.bottomNavIconSize,
         labelStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
         tint = BeamColors.current.text,
-        shape = null
+        shape = null,
+        verticalPadding = BeamUi.space4
     )
 
 /** One action with its icon above its label: a column of the bar, or a step down the rail. */
@@ -113,7 +115,7 @@ internal fun BulkActionStacked(
         modifier = modifier
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = BeamUi.space4, vertical = BeamUi.space4),
+            modifier = Modifier.padding(horizontal = BeamUi.space4, vertical = appearance.verticalPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
