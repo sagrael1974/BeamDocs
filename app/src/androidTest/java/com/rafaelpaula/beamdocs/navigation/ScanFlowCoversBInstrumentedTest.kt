@@ -244,7 +244,7 @@ class ScanFlowCoversBInstrumentedTest {
         )
         composeRule.setContent { scene.Content() }
         states.forEach { (name, cover) ->
-            assertEquals("tap under the shell, $name", 0, tapsUnder(cover))
+            assertEquals("tap under the shell, $name", 0, tapsUnder(EATING_TAPS, cover))
         }
     }
 
@@ -258,10 +258,10 @@ class ScanFlowCoversBInstrumentedTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.runOnIdle { ready.value = true }
         composeRule.mainClock.advanceTimeBy(REVIEW_HANDOFF_CLEAR_AFTER_MILLIS / 2)
-        physicalTap()
+        EATING_TAPS.forEach { physicalTap(it) }
         assertEquals("tap during the curtain's fade", 0, scene.taps)
         composeRule.mainClock.advanceTimeBy(REVIEW_HANDOFF_CLEAR_AFTER_MILLIS)
-        physicalTap()
+        EATING_TAPS.forEach { physicalTap(it) }
         assertEquals("tap after the curtain's fade", 0, scene.taps)
     }
 
@@ -270,11 +270,11 @@ class ScanFlowCoversBInstrumentedTest {
         composeRule.setContent { scene.Content() }
         listOf(false, true).forEach { tookLong ->
             val transition = PreparingReviewTransition(source = PreparingReviewSource.Import, tookLong = tookLong)
-            assertEquals("tap under the preparing overlay, tookLong=$tookLong", 0, tapsUnder { PreparingReviewOverlay(transition) })
+            assertEquals("tap under the preparing overlay, tookLong=$tookLong", 0, tapsUnder(EATING_TAPS) { PreparingReviewOverlay(transition) })
         }
     }
 
-    /** Measured on base efdaca9b with this scene: both covers let the tap through (1 each). */
+    /** Measured on base efdaca9b with this scene and a centre tap: both covers let the tap through (1 each). */
     @Test
     fun theExternalCaptureAndExitCoversKeepTheirBaseTouchResult() {
         composeRule.setContent { scene.Content() }
@@ -283,18 +283,22 @@ class ScanFlowCoversBInstrumentedTest {
         assertEquals("tap under the exit cover", BASE_PASS_THROUGH_TAPS, tapsUnder { PostScanExitCover() })
     }
 
-    private fun tapsUnder(cover: @Composable () -> Unit): Int {
+    /**
+     * Taps at [points] (fractions of the content view) under [cover]. A cover that eats taps is also
+     * tapped beside its message card, because the card's own surface blocks a tap at the centre.
+     */
+    private fun tapsUnder(points: List<Pair<Float, Float>> = listOf(CENTRE), cover: @Composable () -> Unit): Int {
         composeRule.runOnIdle {
             scene.cover.value = cover
             scene.taps = 0
         }
         composeRule.waitForIdle()
-        physicalTap()
+        points.forEach { physicalTap(it) }
         return composeRule.runOnIdle { scene.taps }
     }
 
-    /** A down and up injected into the window at the centre of the content view, as a finger would. */
-    private fun physicalTap() {
+    /** A down and up injected into the window at [at] (fractions of the content view), as a finger would. */
+    private fun physicalTap(at: Pair<Float, Float> = CENTRE) {
         val location = IntArray(2)
         val size = IntArray(2)
         composeRule.runOnUiThread {
@@ -303,8 +307,8 @@ class ScanFlowCoversBInstrumentedTest {
             size[0] = content.width
             size[1] = content.height
         }
-        val x = location[0] + size[0] / 2f
-        val y = location[1] + size[1] / 2f
+        val x = location[0] + size[0] * at.first
+        val y = location[1] + size[1] * at.second
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val down = SystemClock.uptimeMillis()
         instrumentation.sendPointerSync(MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, x, y, 0))
@@ -318,6 +322,8 @@ class ScanFlowCoversBInstrumentedTest {
 
     private companion object {
         const val BASE_PASS_THROUGH_TAPS = 1
+        val CENTRE = 0.5f to 0.5f
+        val EATING_TAPS = listOf(CENTRE, 0.08f to 0.92f)
 
         /** 1/255 per channel, plus float rounding. */
         const val CHANNEL_TOLERANCE = 1.5f / 255f
