@@ -12,7 +12,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.draw.drawBehind
 import androidx.core.view.WindowCompat
@@ -124,10 +123,12 @@ fun ScannerAppTheme(
     val background = values.colorScheme.background
     val view = LocalView.current
 
+    // No status bar colour is written: `enableEdgeToEdge()` in MainActivity keeps the bar transparent
+    // on every supported API, and each screen paints its own page under it (docs/design.md -> Theme
+    // switch (F4a)). Only the icon appearance follows the mode.
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = background.toArgb()
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
         }
     }

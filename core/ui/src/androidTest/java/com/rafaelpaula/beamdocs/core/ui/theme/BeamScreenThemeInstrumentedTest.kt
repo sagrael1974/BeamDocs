@@ -37,9 +37,10 @@ import org.junit.runner.RunWith
  *   colour is each design's `onBackground`.
  * - [anUnregisteredScreenReadsTheParentInstances]: a screen outside the registry, and Start inside
  *   Start, run their content as it is, so it reads the very instances of the parent.
- * - [theWindowIsUntouchedInEveryStep] (both modes, `FLAG_SECURE` set and unset): status bar colour,
- *   status bar icons and `FLAG_SECURE` stay as the root left them in Start, in Search and after both
- *   wrappers leave the composition.
+ * - [theWindowIsUntouchedWithFlagSecureSet], [theWindowIsUntouchedWithFlagSecureUnset] (both modes;
+ *   the status bar colour and `FLAG_SECURE` are set before the first composition): the status bar
+ *   colour stays the one the window had, the icons follow the root's mode and `FLAG_SECURE` stays as
+ *   set, after the root mounts, in Start, in Search and after both wrappers leave the composition.
  * - [aModeChangeWithSearchOpenRecomposesBothDesignsInTheNewMode].
  */
 @RunWith(AndroidJUnit4::class)
@@ -150,38 +151,41 @@ class BeamScreenThemeInstrumentedTest {
         rule.runOnIdle { assertNotNull("$label: $key not composed", snapshots[key]); snapshots.getValue(key) }
 
     @Test
-    fun theWindowIsUntouchedInEveryStep() {
+    fun theWindowIsUntouchedWithFlagSecureSet() = assertWindowUntouched(secure = true)
+
+    @Test
+    fun theWindowIsUntouchedWithFlagSecureUnset() = assertWindowUntouched(secure = false)
+
+    private fun assertWindowUntouched(secure: Boolean) {
+        rule.runOnUiThread {
+            val window = rule.activity.window
+            window.paintStatusBarSentinel()
+            if (secure) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
         showStart.value = false
         showSearch.value = false
         setStartWithSearch()
-        listOf(true, false).forEach { secure ->
-            rule.runOnUiThread {
-                val window = rule.activity.window
-                if (secure) {
-                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                } else {
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                }
-            }
-            listOf(ThemeMode.LIGHT to false, ThemeMode.DARK to true).forEach { (chosen, dark) ->
-                val label = "$chosen secure=$secure"
-                update { mode.value = chosen; showStart.value = false; showSearch.value = false }
-                assertWindow("$label root only", dark, secure)
-                update { showStart.value = true }
-                assertWindow("$label in Start", dark, secure)
-                update { showSearch.value = true }
-                assertWindow("$label in Search", dark, secure)
-                update { showStart.value = false }
-                assertWindow("$label after both left", dark, secure)
-            }
+        listOf(ThemeMode.LIGHT to false, ThemeMode.DARK to true).forEach { (chosen, dark) ->
+            val label = "$chosen secure=$secure"
+            update { mode.value = chosen; showStart.value = false; showSearch.value = false }
+            assertWindow("$label root only", dark, secure)
+            update { showStart.value = true }
+            assertWindow("$label in Start", dark, secure)
+            update { showSearch.value = true }
+            assertWindow("$label in Search", dark, secure)
+            update { showStart.value = false }
+            assertWindow("$label after both left", dark, secure)
         }
     }
 
     private fun assertWindow(label: String, dark: Boolean, secure: Boolean) {
-        val expectedBar = if (dark) Color(0xFF090D12) else Color(0xFFF5F7FA)
         rule.runOnIdle {
             val window = rule.activity.window
-            assertEquals("$label status bar colour", expectedBar.toArgb(), window.statusBarColor)
+            assertEquals("$label status bar colour kept", StatusBarSentinel.toArgb(), window.statusBarArgb)
             assertEquals(
                 "$label light status bar icons",
                 !dark,

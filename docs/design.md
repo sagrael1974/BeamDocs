@@ -1013,10 +1013,20 @@ Invariants:
   is the only place that picks the colour scheme, typography, shapes and
   `BeamPalette` of a design and mode, and returns the same instances every call.
 - `ScannerAppTheme(themeMode, design = QuietProfessional, content)` applies that
-  triple, provides `LocalBeamDesign`, and takes the root background, the status
-  bar colour and the status bar icon appearance from the chosen scheme's
-  `background` and the mode. With the default design the result is the same as
-  before F4a. `FLAG_SECURE` is not touched here (`SecureWindowEffect` owns it).
+  triple, provides `LocalBeamDesign`, paints the root background from the chosen
+  scheme's `background` and sets the status bar icon appearance from the mode.
+  It writes no status bar colour: the window keeps the colour it had.
+  `FLAG_SECURE` is not touched here (`SecureWindowEffect` owns it).
+- Status bar (since 2026-12-01, `status-bar-transparent`): in `MainActivity`'s
+  window, once the content is revealed after the startup splash, the status bar
+  is transparent on every supported API (29+). `enableEdgeToEdge()` in
+  `MainActivity` is the one owner; from API 35 the platform enforces it too.
+  Each screen paints its own page under the bar, and the root background shows
+  where a screen paints nothing. Before this, the theme wrote the root
+  background into the bar, which API 34 and lower draw over the content, so a
+  Quiet Professional band covered Start in Redesign B there. Outside this
+  guarantee: the startup splash, other windows (dialogs, sheets), previews and
+  tests that do not call `enableEdgeToEdge()`.
 - `BeamColors.current` returns the palette of the provided design in the mode of
   the current scheme (`surface.luminance() < 0.5f`); `BeamColors.onPaper` stays
   the light Quiet Professional palette in both designs.
@@ -1048,8 +1058,13 @@ ten `BeamSnackbarHost` calls in nine production files.
 
 Tests per invariant: the pick per design and mode, the mode rule and `onPaper`
 (`BeamThemeValuesTest`); the scheme, typography, shapes, palette, `BeamSurface`,
-background pixel and status bar per design and mode, with the system mode set on
-the composition (`BeamDesignThemeInstrumentedTest`, D1); the default and explicit
+background pixel and status bar icons per design and mode, and a status bar
+colour painted on the window before the first composition kept, with the system
+mode set on the composition (`BeamDesignThemeInstrumentedTest`, D1); no
+production Kotlin, Java or XML file writes the status bar colour, and
+`MainActivity` calls `enableEdgeToEdge()` (`StatusBarColorGuardTest`); the band
+over Start in B on API 33 and 37 (device steps of `status-bar-transparent`, D2
+and D0); the default and explicit
 Quiet Professional values equal to the shipped constants (the same class); the
 snackbar colours (`BeamThemeValuesTest`, and the host's container, message,
 action and dismiss pixels in `BeamDesignThemeInstrumentedTest`); a screen opts in
@@ -1084,10 +1099,11 @@ Invariants:
    the typography and the shapes of the design and mode from
    `beamThemeValues`, and that scheme's `onBackground` as the content colour. When the design is already the provided one it runs the
    content as it is, so the content reads the parent's instances.
-4. The wrapper writes nothing to the window: the status bar colour and icon
-   appearance stay the ones `ScannerAppTheme` set, `FLAG_SECURE` stays with
+4. The wrapper writes nothing to the window: the status bar colour stays the
+   window's (no theme writes it; Theme switch (F4a) -> Status bar), the icon
+   appearance stays the one `ScannerAppTheme` set, `FLAG_SECURE` stays with
    `SecureWindowEffect`, and no background is painted (the screen paints its
-   own). Since slice 2.3a the shell's navigation bar (its band and tabs), the
+   own, or the root background shows, under the status bar too). Since slice 2.3a the shell's navigation bar (its band and tabs), the
    Scan action with its import menu and the shell snackbar host render
    `BeamScreen.Shell` (Redesign B) on every tab and route they show on, through
    the one helper `ShellTheme` in `:app`, the only
@@ -1146,9 +1162,10 @@ instances for an unregistered screen; a mode change with Search open) and
 and reminder bar, skeleton, empty and error states of Start in B, against
 literals of the `redesignB` group; `RetryClick` once; the Search overlay over
 Start in Quiet Professional and its visibility report); (4)
-`BeamScreenThemeInstrumentedTest` (status bar colour and icons and
-`FLAG_SECURE`, set and unset, unchanged in Start, in Search and after both
-wrappers leave), `BeamScreenThemeCallSiteTest` (the one Shell wrapper in
+`BeamScreenThemeInstrumentedTest` (a status bar colour and `FLAG_SECURE`, set
+and unset, painted before the first composition, and the root's icons,
+unchanged after the root mounts, in Start, in Search and after both wrappers
+leave), `BeamScreenThemeCallSiteTest` (the one Shell wrapper in
 `ShellTheme.kt`; `ShellTheme` only around the band, the tabs' layer, the
 selection bar, Scan and the snackbar host, exactly three in the slot and the
 selection bar's only there, never around the Scaffold, content, rail or the
@@ -1163,7 +1180,7 @@ and passed through the external capture and exit covers as on the base),
 `ShellBInstrumentedTest` (B literals of band, pill,
 indicator, tab content, Scan and snackbar over Start in B and over a Quiet
 Professional tab, light and dark; the window unchanged with and without the
-shell; since 2.3b the selection pill, its `selection-bar-content` icons and
+shell, against a reference read before the shell first mounts; since 2.3b the selection pill, its `selection-bar-content` icons and
 labels, no fill behind an action, and the More sheet's `surface-high`,
 `on-surface` title and `error` Delete), `NavigationRailInstrumentedTest` (the
 rail's selection actions keep the root ink and 24 dp icon),

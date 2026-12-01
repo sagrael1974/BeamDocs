@@ -174,12 +174,18 @@ class ShellBInstrumentedTest {
 
     @Test
     fun theShellThemeWritesNothingToTheWindow() {
+        // The reference is read before the shell's theme first mounts, so a write on its first
+        // composition shows too.
+        scene.shellPresent.value = false
         composeRule.setContent { ShellOverList(scene) }
         composeRule.waitForIdle()
         val before = windowState()
+        composeRule.runOnIdle { scene.shellPresent.value = true }
+        composeRule.waitForIdle()
+        assertEquals("with the shell", before, windowState())
         composeRule.runOnIdle { scene.shellPresent.value = false }
         composeRule.waitForIdle()
-        assertEquals("without the shell", before, windowState())
+        assertEquals("without the shell again", before, windowState())
         composeRule.runOnIdle { scene.shellPresent.value = true }
         composeRule.waitForIdle()
         assertEquals("with the shell again", before, windowState())
