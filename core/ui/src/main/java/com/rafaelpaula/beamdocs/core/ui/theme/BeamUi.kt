@@ -370,6 +370,12 @@ data class BeamPalette(
      */
     val bottomShellSurface: Color,
     /**
+     * Icons and labels of the selection bar in the bottom shell (`selection-bar-content`, slice 2.3b),
+     * on the `bottom-nav-container` pill. Quiet Professional keeps the page's text ink ([text]), the
+     * colour the bar used before, so nothing outside the shell changes.
+     */
+    val selectionBarContent: Color,
+    /**
      * Start's "Ostatni skan" tile (`last-scan-tile-container` / `-content`). Quiet Professional has no
      * such tile and reads its primary fill and label, so the field exists in both designs.
      */
@@ -471,6 +477,7 @@ internal val BeamPaletteDark = BeamPalette(
     bottomNavScanBottom = BottomNavScanBottomDark,
     bottomNavScanContent = BottomNavScanContentDark,
     bottomShellSurface = BottomShellSurfaceDark,
+    selectionBarContent = OnSurfaceDark,
     lastScanTileContainer = PrimaryDark,
     lastScanTileContent = OnPrimaryDark,
 )
@@ -569,6 +576,7 @@ internal val BeamPaletteLight = BeamPalette(
     bottomNavScanBottom = BottomNavScanBottomLight,
     bottomNavScanContent = BottomNavScanContentLight,
     bottomShellSurface = BackgroundLight,
+    selectionBarContent = OnSurfaceLight,
     lastScanTileContainer = PrimaryLight,
     lastScanTileContent = OnPrimaryLight,
 )

@@ -59,6 +59,8 @@ class RedesignBPaletteContractTest {
         ContrastPair("on-error-container on error-container", "on-error-container", "error-container", 4.5),
         ContrastPair("last-scan tile content on its tile", "last-scan-tile-content", "last-scan-tile-container", 4.5),
         ContrastPair("favorites counter content on its counter", "favorites-counter-content", "favorites-counter-container", 4.5),
+        // The selection bar's icons and labels on its pill (slice 2.3b; measured 13.45:1 light, 12.23:1 dark).
+        ContrastPair("selection bar ink on its pill", "selection-bar-content", "bottom-nav-container", 4.5),
         ContrastPair("FAB content on FAB", "fab-content", "fab-container", 3.0),
         // Snackbar roles on the B snackbar container (the host reads them in F4).
         ContrastPair("snackbar message", "snackbar-message", "snackbar-container", 4.5),

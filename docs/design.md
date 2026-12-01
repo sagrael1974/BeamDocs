@@ -357,6 +357,7 @@ redesignB:
       bottom-nav-content: "#A9B8E6"
       bottom-nav-selected-container: "#4F8BFF"
       bottom-nav-selected-content: "#FFFFFF"
+      selection-bar-content: "#D6E2FF"
       # Favourite star
       favorite-star-fill: "#E0A100"
       favorite-star-outline: "#7A5600"
@@ -451,6 +452,7 @@ redesignB:
       bottom-nav-content: "#A7AEC2"
       bottom-nav-selected-container: "#4A66AE"
       bottom-nav-selected-content: "#FFFFFF"
+      selection-bar-content: "#C9D6F2"  # derived (2.3b)
       # Favourite star
       favorite-star-fill: "#E0A100"
       favorite-star-outline: "#7A5600"
@@ -968,6 +970,7 @@ Professional value, or is not a colour:
 | `inverseSurface`, `inverseOnSurface`, `inversePrimary`, `scrim`, `selectedSurface` | `inverse-surface`, `inverse-on-surface`, `inverse-primary`, `scrim` (colour only; alpha is `stateAlpha`), `selected-container` |
 | `badgeDeadlineContent`, `overdueContent`, `favoriteStarFill`, `favoriteStarOutline`, `bottomNav*` | `badge-deadline-content`, `overdue-content` (bare text), `favorite-star-fill`, `favorite-star-outline`, `bottom-nav-*` |
 | `lastScanTileContainer`, `lastScanTileContent` | `last-scan-tile-container`, `last-scan-tile-content` (slice 2.2; Quiet Professional reads its `primary` and `on-primary`) |
+| `selectionBarContent` | `selection-bar-content` (slice 2.3b, the selection bar's icons and labels on the `bottom-nav-container` pill; Quiet Professional reads its `text`) |
 | `folderChipContainer`, `folderChipContent` | `folders` "bez-folderu" container and ink |
 | alias | `tertiary*` = `secondary*`; `textTertiary` = `textMuted`; `pressedSurface` = `surfaceHigh`; `danger`, `dangerCont`, `actionDestructiveContainer`, `badgeErrorContainer`, `badgeErrorContent` = the error family; `actionDefaultContainer` = `surfaceMuted`; `actionEmphasizedContainer` = `primaryCont`; `documentPillContainer` = `surfaceLow`; `documentPillBorder`, `bottomNavBorder` = `borderSoft`, `divider`; `badgePendingContent` = `textSub`; `badgeSuccess*` = the success container family; `badgeProcessing*` = the secondary container family; `smartSuggestionBorder` = `outline` |
 | `kept` (Quiet Professional value) | `previewOverlay`, `onPreviewOverlay` (chrome over a rendered PDF), `documentThumbnailBorder`, `thumbnailBrightness` (document paper dimming; the paper tone `document-paper` is a named role for the screen slices) |
