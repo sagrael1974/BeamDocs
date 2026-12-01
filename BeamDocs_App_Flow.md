@@ -618,6 +618,21 @@ foreground - from the scanner or any other external activity - instead of
 dropping every card to its placeholder: a readable copy removed in the
 background (App Lock cleanup, cache TTL) surfaces as a failed image load and
 repairs itself with one re-resolve, whose budget every start gives back.
+How the insets stay (2026-12-01, `start-scan-cancel-offset`, Rafael: "Tak, B
+po 2.3b"): the ML Kit activity hides the system bars, and the hidden scaffold
+still lays out - for a frame its status bar reads 0, and on the way back its
+navigation bar too. On the screens with `BeamTopLevelHeaderFrame` (Start, the
+Folders hub, Favorites, Settings) in windows with the bottom shell slot, the
+tab header and the bottom shell (slot, Scan, snackbar host) lay out on API 30+
+on the bars' insets ignoring visibility (`core:ui` `BeamSystemBarInsets.kt`),
+so the hidden scaffold keeps its layout: a cancelled scan returns to the same
+card at the same offset also at the end of the list, and the header and the
+shell do not flash on return. Outside this guarantee: the navigation rail
+(`safeDrawing`), the open-folder list (`DocumentsTopBar`), search mode
+(`SearchTopAppBar`, `SearchOverlay`) and API below 30 (the visible insets, as
+before). Tests: `StartBarVisibilityInstrumentedTest`
+(header), `ShellBarVisibilityInstrumentedTest` (slot, Scan, snackbar),
+`BeamSystemBarInsetsTest` (API choice).
 
 Current contract after the 2026-06-23 post-scan stabilization: scan/import
 creates a validated app-private `PendingScanSession`; technical finalization

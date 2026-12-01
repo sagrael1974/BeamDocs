@@ -471,6 +471,18 @@ menu and the shell snackbar host sit in `ShellTheme`, the one
 - Snackbar: shell host in the B `snackbar-*` roles, shape unchanged (16 dp);
   above the pill in A, above Scan in B/C, above the selection bar in
   selection, none on Detail.
+- Bar insets (2026-12-01, `start-scan-cancel-offset`): the slot, Scan's place
+  and the snackbar host stand on the navigation bar read through
+  `core:ui` `BeamSystemBarInsets.kt` (`stableNavigationBarsPadding()`,
+  `stableNavigationBarsBottom()`): on API 30+ the bar ignoring its visibility,
+  below API 30 the visible bar. A bar hidden by an activity on top (the ML Kit
+  scanner) never changes the slot height, `LocalShellListEndPadding`, Scan's
+  place or the snackbar's bottom; the snackbar still clears the keyboard, and
+  with no slot it stands on that stable bar
+  (`ShellBarVisibilityInstrumentedTest`). No shell file reads
+  `navigationBarsPadding()` or `WindowInsets.navigationBars`
+  (`SharedSurfaceOwnershipTest`); the API choice is `BeamSystemBarInsetsTest`.
+  The rail keeps `safeDrawing`.
 
 Supersedes, for the bottom shell only (Detail's dock and the navigation rail
 unchanged): the 2026-09-24 fixed shell's band on the page background with a
@@ -660,7 +672,11 @@ Top edge (2026-09-30): Start, Foldery, Favorites and Settings put their
 header in `BeamTopLevelHeaderFrame` (status-bar inset + 8 dp, page background).
 Start had lost the 8 dp when its header moved out of the list, so its title and
 actions sat 8 dp higher than on the other tabs. `SharedSurfaceOwnershipTest`
-guards the frame.
+guards the frame. Since 2026-12-01 (`start-scan-cancel-offset`) the frame's
+status-bar inset is `stableStatusBarsPadding()` (`BeamSystemBarInsets.kt`): on
+API 30+ the status bar ignoring its visibility, below API 30 the visible one,
+so a status bar hidden by an activity on top never resizes the header or the
+list under it (`StartBarVisibilityInstrumentedTest`).
 
 Supersedes, as the target:
 - the bottom-shell edge fade (2026-09-15, corrected 2026-09-18) and content
