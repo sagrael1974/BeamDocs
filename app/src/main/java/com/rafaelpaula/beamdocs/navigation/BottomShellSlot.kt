@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -22,6 +21,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
 import com.rafaelpaula.beamdocs.core.ui.components.BeamNavigationBarContrastOff
+import com.rafaelpaula.beamdocs.core.ui.components.stableNavigationBarsPadding
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupAnimation
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeAnimation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
@@ -141,7 +141,7 @@ private fun BottomShellLayers(
 ) {
     Layout(
         contents = listOf(navigation, selection),
-        modifier = Modifier.navigationBarsPadding()
+        modifier = Modifier.stableNavigationBarsPadding()
     ) { (navigationMeasurables, selectionMeasurables), constraints ->
         val layerConstraints = constraints.copy(minWidth = 0, minHeight = 0)
         val navigation = navigationMeasurables.single().measure(layerConstraints)

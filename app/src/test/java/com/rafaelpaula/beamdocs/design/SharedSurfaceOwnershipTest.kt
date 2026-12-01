@@ -127,12 +127,29 @@ class SharedSurfaceOwnershipTest {
      */
     @Test
     fun `every top-level destination header sits in the shared frame`() {
-        assertOwnerNames(HeaderFrameOwner, ".statusBarsPadding()", ".padding(top = BeamUi.space8)")
+        assertOwnerNames(HeaderFrameOwner, ".stableStatusBarsPadding()", ".padding(top = BeamUi.space8)")
         RootTopBarOwners.forEach { owner ->
             val calls = KotlinSourceAnalyzer.analyze(owner, ownerSource(owner)).memberUsages
                 .filter { usage -> !usage.isCallableReference }
                 .map { usage -> usage.name }
             assertTrue("$owner must render its header in BeamTopLevelHeaderFrame.", "BeamTopLevelHeaderFrame" in calls)
+        }
+    }
+
+    /**
+     * A system bar hidden by an activity on top (the ML Kit scanner) must not resize the hidden
+     * shell (2026-12-01, `start-scan-cancel-offset`): the bottom slot, Scan's place and the shell
+     * snackbar read the navigation bar only through `BeamSystemBarInsets.kt`.
+     */
+    @Test
+    fun `the bottom shell reads the navigation bar only through the stable insets`() {
+        assertOwnerNames(BottomNavOwner, ".stableNavigationBarsPadding()")
+        assertOwnerNames(ShellChromeOwner, ".stableNavigationBarsPadding()", "stableNavigationBarsBottom()")
+        listOf(BottomNavOwner, ShellChromeOwner).forEach { owner ->
+            val source = ownerSource(owner)
+            listOf("navigationBarsPadding()", "WindowInsets.navigationBars").forEach { fragment ->
+                assertTrue("$owner must not read $fragment.", !source.contains(fragment))
+            }
         }
     }
 
@@ -189,6 +206,8 @@ class SharedSurfaceOwnershipTest {
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubGroupSurface.kt"
         private const val BottomNavOwner =
             "app/src/main/java/com/rafaelpaula/beamdocs/navigation/BottomShellSlot.kt"
+        private const val ShellChromeOwner =
+            "app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppShellChrome.kt"
         private const val DetailActionBarOwner =
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailRailShell.kt"
         private const val BottomBarSurfaceOwner =

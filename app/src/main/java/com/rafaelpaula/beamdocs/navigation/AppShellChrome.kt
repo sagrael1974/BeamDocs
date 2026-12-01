@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
@@ -25,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
+import com.rafaelpaula.beamdocs.core.ui.components.stableNavigationBarsBottom
+import com.rafaelpaula.beamdocs.core.ui.components.stableNavigationBarsPadding
 import com.rafaelpaula.beamdocs.core.ui.layout.isWideCompactHeightWindow
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.rememberBeamReducedMotionEnabled
@@ -56,7 +56,7 @@ internal fun BoxScope.ShellSnackbarHost(
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
-    val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val navigationBar = stableNavigationBarsBottom()
     val keyboard = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
     val shellClearance = with(density) {
         if (anchor.scanActionPx > 0 && anchor.barLayout?.scanBeside != true) {
@@ -109,7 +109,7 @@ internal fun BoxScope.AppShellScanAction(
  * measurement moves Scan in the same frame.
  */
 internal fun Modifier.shellScanPlacement(anchor: BottomShellSnackbarAnchor): Modifier = this
-    .navigationBarsPadding()
+    .stableNavigationBarsPadding()
     .offset {
         val beside = anchor.barLayout?.scanBeside == true
         val end = if (beside) BeamUi.shellEdgeMargin else BeamUi.shellFabEndMargin
