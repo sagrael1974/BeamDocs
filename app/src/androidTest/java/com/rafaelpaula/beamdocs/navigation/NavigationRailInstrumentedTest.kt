@@ -22,6 +22,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
@@ -117,6 +118,22 @@ class NavigationRailInstrumentedTest {
         assertEquals(0, composeRule.accessibleTabCount())
         composeRule.assertNoAccessibleNode(string(CoreUiR.string.cd_scan_fab))
         composeRule.onNodeWithContentDescription(string(CoreUiR.string.cd_bulk_share)).assertHasButtonRole()
+    }
+
+    /** Slice 2.3b moved the bottom selection bar into Redesign B; the rail's actions keep the root look. */
+    @Test
+    fun theRailSelectionActionsKeepTheQuietProfessionalInkAndIcon() {
+        scene.selection.value = selectionChrome()
+        composeRule.setContent { RailOverContent(scene) }
+        composeRule.waitForIdle()
+        val action = composeRule.onNodeWithContentDescription(string(CoreUiR.string.cd_bulk_share)).getUnclippedBoundsInRoot()
+        val label = composeRule.onNodeWithText(string(CoreUiR.string.bulk_action_share), useUnmergedTree = true)
+        val layout = label.fetchSemanticsNode().textLayout()
+        assertEquals("rail label ink", androidx.compose.ui.graphics.Color(0xFF17202B), layout.layoutInput.style.color)
+        val labelBounds = label.getUnclippedBoundsInRoot()
+        // Stacked: 4 dp, the icon, 4 dp, the label, 4 dp.
+        val icon = (action.bottom - action.top) - (labelBounds.bottom - labelBounds.top) - 12.dp
+        assertTrue("rail icon $icon, expected 24 dp", kotlin.math.abs(icon.value - 24f) <= Tolerance.value)
     }
 
     @Test

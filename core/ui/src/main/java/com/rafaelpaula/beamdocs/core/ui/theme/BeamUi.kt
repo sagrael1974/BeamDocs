@@ -370,6 +370,12 @@ data class BeamPalette(
      */
     val bottomShellSurface: Color,
     /**
+     * Icons and labels of the selection bar in the bottom shell (`selection-bar-content`, slice 2.3b),
+     * on the `bottom-nav-container` pill. Quiet Professional keeps the page's text ink ([text]), the
+     * colour the bar used before, so nothing outside the shell changes.
+     */
+    val selectionBarContent: Color,
+    /**
      * Start's "Ostatni skan" tile (`last-scan-tile-container` / `-content`). Quiet Professional has no
      * such tile and reads its primary fill and label, so the field exists in both designs.
      */
@@ -471,6 +477,7 @@ internal val BeamPaletteDark = BeamPalette(
     bottomNavScanBottom = BottomNavScanBottomDark,
     bottomNavScanContent = BottomNavScanContentDark,
     bottomShellSurface = BottomShellSurfaceDark,
+    selectionBarContent = OnSurfaceDark,
     lastScanTileContainer = PrimaryDark,
     lastScanTileContent = OnPrimaryDark,
 )
@@ -569,6 +576,7 @@ internal val BeamPaletteLight = BeamPalette(
     bottomNavScanBottom = BottomNavScanBottomLight,
     bottomNavScanContent = BottomNavScanContentLight,
     bottomShellSurface = BackgroundLight,
+    selectionBarContent = OnSurfaceLight,
     lastScanTileContainer = PrimaryLight,
     lastScanTileContent = OnPrimaryLight,
 )
@@ -837,6 +845,17 @@ object BeamUi {
     val shellListEndGap = space16
     const val shellNavLabelMaxScale = 1.3f
     const val shellLargeTextFontScale = 1.5f
+
+    /**
+     * The selection bar in the bottom shell (step 2 slice 2.3b): a pill like the tabs' (at least
+     * [shellNavBarMinHeight], [shellEdgeMargin] from the sides, [shellBottomMargin] above the inset)
+     * with [selectionBarPadding] inside, three actions [selectionBarActionGap] apart, each a
+     * [selectionBarIconSize] icon over its label, the label capped like the tabs'
+     * ([shellNavLabelMaxScale]).
+     */
+    val selectionBarPadding = space8
+    val selectionBarActionGap = space6
+    val selectionBarIconSize = 22.dp
 
     /**
      * End padding of a list above the bottom shell where no shell provides its own

@@ -367,6 +367,51 @@ space. This supersedes the static `EmptyStateMotif` rule for these three roots;
 that motif still serves an empty individual-folder list.
 
 
+## 2026-12 selection bar B (step 2 slice 2.3b)
+
+The document-selection bar in the bottom shell and its More sheet render
+Redesign B (Rafael, 2026-12-01, D1-D4 of 2.3b): the slot wraps
+`BulkActionBar` in `ShellTheme` beside the band and the tabs' layer, so the
+More sheet composed by the bar inherits `BeamScreen.Shell` on every tab and
+route the bar shows on (`docs/design.md` -> Screen opt-in (step 2), invariant
+4). Actions, their order, the More sheet's behaviour and every flow behind
+them are unchanged (`BeamDocs_App_Flow.md` -> Selection mode).
+
+- Bar: a pill like the tabs' in both modes - `bottom-nav-container` (#0B1640 /
+  #121726), fully rounded, lifted by `BeamUi.fabElevation`, at least 72 dp
+  high (`shellNavBarMinHeight`, D1: not the board's 80, so the slot does not
+  grow), 8 dp inside, 12 dp from the sides and 16 dp above the navigation-bar
+  inset, so both layers stand on one line. It spans the whole width between
+  the margins: in layout A its end is the end of Scan's room (Scan is hidden
+  in selection), in B/C both sides meet the tabs' pill.
+- Actions: three equal columns 6 dp apart, each a fully rounded button with no
+  fill, at least 48 dp and as tall as the pill's inside (56 dp at 100%): a
+  22 dp icon over its label, 4 dp apart, both in `selection-bar-content`
+  (#D6E2FF light from the board, #C9D6F2 dark, derived in 2.3b; 13.45:1 and
+  12.23:1 on the pill). Labels are B `label-medium` (13/18) at weight 700 and
+  grow with the font scale up to 1.3x like the tabs' (D3, one cap
+  implementation, `cappedShellLabelStyle` in `:core:ui`). When a column cannot
+  hold a label's widest word, the actions become three full-width rows, icon
+  beside the label, and the pill rounds by 36 dp; never a cut, ellipsis or
+  smaller type.
+- More sheet: the B `surface-high` container, `titleMedium` title in
+  `on-surface`, `Usuń` in `error` (D4). Back, the drag gesture and a tap
+  outside close only the sheet; `Usuń` closes it and starts the existing
+  delete confirmation once.
+- Slot: unchanged where the bar has one row (A 88 dp, B 89.14 dp above the
+  inset, measured on the base 27708fbd); with three rows the slot is taller
+  than before because the pill now stands 16 dp above the inset (see the AC8
+  difference list of 2.3b).
+
+Supersedes, for the bottom selection bar only: the 2026-09-19 light floating
+island on `BeamSurface.surfaceFloating` with `BeamElevation.raised`, and the
+2026-09-30 flat dark bar on the shell graphite (`SELECTION_ACTION_BAR_PLAN.md`
+look; the navigation rail's selection actions keep the root design and are
+unchanged); and the 2.3a entry's "Not yet in B: the selection bar (2.3b)".
+Still in force: three labelled actions, `Usuń` only in the More sheet, no
+selection fill, outline or caption on the bar, the count and Clear in the top
+bar.
+
 ## 2026-11 shell B (step 2 slice 2.3a)
 
 The bottom shell renders Redesign B on every tab (Rafael, 2026-11-30, D1-D3 of
@@ -407,8 +452,9 @@ top hairline, Scan 16 dp from the end and 16 dp above the tabs, the 64 dp
 indicator capsule and the fixed 88 dp list end; the 2026-09-30 dark graphite
 band; and, for the shell's part, the 2026-10-10 shared bottom-bar surface
 (Detail stays on it). Still in force: the 2026-09-24 rule that content does
-not scroll under the shell. Not yet in B: the selection bar (2.3b), the scan
-covers (2.3c), the document-menu scrim and the rail (deferred).
+not scroll under the shell. Not yet in B: the scan covers (2.3c), the
+document-menu scrim and the rail (deferred); the selection bar followed in
+2.3b (entry above).
 
 ## 2026-11-30 Start header in Redesign B (step 2 slice 2.2)
 

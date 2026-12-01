@@ -33,11 +33,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.layout.BeamLabelledBarLayout
+import com.rafaelpaula.beamdocs.core.ui.layout.cappedShellLabelStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -249,23 +247,10 @@ private fun ShellNavLabel(label: String, contentColor: Color, selected: Boolean)
 /**
  * The pill's tab label: the provided `label-small` (12/16 in Redesign B), growing with the font scale
  * up to [BeamUi.shellNavLabelMaxScale] of its size at 100% and no further (`docs/design.md` -> Large
- * font). Capped in pixels, so non-linear font scaling (Android 14+) is capped the same way.
+ * font), through the shell's one cap ([cappedShellLabelStyle]).
  */
 @Composable
-internal fun shellNavLabelStyle(): TextStyle {
-    val base = MaterialTheme.typography.labelSmall
-    val density = LocalDensity.current
-    return remember(base, density) {
-        base.copy(fontSize = density.cappedNavLabel(base.fontSize), lineHeight = density.cappedNavLabel(base.lineHeight))
-    }
-}
-
-private fun Density.cappedNavLabel(size: TextUnit): TextUnit {
-    if (!size.isSp) return size
-    val natural = size.toDp()
-    val cap = (size.value * BeamUi.shellNavLabelMaxScale).dp
-    return minOf(natural, cap).toSp()
-}
+internal fun shellNavLabelStyle(): TextStyle = cappedShellLabelStyle(MaterialTheme.typography.labelSmall)
 
 /**
  * Every tab label measured as the pill draws it at its widest (selected, bold) in dp, so selecting a

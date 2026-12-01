@@ -35,7 +35,8 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
  *
  * Destinations end above this slot. Since slice 2.3a the band and the tabs render the shell's
  * Redesign B ([ShellTheme]): the band is `bottom-shell-surface` without a line, the tabs a pill
- * (see [BeamDocsBottomNavigation]). The selection bar stays outside [ShellTheme] until slice 2.3b.
+ * (see [BeamDocsBottomNavigation]). Since slice 2.3b the selection bar and its More sheet render it
+ * too: a pill on the tabs' line ([BulkActionBar]).
  * Scan is drawn by the shell, not by the slot: beside the pill inside the slot's room, or floating
  * above it ([shellScanPlacement]). The band is painted only while a layer is on screen: a slot
  * with no live layer (search, Detail sliding over, App Lock) keeps its height, so nothing jumps,
@@ -109,13 +110,15 @@ internal fun BottomShellSlot(
                 }
             },
             selection = {
-                BulkActionBar(
-                    onMoveClick = selectionChrome?.onMove ?: {},
-                    onShareClick = selectionChrome?.onShare ?: {},
-                    onDeleteClick = selectionChrome?.onDelete ?: {},
-                    enabled = selectionActive,
-                    modifier = Modifier.shellLayer(selectionLayer, ShellLayerAxis.Vertical)
-                )
+                ShellTheme {
+                    BulkActionBar(
+                        onMoveClick = selectionChrome?.onMove ?: {},
+                        onShareClick = selectionChrome?.onShare ?: {},
+                        onDeleteClick = selectionChrome?.onDelete ?: {},
+                        enabled = selectionActive,
+                        modifier = Modifier.shellLayer(selectionLayer, ShellLayerAxis.Vertical)
+                    )
+                }
             },
             navigationLayer = navigationLayer,
             selectionLayer = selectionLayer,

@@ -170,6 +170,7 @@ private fun redesignBPalette(
         bottomNavScanBottom = k("bottom-nav-scan-bottom"),
         bottomNavScanContent = k("bottom-nav-scan-content"),
         bottomShellSurface = k("bottom-shell-surface"),
+        selectionBarContent = k("selection-bar-content"),
         lastScanTileContainer = k("last-scan-tile-container"),
         lastScanTileContent = k("last-scan-tile-content")
     )
@@ -330,6 +331,7 @@ internal fun redesignBPaletteSources(dark: Boolean): Map<String, RedesignBSource
         "bottomNavScanBottom" to token("bottom-nav-scan-bottom"),
         "bottomNavScanContent" to token("bottom-nav-scan-content"),
         "bottomShellSurface" to token("bottom-shell-surface"),
+        "selectionBarContent" to token("selection-bar-content"),
         "lastScanTileContainer" to token("last-scan-tile-container"),
         "lastScanTileContent" to token("last-scan-tile-content")
     )
