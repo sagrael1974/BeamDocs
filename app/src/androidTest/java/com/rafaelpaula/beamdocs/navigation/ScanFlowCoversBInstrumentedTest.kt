@@ -24,13 +24,32 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
+import java.io.File
+import java.util.Locale
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +57,14 @@ import org.junit.runner.RunWith
 /**
  * Slice 2.3c (`docs/design.md` -> Screen opt-in (step 2), invariant 4): the scan-flow covers in the
  * production order of `ScanFlowOverlays`, each alone over an active, clickable page.
+ *
+ * AC1: under `ScannerAppTheme`, light and dark, the plain covers paint the `redesignB` literals of
+ * `docs/design.md` (within 1/255 per channel): page `background`, message card `surface-highest`,
+ * text `on-surface`, spinner `primary`, the right message or no card. The review handoff curtain
+ * keeps Quiet Professional's page, and a ready review without a preview paints nothing.
+ *
+ * AC2: every message fits its card and the card its viewport in Polish and German at 150% and 200%
+ * font scale, 320 dp and 412 dp wide - full text, no ellipsis, no height overflow.
  *
  * AC3: a physical tap (a window-level touch) under each cover. `ScanFlowShell` eats it in every
  * state - without a preview, under the review handoff curtain, while the curtain fades and when the
@@ -52,6 +79,158 @@ class ScanFlowCoversBInstrumentedTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private val scene = CoverScene()
+
+    private class Literals(val page: Color, val card: Color, val text: Color, val spinner: Color, val curtain: Color)
+
+    private val light = Literals(
+        page = Color(0xFFF2F5FC), card = Color(0xFFDBE2F2), text = Color(0xFF0B1530), spinner = Color(0xFF1D4ED8),
+        curtain = Color(0xFFF5F7FA)
+    )
+
+    private val dark = Literals(
+        page = Color(0xFF0C0F17), card = Color(0xFF212739), text = Color(0xFFE8EBF2), spinner = Color(0xFF3D6BF0),
+        curtain = Color(0xFF090D12)
+    )
+
+    @Test
+    fun lightCoversAreRedesignB() = assertCovers(ThemeMode.LIGHT, light)
+
+    @Test
+    fun darkCoversAreRedesignB() = assertCovers(ThemeMode.DARK, dark)
+
+    private class Case(val name: String, val message: String?, val page: Color, val cover: @Composable () -> Unit)
+
+    private fun assertCovers(mode: ThemeMode, expected: Literals) {
+        scene.mode = mode
+        val activity = composeRule.activity
+        val preview = syntheticPreview()
+        val scanning = activity.getString(CoreUiR.string.scanner_loading)
+        val scan = activity.getString(R.string.preparing_review_scan)
+        val import = activity.getString(R.string.preparing_review_import)
+        val longer = activity.getString(R.string.preparing_review_taking_longer)
+        val cases = listOf(
+            Case("scanner_loading", scanning, expected.page) { ScanFlowShell(ScanFlowStage.LaunchingScanner, null, scan, false) },
+            Case("waiting", scanning, expected.page) { ScanFlowShell(ScanFlowStage.WaitingForResult, null, scan, false) },
+            Case("scan preparing", scan, expected.page) { ScanFlowShell(ScanFlowStage.PreparingReview, null, scan, false) },
+            Case("import preparing", import, expected.page) { ScanFlowShell(ScanFlowStage.PreparingReview, null, import, false) },
+            Case("route loading", import, expected.page) { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, null, import, false) },
+            Case("preparing overlay", null, expected.page) {
+                PreparingReviewOverlay(PreparingReviewTransition(source = PreparingReviewSource.Import))
+            },
+            Case("taking_longer", longer, expected.page) {
+                PreparingReviewOverlay(PreparingReviewTransition(source = PreparingReviewSource.Import, tookLong = true))
+            },
+            Case("external capture", null, expected.page) { ExternalCaptureCover() },
+            Case("exit_cover", null, expected.page) { PostScanExitCover() },
+            Case("curtain preparing", null, expected.curtain) { ScanFlowShell(ScanFlowStage.PreparingReview, preview, scan, false) },
+            Case("curtain route loading", null, expected.curtain) {
+                ScanFlowShell(ScanFlowStage.ReviewRouteLoading, preview, scan, false)
+            },
+            Case("final ready", null, CoverPageColor) { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, null, scan, true) }
+        )
+        composeRule.setContent { scene.Content() }
+        cases.forEach { case ->
+            composeRule.runOnIdle { scene.cover.value = case.cover }
+            composeRule.waitForIdle()
+            val what = "$mode ${case.name}"
+            val pixels = composeRule.onRoot().captureToImage().toPixelMap()
+            pixels.assertNear("$what page top end", case.page, pixels.width - 3, 3)
+            if (!case.name.startsWith("curtain")) pixels.assertNear("$what page bottom start", case.page, 3, pixels.height - 3)
+            val cards = composeRule.onAllNodesWithTag(ScanCoverMessageTag, useUnmergedTree = true).fetchSemanticsNodes()
+            if (case.message == null) {
+                assertEquals("$what has no message card", 0, cards.size)
+            } else {
+                assertCard(what, case.message, expected, pixels)
+            }
+            captureForAc8("${case.name}_${mode.name.lowercase()}")
+        }
+    }
+
+    private fun assertCard(what: String, message: String, expected: Literals, pixels: PixelMap) {
+        val card = composeRule.onNodeWithTag(ScanCoverMessageTag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        pixels.assertNear("$what card", expected.card, card.left.toInt() + 4.dp.px(), card.center.y.toInt())
+        val text = composeRule.onNodeWithText(message, useUnmergedTree = true).fetchSemanticsNode()
+        assertEquals("$what text", expected.text, text.textLayout().layoutInput.style.color)
+        val spinner = composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate), useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val ink = (spinner.left.toInt() until spinner.right.toInt()).flatMap { x ->
+            (spinner.top.toInt() until spinner.bottom.toInt()).map { y -> pixels[x, y] }
+        }.maxBy { abs(it.red - expected.card.red) + abs(it.green - expected.card.green) + abs(it.blue - expected.card.blue) }
+        assertColorNear("$what spinner", expected.spinner, ink)
+    }
+
+    @Test
+    fun messagesFitAt150Percent() = assertMessagesFit(1.5f)
+
+    @Test
+    fun messagesFitAt200Percent() = assertMessagesFit(2.0f)
+
+    private fun assertMessagesFit(scale: Float) {
+        composeRule.setContent { scene.Content() }
+        val window = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+        listOf("pl", "de").forEach { language ->
+            listOf(320.dp, 412.dp).forEach { width ->
+                val config = ShellConfig(width = width, fontScale = scale, locale = Locale.forLanguageTag(language))
+                val context = configuredContext(composeRule.activity, config)
+                val scan = context.getString(R.string.preparing_review_scan)
+                val import = context.getString(R.string.preparing_review_import)
+                listOf<Pair<String, @Composable () -> Unit>>(
+                    context.getString(CoreUiR.string.scanner_loading) to {
+                        ScanFlowShell(ScanFlowStage.LaunchingScanner, null, scan, false)
+                    },
+                    scan to { ScanFlowShell(ScanFlowStage.PreparingReview, null, scan, false) },
+                    import to { ScanFlowShell(ScanFlowStage.PreparingReview, null, import, false) },
+                    context.getString(R.string.preparing_review_taking_longer) to {
+                        PreparingReviewOverlay(PreparingReviewTransition(source = PreparingReviewSource.Import, tookLong = true))
+                    }
+                ).forEachIndexed { index, (message, cover) ->
+                    composeRule.runOnIdle {
+                        scene.config.value = config
+                        scene.cover.value = cover
+                    }
+                    composeRule.waitForIdle()
+                    val what = "$language ${width.value.toInt()} dp x$scale message $index"
+                    val text = composeRule.onNodeWithText(message, useUnmergedTree = true).fetchSemanticsNode()
+                    val layout = text.textLayout()
+                    assertEquals("$what full text", message, layout.layoutInput.text.text)
+                    assertFalse("$what height overflow", layout.didOverflowHeight)
+                    assertTrue("$what ellipsis", (0 until layout.lineCount).none { layout.isLineEllipsized(it) })
+                    val card = composeRule.onNodeWithTag(ScanCoverMessageTag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                    val viewport = composeRule.onNodeWithTag(CoverViewportTag).fetchSemanticsNode().boundsInRoot
+                    assertInside("$what text in card", card, text.boundsInRoot)
+                    assertInside("$what card in viewport", viewport, card)
+                    assertInside("$what card in window", window, card)
+                    if (index == 2 && width == 412.dp && scale == 2.0f) captureForAc8("import_preparing_200_$language")
+                }
+            }
+        }
+    }
+
+    private fun assertInside(what: String, outer: Rect, inner: Rect) {
+        val slack = 0.5f
+        assertTrue(
+            "$what: $inner outside $outer",
+            inner.left >= outer.left - slack && inner.top >= outer.top - slack &&
+                inner.right <= outer.right + slack && inner.bottom <= outer.bottom + slack
+        )
+    }
+
+    private fun androidx.compose.ui.unit.Dp.px(): Int = with(composeRule.density) { roundToPx() }
+
+    private fun PixelMap.assertNear(what: String, expected: Color, x: Int, y: Int) = assertColorNear("$what at ($x, $y)", expected, this[x, y])
+
+    private fun assertColorNear(what: String, expected: Color, actual: Color) {
+        val channels = listOf(expected.red to actual.red, expected.green to actual.green, expected.blue to actual.blue)
+        assertTrue("$what: expected $expected, was $actual", channels.all { (e, a) -> abs(e - a) <= CHANNEL_TOLERANCE })
+    }
+
+    /** AC8 renders, only when the run passes `scanCoverCaptures=true`; synthetic content only. */
+    private fun captureForAc8(name: String) {
+        if (InstrumentationRegistry.getArguments().getString("scanCoverCaptures") != "true") return
+        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        val directory = File(composeRule.activity.getExternalFilesDir(null), "scan-covers-ac8").apply { mkdirs() }
+        File(directory, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
 
     @Test
     fun theShellEatsATapInEveryState() {
@@ -139,6 +318,9 @@ class ScanFlowCoversBInstrumentedTest {
 
     private companion object {
         const val BASE_PASS_THROUGH_TAPS = 1
+
+        /** 1/255 per channel, plus float rounding. */
+        const val CHANNEL_TOLERANCE = 1.5f / 255f
     }
 }
 
