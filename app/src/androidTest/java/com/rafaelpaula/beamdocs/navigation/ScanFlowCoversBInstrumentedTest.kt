@@ -311,8 +311,11 @@ class ScanFlowCoversBInstrumentedTest {
         val y = location[1] + size[1] * at.second
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val down = SystemClock.uptimeMillis()
-        instrumentation.sendPointerSync(MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, x, y, 0))
-        instrumentation.sendPointerSync(MotionEvent.obtain(down, down + 40, MotionEvent.ACTION_UP, x, y, 0))
+        listOf(MotionEvent.ACTION_DOWN to down, MotionEvent.ACTION_UP to down + 40).forEach { (action, time) ->
+            val event = MotionEvent.obtain(down, time, action, x, y, 0)
+            instrumentation.sendPointerSync(event)
+            event.recycle()
+        }
     }
 
     private fun syntheticPreview(): PostScanHandoffPreview {

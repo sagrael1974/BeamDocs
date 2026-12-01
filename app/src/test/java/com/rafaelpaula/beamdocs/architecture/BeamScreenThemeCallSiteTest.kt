@@ -103,6 +103,7 @@ class BeamScreenThemeCallSiteTest {
             val key = file.relativeTo(ProductionSourceCorpus.rootDir).invariantSeparatorsPath
             Source(key, KotlinSourceAnalyzer.parse(key, file.readText()))
         }
+        assertTrue("the scan covers' file is in the corpus", files.any { it.key == SCAN_COVERS })
         assertEquals("ShellTheme call sites", emptyList<String>(), shellThemeViolations(files))
     }
 
@@ -165,8 +166,7 @@ class BeamScreenThemeCallSiteTest {
         val twice = shellThemeViolations(listOf(slot(), chrome(), second))
         assertTrue(twice.toString(), twice.any { "2 ShellTheme wrappers in $SCAN_COVERS, expected 1" in it })
 
-        val bare = source(SCAN_COVERS, "package x\nfun ExternalCaptureCover() { Box() }")
-        val missing = shellThemeViolations(listOf(slot(), chrome(), bare))
+        val missing = shellThemeViolations(listOf(slot(), chrome(), source(SCAN_COVERS, "package x\nfun E() { Box() }")))
         assertTrue(missing.toString(), missing.any { "0 ShellTheme wrappers in $SCAN_COVERS, expected 1" in it })
     }
 
