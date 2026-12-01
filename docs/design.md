@@ -1103,7 +1103,7 @@ Invariants:
    window's (no theme writes it; Theme switch (F4a) -> Status bar), the icon
    appearance stays the one `ScannerAppTheme` set, `FLAG_SECURE` stays with
    `SecureWindowEffect`, and no background is painted (the screen paints its
-   own, under the status bar too). Since slice 2.3a the shell's navigation bar (its band and tabs), the
+   own, or the root background shows, under the status bar too). Since slice 2.3a the shell's navigation bar (its band and tabs), the
    Scan action with its import menu and the shell snackbar host render
    `BeamScreen.Shell` (Redesign B) on every tab and route they show on, through
    the one helper `ShellTheme` in `:app`, the only

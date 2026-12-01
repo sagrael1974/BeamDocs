@@ -39,7 +39,7 @@ class StatusBarColorGuardTest {
     fun mainActivityKeepsTheStatusBarTransparent() {
         val mainActivity = File(findProjectRoot(), MAIN_ACTIVITY)
         assertTrue("$MAIN_ACTIVITY moved: update the guard", mainActivity.isFile)
-        assertTrue("$MAIN_ACTIVITY no longer calls enableEdgeToEdge()", "enableEdgeToEdge(" in mainActivity.readText())
+        assertTrue("$MAIN_ACTIVITY no longer calls enableEdgeToEdge()", "enableEdgeToEdge()" in mainActivity.readText())
     }
 
     private companion object {
