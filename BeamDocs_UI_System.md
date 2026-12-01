@@ -367,6 +367,32 @@ space. This supersedes the static `EmptyStateMotif` rule for these three roots;
 that motif still serves an empty individual-folder list.
 
 
+## 2026-12 scan covers B (step 2 slice 2.3c)
+
+The four plain scan-flow covers render the shell's Redesign B
+(`BeamScreen.Shell`) through one private `ScanCoverSurface` in
+`ScanFlowCovers.kt`, the only `ShellTheme` in that file: the scan-flow shell
+without a preview (launching and waiting for the scanner, preparing a review
+without a page preview), the external capture cover, the preparing overlay and
+the post-scan exit cover.
+
+- Page: B `background` (#F2F5FC / #0C0F17) over the whole window.
+- Message card: unchanged layout and Material `Card` (centred, 24 dp outside
+  and inside, at most 360 dp wide, `iconLg` spinner 16 dp above a centred
+  `bodyLarge` message), colours from B roles only: container `surface-highest`
+  (#DBE2F2 / #212739), text `on-surface` (#0B1530 / #E8EBF2), spinner `primary`
+  (#1D4ED8 / #3D6BF0). No new role or token; type and shape are equal in both
+  designs.
+- The review handoff curtain stays with PostScan (Quiet Professional) outside
+  `ScanCoverSurface`, because it must look exactly like the review it hands
+  over to; it moves with PostScan's slice.
+- Unchanged: when each cover shows and goes, Back, touch (the shell and the
+  preparing overlay eat taps, the external capture and exit covers do not),
+  layer order under the App Lock gate, the handoff timings, the 1200 ms exit
+  fallback and the slow-import exposure.
+
+Supersedes the 2.3a entry's "Not yet in B: the scan covers (2.3c)".
+
 ## 2026-12 selection bar B (step 2 slice 2.3b)
 
 The document-selection bar in the bottom shell and its More sheet render
@@ -452,9 +478,9 @@ top hairline, Scan 16 dp from the end and 16 dp above the tabs, the 64 dp
 indicator capsule and the fixed 88 dp list end; the 2026-09-30 dark graphite
 band; and, for the shell's part, the 2026-10-10 shared bottom-bar surface
 (Detail stays on it). Still in force: the 2026-09-24 rule that content does
-not scroll under the shell. Not yet in B: the scan covers (2.3c), the
-document-menu scrim and the rail (deferred); the selection bar followed in
-2.3b (entry above).
+not scroll under the shell. Not yet in B: the document-menu scrim and the
+rail (deferred); the selection bar followed in 2.3b and the scan covers in
+2.3c (entries above).
 
 ## 2026-11-30 Start header in Redesign B (step 2 slice 2.2)
 
