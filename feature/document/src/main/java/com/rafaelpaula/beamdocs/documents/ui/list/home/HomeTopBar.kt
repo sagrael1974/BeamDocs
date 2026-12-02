@@ -56,7 +56,10 @@ internal fun HomeTopBar(
      * (UI System, Start loading): there is nothing known to search yet.
      */
     onSearchClick: (() -> Unit)?,
-    /** Null on the empty and loading Start, whose welcome hero offers import itself. */
+    /**
+     * Null on the empty Start, whose welcome hero offers import itself, and while Start loads,
+     * also under the search overlay while a query loads.
+     */
     importAction: DocumentsImportAction?
 ) {
     val selectionActive = selectionCount > 0
