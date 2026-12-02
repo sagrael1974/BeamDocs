@@ -624,7 +624,10 @@ Out of scope unless explicitly approved:
   for the same secure thumbnail ref and dedupe concurrent materialization, but
   it must stay under `cacheDir/SecureThumbnailRead`, remain outside FileProvider
   roots, expire by store policy and be cleared by App Lock/background cache
-  cleanup.
+  cleanup. Start's preview asks for new readable thumbnails only while Start
+  collects its state; read while Start is not shown, it starts no decryption
+  and feeds no thumbnail refs (App Flow -> Start / Home Route -> "Return to
+  Start"). Resolves already started finish as before.
 - Temporary files must be scoped, named safely, cleaned after success/failure
   and excluded from broad sharing.
 - PDFs imported from a SAF/content URI are untrusted streams. Enforce
