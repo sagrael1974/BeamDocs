@@ -31,6 +31,8 @@ class HomeStreamInputs(
     val thumbnails: Flow<Map<Long, ResolvedThumbnail>>,
     val dateContext: Flow<DocumentListDateContext>,
     val resolvePreviewThumbnails: suspend (List<DocumentItem>) -> Map<Long, ResolvedThumbnail>?,
+    /** True once the prewarmed library reads the whole library and so owns the resolver's refs. */
+    val libraryOwnsThumbnailRefs: () -> Boolean,
     val loadAttempts: Flow<Int>
 )
 

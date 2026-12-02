@@ -132,6 +132,29 @@ class HomePreviewThumbnailGateTest {
             list.cancel()
         }
 
+    @Test
+    fun `before the library prewarm a document added while Start was away keeps the thumbnail its card asks for`() =
+        runTest(dispatcher) {
+            val repository = FakeDocumentsRepository(listOf(document(1L, ref = null)))
+            // Start was left before its first reveal, so the library was never prewarmed.
+            val viewModel = endWithTest(createDocumentsViewModel(dispatcher = dispatcher, repository = repository))
+            leaveStart(viewModel)
+
+            repository.documents.value = listOf(document(2L, ref = NEW_REF)) + repository.documents.value
+            runCurrent()
+            assertEquals(0, repository.resolveCallCount)
+
+            backgroundScope.launch { viewModel.homeUiState.collect {} }
+            runCurrent()
+            viewModel.requestThumbnail(2L, NEW_REF)
+            runCurrent()
+            repository.completeResolve(NEW_REF, NEW_PATH)
+            runCurrent()
+
+            val shown = viewModel.homeUiState.value as DocumentsUiState.Success
+            assertEquals(NEW_PATH, shown.documents.first { it.id == 2L }.thumbnailUri)
+        }
+
     private fun TestScope.prewarmedViewModel(repository: FakeDocumentsRepository): DocumentsViewModel =
         endWithTest(createDocumentsViewModel(dispatcher = dispatcher, repository = repository)).also {
             it.prewarmFullLibraryState()

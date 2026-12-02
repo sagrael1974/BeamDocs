@@ -115,6 +115,7 @@ class DocumentsViewModel @Inject constructor(
     val resolvedThumbnails: StateFlow<Map<Long, ResolvedThumbnail>> = thumbnailResolver.resolvedThumbnails
     val inFlightThumbnails: StateFlow<Set<ThumbnailRequestKey>> = thumbnailResolver.inFlightThumbnails
 
+    @Volatile
     private var fullLibraryStatePrewarmStarted = false
 
     /**
@@ -171,6 +172,7 @@ class DocumentsViewModel @Inject constructor(
             thumbnails = resolvedThumbnails,
             dateContext = dateContext,
             resolvePreviewThumbnails = thumbnailResolver::resolvePreview,
+            libraryOwnsThumbnailRefs = { fullLibraryStatePrewarmStarted },
             loadAttempts = loadAttempts
         ),
         onEmission = ::updateCurrentThumbnailRefs

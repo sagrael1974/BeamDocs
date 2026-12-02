@@ -460,7 +460,10 @@ Start is the scanner hub and first screen:
   conditional slice 2 and not promised here. (iii) The preview asks for
   thumbnails (`resolvePreviewThumbnails`) and feeds its refs to the resolver
   (`onEmission`) only while Start collects `homeUiState`; otherwise the
-  prewarmed library's complete list owns the resolver's refs. A document added
+  prewarmed library's complete list owns the resolver's refs. Before that
+  prewarm (Start left before its first reveal) nothing else records the refs,
+  so the unobserved preview still feeds them, without asking for thumbnails.
+  A document added
   while Start was away has its card from the first frame and its card asks for
   the image, which may load in as any image does. (iv) A preview read that
   fails while Start is not shown keeps Start's last result; the next time Start
