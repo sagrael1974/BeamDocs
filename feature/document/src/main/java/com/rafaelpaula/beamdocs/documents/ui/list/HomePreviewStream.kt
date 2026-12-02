@@ -41,9 +41,11 @@ import kotlinx.coroutines.launch
  *
  * **Thumbnail gate.** Only while Start collects the state does a mapping ask
  * [HomeStreamInputs.resolvePreviewThumbnails] for new thumbnails; the count is read right before
- * that call. Unobserved, a mapping uses the thumbnails already resolved and starts no decryption;
- * its documents still reach `onEmission`, so the resolver's current refs stay up to date. A card
- * whose thumbnail was not resolved asks for it itself once Start shows it.
+ * that call. Unobserved, a mapping uses the thumbnails already resolved and starts no decryption.
+ * Its documents do not reach `onEmission` either: the preview's refs reach the resolver only while
+ * Start collects, and otherwise the prewarmed library's complete list owns them, so a late preview
+ * read cannot put back an older ref and drop a resolve the visible list asked for. A card whose
+ * thumbnail was not resolved asks for it itself once Start shows it.
  *
  * **Failure.** A failed read ends that read. Seen by Start, or before any result, it is the
  * screen-wide [DocumentsUiState.Error], as in the library. Unseen after a result, Start keeps that
@@ -229,7 +231,8 @@ internal class HomePreviewStream(
             )
         }.flowOn(dispatchers.default)
             .onEach { emission ->
-                onEmission(emission.documents, emission.isCompleteLibrary)
+                // Unobserved, the library owns the resolver's refs (see the class KDoc).
+                if (collectors.value > 0) onEmission(emission.documents, emission.isCompleteLibrary)
             }
             .map { emission ->
                 emission.state

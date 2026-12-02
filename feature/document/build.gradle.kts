@@ -5,6 +5,13 @@ plugins {
 
 android {
     namespace = "com.rafaelpaula.beamdocs.feature.document"
+    sourceSets {
+        // The list ViewModel's in-memory wiring and fakes, shared by the JVM tests and the device
+        // tests that host the real ViewModel (Start return, App Flow "Return to Start").
+        // Kotlin directories: with AGP 9 built-in Kotlin a `java` source dir is not compiled as Kotlin.
+        getByName("test").kotlin.directories.add("src/sharedTest/java")
+        getByName("androidTest").kotlin.directories.add("src/sharedTest/java")
+    }
 }
 
 dependencies {
@@ -40,5 +47,6 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.coroutines.test)
     debugImplementation(libs.androidx.ui.test.manifest)
 }
