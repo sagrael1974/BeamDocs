@@ -410,6 +410,40 @@ Start is the scanner hub and first screen:
   overlay and scrolls the root to the new folder. A blank query shows no
   results. Nested document lists keep their search top bar. Delivery:
   `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md`.
+  - **Closing the overlay keeps the covered list's position (decided in slice
+    `start-search-close-offset`, Rafael 2026-11-30 and 2026-12-02).**
+    *Purpose:* the overlay is a layer over Start and Ulubione; what is typed in
+    it never moves the tab underneath. *Invariants:* (i) a result computed for
+    a non-empty query (identity `Library` with `searchQuery != ""`, spaces
+    included, also with zero hits) is drawn on Start and Ulubione on a separate
+    throwaway scroll state, never on the page's saved one; the rule reads the
+    result's identity, not the live field, so Ulubione's late result of the
+    query after close is covered too. (ii) Closing with Back (after the first
+    Back releases the focus) or with the arrow, with or without a query,
+    returns to the same card at the same offset, in the list and on the screen,
+    while the list is the same and the offset reachable, also near the list
+    end: after a Start result with documents the screen remembers (in
+    composition only) that the library has documents, and the loading Start,
+    the Start header while a query loads under the overlay, and the Start root
+    loading in a selection carried out of the search keep Start's header with
+    its field (disabled in selection), so the list area never grows under a
+    header that has not changed yet. An empty result, a zero library count and
+    the screen-wide error clear that memory. (iii) After a rotation and after
+    Back from Detail with the overlay open the same holds from the saved state;
+    the memory is rebuilt from the presented query result. (iv) Foldery keep
+    their own query holder and hub list state and are unchanged. *Consumers:*
+    `rememberContentListState` -> `layout.listState` -> `HomeRootContent` /
+    `FavoritesRootContent`; `rememberStartLibraryHasDocuments` and
+    `showsStartLoadingHeader` -> `DocumentsScreenTopBar` -> `HomeTopBar`; the
+    header's scrolled state keeps reading the saved state. *Tests:* (i)
+    `DocumentsContentListStateTest`, `SearchCloseOffsetInstrumentedTest` middle
+    and zero-hit trials; (ii) `SearchCloseOffsetInstrumentedTest` near-end and
+    crossfade trials, `StartLoadingHeaderInstrumentedTest` selection and
+    loading-field trials, `HomeLoadingHeaderTest`; (iii)
+    `StartLoadingHeaderInstrumentedTest` recreation trial and device steps;
+    (iv) device steps. Out of scope: the cached Start preview
+    (`stateIn(WhileSubscribed(5000))`) can still show a stale card first after
+    more than 5 s, as on any return to Start.
 - **Supersedes the reset of shared list state on every return (Rafael,
   2026-09-17):** Start, Ulubione, Foldery and nested document lists share one
   query, filter and selection state. Entering one of them resets it only when
