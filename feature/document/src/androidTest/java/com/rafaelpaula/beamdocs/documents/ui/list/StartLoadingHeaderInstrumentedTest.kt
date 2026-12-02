@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -109,9 +110,9 @@ class StartLoadingHeaderInstrumentedTest {
     }
 
     /**
-     * A hit selected in the search, then closed: in selection the loading page is the plain list's
-     * (count and Clear, no Start field); the returning preview keeps the selection, the field
-     * disabled, and the anchor.
+     * A hit selected in the search, then closed: while the preview loads in selection, Start's
+     * header stays (count, Clear, the field disabled) in the reference bounds, so the returning
+     * list keeps the anchor in every frame and after it settles.
      */
     @Test
     fun aSelectionMadeInTheSearchKeepsTheAnchorNearTheEnd() {
@@ -126,14 +127,21 @@ class StartLoadingHeaderInstrumentedTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.runOnIdle { scene.results.result = DocumentsUiState.Loading }
         composeRule.mainClock.advanceTimeBy(SearchCloseScene.LoadingHoldMs)
-        assertEquals("Start field while loading in selection", 0, scene.startFieldCount())
         composeRule.onNode(
             hasText(composeRule.activity.getString(R.string.selection_count, 1), substring = true) and
                 hasAnyAncestor(hasTestTag(DocumentListTestTags.TopBar)),
             useUnmergedTree = true
         ).assertExists()
+        composeRule.onNodeWithContentDescription(scene.string(R.string.cd_clear_selection)).assertExists()
+        composeRule.onNodeWithTag(DocumentListTestTags.HomeSearchField).assertIsNotEnabled()
+        val loading = scene.header()
+        scene.assertSameBounds("loading header in selection", reference.header.bar, loading.bar)
+        scene.assertSameBounds("loading search field in selection", reference.header.field, loading.field)
+        assertEquals("`Dodaj plik` in the loading header", 0, scene.addFileCount())
+
         scene.returnAndAssertAnchor(reference)
         composeRule.onNodeWithTag(DocumentListTestTags.HomeSearchField).assertIsNotEnabled()
+        composeRule.runOnIdle { assertEquals(setOf(StartHits.single().id), scene.results.selectedIds) }
     }
 
     private fun startedScene(): SearchCloseScene =

@@ -36,6 +36,43 @@ class HomeLoadingHeaderTest {
         assertEquals(false, after(success(null, all = 3), DocumentsUiState.Loading))
     }
 
+    @Test
+    fun `the Start loading header stands in for the plain list's only in selection on a Start known to have documents`() {
+        val selected = setOf(1L)
+        val loadingStart = startModes(DocumentsUiState.Loading, selectedIds = emptySet())
+        val loadingSelection = startModes(DocumentsUiState.Loading, selectedIds = selected)
+
+        assertEquals(true, loadingStart.showsStartLoadingHeader(startHasDocuments = false))
+        assertEquals(true, loadingSelection.showsStartLoadingHeader(startHasDocuments = true))
+        assertEquals(false, loadingSelection.showsStartLoadingHeader(startHasDocuments = false))
+        assertEquals(
+            false,
+            startModes(success(DocumentsResultIdentity.HomePreview, all = 3), selected).showsStartLoadingHeader(true)
+        )
+        val favorites = documentsScreenModesOf(
+            topLevelMode = DocumentsTopLevelMode.Favorites,
+            uiState = DocumentsUiState.Loading,
+            forceDocumentList = false,
+            searchQuery = "",
+            selectedIds = selected,
+            currentFilter = FolderFilter.All,
+            categoryFilter = null,
+            quickFilter = null
+        )
+        assertEquals(false, favorites.showsStartLoadingHeader(startHasDocuments = true))
+    }
+
+    private fun startModes(uiState: DocumentsUiState, selectedIds: Set<Long>) = documentsScreenModesOf(
+        topLevelMode = DocumentsTopLevelMode.Home,
+        uiState = uiState,
+        forceDocumentList = false,
+        searchQuery = "",
+        selectedIds = selectedIds,
+        currentFilter = FolderFilter.All,
+        categoryFilter = null,
+        quickFilter = null
+    )
+
     private fun after(vararg states: DocumentsUiState): Boolean =
         states.fold(false) { remembered, state -> startLibraryHasDocumentsAfter(remembered, state) }
 

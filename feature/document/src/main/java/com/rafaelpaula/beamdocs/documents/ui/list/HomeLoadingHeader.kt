@@ -44,6 +44,20 @@ internal fun rememberStartLibraryHasDocuments(
     return hasDocuments
 }
 
+/**
+ * Whether the Start loading header is shown: on the loading Start, and, once Start is known to
+ * have documents, also while a selection carried out of the search waits for the preview, so
+ * the plain list's shorter header never stands in for Start's (count, Clear, field disabled).
+ */
+internal fun DocumentsScreenModes.showsStartLoadingHeader(startHasDocuments: Boolean): Boolean =
+    contentState == DocumentsContentState.HomeLoading ||
+        (
+            startHasDocuments &&
+                surface == DocumentsSurface.Start &&
+                isSelectionMode &&
+                contentState == DocumentsContentState.Loading
+            )
+
 /** The last committed answer; a plain holder, written only after a composition is applied. */
 private class StartLibraryMemory {
     var hasDocuments: Boolean = false

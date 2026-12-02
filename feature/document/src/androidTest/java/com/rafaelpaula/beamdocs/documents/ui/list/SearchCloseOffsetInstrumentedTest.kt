@@ -74,8 +74,10 @@ class SearchCloseOffsetInstrumentedTest {
         composeRule.onNodeWithContentDescription(scene.string(R.string.cd_search_close)).performClick()
         composeRule.mainClock.advanceTimeByFrame()
         composeRule.runOnIdle { assertEquals("", scene.results.query) }
-        scene.holdStartLoading { assertLoadingHeaderKeepsTheField(scene, reference) }
+        var loading: LoadingHeader? = null
+        scene.holdStartLoading { loading = LoadingHeader(scene.header(), scene.addFileCount()) }
         scene.returnAndAssertAnchor(reference)
+        assertLoadingHeaderKeptTheField(scene, reference, loading!!)
     }
 
     @Test
@@ -97,8 +99,10 @@ class SearchCloseOffsetInstrumentedTest {
 
         scene.search(hits)
         close(scene)
-        scene.holdStartLoading { assertLoadingHeaderKeepsTheField(scene, reference) }
+        var loading: LoadingHeader? = null
+        scene.holdStartLoading { loading = LoadingHeader(scene.header(), scene.addFileCount()) }
         scene.returnAndAssertAnchor(reference)
+        assertLoadingHeaderKeptTheField(scene, reference, loading!!)
     }
 
     /** Favorites keeps receiving the query's result for a few frames after close, then its own. */
@@ -114,12 +118,20 @@ class SearchCloseOffsetInstrumentedTest {
         scene.returnAndAssertAnchor(reference)
     }
 
-    /** UI System, Start loading: after a result with documents the header keeps its field, without `Dodaj plik`. */
-    private fun assertLoadingHeaderKeepsTheField(scene: SearchCloseScene, reference: SearchCloseScene.Reference) {
-        val loading = scene.header()
-        scene.assertSameBounds("loading header", reference.header.bar, loading.bar)
-        scene.assertSameBounds("loading title", reference.header.title, loading.title)
-        scene.assertSameBounds("loading search field", reference.header.field, loading.field)
-        assertEquals("`Dodaj plik` in the loading header", 0, scene.addFileCount())
+    /**
+     * UI System, Start loading: after a result with documents the loading header kept its field,
+     * without `Dodaj plik`. Checked after the anchor, so a missing field fails on the anchor first.
+     */
+    private fun assertLoadingHeaderKeptTheField(
+        scene: SearchCloseScene,
+        reference: SearchCloseScene.Reference,
+        loading: LoadingHeader
+    ) {
+        scene.assertSameBounds("loading header", reference.header.bar, loading.header.bar)
+        scene.assertSameBounds("loading title", reference.header.title, loading.header.title)
+        scene.assertSameBounds("loading search field", reference.header.field, loading.header.field)
+        assertEquals("`Dodaj plik` in the loading header", 0, loading.addFileCount)
     }
+
+    private data class LoadingHeader(val header: SearchCloseScene.Header, val addFileCount: Int)
 }

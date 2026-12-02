@@ -93,8 +93,11 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
 
     fun header(): Header = Header(
         bar = if (surface == Surface.Start) bounds(rule.onNodeWithTag(DocumentListTestTags.TopBar)) else null,
-        title = if (surface == Surface.Start) bounds(rule.onNode(startTitle(), useUnmergedTree = true)) else null,
-        field = if (surface == Surface.Start) bounds(rule.onNode(startField(), useUnmergedTree = true)) else null
+        // In selection the title keeps its place invisibly and leaves the tree: no title then.
+        title = rule.onAllNodes(startTitle(), useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()
+            ?.let { bounds(rule.onNode(startTitle(), useUnmergedTree = true)) },
+        field = rule.onAllNodes(startField(), useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()
+            ?.let { bounds(rule.onNode(startField(), useUnmergedTree = true)) }
     )
 
     fun startFieldCount(): Int = rule.onAllNodes(startField(), useUnmergedTree = true).fetchSemanticsNodes().size

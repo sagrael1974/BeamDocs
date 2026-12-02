@@ -297,7 +297,7 @@ private fun DocumentsScreenTopBar(
         // Until the first read the actions are unknown: the empty Start drops them, so none show.
         // A reload after a result with documents keeps the field in place, so the list does not
         // grow under it; `Dodaj plik` stays absent, the title row has one height either way.
-        modes.contentState == DocumentsContentState.HomeLoading -> HomeTopBar(
+        modes.showsStartLoadingHeader(frame.startHasDocuments) -> HomeTopBar(
             horizontalPadding = horizontalPadding,
             selectionCount = selectionCount,
             onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) },
