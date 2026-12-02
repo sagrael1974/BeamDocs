@@ -51,7 +51,10 @@ internal fun HomeTopBar(
     horizontalPadding: Dp,
     selectionCount: Int,
     onClearSelection: () -> Unit,
-    /** Null on the empty and loading Start: there is nothing to search yet. */
+    /**
+     * Null on the empty Start, and on the loading Start unless its last result had documents
+     * (UI System, Start loading): there is nothing known to search yet.
+     */
     onSearchClick: (() -> Unit)?,
     /** Null on the empty and loading Start, whose welcome hero offers import itself. */
     importAction: DocumentsImportAction?

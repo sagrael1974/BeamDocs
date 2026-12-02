@@ -163,31 +163,15 @@ private fun DocumentsScreenScaffold(
             // The covered tab stays composed under the overlay but leaves the accessibility tree.
             modifier = if (searchOverlayVisible) Modifier.clearAndSetSemantics {} else Modifier,
             topBar = {
-                // The top bar is part of the page: it changes with the content's crossfade. Its
-                // search field is typed into, so a new frame of it is never held.
-                DocumentsPageCrossfade(
-                    frame = DocumentsTopBarFrame(
-                        binding = binding,
-                        modes = modes,
-                        selectionCount = selectedIds.size,
-                        scrolled = topLevelHeaderScrolled,
-                        homeDocumentCount = (uiState as? DocumentsUiState.Success)?.homeViewCounts?.all ?: 0
-                    ),
-                    keyOf = DocumentsTopBarFrame::pageKey,
-                    label = "documents_top_bar",
-                    holdIncoming = false,
-                    instant = { it.binding.startupReveal.pendingNow }
-                ) { frame ->
-                    DocumentsScreenTopBar(
-                        binding = frame.binding,
-                        modes = frame.modes,
-                        state = state,
-                        selectionCount = frame.selectionCount,
-                        scrolled = frame.scrolled,
-                        horizontalPadding = overlayLayout.horizontalContentPadding,
-                        homeDocumentCount = frame.homeDocumentCount
-                    )
-                }
+                DocumentsScreenTopBarHost(
+                    binding = binding,
+                    modes = modes,
+                    state = state,
+                    uiState = uiState,
+                    selectionCount = selectedIds.size,
+                    scrolled = topLevelHeaderScrolled,
+                    horizontalPadding = overlayLayout.horizontalContentPadding
+                )
             },
             containerColor = MaterialTheme.colorScheme.background,
         ) { padding ->
@@ -241,13 +225,48 @@ private fun DocumentsScreenScaffold(
     }
 }
 
+/**
+ * The top bar is part of the page: it changes with the content's crossfade. Its search field is
+ * typed into, so a new frame of it is never held.
+ */
+@Composable
+private fun DocumentsScreenTopBarHost(
+    binding: DocumentsScreenBinding,
+    modes: DocumentsScreenModes,
+    state: DocumentsScreenState,
+    uiState: DocumentsUiState,
+    selectionCount: Int,
+    scrolled: Boolean,
+    horizontalPadding: Dp
+) {
+    val startHasDocuments = rememberStartLibraryHasDocuments(binding = binding, modes = modes, uiState = uiState)
+    DocumentsPageCrossfade(
+        frame = DocumentsTopBarFrame(
+            binding = binding,
+            modes = modes,
+            selectionCount = selectionCount,
+            scrolled = scrolled,
+            homeDocumentCount = (uiState as? DocumentsUiState.Success)?.homeViewCounts?.all ?: 0,
+            startHasDocuments = startHasDocuments
+        ),
+        keyOf = DocumentsTopBarFrame::pageKey,
+        label = "documents_top_bar",
+        holdIncoming = false,
+        instant = { it.binding.startupReveal.pendingNow }
+    ) { frame ->
+        DocumentsScreenTopBar(frame = frame, state = state, horizontalPadding = horizontalPadding)
+    }
+}
+
 /** What the top bar draws; an outgoing top bar keeps its own while it fades. [toString] is redacted. */
 private data class DocumentsTopBarFrame(
     val binding: DocumentsScreenBinding,
     val modes: DocumentsScreenModes,
     val selectionCount: Int,
     val scrolled: Boolean,
-    val homeDocumentCount: Int
+    val homeDocumentCount: Int,
+    /** [rememberStartLibraryHasDocuments]: the loading Start keeps its search field. */
+    val startHasDocuments: Boolean
 ) {
     val pageKey: DocumentsPageKey
         get() = binding.pageKey
@@ -257,14 +276,13 @@ private data class DocumentsTopBarFrame(
 
 @Composable
 private fun DocumentsScreenTopBar(
-    binding: DocumentsScreenBinding,
-    modes: DocumentsScreenModes,
+    frame: DocumentsTopBarFrame,
     state: DocumentsScreenState,
-    selectionCount: Int,
-    scrolled: Boolean,
-    horizontalPadding: Dp,
-    homeDocumentCount: Int
+    horizontalPadding: Dp
 ) {
+    val binding = frame.binding
+    val modes = frame.modes
+    val selectionCount = frame.selectionCount
     when {
         modes.isFoldersRoot -> FoldersRootTopBar(
             onSearchClick = state::openFolderSearch,
@@ -273,26 +291,35 @@ private fun DocumentsScreenTopBar(
             onFilterClick = { state.showFolderFilterSheet = true }
         )
         modes.isFavoritesRoot -> FavoritesRootTopBar(
-            scrolled = scrolled,
+            scrolled = frame.scrolled,
             onSearchClick = state::openFavoritesSearch
         )
         // Until the first read the actions are unknown: the empty Start drops them, so none show.
+        // A reload after a result with documents keeps the field in place, so the list does not
+        // grow under it; `Dodaj plik` stays absent, the title row has one height either way.
         modes.contentState == DocumentsContentState.HomeLoading -> HomeTopBar(
             horizontalPadding = horizontalPadding,
             selectionCount = selectionCount,
             onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) },
-            onSearchClick = null,
+            onSearchClick = state::openHomeSearch.takeIf { frame.startHasDocuments },
             importAction = null
         )
         modes.showHomeDashboard || modes.showHomeEmptyWelcome || modes.isHomeInlineSearchActive -> {
-            // The empty Start has nothing to search, and its welcome hero offers import itself.
-            val libraryEmpty = homeContentStateFor(homeDocumentCount) == HomeContentState.Empty
+            // The empty Start has nothing to search, and its welcome hero offers import itself. A
+            // query loading under the search overlay keeps the field as the loading Start does, so
+            // the outgoing list is not measured taller.
+            val loading = modes.contentState == DocumentsContentState.Loading
+            val libraryEmpty = if (loading) {
+                !frame.startHasDocuments
+            } else {
+                homeContentStateFor(frame.homeDocumentCount) == HomeContentState.Empty
+            }
             HomeTopBar(
                 horizontalPadding = horizontalPadding,
                 selectionCount = selectionCount,
                 onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) },
                 onSearchClick = state::openHomeSearch.takeUnless { libraryEmpty },
-                importAction = binding.importAction.takeUnless { libraryEmpty }
+                importAction = binding.importAction.takeUnless { libraryEmpty || loading }
             )
         }
         state.isSearchMode -> SearchTopAppBar(
