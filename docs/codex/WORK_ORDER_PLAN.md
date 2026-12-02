@@ -117,6 +117,17 @@ Kierunek z rozmowy 26.11 (propozycja, **nie decyzja**):
 - darmowa próbka liczona w dokumentach, nie w dniach;
 - jeden jednorazowy zakup, bez subskrypcji; weryfikacja zakupu na telefonie, bez serwera (ryzyko piractwa przyjęte świadomie).
 
+Uzupełnienie z przeglądu 01–02.12 (Claude i GPT; nadal propozycja, **nie decyzja**; różnice wobec kierunku z 26.11):
+
+- **Free szersze o trzy rzeczy:** oznaczanie dokumentów jako „Ważne” z filtrem, szukanie po nazwie i dacie, podgląd i kopiowanie tekstu jednego dokumentu;
+- **szukanie w treści to główny powód zakupu:** Free widzi liczbę trafień („znaleziono też N dokumentów z tą frazą w treści”); licznik obejmuje tylko dokumenty znalezione dzięki treści OCR, bez tych, które są już w darmowych wynikach po nazwie;
+- **podpis: 3 dokumenty za darmo.** Pozostała pula widoczna przed akcją, użycie liczone dopiero po udanym zapisie; anulowanie, błąd zapisu i poprawka tego samego dokumentu puli nie zużywają; usunięcie podpisanego dokumentu jej nie oddaje, przywrócenie z kopii jej nie zużywa;
+- **terminy: 3 aktywne za darmo.** To pojemność odnawialna, nie próbka, żeby zakładka Terminy nie była ścianą dla Free;
+- **Smart Organization: próbka w dokumentach, wielkość otwarta.** Ustalić testem na rzeczywistych dokumentach: numer dokumentu z pierwszą trafną sugestią i to, czy sugestia oszczędziła ręcznej zmiany nazwy albo wyboru folderu;
+- **cena startowa 9,99 € jednorazowo.** Hipoteza z porównania (jednorazowe skanery ok. 3–10 USD, Genius Scan Ultra 39,99 USD rocznie z usługami chmurowymi), nie wynik testu;
+- **oferta Pro bez twardego paywalla:** opcjonalne „Porównaj Free i Pro” w onboardingu, liczniki przed akcją, komunikat w wyszukiwarce;
+- **próbki resetują się po reinstalacji, przyjąć świadomie.** Liczników nie dopisywać do `.bdbak`: kopia nie zawiera dziś liczników ani stanu Pro (`BdbakWorkspacePayload`), a `BeamDocs_App_Flow.md` wyklucza dane billing/Pro i DataStore z kopii folderowej.
+
 Otwarte decyzje: kierunek modelu, cena, wielkość próbki, weryfikacja bez serwera.
 
 Do zrobienia przy wdrożeniu:
@@ -124,7 +135,8 @@ Do zrobienia przy wdrożeniu:
 - przegląd planu z sierpnia względem kodu (26.11): Fill and Sign zlikwidował podpisane kopie (próg „3 podpisane kopie” nie ma celu), OCR ma jednego właściciela `EnqueueDocumentOcrUseCase`, lista do usunięcia limitu 60 jest niepełna (`DocumentsDao`, `A4CopyRegistrar`, `SavePostScanReviewUseCase`, `DocumentDetailPostScanActions`), flaga `is_pro_unlocked` nie ma dziś żadnego zapisu;
 - paywall w nowym stylu, osobna treść na każde wejście; **wejście z Ustawień bez chipa „Osiągnięto limit dokumentów”** (znalezisko testera, screen-0032; przyczyna: `PaywallContent.kt:48-51` mapuje każde źródło na treść limitu);
 - liczba mnoga w komunikatach próbki od pierwszego dnia;
-- integracja Google Play Billing (jeden produkt jednorazowy, potwierdzenie w 3 dni, zakupy oczekujące bez odblokowania);
+- integracja Google Play Billing (jeden produkt jednorazowy, potwierdzenie w 3 dni, zakupy oczekujące bez odblokowania); Play Billing Library 8 lub nowsza (wymóg Google Play od 31.08.2026, zakupy oczekujące włączane jawnie); prowizja w EOG od 30.06.2026: 10% opłaty serwisowej i 5% za płatności Google do pierwszego 1 mln USD rocznie (stan na 01.12, potwierdzić w Play Console);
+- **próba płatności bez uprawnienia `INTERNET`** — razem z kontem Play Console dopiero na końcu, przed testami w Sklepie Play (decyzja Rafaela, 01.12). Manifest usuwa `INTERNET` i `ACCESS_NETWORK_STATE` przez `tools:node="remove"`, a `PrivacyBaselineConfigTest` czyta tylko manifest źródłowy, więc sprawdzić scalony manifest gotowego pakietu. Na koncie testera: zakup od PENDING do PURCHASED i Pro dopiero po zakupie; odzyskanie Pro po reinstalacji na tym samym koncie; Pro w trybie samolotowym po potwierdzonym zakupie (wynik zakupu zapisany lokalnie); zwrot z cofnięciem uprawnienia i czas, po którym Pro znika; inne konto Google. Do czasu próby zdanie o braku dostępu do internetu w opisie sklepu i na paywallu jest robocze;
 - aktualizacja §Free vs Pro i §Billing w `BeamDocs_Project_Memory.md` oraz wierszy 41–43 i 85 w `PROTECTED_DECISION_REGISTRY.md`;
 - onboarding: „Porównaj Free i Pro” czeka na ten krok.
 
@@ -175,3 +187,4 @@ Do zrobienia przy wdrożeniu:
 - 01.12.2026 — krok 2: zakres 2.3c zatwierdzony, D1–D2 wg rekomendacji (Rafael: „Tak, wg rekomendacji”).
 - 01.12.2026 — krok 2: poprawka po QA 2.3a `codex/status-bar-transparent` (pas Quiet Professional nad Startem w B na API ≤ 34; pasek stanu przezroczysty na każdym API, kontrakt w `docs/design.md` → Theme switch (F4a) → Status bar), zakres v2 zatwierdzony (Rafael: „Tak, po 2.3b”).
 - 01.12.2026 — krok 2: poprawka po QA 2.3a `codex/start-scan-cancel-offset` (anulowany skan ML Kit przesuwał listę Startu na końcu listy; nagłówek zakładki i dolna powłoka na wcięciach pasków niezależnych od widoczności na API ≥ 30), zakres v3 wariant B zatwierdzony (Rafael: „Tak, B po 2.3b”).
+- 02.12.2026 — krok 6: dopisane uzupełnienie z przeglądu 01–02.12 (propozycja, nie decyzja; Rafael: „dopisz”); konto Play Console i próba płatności bez `INTERNET` dopiero na końcu, przed testami w Sklepie Play (decyzja Rafaela, 01.12); kolejność kroków bez zmian.
