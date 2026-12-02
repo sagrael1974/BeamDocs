@@ -14,7 +14,7 @@
 |---|---|---|
 | 0 | Rozgrzewka: liczba mnoga w komunikatach + zaległe sprawdzenia na telefonie | w toku: 0a zrobione 26.11 (#346); 0b zrobione (#347, scalone bez QA D0 na decyzję Rafaela); zaległe sprawdzenia na telefonie nadal odłożone (sekcja 6), przypomnieć przed krokiem 2 |
 | 1 | Redesign B — domknięcie tablic i fundament w kodzie; równolegle obrót stron R0–R4 | w toku: decyzje zamknięte i zapisane 28.11 (`codex/redesign-b-docs`); ciemne tablice: bez kolejnych, ciemny tryb sprawdzamy w renderach Compose (decyzja 29.11, render dopiero w F4 i w slice'ach ekranów); fundament w `:core:ui` w czterech slice'ach F1–F4, F1 kolory scalone (#369), F2 typografia scalona (#370), F3 kształty scalone (#371), F4a przełącznik motywu i snackbar scalone (#372, `2639b885`), F4b token sheet scalony (#373, `12e0eda4`; wartości `derived` potwierdzone 29.11); R0–R4 i R3a–R3c scalone |
-| 2 | Redesign B — ekrany | 2.0 emulator `BeamDocs_D2` (#374), 2.1 mechanizm + Start w B (#375), 2.2 struktura Startu B (#376, bdb6a66c) 2.3a shell w B (#377, 27708fbd) i 2.3b pasek zaznaczenia (#378, efdaca9b) i 2.3c osłony skanu (#379, 47090d1d) scalone; poprawka po 2.3a `codex/start-scan-cancel-offset` (anulowany skan ML Kit nie przesuwa listy Startu) w PR |
+| 2 | Redesign B — ekrany | 2.0 emulator `BeamDocs_D2` (#374), 2.1 mechanizm + Start w B (#375), 2.2 struktura Startu B (#376, bdb6a66c) 2.3a shell w B (#377, 27708fbd) i 2.3b pasek zaznaczenia (#378, efdaca9b) i 2.3c osłony skanu (#379, 47090d1d) scalone; poprawki po 2.3 scalone: pasek statusu (#380), lint (#381), przewinięcie po anulowaniu skanu (#382), przewinięcie po zamknięciu Szukaj (#384), świeży podgląd Startu (#385, a2ad8114); następna: kolejka „Poprawki po 2.3” (sekcja Krok 2), potem kolejne ekrany |
 | 3 | Narzędzia stron — interfejs: obrót (R5) i zmiana kolejności stron | do zrobienia |
 | 4 | Skan dowodu / paszportu | do zrobienia |
 | 5 | Łączenie PDF | do zrobienia |
@@ -72,6 +72,17 @@ Start, Foldery, Ulubione, Folder, PostScan, Podgląd (Detail), Szukaj, Ustawieni
 **Podział Startu (Rafael, 29.11, „Tak, ruszaj”):** 2.0 emulator `BeamDocs_D2` (API 33) dla kryteriów 200% na Androidzie poniżej 14 (AVD, allowlista runnera QA, `COMMANDS.md`, `WORKER_BRIEF.md`; bez zmiany zachowania); 2.1 mechanizm włączania ekranów (`BeamScreenTheme` + rejestr `RedesignBScreens`, kontrakt w `docs/design.md` → Screen opt-in (step 2)) i Start w B w obecnym układzie, Szukaj przypięte w Quiet Professional; 2.2 struktura Startu B wg `BeamDocs_App_Flow.md` (nagłówek z tytułem Bricolage i `Dodaj plik`, stałe pole szukania, bento, `Ostatnio dodane` + `Wszystkie`); 2.3 shell w B, podzielony (30.11) na 2.3a (mechanizm `BeamScreen.Shell`, pasek nawigacji-pigułka, okrągły Skanuj, układy dużej czcionki A/B/C, odstęp końca list, snackbar shella, pasek statusu jako krok QA), 2.3b (pasek zaznaczenia) i 2.3c (osłony skanu); scrim menu dokumentu i szyna nawigacji odroczone. Kryteria 200% na Androidzie poniżej 14 sprawdzamy na `BeamDocs_D2`.
 
 **Reguła zgodności z tablicą (Rafael, 29.11):** każdy slice ekranu przechwytuje swoją tablicę z kanwy HTML w szerokości telefonu oraz ekran Compose na emulatorze w tej samej szerokości dp z tą samą syntetyczną zawartością, pokazuje oba obok siebie z listą różnic (układ, odstępy, tokeny kolorów, rozmiary pisma; bez porównania pikseli) i dostaje zgodę Rafaela w czacie. Slice działa na przydzielonym emulatorze BeamDocs; wynik to „brak nierozstrzygniętej różnicy”, a każda zamierzona różnica powołuje się na regułę z dokumentu właścicielskiego albo zatwierdzoną decyzję. Prywatne zrzuty tablic nie trafiają do dowodów w PR. Dokumenty właścicielskie (tokeny `docs/design.md`, reguły 150/200%, dostępność) wygrywają z tablicą; tablice tylko jasne porównujemy w ciemnym z tokenami „Granat przygaszony”.
+
+**Poprawki po 2.3 (Rafael, 02.12: „wpisz”, przed kolejnymi ekranami):** błędy znalezione w QA slice'ów #384 i #385, wcześniej rozrzucone jako karty sesji. Każda pozycja to zwykły slice (tabela zakresu → Codex → zgoda Rafaela), po kolei, nie równolegle:
+
+1. Wybór folderu w PostScan nie przewija się (blokuje zapis po skanie do folderu spoza ekranu).
+2. Start przy powrocie z zakładki / Wstecz: przez 1–2 klatki widać sam nagłówek bez listy.
+3. Klawiaturowe Wstecz z Szukaj przenosi fokus w głąb Startu zamiast na pole szukania / nagłówek.
+4. Czerwony test przywracania `DocumentsListPageMotion` (błąd sprzed #384).
+5. Podgląd (Detail) miga komunikatem „plik niedostępny” przy usuwaniu.
+6. Uzupełnienie 2.3b: asercja `titleMedium` i notka o AVD w `docs/design.md`.
+
+Pozycje 2–4 dotykają tych samych plików Startu i listy — jeden slice albo kolejne slice'y, nigdy równolegle.
 
 Kafle bento na Starcie i chipy filtrów w Ulubionych: decyzje zapisane 28.11 w `BeamDocs_App_Flow.md` (Start / Home Route, Ulubione). Szczegóły zachowania (np. liczba wierszy „Ostatnio dodane”, wybór chipów) rozstrzyga plan każdego slice'a.
 
@@ -149,7 +160,7 @@ Do zrobienia przy wdrożeniu:
 
 ## 3. Poza kolejnością (na decyzję Rafaela)
 
-- **Świeży podgląd Startu po powrocie (`codex/start-preview-freshness`, slice 1)** — poprawka poza kolejnością, zatwierdzona 02.12.2026 (Rafael: „tak”, zakres v4 z uzupełnieniem; F18: „B (rekomendacja)”). Termin: wg Rafaela, przed kolejnymi ekranami kroku 2. Zmienia główny przepływ (powrót na Start) i granicę zleceń miniatur (tylko przy widocznym Starcie). Inwarianty, właściciele i testy: App Flow → Start / Home Route → „Return to Start”; slice 2 (zapis tuż przed automatycznym powrotem) tylko po pomiarze AC7.
+- **Świeży podgląd Startu po powrocie (`codex/start-preview-freshness`, slice 1)** — scalone 02.12.2026 (#385, `a2ad8114`); slice 2 niepotrzebny (pomiar AC7: 0 starych klatek). Poprawka poza kolejnością, zatwierdzona 02.12.2026 (Rafael: „tak”, zakres v4 z uzupełnieniem; F18: „B (rekomendacja)”). Termin: wg Rafaela, przed kolejnymi ekranami kroku 2. Zmienia główny przepływ (powrót na Start) i granicę zleceń miniatur (tylko przy widocznym Starcie). Inwarianty, właściciele i testy: App Flow → Start / Home Route → „Return to Start”; slice 2 (zapis tuż przed automatycznym powrotem) tylko po pomiarze AC7.
 - **Kopia A4 bez wejścia w interfejsie** — odłożona przy SEC2 (pozycja 1 ustaleń SEC2).
 - **Otwarty PR #227** (izolowany tester pierwszego użytkownika).
 - **Porządki:** zablokowane foldery worktree `BeamDocs-wt-d2` i `BeamDocs-wt-fill-sign-r6`, stare pliki dashboardu, lokalna gałąź `claude/gifted-hofstadter-0eef6c`.
@@ -190,3 +201,4 @@ Do zrobienia przy wdrożeniu:
 - 01.12.2026 — krok 2: poprawka po QA 2.3a `codex/start-scan-cancel-offset` (anulowany skan ML Kit przesuwał listę Startu na końcu listy; nagłówek zakładki i dolna powłoka na wcięciach pasków niezależnych od widoczności na API ≥ 30), zakres v3 wariant B zatwierdzony (Rafael: „Tak, B po 2.3b”).
 - 02.12.2026 — poza kolejnością: `start-preview-freshness` slice 1 (powrót na Start bez starej klatki), zakres v4 zatwierdzony (Rafael: „tak”), F18 wariant B (Rafael: „B (rekomendacja)”); kolejność kroków bez zmian.
 - 02.12.2026 — krok 6: dopisane uzupełnienie z przeglądu 01–02.12 (propozycja, nie decyzja; Rafael: „dopisz”); konto Play Console i próba płatności bez `INTERNET` dopiero na końcu, przed testami w Sklepie Play (decyzja Rafaela, 01.12); kolejność kroków bez zmian.
+- 02.12.2026 — krok 2: #380–#382, #384 i #385 scalone; pięć nieruszonych kart sesji i uzupełnienie 2.3b zebrane w jedną kolejkę „Poprawki po 2.3” przed kolejnymi ekranami (Rafael: „pospraztaj i wpisz”); sesje poboczne nie zakładają już własnych sesji (`WORKER_BRIEF.md` → Roles).

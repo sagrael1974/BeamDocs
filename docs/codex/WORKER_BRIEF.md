@@ -34,6 +34,12 @@ about 65-70k, so a subagent worker is about 15-20% cheaper for the same work.
   writes the slice's test scenarios before the build and checks the PR against
   them after it (see Independent QA). It never changes the worker's branch.
 
+- **Only the coordinator starts sessions.** A worker, a QA agent or any
+  side session never starts or proposes another session or session card; it
+  lists every follow-up it finds in its report, and the coordinator adds them
+  to one queue in `WORK_ORDER_PLAN.md` for Rafael (02.12.2026: chains of
+  sessions three levels deep left follow-ups scattered across eight sessions).
+
 Order of one slice: acceptance criteria gate → Codex scope review →
 Rafael's approval → QA scenarios → build → review → QA check → Rafael's
 "scal".
