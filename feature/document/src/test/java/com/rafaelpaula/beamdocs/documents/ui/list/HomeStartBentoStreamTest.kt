@@ -81,7 +81,7 @@ class HomeStartBentoStreamTest {
         val repository = FakeDocumentsRepository(listOf(doc(1L, SOURCE_TYPE_SCAN)))
         val latestScan = MutableSharedFlow<LatestScanSummary?>()
         repository.latestScanSource = latestScan
-        val viewModel = createDocumentsViewModel(dispatcher = dispatcher, repository = repository)
+        val viewModel = endWithTest(createDocumentsViewModel(dispatcher = dispatcher, repository = repository))
         backgroundScope.launch { viewModel.homeUiState.collect {} }
         runCurrent()
 
@@ -97,7 +97,7 @@ class HomeStartBentoStreamTest {
     fun `a failed unfiled count is the error state and retry reads again`() = runTest(dispatcher) {
         val repository = FakeDocumentsRepository(listOf(doc(1L, SOURCE_TYPE_SCAN)))
         repository.unfiledCountSource = flow { throw IllegalStateException("read failed") }
-        val viewModel = createDocumentsViewModel(dispatcher = dispatcher, repository = repository)
+        val viewModel = endWithTest(createDocumentsViewModel(dispatcher = dispatcher, repository = repository))
         backgroundScope.launch { viewModel.homeUiState.collect {} }
         viewModel.homeUiState.filterIsInstance<DocumentsUiState.Error>().first()
 
@@ -112,7 +112,7 @@ class HomeStartBentoStreamTest {
     fun `a failed latest scan read is the error state`() = runTest(dispatcher) {
         val repository = FakeDocumentsRepository(listOf(doc(1L, SOURCE_TYPE_SCAN)))
         repository.latestScanSource = flow { throw IllegalStateException("read failed") }
-        val viewModel = createDocumentsViewModel(dispatcher = dispatcher, repository = repository)
+        val viewModel = endWithTest(createDocumentsViewModel(dispatcher = dispatcher, repository = repository))
 
         val state = viewModel.homeUiState.filterIsInstance<DocumentsUiState.Error>().first()
 
@@ -122,7 +122,7 @@ class HomeStartBentoStreamTest {
     private suspend fun kotlinx.coroutines.test.TestScope.homeSuccess(
         repository: FakeDocumentsRepository
     ): DocumentsUiState.Success {
-        val viewModel = createDocumentsViewModel(dispatcher = dispatcher, repository = repository)
+        val viewModel = endWithTest(createDocumentsViewModel(dispatcher = dispatcher, repository = repository))
         backgroundScope.launch { viewModel.homeUiState.collect {} }
         return viewModel.homeUiState.filterIsInstance<DocumentsUiState.Success>().first()
     }

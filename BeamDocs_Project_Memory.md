@@ -222,6 +222,9 @@ Current product decisions:
   top-level empty/reminder shell instead of a blocking spinner. The shared
   `DocumentsViewModel` also prewarms the full library state after Home's first
   frame so Foldery and Przypomnienia are usually ready before the user switches tabs.
+  Start's preview likewise reads for the shared ViewModel's life once Start has
+  been shown, so a return to Start draws current data on its first frame; it
+  asks for thumbnails only while Start is shown (App Flow, "Return to Start").
   This is UI-state polish only: document queries, reminders, folder filters,
   pending scan semantics, OCR and storage behavior are unchanged.
 

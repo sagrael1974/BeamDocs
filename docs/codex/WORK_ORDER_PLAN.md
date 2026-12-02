@@ -149,6 +149,7 @@ Do zrobienia przy wdrożeniu:
 
 ## 3. Poza kolejnością (na decyzję Rafaela)
 
+- **Świeży podgląd Startu po powrocie (`codex/start-preview-freshness`, slice 1)** — poprawka poza kolejnością, zatwierdzona 02.12.2026 (Rafael: „tak”, zakres v4 z uzupełnieniem; F18: „B (rekomendacja)”). Termin: wg Rafaela, przed kolejnymi ekranami kroku 2. Zmienia główny przepływ (powrót na Start) i granicę zleceń miniatur (tylko przy widocznym Starcie). Inwarianty, właściciele i testy: App Flow → Start / Home Route → „Return to Start”; slice 2 (zapis tuż przed automatycznym powrotem) tylko po pomiarze AC7.
 - **Kopia A4 bez wejścia w interfejsie** — odłożona przy SEC2 (pozycja 1 ustaleń SEC2).
 - **Otwarty PR #227** (izolowany tester pierwszego użytkownika).
 - **Porządki:** zablokowane foldery worktree `BeamDocs-wt-d2` i `BeamDocs-wt-fill-sign-r6`, stare pliki dashboardu, lokalna gałąź `claude/gifted-hofstadter-0eef6c`.
@@ -187,4 +188,5 @@ Do zrobienia przy wdrożeniu:
 - 01.12.2026 — krok 2: zakres 2.3c zatwierdzony, D1–D2 wg rekomendacji (Rafael: „Tak, wg rekomendacji”).
 - 01.12.2026 — krok 2: poprawka po QA 2.3a `codex/status-bar-transparent` (pas Quiet Professional nad Startem w B na API ≤ 34; pasek stanu przezroczysty na każdym API, kontrakt w `docs/design.md` → Theme switch (F4a) → Status bar), zakres v2 zatwierdzony (Rafael: „Tak, po 2.3b”).
 - 01.12.2026 — krok 2: poprawka po QA 2.3a `codex/start-scan-cancel-offset` (anulowany skan ML Kit przesuwał listę Startu na końcu listy; nagłówek zakładki i dolna powłoka na wcięciach pasków niezależnych od widoczności na API ≥ 30), zakres v3 wariant B zatwierdzony (Rafael: „Tak, B po 2.3b”).
+- 02.12.2026 — poza kolejnością: `start-preview-freshness` slice 1 (powrót na Start bez starej klatki), zakres v4 zatwierdzony (Rafael: „tak”), F18 wariant B (Rafael: „B (rekomendacja)”); kolejność kroków bez zmian.
 - 02.12.2026 — krok 6: dopisane uzupełnienie z przeglądu 01–02.12 (propozycja, nie decyzja; Rafael: „dopisz”); konto Play Console i próba płatności bez `INTERNET` dopiero na końcu, przed testami w Sklepie Play (decyzja Rafaela, 01.12); kolejność kroków bez zmian.

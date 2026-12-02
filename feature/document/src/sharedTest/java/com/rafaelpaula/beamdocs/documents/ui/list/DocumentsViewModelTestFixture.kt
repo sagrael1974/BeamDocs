@@ -26,7 +26,10 @@ import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.folders.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.folders.domain.usecase.FolderCommands
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.job
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -136,10 +139,23 @@ internal class FakeDocumentsRepository(
     override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> {
         recentDocumentLimits += limit
         recentDocumentsFailure?.let { failure -> return flow { throw failure } }
-        return documents.map { it.take(limit) }
+        recentSource?.let { source -> return source.map { it.take(limit) } }
+        // As the DAO: committed documents only. The list order stands for the date added unless
+        // [recentByDateAdded] sorts it as the query does.
+        return documents.map { list ->
+            val committed = list.filterNot { it.isPending }
+            (if (recentByDateAdded) committed.sortedByDescending { it.createdAt } else committed).take(limit)
+        }
     }
 
-    override fun getDocumentCount(): Flow<Int> = MutableStateFlow(documents.value.size)
+    /** Replaces the recent reads when set, so a test can hold Start's preview behind the library. */
+    var recentSource: Flow<List<DocumentItem>>? = null
+
+    /** Sorts the recent reads by date added, newest first, as `ORDER BY createdAt DESC` does. */
+    var recentByDateAdded = false
+
+    /** As the DAO's count: follows [documents] and leaves pending documents out. */
+    override fun getDocumentCount(): Flow<Int> = documents.map { list -> list.count { !it.isPending } }
 
     /** Replaces the unfiled-count read when set, so a test can hold or fail it. */
     var unfiledCountSource: Flow<Int>? = null
@@ -243,7 +259,8 @@ internal class FakeDocumentsRepository(
 internal class FakeDocumentRemindersRepository(
     initialReminders: List<DocumentReminder> = emptyList()
 ) : DocumentRemindersRepository {
-    private val reminders = MutableStateFlow(initialReminders)
+    /** The committed reminders; a test changes them directly, as a saved write would. */
+    val reminders = MutableStateFlow(initialReminders)
     override fun observeCommittedReminders(): Flow<List<DocumentReminder>> = reminders
     override suspend fun getCommittedReminders(): List<DocumentReminder> = emptyList()
     override fun observeDocumentReminders(documentId: Long): Flow<List<DocumentReminder>> = emptyFlow()
@@ -292,6 +309,16 @@ internal class FakeOcrScheduler : OcrScheduler {
 internal class FakeReminderScheduler : ReminderScheduler {
     override fun schedule(reminder: DocumentReminder) = Unit
     override fun cancel(reminderId: String) = Unit
+}
+
+/**
+ * Cancels the real `viewModelScope` when the test ends. Start's preview reads for the ViewModel's
+ * whole life once collected, and its date context waits for midnight, so without this the test
+ * scheduler never runs idle and the test hangs.
+ */
+internal fun TestScope.endWithTest(viewModel: DocumentsViewModel): DocumentsViewModel {
+    backgroundScope.coroutineContext.job.invokeOnCompletion { viewModel.viewModelScope.cancel() }
+    return viewModel
 }
 
 /** One delivered event with the list state its collector saw at the moment it arrived. */

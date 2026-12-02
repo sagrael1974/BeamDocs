@@ -441,9 +441,47 @@ Start is the scanner hub and first screen:
     crossfade trials, `StartLoadingHeaderInstrumentedTest` selection and
     loading-field trials, `HomeLoadingHeaderTest`; (iii)
     `StartLoadingHeaderInstrumentedTest` recreation trial and device steps;
-    (iv) device steps. Out of scope: the cached Start preview
-    (`stateIn(WhileSubscribed(5000))`) can still show a stale card first after
-    more than 5 s, as on any return to Start.
+    (iv) device steps. A return to Start after a change: "Return to Start"
+    below.
+- **Return to Start (Rafael, 2026-12-02, `start-preview-freshness` slice 1,
+  scope v4 and its supplement; decision B on F18 the same day):** *Purpose:* a
+  change saved while Start was not shown is on Start's first content frame
+  when the user comes back, without a loading frame and without the content
+  from before the change. *Invariants:* (i) Start's preview
+  (`DocumentsListStreams.home` -> `HomePreviewStream`) reads from Start's first
+  collection for the rest of the shared `DocumentsViewModel`'s life, as the
+  prewarmed library does. When all reads after a change finished before the
+  return, the first content frame is current and consistent - cards, `all`,
+  `bez folderu`, `Ostatni skan`, `Terminy` and the empty Start after the last
+  document is deleted come from one state - and a plain return with nothing
+  changed keeps the header and the list anchor in place. (ii) A write right
+  before an automatic return (Detail -> Usuń, the orphan delete, PostScan ->
+  save) may still be read after the return; that window is measured for a
+  conditional slice 2 and not promised here. (iii) The preview asks for
+  thumbnails (`resolvePreviewThumbnails`) and feeds its refs to the resolver
+  (`onEmission`) only while Start collects `homeUiState`; otherwise the
+  prewarmed library's complete list owns the resolver's refs. Before that
+  prewarm (Start left before its first reveal) nothing else records the refs,
+  so the unobserved preview still feeds them, without asking for thumbnails.
+  A document added
+  while Start was away has its card from the first frame and its card asks for
+  the image, which may load in as any image does. (iv) A preview read that
+  fails while Start is not shown keeps Start's last result; the next time Start
+  collects, the preview alone reads once more (library and Retry counter
+  untouched), and a failure of that read is the screen-wide error, so it
+  cannot loop. An error seen before leaving, or with no result yet, is the
+  first frame of the return and the preview reads again; leaving during that
+  read cancels it and the next return starts it once. A failure while Start is
+  shown and Retry behave as before. Exception: after a failed read, the last
+  result may predate a change until that read. Not promised: a return while
+  the reads after a change are still running, and the first frame after a tab
+  switch with a filter active or of a kept composition that resumes (measured
+  diagnostically). *Consumers:* Start via `rememberDocumentsRouteViewState` ->
+  `rememberDocumentsPresentedPage`; `DocumentThumbnailResolver` through
+  `onEmission` and `resolvePreviewThumbnails`. *Tests:* (i)
+  `HomePreviewReturnTest`, `StartReturnInstrumentedTest`; (ii) device
+  measurement (AC7); (iii) `HomePreviewThumbnailGateTest`; (iv)
+  `HomePreviewRestartTest`.
 - **Supersedes the reset of shared list state on every return (Rafael,
   2026-09-17):** Start, Ulubione, Foldery and nested document lists share one
   query, filter and selection state. Entering one of them resets it only when

@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -907,15 +908,17 @@ class DocumentsViewModelThumbnailTest {
             viewModel.uiState.collect {}
         }
 
-    private fun createViewModel(
+    private fun TestScope.createViewModel(
         repository: FakeDocumentsRepository,
         remindersRepository: FakeDocumentRemindersRepository = FakeDocumentRemindersRepository(),
         foldersRepository: FakeFoldersRepository = FakeFoldersRepository()
-    ): DocumentsViewModel = createDocumentsViewModel(
-        dispatcher = dispatcher,
-        repository = repository,
-        remindersRepository = remindersRepository,
-        foldersRepository = foldersRepository
+    ): DocumentsViewModel = endWithTest(
+        createDocumentsViewModel(
+            dispatcher = dispatcher,
+            repository = repository,
+            remindersRepository = remindersRepository,
+            foldersRepository = foldersRepository
+        )
     )
 
     private fun document(
