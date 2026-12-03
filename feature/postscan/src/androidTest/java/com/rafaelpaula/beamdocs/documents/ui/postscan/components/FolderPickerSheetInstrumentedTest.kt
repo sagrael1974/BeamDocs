@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -150,10 +149,10 @@ class FolderPickerSheetInstrumentedTest {
         assertFalse("newFolderHiddenAtOpen", isVisible(newFolder))
         assertTrue("newFolderVisibleAfterSwipes", swipeUpUntilVisible(newFolder))
         var back = 0
-        while ((listScrollOffset() ?: 0f) > 0f && back++ < 6 * MAX_SWIPES) {
+        while (checkNotNull(listScrollOffset()) > 0f && back++ < 6 * MAX_SWIPES) {
             dragSheetDown(minOf(checkNotNull(listScrollOffset()) + 40f, 400f))
         }
-        assertEquals("listBackAtTopAfterSwipeDown", 0f, listScrollOffset() ?: 0f, 0f)
+        assertEquals("listBackAtTopAfterSwipeDown", 0f, checkNotNull(listScrollOffset()), 0f)
         assertTrue("titleAndNoFolderBackAfterSwipeDown", topShown())
         assertTrue("newFolderVisibleAgain", swipeUpUntilVisible(newFolder))
         composeRule.onNodeWithText(newFolder).performClick()
@@ -190,13 +189,6 @@ class FolderPickerSheetInstrumentedTest {
         listOf("Folder 01", "Folder 02").forEach {
             composeRule.onNodeWithText(it).assertHeightIsAtLeast(BeamUi.inputHeight)
         }
-        Log.i(
-            "FolderPickerBounds",
-            labels.indices.joinToString(" | ") { i ->
-                val b = bounds[i]
-                "${labels[i]}: top=${b.top} bottom=${b.bottom} left=${b.left} right=${b.right}"
-            }
-        )
     }
 
     private companion object {
