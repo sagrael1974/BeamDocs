@@ -1190,6 +1190,22 @@ not stand in for issuer-specific correction memory.
   Folder row stops showing the proposal and the sheet reopens on `Brak folderu`.
   Save still never creates a folder.
 
+- **2026-12-03 PostScanReview folder picker is always fully reachable (Rafael,
+  queue item 1 `postscan-folder-picker-scroll`).** Purpose: choosing a folder
+  works for any number of folders, any font scale and either orientation.
+  Consumers: `FolderPickerSheet`, called only by `PostScanFolderOverlays`
+  (from `PostScanReviewOverlays`). Invariants and their tests
+  (`FolderPickerSheetInstrumentedTest`, device QA D2): (i) the sheet is one
+  scrolling area; `Brak folderu`, every folder and `Nowy folder` are reachable
+  and tappable (instrumented: 40 synthetic folders; D2: 200% in landscape);
+  (ii) tapping a row calls exactly one callback with the right argument and the
+  sheet disappears (instrumented: folder, `Nowy folder`, `Brak folderu`);
+  (iii) Back and a drag down close only the sheet and leave the folder as it was
+  (D2); (iv) every opening starts at the top of the list (D2; the list state is
+  not saved). The order "start `hide()`, then call the callback without waiting
+  for `hide()`" is observed (observed), not required. No change to Save, Smart
+  Organization, strings, App Lock or `FLAG_SECURE`.
+
 Pre-save header suggestions are provisional. Full OCR may replace a pre-save
 auto-filled name or proposed folder when the user has not edited that field
 manually. Explicit user choices stay authoritative: a typed title, an accepted

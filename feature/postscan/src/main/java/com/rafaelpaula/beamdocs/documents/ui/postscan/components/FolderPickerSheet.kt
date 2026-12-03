@@ -3,7 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -53,28 +55,35 @@ internal fun FolderPickerSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = BeamUi.sheetHorizontalPadding)
-                .padding(bottom = BeamUi.bottomSheetBottomPadding)
+        // One scrolling area: every row stays reachable at any folder count, font scale or orientation.
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(
+                start = BeamUi.sheetHorizontalPadding,
+                end = BeamUi.sheetHorizontalPadding,
+                bottom = BeamUi.bottomSheetBottomPadding
+            )
         ) {
-            Text(
-                text = stringResource(R.string.review_folder_picker_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = BeamUi.space16, vertical = BeamUi.space8)
-            )
-            FolderPickerRow(
-                icon = BeamIcons.FolderSelected,
-                label = stringResource(R.string.no_folder),
-                selected = selectedFolderId == null,
-                onClick = {
-                    scope.launch { sheetState.hide() }
-                    onPick(null)
-                }
-            )
-            folders.forEach { folder ->
+            item {
+                Text(
+                    text = stringResource(R.string.review_folder_picker_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = BeamUi.space16, vertical = BeamUi.space8)
+                )
+            }
+            item {
+                FolderPickerRow(
+                    icon = BeamIcons.FolderSelected,
+                    label = stringResource(R.string.no_folder),
+                    selected = selectedFolderId == null,
+                    onClick = {
+                        scope.launch { sheetState.hide() }
+                        onPick(null)
+                    }
+                )
+            }
+            items(folders, key = { it.id }) { folder ->
                 FolderPickerRow(
                     icon = BeamIcons.Folder,
                     label = folder.name,
@@ -86,20 +95,22 @@ internal fun FolderPickerSheet(
                 )
             }
             if (canCreateFolder) {
-                HorizontalDivider(
-                    thickness = BeamUi.borderHairline,
-                    modifier = Modifier.padding(vertical = BeamUi.space4, horizontal = BeamUi.space16)
-                )
-                FolderPickerRow(
-                    icon = BeamIcons.FolderPlus,
-                    label = stringResource(R.string.new_folder_option),
-                    selected = false,
-                    onClick = {
-                        scope.launch { sheetState.hide() }
-                        onCreateFolderClick()
-                    },
-                    accentTint = true
-                )
+                item {
+                    HorizontalDivider(
+                        thickness = BeamUi.borderHairline,
+                        modifier = Modifier.padding(vertical = BeamUi.space4, horizontal = BeamUi.space16)
+                    )
+                    FolderPickerRow(
+                        icon = BeamIcons.FolderPlus,
+                        label = stringResource(R.string.new_folder_option),
+                        selected = false,
+                        onClick = {
+                            scope.launch { sheetState.hide() }
+                            onCreateFolderClick()
+                        },
+                        accentTint = true
+                    )
+                }
             }
         }
     }
