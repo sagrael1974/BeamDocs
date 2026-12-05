@@ -1503,6 +1503,52 @@ Document Viewer flow:
 - Detail's own chrome never fades on its own; it moves with the screen. The
   PDF page stays rendered while Detail slides out; the viewer is released
   when the route's content is disposed at the end of the slide
+- **Detail deleting its own document (Rafael, 2026-12-05, `detail-delete-flash`
+  scope v3 with amendment 3a):** *Purpose:* from the confirmed `Usuń` in
+  Detail's own menu until Detail has left, it keeps showing the document it is
+  deleting, as it was, and takes no input; it never shows the file-missing
+  screen for a document it deleted on purpose. *Invariants:* (I1) from the
+  confirmation until the screen is gone, Detail shows the last loaded content of
+  that document; its row disappearing - before the delete returns, or only
+  after the automatic return was sent - is not a missing file and does not
+  turn into `FileNotFound`. (I2) Meanwhile the workspace accepts no action:
+  the delete starts once and the automatic return is sent once. (I3)
+  Meanwhile the whole Detail screen (top bar, page, OCR panel, dock, snackbar)
+  keeps its look and place but takes no touch and is not in the accessibility
+  tree; after a failed delete it takes both again. (I4) A failed delete shows
+  one `error_delete_failed` snackbar (observed), does not leave, and Detail
+  shows the newest state of the document (`FileNotFound` only when its row or
+  file is gone by then). An outcome belongs to the screen that still shows
+  that document: when the instance already shows another document, the
+  outcome changes nothing on screen, sends nothing, and frees only the state
+  of that one delete, never a delete of the shown document started meanwhile.
+  (I5) A delete cancelled with the screen sends neither the return nor the
+  error; what it already committed finishes as before, and the next Detail
+  for that document starts without any deleting state. (I6) A document
+  missing without a delete from this screen - on entry or later - still shows
+  `FileNotFound`, and its `Usuń` deletes the opened document and returns.
+  *Consumers:* `DocumentDetailRoute`, `DocumentDetailScaffold` and the body
+  (`uiState`, `Success.isDeleting`), `DocumentDetailRouteEvents`
+  (`NavigateBack`, `ShowError`), the PDF viewer in Detail (stays attached
+  until the exit, as on a plain Back), PostScan (its own instance; it never
+  sends `DeleteClick`, so the flag stays `false`). *Tests per invariant:*
+  I1, I2 - `DocumentDetailViewModelTest` "own delete keeps the document and
+  drops every action while the row is gone before the result", "own delete
+  keeps the document when the row is gone only after NavigateBack"; I3 -
+  `DetailRouteHostInstrumentedTest.deletingBlocksEveryTouchUntilTheDeleteFails`;
+  I4 - "failed own delete reports once, stays and accepts actions again",
+  "own delete failing after the row is gone reports once and shows file not
+  found", "failed own delete follows the newest document state, not an
+  earlier missing row", the two "... no longer observed ..." tests and "a
+  finished delete of a document no longer observed keeps the delete of the
+  shown document"; I5 - the two "own delete cancelled ..." tests and
+  `DocumentDetailDocumentActionsCancellationTest`; I6 - "unavailable document
+  emitted by repository renders file not found", "a row missing on entry
+  ...", "a row gone without a local delete ...". *Not promised:* system Back
+  during the delete (it belongs to the navigation host; work order item 10),
+  a hardware keyboard, a dialog or sheet already open at that moment (its own
+  window), and a page render requested just before the block, which may meet
+  files that are being deleted and show a page error.
 - Back order is unchanged: an overlay closes first, then signing, then an
   open OCR panel; only then does Back leave the document. With OCR collapsed
   and nothing open, system Back belongs to the navigation host, so the
