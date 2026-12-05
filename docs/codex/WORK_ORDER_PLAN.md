@@ -14,7 +14,7 @@
 |---|---|---|
 | 0 | Rozgrzewka: liczba mnoga w komunikatach + zaległe sprawdzenia na telefonie | w toku: 0a zrobione 26.11 (#346); 0b zrobione (#347, scalone bez QA D0 na decyzję Rafaela); zaległe sprawdzenia na telefonie nadal odłożone (sekcja 6), przypomnieć przed krokiem 2 |
 | 1 | Redesign B — domknięcie tablic i fundament w kodzie; równolegle obrót stron R0–R4 | w toku: decyzje zamknięte i zapisane 28.11 (`codex/redesign-b-docs`); ciemne tablice: bez kolejnych, ciemny tryb sprawdzamy w renderach Compose (decyzja 29.11, render dopiero w F4 i w slice'ach ekranów); fundament w `:core:ui` w czterech slice'ach F1–F4, F1 kolory scalone (#369), F2 typografia scalona (#370), F3 kształty scalone (#371), F4a przełącznik motywu i snackbar scalone (#372, `2639b885`), F4b token sheet scalony (#373, `12e0eda4`; wartości `derived` potwierdzone 29.11); R0–R4 i R3a–R3c scalone |
-| 2 | Redesign B — ekrany | 2.0 emulator `BeamDocs_D2` (#374), 2.1 mechanizm + Start w B (#375), 2.2 struktura Startu B (#376, bdb6a66c) 2.3a shell w B (#377, 27708fbd) i 2.3b pasek zaznaczenia (#378, efdaca9b) i 2.3c osłony skanu (#379, 47090d1d) scalone; poprawki po 2.3 scalone: pasek statusu (#380), lint (#381), przewinięcie po anulowaniu skanu (#382), przewinięcie po zamknięciu Szukaj (#384), świeży podgląd Startu (#385, a2ad8114); następna: kolejka „Poprawki po 2.3” (sekcja Krok 2), potem kolejne ekrany |
+| 2 | Redesign B — ekrany | 2.0 emulator `BeamDocs_D2` (#374), 2.1 mechanizm + Start w B (#375), 2.2 struktura Startu B (#376, bdb6a66c) 2.3a shell w B (#377, 27708fbd) i 2.3b pasek zaznaczenia (#378, efdaca9b) i 2.3c osłony skanu (#379, 47090d1d) scalone; poprawki po 2.3 scalone: pasek statusu (#380), lint (#381), przewinięcie po anulowaniu skanu (#382), przewinięcie po zamknięciu Szukaj (#384), świeży podgląd Startu (#385, a2ad8114); kolejka „Poprawki po 2.3” (sekcja Krok 2): pozycja 1 scalona (#386, a3272629), pozycja 2 w toku (`codex/start-return-first-frame`); potem kolejne ekrany |
 | 3 | Narzędzia stron — interfejs: obrót (R5) i zmiana kolejności stron | do zrobienia |
 | 4 | Skan dowodu / paszportu | do zrobienia |
 | 5 | Łączenie PDF | do zrobienia |
@@ -75,12 +75,13 @@ Start, Foldery, Ulubione, Folder, PostScan, Podgląd (Detail), Szukaj, Ustawieni
 
 **Poprawki po 2.3 (Rafael, 02.12: „wpisz”, przed kolejnymi ekranami):** błędy znalezione w QA slice'ów #384 i #385, wcześniej rozrzucone jako karty sesji. Każda pozycja to zwykły slice (tabela zakresu → Codex → zgoda Rafaela), po kolei, nie równolegle:
 
-1. Wybór folderu w PostScan nie przewija się (blokuje zapis po skanie do folderu spoza ekranu).
-2. Start przy powrocie z zakładki / Wstecz: przez 1–2 klatki widać sam nagłówek bez listy.
+1. ~~Wybór folderu w PostScan nie przewija się (blokuje zapis po skanie do folderu spoza ekranu).~~ — scalone 03.12.2026 (#386, a3272629).
+2. Start przy powrocie z zakładki / Wstecz: przez 1–2 klatki widać sam nagłówek bez listy. W toku: `codex/start-return-first-frame` (zakres zatwierdzony 05.12.2026; dotyczy tylko powrotów z resetem wejścia — Wstecz z zagnieżdżonej listy i zakładka Start przy otwartym folderze).
 3. Klawiaturowe Wstecz z Szukaj przenosi fokus w głąb Startu zamiast na pole szukania / nagłówek.
 4. Czerwony test przywracania `DocumentsListPageMotion` (błąd sprzed #384).
 5. Podgląd (Detail) miga komunikatem „plik niedostępny” przy usuwaniu.
 6. Uzupełnienie 2.3b: asercja `titleMedium` i notka o AVD w `docs/design.md`.
+7. PostScan w poziomie nie pokazuje formularza: widać tylko podgląd i Odrzuć/Zapisz, przesunięcie nie odsłania wiersza Folder (QA #386 na `BeamDocs_D2`, czcionka 1,0 / 1,3 / 2,0, `cmd window user-rotation lock 1`, `wm size 2400x1080`). **Niepotwierdzone na bazie** — najpierw potwierdzić na bazie, potem zakres. Hipoteza z kodu: `PostScanReviewLayout.kt` ma `verticalScroll`, ale podgląd może zajmować cały ekran i przejmować gest.
 
 Pozycje 2–4 dotykają tych samych plików Startu i listy — jeden slice albo kolejne slice'y, nigdy równolegle.
 
