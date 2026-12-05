@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.any
@@ -91,10 +92,30 @@ class DocumentDetailDocumentActionsCancellationTest {
     fun `a cancelled delete neither leaves nor reports`() = runTest {
         val received = collectEvents()
 
-        caller = launch { actions.delete(events, DOCUMENT) }
+        caller = launch { actions.delete(DOCUMENT) }
         caller.join()
 
         assertCancelledSilently(received)
+    }
+
+    /** A deletion that completes after its caller was cancelled hands the cancellation on. */
+    @Test
+    fun `a delete that completes for a cancelled caller returns no outcome`() = runTest {
+        val actions = DocumentDetailDocumentActions(
+            repository = mock(),
+            smartOrganization = mock(),
+            pdfCommands = mock(),
+            deleteDocument = mock(defaultAnswer = { caller.cancel(); Unit }),
+            errorTracker = errorTracker
+        )
+        var result: DocumentDeleteResult? = null
+
+        caller = launch { result = actions.delete(DOCUMENT) }
+        caller.join()
+
+        assertTrue(caller.isCancelled)
+        assertNull("outcome for a cancelled caller", result)
+        verify(errorTracker, never()).logNonFatal(any(), anyOrNull())
     }
 
     /** A failure still leaves; a cancelled caller has no screen left to leave. */

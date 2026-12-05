@@ -11,7 +11,12 @@ sealed class DocumentDetailUiState {
          * Keeps a completed Smart review from briefly reappearing while the
          * document and its persisted decision memory refresh independently.
          */
-        val isSmartSuggestionHandled: Boolean = false
+        val isSmartSuggestionHandled: Boolean = false,
+        /**
+         * This screen is deleting the shown document: it keeps the document on screen and takes no
+         * input until it leaves, or until the delete fails.
+         */
+        val isDeleting: Boolean = false
     ) : DocumentDetailUiState()
     data object FileNotFound : DocumentDetailUiState()
     data class Error(val message: String) : DocumentDetailUiState()

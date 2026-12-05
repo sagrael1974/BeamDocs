@@ -69,6 +69,10 @@ class DocumentDetailViewModel @Inject constructor(
     private var isSavingPostScanReview: Boolean = false
     private var handledSmartSuggestionDocumentId: Long? = null
 
+    /** The document this screen started deleting; see [isDeletingObservedDocument]. */
+    private var ownDeleteDocumentId: Long? = null
+    private var latestSnapshot: DetailDocumentSnapshot? = null
+
     internal val workspaceTelemetry: DocumentWorkspaceTelemetry
         get() = telemetry.workspace
 
@@ -92,6 +96,7 @@ class DocumentDetailViewModel @Inject constructor(
         flowId = "doc_$id"
         if (observedDocumentId != id) {
             handledSmartSuggestionDocumentId = null
+            latestSnapshot = null
         }
         observedDocumentId = id
         observedDocumentResolvesReadableThumbnail = resolveReadableThumbnail
@@ -108,21 +113,31 @@ class DocumentDetailViewModel @Inject constructor(
      * lands, so a second emission of the same document never re-applies it.
      */
     private fun applySnapshot(snapshot: DetailDocumentSnapshot) {
-        when (snapshot) {
-            DetailDocumentSnapshot.Unavailable ->
-                _uiState.value = DocumentDetailUiState.FileNotFound
-
-            is DetailDocumentSnapshot.Loaded -> {
-                _uiState.value = successState(snapshot.document)
-                headerRecognition.applyPendingSeedIfReady(snapshot.document.id)
-            }
-
-            is DetailDocumentSnapshot.Enriched ->
-                _uiState.value = successState(snapshot.document)
+        latestSnapshot = snapshot
+        // The row this screen is deleting goes away before the delete returns, and may go away
+        // only after NavigateBack: neither is a missing file, so the document stays on screen.
+        if (snapshot == DetailDocumentSnapshot.Unavailable && isDeletingObservedDocument()) return
+        _uiState.value = stateFor(snapshot)
+        if (snapshot is DetailDocumentSnapshot.Loaded) {
+            headerRecognition.applyPendingSeedIfReady(snapshot.document.id)
         }
     }
 
+    private fun stateFor(snapshot: DetailDocumentSnapshot): DocumentDetailUiState = when (snapshot) {
+        DetailDocumentSnapshot.Unavailable -> DocumentDetailUiState.FileNotFound
+        is DetailDocumentSnapshot.Loaded -> successState(snapshot.document)
+        is DetailDocumentSnapshot.Enriched -> successState(snapshot.document)
+    }
+
+    /**
+     * From the confirmed delete of the shown document until the screen is gone, or the delete
+     * fails, the workspace takes no action at all (`BeamDocs_App_Flow.md` -> Document Detail).
+     */
+    private fun isDeletingObservedDocument(): Boolean =
+        ownDeleteDocumentId != null && ownDeleteDocumentId == observedDocumentId
+
     override fun onAction(action: DocumentDetailAction) {
+        if (isDeletingObservedDocument()) return
         when (action) {
             is DocumentDetailAction.BackClick ->
                 eventEmitter.trySend(DocumentDetailEvent.NavigateBack)
@@ -290,14 +305,36 @@ class DocumentDetailViewModel @Inject constructor(
      */
     private fun deleteDocument() {
         val doc = currentDoc()
-        viewModelScope.launch {
-            if (doc != null) {
-                documentActions.delete(eventEmitter, doc)
-            } else {
+        if (doc == null) {
+            viewModelScope.launch {
                 orphanDocumentId()?.let { documentActions.deleteOrphan(eventEmitter, it) }
+            }
+            return
+        }
+        ownDeleteDocumentId = doc.id
+        (_uiState.value as? DocumentDetailUiState.Success)?.let { _uiState.value = it.copy(isDeleting = true) }
+        viewModelScope.launch {
+            val result = documentActions.delete(doc)
+            // The outcome belongs to the screen that still shows this document, not to another
+            // document this instance went on to observe.
+            val observed = observedDocumentId == doc.id
+            // Only this delete's own state: A's result never frees a delete of B started meanwhile.
+            if ((result == DocumentDeleteResult.Failed || !observed) && ownDeleteDocumentId == doc.id) {
+                ownDeleteDocumentId = null
+            }
+            if (!observed) return@launch
+            when (result) {
+                DocumentDeleteResult.Deleted -> eventEmitter.send(DocumentDetailEvent.NavigateBack)
+                DocumentDeleteResult.Failed -> {
+                    _uiState.value = latestSnapshot?.let(::stateFor) ?: _uiState.value.withoutDeleting()
+                    eventEmitter.send(DocumentDetailEvent.ShowError(R.string.error_delete_failed))
+                }
             }
         }
     }
+
+    private fun DocumentDetailUiState.withoutDeleting(): DocumentDetailUiState =
+        (this as? DocumentDetailUiState.Success)?.copy(isDeleting = false) ?: this
 
     private fun orphanDocumentId(): Long? = flowId.removePrefix("doc_").toLongOrNull()
 
@@ -305,7 +342,8 @@ class DocumentDetailViewModel @Inject constructor(
         DocumentDetailUiState.Success(
             document = document,
             isCreatingA4Copy = isCreatingA4Copy,
-            isSmartSuggestionHandled = handledSmartSuggestionDocumentId == document.id
+            isSmartSuggestionHandled = handledSmartSuggestionDocumentId == document.id,
+            isDeleting = ownDeleteDocumentId == document.id
         )
 
     private fun markSmartSuggestionHandled(documentId: Long) {

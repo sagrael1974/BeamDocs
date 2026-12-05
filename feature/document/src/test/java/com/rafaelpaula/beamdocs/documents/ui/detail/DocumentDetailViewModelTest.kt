@@ -91,6 +91,12 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,6 +104,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -259,6 +266,287 @@ class DocumentDetailViewModelTest {
         runCurrent()
 
         assertEquals(DocumentDetailUiState.FileNotFound, viewModel.uiState.value)
+    }
+
+    // Detail deleting its own document: BeamDocs_App_Flow.md -> Document Detail, invariants I1-I6.
+
+    @Test
+    fun `own delete keeps the document and drops every action while the row is gone before the result`() = runTest(dispatcher) {
+        val h = deleteHarness()
+        val tail = CompletableDeferred<Unit>()
+        h.repository.holdTail = tail
+
+        h.viewModel.onAction(DocumentDetailAction.DeleteClick)
+        runCurrent()
+
+        assertDeletingDocument("row gone before the delete result", h.viewModel.uiState.value)
+        h.viewModel.onAction(DocumentDetailAction.ShareClick)
+        h.viewModel.onAction(DocumentDetailAction.RenameConfirm("Synthetic other"))
+        h.viewModel.onAction(DocumentDetailAction.BackClick)
+        h.viewModel.onAction(DocumentDetailAction.DeleteClick)
+        runCurrent()
+        assertEquals("events while deleting", emptyList<DocumentDetailEvent>(), h.events)
+        assertEquals("renames while deleting", emptyList<RenameCall>(), h.repository.renameCalls)
+        assertEquals("delete calls while deleting", listOf(7L), h.repository.deleteCalls)
+
+        tail.complete(Unit)
+        runCurrent()
+
+        assertEquals("events after the delete", listOf(DocumentDetailEvent.NavigateBack), h.events)
+        assertEquals("delete calls", listOf(7L), h.repository.deleteCalls)
+        assertNoFileNotFound(h.states)
+    }
+
+    @Test
+    fun `own delete keeps the document when the row is gone only after NavigateBack`() = runTest(dispatcher) {
+        val h = deleteHarness()
+        val rowGone = CompletableDeferred<Unit>()
+        h.repository.rowGoneGate = rowGone
+
+        h.viewModel.onAction(DocumentDetailAction.DeleteClick)
+        runCurrent()
+        assertEquals("events after the delete", listOf(DocumentDetailEvent.NavigateBack), h.events)
+
+        rowGone.complete(Unit)
+        runCurrent()
+        h.viewModel.onAction(DocumentDetailAction.DeleteClick)
+        runCurrent()
+
+        assertDeletingDocument("row gone after NavigateBack", h.viewModel.uiState.value)
+        assertEquals("delete calls", listOf(7L), h.repository.deleteCalls)
+        assertEquals("events", listOf(DocumentDetailEvent.NavigateBack), h.events)
+        assertNoFileNotFound(h.states)
+    }
+
+    @Test
+    fun `failed own delete reports once, stays and accepts actions again`() = runTest(dispatcher) {
+        val h = deleteHarness()
+        h.repository.failBeforeCommit = IllegalStateException("synthetic delete failure")
+
+        h.viewModel.onAction(DocumentDetailAction.DeleteClick)
+        runCurrent()
+
+        assertEquals("events", listOf(DeleteFailed), h.events)
+        assertIdleDocument("after a delete that failed before the row commit", 7L, h.viewModel.uiState.value)
+        h.viewModel.onAction(DocumentDetailAction.ShareClick)
+        runCurrent()
+        assertTrue("share after a failed delete: ${h.events}", h.events.last() is DocumentDetailEvent.ShareDocument)
+
+        h.repository.liveRow(7L).value = null
+        runCurrent()
+        assertEquals(DocumentDetailUiState.FileNotFound, h.viewModel.uiState.value)
+    }
+
+    @Test
+    fun `own delete failing after the row is gone reports once and shows file not found`() = runTest(dispatcher) {
+        val h = deleteHarness()
+        h.repository.failAfterCommit = IllegalStateException("synthetic tail failure")
+
+        h.viewModel.onAction(DocumentDetailAction.DeleteClick)
+        runCurrent()
+
+        assertEquals("events", listOf(DeleteFailed), h.events)
+        assertEquals(DocumentDetailUiState.FileNotFound, h.viewModel.uiState.value)
+    }
+
+    @Test
+    fun `failed own delete follows the newest document state, not an earlier missing row`() = runTest(dispatcher) {
+        val h = deleteHarness()
+        val commit = CompletableDeferred<Unit>()
+        h.repository.holdBeforeCommit = commit
+        h.viewModel.onAction(DocumentDetailAction.DeleteClick)
+        runCurrent()
+        h.repository.liveRow(7L).value = null
+        runCurrent()
+        h.repository.liveRow(7L).value = deletableDocument(7L)
+        runCurrent()
+
+        h.repository.failBeforeCommit = IllegalStateException("synthetic delete failure")
+        commit.complete(Unit)
+        runCurrent()
+
+        assertIdleDocument("after a failed delete whose row came back", 7L, h.viewModel.uiState.value)
+        assertEquals("events", listOf(DeleteFailed), h.events)
+    }
+
+    @Test
+    fun `a finished delete of a document no longer observed neither leaves nor blocks the other document`() =
+        assertOtherDocumentIgnoresTheFirstDelete(fails = false)
+
+    @Test
+    fun `a failed delete of a document no longer observed neither reports nor blocks the other document`() =
+        assertOtherDocumentIgnoresTheFirstDelete(fails = true)
+
+    private fun assertOtherDocumentIgnoresTheFirstDelete(fails: Boolean) = runTest(dispatcher) {
+        val h = deleteHarness(ids = listOf(7L, 8L))
+        val commit = CompletableDeferred<Unit>()
+        h.repository.holdBeforeCommit = commit
+        h.viewModel.onAction(DocumentDetailAction.DeleteClick)
+        runCurrent()
+        h.viewModel.loadDocument(8L)
+        runCurrent()
+
+        if (fails) h.repository.failBeforeCommit = IllegalStateException("synthetic delete failure")
+        commit.complete(Unit)
+        runCurrent()
+
+        assertIdleDocument("the other document after the first delete ended", 8L, h.viewModel.uiState.value)
+        assertEquals("events from the first delete", emptyList<DocumentDetailEvent>(), h.events)
+        h.viewModel.onAction(DocumentDetailAction.ShareClick)
+        runCurrent()
+        assertEquals(8L, (h.events.single() as DocumentDetailEvent.ShareDocument).uiModel.id)
+    }
+
+    @Test
+    fun `a finished delete of a document no longer observed keeps the delete of the shown document`() = runTest(dispatcher) {
+        val h = deleteHarness(ids = listOf(7L, 8L))
+        val commitFirst = CompletableDeferred<Unit>()
+        val commitShown = CompletableDeferred<Unit>()
+        h.repository.holdBeforeCommitById[7L] = commitFirst
+        h.repository.holdBeforeCommitById[8L] = commitShown
+        h.viewModel.onAction(DocumentDetailAction.DeleteClick)
+        runCurrent()
+        h.viewModel.loadDocument(8L)
+        runCurrent()
+        h.viewModel.onAction(DocumentDetailAction.DeleteClick)
+        runCurrent()
+
+        commitFirst.complete(Unit)
+        runCurrent()
+        assertDeletingDocument("after the first delete finished", h.viewModel.uiState.value, id = 8L)
+        h.repository.liveRow(8L).value = null
+        runCurrent()
+        assertDeletingDocument("shown row gone before its own delete result", h.viewModel.uiState.value, id = 8L)
+        h.viewModel.onAction(DocumentDetailAction.ShareClick)
+        runCurrent()
+        assertEquals("events before the shown delete ended", emptyList<DocumentDetailEvent>(), h.events)
+
+        commitShown.complete(Unit)
+        runCurrent()
+
+        assertEquals("delete calls", listOf(7L, 8L), h.repository.deleteCalls)
+        assertEquals("events", listOf(DocumentDetailEvent.NavigateBack), h.events)
+        assertNoFileNotFound(h.states)
+    }
+
+    @Test
+    fun `own delete cancelled before the row commit reports nothing and the next instance sees the document`() = runTest(dispatcher) {
+        val h = deleteHarness()
+        h.repository.holdBeforeCommit = CompletableDeferred()
+        h.viewModel.onAction(DocumentDetailAction.DeleteClick)
+        runCurrent()
+
+        h.viewModel.viewModelScope.cancel()
+        runCurrent()
+
+        assertEquals("events", emptyList<DocumentDetailEvent>(), h.events)
+        assertEquals("row", deletableDocument(7L), h.repository.liveRow(7L).value)
+        assertFalse("tail started", h.repository.tailFinished)
+        assertIdleDocument("next instance", 7L, nextInstanceState(h.repository))
+    }
+
+    @Test
+    fun `own delete cancelled during the file tail finishes the tail, reports nothing and the next instance sees file not found`() = runTest(dispatcher) {
+        val h = deleteHarness()
+        val tail = CompletableDeferred<Unit>()
+        h.repository.holdTail = tail
+        h.viewModel.onAction(DocumentDetailAction.DeleteClick)
+        runCurrent()
+
+        h.viewModel.viewModelScope.cancel()
+        runCurrent()
+        assertFalse("tail finished before its release", h.repository.tailFinished)
+        tail.complete(Unit)
+        runCurrent()
+
+        assertTrue("tail finished", h.repository.tailFinished)
+        assertEquals("events", emptyList<DocumentDetailEvent>(), h.events)
+        assertEquals(DocumentDetailUiState.FileNotFound, nextInstanceState(h.repository))
+    }
+
+    @Test
+    fun `a row missing on entry shows file not found and the orphan delete removes the opened id`() = runTest(dispatcher) {
+        val h = deleteHarness(missing = true)
+        assertEquals(DocumentDetailUiState.FileNotFound, h.viewModel.uiState.value)
+
+        h.viewModel.onAction(DocumentDetailAction.DeleteOrphanClick)
+        runCurrent()
+
+        assertEquals("delete calls", listOf(7L), h.repository.deleteCalls)
+        assertEquals("events", listOf(DocumentDetailEvent.NavigateBack), h.events)
+    }
+
+    @Test
+    fun `a row gone without a local delete shows file not found and the orphan delete removes the opened id`() = runTest(dispatcher) {
+        val h = deleteHarness()
+        h.repository.liveRow(7L).value = null
+        runCurrent()
+        assertEquals(DocumentDetailUiState.FileNotFound, h.viewModel.uiState.value)
+
+        h.viewModel.onAction(DocumentDetailAction.DeleteOrphanClick)
+        runCurrent()
+
+        assertEquals("delete calls", listOf(7L), h.repository.deleteCalls)
+        assertEquals("events", listOf(DocumentDetailEvent.NavigateBack), h.events)
+    }
+
+    private class DeleteHarness(
+        val viewModel: DocumentDetailViewModel,
+        val repository: FakeDocumentsRepository,
+        val states: List<DocumentDetailUiState>,
+        val events: List<DocumentDetailEvent>
+    )
+
+    private fun TestScope.deleteHarness(ids: List<Long> = listOf(7L), missing: Boolean = false): DeleteHarness {
+        val repository = FakeDocumentsRepository(deletableDocument(ids.first()))
+        repository.liveRows = ids.associateWith { id ->
+            MutableStateFlow(deletableDocument(id).takeUnless { missing })
+        }
+        val viewModel = createViewModel(repository, FakeDocumentSettingsRepository())
+        val states = mutableListOf<DocumentDetailUiState>()
+        val events = mutableListOf<DocumentDetailEvent>()
+        backgroundScope.launch(dispatcher) { viewModel.uiState.collect { states += it } }
+        backgroundScope.launch(dispatcher) { viewModel.events.collect { events += it } }
+        viewModel.loadDocument(ids.first())
+        runCurrent()
+        return DeleteHarness(viewModel, repository, states, events)
+    }
+
+    private fun TestScope.nextInstanceState(repository: FakeDocumentsRepository): DocumentDetailUiState {
+        val next = createViewModel(repository, FakeDocumentSettingsRepository())
+        next.loadDocument(7L)
+        runCurrent()
+        return next.uiState.value
+    }
+
+    private fun deletableDocument(id: Long) = DocumentItem(
+        id = id,
+        fileName = "Synthetic $id.pdf",
+        thumbnailUri = null,
+        createdAt = 1L,
+        pageCount = 1,
+        pdfPath = "secure/synthetic-$id.bdpdf"
+    )
+
+    private fun assertDeletingDocument(situation: String, state: DocumentDetailUiState, id: Long = 7L) {
+        assertTrue(
+            "$situation: Detail must keep document $id with the deleting flag, was $state",
+            state is DocumentDetailUiState.Success && state.document.id == id && state.isDeleting
+        )
+    }
+
+    private fun assertIdleDocument(situation: String, id: Long, state: DocumentDetailUiState) {
+        assertTrue(
+            "$situation: Detail must show document $id without the deleting flag, was $state",
+            state is DocumentDetailUiState.Success && state.document.id == id && !state.isDeleting
+        )
+    }
+
+    private fun assertNoFileNotFound(states: List<DocumentDetailUiState>) {
+        assertFalse(
+            "FileNotFound published during an own delete: ${states.map { it::class.simpleName }}",
+            DocumentDetailUiState.FileNotFound in states
+        )
     }
 
     @Test
@@ -1932,6 +2220,8 @@ class DocumentDetailViewModelTest {
     }
 }
 
+private val DeleteFailed = DocumentDetailEvent.ShowError(com.rafaelpaula.beamdocs.core.ui.R.string.error_delete_failed)
+
 private val PENDING_PDF_REF = DocumentPdfRef(ArtifactId("11111111-1111-4111-8111-111111111111"))
 
 private class FakePreSaveHeaderRecognizer(
@@ -1992,9 +2282,39 @@ private class FakeDocumentsRepository(
     var readyOcrLayoutJsonRequests = 0
         private set
 
+    /**
+     * Live rows for the deletion tests: when set, each row is a flow the deletion clears, like Room
+     * re-emitting a deleted row. [rowGoneGate] holds the first "row gone" emission until the test
+     * releases it.
+     */
+    var liveRows: Map<Long, MutableStateFlow<DocumentItem?>>? = null
+    var rowGoneGate: CompletableDeferred<Unit>? = null
+
+    /** The deletion: held before the row commit, failed before or after it, a held file tail. */
+    val deleteCalls = mutableListOf<Long>()
+    var holdBeforeCommit: CompletableDeferred<Unit>? = null
+    val holdBeforeCommitById = mutableMapOf<Long, CompletableDeferred<Unit>>()
+    var failBeforeCommit: Exception? = null
+    var holdTail: CompletableDeferred<Unit>? = null
+    var failAfterCommit: Exception? = null
+    var tailFinished = false
+        private set
+
+    fun liveRow(id: Long): MutableStateFlow<DocumentItem?> = checkNotNull(liveRows?.get(id))
+
     override fun getDocuments(): Flow<List<DocumentItem>> = flowOf(listOf(document))
-    override suspend fun getDocument(id: Long): DocumentItem? = document.takeIf { it.id == id }
-    override fun getDocumentFlow(id: Long, resolveReadableThumbnail: Boolean): Flow<DocumentItem?> = flowOf(document.takeIf { it.id == id })
+    override suspend fun getDocument(id: Long): DocumentItem? {
+        val rows = liveRows ?: return document.takeIf { it.id == id }
+        return rows[id]?.value
+    }
+    override fun getDocumentFlow(id: Long, resolveReadableThumbnail: Boolean): Flow<DocumentItem?> {
+        val rows = liveRows ?: return flowOf(document.takeIf { it.id == id })
+        val row = rows[id] ?: return flowOf(null)
+        return row.transform { value ->
+            if (value == null) rowGoneGate?.await()
+            emit(value)
+        }
+    }
     override suspend fun getReadyOcrLayoutJson(id: Long): String? {
         readyOcrLayoutJsonRequests += 1
         return readyOcrLayoutJson?.await()
@@ -2012,7 +2332,18 @@ private class FakeDocumentsRepository(
         renameCalls += RenameCall(id, newName, nameSource)
     }
 
-    override suspend fun deleteDocument(id: Long) = Unit
+    /** Coordinator order: the row commit first (the row flow re-emits), then the file tail. */
+    override suspend fun deleteDocument(id: Long) {
+        deleteCalls += id
+        (holdBeforeCommitById[id] ?: holdBeforeCommit)?.await()
+        failBeforeCommit?.let { throw it }
+        liveRows?.get(id)?.value = null
+        withContext(NonCancellable) {
+            holdTail?.await()
+            tailFinished = true
+        }
+        failAfterCommit?.let { throw it }
+    }
     override suspend fun deleteDocuments(ids: Collection<Long>) = Unit
     override suspend fun deleteExpiredPendingDraft(id: Long, cutoffMillis: Long): Boolean = false
 
