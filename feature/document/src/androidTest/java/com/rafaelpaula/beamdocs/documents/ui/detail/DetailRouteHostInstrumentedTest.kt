@@ -8,7 +8,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+
+import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceTestTags
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageSlot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -57,6 +68,8 @@ class DetailRouteHostInstrumentedTest {
     private var openingPanelFirstDraws = 0
     private var successComposed = 0
     private val previewArtifacts = mutableListOf<String>()
+    private var sharePresses = 0
+    private var pageRetries = 0
 
     @Test
     fun loadingToSuccessKeepsOneScreen() {
@@ -160,6 +173,88 @@ class DetailRouteHostInstrumentedTest {
         }
     }
 
+    /**
+     * While the shown document is being deleted the whole workspace keeps its look and place but
+     * takes no touch and leaves the accessibility tree; once the delete fails it takes both again.
+     * The blocked controls cannot be found by node, so their places are measured without the flag
+     * and touched by coordinate, and the same touches without the flag prove they would land. The
+     * document area is touched on its page's Retry button, the one control a page offers here.
+     */
+    @Test
+    fun deletingBlocksEveryTouchUntilTheDeleteFails() {
+        uiState = success()
+        setHost(pageSlots = mapOf(0 to PdfViewerPageSlot.Error(PdfViewerPageRenderError.RENDER_FAILED)))
+        val back = boundsOf(backButton())
+        val share = boundsOf(shareButton())
+        val preview = boundsOf(previewArea())
+        val retry = boundsOf(retryButton())
+
+        composeRule.runOnIdle { uiState = success(isDeleting = true) }
+        composeRule.runOnIdle { resetTouchCounters() }
+        backButton().assertDoesNotExist()
+        shareButton().assertDoesNotExist()
+        previewArea().assertDoesNotExist()
+        retryButton().assertDoesNotExist()
+        touchEverywhere(back, share, retry)
+        composeRule.runOnIdle {
+            assertEquals("actions while deleting", emptyList<DocumentDetailAction>(), actions)
+            assertEquals("share presses while deleting", 0, sharePresses)
+            assertEquals("direct navigations while deleting", 0, navigateBackCalls)
+            assertEquals("page retries while deleting", 0, pageRetries)
+            uiState = success()
+        }
+
+        assertEquals("back bounds after the failed delete", back, boundsOf(backButton()))
+        assertEquals("share bounds after the failed delete", share, boundsOf(shareButton()))
+        assertEquals("preview bounds after the failed delete", preview, boundsOf(previewArea()))
+        assertEquals("retry bounds after the failed delete", retry, boundsOf(retryButton()))
+        composeRule.runOnIdle { resetTouchCounters() }
+        touchEverywhere(back, share, retry)
+        composeRule.runOnIdle {
+            assertEquals(
+                "actions after the failed delete",
+                listOf(
+                    DocumentDetailAction.BackClick,
+                    DocumentDetailAction.BackClick,
+                    DocumentDetailAction.ShareClick,
+                    DocumentDetailAction.ShareClick
+                ),
+                actions
+            )
+            assertEquals("share presses after the failed delete", 2, sharePresses)
+            assertEquals("page retries after the failed delete", 2, pageRetries)
+        }
+    }
+
+    private fun resetTouchCounters() {
+        actions.clear()
+        sharePresses = 0
+        navigateBackCalls = 0
+        pageRetries = 0
+    }
+
+    /** A quick tap (down, up) and a tap with a move in between, on each control. */
+    private fun touchEverywhere(vararg controls: Rect) {
+        controls.map { it.center }.forEach { position ->
+            composeRule.onRoot().performTouchInput {
+                down(position)
+                up()
+            }
+            composeRule.waitForIdle()
+            composeRule.onRoot().performTouchInput { click(position) }
+            composeRule.waitForIdle()
+        }
+    }
+
+    private fun boundsOf(node: SemanticsNodeInteraction): Rect = node.fetchSemanticsNode().boundsInRoot
+
+    private fun shareButton() =
+        composeRule.onNodeWithContentDescription(string(R.string.cd_share_document))
+
+    private fun previewArea() = composeRule.onNodeWithTag(DetailWorkspaceTestTags.Preview)
+
+    private fun retryButton() = composeRule.onNodeWithText(string(R.string.retry))
+
     @Test
     fun aWaitingMessageShowsOnceLoaded() = assertWaitingMessageShowsAfter(success())
 
@@ -184,7 +279,11 @@ class DetailRouteHostInstrumentedTest {
         composeRule.onNodeWithText(PendingMessage).assertIsDisplayed()
     }
 
-    private fun setHost(startSigning: Boolean = false, openReminderSheet: Boolean = false) {
+    private fun setHost(
+        startSigning: Boolean = false,
+        openReminderSheet: Boolean = false,
+        pageSlots: Map<Int, PdfViewerPageSlot> = emptyMap()
+    ) {
         composeRule.setContent {
             scope = rememberCoroutineScope()
             ScannerAppTheme {
@@ -205,7 +304,7 @@ class DetailRouteHostInstrumentedTest {
                         state = DocumentDetailScreenState(
                             documentId = DocumentId,
                             uiState = uiState,
-                            pdfViewerState = PdfViewerUiState(pageCount = 1),
+                            pdfViewerState = PdfViewerUiState(pageCount = 1, slots = pageSlots),
                             folders = emptyList(),
                             openReminderSheet = openReminderSheet,
                             startSigning = startSigning,
@@ -214,7 +313,7 @@ class DetailRouteHostInstrumentedTest {
                         viewerCallbacks = DocumentDetailViewerCallbacks(
                             onVisiblePageChanged = { _, _ -> },
                             onPageNeedsRender = { _, _ -> },
-                            onRetryPage = { _, _ -> },
+                            onRetryPage = { _, _ -> pageRetries++ },
                             onEditingChanged = {}
                         ),
                         telemetry = DocumentDetailTelemetryCallbacks(
@@ -225,7 +324,7 @@ class DetailRouteHostInstrumentedTest {
                             onDetailBackTap = { backTaps++ }
                         ),
                         actions = DocumentDetailScreenActions(
-                            onSharePress = {},
+                            onSharePress = { sharePresses++ },
                             onNavigateBack = { navigateBackCalls++ },
                             onAction = { actions += it },
                             onOpenReminderSheetConsumed = { reminderConsumed++ },
@@ -249,7 +348,10 @@ class DetailRouteHostInstrumentedTest {
 
     private fun backButtonNodeId(): Int = backButton().fetchSemanticsNode().id
 
-    private fun success(isSmartSuggestionHandled: Boolean = false) = DocumentDetailUiState.Success(
+    private fun success(
+        isSmartSuggestionHandled: Boolean = false,
+        isDeleting: Boolean = false
+    ) = DocumentDetailUiState.Success(
         document = DocumentDetailUiModel(
             id = DocumentId,
             fileName = "Synthetic.pdf",
@@ -261,7 +363,8 @@ class DetailRouteHostInstrumentedTest {
             ocrStatus = OcrStatus.DONE,
             extractedText = null
         ),
-        isSmartSuggestionHandled = isSmartSuggestionHandled
+        isSmartSuggestionHandled = isSmartSuggestionHandled,
+        isDeleting = isDeleting
     )
 
     private fun string(id: Int): String =

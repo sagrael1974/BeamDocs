@@ -318,7 +318,10 @@ class DocumentDetailViewModel @Inject constructor(
             // The outcome belongs to the screen that still shows this document, not to another
             // document this instance went on to observe.
             val observed = observedDocumentId == doc.id
-            if (result == DocumentDeleteResult.Failed || !observed) ownDeleteDocumentId = null
+            // Only this delete's own state: A's result never frees a delete of B started meanwhile.
+            if ((result == DocumentDeleteResult.Failed || !observed) && ownDeleteDocumentId == doc.id) {
+                ownDeleteDocumentId = null
+            }
             if (!observed) return@launch
             when (result) {
                 DocumentDeleteResult.Deleted -> eventEmitter.send(DocumentDetailEvent.NavigateBack)

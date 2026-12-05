@@ -398,6 +398,38 @@ class DocumentDetailViewModelTest {
     }
 
     @Test
+    fun `a finished delete of a document no longer observed keeps the delete of the shown document`() = runTest(dispatcher) {
+        val h = deleteHarness(ids = listOf(7L, 8L))
+        val commitFirst = CompletableDeferred<Unit>()
+        val commitShown = CompletableDeferred<Unit>()
+        h.repository.holdBeforeCommitById[7L] = commitFirst
+        h.repository.holdBeforeCommitById[8L] = commitShown
+        h.viewModel.onAction(DocumentDetailAction.DeleteClick)
+        runCurrent()
+        h.viewModel.loadDocument(8L)
+        runCurrent()
+        h.viewModel.onAction(DocumentDetailAction.DeleteClick)
+        runCurrent()
+
+        commitFirst.complete(Unit)
+        runCurrent()
+        assertDeletingDocument("after the first delete finished", h.viewModel.uiState.value, id = 8L)
+        h.repository.liveRow(8L).value = null
+        runCurrent()
+        assertDeletingDocument("shown row gone before its own delete result", h.viewModel.uiState.value, id = 8L)
+        h.viewModel.onAction(DocumentDetailAction.ShareClick)
+        runCurrent()
+        assertEquals("events before the shown delete ended", emptyList<DocumentDetailEvent>(), h.events)
+
+        commitShown.complete(Unit)
+        runCurrent()
+
+        assertEquals("delete calls", listOf(7L, 8L), h.repository.deleteCalls)
+        assertEquals("events", listOf(DocumentDetailEvent.NavigateBack), h.events)
+        assertNoFileNotFound(h.states)
+    }
+
+    @Test
     fun `own delete cancelled before the row commit reports nothing and the next instance sees the document`() = runTest(dispatcher) {
         val h = deleteHarness()
         h.repository.holdBeforeCommit = CompletableDeferred()
@@ -496,10 +528,10 @@ class DocumentDetailViewModelTest {
         pdfPath = "secure/synthetic-$id.bdpdf"
     )
 
-    private fun assertDeletingDocument(situation: String, state: DocumentDetailUiState) {
+    private fun assertDeletingDocument(situation: String, state: DocumentDetailUiState, id: Long = 7L) {
         assertTrue(
-            "$situation: Detail must keep the document with the deleting flag, was $state",
-            state is DocumentDetailUiState.Success && state.document.id == 7L && state.isDeleting
+            "$situation: Detail must keep document $id with the deleting flag, was $state",
+            state is DocumentDetailUiState.Success && state.document.id == id && state.isDeleting
         )
     }
 
@@ -2261,6 +2293,7 @@ private class FakeDocumentsRepository(
     /** The deletion: held before the row commit, failed before or after it, a held file tail. */
     val deleteCalls = mutableListOf<Long>()
     var holdBeforeCommit: CompletableDeferred<Unit>? = null
+    val holdBeforeCommitById = mutableMapOf<Long, CompletableDeferred<Unit>>()
     var failBeforeCommit: Exception? = null
     var holdTail: CompletableDeferred<Unit>? = null
     var failAfterCommit: Exception? = null
@@ -2302,7 +2335,7 @@ private class FakeDocumentsRepository(
     /** Coordinator order: the row commit first (the row flow re-emits), then the file tail. */
     override suspend fun deleteDocument(id: Long) {
         deleteCalls += id
-        holdBeforeCommit?.await()
+        (holdBeforeCommitById[id] ?: holdBeforeCommit)?.await()
         failBeforeCommit?.let { throw it }
         liveRows?.get(id)?.value = null
         withContext(NonCancellable) {
