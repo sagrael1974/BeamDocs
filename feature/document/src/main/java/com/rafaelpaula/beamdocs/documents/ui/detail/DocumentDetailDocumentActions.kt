@@ -124,16 +124,21 @@ class DocumentDetailDocumentActions @Inject constructor(
         )
     }
 
-    suspend fun delete(events: DocumentDetailEventEmitter, doc: DocumentDetailUiModel) {
+    /**
+     * Returns the outcome instead of announcing it: the workspace decides whether the screen that
+     * asked still shows this document. A cancelled caller gets neither outcome — the committed part
+     * of the deletion finishes on its own, and there is no screen left to leave.
+     */
+    suspend fun delete(doc: DocumentDetailUiModel): DocumentDeleteResult =
         try {
             deleteDocument(doc.id)
-            events.send(DocumentDetailEvent.NavigateBack)
+            currentCoroutineContext().ensureActive()
+            DocumentDeleteResult.Deleted
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             errorTracker.logNonFatal(e, "delete_document_failed")
-            events.send(DocumentDetailEvent.ShowError(R.string.error_delete_failed))
+            DocumentDeleteResult.Failed
         }
-    }
 
     /**
      * Deletes a document whose file is already gone, so there is no loaded model to delete from.
@@ -145,3 +150,6 @@ class DocumentDetailDocumentActions @Inject constructor(
         events.send(DocumentDetailEvent.NavigateBack)
     }
 }
+
+/** How a delete started from the workspace ended, for the caller to announce. */
+enum class DocumentDeleteResult { Deleted, Failed }

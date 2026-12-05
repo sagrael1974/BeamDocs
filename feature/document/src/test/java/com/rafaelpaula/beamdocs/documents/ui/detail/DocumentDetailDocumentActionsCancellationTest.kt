@@ -91,7 +91,7 @@ class DocumentDetailDocumentActionsCancellationTest {
     fun `a cancelled delete neither leaves nor reports`() = runTest {
         val received = collectEvents()
 
-        caller = launch { actions.delete(events, DOCUMENT) }
+        caller = launch { actions.delete(DOCUMENT) }
         caller.join()
 
         assertCancelledSilently(received)
