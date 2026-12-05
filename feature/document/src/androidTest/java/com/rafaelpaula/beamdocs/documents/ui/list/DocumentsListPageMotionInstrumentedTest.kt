@@ -59,6 +59,7 @@ class DocumentsListPageMotionInstrumentedTest {
         composeRule.mainClock.advanceTimeBy(SETTLE_MILLIS)
         val settled = cardTops(1..6)
 
+        assertTrue("no card showed whole once the list settled", settled.isNotEmpty())
         assertTrue("first frame showed ${firstFrame.keys}, settled ${settled.keys}", firstFrame.keys.containsAll(settled.keys))
         settled.forEach { (id, top) ->
             val tops = firstFrame.getValue(id)
@@ -161,6 +162,7 @@ class DocumentsListPageMotionInstrumentedTest {
         val after = cardTops(1..30)
 
         assertTrue("expected a scrolled list, saw rows ${before.keys}", 1L !in before.keys)
+        assertTrue("expected at least 3 whole cards, saw ${before.keys}", before.size >= 3)
         assertEquals(before, after)
     }
 
@@ -181,14 +183,15 @@ class DocumentsListPageMotionInstrumentedTest {
 
     /**
      * The top of every listed card that shows whole on screen, by document id. A card cut by the
-     * list's edge, or kept composed past it, reports clipped bounds and is left out.
+     * list's edge, or kept composed past it, reports clipped bounds and is left out. A card the
+     * list composed ahead (prefetch) but has not placed keeps its full bounds: it is left out too.
      */
     private fun cardTops(ids: IntProgression): Map<Long, Float> =
         ids.mapNotNull { index ->
             val id = index.toLong()
             composeRule.onAllNodesWithTag(DocumentListTestTags.card(id))
                 .fetchSemanticsNodes()
-                .firstOrNull { node -> abs(node.boundsInRoot.height - node.size.height) < 1f }
+                .firstOrNull { node -> node.layoutInfo.isPlaced && abs(node.boundsInRoot.height - node.size.height) < 1f }
                 ?.let { node -> id to node.boundsInRoot.top }
         }.toMap()
 
@@ -198,7 +201,7 @@ class DocumentsListPageMotionInstrumentedTest {
             val id = index.toLong()
             id to composeRule.onAllNodesWithTag(DocumentListTestTags.card(id))
                 .fetchSemanticsNodes()
-                .filter { node -> abs(node.boundsInRoot.height - node.size.height) < 1f }
+                .filter { node -> node.layoutInfo.isPlaced && abs(node.boundsInRoot.height - node.size.height) < 1f }
                 .map { node -> node.boundsInRoot.top }
         }.filterValues { it.isNotEmpty() }
 
