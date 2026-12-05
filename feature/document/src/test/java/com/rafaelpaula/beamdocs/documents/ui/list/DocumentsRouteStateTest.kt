@@ -103,6 +103,89 @@ class DocumentsRouteStateTest {
         )
     }
 
+    /** AC3: an entering Start that has not taken over yet reads its preview under any foreign filter. */
+    @Test
+    fun `entering start chooses the preview under the filters of the surface it takes over from`() {
+        foreignFilters.forEach { (name, live) ->
+            assertTrue(name, collectsHomePreview(start, live, entryResetPending = true, hasTakenOver = false))
+        }
+    }
+
+    /** AC3: once Start owns the state, its own filter or query reads the library, as before. */
+    @Test
+    fun `start that took over reads the library under its own filter or query`() {
+        foreignFilters.forEach { (name, live) ->
+            assertFalse(name, collectsHomePreview(start, live, entryResetPending = false, hasTakenOver = true))
+        }
+        assertTrue(collectsHomePreview(start, clean, entryResetPending = false, hasTakenOver = true))
+    }
+
+    /**
+     * AC3: a leaving Start, whose entry is pending again because the next surface took over, chooses
+     * from the live filters exactly as the rule without the takeover did.
+     */
+    @Test
+    fun `leaving start chooses from the live filters as before`() {
+        (foreignFilters + ("clean" to clean)).forEach { (name, live) ->
+            assertEquals(
+                name,
+                liveChoice(start, live),
+                collectsHomePreview(start, live, entryResetPending = true, hasTakenOver = true)
+            )
+        }
+    }
+
+    /** AC3: every nested list and every other tab reads the library, taken over or not. */
+    @Test
+    fun `nested lists and other tabs always read the library`() {
+        val entries = DocumentListFilter.entries.map { filter ->
+            DocumentsRouteEntry(DocumentsTopLevelMode.Home, documentListFilter = filter)
+        } + listOf(
+            DocumentsRouteEntry(DocumentsTopLevelMode.Favorites),
+            DocumentsRouteEntry(DocumentsTopLevelMode.Folders)
+        )
+        val takeovers = listOf(true to false, true to true, false to false, false to true)
+        entries.forEach { entry ->
+            (foreignFilters + ("clean" to clean)).forEach { (name, live) ->
+                takeovers.forEach { (pending, takenOver) ->
+                    assertFalse(
+                        "$entry $name pending=$pending takenOver=$takenOver",
+                        collectsHomePreview(entry, live, entryResetPending = pending, hasTakenOver = takenOver)
+                    )
+                }
+            }
+        }
+    }
+
+    private val start = DocumentsRouteEntry(DocumentsTopLevelMode.Home)
+
+    private val clean = DocumentsFilterBinding(
+        searchQuery = "",
+        documentListFilter = null,
+        currentFilter = FolderFilter.All,
+        categoryFilter = null,
+        quickFilter = null,
+        sortOrder = SortOrder.DATE_DESC
+    )
+
+    private val foreignFilters: List<Pair<String, DocumentsFilterBinding>> = listOf(
+        "recent" to clean.copy(quickFilter = QuickFilter.Recent),
+        "unfiled" to clean.copy(currentFilter = FolderFilter.Unfiled),
+        "folder" to clean.copy(currentFilter = FolderFilter.Folder(id = 7L, name = "test")),
+        "query" to clean.copy(searchQuery = "invoice"),
+        "category" to clean.copy(categoryFilter = "receipts")
+    )
+
+    private fun liveChoice(entry: DocumentsRouteEntry, live: DocumentsFilterBinding): Boolean =
+        shouldUseHomeRecentState(
+            topLevelMode = entry.topLevelMode,
+            documentListFilter = entry.documentListFilter,
+            searchQuery = live.searchQuery,
+            currentFilter = live.currentFilter,
+            categoryFilter = live.categoryFilter,
+            quickFilter = live.quickFilter
+        )
+
     private fun folder(id: Long, name: String): FolderItem =
         FolderItem(id = id, name = name, createdAt = 0L)
 }

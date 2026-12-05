@@ -444,10 +444,12 @@ Start is the scanner hub and first screen:
     (iv) device steps. A return to Start after a change: "Return to Start"
     below.
 - **Return to Start (Rafael, 2026-12-02, `start-preview-freshness` slice 1,
-  scope v4 and its supplement; decision B on F18 the same day):** *Purpose:* a
+  scope v4 and its supplement; decision B on F18 the same day; extended by
+  `start-return-first-frame` scope v3, 2026-12-05):** *Purpose:* a
   change saved while Start was not shown is on Start's first content frame
   when the user comes back, without a loading frame and without the content
-  from before the change. *Invariants:* (i) Start's preview
+  from before the change, and that first frame is the settled Start on every
+  way back. *Invariants:* (i) Start's preview
   (`DocumentsListStreams.home` -> `HomePreviewStream`) reads from Start's first
   collection for the rest of the shared `DocumentsViewModel`'s life, as the
   prewarmed library does. When all reads after a change finished before the
@@ -473,15 +475,49 @@ Start is the scanner hub and first screen:
   first frame of the return and the preview reads again; leaving during that
   read cancels it and the next return starts it once. A failure while Start is
   shown and Retry behave as before. Exception: after a failed read, the last
-  result may predate a change until that read. Not promised: a return while
-  the reads after a change are still running, and the first frame after a tab
-  switch with a filter active or of a kept composition that resumes (measured
-  diagnostically). *Consumers:* Start via `rememberDocumentsRouteViewState` ->
-  `rememberDocumentsPresentedPage`; `DocumentThumbnailResolver` through
-  `onEmission` and `resolvePreviewThumbnails`. *Tests:* (i)
+  result may predate a change until that read. (v) The ways back are a plain
+  tab switch, the Start tab chosen from another tab with a filter active or a
+  folder open, Back from a nested document list (`DocumentListFilter` ALL,
+  RECENT, UNASSIGNED), Back from a screen opened above Start (Detail) and the
+  kept composition that resumes. When Start's preview already has a result,
+  the first Start frame is the settled Start for that result: with documents,
+  the full header (search field, `Dodaj plik`) and the cards; for `Empty`, the
+  welcome state without cards and without those header actions, the welcome
+  arriving with its own existing animation; for a `Success` without documents
+  (folders or reminders only), the settled Start. No loading frame and no
+  second content fade after the route transition. Mechanism: until a route
+  instance has taken the shared documents state over (its entry effect has
+  claimed `RouteEntryResetGuard`), it chooses its stream for the view it asks
+  for (`collectsHomePreview` over `requestedFiltersOf`), not for the filters
+  the previous surface left; a route that has taken over keeps choosing from
+  the live filters, also while it leaves, so the leaving Start hands the
+  thumbnail refs to the next surface at the same frame as before (iii).
+  Without a result (cold start, first entry, Retry) Start shows `HomeLoading`
+  as before (`BeamDocs_UI_System.md` -> Empty, Loading And Error States ->
+  Start loading). Reminders have their own
+  route and do not take `RouteEntryResetGuard` over; Back from them is a return
+  from a screen above Start. Not promised: a return while the reads after a
+  change are still running; the first frame of a kept composition that resumes
+  (measured: settled from f0); Back during the transition before the leaving
+  Start's composition has left (~220 ms), which brings the same route instance
+  back with its held page while its entry stays pending (measured
+  diagnostically). *Consumers:* Start via `rememberDocumentsRouteViewState`
+  (stream choice, with `rememberDocumentsRouteTakeover` and the entry effect in
+  `DocumentsRouteEffects`) -> `rememberDocumentsPresentedPage`, both given the
+  one `entryResetPending` read in `DocumentsRoute`; `DocumentsRouteTestHost`
+  (presented page only); `DocumentThumbnailResolver` through `onEmission` and
+  `resolvePreviewThumbnails`. *Tests:* (i)
   `HomePreviewReturnTest`, `StartReturnInstrumentedTest`; (ii) device
-  measurement (AC7); (iii) `HomePreviewThumbnailGateTest`; (iv)
-  `HomePreviewRestartTest`.
+  measurement (AC7); (iii) `HomePreviewThumbnailGateTest`,
+  `StartReturnOverlapInstrumentedTest` (leaving Start's last preview
+  thumbnail request frame, late preview emission, no request after it left);
+  (iv) `HomePreviewRestartTest`, `StartReturnErrorInstrumentedTest`; (v)
+  `DocumentsRouteStateTest` (stream choice: entering, taken over, leaving,
+  nested lists and other tabs), `StartReturnInstrumentedTest` (each way back
+  from f0, empty Start, folders-only Start), `StartReturnErrorInstrumentedTest`
+  (held first read and Retry through the route binding),
+  `StartReturnOverlapInstrumentedTest` (Back during the transition, diagnostic)
+  and device steps.
 - **Supersedes the reset of shared list state on every return (Rafael,
   2026-09-17):** Start, Ulubione, Foldery and nested document lists share one
   query, filter and selection state. Entering one of them resets it only when
