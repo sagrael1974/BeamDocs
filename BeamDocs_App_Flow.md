@@ -500,8 +500,8 @@ Start is the scanner hub and first screen:
   change are still running; the first frame of a kept composition that resumes
   (measured: settled from f0); Back during the transition before the leaving
   Start's composition has left (~220 ms), which brings the same route instance
-  back with its held page while its entry stays pending (measured
-  diagnostically). *Consumers:* Start via `rememberDocumentsRouteViewState`
+  back with its held page while its entry stays pending (logged, not
+  asserted, by `StartReturnOverlapInstrumentedTest`). *Consumers:* Start via `rememberDocumentsRouteViewState`
   (stream choice, with `rememberDocumentsRouteTakeover` and the entry effect in
   `DocumentsRouteEffects`) -> `rememberDocumentsPresentedPage`, both given the
   one `entryResetPending` read in `DocumentsRoute`; `DocumentsRouteTestHost`
@@ -515,9 +515,7 @@ Start is the scanner hub and first screen:
   `DocumentsRouteStateTest` (stream choice: entering, taken over, leaving,
   nested lists and other tabs), `StartReturnInstrumentedTest` (each way back
   from f0, empty Start, folders-only Start), `StartReturnErrorInstrumentedTest`
-  (held first read and Retry through the route binding),
-  `StartReturnOverlapInstrumentedTest` (Back during the transition, diagnostic)
-  and device steps.
+  (held first read and Retry through the route binding) and device steps.
 - **Supersedes the reset of shared list state on every return (Rafael,
   2026-09-17):** Start, Ulubione, Foldery and nested document lists share one
   query, filter and selection state. Entering one of them resets it only when
