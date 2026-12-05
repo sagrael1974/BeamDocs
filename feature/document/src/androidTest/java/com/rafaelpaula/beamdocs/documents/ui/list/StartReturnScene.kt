@@ -1,0 +1,291 @@
+package com.rafaelpaula.beamdocs.documents.ui.list
+
+import androidx.activity.ComponentActivity
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.onRoot
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewModelScope
+import androidx.test.ext.junit.rules.ActivityScenarioRule
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
+import java.io.IOException
+import kotlin.math.abs
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+
+internal typealias StartReturnRule = AndroidComposeTestRule<ActivityScenarioRule<ComponentActivity>, ComponentActivity>
+
+/**
+ * The Start return tests' world: the real [DocumentsViewModel] over the in-memory fakes, its stream
+ * mapping on a test dispatcher the test drives independently of the Compose clock, and the routes
+ * composed through [ProductionBindingRoute]. Synthetic documents only; nothing is logged.
+ */
+internal class StartReturnScene(private val composeRule: StartReturnRule) {
+    val scheduler = TestCoroutineScheduler()
+    lateinit var repository: FakeDocumentsRepository
+        private set
+    lateinit var viewModel: DocumentsViewModel
+        private set
+    lateinit var lifecycle: RouteLifecycle
+        private set
+
+    /** What each route's last applied composition presented, by surface. */
+    val presented = mutableMapOf<RouteEntryResetGuard.SurfaceKey, DocumentsPresentedPage>()
+
+    /** Start's preview reads, when [controlRecentReads] replaced them. */
+    val recentReads = MutableStateFlow<RecentRead>(RecentRead.Hold)
+
+    /** [recent], when given, replaces Start's preview reads before the first one starts. */
+    fun start(
+        items: List<DocumentItem>,
+        folders: FakeFoldersRepository = FakeFoldersRepository(),
+        recent: RecentRead? = null,
+        content: @Composable () -> Unit
+    ) {
+        repository = FakeDocumentsRepository(items)
+        recent?.let(::controlRecentReads)
+        composeRule.runOnUiThread {
+            lifecycle = RouteLifecycle()
+            viewModel = createDocumentsViewModel(
+                dispatcher = StandardTestDispatcher(scheduler),
+                repository = repository,
+                foldersRepository = folders
+            )
+        }
+        composeRule.setContent { ScannerAppTheme { content() } }
+    }
+
+    /** Start's preview reads follow [recentReads] from now on: emit, fail or hold. */
+    fun controlRecentReads(initial: RecentRead) {
+        recentReads.value = initial
+        repository.recentSource = recentReads.transform { read ->
+            when (read) {
+                is RecentRead.Documents -> emit(read.items)
+                RecentRead.Fail -> throw IOException("synthetic preview failure")
+                RecentRead.Hold -> Unit
+            }
+        }
+    }
+
+    fun tearDown() {
+        if (::viewModel.isInitialized) composeRule.runOnUiThread { viewModel.viewModelScope.cancel() }
+    }
+
+    /** Runs the streams' held work and lets the main thread deliver it, a few rounds deep. */
+    fun settle() {
+        repeat(SETTLE_ROUNDS) {
+            scheduler.advanceTimeBy(SETTLE_STEP_MILLIS)
+            scheduler.runCurrent()
+            composeRule.waitForIdle()
+        }
+    }
+
+    /**
+     * Runs [change] with the clock held and calls [eachFrame] after each of [count] frames, f0 being
+     * the first; the streams' work stays held unless [eachFrame] runs it. Then settles.
+     */
+    fun stepFrames(phase: String, count: Int, change: () -> Unit, eachFrame: (Int) -> Unit) {
+        composeRule.mainClock.autoAdvance = false
+        composeRule.runOnUiThread(change)
+        try {
+            repeat(count) { frame ->
+                composeRule.mainClock.advanceTimeByFrame()
+                try {
+                    eachFrame(frame)
+                } catch (failure: AssertionError) {
+                    throw AssertionError("$phase, frame $frame: ${failure.message}", failure)
+                }
+            }
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+        }
+        settle()
+    }
+
+    /** Start's preview reads so far: each read asks for the preview and for the recent count. */
+    val previewReads: Int
+        get() = repository.recentDocumentLimits.count { it == HOME_RECENT_PREVIEW_LIMIT }
+
+    fun pageOf(entry: DocumentsRouteEntry): DocumentsPresentedPage? = presented[entry.surfaceKey]
+
+    fun count(matcher: SemanticsMatcher): Int =
+        composeRule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes().size
+
+    fun cardCount(id: Long): Int = count(card(id))
+
+    /** Which of [ids] have a composed Start card. */
+    fun composedCards(ids: LongRange = 1L..MAX_DOCUMENTS): Set<Long> = ids.filter { cardCount(it) > 0 }.toSet()
+
+    fun startHeader(): StartHeader = StartHeader(
+        topBar = count(hasTestTag(DocumentListTestTags.TopBar)),
+        searchField = count(hasTestTag(DocumentListTestTags.HomeSearchField) and hasAnyAncestor(hasTestTag(DocumentListTestTags.TopBar))),
+        addFile = count(hasContentDescription(string(R.string.home_add_file))),
+        skeleton = count(hasTestTag(DocumentListTestTags.HomeLoadingSkeleton))
+    )
+
+    fun string(id: Int): String = composeRule.activity.getString(id)
+
+    fun plural(id: Int, count: Int): String = composeRule.activity.resources.getQuantityString(id, count, count)
+
+    fun capture(): ImageBitmap = composeRule.onRoot().captureToImage()
+
+    /** Mean distance of the luminance from the screen's background over rows [from, to). */
+    fun ink(image: ImageBitmap, from: Int, to: Int): Float {
+        val background = luminance(image.toPixelMap(BACKGROUND_PROBE, image.height - BACKGROUND_PROBE, 1, 1)[0, 0])
+        val top = from.coerceIn(0, image.height - 1)
+        val height = (to - top).coerceIn(1, image.height - top)
+        val map = image.toPixelMap(0, top, image.width, height)
+        var sum = 0.0
+        var samples = 0
+        for (y in 0 until height step INK_STEP) {
+            for (x in 0 until image.width step INK_STEP) {
+                sum += abs(luminance(map[x, y]) - background)
+                samples++
+            }
+        }
+        return (sum / samples.coerceAtLeast(1)).toFloat()
+    }
+
+    private fun luminance(color: androidx.compose.ui.graphics.Color): Float =
+        0.299f * color.red + 0.587f * color.green + 0.114f * color.blue
+
+    fun card(id: Long): SemanticsMatcher =
+        hasTestTag(DocumentListTestTags.HomeRecentCard) and hasAnyDescendant(hasText("Document $id", substring = true))
+
+    data class StartHeader(val topBar: Int, val searchField: Int, val addFile: Int, val skeleton: Int)
+
+    sealed interface RecentRead {
+        data class Documents(val items: List<DocumentItem>) : RecentRead
+        data object Fail : RecentRead
+        data object Hold : RecentRead
+    }
+
+    /** The routes' own lifecycle, which a test stops and resumes as the navigation would. */
+    class RouteLifecycle : LifecycleOwner {
+        private val registry = LifecycleRegistry(this).apply { currentState = Lifecycle.State.RESUMED }
+        override val lifecycle: Lifecycle get() = registry
+
+        fun moveTo(state: Lifecycle.State) {
+            registry.currentState = state
+        }
+    }
+
+    /**
+     * [DocumentsRoute] as it is composed, without the share manager, the event effect and the
+     * dialogs: the share manager is resolved from the app's Hilt graph, which these tests have not.
+     * Every presented page is recorded under its surface once its composition applies. The route
+     * runs under [lifecycle], the screens around it under the activity's.
+     */
+    @Composable
+    fun ProductionBindingRoute(entry: DocumentsRouteEntry) {
+        CompositionLocalProvider(LocalLifecycleOwner provides lifecycle) { RouteBinding(entry) }
+    }
+
+    @Composable
+    private fun RouteBinding(entry: DocumentsRouteEntry) {
+        val snackbar = remember { SnackbarHostState() }
+        val chrome = DocumentsRouteChrome(
+            snackbarHostState = snackbar,
+            selectionChromeOwnerId = ChromeOwnerId("start-return-test"),
+            onSelectionChromeChanged = { _, _ -> },
+            onScanClick = {},
+            onImportPdfClick = {}
+        )
+        val state = rememberDocumentsRouteState()
+        val takeover = rememberDocumentsRouteTakeover(entry)
+        val entryResetPending = viewModel.entryResetGuard.isResetPending(entry.surfaceKey)
+        val viewState = rememberDocumentsRouteViewState(
+            entry = entry,
+            viewModel = viewModel,
+            entryResetPending = entryResetPending,
+            takeover = takeover
+        )
+        val folderSearch = rememberFolderHubSearch(entry = entry, createdFromSearch = state.folderCreatedFromSearch)
+        DocumentsRouteEffects(
+            entry = entry,
+            chrome = chrome,
+            state = state,
+            selectedIds = viewState.selectedIds,
+            viewModel = viewModel,
+            takeover = takeover
+        )
+        val binding = documentsScreenBindingOf(
+            entry = entry,
+            chrome = chrome,
+            viewState = viewState,
+            folderSearch = folderSearch,
+            callbacks = DocumentsListCallbacks(
+                onAction = viewModel::onAction,
+                onDocumentPressStart = {},
+                thumbnails = ThumbnailCallbacks(
+                    onRequest = viewModel::requestThumbnail,
+                    onLoadFailed = viewModel::onThumbnailLoadFailed
+                ),
+                onDocumentMenuExpandedChange = {}
+            ),
+            onNavigateBackFromDocumentList = null
+        )
+        val page = rememberDocumentsPresentedPage(
+            entry = entry,
+            viewState = viewState,
+            entryResetPending = entryResetPending
+        )
+        SideEffect { presented[entry.surfaceKey] = page }
+        DocumentsScreen(
+            binding = binding,
+            page = page,
+            selectedIds = viewState.selectedIds,
+            overlays = DocumentsOverlayState(isScanning = false, isSaving = false)
+        )
+    }
+
+    companion object {
+        const val MAX_DOCUMENTS = 8L
+        const val SETTLE_ROUNDS = 6
+        const val SETTLE_STEP_MILLIS = 500L
+        private const val BACKGROUND_PROBE = 4
+        private const val INK_STEP = 2
+
+        /** Newest first, as the recent query returns them; synthetic, without thumbnails. */
+        fun documents(count: Int): List<DocumentItem> =
+            (count.toLong() downTo 1L).map { id -> viewModelTestDocument(id = id, thumbnailRef = null) }
+    }
+}
+
+internal val startEntry = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Home)
+
+internal fun DocumentsPresentedPage?.kind(): String = when (val state = this?.uiState) {
+    null -> "none"
+    DocumentsUiState.Loading -> "Loading"
+    is DocumentsUiState.Error -> "Error"
+    is DocumentsUiState.Empty -> "Empty(${state.resultIdentity.label()})"
+    is DocumentsUiState.Success -> "Success(${state.resultIdentity.label()})"
+}
+
+private fun DocumentsResultIdentity?.label(): String = when (this) {
+    null -> "none"
+    is DocumentsResultIdentity.Library -> "Library"
+    else -> "HomePreview"
+}

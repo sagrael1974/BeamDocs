@@ -24,7 +24,14 @@ fun DocumentsRoute(
     viewModel: DocumentsViewModel = hiltViewModel()
 ) {
     val state = rememberDocumentsRouteState()
-    val viewState = rememberDocumentsRouteViewState(entry = entry, viewModel = viewModel)
+    val takeover = rememberDocumentsRouteTakeover(entry)
+    val entryResetPending = viewModel.entryResetGuard.isResetPending(entry.surfaceKey)
+    val viewState = rememberDocumentsRouteViewState(
+        entry = entry,
+        viewModel = viewModel,
+        entryResetPending = entryResetPending,
+        takeover = takeover
+    )
     val platform = rememberDocumentsRoutePlatform()
     val share = rememberDocumentsRouteShare(
         platform = platform,
@@ -46,7 +53,8 @@ fun DocumentsRoute(
         chrome = chrome,
         state = state,
         selectedIds = viewState.selectedIds,
-        viewModel = viewModel
+        viewModel = viewModel,
+        takeover = takeover
     )
     DocumentsRouteEventEffect(
         chrome = chrome,
@@ -77,7 +85,7 @@ fun DocumentsRoute(
     val page = rememberDocumentsPresentedPage(
         entry = entry,
         viewState = viewState,
-        entryResetPending = viewModel.entryResetGuard.isResetPending(entry.surfaceKey)
+        entryResetPending = entryResetPending
     )
 
     DocumentsScreen(

@@ -23,7 +23,8 @@ internal fun DocumentsRouteEffects(
     chrome: DocumentsRouteChrome,
     state: DocumentsRouteState,
     selectedIds: Set<Long>,
-    viewModel: DocumentsViewModel
+    viewModel: DocumentsViewModel,
+    takeover: DocumentsRouteTakeover
 ) {
     DocumentsRouteLifecycleEffect(chrome = chrome, viewModel = viewModel)
     DocumentsRouteSelectionChromeEffect(
@@ -32,7 +33,7 @@ internal fun DocumentsRouteEffects(
         selectedIds = selectedIds,
         viewModel = viewModel
     )
-    DocumentsRouteEntryEffect(entry = entry, chrome = chrome, viewModel = viewModel)
+    DocumentsRouteEntryEffect(entry = entry, chrome = chrome, viewModel = viewModel, takeover = takeover)
 }
 
 /**
@@ -108,7 +109,8 @@ private fun DocumentsRouteSelectionChromeEffect(
 private fun DocumentsRouteEntryEffect(
     entry: DocumentsRouteEntry,
     chrome: DocumentsRouteChrome,
-    viewModel: DocumentsViewModel
+    viewModel: DocumentsViewModel,
+    takeover: DocumentsRouteTakeover
 ) {
     val topLevelMode = entry.topLevelMode
     val documentListFilter = entry.documentListFilter
@@ -140,7 +142,10 @@ private fun DocumentsRouteEntryEffect(
     LaunchedEffect(topLevelMode, documentListFilter) {
         // Back from Detail or a rotation recomposes the same surface; its query, filters and selection stay.
         val surface = entry.surfaceKey
-        if (!viewModel.entryResetGuard.shouldResetOnEntry(surface)) return@LaunchedEffect
+        val reset = viewModel.entryResetGuard.shouldResetOnEntry(surface)
+        // From here on this instance's stream follows the live filters, also while it leaves.
+        takeover.onEntryClaimed()
+        if (!reset) return@LaunchedEffect
         if (documentListFilter != null) {
             viewModel.enterDocumentList(documentListFilter)
         } else {

@@ -70,10 +70,34 @@ internal data class DocumentsRouteViewState(
     val filters: DocumentsFilterBinding
 )
 
+/**
+ * Whether this composed route instance has taken the shared documents state over: its entry effect
+ * has claimed [RouteEntryResetGuard] for its surface. One per instance, not snapshot state: it turns
+ * true only once the entry is no longer pending, so no frame reads another stream because of it.
+ */
+internal class DocumentsRouteTakeover {
+    var hasTakenOver: Boolean = false
+        private set
+
+    fun onEntryClaimed() {
+        hasTakenOver = true
+    }
+}
+
+@Composable
+internal fun rememberDocumentsRouteTakeover(entry: DocumentsRouteEntry): DocumentsRouteTakeover =
+    remember(entry.surfaceKey) { DocumentsRouteTakeover() }
+
+/**
+ * [entryResetPending] is read once by the route, the same value [rememberDocumentsPresentedPage]
+ * gets; the stream collected is [collectsHomePreview]'s choice.
+ */
 @Composable
 internal fun rememberDocumentsRouteViewState(
     entry: DocumentsRouteEntry,
-    viewModel: DocumentsViewModel
+    viewModel: DocumentsViewModel,
+    entryResetPending: Boolean,
+    takeover: DocumentsRouteTakeover
 ): DocumentsRouteViewState {
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
@@ -82,13 +106,19 @@ internal fun rememberDocumentsRouteViewState(
     val quickFilter by viewModel.quickFilter.collectAsStateWithLifecycle()
     val selectedIds by viewModel.selectedDocumentIds.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
-    val useHomeRecentState = shouldUseHomeRecentState(
-        topLevelMode = entry.topLevelMode,
-        documentListFilter = entry.documentListFilter,
+    val filters = DocumentsFilterBinding(
         searchQuery = searchQuery,
+        documentListFilter = entry.documentListFilter,
         currentFilter = currentFilter,
         categoryFilter = categoryFilter,
-        quickFilter = quickFilter
+        quickFilter = quickFilter,
+        sortOrder = sortOrder
+    )
+    val useHomeRecentState = collectsHomePreview(
+        entry = entry,
+        live = filters,
+        entryResetPending = entryResetPending,
+        hasTakenOver = takeover.hasTakenOver
     )
     val uiStateFlow = remember(viewModel, useHomeRecentState) {
         if (useHomeRecentState) viewModel.homeUiState else viewModel.uiState
@@ -99,14 +129,31 @@ internal fun rememberDocumentsRouteViewState(
         sortOrder = sortOrder,
         folders = folders,
         selectedIds = selectedIds,
-        filters = DocumentsFilterBinding(
-            searchQuery = searchQuery,
-            documentListFilter = entry.documentListFilter,
-            currentFilter = currentFilter,
-            categoryFilter = categoryFilter,
-            quickFilter = quickFilter,
-            sortOrder = sortOrder
-        )
+        filters = filters
+    )
+}
+
+/**
+ * Whether [entry] collects Start's preview rather than the library: the route's one stream choice.
+ * A route instance that has not taken the shared state over yet chooses for the view it asks for
+ * ([requestedFiltersOf]): until its entry effect runs, the [live] filters belong to the surface that
+ * owned the state before. Once it has taken over, the live filters choose, also while it leaves and
+ * the next surface's entry makes this one pending again.
+ */
+internal fun collectsHomePreview(
+    entry: DocumentsRouteEntry,
+    live: DocumentsFilterBinding,
+    entryResetPending: Boolean,
+    hasTakenOver: Boolean
+): Boolean {
+    val filters = requestedFiltersOf(entry, live, entryResetPending = entryResetPending && !hasTakenOver)
+    return shouldUseHomeRecentState(
+        topLevelMode = entry.topLevelMode,
+        documentListFilter = entry.documentListFilter,
+        searchQuery = filters.searchQuery,
+        currentFilter = filters.currentFilter,
+        categoryFilter = filters.categoryFilter,
+        quickFilter = filters.quickFilter
     )
 }
 
