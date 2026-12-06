@@ -118,7 +118,8 @@ fun DocumentDetailRoute(
                 openReminderSheet = args.openReminderSheet,
                 startSigning = args.startSigning,
                 navigationOwnsCollapsedBack = args.navigationOwnsCollapsedBack,
-                showsOriginal = viewerVersion == PdfViewerVersion.ORIGINAL
+                showsOriginal = viewerVersion == PdfViewerVersion.ORIGINAL,
+                takesInput = args.takesInput
             ),
             viewerCallbacks = detailViewerCallbacks(documentId, pdfViewerViewModel),
             telemetry = detailTelemetryCallbacks(

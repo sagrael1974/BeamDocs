@@ -27,8 +27,13 @@ data class DocumentDetailScreenState(
     val startSigning: Boolean = false,
     val navigationOwnsCollapsedBack: Boolean = false,
     /** Detail shows the original a Fill and sign save kept, read-only, instead of the current file. */
-    val showsOriginal: Boolean = false
+    val showsOriginal: Boolean = false,
+    /** `false` while the route is not the current entry: the screen keeps its look but takes no input. */
+    val takesInput: () -> Boolean = AlwaysTakesInput
 )
+
+/** The default of [DocumentDetailScreenState.takesInput], one shared instance so states stay equal. */
+internal val AlwaysTakesInput: () -> Boolean = { true }
 
 /** Viewer paging callbacks; the screen owns none of this state itself. */
 @Stable

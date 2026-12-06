@@ -30,10 +30,12 @@ internal fun DocumentDetailScaffold(
     val palette = postScanPalette()
     val doc = (state.uiState as? DocumentDetailUiState.Success)?.document
     val isLoading = state.uiState is DocumentDetailUiState.Loading
-    // While the shown document is being deleted the whole workspace keeps its look but takes no
-    // touch and leaves the accessibility tree, until it leaves or the delete fails. The Box is
+    // While the shown document is being deleted, or the route is not the current entry (popped and
+    // sliding out, or covered), the whole workspace keeps its look but takes no touch and leaves the
+    // accessibility tree, until it leaves, the delete fails or it is current again. The Box is
     // always there, so the scaffold is not remounted when the flag flips.
     val isDeleting = (state.uiState as? DocumentDetailUiState.Success)?.isDeleting == true
+    val blocksInput = isDeleting || !state.takesInput()
     Box {
         Scaffold(
             modifier = Modifier
@@ -44,7 +46,7 @@ internal fun DocumentDetailScaffold(
                         telemetry.onPreviewArtifactShown(previewArtifactName(chrome.previewPdfState))
                     }
                 )
-                .then(if (isDeleting) Modifier.clearAndSetSemantics { } else Modifier),
+                .then(if (blocksInput) Modifier.clearAndSetSemantics { } else Modifier),
             containerColor = palette.bg,
             topBar = {
                 // Editing replaces the document's top bar with the editor's own row.
@@ -90,6 +92,6 @@ internal fun DocumentDetailScaffold(
                 modifier = Modifier.fillMaxSize().padding(padding)
             )
         }
-        if (isDeleting) DetailTouchShield()
+        if (blocksInput) DetailTouchShield()
     }
 }

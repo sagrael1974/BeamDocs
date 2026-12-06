@@ -19,6 +19,12 @@ import kotlin.time.TimeMark
  *
  * `routeEnteredAt` marks when the host entered the route; every detail-entry duration is measured
  * from it on its own time source, so start and end cannot come from different clocks.
+ *
+ * `takesInput` says whether this route's entry is the committed current entry of the host's back
+ * stack. A popped Detail stays composed while it slides out, and a covered one while the cover
+ * enters; while it answers `false` the whole screen takes no touch and leaves the accessibility
+ * tree. The host keeps the lambda stable per entry, and only the scaffold reads it, in
+ * composition, so a change recomposes nothing else.
  */
 @Stable
 data class DocumentDetailRouteArgs(
@@ -28,7 +34,8 @@ data class DocumentDetailRouteArgs(
     val startSigning: Boolean = false,
     val thumbnailHandoff: DocumentThumbnailHandoff? = null,
     val routeTelemetryKey: String = "document-$documentId",
-    val routeEnteredAt: TimeMark
+    val routeEnteredAt: TimeMark,
+    val takesInput: () -> Boolean
 )
 
 /** Where the detail route can send the user. */
