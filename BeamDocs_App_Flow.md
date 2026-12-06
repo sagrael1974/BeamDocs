@@ -1600,8 +1600,9 @@ Document Viewer flow:
   Back is blocked during the delete. It keeps its established owners and may
   leave Detail before the delete returns; the automatic return that arrives
   after that committed pop then does nothing, so the list under Detail stays
-  (Detail leaves once, below). Also not promised: a hardware keyboard, a dialog or sheet already open at that moment (its own
-  window), and a page render requested just before the block, which may meet
+  (Detail leaves once, below). Also not promised: a hardware keyboard, a
+  dialog or sheet already open at that moment (its own window), and a page
+  render requested just before the block, which may meet
   files that are being deleted and show a page error.
 - Back order is unchanged: an overlay closes first, then signing, then an
   open OCR panel; only then does Back leave the document. With OCR collapsed
@@ -1628,6 +1629,9 @@ Document Viewer flow:
   Detail still on the back stack but covered by another destination (for
   example the paywall) does nothing (before: it popped whatever was on top).
   The single owner is `navigateBackFromDocumentDetail` (`AppDestinations.kt`).
+  The rule is about the back stack entry, not the document: a single-top
+  Detail-to-Detail navigation keeps the same entry, and an outcome of a
+  document that entry no longer shows belongs to the view model (I4 above).
   *Consumers:* every Detail return through it - the loading top bar arrow
   (`DocumentDetailScaffold`), the loaded and `FileNotFound` `BackClick`
   (`DocumentDetailScreenParts`, `DocumentDetailViewModel`), the own-delete and

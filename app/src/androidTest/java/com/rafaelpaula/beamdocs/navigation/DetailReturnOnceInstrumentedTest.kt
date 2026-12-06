@@ -44,8 +44,7 @@ import org.junit.runner.RunWith
  * `DocumentWorkspaceDestinations.kt`:
  * - `DocumentDetailEvents`' `LaunchedEffect(Unit)` collector that turns `NavigateBack` into
  *   `navigation.onNavigateBack` (here: a per-entry channel collected in `LaunchedEffect(Unit)`);
- * - the destination's `DisposableEffect` that reports composed/disposed Detail content to the
- *   coordinator.
+ * - the destination's `DisposableEffect` around the shared [reportDetailContentDisposed].
  * Not covered: the real view model emitting `NavigateBack` (delete, orphan delete, `BackClick`)
  * and its telemetry; the production shell's own Back handling outside Detail.
  */
@@ -380,19 +379,11 @@ class DetailReturnOnceInstrumentedTest {
                                 detailEntryId = entry.id
                             )
                         }
-                        // Model of the destination's DisposableEffect in DocumentWorkspaceDestinations.
+                        // The destination's DisposableEffect, reporting through the shared function.
                         DisposableEffect(entry.id) {
                             coordinator.onDetailContentComposed(entry.id)
-                            onDispose {
-                                coordinator.onDetailContentDisposed(
-                                    entryId = entry.id,
-                                    entryPopped = runCatching {
-                                        nav.getBackStackEntry(Routes.DOCUMENT_DETAIL).id != entry.id
-                                    }.getOrDefault(true),
-                                    detailStillCurrent =
-                                        nav.currentDestination?.route == Routes.DOCUMENT_DETAIL
-                                )
-                            }
+                            onDispose { reportDetailContentDisposed(nav, coordinator, entry.id) }
+
                         }
                         val previousRoute = remember(entry.id) {
                             nav.previousBackStackEntry?.destination?.route
