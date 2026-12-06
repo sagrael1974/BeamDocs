@@ -13,9 +13,15 @@ Use these criteria before calling a task done.
 
 ## Process Completeness
 
-For every behavior change. These show that the process ran; none of them
+For every behavior change in a protected area (`AGENTS.md` -> Protected
+Areas). These show that the process ran; none of them
 proves that the behavior is correct, cleans up or is secure.
 
+- A PR that changes production code and touches no protected area keeps the
+  section as one line, `None: no protected area touched.`, and the items
+  below do not apply to it (Rafael, 2026-12-06). The line is the author's
+  claim: review judges it, and a PR that turns out to touch a protected area
+  owes the full section. When unsure, it is a protected area.
 - The PR body has a `## Contract and impact` section. It names the changed
   contract, its owning module, its consumers and test doubles, and the
   protected boundaries it touches.

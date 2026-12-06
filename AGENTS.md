@@ -115,7 +115,8 @@ approval.
 2. Inspect the relevant code first, scoped to the feature
    (`docs/codex/ANALYSIS_AND_PLANNING.md` -> Scoped Code Analysis). Name the
    files to touch and the protected or out-of-scope files to leave alone.
-   For a behavior change, also name the contract you change, its consumers
+   For a behavior change in a protected area (when unsure, it is one), also
+   name the contract you change, its consumers
    and test doubles, and its privacy, security and data-safety impact (or why
    there is none). Current code shows today's behavior, not the intended
    contract. If no contract is written down, add the minimum one to its owner
@@ -171,7 +172,8 @@ opening or merging a PR.
 
 Keep it concise. Include: context files used, what changed, files touched,
 verification run, skipped verification and why, risks or follow-ups, and
-whether scope stayed clean. For a behavior change, include the impact note and
-the behavioral evidence for it. Report violations you introduced separately
+whether scope stayed clean. For a behavior change, include the
+behavioral evidence for it, and in a protected area also the impact note.
+Report violations you introduced separately
 from pre-existing ones. For privacy/security work, also state the touched
 boundary and sensitive data considered.

@@ -39,8 +39,11 @@ prevent.
   Rafael reviews code he did not write, and it is the only review surface left.
 - A PR that changes production code (any path under `src/main/`) has a
   `## Contract and impact` section (`ACCEPTANCE_CRITERIA.md` -> Process
-  Completeness). Run `codex_check.ps1 -Mode pr` after `gh pr create`, and with
+  Completeness; one line when it touches no protected area). Run
+  `codex_check.ps1 -Mode pr` after `gh pr create`, and with
   `-PrNumber <n>` again before a merge.
+- Do not open a PR only to record plan status; it rides in the slice's own PR
+  or the next one (`WORKER_BRIEF.md` -> Roles).
 - After Rafael confirms a device QA pass, offer to tag the verified commit
   `device-ok/<yyyy-mm-dd>` and push the tag. Defects here surface on hardware,
   so a known-good build must stay findable.

@@ -54,6 +54,9 @@ Use this for self-review and PR review.
 
 ## Change Impact (Process Completeness)
 
+- Does the PR touch a protected area? If its section is the one line
+  `None: no protected area touched.`, check that claim against the diff; a
+  wrong claim is a finding, a right one skips the rest of this block.
 - Does the PR's `## Contract and impact` section name the changed contract,
   its consumers and test doubles? (`codex_check.ps1 -Mode pr` only checks
   that the section exists.)
