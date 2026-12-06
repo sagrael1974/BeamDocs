@@ -323,6 +323,8 @@ dependencies {
     androidTestImplementation(libs.room.testing)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.ui.test.junit4)
+    // DetailExitInputBlockInstrumentedTest builds the real Detail screen's PdfViewerUiState.
+    androidTestImplementation(project(":ui:pdf-viewer"))
     baselineProfile(project(":benchmark"))
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
