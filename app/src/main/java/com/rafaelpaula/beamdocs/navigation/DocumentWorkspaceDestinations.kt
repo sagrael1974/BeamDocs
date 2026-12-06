@@ -75,7 +75,8 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
             navigateBackFromDocumentDetail(
                 navController = navController,
                 documentTransitionCoordinator = documentTransitionCoordinator,
-                documentId = id
+                documentId = id,
+                detailEntryId = backStackEntry.id
             )
         }
         DocumentDetailRoute(
@@ -98,7 +99,8 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
                     navigateBackFromDocumentDetail(
                         navController = navController,
                         documentTransitionCoordinator = documentTransitionCoordinator,
-                        documentId = id
+                        documentId = id,
+                        detailEntryId = backStackEntry.id
                     )
                 },
                 onNavigateToPaywall = { source ->
