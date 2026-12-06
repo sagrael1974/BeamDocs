@@ -6,18 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.clearAndSetSemantics
-
-/**
- * While [blocked], the content keeps its look but takes no touches and leaves the
- * accessibility tree: something above it owns the interaction for now.
- */
-internal fun Modifier.detailInputBlocked(blocked: Boolean): Modifier =
-    if (blocked) {
-        pointerInput(Unit) { consumeEveryPointerEvent() }.clearAndSetSemantics { }
-    } else {
-        this
-    }
 
 /**
  * A touch shield over its siblings in this [BoxScope]: it lies on top of them, so no touch
