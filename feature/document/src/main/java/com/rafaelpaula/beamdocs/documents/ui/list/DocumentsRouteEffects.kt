@@ -14,6 +14,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 
 /** Everything the route does because of where it sits, rather than because of what the user did. */
@@ -34,6 +35,7 @@ internal fun DocumentsRouteEffects(
         viewModel = viewModel
     )
     DocumentsRouteEntryEffect(entry = entry, chrome = chrome, viewModel = viewModel, takeover = takeover)
+    DocumentsRouteReclaimEffect(entry = entry, chrome = chrome, viewModel = viewModel, takeover = takeover)
 }
 
 /**
@@ -141,15 +143,64 @@ private fun DocumentsRouteEntryEffect(
 
     LaunchedEffect(topLevelMode, documentListFilter) {
         // Back from Detail or a rotation recomposes the same surface; its query, filters and selection stay.
-        val surface = entry.surfaceKey
-        val reset = viewModel.entryResetGuard.shouldResetOnEntry(surface)
-        // From here on this instance's stream follows the live filters, also while it leaves.
-        takeover.onEntryClaimed()
-        if (!reset) return@LaunchedEffect
+        claimSharedState(entry = entry, viewModel = viewModel, takeover = takeover, mark = "documents.claim")
+    }
+}
+
+/**
+ * Back while this route was still composed - the reversed transition before it left - brings the
+ * same instance back as the current back stack entry, so its entry effect does not run again. Once
+ * it is current, has taken the state over before and another surface owns the state now (also after
+ * a late claim by the surface that is leaving), it claims the state again, once. A predictive Back
+ * gesture makes it current only on commit, so the gesture's progress and its cancel change nothing.
+ * Entry telemetry, the first-frame report and the start-up prewarm belong to the entry: not rerun.
+ */
+@Composable
+private fun DocumentsRouteReclaimEffect(
+    entry: DocumentsRouteEntry,
+    chrome: DocumentsRouteChrome,
+    viewModel: DocumentsViewModel,
+    takeover: DocumentsRouteTakeover
+) {
+    val currentEntry = chrome.currentEntry
+    LaunchedEffect(currentEntry, takeover, viewModel) {
+        val pendingOf = viewModel.entryResetGuard.resetPendingOf(entry.surfaceKey)
+        combine(currentEntry.changes, pendingOf) { _, pending -> pending }.collect { pending ->
+            // The back stack is read at the claim itself: an entry that is not current never claims.
+            if (pending && takeover.hasTakenOver && currentEntry.isCurrent()) {
+                claimSharedState(entry = entry, viewModel = viewModel, takeover = takeover, mark = "documents.reclaim")
+            }
+        }
+    }
+}
+
+/**
+ * The one claim of the shared state, the entry's and the return's. [mark] is a debug timeline mark
+ * with the surface's mode and filter keys only, written when the claim resets the state. The state is
+ * reset before the guard changes owner: a surface that observes the owner and claims back at once
+ * then resets after this claim, never under it.
+ */
+private fun claimSharedState(
+    entry: DocumentsRouteEntry,
+    viewModel: DocumentsViewModel,
+    takeover: DocumentsRouteTakeover,
+    mark: String
+) {
+    val documentListFilter = entry.documentListFilter
+    val guard = viewModel.entryResetGuard
+    if (guard.isResetPending(entry.surfaceKey)) {
+        DebugTimelineLogger.mark(
+            mark,
+            "mode" to entry.topLevelMode.name,
+            "filter" to (documentListFilter?.routeKey ?: "root")
+        )
         if (documentListFilter != null) {
             viewModel.enterDocumentList(documentListFilter)
         } else {
-            viewModel.enterTopLevel(topLevelMode)
+            viewModel.enterTopLevel(entry.topLevelMode)
         }
     }
+    // From here on this instance's stream follows the live filters, also while it leaves.
+    takeover.onEntryClaimed()
+    guard.shouldResetOnEntry(entry.surfaceKey)
 }

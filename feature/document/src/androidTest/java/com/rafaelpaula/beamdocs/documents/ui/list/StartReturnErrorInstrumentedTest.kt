@@ -190,8 +190,8 @@ class StartReturnErrorInstrumentedTest {
     private fun Host() {
         Box(modifier = Modifier.fillMaxSize()) {
             when (screen) {
-                Screen.Start -> scene.ProductionBindingRoute(startEntry)
-                Screen.Favorites -> scene.ProductionBindingRoute(DocumentsRouteEntry(DocumentsTopLevelMode.Favorites))
+                Screen.Start -> scene.ProductionBindingRoute(startEntry, isCurrentBackStackEntry = true)
+                Screen.Favorites -> scene.ProductionBindingRoute(DocumentsRouteEntry(DocumentsTopLevelMode.Favorites), isCurrentBackStackEntry = true)
                 Screen.Away -> Text("Another tab")
             }
         }

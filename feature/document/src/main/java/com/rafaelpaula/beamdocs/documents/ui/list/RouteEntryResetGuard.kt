@@ -2,11 +2,19 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /**
  * The documents surfaces share one query, filter and selection state. Entering a surface resets it
  * only when another surface owned it last: switching tabs or opening a nested list resets, while
  * coming back from a screen opened above the surface, such as Detail, or a rotation keeps it.
+ *
+ * The owner is observable ([resetPendingOf]) for the route that becomes the current back stack entry
+ * again while still composed; reads in composition ([isResetPending]) stay unobserved, so no frame
+ * recomposes because of the guard itself.
  */
 internal class RouteEntryResetGuard {
     data class SurfaceKey(
@@ -14,11 +22,11 @@ internal class RouteEntryResetGuard {
         val documentListFilter: DocumentListFilter?
     )
 
-    private var owner: SurfaceKey? = null
+    private val owner = MutableStateFlow<SurfaceKey?>(null)
 
     fun shouldResetOnEntry(surface: SurfaceKey): Boolean {
-        val reset = surface != owner
-        owner = surface
+        val reset = surface != owner.value
+        owner.value = surface
         return reset
     }
 
@@ -26,7 +34,11 @@ internal class RouteEntryResetGuard {
      * Whether [surface]'s entry is still going to reset the shared state, read without claiming it.
      * A composing route uses it to know the view it asks for before its entry effect has run.
      */
-    fun isResetPending(surface: SurfaceKey): Boolean = surface != owner
+    fun isResetPending(surface: SurfaceKey): Boolean = surface != owner.value
+
+    /** [isResetPending] for [surface], now and after every change of owner. */
+    fun resetPendingOf(surface: SurfaceKey): Flow<Boolean> =
+        owner.map { current -> surface != current }.distinctUntilChanged()
 }
 
 internal val DocumentsRouteEntry.surfaceKey: RouteEntryResetGuard.SurfaceKey

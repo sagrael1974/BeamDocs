@@ -4,8 +4,11 @@ import androidx.activity.ComponentActivity
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.SemanticsMatcher
@@ -22,15 +25,19 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
 import java.io.IOException
 import kotlin.math.abs
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -53,6 +60,12 @@ internal class StartReturnScene(private val composeRule: StartReturnRule) {
 
     /** What each route's last applied composition presented, by surface. */
     val presented = mutableMapOf<RouteEntryResetGuard.SurfaceKey, DocumentsPresentedPage>()
+
+    /** The composed route instance last seen per surface: one takeover is remembered per instance. */
+    val instances = mutableMapOf<RouteEntryResetGuard.SurfaceKey, DocumentsRouteTakeover>()
+
+    /** The route instances composed now. */
+    val composedInstances = mutableSetOf<DocumentsRouteTakeover>()
 
     /** Start's preview reads, when [controlRecentReads] replaced them. */
     val recentReads = MutableStateFlow<RecentRead>(RecentRead.Hold)
@@ -196,22 +209,54 @@ internal class StartReturnScene(private val composeRule: StartReturnRule) {
      * [DocumentsRoute] as it is composed, without the share manager, the event effect and the
      * dialogs: the share manager is resolved from the app's Hilt graph, which these tests have not.
      * Every presented page is recorded under its surface once its composition applies. The route
-     * runs under [lifecycle], the screens around it under the activity's.
+     * runs under [lifecycle], the screens around it under the activity's. A Box host has no back
+     * stack, so it says itself whether the route is the current entry.
      */
     @Composable
-    fun ProductionBindingRoute(entry: DocumentsRouteEntry) {
-        CompositionLocalProvider(LocalLifecycleOwner provides lifecycle) { RouteBinding(entry) }
+    fun ProductionBindingRoute(entry: DocumentsRouteEntry, isCurrentBackStackEntry: Boolean) {
+        val isCurrent = rememberUpdatedState(isCurrentBackStackEntry)
+        val currentEntry = remember { DocumentsCurrentEntry(snapshotFlow { isCurrent.value }.map { }) { isCurrent.value } }
+        CompositionLocalProvider(LocalLifecycleOwner provides lifecycle) {
+            RouteBinding(entry, currentEntry, onNavigateBackFromDocumentList = null)
+        }
+    }
+
+    /**
+     * The same route as a `NavHost` destination: it runs under the destination's own lifecycle, its
+     * current-entry input is derived from the back stack as the app derives it
+     * (`NavController.documentsCurrentEntry` in :app, which :feature:document cannot call: navigation
+     * types stay in :app's main code), and a nested list gets the app's Back callback, a pop of the
+     * back stack.
+     */
+    @Composable
+    fun NavHostRoute(entry: DocumentsRouteEntry, navController: NavController, backStackEntry: NavBackStackEntry) {
+        val currentEntry = remember(navController, backStackEntry) {
+            DocumentsCurrentEntry(changes = navController.currentBackStackEntryFlow.map { }) {
+                navController.currentBackStackEntry?.id == backStackEntry.id
+            }
+        }
+        val onNavigateBack: () -> Unit = remember(navController) { { navController.popBackStack() } }
+        RouteBinding(
+            entry = entry,
+            currentEntry = currentEntry,
+            onNavigateBackFromDocumentList = onNavigateBack.takeIf { entry.documentListFilter != null }
+        )
     }
 
     @Composable
-    private fun RouteBinding(entry: DocumentsRouteEntry) {
+    private fun RouteBinding(
+        entry: DocumentsRouteEntry,
+        currentEntry: DocumentsCurrentEntry,
+        onNavigateBackFromDocumentList: (() -> Unit)?
+    ) {
         val snackbar = remember { SnackbarHostState() }
         val chrome = DocumentsRouteChrome(
             snackbarHostState = snackbar,
             selectionChromeOwnerId = ChromeOwnerId("start-return-test"),
             onSelectionChromeChanged = { _, _ -> },
             onScanClick = {},
-            onImportPdfClick = {}
+            onImportPdfClick = {},
+            currentEntry = currentEntry
         )
         val state = rememberDocumentsRouteState()
         val takeover = rememberDocumentsRouteTakeover(entry)
@@ -222,7 +267,12 @@ internal class StartReturnScene(private val composeRule: StartReturnRule) {
             entryResetPending = entryResetPending,
             takeover = takeover
         )
-        val folderSearch = rememberFolderHubSearch(entry = entry, createdFromSearch = state.folderCreatedFromSearch)
+        // Folders' own search resolves a Hilt state holder; these tests have no Hilt graph.
+        val folderSearch = if (entry.topLevelMode == DocumentsTopLevelMode.Folders) {
+            remember { FolderHubSearchBinding("", FolderHubSearchUiState(), null, 0) {} }
+        } else {
+            rememberFolderHubSearch(entry = entry, createdFromSearch = state.folderCreatedFromSearch)
+        }
         DocumentsRouteEffects(
             entry = entry,
             chrome = chrome,
@@ -245,14 +295,21 @@ internal class StartReturnScene(private val composeRule: StartReturnRule) {
                 ),
                 onDocumentMenuExpandedChange = {}
             ),
-            onNavigateBackFromDocumentList = null
+            onNavigateBackFromDocumentList = onNavigateBackFromDocumentList
         )
         val page = rememberDocumentsPresentedPage(
             entry = entry,
             viewState = viewState,
             entryResetPending = entryResetPending
         )
-        SideEffect { presented[entry.surfaceKey] = page }
+        SideEffect {
+            presented[entry.surfaceKey] = page
+            instances[entry.surfaceKey] = takeover
+        }
+        DisposableEffect(takeover) {
+            composedInstances += takeover
+            onDispose { composedInstances -= takeover }
+        }
         DocumentsScreen(
             binding = binding,
             page = page,

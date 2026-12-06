@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,13 +23,16 @@ class DocumentsRouteParamsEqualityInstrumentedTest {
     private val onSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit = { _, _ -> }
     private val onClick: () -> Unit = {}
     private val onDetail: (Long, String?) -> Unit = { _, _ -> }
+    private var current = true
+    private val currentEntry = DocumentsCurrentEntry(changes = emptyFlow()) { current }
 
     private fun chrome() = DocumentsRouteChrome(
         snackbarHostState = snackbarHostState,
         selectionChromeOwnerId = ownerId,
         onSelectionChromeChanged = onSelectionChromeChanged,
         onScanClick = onClick,
-        onImportPdfClick = onClick
+        onImportPdfClick = onClick,
+        currentEntry = currentEntry
     )
 
     private fun navigation() = DocumentsRouteNavigation(
@@ -42,6 +46,14 @@ class DocumentsRouteParamsEqualityInstrumentedTest {
     @Test
     fun chromeBuiltTwiceFromTheSameValuesIsEqual() {
         assertEquals(chrome(), chrome())
+    }
+
+    /** The current entry changing is observed by the route's claim, not by recomposing the route. */
+    @Test
+    fun chromeStaysEqualWhenTheCurrentEntryChanges() {
+        val before = chrome()
+        current = false
+        assertEquals(before, chrome())
     }
 
     @Test

@@ -496,17 +496,53 @@ Start is the scanner hub and first screen:
   as before (`BeamDocs_UI_System.md` -> Empty, Loading And Error States ->
   Start loading). Reminders have their own
   route and do not take `RouteEntryResetGuard` over; Back from them is a return
-  from a screen above Start. Not promised: a return while the reads after a
-  change are still running; the first frame of a kept composition that resumes
-  (measured: settled from f0); Back during the transition before the leaving
-  Start's composition has left (~220 ms), which brings the same route instance
-  back with its held page while its entry stays pending (logged, not
-  asserted, by `StartReturnOverlapInstrumentedTest`). *Consumers:* Start via `rememberDocumentsRouteViewState`
-  (stream choice, with `rememberDocumentsRouteTakeover` and the entry effect in
-  `DocumentsRouteEffects`) -> `rememberDocumentsPresentedPage`, both given the
+  from a screen above Start. (vi) Back during the transition, before the
+  surface it returns to has left (~220 ms; post-2.3 item 8, 2026-12-06): the
+  same route instance comes back and its entry effect does not run again. It
+  claims the shared state again once its destination's `NavBackStackEntry` is
+  the committed current entry again (`DocumentsRouteChrome.currentEntry`, a
+  `DocumentsCurrentEntry` remembered per entry by `NavController.documentsCurrentEntry`
+  in :app: entry identity against the back stack's current entry, read at the
+  claim itself, with the public current-entry flow only as the cue to read
+  again; not NavHost's transition target; a change does not recompose the
+  route), it has taken the
+  state over before, and another surface owns it now. Plain Back pops at
+  once, so the claim lands on the return's first frame (f0, measured), before
+  Start takes input; an action taken then survives the rest of the
+  transition. A predictive Back gesture pops only on commit: its progress and
+  its cancel change nothing, and on a nested list the gesture belongs to the
+  list's own Back handler (`DocumentsScreenBehavior`), which acts on commit.
+  The guard's owner is observed, so a claim by the leaving surface that lands
+  after the return (its entry effect queued) is taken back at once. The claim
+  is the entry's own (`claimSharedState`: reset, then the guard), without the
+  entry's telemetry, first-frame report or start-up prewarm. Paths: Start ->
+  "Bez folderu" tile and Start -> ALL ("Wszystkie") -> Back; Foldery -> its
+  nested-list shortcut -> Back (the same Foldery instance owns again and
+  follows the library); RECENT as route compatibility (no Start launcher).
+  Unchanged: a named folder opened in Foldery (in-route `SetFilter`, no second
+  entry); a same-owner return (Detail, also during its transition, a
+  background cycle) keeps query, filters and selection, because the surface
+  still owns the state; a navigation to a third surface during the return
+  leaves that surface the owner and the next return to Start claims once; a
+  preview that failed with no collector during the overlap restarts once on
+  the return, and a failure of that read is the screen-wide error. Thumbnails
+  in the reversed overlap: from its re-claim the returning Start's preview
+  sets the current refs (iii); a late preview emission with an older ref
+  supersedes the leaving list's in-flight newer ref, whose result is dropped
+  as stale, and when the preview reads the current ref Start resolves it
+  again, so settled Start shows the current ref. Not promised: a return while
+  the reads after a change are still running; the first frame of a kept
+  composition that resumes (measured: settled from f0); rapid tab taps during
+  a tab crossfade (a restored tab entry keeps its id, so a tab instance still
+  composed may come back through this claim instead of its entry effect; not
+  measured; top-level system Back on a tab other than Start leaves the app).
+  *Consumers:* Start via `rememberDocumentsRouteViewState`
+  (stream choice, with `rememberDocumentsRouteTakeover` and the entry and
+  re-claim effects in `DocumentsRouteEffects`) -> `rememberDocumentsPresentedPage`, both given the
   one `entryResetPending` read in `DocumentsRoute`; `DocumentsRouteTestHost`
   (presented page only); `DocumentThumbnailResolver` through `onEmission` and
-  `resolvePreviewThumbnails`. *Tests:* (i)
+  `resolvePreviewThumbnails`; the four `DocumentsRoute` destinations in
+  `DocumentListDestinations.kt` (current-entry input). *Tests:* (i)
   `HomePreviewReturnTest`, `StartReturnInstrumentedTest`; (ii) device
   measurement (AC7); (iii) `HomePreviewThumbnailGateTest`,
   `StartReturnOverlapInstrumentedTest` (leaving Start's last preview
@@ -515,7 +551,18 @@ Start is the scanner hub and first screen:
   `DocumentsRouteStateTest` (stream choice: entering, taken over, leaving,
   nested lists and other tabs), `StartReturnInstrumentedTest` (each way back
   from f0, empty Start, folders-only Start), `StartReturnErrorInstrumentedTest`
-  (held first read and Retry through the route binding) and device steps.
+  (held first read and Retry through the route binding) and device steps;
+  (vi) `BackDuringTransitionInstrumentedTest` (real `NavHost`, D1: ownership
+  and the full view at the return's f0, a selection made then kept, a new
+  card on the same Start; the list's own Back button; ALL and RECENT with a
+  live query after the claim; the Foldery shortcut; Back before the list
+  claimed and a forced late claim; a third surface during the return; Detail
+  and background same-owner returns; predictive progress, cancel and commit;
+  a failing preview during the overlap; reversed-overlap thumbnail refs),
+  `RouteEntryResetGuardTest` (observed owner), `DocumentsCurrentEntryWiringTest`
+  (:app, every documents destination's signal),
+  `DocumentsRouteParamsEqualityInstrumentedTest` (a current-entry change keeps
+  the chrome equal, so the route is not recomposed by it).
 - **Supersedes the reset of shared list state on every return (Rafael,
   2026-09-17):** Start, Ulubione, Foldery and nested document lists share one
   query, filter and selection state. Entering one of them resets it only when
@@ -523,7 +570,12 @@ Start is the scanner hub and first screen:
   list still resets. Coming back from a screen opened above the surface, such
   as Detail, Settings or Reminders, keeps the query, its results, the filters
   and the selection, just as a rotation does, so an open search overlay or a
-  nested list's search bar still shows what was typed.
+  nested list's search bar still shows what was typed. Ownership invariant
+  (2026-12-06, item 8): the surface whose back stack entry is the committed
+  current entry owns the shared state once it has claimed it; a surface that
+  becomes current again while still composed (Back during the transition)
+  claims it again, once, instead of following what the leaving surface left
+  ("Return to Start" (vi)).
 
 ### Settings
 

@@ -78,9 +78,10 @@ class StartReturnOverlapInstrumentedTest {
     }
 
     /**
-     * AC5(e), diagnostic, not promised: Back from "Bez folderu" while the leaving Start is still
-     * composed, so the same Start instance comes back. Logs what Start presents from f0, its preview
-     * reads and whether its entry is still pending.
+     * AC5(e), diagnostic: Back from "Bez folderu" while the leaving Start is still composed, so the
+     * same Start instance comes back. Logs what Start presents from f0, its preview reads and whether
+     * its entry is still pending. The return's promise (the same Start claims the state again) is
+     * asserted through a real `NavHost` in `BackDuringTransitionInstrumentedTest`.
      */
     @Test
     fun backDuringTheTransitionBeforeStartLeftIsMeasured() {
@@ -110,8 +111,8 @@ class StartReturnOverlapInstrumentedTest {
     @Composable
     private fun Host() {
         Box(modifier = Modifier.fillMaxSize()) {
-            if (showStart) key("start") { scene.ProductionBindingRoute(startEntry) }
-            if (showUnfiled) key("unfiled") { scene.ProductionBindingRoute(unfiledEntry) }
+            if (showStart) key("start") { scene.ProductionBindingRoute(startEntry, isCurrentBackStackEntry = !showUnfiled) }
+            if (showUnfiled) key("unfiled") { scene.ProductionBindingRoute(unfiledEntry, isCurrentBackStackEntry = true) }
         }
     }
 
