@@ -15,24 +15,50 @@ Every turn re-reads the whole context. In the BK phase (2026-11) one worker ran
 subagent starts at about 20-35k tokens of context, and a separate session at
 about 65-70k, so a subagent worker is about 15-20% cheaper for the same work.
 
+## Steps By Slice Kind
+
+What a slice touches decides which steps it gets (Rafael, 2026-12-06: the
+full chain ran on every slice, and on SEC2k-SEC2l coordinator, QA and review
+were about 60% of a slice's cost):
+
+| Slice touches | Scope | Codex scope review | QA agent | `Contract and impact` |
+|---|---|---|---|---|
+| Data model, persistence or a file lifecycle, a migration, backup/restore, privacy or security | scope table | yes | yes | full |
+| Any other protected area (`AGENTS.md` -> Protected Areas) | scope table | yes | no | full |
+| Nothing protected | short scope in the approval message | no | no | one line |
+
+- A slice that touches more than one row gets the highest one.
+- If it is unclear whether a slice touches a protected area, it does.
+- The acceptance criteria gate, the verification tier, the full gate, the
+  review before the PR and Rafael's "scal" apply to every row.
+
 ## Roles
 
-- **Coordinator:** picks the next slice, writes the scope table with testable
-  acceptance criteria, has Codex review it (see Codex Scope Review) and gets
-  Rafael's approval, starts the QA agent and the
-  worker, relays any question to Rafael, checks the PR against the brief (PR
+- **Coordinator:** picks the next slice, writes the scope with testable
+  acceptance criteria, has Codex review it when its kind needs that (see
+  Codex Scope Review) and gets Rafael's approval, starts the worker and, when
+  its kind needs one, the QA agent, relays any question to Rafael, checks the
+  PR against the brief (PR
   state, head SHA, diff, `codex_check.ps1 -Mode pr -PrNumber <n>`), merges
-  only on Rafael's explicit "scal", records the
-  result in the plan. Merge and cleanup are one command,
+  only on Rafael's explicit "scal". Merge and cleanup are one command,
   `scripts/finish_slice.py` (`COMMANDS.md` -> Finish Slice).
 - **Worker:** builds exactly the approved scope in its own worktree, verifies
   it, opens the PR and reports. The PR body has a `## Contract and impact`
-  section (`ACCEPTANCE_CRITERIA.md` -> Process Completeness); right after
+  section (`ACCEPTANCE_CRITERIA.md` -> Process Completeness; one line when
+  nothing protected is touched); right after
   `gh pr create` the worker runs `codex_check.ps1 -Mode pr` and fixes the body
   if it fails. It never merges and never enables auto-merge.
 - **QA agent:** a separate subagent that never sees the worker's context. It
   writes the slice's test scenarios before the build and checks the PR against
   them after it (see Independent QA). It never changes the worker's branch.
+
+- **No PR only for status.** A slice's plan row goes into that slice's own
+  PR: right after `gh pr create` the worker adds it (one line with the PR
+  number, no merge SHA) as its last commit, before it reports the head SHA.
+  A status change with no PR of its own (an item closed, deferred or
+  reordered, a finding added to the queue) stays in the coordinator's handoff
+  and goes into the next PR. Rafael, 2026-12-06: #391 and #392 each took a
+  branch, a gate, CI and a "scal" only to record status.
 
 - **Only the coordinator starts sessions.** A worker, a QA agent or any
   side session never starts or proposes another session or session card; it
@@ -40,14 +66,16 @@ about 65-70k, so a subagent worker is about 15-20% cheaper for the same work.
   to one queue in `WORK_ORDER_PLAN.md` for Rafael (02.12.2026: chains of
   sessions three levels deep left follow-ups scattered across eight sessions).
 
-Order of one slice: acceptance criteria gate → Codex scope review →
+Order of one slice, full chain: acceptance criteria gate → Codex scope review →
 Rafael's approval → QA scenarios → build → review → QA check → Rafael's
-"scal".
+"scal". A slice skips the steps its kind does not get (Steps By Slice Kind).
 
 ## Acceptance Criteria Gate
 
-A slice does not start until each acceptance criterion in its scope table can
-be checked:
+A slice does not start until each acceptance criterion in its scope can
+be checked. This holds for a scope table and for a short scope in the approval
+message (what changes, what stays out, the criteria as a short list; no
+`tmp/<slice>/scope.md`):
 
 - Each criterion names an observable result in a given situation, for example
   "when the archive is damaged after an authenticated entry, restore returns
@@ -62,7 +90,9 @@ be checked:
 
 ## Codex Scope Review
 
-Every scope table gets a second review by Codex before Rafael approves it.
+The scope table of a slice that touches a protected area gets a second review
+by Codex before Rafael approves it. A slice that touches nothing protected has
+no scope table and no Codex round (Steps By Slice Kind).
 Until 2026-11 Rafael pasted each table into Codex and its findings back; each
 review found something to fix. The coordinator now runs that loop itself, so
 Rafael sees one approval question with both reviews already in it.
@@ -121,8 +151,8 @@ The coordinator fills in:
 
 1. Slice ID and plan file path.
 2. Base: `origin/main` SHA, branch `codex/<topic>`.
-3. Approved scope and its acceptance criteria, verbatim from the scope table,
-   plus anything out of scope. Not the QA scenarios.
+3. Approved scope and its acceptance criteria, verbatim from the scope table
+   or the approved message, plus anything out of scope. Not the QA scenarios.
 4. Files to touch and protected or out-of-scope files to leave alone.
 5. Risk tier (see Verification), model and effort (see Model And Effort), and
    the device to use, with its serial.
@@ -130,12 +160,14 @@ The coordinator fills in:
    paths and line numbers.
 7. Standing device and privacy rules the worker cannot read from memory: which
    devices must never run tests, and which local files are private.
-8. Contract: for a behavior change, the contract it changes and its owner
+8. Contract: for a behavior change in a protected area, the contract it
+   changes and its owner
    document. If none is written down, the worker writes it there in the four
    fields (purpose, invariants, consumers, tests per invariant), marks
    behavior no owner document or Rafael confirms as "(observed)", and fills in
-   the PR's `## Contract and impact` section. "None: no behavior change" for
-   other slices.
+   the PR's `## Contract and impact` section. For other slices the field and
+   the section are one line: "None: no protected area touched." or "None: no
+   behavior change".
 9. The line: "Follow `docs/codex/WORKER_BRIEF.md`."
 
 ## Slice Size
@@ -148,7 +180,7 @@ The coordinator fills in:
 - **Batch small Light-tier slices.** The coordinator costs about 1M units per
   slice whatever its size (T2, 2026-11-14: about two thirds of a five-file
   slice). Neighboring Light-tier slices in the same area go through one
-  coordinator cycle: one scope table and approval, one worker, one PR with one
+  coordinator cycle: one scope and approval, one worker, one PR with one
   commit per slice. Unrelated Full-tier slices are never batched; findings of
   one review chain follow the next point.
 - **Batch one review chain.** Findings that a review or QA run turns up after
@@ -162,8 +194,8 @@ The coordinator fills in:
     finding, each with its check;
   - none needs a product or protected-scope decision he has not made yet, a
     data-model or migration change, or its own device proof on a real phone;
-  - the batch fits this section's turn budget and the Full-tier QA budget
-    (about 10 scenarios).
+  - the batch fits this section's turn budget and, when a QA agent runs, its
+    budget (about 10 scenarios).
 
   The batch is one worker, one PR with one commit per finding in scope-table
   order, one review, one QA run and one gate. Before the scope table the
@@ -185,15 +217,14 @@ cost, so the model choice saves more than lowering the effort.
 | Task | Model | Effort |
 |---|---|---|
 | Coordinator: scope table for a protected area, judging a pasted review | Opus | high |
-| Coordinator: routine (start a worker, check a PR, merge, plan row, cleanup) | Opus | medium |
+| Coordinator: routine (start a worker, check a PR, merge, cleanup) | Opus | medium |
 | Worker, Full tier | Opus | medium; high only if it stalls |
 | Worker, Light tier | Sonnet | medium |
 | Text-only fix in an open PR, copy, translations | Sonnet | low |
 | Cleanup (worktrees, branches, archiving), dashboard update | Sonnet | low |
 | Read-only search or lookup (subagent) | Haiku | default |
 | Review before the PR | same as the worker | medium |
-| QA agent, Full tier | Opus | medium |
-| QA agent, Light tier (only when behavior changes) | Sonnet | medium |
+| QA agent | Opus | medium |
 | Step-by-step device QA with Rafael | Sonnet | medium |
 
 - The coordinator writes the model and effort into the brief and sets them
@@ -238,7 +269,7 @@ coordinator.
 - **Cap:** above about 200k tokens it starts no new slice. It finishes the
   current step, writes a handoff to
   `.claude/compaction/<yyyy-mm-dd>-<hhmm>-<slice>-summary.md` (state, open
-  items, next slice, leftovers), records the plan row, and tells Rafael to
+  items, next slice, leftovers, status changes not yet in a PR), and tells Rafael to
   continue in a new session from that file.
 - **Autopilot:** a scheduled coordinator run follows this file too, plus
   `AUTOPILOT.md` for how it starts, where it stops and how it calls Rafael.
@@ -304,14 +335,17 @@ independent of the worker; the review is not.
 
 ## Independent QA
 
-The agent that wrote the code does not judge whether it works. A separate QA
+When a slice touches the data model, persistence or a file lifecycle, a
+migration, backup/restore, privacy or security, the agent that wrote the code
+does not judge whether it works. A separate QA
 subagent does that, from scenarios the worker never sees.
 
-When:
-
-- **Full tier:** always.
-- **Light tier:** only when the slice changes behavior. Copy, docs and pure
-  layout skip it.
+Every other slice has no QA agent (Rafael, 2026-12-06; in T1 and T3 it was
+29-42% of a slice's cost). There the worker proves the behavior: for each
+acceptance criterion a test, or an emulator step it ran when the result is
+only visible on screen, listed per criterion in its report. The review before
+the PR still applies, and so does Rafael's device check where the brief names
+one.
 
 **Before the build (scenarios):**
 
@@ -333,8 +367,8 @@ re-ran the full gates the worker had already run. In T3 (2026-11-15) it still
 reached 29%: 124 turns, 53 of them commands prefixed with `cd` and 41 single
 `adb` calls.
 
-- **Scenario budget:** about 10 for the Full tier and about 5 for the Light
-  tier. Group scenarios by risk (one scenario per thing that could break), not
+- **Scenario budget:** about 10. Group scenarios by risk (one scenario per
+  thing that could break), not
   one per criterion line. More than that needs a reason in the report.
 - **Dependency and toolchain bumps:** the scenarios come from the upgrade's
   risk list (release notes and changed defaults that touch this code), checked
@@ -373,7 +407,8 @@ reached 29%: 124 turns, 53 of them commands prefixed with `cd` and 41 single
   results, to the worker as a fix list, not the whole scenario file. After the
   fix the QA agent checks again.
 - After two failed rounds the coordinator stops and asks Rafael.
-- The coordinator offers "scal" only after `QA PASS`.
+- For a slice with a QA agent, the coordinator offers "scal" only after
+  `QA PASS`.
 
 ## Report
 

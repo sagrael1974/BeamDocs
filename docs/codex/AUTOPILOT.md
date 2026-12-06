@@ -70,7 +70,8 @@ session list, and changes nothing else.
 - Read the routed context as any coordinator does (`AGENTS.md` Read Order),
   the plan file of the slice and the newest handoff in
   `.claude/compaction/` for it.
-- Run the slice by `WORKER_BRIEF.md`: scope table with testable criteria,
+- Run the slice by `WORKER_BRIEF.md`, with the steps its kind gets (Steps By
+  Slice Kind). The full chain is: scope table with testable criteria,
   Codex Scope Review, Rafael's approval, QA scenarios, worker subagent,
   review, QA check, `finish_slice.py` after his "scal".
 - Coordinator Cap applies: at most two slices per run session, and above
@@ -81,7 +82,7 @@ session list, and changes nothing else.
 The autopilot stops and calls Rafael at each of these. It never decides
 them itself:
 
-- approval of the scope table (after the Codex review);
+- approval of the scope (for a scope table, after the Codex review);
 - a worker `QUESTION`;
 - a second `QA FAIL`, or a gate failure it cannot explain;
 - a step that needs a real phone, or Rafael's eyes on a screen;
@@ -102,9 +103,9 @@ session.
 
 ## End Of A Run
 
-- After a merge: remove the item from `queue.md`, record the plan row as any
-  coordinator does, and take the next queue item if the Coordinator Cap
-  allows it.
+- After a merge: remove the item from `queue.md` and take the next queue item
+  if the Coordinator Cap allows it. The plan row is already in the merged PR
+  (`WORKER_BRIEF.md` -> Roles).
 - Otherwise, or when the queue is empty: write the handoff if work is left,
   set `state.md` to `idle`, and say it in the final message only if Rafael
   needs to know something (for example "kolejka pusta, R3c scalone").

@@ -234,7 +234,8 @@ PR contract section check (K2b). Run after `gh pr create` on the PR's branch,
 or anywhere with `-PrNumber <n>` (the coordinator does so before a merge). It
 reads the PR through `gh`; when any changed path lies under `src/main/`, it
 fails unless the body has a `## Contract and impact` heading. Presence only:
-review judges what the section says. It skips `git diff --check`, because it
+review judges what the section says; a PR that touches no protected area has
+it as one line (`ACCEPTANCE_CRITERIA.md` -> Process Completeness). It skips `git diff --check`, because it
 checks the PR on GitHub, not the working tree.
 
 ```powershell
@@ -490,7 +491,8 @@ It is wired in the tracked `.claude/settings.json`:
 ## Scope Review
 
 `scripts/scope_review.py` sends a slice's scope table to Codex for review
-(`WORKER_BRIEF.md` -> Codex Scope Review). It needs the Codex CLI on `PATH`
+(`WORKER_BRIEF.md` -> Codex Scope Review; only a slice that touches a
+protected area has one). It needs the Codex CLI on `PATH`
 (`npm install -g @openai/codex`, signed in with Rafael's account).
 
 ```powershell
@@ -540,7 +542,7 @@ python -I scripts/test_finish_slice.py
   agent worktree (`.claude/worktrees/agent-<id>`) when it is an ancestor of
   `origin/main`; otherwise it keeps it and says so.
 - `--dry-run` prints the commands it would run and runs only read-only ones.
-- Last stdout line, for the plan row:
+- Last stdout line, for the report:
   `merged #<n> merge=<sha8> head=<sha8> cleanup=ok` or
   `cleanup=leftover:<path>` (exit 0; remove the folder by hand).
 

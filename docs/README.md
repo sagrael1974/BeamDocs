@@ -51,7 +51,8 @@ Route documentation updates to the smallest durable source of truth:
   owner, the gate that catches a bypass and the test that proves it; gaps
   written as `none`.
 - `docs/codex/GIT_WORKFLOW.md` - branches, commits, PRs, tags and stacked PRs.
-- `docs/codex/WORKER_BRIEF.md` - coordinator and workers (subagent by default): brief fields,
+- `docs/codex/WORKER_BRIEF.md` - coordinator and workers (subagent by default): which
+  steps a slice gets by what it touches, brief fields,
   acceptance criteria gate, Codex scope review, independent QA agent, slice
   size, context cap, verification tiers, review before PR.
 - `docs/codex/AUTOPILOT.md` - scheduled coordinator runs: queue, state file,
