@@ -19,6 +19,6 @@ internal fun NavController.documentsCurrentEntry(backStackEntry: NavBackStackEnt
     remember(this, backStackEntry) {
         DocumentsCurrentEntry(
             changes = currentBackStackEntryFlow.map { },
-            isCurrent = { currentBackStackEntry?.id == backStackEntry.id }
+            isCurrent = { isCurrentEntry(backStackEntry.id) }
         )
     }

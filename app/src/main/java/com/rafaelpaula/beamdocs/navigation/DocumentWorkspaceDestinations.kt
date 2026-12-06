@@ -82,7 +82,9 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
                 startSigning = documentTransitionCoordinator.shouldStartSigning(id),
                 thumbnailHandoff = documentTransitionCoordinator.thumbnailHandoffFor(id),
                 routeTelemetryKey = backStackEntry.id,
-                routeEnteredAt = routeEnteredAt
+                routeEnteredAt = routeEnteredAt,
+                // A popped or covered Detail stays composed while it slides out, but takes no input.
+                takesInput = navController.rememberEntryTakesInput(backStackEntry)
             ),
             navigation = DocumentDetailRouteNavigation(
                 onNavigateBack = {

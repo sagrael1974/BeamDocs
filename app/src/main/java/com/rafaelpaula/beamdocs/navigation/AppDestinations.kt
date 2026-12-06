@@ -255,7 +255,7 @@ internal fun navigateBackFromDocumentDetail(
     // Detail leaves once: a return acts only while this Detail entry is the
     // committed current entry. A return from a popped (leaving) or covered
     // Detail does nothing (BeamDocs_App_Flow.md -> Document Detail).
-    if (navController.currentBackStackEntry?.id != detailEntryId) return
+    if (!navController.isCurrentEntry(detailEntryId)) return
     val originRoute = routeForTopLevelDestinationKey(
         documentTransitionCoordinator.originFor(documentId)?.topLevelDestinationKey
             ?: TopLevelDestinationKey.Unknown
