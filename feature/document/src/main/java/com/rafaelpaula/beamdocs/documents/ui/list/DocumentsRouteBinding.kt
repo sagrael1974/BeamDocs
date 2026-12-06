@@ -19,6 +19,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreatedFolder
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchStateHolder
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentsStartupReveal
+import kotlinx.coroutines.flow.Flow
 
 /** Which documents surface the shell asked for, and how it was entered. */
 data class DocumentsRouteEntry(
@@ -31,18 +32,28 @@ data class DocumentsRouteEntry(
  * What the route shares with the app shell: the shell's snackbar host and progress overlays, the
  * shell-owned scan and import affordances, and the reports the shell needs to shape its own chrome.
  */
+/**
+ * Whether a destination's back stack entry is the navigation's committed current entry: not while
+ * another entry is on top, again once Back has popped it, after a predictive Back gesture only on
+ * commit. [isCurrent] reads the back stack now; [changes] emits when collected and after every change
+ * of the current entry, only to say when to read again. A route still composed when it becomes current
+ * again claims the shared state. Remembered per entry and read only by that claim, so a change does
+ * not recompose the route.
+ */
+@Stable
+class DocumentsCurrentEntry(
+    val changes: Flow<Unit>,
+    val isCurrent: () -> Boolean
+)
+
 data class DocumentsRouteChrome(
     val snackbarHostState: SnackbarHostState,
     val selectionChromeOwnerId: ChromeOwnerId,
     val onSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit,
     val onScanClick: () -> Unit,
     val onImportPdfClick: () -> Unit,
-    /**
-     * Whether this destination's back stack entry is the navigation's committed current entry: false
-     * while another entry is on top, true again once Back has popped it, a predictive Back gesture
-     * only on commit. A route still composed when it becomes current again claims the shared state.
-     */
-    val isCurrentBackStackEntry: Boolean,
+    /** Whether this destination is the navigation's committed current entry; see [DocumentsCurrentEntry]. */
+    val currentEntry: DocumentsCurrentEntry,
     val isScanning: Boolean = false,
     val isSaving: Boolean = false,
     val importPdfEnabled: Boolean = true,

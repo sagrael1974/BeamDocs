@@ -14,6 +14,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 
 /** Everything the route does because of where it sits, rather than because of what the user did. */
@@ -161,11 +162,12 @@ private fun DocumentsRouteReclaimEffect(
     viewModel: DocumentsViewModel,
     takeover: DocumentsRouteTakeover
 ) {
-    val isCurrent = chrome.isCurrentBackStackEntry
-    LaunchedEffect(isCurrent, takeover, viewModel) {
-        if (!isCurrent) return@LaunchedEffect
-        viewModel.entryResetGuard.resetPendingOf(entry.surfaceKey).collect { pending ->
-            if (pending && takeover.hasTakenOver) {
+    val currentEntry = chrome.currentEntry
+    LaunchedEffect(currentEntry, takeover, viewModel) {
+        val pendingOf = viewModel.entryResetGuard.resetPendingOf(entry.surfaceKey)
+        combine(currentEntry.changes, pendingOf) { _, pending -> pending }.collect { pending ->
+            // The back stack is read at the claim itself: an entry that is not current never claims.
+            if (pending && takeover.hasTakenOver && currentEntry.isCurrent()) {
                 claimSharedState(entry = entry, viewModel = viewModel, takeover = takeover, mark = "documents.reclaim")
             }
         }

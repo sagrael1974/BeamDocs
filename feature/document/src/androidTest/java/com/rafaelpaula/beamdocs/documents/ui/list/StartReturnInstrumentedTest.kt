@@ -51,6 +51,9 @@ class StartReturnInstrumentedTest {
     private val scene = StartReturnScene(composeRule)
     private var screen by mutableStateOf<Screen>(Screen.Start)
 
+    /** Start's current-entry input; a Box host has no back stack, so the test sets it as NavHost would. */
+    private var startCurrent by mutableStateOf(true)
+
     @After
     fun tearDown() = scene.tearDown()
 
@@ -155,10 +158,12 @@ class StartReturnInstrumentedTest {
     fun startFromFoldersWithAFolderOpenIsSettledFromTheFirstFrame() {
         show(StartReturnScene.documents(8))
         val split = topBarBottom()
-        // Start leaves first: a Box host keeps it the current entry while it is composed.
-        composeRule.runOnUiThread { screen = Screen.Other }
+        // As in NavHost, Start stops being the current entry before the next surface claims; its
+        // composition is still present when Folders claims below.
+        composeRule.runOnUiThread { startCurrent = false }
         composeRule.waitForIdle()
         composeRule.runOnUiThread {
+            screen = Screen.Other
             val folders = RouteEntryResetGuard.SurfaceKey(DocumentsTopLevelMode.Folders, null)
             assertTrue("folders took over", scene.viewModel.entryResetGuard.shouldResetOnEntry(folders))
             scene.viewModel.enterTopLevel(DocumentsTopLevelMode.Folders)
@@ -166,6 +171,7 @@ class StartReturnInstrumentedTest {
         }
         scene.settle()
         assertTrue("filter of the path", scene.viewModel.currentFilter.value is FolderFilter.Folder)
+        composeRule.runOnUiThread { startCurrent = true }
 
         returnToStartAndAssertSettledFrames("folders with a folder open", split)
     }
@@ -282,7 +288,7 @@ class StartReturnInstrumentedTest {
         val holder = rememberSaveableStateHolder()
         Box(modifier = Modifier.fillMaxSize()) {
             when (val current = screen) {
-                Screen.Start -> holder.SaveableStateProvider("start") { scene.ProductionBindingRoute(startEntry, isCurrentBackStackEntry = true) }
+                Screen.Start -> holder.SaveableStateProvider("start") { scene.ProductionBindingRoute(startEntry, isCurrentBackStackEntry = startCurrent) }
                 Screen.Favorites -> holder.SaveableStateProvider("favorites") {
                     scene.ProductionBindingRoute(DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Favorites), isCurrentBackStackEntry = true)
                 }

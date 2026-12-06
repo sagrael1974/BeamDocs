@@ -7,7 +7,7 @@ import org.junit.Test
 
 /**
  * App Flow "Return to Start" (vi): every documents destination hands its route the committed
- * current-entry signal of its own back stack entry, derived by [isCurrentBackStackEntry]. The input
+ * current-entry signal of its own back stack entry, derived by [documentsCurrentEntry]. The input
  * is required, so a destination cannot omit it; this checks it is that derivation and not another
  * value. The derivation itself runs in `BackDuringTransitionInstrumentedTest` (:feature:document).
  */
@@ -26,7 +26,7 @@ class DocumentsCurrentEntryWiringTest {
             val arguments = chrome.substringBefore("navigation =")
             assertTrue(
                 "chrome $index derives the signal from its own entry",
-                arguments.contains("isCurrentBackStackEntry = navController.isCurrentBackStackEntry(backStackEntry)")
+                arguments.contains("currentEntry = navController.documentsCurrentEntry(backStackEntry)")
             )
         }
     }

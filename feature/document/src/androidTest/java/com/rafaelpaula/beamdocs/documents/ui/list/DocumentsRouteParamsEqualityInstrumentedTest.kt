@@ -4,8 +4,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -23,14 +23,16 @@ class DocumentsRouteParamsEqualityInstrumentedTest {
     private val onSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit = { _, _ -> }
     private val onClick: () -> Unit = {}
     private val onDetail: (Long, String?) -> Unit = { _, _ -> }
+    private var current = true
+    private val currentEntry = DocumentsCurrentEntry(changes = emptyFlow()) { current }
 
-    private fun chrome(isCurrentBackStackEntry: Boolean = true) = DocumentsRouteChrome(
+    private fun chrome() = DocumentsRouteChrome(
         snackbarHostState = snackbarHostState,
         selectionChromeOwnerId = ownerId,
         onSelectionChromeChanged = onSelectionChromeChanged,
         onScanClick = onClick,
         onImportPdfClick = onClick,
-        isCurrentBackStackEntry = isCurrentBackStackEntry
+        currentEntry = currentEntry
     )
 
     private fun navigation() = DocumentsRouteNavigation(
@@ -44,13 +46,14 @@ class DocumentsRouteParamsEqualityInstrumentedTest {
     @Test
     fun chromeBuiltTwiceFromTheSameValuesIsEqual() {
         assertEquals(chrome(), chrome())
-        assertEquals(chrome(isCurrentBackStackEntry = false), chrome(isCurrentBackStackEntry = false))
     }
 
-    /** The destination becoming the current entry again must reach the route, so it is not skipped. */
+    /** The current entry changing is observed by the route's claim, not by recomposing the route. */
     @Test
-    fun chromeWithAnotherCurrentEntryValueIsNotEqual() {
-        assertNotEquals(chrome(isCurrentBackStackEntry = true), chrome(isCurrentBackStackEntry = false))
+    fun chromeStaysEqualWhenTheCurrentEntryChanges() {
+        val before = chrome()
+        current = false
+        assertEquals(before, chrome())
     }
 
     @Test

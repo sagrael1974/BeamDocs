@@ -500,9 +500,12 @@ Start is the scanner hub and first screen:
   surface it returns to has left (~220 ms; post-2.3 item 8, 2026-12-06): the
   same route instance comes back and its entry effect does not run again. It
   claims the shared state again once its destination's `NavBackStackEntry` is
-  the committed current entry again (`DocumentsRouteChrome.isCurrentBackStackEntry`,
-  derived in :app by `NavController.isCurrentBackStackEntry`, entry identity
-  against the back stack, not NavHost's transition target), it has taken the
+  the committed current entry again (`DocumentsRouteChrome.currentEntry`, a
+  `DocumentsCurrentEntry` remembered per entry by `NavController.documentsCurrentEntry`
+  in :app: entry identity against the back stack's current entry, read at the
+  claim itself, with the public current-entry flow only as the cue to read
+  again; not NavHost's transition target; a change does not recompose the
+  route), it has taken the
   state over before, and another surface owns it now. Plain Back pops at
   once, so the claim lands on the return's first frame (f0, measured), before
   Start takes input; an action taken then survives the rest of the
@@ -530,8 +533,9 @@ Start is the scanner hub and first screen:
   again, so settled Start shows the current ref. Not promised: a return while
   the reads after a change are still running; the first frame of a kept
   composition that resumes (measured: settled from f0); rapid tab taps during
-  a tab crossfade (a tab switch restores a new entry, so it is an ordinary
-  entry; top-level system Back on a tab other than Start leaves the app).
+  a tab crossfade (a restored tab entry keeps its id, so a tab instance still
+  composed may come back through this claim instead of its entry effect; not
+  measured; top-level system Back on a tab other than Start leaves the app).
   *Consumers:* Start via `rememberDocumentsRouteViewState`
   (stream choice, with `rememberDocumentsRouteTakeover` and the entry and
   re-claim effects in `DocumentsRouteEffects`) -> `rememberDocumentsPresentedPage`, both given the
@@ -557,7 +561,8 @@ Start is the scanner hub and first screen:
   a failing preview during the overlap; reversed-overlap thumbnail refs),
   `RouteEntryResetGuardTest` (observed owner), `DocumentsCurrentEntryWiringTest`
   (:app, every documents destination's signal),
-  `DocumentsRouteParamsEqualityInstrumentedTest` (the input reaches the route).
+  `DocumentsRouteParamsEqualityInstrumentedTest` (a current-entry change keeps
+  the chrome equal, so the route is not recomposed by it).
 - **Supersedes the reset of shared list state on every return (Rafael,
   2026-09-17):** Start, Ulubione, Foldery and nested document lists share one
   query, filter and selection state. Entering one of them resets it only when

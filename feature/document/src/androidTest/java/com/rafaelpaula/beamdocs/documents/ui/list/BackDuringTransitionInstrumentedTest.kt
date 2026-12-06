@@ -41,7 +41,7 @@ import org.junit.runner.RunWith
  * destination lifecycle, the current-entry input derived from the back stack as the app derives it.
  * The clock is held from the navigation on; Back lands [TAKEOVER_FRAMES] frames after it, inside the
  * ~220 ms transition, once the opened list has claimed the shared state. App Flow "Return to Start"
- * (v), the return during the transition. Synthetic documents only; logs carry frame data only.
+ * (vi), the return during the transition. Synthetic documents only; logs carry frame data only.
  */
 @RunWith(AndroidJUnit4::class)
 class BackDuringTransitionInstrumentedTest {
@@ -284,7 +284,8 @@ class BackDuringTransitionInstrumentedTest {
         assertEquals("screen-wide error", "Error", scene.pageOf(startEntry).kind())
         scene.settle()
         assertEquals("no further read", readsBefore + readsAfterReturn, scene.previewReads)
-        assertEquals("the return's read and one restart", 2, readsAfterReturn)
+        // The claim lands before Start collects again, so its collector arrives once: one restart read.
+        assertEquals("one restart read on the return", 1, readsAfterReturn)
     }
 
     /**

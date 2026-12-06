@@ -6,9 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.SemanticsMatcher
@@ -37,6 +37,7 @@ import java.io.IOException
 import kotlin.math.abs
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -213,24 +214,31 @@ internal class StartReturnScene(private val composeRule: StartReturnRule) {
      */
     @Composable
     fun ProductionBindingRoute(entry: DocumentsRouteEntry, isCurrentBackStackEntry: Boolean) {
+        val isCurrent = rememberUpdatedState(isCurrentBackStackEntry)
+        val currentEntry = remember { DocumentsCurrentEntry(snapshotFlow { isCurrent.value }.map { }) { isCurrent.value } }
         CompositionLocalProvider(LocalLifecycleOwner provides lifecycle) {
-            RouteBinding(entry, isCurrentBackStackEntry, onNavigateBackFromDocumentList = null)
+            RouteBinding(entry, currentEntry, onNavigateBackFromDocumentList = null)
         }
     }
 
     /**
      * The same route as a `NavHost` destination: it runs under the destination's own lifecycle, its
      * current-entry input is derived from the back stack as the app derives it
-     * (`NavController.isCurrentBackStackEntry` in :app), and a nested list gets the app's Back
-     * callback, a pop of the back stack.
+     * (`NavController.documentsCurrentEntry` in :app, which :feature:document cannot call: navigation
+     * types stay in :app's main code), and a nested list gets the app's Back callback, a pop of the
+     * back stack.
      */
     @Composable
     fun NavHostRoute(entry: DocumentsRouteEntry, navController: NavController, backStackEntry: NavBackStackEntry) {
-        val backStack by navController.currentBackStack.collectAsState()
+        val currentEntry = remember(navController, backStackEntry) {
+            DocumentsCurrentEntry(changes = navController.currentBackStackEntryFlow.map { }) {
+                navController.currentBackStackEntry?.id == backStackEntry.id
+            }
+        }
         val onNavigateBack: () -> Unit = remember(navController) { { navController.popBackStack() } }
         RouteBinding(
             entry = entry,
-            isCurrentBackStackEntry = backStack.lastOrNull()?.id == backStackEntry.id,
+            currentEntry = currentEntry,
             onNavigateBackFromDocumentList = onNavigateBack.takeIf { entry.documentListFilter != null }
         )
     }
@@ -238,7 +246,7 @@ internal class StartReturnScene(private val composeRule: StartReturnRule) {
     @Composable
     private fun RouteBinding(
         entry: DocumentsRouteEntry,
-        isCurrentBackStackEntry: Boolean,
+        currentEntry: DocumentsCurrentEntry,
         onNavigateBackFromDocumentList: (() -> Unit)?
     ) {
         val snackbar = remember { SnackbarHostState() }
@@ -248,7 +256,7 @@ internal class StartReturnScene(private val composeRule: StartReturnRule) {
             onSelectionChromeChanged = { _, _ -> },
             onScanClick = {},
             onImportPdfClick = {},
-            isCurrentBackStackEntry = isCurrentBackStackEntry
+            currentEntry = currentEntry
         )
         val state = rememberDocumentsRouteState()
         val takeover = rememberDocumentsRouteTakeover(entry)
