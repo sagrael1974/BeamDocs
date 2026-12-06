@@ -140,10 +140,22 @@ class DetailExitInputBlockInstrumentedTest {
                 break
             }
         }
+        // Touch too, not only the tree: one frame into the exit Share has moved a few pixels at most,
+        // so its place at rest is still on it.
+        val sharesBefore = composeRule.runOnIdle { actions.count { it == DocumentDetailAction.ShareClick } }
+        composeRule.onRoot().performTouchInput { click(share) }
+        composeRule.mainClock.advanceTimeByFrame()
+        val shieldFrameTapReached =
+            composeRule.runOnIdle { actions.count { it == DocumentDetailAction.ShareClick } } > sharesBefore
         finishMotion()
 
-        Log.i(LogTag, "boundary shieldFrame=$shieldFrame commitFrameTapReached=$commitFrameTapReached")
-        assertEquals("the shield is in place one frame after the commit", 1, shieldFrame)
+        Log.i(
+            LogTag,
+            "boundary shieldFrame=$shieldFrame commitFrameTapReached=$commitFrameTapReached " +
+                "shieldFrameTapReached=$shieldFrameTapReached"
+        )
+        assertEquals("the block is in place one frame after the commit", 1, shieldFrame)
+        assertFalse("a tap in that frame takes no Share", shieldFrameTapReached)
     }
 
     /** T4 (X1, X2): covered while the cover enters, Detail takes nothing; uncovered, it takes both again. */

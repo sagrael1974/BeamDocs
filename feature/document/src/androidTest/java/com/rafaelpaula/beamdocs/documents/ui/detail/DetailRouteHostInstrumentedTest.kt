@@ -1,6 +1,9 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -394,11 +397,14 @@ class DetailRouteHostInstrumentedTest {
             composeRule.runOnIdle { assertEquals("${control.name} while current", before + 1, control.reached()) }
         }
         rearm()
+        val lookWhileCurrent = captureScreen()
 
         composeRule.runOnIdle {
             resetTouchCounters()
             takesInput = false
         }
+        // The blocked screen leaves the tree, so its look and place are checked in its pixels.
+        assertTrue("the same look and place while not current", lookWhileCurrent.sameAs(captureScreen()))
         passiveLabels.forEach { composeRule.onAllNodesWithText(it).assertCountEquals(0) }
         controls.forEach { it.node().assertDoesNotExist() }
         touchEverywhere(*places.toTypedArray())
@@ -417,6 +423,11 @@ class DetailRouteHostInstrumentedTest {
             tap(places[index])
             composeRule.runOnIdle { assertEquals("${control.name} when current again", before + 1, control.reached()) }
         }
+    }
+
+    private fun captureScreen(): Bitmap {
+        composeRule.waitForIdle()
+        return composeRule.onRoot().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
     }
 
     private fun tap(place: Rect) {

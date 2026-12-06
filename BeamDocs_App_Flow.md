@@ -1671,7 +1671,9 @@ Document Viewer flow:
   when the shield is installed, in the frame after the commit (measured: one
   frame). A press that went down before it (already in progress, including
   multi-touch while Back is pressed) or a new down in the same frame as the pop
-  keeps its old target; key events (hardware keyboard) are not blocked; a
+  keeps its old target; key events (hardware keyboard) and system Back are not
+  blocked (Back keeps its owners, X4; observed, unchanged: Detail's own Back
+  handlers stay enabled while it is covered or sliding out); a
   dialog or sheet already open in its own window is not covered (as in I3).
   (X2) When the same entry is the committed current entry again (the cover
   popped), it takes both again. (X3) A Detail entry is current from its first
