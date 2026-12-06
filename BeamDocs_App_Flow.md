@@ -1596,9 +1596,11 @@ Document Viewer flow:
   shown document"; I5 - the two "own delete cancelled ..." tests and
   `DocumentDetailDocumentActionsCancellationTest`; I6 - "unavailable document
   emitted by repository renders file not found", "a row missing on entry
-  ...", "a row gone without a local delete ...". *Not promised:* system Back
-  during the delete (it belongs to the navigation host; work order item 10),
-  a hardware keyboard, a dialog or sheet already open at that moment (its own
+  ...", "a row gone without a local delete ...". *Not promised:* that system
+  Back is blocked during the delete. It keeps its established owners and may
+  leave Detail before the delete returns; the automatic return that arrives
+  after that committed pop then does nothing, so the list under Detail stays
+  (Detail leaves once, below). Also not promised: a hardware keyboard, a dialog or sheet already open at that moment (its own
   window), and a page render requested just before the block, which may meet
   files that are being deleted and show a page error.
 - Back order is unchanged: an overlay closes first, then signing, then an
@@ -1611,6 +1613,43 @@ Document Viewer flow:
   unless a new Detail already took its place. The bottom navigation and Scan
   stay hidden and take no input while any Detail content is on screen,
   including one still sliding out
+- **Detail leaves once (Rafael, 2026-12-06, `detail-return-once`, work order
+  item 10):** *Purpose:* one Detail entry leaves the back stack at most once,
+  so a second return inside the same exit (system Back during the delete,
+  then the delete's automatic return; two automatic returns) never pops the
+  surface under Detail. *Invariants:* (L1) a return from Detail acts only
+  while that Detail entry is the committed current back stack entry; then it
+  leaves exactly once, and with nothing beneath it still reaches the origin
+  fallback. (L2) A return from a popped Detail that is still sliding out, or
+  from an older Detail after a newer Detail entry of the same document became
+  current, does nothing: no pop, no fallback navigation, no change to
+  `DocumentTransitionCoordinator`; the disposal of the popped content still
+  clears the handoff and restores list chrome as before. (L3) A return from a
+  Detail still on the back stack but covered by another destination (for
+  example the paywall) does nothing (before: it popped whatever was on top).
+  The single owner is `navigateBackFromDocumentDetail` (`AppDestinations.kt`).
+  *Consumers:* every Detail return through it - the loading top bar arrow
+  (`DocumentDetailScaffold`), the loaded and `FileNotFound` `BackClick`
+  (`DocumentDetailScreenParts`, `DocumentDetailViewModel`), the own-delete and
+  orphan-delete `NavigateBack`, the list Back handler and the Detail-owned
+  predictive Back commit. Outside it, unchanged: Back the navigation host owns,
+  PostScan's own `NavigateBack`, and the event producers. The event's Back
+  telemetry (`onDetailBackTap` in `DocumentDetailRouteEvents`) stays outside
+  this guarantee, and the delete commit stays with the deletion layer
+  (`DocumentDeletionImpl`). *Tests per invariant:* `DetailReturnOnceInstrumentedTest`
+  (androidTest; real helper, list Back handler, coordinator and motion; the
+  Detail destination's event collector and disposal are modelled, since the
+  real route needs Hilt and data): L1 - "a cancelled gesture keeps Detail and
+  a fresh Back returns once", "a current Detail with nothing beneath falls
+  back to its origin"; L2 - "Back then NavigateBack over Start keeps the same
+  Start entry", "... over Folders keeps the same Folders entry", "two
+  NavigateBacks in one exit over Folders leave once", "a late return from an
+  old Detail leaves the newer Detail and its handoff", "a stale return during
+  the exit leaves the coordinator to disposal"; L3 - "a return from a covered
+  Detail leaves the cover in place". *Observed, unchanged:* the reverse order
+  (the automatic return first, then a user Back during the exit) is not taken
+  by Detail's handler; in the model the Back reached the activity. Not
+  verified in the production shell
 
 Primary action rules:
 
