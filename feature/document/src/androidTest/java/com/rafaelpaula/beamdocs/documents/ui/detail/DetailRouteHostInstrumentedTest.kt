@@ -3,13 +3,23 @@ package com.rafaelpaula.beamdocs.documents.ui.detail
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.ClipboardManager
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
@@ -41,9 +51,10 @@ import org.junit.Test
 
 /**
  * Detail from Loading to its loaded states, through the host the route composes.
- * The screen has to stay one composition — its scaffold is not swapped while
- * Detail slides in — and nothing that needs a loaded document may run before
- * Loading ends.
+ * The screen has to stay one composition â€” its scaffold is not swapped while
+ * Detail slides in â€” and nothing that needs a loaded document may run before
+ * Loading ends. While the route is not the current entry (its `takesInput` is
+ * false, driven here by the test) the screen takes no input, as while deleting.
  */
 class DetailRouteHostInstrumentedTest {
 
@@ -68,6 +79,17 @@ class DetailRouteHostInstrumentedTest {
     private val previewArtifacts = mutableListOf<String>()
     private var sharePresses = 0
     private var pageRetries = 0
+    private val copiedTexts = mutableListOf<String>()
+    private var snackbarActions = 0
+    private var takesInput by mutableStateOf(true)
+    /** The route's current-entry signal, driven by the test; one instance, as the host keeps it. */
+    private val takesInputSignal: () -> Boolean = { takesInput }
+    private val clipboard = object : ClipboardManager {
+        override fun getText(): AnnotatedString? = null
+        override fun setText(annotatedString: AnnotatedString) {
+            copiedTexts += annotatedString.text
+        }
+    }
 
     @Test
     fun loadingToSuccessKeepsOneScreen() {
@@ -224,11 +246,216 @@ class DetailRouteHostInstrumentedTest {
         }
     }
 
+    /**
+     * X1/X2 (App Flow "Detail takes no input once it is not the current entry"), loaded with the
+     * recognized-text panel collapsed: the top bar, the page and the dock.
+     */
+    @Test
+    fun aDetailThatIsNotCurrentBlocksEveryTouchAndComesBackOnTheLoadedScreen() {
+        uiState = success()
+        setHost(pageSlots = mapOf(0 to PdfViewerPageSlot.Error(PdfViewerPageRenderError.RENDER_FAILED)))
+
+        assertNotCurrentBlocksEveryTouchAndComesBack(
+            controls = listOf(
+                Control("top bar Back", ::backButton) { actions.count { it == DocumentDetailAction.BackClick } },
+                Control("dock Share", ::shareButton) { actions.count { it == DocumentDetailAction.ShareClick } },
+                Control("page Retry", ::retryButton) { pageRetries }
+            ),
+            passiveLabels = listOf(DocumentName),
+            workspace = ::previewArea
+        )
+    }
+
+    /** The same with the recognized-text panel open (the dock is already off there): its Copy action. */
+    @Test
+    fun aDetailThatIsNotCurrentBlocksEveryTouchAndComesBackWithTheTextPanelOpen() {
+        uiState = success(extractedText = SyntheticText)
+        setHost()
+        composeRule.onNode(
+            hasContentDescription(string(R.string.ocr_text_show), substring = true) and hasClickAction()
+        ).performClick()
+        composeRule.waitForIdle()
+        // At Half the panel's actions sit below the screen; expanded, they are on it.
+        val expand = composeRule.onNodeWithContentDescription(string(R.string.ocr_text_title)).fetchSemanticsNode()
+            .config[SemanticsActions.CustomActions].single { it.label == string(R.string.ocr_panel_expand) }
+        composeRule.runOnIdle { expand.action() }
+        composeRule.waitForIdle()
+
+        assertNotCurrentBlocksEveryTouchAndComesBack(
+            controls = listOf(
+                Control("panel Copy", { composeRule.onNodeWithText(string(R.string.ocr_text_copy_all)) }) {
+                    copiedTexts.size
+                }
+            ),
+            passiveLabels = listOf(string(R.string.ocr_text_title)),
+            // The open panel takes the page out of the tree itself; its title keeps its place.
+            workspace = { composeRule.onNodeWithText(string(R.string.ocr_text_title)) }
+        )
+    }
+
+    /** A snackbar with an action, shown above the dock. */
+    @Test
+    fun aDetailThatIsNotCurrentBlocksEveryTouchAndComesBackOnASnackbarAction() {
+        uiState = success()
+        setHost()
+        showActionSnackbar()
+
+        assertNotCurrentBlocksEveryTouchAndComesBack(
+            controls = listOf(
+                Control("snackbar action", { composeRule.onNodeWithText(SnackbarActionLabel) }) { snackbarActions }
+            ),
+            passiveLabels = listOf(PendingMessage),
+            workspace = ::previewArea,
+            rearm = ::showActionSnackbar
+        )
+    }
+
+    /** `FileNotFound`: its Delete entry and Back, and the top bar Back. */
+    @Test
+    fun aDetailThatIsNotCurrentBlocksEveryTouchAndComesBackOnFileNotFound() {
+        uiState = DocumentDetailUiState.FileNotFound
+        setHost()
+
+        assertNotCurrentBlocksEveryTouchAndComesBack(
+            controls = listOf(
+                Control("Delete entry", { composeRule.onNodeWithText(string(R.string.delete_entry)) }) {
+                    actions.count { it == DocumentDetailAction.DeleteOrphanClick }
+                },
+                Control("Back", { composeRule.onNodeWithText(string(R.string.back)) }) {
+                    actions.count { it == DocumentDetailAction.BackClick }
+                }
+            ),
+            passiveLabels = listOf(string(R.string.error_file_missing)),
+            workspace = ::backButton
+        )
+    }
+
+    /** Loading: the top bar Back, which navigates directly. */
+    @Test
+    fun aDetailThatIsNotCurrentBlocksEveryTouchAndComesBackWhileLoading() {
+        setHost()
+
+        assertNotCurrentBlocksEveryTouchAndComesBack(
+            controls = listOf(Control("Loading Back", ::backButton) { navigateBackCalls }),
+            passiveLabels = listOf(string(R.string.detail_title)),
+            workspace = ::backButton
+        )
+    }
+
+    /** X4: a failed own delete while not current clears `isDeleting`, but the screen stays blocked. */
+    @Test
+    fun aFailedDeleteWhileNotCurrentStaysBlockedUntilCurrentAgain() {
+        uiState = success()
+        setHost()
+        val back = boundsOf(backButton())
+        val share = boundsOf(shareButton())
+
+        composeRule.runOnIdle { takesInput = false }
+        composeRule.runOnIdle { uiState = success(isDeleting = true) }
+        composeRule.runOnIdle { uiState = success() }
+        composeRule.runOnIdle { resetTouchCounters() }
+        backButton().assertDoesNotExist()
+        shareButton().assertDoesNotExist()
+        touchEverywhere(back, share)
+        composeRule.runOnIdle {
+            assertEquals("effects after the failed delete, not current", NoEffects, effects())
+            takesInput = true
+        }
+
+        assertEquals("back bounds when current again", back, boundsOf(backButton()))
+        touchEverywhere(back, share)
+        composeRule.runOnIdle {
+            assertEquals("back taps when current again", 2, actions.count { it == DocumentDetailAction.BackClick })
+            assertEquals("share taps when current again", 2, actions.count { it == DocumentDetailAction.ShareClick })
+        }
+    }
+
+    /** A control of the screen and the count of its observable result. */
+    private class Control(val name: String, val node: () -> SemanticsNodeInteraction, val reached: () -> Int)
+
+    /**
+     * First each control takes a touch at its place while the route is current. Then, not current:
+     * the controls and [passiveLabels] leave the accessibility tree, [workspace] keeps its place,
+     * and touches at the controls' places (by coordinate, not through semantics) change nothing.
+     * Current again: labels, controls and touch come back at the same places. [rearm] restores a
+     * control its own tap removed (a snackbar the action dismissed).
+     */
+    private fun assertNotCurrentBlocksEveryTouchAndComesBack(
+        controls: List<Control>,
+        passiveLabels: List<String>,
+        workspace: () -> SemanticsNodeInteraction,
+        rearm: () -> Unit = {}
+    ) {
+        val places = controls.map { boundsOf(it.node()) }
+        val workspaceBounds = boundsOf(workspace())
+        controls.forEachIndexed { index, control ->
+            val before = composeRule.runOnIdle { control.reached() }
+            tap(places[index])
+            composeRule.runOnIdle { assertEquals("${control.name} while current", before + 1, control.reached()) }
+        }
+        rearm()
+
+        composeRule.runOnIdle {
+            resetTouchCounters()
+            takesInput = false
+        }
+        passiveLabels.forEach { composeRule.onAllNodesWithText(it).assertCountEquals(0) }
+        controls.forEach { it.node().assertDoesNotExist() }
+        touchEverywhere(*places.toTypedArray())
+        composeRule.runOnIdle {
+            assertEquals("effects while not current", NoEffects, effects())
+            takesInput = true
+        }
+
+        passiveLabels.forEach { label ->
+            assertTrue("$label back in the tree", composeRule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty())
+        }
+        assertEquals("workspace bounds", workspaceBounds, boundsOf(workspace()))
+        controls.forEachIndexed { index, control ->
+            assertEquals("${control.name} bounds", places[index], boundsOf(control.node()))
+            val before = composeRule.runOnIdle { control.reached() }
+            tap(places[index])
+            composeRule.runOnIdle { assertEquals("${control.name} when current again", before + 1, control.reached()) }
+        }
+    }
+
+    private fun tap(place: Rect) {
+        composeRule.onRoot().performTouchInput { click(place.center) }
+        composeRule.waitForIdle()
+    }
+
+    private fun showActionSnackbar() {
+        composeRule.runOnIdle {
+            scope.launch {
+                val result = snackbarHostState.showSnackbar(
+                    message = PendingMessage,
+                    actionLabel = SnackbarActionLabel,
+                    duration = SnackbarDuration.Indefinite
+                )
+                if (result == SnackbarResult.ActionPerformed) snackbarActions++
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(SnackbarActionLabel).assertIsDisplayed()
+    }
+
+    /** Everything a touch on the screen could change, for "nothing happened". */
+    private fun effects() = listOf(
+        actions.toList(),
+        sharePresses,
+        navigateBackCalls,
+        pageRetries,
+        copiedTexts.size,
+        snackbarActions
+    )
+
     private fun resetTouchCounters() {
         actions.clear()
         sharePresses = 0
         navigateBackCalls = 0
         pageRetries = 0
+        copiedTexts.clear()
+        snackbarActions = 0
     }
 
     /** A quick tap (down, up) and a tap with a move in between, on each control. */
@@ -285,56 +512,59 @@ class DetailRouteHostInstrumentedTest {
         composeRule.setContent {
             scope = rememberCoroutineScope()
             ScannerAppTheme {
-                DocumentDetailRouteHost(
-                    uiState = uiState,
-                    loadedEffects = {
-                        DisposableEffect(Unit) {
-                            loadedEffectMounts++
-                            onDispose { }
+                CompositionLocalProvider(LocalClipboardManager provides clipboard) {
+                    DocumentDetailRouteHost(
+                        uiState = uiState,
+                        loadedEffects = {
+                            DisposableEffect(Unit) {
+                                loadedEffectMounts++
+                                onDispose { }
+                            }
                         }
+                    ) {
+                        DisposableEffect(Unit) {
+                            screenMounts++
+                            onDispose { screenDisposals++ }
+                        }
+                        DocumentDetailScreen(
+                            state = DocumentDetailScreenState(
+                                documentId = DocumentId,
+                                uiState = uiState,
+                                pdfViewerState = PdfViewerUiState(pageCount = 1, slots = pageSlots),
+                                folders = emptyList(),
+                                openReminderSheet = openReminderSheet,
+                                startSigning = startSigning,
+                                navigationOwnsCollapsedBack = true,
+                                takesInput = takesInputSignal
+                            ),
+                            viewerCallbacks = DocumentDetailViewerCallbacks(
+                                onVisiblePageChanged = { _, _ -> },
+                                onPageNeedsRender = { _, _ -> },
+                                onRetryPage = { _, _ -> pageRetries++ },
+                                onEditingChanged = {}
+                            ),
+                            telemetry = DocumentDetailTelemetryCallbacks(
+                                onShellFirstDraw = { shellFirstDraws++ },
+                                onPreviewArtifactShown = { previewArtifacts += it },
+                                onOpeningControlPanelFirstDraw = { openingPanelFirstDraws++ },
+                                onDetailSuccessComposed = { successComposed++ },
+                                onDetailBackTap = { backTaps++ }
+                            ),
+                            actions = DocumentDetailScreenActions(
+                                onSharePress = { sharePresses++ },
+                                onNavigateBack = { navigateBackCalls++ },
+                                onAction = { actions += it },
+                                onOpenReminderSheetConsumed = { reminderConsumed++ },
+                                onStartSigningConsumed = { signingConsumed++ }
+                            ),
+                            reminderNotificationHost = ReminderNotificationHost(
+                                state = { ReminderNotificationState.Available },
+                                requestPermission = { it() },
+                                openSettings = {}
+                            ),
+                            snackbarHostState = snackbarHostState
+                        )
                     }
-                ) {
-                    DisposableEffect(Unit) {
-                        screenMounts++
-                        onDispose { screenDisposals++ }
-                    }
-                    DocumentDetailScreen(
-                        state = DocumentDetailScreenState(
-                            documentId = DocumentId,
-                            uiState = uiState,
-                            pdfViewerState = PdfViewerUiState(pageCount = 1, slots = pageSlots),
-                            folders = emptyList(),
-                            openReminderSheet = openReminderSheet,
-                            startSigning = startSigning,
-                            navigationOwnsCollapsedBack = true
-                        ),
-                        viewerCallbacks = DocumentDetailViewerCallbacks(
-                            onVisiblePageChanged = { _, _ -> },
-                            onPageNeedsRender = { _, _ -> },
-                            onRetryPage = { _, _ -> pageRetries++ },
-                            onEditingChanged = {}
-                        ),
-                        telemetry = DocumentDetailTelemetryCallbacks(
-                            onShellFirstDraw = { shellFirstDraws++ },
-                            onPreviewArtifactShown = { previewArtifacts += it },
-                            onOpeningControlPanelFirstDraw = { openingPanelFirstDraws++ },
-                            onDetailSuccessComposed = { successComposed++ },
-                            onDetailBackTap = { backTaps++ }
-                        ),
-                        actions = DocumentDetailScreenActions(
-                            onSharePress = { sharePresses++ },
-                            onNavigateBack = { navigateBackCalls++ },
-                            onAction = { actions += it },
-                            onOpenReminderSheetConsumed = { reminderConsumed++ },
-                            onStartSigningConsumed = { signingConsumed++ }
-                        ),
-                        reminderNotificationHost = ReminderNotificationHost(
-                            state = { ReminderNotificationState.Available },
-                            requestPermission = { it() },
-                            openSettings = {}
-                        ),
-                        snackbarHostState = snackbarHostState
-                    )
                 }
             }
         }
@@ -348,18 +578,19 @@ class DetailRouteHostInstrumentedTest {
 
     private fun success(
         isSmartSuggestionHandled: Boolean = false,
-        isDeleting: Boolean = false
+        isDeleting: Boolean = false,
+        extractedText: String? = null
     ) = DocumentDetailUiState.Success(
         document = DocumentDetailUiModel(
             id = DocumentId,
             fileName = "Synthetic.pdf",
-            displayName = "Synthetic",
+            displayName = DocumentName,
             formattedDate = "14 Sep 2026, 12:00",
             pageCount = 1,
             thumbnailUri = null,
             fileUri = "",
             ocrStatus = OcrStatus.DONE,
-            extractedText = null
+            extractedText = extractedText
         ),
         isSmartSuggestionHandled = isSmartSuggestionHandled,
         isDeleting = isDeleting
@@ -372,5 +603,9 @@ class DetailRouteHostInstrumentedTest {
         const val DocumentId = 1L
         const val ErrorMessage = "Synthetic load error"
         const val PendingMessage = "Synthetic waiting message"
+        const val DocumentName = "Synthetic"
+        const val SyntheticText = "Synthetic recognized text"
+        const val SnackbarActionLabel = "Synthetic action"
+        val NoEffects = listOf(emptyList<DocumentDetailAction>(), 0, 0, 0, 0, 0)
     }
 }
