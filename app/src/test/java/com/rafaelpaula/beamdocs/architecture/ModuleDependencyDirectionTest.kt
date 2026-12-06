@@ -1153,6 +1153,7 @@ class ModuleDependencyDirectionTest {
 
         const val DOCUMENT_LIST_PACKAGE = "com.rafaelpaula.beamdocs.documents.ui.list"
         val documentListRouteEntryPoints = setOf(
+            "$DOCUMENT_LIST_PACKAGE.DocumentsCurrentEntry",
             "$DOCUMENT_LIST_PACKAGE.DocumentsRoute",
             "$DOCUMENT_LIST_PACKAGE.DocumentsRouteChrome",
             "$DOCUMENT_LIST_PACKAGE.DocumentsRouteEntry",
