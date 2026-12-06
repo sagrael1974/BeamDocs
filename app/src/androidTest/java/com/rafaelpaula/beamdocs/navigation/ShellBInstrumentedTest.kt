@@ -19,6 +19,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import com.rafaelpaula.beamdocs.core.ui.theme.AppFontFamily
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.core.view.WindowCompat
 import androidx.test.espresso.Espresso
@@ -49,7 +52,8 @@ import org.junit.runner.RunWith
  *
  * AC4 of slice 2.3b: the selection bar in the slot renders B too - its pill in
  * `bottom-nav-container`, icons and labels in `selection-bar-content`, no fill behind an action at
- * rest - and its More sheet the B `surface-high` container, `on-surface` title and `error` Delete.
+ * rest - and its More sheet the B `surface-high` container, `on-surface` title in the B
+ * `title-medium` type (16/22, weight 700, letter spacing 0) and `error` Delete.
  */
 @RunWith(AndroidJUnit4::class)
 class ShellBInstrumentedTest {
@@ -161,7 +165,13 @@ class ShellBInstrumentedTest {
         // The sheet's window takes the activity's own context and language, as in the app.
         val title = composeRule.onNodeWithText(composeRule.activity.getString(CoreUiR.string.bulk_selection_caption), useUnmergedTree = true)
             .fetchSemanticsNode()
-        assertEquals("$case sheet title", expected.title, title.textLayout().layoutInput.style.color)
+        val titleStyle = title.textLayout().layoutInput.style
+        assertEquals("$case sheet title", expected.title, titleStyle.color)
+        assertEquals("$case sheet title size", 16.sp, titleStyle.fontSize)
+        assertEquals("$case sheet title line height", 22.sp, titleStyle.lineHeight)
+        assertEquals("$case sheet title weight", FontWeight(700), titleStyle.fontWeight)
+        assertEquals("$case sheet title letter spacing", 0.sp, titleStyle.letterSpacing)
+        assertEquals("$case sheet title font family", AppFontFamily, titleStyle.fontFamily)
         val deleteLabel = composeRule.activity.getString(CoreUiR.string.bulk_action_delete)
         val delete = composeRule.onNodeWithText(deleteLabel, useUnmergedTree = true).fetchSemanticsNode()
         assertEquals("$case Delete", expected.delete, delete.textLayout().layoutInput.style.color)
