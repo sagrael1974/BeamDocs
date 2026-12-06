@@ -243,6 +243,33 @@ class DetailReturnOnceInstrumentedTest {
         assertFalse(composeRule.activity.isFinishing)
     }
 
+    /**
+     * A Detail still on the back stack but covered by another destination (the paywall in the
+     * app, a stand-in route here) does not return: its late return no longer pops the cover.
+     */
+    @Test
+    fun aReturnFromACoveredDetailLeavesTheCoverInPlace() {
+        setHost()
+        val detailId = openDetail(TopLevelDestinationKey.Home)
+
+        composeRule.mainClock.autoAdvance = false
+        composeRule.runOnIdle { nav.navigate(CoverRoute) }
+        composeRule.mainClock.advanceTimeByFrame()
+        val coverId = currentEntryId()
+        composeRule.runOnIdle {
+            assertTrue("covered Detail still composed", coordinator.detailOnScreen)
+            sendNavigateBack(detailId)
+        }
+        finishMotion()
+
+        assertEquals("return delivered", 1, returnCalls)
+        assertCurrent(CoverRoute, coverId)
+        assertEquals(Routes.DOCUMENT_DETAIL, previousRoute())
+        composeRule.runOnIdle {
+            assertNotNull("handoff kept", coordinator.thumbnailHandoffFor(DocumentId))
+            assertFalse(coordinator.chromeState == DocumentFlowChromeState.ExitingDetail)
+        }
+    }
     private fun backThenNavigateBackDuringExit(detailId: String) {
         composeRule.mainClock.autoAdvance = false
         composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
@@ -336,6 +363,7 @@ class DetailReturnOnceInstrumentedTest {
                         exitTransition = { documentDetailSourceExit(motion) },
                         popEnterTransition = { documentDetailSourcePopEnter(motion) }
                     ) { Text("folders") }
+                    composable(CoverRoute) { Text("cover") }
                     composable(
                         route = Routes.DOCUMENT_DETAIL,
                         arguments = listOf(navArgument("id") { type = NavType.LongType }),
@@ -391,3 +419,5 @@ private const val ShiftPx = 120
 private const val ExitStepMillis = 48L
 private const val ThumbnailUri = "content://test/thumbnail"
 private const val LogTag = "DetailReturnOnce"
+/** Stand-in for a destination that covers Detail, such as the paywall. */
+private const val CoverRoute = "cover"
