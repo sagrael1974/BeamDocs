@@ -37,6 +37,12 @@ data class DocumentsRouteChrome(
     val onSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit,
     val onScanClick: () -> Unit,
     val onImportPdfClick: () -> Unit,
+    /**
+     * Whether this destination's back stack entry is the navigation's committed current entry: false
+     * while another entry is on top, true again once Back has popped it, a predictive Back gesture
+     * only on commit. A route still composed when it becomes current again claims the shared state.
+     */
+    val isCurrentBackStackEntry: Boolean,
     val isScanning: Boolean = false,
     val isSaving: Boolean = false,
     val importPdfEnabled: Boolean = true,

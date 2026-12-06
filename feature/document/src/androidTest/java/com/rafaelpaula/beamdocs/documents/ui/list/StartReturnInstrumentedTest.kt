@@ -155,8 +155,10 @@ class StartReturnInstrumentedTest {
     fun startFromFoldersWithAFolderOpenIsSettledFromTheFirstFrame() {
         show(StartReturnScene.documents(8))
         val split = topBarBottom()
+        // Start leaves first: a Box host keeps it the current entry while it is composed.
+        composeRule.runOnUiThread { screen = Screen.Other }
+        composeRule.waitForIdle()
         composeRule.runOnUiThread {
-            screen = Screen.Other
             val folders = RouteEntryResetGuard.SurfaceKey(DocumentsTopLevelMode.Folders, null)
             assertTrue("folders took over", scene.viewModel.entryResetGuard.shouldResetOnEntry(folders))
             scene.viewModel.enterTopLevel(DocumentsTopLevelMode.Folders)
@@ -280,13 +282,14 @@ class StartReturnInstrumentedTest {
         val holder = rememberSaveableStateHolder()
         Box(modifier = Modifier.fillMaxSize()) {
             when (val current = screen) {
-                Screen.Start -> holder.SaveableStateProvider("start") { scene.ProductionBindingRoute(startEntry) }
+                Screen.Start -> holder.SaveableStateProvider("start") { scene.ProductionBindingRoute(startEntry, isCurrentBackStackEntry = true) }
                 Screen.Favorites -> holder.SaveableStateProvider("favorites") {
-                    scene.ProductionBindingRoute(DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Favorites))
+                    scene.ProductionBindingRoute(DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Favorites), isCurrentBackStackEntry = true)
                 }
                 is Screen.Nested -> holder.SaveableStateProvider("nested-${current.filter.routeKey}") {
                     scene.ProductionBindingRoute(
-                        DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Home, documentListFilter = current.filter)
+                        DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Home, documentListFilter = current.filter),
+                        isCurrentBackStackEntry = true
                     )
                 }
                 Screen.Other -> {
