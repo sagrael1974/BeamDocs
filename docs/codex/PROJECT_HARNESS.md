@@ -49,5 +49,9 @@ Two workflows, with different jobs:
   PR-triggered run can ever be a required check; the nightly build is an extra
   net, not a gate.
 
-There is no branch protection on this repository (private repo, free plan), so a
-green `mergeStateStatus` says nothing about CI. Check the run before merging.
+`main` is a protected branch (read back from the GitHub API on 2026-12-05 and
+2026-12-06): the `Verify Android project` check is required, for administrators
+too. The branch does not have to be up to date with `main` (`strict: false`)
+and no review is required. A documentation-only PR gets the same check from the
+short docs-only run described above. Read the protection back before relying on
+it after a change of the GitHub plan or of the repository settings.
