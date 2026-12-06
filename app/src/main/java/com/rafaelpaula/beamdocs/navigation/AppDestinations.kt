@@ -249,8 +249,13 @@ internal fun beginDocumentDetailFadeNavigation(
 internal fun navigateBackFromDocumentDetail(
     navController: NavHostController,
     documentTransitionCoordinator: DocumentTransitionCoordinator,
-    documentId: Long
+    documentId: Long,
+    detailEntryId: String
 ) {
+    // Detail leaves once: a return acts only while this Detail entry is the
+    // committed current entry. A return from a popped (leaving) or covered
+    // Detail does nothing (BeamDocs_App_Flow.md -> Document Detail).
+    if (navController.currentBackStackEntry?.id != detailEntryId) return
     val originRoute = routeForTopLevelDestinationKey(
         documentTransitionCoordinator.originFor(documentId)?.topLevelDestinationKey
             ?: TopLevelDestinationKey.Unknown

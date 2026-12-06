@@ -8,6 +8,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
@@ -52,18 +53,7 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
         DisposableEffect(backStackEntry.id) {
             documentTransitionCoordinator.onDetailContentComposed(backStackEntry.id)
             onDispose {
-                documentTransitionCoordinator.onDetailContentDisposed(
-                    entryId = backStackEntry.id,
-                    // `currentBackStack` is restricted to the navigation library group.
-                    // The public lookup returns the topmost Detail entry, or throws when
-                    // none is left; a different Detail on top only happens while Detail
-                    // is still current, which the coordinator ignores anyway.
-                    entryPopped = runCatching {
-                        navController.getBackStackEntry(Routes.DOCUMENT_DETAIL).id != backStackEntry.id
-                    }.getOrDefault(true),
-                    detailStillCurrent =
-                        navController.currentDestination?.route == Routes.DOCUMENT_DETAIL
-                )
+                reportDetailContentDisposed(navController, documentTransitionCoordinator, backStackEntry.id)
             }
         }
         // Composed before Detail's own Back owners, so signing, the OCR panel and sheets still
@@ -75,7 +65,8 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
             navigateBackFromDocumentDetail(
                 navController = navController,
                 documentTransitionCoordinator = documentTransitionCoordinator,
-                documentId = id
+                documentId = id,
+                detailEntryId = backStackEntry.id
             )
         }
         DocumentDetailRoute(
@@ -98,7 +89,8 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
                     navigateBackFromDocumentDetail(
                         navController = navController,
                         documentTransitionCoordinator = documentTransitionCoordinator,
-                        documentId = id
+                        documentId = id,
+                        detailEntryId = backStackEntry.id
                     )
                 },
                 onNavigateToPaywall = { source ->
@@ -142,6 +134,25 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
             platform = rememberPdfViewerRoutePlatform()
         )
     }
+}
+
+/** Tells the coordinator that the content of Detail entry [entryId] left composition. */
+internal fun reportDetailContentDisposed(
+    navController: NavHostController,
+    documentTransitionCoordinator: DocumentTransitionCoordinator,
+    entryId: String
+) {
+    documentTransitionCoordinator.onDetailContentDisposed(
+        entryId = entryId,
+        // `currentBackStack` is restricted to the navigation library group.
+        // The public lookup returns the topmost Detail entry, or throws when
+        // none is left; a different Detail on top only happens while Detail
+        // is still current, which the coordinator ignores anyway.
+        entryPopped = runCatching {
+            navController.getBackStackEntry(Routes.DOCUMENT_DETAIL).id != entryId
+        }.getOrDefault(true),
+        detailStillCurrent = navController.currentDestination?.route == Routes.DOCUMENT_DETAIL
+    )
 }
 
 /**
