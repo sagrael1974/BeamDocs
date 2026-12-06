@@ -1654,6 +1654,63 @@ Document Viewer flow:
   (the automatic return first, then a user Back during the exit) is not taken
   by Detail's handler; in the model the Back reached the activity. Not
   verified in the production shell
+- **Detail takes no input once it is not the current entry (Rafael,
+  2026-12-06, `detail-exit-input-block`, work order item 13):** *Purpose:* a
+  Detail the user has left, or that another destination covers, cannot start
+  Share, Sign, Remind, More (Move, Rename, Delete, Open externally, Document
+  information), OCR panel actions, a snackbar action or the `FileNotFound`
+  delete. Before, a popped Detail kept taking touches for its 220 ms exit
+  (Share reached the view model, More opened its sheet). *Invariants:* (X1)
+  while Detail is composed and its back stack entry is not the committed
+  current entry (popped and still sliding out, or covered by a destination
+  pushed on top), the whole screen - top bar, page, OCR panel, dock, snackbar;
+  Loading, loaded and `FileNotFound` alike - keeps its look and place but takes
+  no new touch and is not in the accessibility tree. It is the own-delete
+  block's mechanism and extent (I3): one shield and one semantics clear in
+  `DocumentDetailScaffold`. *Boundary (variant A, Rafael):* the block starts
+  when the shield is installed, in the frame after the commit (measured: one
+  frame). A press that went down before it (already in progress, including
+  multi-touch while Back is pressed) or a new down in the same frame as the pop
+  keeps its old target; key events (hardware keyboard) are not blocked; a
+  dialog or sheet already open in its own window is not covered (as in I3).
+  (X2) When the same entry is the committed current entry again (the cover
+  popped), it takes both again. (X3) A Detail entry is current from its first
+  composed frame: the observation starts from the synchronous answer, not from
+  the flow's first delivery, so entering Detail, including Loading, is
+  unchanged. (X4) Unchanged by this rule: Detail's Back ownership
+  (`navigationOwnsCollapsedBack` and its handlers), the entry requests
+  (reminder sheet, signing, thumbnail handoff), disposal (handoff cleared, list
+  chrome restored once), and work or events started before the cutoff (an
+  already started delete, share preparation or a queued view-model event keeps
+  its handling and owner: I1-I6, L1-L3). A failed own delete clears
+  `isDeleting`, but the screen stays blocked while not current; a cancelled
+  Back keeps the entry current and interactive. "Current" is L1's rule,
+  `NavController.isCurrentEntry` (`CurrentBackStackEntry.kt`), the one
+  predicate behind `navigateBackFromDocumentDetail` and `documentsCurrentEntry`
+  too: entry identity, and a predictive gesture changes it only on commit.
+  *Consumers:* `DocumentWorkspaceDestinations` (the Detail destination, the only
+  producer, through `rememberEntryTakesInput` into
+  `DocumentDetailRouteArgs.takesInput`), `DocumentDetailRoute` (forwards it into
+  `DocumentDetailScreenState.takesInput`), `DocumentDetailScreen` ->
+  `DocumentDetailScaffold` (the one consumer that blocks). Test doubles: the
+  feature androidTests that build `DocumentDetailScreenState` directly default
+  to taking input; `StartReturnScene` keeps its own model of the current-entry
+  comparison. PostScan has its own screen and consumes neither. Tabs and Scan
+  during the exit keep their own owners. *Tests per invariant:* X1 -
+  `DetailRouteHostInstrumentedTest` "a Detail that is not current blocks every
+  touch and comes back" (loaded screen, text panel open, snackbar action,
+  `FileNotFound`, Loading; flag driven by the test) and
+  `DetailExitInputBlockInstrumentedTest` "system Back / top bar Back leaves
+  Share, More, Sign, top bar Back blocked" (+1 frame, +48, +176 ms; real screen,
+  motion, Back helpers and `rememberEntryTakesInput`, view model modelled),
+  boundary "the block starts in the frame after the commit"; X2 - "a covered
+  Detail takes no input until the cover is popped" and the feature tests'
+  "comes back" half; X3 - "a Loading Detail takes input from its first composed
+  frame"; X4 - "a failed delete while not current stays blocked until current
+  again", "a cancelled host Back keeps Detail interactive and a committed one
+  leaves once", "the list entry under Detail is current only again on return",
+  and `DetailReturnOnceInstrumentedTest`. `DetailTakesInputWiringTest` (JVM)
+  checks both handoffs at source level, since the real route needs Hilt
 
 Primary action rules:
 
