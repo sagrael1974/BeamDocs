@@ -624,7 +624,7 @@ redesignB:
     document-thumbnail: paper with a thin frame in the folder colour, never a filled tile
   largeFont:
     bento-tiles: min height, never a fixed height; one column from font scale 1.5
-    navigation-labels: navigation and selection-bar labels scale at most 1.3x (one cap, cappedShellLabelStyle in :core:ui; the selection bar since slice 2.3b); at large font the Scan FAB floats above the bar so the bar gets the full width. Selection bar layout measured in BulkActionBarLayoutInstrumentedTest (2.3b, BeamDocs_D0): three columns at 412 dp for every scale (PL and DE) and at 360 dp for PL at every scale; DE 360, PL/DE 320 and PL 280 keep columns at 1.0 and take three rows from 1.3; DE 280 takes rows at every scale
+    navigation-labels: navigation and selection-bar labels scale at most 1.3x (one cap, cappedShellLabelStyle in :core:ui; the selection bar since slice 2.3b); at large font the Scan FAB floats above the bar so the bar gets the full width. Selection bar layout measured in BulkActionBarLayoutInstrumentedTest (added in 2.3b; measured 2026-12-06 at 5fb7fd4b on BeamDocs_D1, API 34, and BeamDocs_D2, API 33, same result on both) at font scales 1.0, 1.3, 1.5 and 2.0: three columns at 412 dp at all four scales (PL and DE) and at 360 dp for PL at all four scales; DE 360, PL/DE 320 and PL 280 keep columns at 1.0 and take three rows at 1.3, 1.5 and 2.0; DE 280 takes rows at all four scales
 typography:
   brand-title:
     fontFamily: Source Serif 4
@@ -1182,7 +1182,7 @@ indicator, tab content, Scan and snackbar over Start in B and over a Quiet
 Professional tab, light and dark; the window unchanged with and without the
 shell, against a reference read before the shell first mounts; since 2.3b the selection pill, its `selection-bar-content` icons and
 labels, no fill behind an action, and the More sheet's `surface-high`,
-`on-surface` title and `error` Delete), `NavigationRailInstrumentedTest` (the
+`on-surface` title in the `title-medium` type (16/22, weight 700, letter spacing 0) and `error` Delete), `NavigationRailInstrumentedTest` (the
 rail's selection actions keep the root ink and 24 dp icon),
 `BottomShellSelectionBarInstrumentedTest` (the selection pill 72 dp at 100%,
 the slot's height, still through selection and More, shared edges, the
