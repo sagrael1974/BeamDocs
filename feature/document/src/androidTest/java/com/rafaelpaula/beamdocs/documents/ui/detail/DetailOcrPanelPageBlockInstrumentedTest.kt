@@ -20,7 +20,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -229,7 +228,7 @@ class DetailOcrPanelPageBlockInstrumentedTest(
                 if (layout == Layout.Portrait) {
                     ProvideDetailLayoutMetrics { DetailScene(sceneHolders) }
                 } else {
-                    val baseConfiguration = LocalContext.current.resources.configuration
+                    val baseConfiguration = LocalConfiguration.current
                     val configuration = remember(baseConfiguration) {
                         Configuration(baseConfiguration).apply {
                             screenWidthDp = LandscapeWidthDp
