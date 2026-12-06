@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailPreviewCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailPreviewPage
@@ -53,6 +54,9 @@ internal fun DetailPreviewArea(
         { currentSession != null && ime.getBottom(density) > 0 }
     }
     val pageFocus: () -> Rect? = remember { { currentSession?.editingBounds } }
+    // While the OCR panel is open the page beside or above it keeps its look but is not
+    // used: a shield takes every touch on it, and it leaves the accessibility tree.
+    val pageBlocked = isOcrPanelOpen && !signing.signingMode
     PdfWorkspaceTrayBox(
         pageLayout = PdfWorkspacePageLayout.Horizontal,
         modifier = modifier
@@ -101,8 +105,11 @@ internal fun DetailPreviewArea(
             ),
             modifier = Modifier
                 .fillMaxSize()
-                .detailInputBlocked(blocked = isOcrPanelOpen && !signing.signingMode)
+                .then(if (pageBlocked) Modifier.clearAndSetSemantics { } else Modifier)
         )
+        // A sibling above the page, not a modifier on it: a parent's pointerInput sees the
+        // events only after the pager and the zoom detectors have used them.
+        if (pageBlocked) DetailTouchShield()
         // Beside the page the column carries the actions instead (DetailEditorDock).
         if (signingUi != null && signingSession != null && !rememberDetailWorkspaceLayout().isSideBySide &&
             detailSigningPhase(signingSession) == DetailSigningPhase.Editing

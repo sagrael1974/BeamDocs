@@ -1674,6 +1674,10 @@ Primary action rules:
   beside the page, and the OCR panel opens inside that column instead of across
   the page; the panel states, Back rules and actions are unchanged (Rafael,
   2026-09-14)
+- outside the editor, while the OCR panel is half or expanded, the page above
+  or beside it takes no touch (no zoom, pan or page turn) and is hidden from
+  accessibility services, in both layouts (work order item 11, 2026-12-06;
+  proven on the emulator for half, not for expanded or a real rotation)
 - overflow Open externally -> external PDF viewer via explicit user choice only
 - overflow Move to folder -> existing folder picker/create-move behavior
 - overflow Document information -> creation date, PDF type, file size when
