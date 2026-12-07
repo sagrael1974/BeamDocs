@@ -40,10 +40,10 @@
     <string name="search_documents_pro">Dokumente durchsuchen</string>
     <string name="bottom_nav_home">Start</string>
     <string name="folders">Ordner</string>
-    <string name="favorites">Favoriten</string>
-    <string name="action_add_to_favorites">Zu Favoriten hinzufügen</string>
-    <string name="action_remove_from_favorites">Aus Favoriten entfernen</string>
-    <string name="favorites_empty_title">Noch keine Favoriten</string>
+    <string name="favorites">Wichtig</string>
+    <string name="action_add_to_favorites">Als wichtig markieren</string>
+    <string name="action_remove_from_favorites">Nicht mehr wichtig</string>
+    <string name="favorites_empty_title">Keine wichtigen Dokumente</string>
     <string name="favorites_empty_body">Wähle „%1$s“ im Dokumentmenü.</string>
     <string name="documents_header">Dokumente</string>
 
@@ -518,7 +518,7 @@
     <string name="encrypted_backup_password_body">W&#228;hle ein Passwort f&#252;r diese lokale Backup-Datei. BeamDocs kann es nicht wiederherstellen, wenn du es vergisst.</string>
     <string name="encrypted_backup_password_label">Backup-Passwort</string>
     <string name="encrypted_backup_password_hint">Verwende mindestens 8 Zeichen. Bewahre es sicher auf.</string>
-    <string name="encrypted_backup_scope_note">Enthalten: Dokumente, Bearbeitungen, Ordner, Favoriten, Fristen und was BeamDocs aus deinem Sortieren gelernt hat. Nicht enthalten: erkannter Text, App-Einstellungen und unfertige Scans.</string>
+    <string name="encrypted_backup_scope_note">Enthalten: Dokumente, Bearbeitungen, Ordner, Wichtig-Markierungen, Fristen und was BeamDocs aus deinem Sortieren gelernt hat. Nicht enthalten: erkannter Text, App-Einstellungen und unfertige Scans.</string>
     <string name="encrypted_backup_include_signature">Gespeicherte Unterschrift einschließen</string>
     <string name="encrypted_backup_finished">Backup erstellt.</string>
     <string name="encrypted_backup_finished_with_issues">Backup erstellt, aber einige PDFs wurden übersprungen.</string>
@@ -778,4 +778,16 @@
     <string name="settings_free_pro_info_desc_pro">Pro ist aktiv: unbegrenzte Dokumente</string>
     <string name="document_list_today">Heute</string>
     <string name="document_list_yesterday">Gestern</string>
+    <string name="documents_segment_all">Alle</string>
+    <string name="documents_filter_with_due_date">Mit Frist</string>
+    <string name="documents_filter_empty_title">Keine Dokumente in diesem Filter</string>
+    <string name="documents_filter_show_all">Alle anzeigen</string>
+    <plurals name="documents_option_documents_a11y">
+        <item quantity="one">%1$s, %2$d Dokument</item>
+        <item quantity="other">%1$s, %2$d Dokumente</item>
+    </plurals>
+    <plurals name="documents_option_folders_a11y">
+        <item quantity="one">%1$s, %2$d Ordner</item>
+        <item quantity="other">%1$s, %2$d Ordner</item>
+    </plurals>
 </resources>

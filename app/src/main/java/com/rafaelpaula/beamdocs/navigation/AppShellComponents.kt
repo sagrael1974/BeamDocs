@@ -86,7 +86,7 @@ internal val bottomDestinations = listOf(
 internal val BottomDestination.labelRes: Int
     get() = when (this) {
         BottomDestination.Start -> CoreUiR.string.bottom_nav_home
-        BottomDestination.Folders -> CoreUiR.string.folders
+        BottomDestination.Folders -> CoreUiR.string.documents_header
         BottomDestination.Favorites -> CoreUiR.string.favorites
         BottomDestination.Settings -> CoreUiR.string.settings
     }
@@ -94,7 +94,7 @@ internal val BottomDestination.labelRes: Int
 internal val BottomDestination.icon: ImageVector
     get() = when (this) {
         BottomDestination.Start -> BeamIcons.Home
-        BottomDestination.Folders -> BeamIcons.Folder
+        BottomDestination.Folders -> BeamIcons.Document
         BottomDestination.Favorites -> BeamIcons.Favorite
         BottomDestination.Settings -> BeamIcons.Settings
     }
@@ -102,7 +102,7 @@ internal val BottomDestination.icon: ImageVector
 internal val BottomDestination.activeIcon: ImageVector
     get() = when (this) {
         BottomDestination.Start -> BeamIcons.HomeActive
-        BottomDestination.Folders -> BeamIcons.FolderSelectedActive
+        BottomDestination.Folders -> BeamIcons.Document
         BottomDestination.Favorites -> BeamIcons.FavoriteActive
         BottomDestination.Settings -> BeamIcons.SettingsActive
     }

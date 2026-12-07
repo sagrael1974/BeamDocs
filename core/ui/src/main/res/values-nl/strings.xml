@@ -32,10 +32,10 @@
     <string name="search_documents_pro">Documenten zoeken</string>
     <string name="bottom_nav_home">Start</string>
     <string name="folders">Mappen</string>
-    <string name="favorites">Favorieten</string>
-    <string name="action_add_to_favorites">Toevoegen aan favorieten</string>
-    <string name="action_remove_from_favorites">Verwijderen uit favorieten</string>
-    <string name="favorites_empty_title">Nog geen favorieten</string>
+    <string name="favorites">Belangrijk</string>
+    <string name="action_add_to_favorites">Markeren als belangrijk</string>
+    <string name="action_remove_from_favorites">Verwijderen uit belangrijk</string>
+    <string name="favorites_empty_title">Geen belangrijke documenten</string>
     <string name="favorites_empty_body">Kies “%1$s” in het documentmenu.</string>
     <string name="documents_header">Documenten</string>
     <string name="view_all">Alles weergeven</string>
@@ -728,7 +728,7 @@
     <string name="encrypted_backup_password_body">Kies een wachtwoord voor dit lokale back-upbestand. BeamDocs kan het niet herstellen als u het vergeet.</string>
     <string name="encrypted_backup_password_label">Back-upwachtwoord</string>
     <string name="encrypted_backup_password_hint">Gebruik minstens 8 tekens. Bewaar het op een veilige plek.</string>
-    <string name="encrypted_backup_scope_note">Inbegrepen: documenten, bewerkingen, mappen, favorieten, deadlines en wat BeamDocs van je sorteren heeft geleerd. Niet inbegrepen: herkende tekst, app-instellingen en onvoltooide scans.</string>
+    <string name="encrypted_backup_scope_note">Inbegrepen: documenten, bewerkingen, mappen, belangrijk-markeringen, deadlines en wat BeamDocs van je sorteren heeft geleerd. Niet inbegrepen: herkende tekst, app-instellingen en onvoltooide scans.</string>
     <string name="encrypted_backup_include_signature">Opgeslagen handtekening meenemen</string>
     <string name="encrypted_backup_finished">Backup gemaakt.</string>
     <string name="encrypted_backup_finished_with_issues">Backup gemaakt, maar sommige PDF’s zijn overgeslagen.</string>
@@ -767,4 +767,16 @@
     <string name="encrypted_restore_failed">Herstellen mislukt. De huidige bibliotheek is niet overschreven.</string>
     <string name="document_list_today">Vandaag</string>
     <string name="document_list_yesterday">Gisteren</string>
+    <string name="documents_segment_all">Alle</string>
+    <string name="documents_filter_with_due_date">Met deadline</string>
+    <string name="documents_filter_empty_title">Geen documenten in dit filter</string>
+    <string name="documents_filter_show_all">Alles tonen</string>
+    <plurals name="documents_option_documents_a11y">
+        <item quantity="one">%1$s, %2$d document</item>
+        <item quantity="other">%1$s, %2$d documenten</item>
+    </plurals>
+    <plurals name="documents_option_folders_a11y">
+        <item quantity="one">%1$s, %2$d map</item>
+        <item quantity="other">%1$s, %2$d mappen</item>
+    </plurals>
 </resources>

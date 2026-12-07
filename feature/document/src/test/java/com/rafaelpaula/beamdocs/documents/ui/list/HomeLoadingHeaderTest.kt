@@ -57,7 +57,8 @@ class HomeLoadingHeaderTest {
             selectedIds = selected,
             currentFilter = FolderFilter.All,
             categoryFilter = null,
-            quickFilter = null
+            quickFilter = null,
+            rootSegment = DocumentsSegment.All
         )
         assertEquals(false, favorites.showsStartLoadingHeader(startHasDocuments = true))
     }
@@ -70,7 +71,8 @@ class HomeLoadingHeaderTest {
         selectedIds = selectedIds,
         currentFilter = FolderFilter.All,
         categoryFilter = null,
-        quickFilter = null
+        quickFilter = null,
+        rootSegment = DocumentsSegment.All
     )
 
     private fun after(vararg states: DocumentsUiState): Boolean =

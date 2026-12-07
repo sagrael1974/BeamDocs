@@ -32,10 +32,10 @@
     <string name="search_documents_pro">Cerca documenti</string>
     <string name="bottom_nav_home">Inizio</string>
     <string name="folders">Cartelle</string>
-    <string name="favorites">Preferiti</string>
-    <string name="action_add_to_favorites">Aggiungi ai preferiti</string>
-    <string name="action_remove_from_favorites">Rimuovi dai preferiti</string>
-    <string name="favorites_empty_title">Nessun preferito</string>
+    <string name="favorites">Importanti</string>
+    <string name="action_add_to_favorites">Segna come importante</string>
+    <string name="action_remove_from_favorites">Rimuovi dagli importanti</string>
+    <string name="favorites_empty_title">Nessun documento importante</string>
     <string name="favorites_empty_body">Scegli «%1$s» nel menu del documento.</string>
     <string name="documents_header">Documenti</string>
     <string name="view_all">Vedi tutti</string>
@@ -737,7 +737,7 @@
     <string name="encrypted_backup_password_body">Scegli una password per questo file di backup locale. BeamDocs non può recuperarla se la dimentichi.</string>
     <string name="encrypted_backup_password_label">Password del backup</string>
     <string name="encrypted_backup_password_hint">Usa almeno 8 caratteri. Conservala in un luogo sicuro.</string>
-    <string name="encrypted_backup_scope_note">Inclusi: documenti, modifiche, cartelle, preferiti, scadenze e ciò che BeamDocs ha imparato dal tuo modo di ordinare. Non inclusi: testo riconosciuto, impostazioni dell’app e scansioni non completate.</string>
+    <string name="encrypted_backup_scope_note">Inclusi: documenti, modifiche, cartelle, contrassegni di importanza, scadenze e ciò che BeamDocs ha imparato dal tuo modo di ordinare. Non inclusi: testo riconosciuto, impostazioni dell’app e scansioni non completate.</string>
     <string name="encrypted_backup_include_signature">Includi la firma salvata</string>
     <string name="encrypted_backup_finished">Backup creato.</string>
     <string name="encrypted_backup_finished_with_issues">Backup creato, ma alcuni PDF sono stati saltati.</string>
@@ -778,4 +778,18 @@
     <string name="encrypted_restore_failed">Ripristino non riuscito. La libreria attuale non è stata sovrascritta.</string>
     <string name="document_list_today">Oggi</string>
     <string name="document_list_yesterday">Ieri</string>
+    <string name="documents_segment_all">Tutti</string>
+    <string name="documents_filter_with_due_date">Con scadenza</string>
+    <string name="documents_filter_empty_title">Nessun documento in questo filtro</string>
+    <string name="documents_filter_show_all">Mostra tutti</string>
+    <plurals name="documents_option_documents_a11y">
+        <item quantity="one">%1$s, %2$d documento</item>
+        <item quantity="other">%1$s, %2$d documenti</item>
+        <item quantity="many">%1$s, %2$d documenti</item>
+    </plurals>
+    <plurals name="documents_option_folders_a11y">
+        <item quantity="one">%1$s, %2$d cartella</item>
+        <item quantity="other">%1$s, %2$d cartelle</item>
+        <item quantity="many">%1$s, %2$d cartelle</item>
+    </plurals>
 </resources>

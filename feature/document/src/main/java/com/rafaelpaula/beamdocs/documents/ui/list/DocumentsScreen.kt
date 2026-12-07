@@ -23,12 +23,12 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.layout.LocalShellListEndPadding
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentsTopBar
+import com.rafaelpaula.beamdocs.documents.ui.list.content.DocumentsTabReselectEffect
 import com.rafaelpaula.beamdocs.documents.ui.list.components.FavoritesRootTopBar
-import com.rafaelpaula.beamdocs.documents.ui.list.components.FoldersRootTopBar
+import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentsTabRootTopBar
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SavingOverlay
 import com.rafaelpaula.beamdocs.documents.ui.list.components.ScannerLoadingOverlay
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchTopAppBar
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.isFolderViewAdjusted
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeContentState
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeTopBar
 import com.rafaelpaula.beamdocs.documents.ui.list.home.homeContentStateFor
@@ -55,10 +55,10 @@ internal fun DocumentsScreen(
     onHomeEmptyChanged: (Boolean) -> Unit = {},
     onSearchOverlayChanged: (Boolean) -> Unit = {}
 ) {
-    val state = rememberDocumentsScreenState()
+    val state = rememberDocumentsScreenState(binding.folderSearch.tabReselectionVersion)
     val screenBinding = binding.interceptingSingleMove(state)
     val presentedBinding = screenBinding.presenting(page)
-    val modes = presentedBinding.modesOf(page.uiState, selectedIds)
+    val modes = presentedBinding.modesOf(page.uiState, selectedIds, state.documentsSegment)
 
     DocumentsScreenEffects(
         binding = presentedBinding,
@@ -69,9 +69,10 @@ internal fun DocumentsScreen(
     )
     DocumentsScreenBackHandlers(
         binding = screenBinding,
-        modes = screenBinding.modesOf(page.uiState, selectedIds),
+        modes = screenBinding.modesOf(page.uiState, selectedIds, state.documentsSegment),
         state = state
     )
+    DocumentsTabReselectEffect(binding = screenBinding, modes = modes, state = state)
 
     DocumentsScreenScaffold(
         binding = presentedBinding,
@@ -88,7 +89,8 @@ internal fun DocumentsScreen(
 
 internal fun DocumentsScreenBinding.modesOf(
     uiState: DocumentsUiState,
-    selectedIds: Set<Long>
+    selectedIds: Set<Long>,
+    rootSegment: DocumentsSegment
 ): DocumentsScreenModes =
     documentsScreenModesOf(
         topLevelMode = topLevelMode,
@@ -98,7 +100,8 @@ internal fun DocumentsScreenBinding.modesOf(
         selectedIds = selectedIds,
         currentFilter = filters.currentFilter,
         categoryFilter = filters.categoryFilter,
-        quickFilter = filters.quickFilter
+        quickFilter = filters.quickFilter,
+        rootSegment = rootSegment
     )
 
 /**
@@ -284,12 +287,7 @@ private fun DocumentsScreenTopBar(
     val modes = frame.modes
     val selectionCount = frame.selectionCount
     when {
-        modes.isFoldersRoot -> FoldersRootTopBar(
-            onSearchClick = state::openFolderSearch,
-            showFilterAction = state.folderFilterActionAvailable,
-            filterAdjusted = isFolderViewAdjusted(state.folderSort, state.folderShowFilters),
-            onFilterClick = { state.showFolderFilterSheet = true }
-        )
+        modes.isFoldersRoot -> DocumentsTabRootTopBar(state)
         modes.isFavoritesRoot -> FavoritesRootTopBar(
             scrolled = frame.scrolled,
             onSearchClick = state::openFavoritesSearch

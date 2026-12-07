@@ -39,10 +39,10 @@
     <string name="search_documents_pro">Pesquisar documentos</string>
     <string name="bottom_nav_home">Início</string>
     <string name="folders">Pastas</string>
-    <string name="favorites">Favoritos</string>
-    <string name="action_add_to_favorites">Adicionar aos favoritos</string>
-    <string name="action_remove_from_favorites">Remover dos favoritos</string>
-    <string name="favorites_empty_title">Ainda sem favoritos</string>
+    <string name="favorites">Importantes</string>
+    <string name="action_add_to_favorites">Marcar como importante</string>
+    <string name="action_remove_from_favorites">Remover dos importantes</string>
+    <string name="favorites_empty_title">Nenhum documento importante</string>
     <string name="favorites_empty_body">Escolha “%1$s” no menu do documento.</string>
     <string name="documents_header">Documentos</string>
     <string name="view_all">Ver tudo</string>
@@ -739,7 +739,7 @@
     <string name="encrypted_backup_password_body">Escolha uma senha para este arquivo de backup local. O BeamDocs não pode recuperá-la se você esquecer.</string>
     <string name="encrypted_backup_password_label">Senha do backup</string>
     <string name="encrypted_backup_password_hint">Use pelo menos 8 caracteres. Guarde-a em um local seguro.</string>
-    <string name="encrypted_backup_scope_note">Incluído: documentos, edições, pastas, favoritos, prazos e o que o BeamDocs aprendeu com sua organização. Não incluído: texto reconhecido, configurações do app e digitalizações inacabadas.</string>
+    <string name="encrypted_backup_scope_note">Incluído: documentos, edições, pastas, marcações de importante, prazos e o que o BeamDocs aprendeu com sua organização. Não incluído: texto reconhecido, configurações do app e digitalizações inacabadas.</string>
     <string name="encrypted_backup_include_signature">Incluir assinatura salva</string>
     <string name="encrypted_backup_finished">Backup criado.</string>
     <string name="encrypted_backup_finished_with_issues">Backup criado, mas alguns PDFs foram ignorados.</string>
@@ -780,4 +780,18 @@
     <string name="encrypted_restore_failed">A restauração falhou. A biblioteca atual não foi sobrescrita.</string>
     <string name="document_list_today">Hoje</string>
     <string name="document_list_yesterday">Ontem</string>
+    <string name="documents_segment_all">Todos</string>
+    <string name="documents_filter_with_due_date">Com prazo</string>
+    <string name="documents_filter_empty_title">Nenhum documento neste filtro</string>
+    <string name="documents_filter_show_all">Mostrar todos</string>
+    <plurals name="documents_option_documents_a11y">
+        <item quantity="one">%1$s, %2$d documento</item>
+        <item quantity="other">%1$s, %2$d documentos</item>
+        <item quantity="many">%1$s, %2$d documentos</item>
+    </plurals>
+    <plurals name="documents_option_folders_a11y">
+        <item quantity="one">%1$s, %2$d pasta</item>
+        <item quantity="other">%1$s, %2$d pastas</item>
+        <item quantity="many">%1$s, %2$d pastas</item>
+    </plurals>
 </resources>

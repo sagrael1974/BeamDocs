@@ -18,8 +18,8 @@ import com.rafaelpaula.beamdocs.documents.ui.list.folders.folderShowFiltersFromK
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.nextFolderShowFilters
 
 /**
- * Local, non-persistent UI state of the documents screen: search modes, dialogs and the folder
- * sort/filter selection.
+ * Local, non-persistent UI state of the documents screen: search modes, dialogs, the folder
+ * sort/filter selection and the Dokumenty root segment, chip and reselect guard.
  *
  * Folder sort/filter is owned here because the trigger lives in the top bar pill while the state
  * drives the folder hub content — the two are on opposite sides of the Scaffold.
@@ -29,6 +29,7 @@ internal class DocumentsScreenState(
     folderSort: FolderUiSort,
     folderShowFilterKeys: List<String>,
     searchStates: DocumentsSearchStates,
+    tabRoot: DocumentsTabRootSavedState,
     private val onFolderSortChange: (FolderUiSort) -> Unit,
     private val onFolderShowFilterKeysChange: (List<String>) -> Unit
 ) {
@@ -52,6 +53,55 @@ internal class DocumentsScreenState(
 
     val folderShowFilters: Set<FolderHubShowFilter>
         get() = folderShowFiltersFromKeys(folderShowFilterKeys)
+
+    /** The Dokumenty root segment; entry-local, kept across Detail, nested lists and tab switches. */
+    var documentsSegment by tabRoot.segment
+        private set
+
+    /** The "Wszystkie" chip, or null for the whole library; entry-local like [documentsSegment]. */
+    var documentsChip by tabRoot.chip
+        private set
+
+    /** The last tab reselect this entry has handled; a version at or below it is never replayed. */
+    var handledTabReselectVersion by tabRoot.handledReselectVersion
+        private set
+
+    /**
+     * The fresh reselect the visible root segment still has to act on, or null. Never saved: a
+     * page that comes back (Detail, a drill-down, a segment switch) starts without it.
+     */
+    var rootReselect by mutableStateOf<DocumentsRootReselect?>(null)
+        private set
+
+    fun selectDocumentsSegment(segment: DocumentsSegment) {
+        if (segment == documentsSegment) return
+        documentsSegment = segment
+        rootReselect = null
+    }
+
+    /** Tapping the selected chip clears it; any other chip replaces it. */
+    fun toggleDocumentsChip(chip: DocumentsChip) {
+        documentsChip = if (documentsChip == chip) null else chip
+    }
+
+    fun clearDocumentsChip() {
+        documentsChip = null
+    }
+
+    /**
+     * Consumes a tab reselect [version] once. A fresh one goes to [visibleRootSegment] (null in a
+     * drill-down, where it only counts as handled); an old one, seen again after a return, is ignored.
+     */
+    fun onTabReselect(version: Int, visibleRootSegment: DocumentsSegment?) {
+        if (version <= handledTabReselectVersion) return
+        handledTabReselectVersion = version
+        rootReselect = visibleRootSegment?.let { DocumentsRootReselect(segment = it, version = version) }
+    }
+
+    /** The root page left composition: whatever it had not acted on is dropped, not replayed. */
+    fun onRootLeft() {
+        rootReselect = null
+    }
 
     fun openHomeSearch() {
         homeSearch = homeSearch.opened()
@@ -150,8 +200,25 @@ internal class DocumentsSearchStates(
     val listSearchMode: MutableState<Boolean>
 )
 
+/** A tab reselect that the root [segment] scrolls to the top for. */
+internal data class DocumentsRootReselect(
+    val segment: DocumentsSegment,
+    val version: Int
+)
+
+/** The saved part of the Dokumenty root state. */
+internal class DocumentsTabRootSavedState(
+    val segment: MutableState<DocumentsSegment>,
+    val chip: MutableState<DocumentsChip?>,
+    val handledReselectVersion: MutableState<Int>
+)
+
+/**
+ * [tabReselectionVersion] is read once: a new entry treats every reselect made before it as handled,
+ * so it opens at rest on "Wszystkie".
+ */
 @Composable
-internal fun rememberDocumentsScreenState(): DocumentsScreenState {
+internal fun rememberDocumentsScreenState(tabReselectionVersion: Int = 0): DocumentsScreenState {
     var folderSort by rememberSaveable { mutableStateOf(DefaultFolderUiSort) }
     var folderShowFilterKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val searchStates = DocumentsSearchStates(
@@ -160,11 +227,17 @@ internal fun rememberDocumentsScreenState(): DocumentsScreenState {
         folders = rememberSaveable(stateSaver = InlineSearchState.Saver) { mutableStateOf(InlineSearchState()) },
         listSearchMode = rememberSaveable { mutableStateOf(false) }
     )
+    val tabRoot = DocumentsTabRootSavedState(
+        segment = rememberSaveable { mutableStateOf(DocumentsSegment.All) },
+        chip = rememberSaveable { mutableStateOf<DocumentsChip?>(null) },
+        handledReselectVersion = rememberSaveable { mutableStateOf(tabReselectionVersion) }
+    )
     return remember {
         DocumentsScreenState(
             folderSort = folderSort,
             folderShowFilterKeys = folderShowFilterKeys,
             searchStates = searchStates,
+            tabRoot = tabRoot,
             onFolderSortChange = { folderSort = it },
             onFolderShowFilterKeysChange = { folderShowFilterKeys = it }
         )

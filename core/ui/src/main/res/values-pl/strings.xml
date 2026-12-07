@@ -41,10 +41,10 @@
     <string name="search_documents_pro">Szukaj dokumentów</string>
     <string name="bottom_nav_home">Start</string>
     <string name="folders">Foldery</string>
-    <string name="favorites">Ulubione</string>
-    <string name="action_add_to_favorites">Dodaj do ulubionych</string>
-    <string name="action_remove_from_favorites">Usu&#324; z ulubionych</string>
-    <string name="favorites_empty_title">Brak ulubionych</string>
+    <string name="favorites">Ważne</string>
+    <string name="action_add_to_favorites">Oznacz jako ważny</string>
+    <string name="action_remove_from_favorites">Usuń z ważnych</string>
+    <string name="favorites_empty_title">Brak ważnych dokumentów</string>
     <string name="favorites_empty_body">Wybierz „%1$s” w menu dokumentu.</string>
     <string name="documents_header">Dokumenty</string>
     <string name="view_all">Zobacz wszystkie</string>
@@ -552,7 +552,7 @@
     <string name="encrypted_backup_password_body">Wybierz hasło do tego lokalnego pliku backupu. BeamDocs nie odzyska go, jeśli je zapomnisz.</string>
     <string name="encrypted_backup_password_label">Hasło backupu</string>
     <string name="encrypted_backup_password_hint">Użyj co najmniej 8 znaków. Przechowuj je w bezpiecznym miejscu.</string>
-    <string name="encrypted_backup_scope_note">Zawiera: dokumenty, edycje, foldery, ulubione, terminy i to, czego BeamDocs nauczył się z Twojego porządkowania. Nie zawiera: rozpoznanego tekstu, ustawień aplikacji ani niedokończonych skanów.</string>
+    <string name="encrypted_backup_scope_note">Zawiera: dokumenty, edycje, foldery, oznaczenia „ważne”, terminy i to, czego BeamDocs nauczył się z Twojego porządkowania. Nie zawiera: rozpoznanego tekstu, ustawień aplikacji ani niedokończonych skanów.</string>
     <string name="encrypted_backup_include_signature">Dołącz zapisany podpis</string>
     <string name="encrypted_backup_finished">Backup utworzony.</string>
     <string name="encrypted_backup_finished_with_issues">Backup utworzony, ale część PDF-ów pominięto.</string>
@@ -814,4 +814,20 @@
     <string name="settings_free_pro_info_desc_pro">Pro jest aktywny: bez limitu dokument&#243;w</string>
     <string name="document_list_today">Dzisiaj</string>
     <string name="document_list_yesterday">Wczoraj</string>
+    <string name="documents_segment_all">Wszystkie</string>
+    <string name="documents_filter_with_due_date">Z terminem</string>
+    <string name="documents_filter_empty_title">Brak dokumentów w tym filtrze</string>
+    <string name="documents_filter_show_all">Pokaż wszystkie</string>
+    <plurals name="documents_option_documents_a11y">
+        <item quantity="one">%1$s, %2$d dokument</item>
+        <item quantity="few">%1$s, %2$d dokumenty</item>
+        <item quantity="many">%1$s, %2$d dokumentów</item>
+        <item quantity="other">%1$s, %2$d dokumentu</item>
+    </plurals>
+    <plurals name="documents_option_folders_a11y">
+        <item quantity="one">%1$s, %2$d folder</item>
+        <item quantity="few">%1$s, %2$d foldery</item>
+        <item quantity="many">%1$s, %2$d folderów</item>
+        <item quantity="other">%1$s, %2$d folderu</item>
+    </plurals>
 </resources>

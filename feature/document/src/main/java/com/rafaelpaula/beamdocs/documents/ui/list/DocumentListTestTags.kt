@@ -18,6 +18,13 @@ object DocumentListTestTags {
     const val HomeLoadingSkeleton = "home_loading_skeleton"
     const val HomeLoadingSkeletonRow = "home_loading_skeleton_row"
     const val EmptyStateMotif = "documents_empty_state_motif"
+    const val SegmentAll = "documents_segment_all"
+    const val SegmentFolders = "documents_segment_folders"
+    const val CountLine = "documents_count_line"
+    const val FilterEmpty = "documents_filter_empty"
 
     fun card(documentId: Long): String = "document_card_$documentId"
+
+    /** A filter chip of the Dokumenty "Wszystkie" segment, by its stable name (`Important`, ...). */
+    fun chip(name: String): String = "documents_chip_$name"
 }

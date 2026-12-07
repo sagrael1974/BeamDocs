@@ -32,10 +32,10 @@
     <string name="search_documents_pro">Buscar documentos</string>
     <string name="bottom_nav_home">Inicio</string>
     <string name="folders">Carpetas</string>
-    <string name="favorites">Favoritos</string>
-    <string name="action_add_to_favorites">Anadir a favoritos</string>
-    <string name="action_remove_from_favorites">Quitar de favoritos</string>
-    <string name="favorites_empty_title">Aun no hay favoritos</string>
+    <string name="favorites">Importantes</string>
+    <string name="action_add_to_favorites">Marcar como importante</string>
+    <string name="action_remove_from_favorites">Quitar de importantes</string>
+    <string name="favorites_empty_title">No hay documentos importantes</string>
     <string name="favorites_empty_body">Elige «%1$s» en el menú del documento.</string>
     <string name="documents_header">Documentos</string>
     <string name="view_all">Ver todo</string>
@@ -737,7 +737,7 @@
     <string name="encrypted_backup_password_body">Elige una contraseña para este archivo de copia local. BeamDocs no puede recuperarla si la olvidas.</string>
     <string name="encrypted_backup_password_label">Contraseña de la copia</string>
     <string name="encrypted_backup_password_hint">Usa al menos 8 caracteres. Guárdala en un lugar seguro.</string>
-    <string name="encrypted_backup_scope_note">Incluido: documentos, ediciones, carpetas, favoritos, vencimientos y lo que BeamDocs aprendió de cómo ordenas. No incluido: texto reconocido, ajustes de la app y escaneos sin terminar.</string>
+    <string name="encrypted_backup_scope_note">Incluido: documentos, ediciones, carpetas, marcas de importante, vencimientos y lo que BeamDocs aprendió de cómo ordenas. No incluido: texto reconocido, ajustes de la app y escaneos sin terminar.</string>
     <string name="encrypted_backup_include_signature">Incluir la firma guardada</string>
     <string name="encrypted_backup_finished">Backup creado.</string>
     <string name="encrypted_backup_finished_with_issues">Backup creado, pero se omitieron algunos PDF.</string>
@@ -778,4 +778,18 @@
     <string name="encrypted_restore_failed">La restauración falló. La biblioteca actual no se sobrescribió.</string>
     <string name="document_list_today">Hoy</string>
     <string name="document_list_yesterday">Ayer</string>
+    <string name="documents_segment_all">Todos</string>
+    <string name="documents_filter_with_due_date">Con vencimiento</string>
+    <string name="documents_filter_empty_title">No hay documentos con este filtro</string>
+    <string name="documents_filter_show_all">Mostrar todos</string>
+    <plurals name="documents_option_documents_a11y">
+        <item quantity="one">%1$s, %2$d documento</item>
+        <item quantity="other">%1$s, %2$d documentos</item>
+        <item quantity="many">%1$s, %2$d documentos</item>
+    </plurals>
+    <plurals name="documents_option_folders_a11y">
+        <item quantity="one">%1$s, %2$d carpeta</item>
+        <item quantity="other">%1$s, %2$d carpetas</item>
+        <item quantity="many">%1$s, %2$d carpetas</item>
+    </plurals>
 </resources>

@@ -23,7 +23,7 @@ class DocumentsPageKeyTest {
         assertEquals(open.pageKey, renamed.pageKey)
         assertEquals(
             open.pageKey.surface,
-            open.modesOf(DocumentsUiState.Loading, selectedIds = setOf(1L)).surface
+            open.modesOf(DocumentsUiState.Loading, selectedIds = setOf(1L), DocumentsSegment.All).surface
         )
     }
 

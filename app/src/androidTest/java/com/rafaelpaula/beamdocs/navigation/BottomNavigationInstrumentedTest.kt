@@ -50,7 +50,7 @@ class BottomNavigationInstrumentedTest {
     // English made the whole class fail on a Polish device, and one of them ("Options") had not
     // matched the resource in any language for a long time without anything noticing.
     private val startLabel get() = string(CoreUiR.string.bottom_nav_home)
-    private val foldersLabel get() = string(CoreUiR.string.folders)
+    private val documentsLabel get() = string(CoreUiR.string.documents_header)
     private val favoritesLabel get() = string(CoreUiR.string.favorites)
     private val settingsLabel get() = string(CoreUiR.string.settings)
     private val scanDescription get() = string(CoreUiR.string.cd_scan_fab)
@@ -72,7 +72,7 @@ class BottomNavigationInstrumentedTest {
         }
 
         assertDestinationVisible(startLabel)
-        assertDestinationVisible(foldersLabel)
+        assertDestinationVisible(documentsLabel)
         assertDestinationVisible(favoritesLabel)
         assertDestinationVisible(settingsLabel)
         // Since slice 2.3a Scan is a round icon button: TalkBack reads cd_scan_fab, no visible text.
