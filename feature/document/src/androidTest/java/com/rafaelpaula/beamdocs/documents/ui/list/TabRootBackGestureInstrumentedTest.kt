@@ -44,6 +44,7 @@ class TabRootBackGestureInstrumentedTest {
 
     @After
     fun tearDown() {
+        composeRule.mainClock.autoAdvance = true
         scene.tearDown()
     }
 
@@ -78,8 +79,10 @@ class TabRootBackGestureInstrumentedTest {
 
         assertEquals("Terminy stays the committed entry", DUE_DATES, committedRoute())
         assertTrue("Start is composed under the finger", startComposedUnderTheFinger)
+        // Known defect, recorded as measured (plan WORK_ORDER_PLAN.md, S4b queue item (c)): a fix that
+        // stops reports from an entry that is not committed turns this red on purpose; update it then.
         assertEquals(
-            "Start's reports, each with the committed route when it was made",
+            "known defect: Start reports its empty welcome under the finger, with Terminy committed",
             listOf(DUE_DATES to true),
             reports
         )

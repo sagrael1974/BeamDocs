@@ -174,8 +174,9 @@ head commit (PR body).
   tab's entry, so the back stack holds one Start entry. (2) The tab's state is
   not saved by that pop: its next visit opens it fresh (the Dokumenty chip
   measured on D2; segment and scroll follow from the pop); a tap on Start instead keeps the tab's state for the next
-  visit (`switchShellTab` saves it). (3) Back on Start: nothing in the app
-  takes it, the platform leaves the app. (4) A predictive Back gesture on a
+  visit (`switchShellTab` saves it). (3) Back on idle Start: nothing in the
+  app takes it, the platform leaves the app (measured on D2 and D1; the
+  instrumented test covers only the shell's handlers and the host). (4) A predictive Back gesture on a
   tab root is driven by the host, which composes Start under the finger:
   measured with dispatcher-driven gestures on D1, Start over an empty library
   reports its empty welcome while the tab is still the committed entry and a
@@ -201,7 +202,8 @@ head commit (PR body).
 - *Tests per invariant:* (1) and (3)
   `ShellTabSwitchInstrumentedTest.backOnAnIdleTabRootReturnsToStartAndTheAppStaysInFront`
   (red with the shell's handlers composed inside the tab instead of before
-  the host); (2)
+  the host; the test composes its own host in `NavGraph`'s order, so a
+  reorder in `NavGraph.kt` itself is not detected); (2)
   `ShellTabSwitchInstrumentedTest.aTabLeftByBackOpensFreshButATabLeftByTheStartTabKeepsItsState`;
   (4) `TabRootBackGestureInstrumentedTest` (records the measured results);
   (5) `TopLevelNavigationContractTest` "move task back handler is enabled only
