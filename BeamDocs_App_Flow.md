@@ -156,8 +156,57 @@ and the nested Przypomnienia list):**
   Terminy root.
 - The settings tab and screen title read `Opcje` (key `options`, see
   Settings). System Back on the idle Terminy root follows the rule for every
-  tab other than Start, unchanged by this slice: the task moves to the
-  background and resume shows Terminy (Back to Start is S4b).
+  tab other than Start, unchanged by this slice: see "Back on a tab root"
+  below (corrected 2026-12-07 by S4b; the statement written here on
+  2026-12-07, "the task moves to the background", is not what the app does).
+
+**2026-12-07 S4b, Back on a tab root (Rafael D5: "wstecz nie powinno raczej
+zamykac aplikacji co nie?"; variant M approved, "Wariant M": the app already
+meets D5 on idle tab roots, so no behaviour changes and this contract records
+what it does).** Measured 2026-12-07 on BeamDocs_D2 (API 33) and BeamDocs_D1
+(API 34), key-event Back, idle roots, then again on D2 with a build of the S4b
+head commit (PR body).
+
+- *Purpose:* Back on the idle root of a tab other than Start never leaves the
+  app; it returns to Start.
+- *Invariants:* (1) on the idle root of `Dokumenty`, `Terminy` or `Opcje`,
+  Back shows Start and the app stays in front; the navigation host pops the
+  tab's entry, so the back stack holds one Start entry. (2) The tab's state is
+  not saved by that pop: its next visit opens it fresh (the Dokumenty chip
+  measured on D2; segment and scroll follow from the pop); a tap on Start instead keeps the tab's state for the next
+  visit (`switchShellTab` saves it). (3) Back on Start: nothing in the app
+  takes it, the platform leaves the app. (4) A predictive Back gesture on a
+  tab root is driven by the host, which composes Start under the finger:
+  measured with dispatcher-driven gestures on D1, Start over an empty library
+  reports its empty welcome while the tab is still the committed entry and a
+  cancel does not take the report back, so the shell's
+  `homeEmptyWelcomeVisible` stays set until the next route change
+  (`ScanFlowEffects.kt`) and Scan is hidden on that tab meanwhile (a known
+  defect, queued, not fixed); Start does not claim the shared documents state
+  before a commit, so the idle Dokumenty root keeps its rows, filter and
+  ownership after a cancel. (5) The shell's handler that moves the task to the
+  back (`ShellBackHandlers`, handler (3), `AppShellEffects.kt`, from the
+  2026-08-22 baseline) is composed before the host, so on an idle tab root the
+  host's handler outranks it. It still takes Back while the scaffold is inert
+  for the external scanner (launched or awaited): the host's handler is then
+  disabled and handler (3) stays enabled on a tab other than Start, so Back
+  in that window moves the task to the background (observed from code, not
+  measured; queued for a decision). The statements written 2026-12-06/07 that
+  Back on such a tab root moves the task to the background were never what
+  the app did on an idle root.
+- *Consumers:* the navigation host (owner of the pop; no shell rule), the tab
+  switch `switchShellTab` (saves and restores tab state, the contrast in
+  invariant 2), `ShellBackHandlers` (handlers composed before the host), the
+  shell's empty-welcome flag (invariant 4).
+- *Tests per invariant:* (1) and (3)
+  `ShellTabSwitchInstrumentedTest.backOnAnIdleTabRootReturnsToStartAndTheAppStaysInFront`
+  (red with the shell's handlers composed inside the tab instead of before
+  the host); (2)
+  `ShellTabSwitchInstrumentedTest.aTabLeftByBackOpensFreshButATabLeftByTheStartTabKeepsItsState`;
+  (4) `TabRootBackGestureInstrumentedTest` (records the measured results);
+  (5) `TopLevelNavigationContractTest` "move task back handler is enabled only
+  on top level routes other than Start" (the predicate only); the scanner
+  window: none.
 
 ## Core Loop
 
@@ -648,7 +697,9 @@ Start is the scanner hub and first screen:
   composition that resumes (measured: settled from f0); rapid tab taps during
   a tab crossfade (a restored tab entry keeps its id, so a tab instance still
   composed may come back through this claim instead of its entry effect; not
-  measured; top-level system Back on a tab other than Start leaves the app).
+  measured; top-level system Back on an idle tab root other than Start pops
+  the tab and returns to Start, see "Back on a tab root" in Redesign
+  Decisions; corrected 2026-12-07).
   *Consumers:* Start via `rememberDocumentsRouteViewState`
   (stream choice, with `rememberDocumentsRouteTakeover` and the entry and
   re-claim effects in `DocumentsRouteEffects`) -> `rememberDocumentsPresentedPage`, both given the
@@ -761,7 +812,9 @@ root:
   visible root segment scrolls to its top (the hub also closes a swiped row);
   in a drill-down it only counts as handled. A segment switch, a return from
   Detail or a closed drill-down never replays it
-- return map: idle root Back as before (either segment); a folder from the hub
+- return map: idle root Back (either segment) returns to Start and the tab
+  opens fresh on its next visit ("Back on a tab root" in Redesign Decisions,
+  measured 2026-12-07); a folder from the hub
   -> Back to root `Foldery`; a folder hit in Search closes Search (query and
   field cleared) and opens the drill-down, Back -> root `Foldery`, never
   Search again; `Utwórz folder` from Search closes Search on root `Foldery`;
@@ -1613,8 +1666,9 @@ Terminy (the former Przypomnienia list) is a top-level tab on route
   every tab; the empty state opens the nested "all documents" list with origin
   `dueDates`, Terminy stays lit and Back returns to the Terminy root; Detail
   opened from Terminy returns to Terminy at the same place; system Back on the
-  idle root follows the rule for every top-level tab other than Start (the task
-  moves to the background, resume shows Terminy); Scan is
+  idle root follows the rule for every top-level tab other than Start (it
+  returns to Start and Terminy opens fresh on its next visit, "Back on a tab
+  root" in Redesign Decisions; corrected 2026-12-07); Scan is
   shown and enabled as on the other document tabs; an idle Terminy clears stale
   acquisition chrome like the other tabs, while a running scan or import keeps
   its guard.
