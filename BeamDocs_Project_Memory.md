@@ -67,8 +67,12 @@ Current product decisions:
   opens it on the current page, the card menu on the last page in signing mode
   (`BeamDocs_App_Flow.md` signing contract).
   Navigation v2 (2026-12-06, next bullet) changes these labels per slice: S3
-  `Foldery` -> `Dokumenty`, S4 `Ulubione` -> `Terminy` and `Ustawienia` ->
-  `Opcje`.
+  `Foldery` -> `Dokumenty` (implemented 2026-12-07), S4 `Ważne` -> `Terminy`
+  and `Ustawienia` -> `Opcje`. One word for a marked document (2026-12-07,
+  S3; supersedes the step-6 `Ważne` idea and the 2026-12-06 open question):
+  `Ważne` replaces `Ulubione` (EN `Important`, DE `Wichtig`, ES/PT
+  `Importantes`, FR `Importants`, IT `Importanti`, NL `Belangrijk`); keys and
+  code names keep `favorites` / `isFavorite`.
 - **2026-12-06 navigation v2 (accepted direction, pending step 2 slices
   S2-S4):** tabs `Start`, `Dokumenty`, `Terminy`, `Opcje` replace `Start`,
   `Foldery`, `Ulubione`, `Ustawienia`; Foldery become part of Dokumenty,
@@ -78,8 +82,13 @@ Current product decisions:
   header, S3 Dokumenty, S4 Terminy and `Opcje`. Workflow owner:
   `BeamDocs_App_Flow.md` -> Redesign Decisions. Until each slice lands, the
   current destinations, routes, `DocumentListOrigin`, Scan gating and the rail
-  stay as described here.
-- The Foldery bottom navigation label remains the destination name
+  stay as described here. S3 (2026-12-07): the second tab is `Dokumenty`, its
+  root a `Wszystkie / Foldery` switch with the chips `Ważne`, `Z terminem`,
+  `Bez folderu` on `Wszystkie` and the folder hub as `Foldery`; `Podpisane`
+  is not built; contract in `BeamDocs_App_Flow.md` -> Folders -> Dokumenty.
+- **Superseded 2026-12-07 (S3) for the tab label:** the second tab reads
+  `Dokumenty`; `Foldery` names the hub segment. The Foldery bottom navigation
+  label remains the destination name
   (`Foldery`/`Ordner`/`Folders`). The German Foldery root screen header also
   uses `Ordner`. The accepted 2026-09-06 Foldery polish supersedes the earlier
   Polish/English `Organizuj`/`Organize` exception: the root now uses the same

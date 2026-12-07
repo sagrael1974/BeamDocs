@@ -13,8 +13,9 @@ decision in either owner document. Existing route/code names may still use
 `Home`, `Folders` and `Settings`, but user-facing redesign copy uses `Start`,
 `Foldery`, `Ulubione`, `Ustawienia`, `Nazwa dokumentu` and `Folder`.
 Navigation v2 (2026-12-06, below) changes these tab labels per slice: S3
-replaces `Foldery` with `Dokumenty`, S4 replaces `Ulubione` with `Terminy` and
-`Ustawienia` with `Opcje`; until each lands, the current label is production.
+(implemented 2026-12-07) replaced `Foldery` with `Dokumenty` and renamed
+`Ulubione` to `Ważne`; S4 replaces the `Ważne` tab with `Terminy` and
+`Ustawienia` with `Opcje`; until S4 lands, those labels are production.
 
 **2026-09-06 design-consistency target (pending implementation):** the
 navigation states in
@@ -111,12 +112,25 @@ that needs its own decision. The step 2 screens Foldery and Ulubione are not
 built in Redesign B in their current shape. Until the Free/Pro plan (step 6),
 Terminy works for everyone.
 
+**2026-12-07 S3 implemented (Rafael "Tak, buduj S3"; supersedes 2026-12-06
+for the Foldery tab and the open questions above):** the second tab is
+`Dokumenty`; its root holds the switch `Wszystkie N / Foldery M` and the folder
+hub as the `Foldery` segment. Contract: Folders -> Dokumenty below. The
+filter set is `Ważne`, `Z terminem`, `Bez folderu`. `Podpisane` is not built:
+the list has no authoritative signed status (Fill and sign saves a revision of
+the same document), and a later plan defines one. Ulubione is renamed `Ważne`
+everywhere (Rafael: "lepiej ważne niż ulubione, uważam jest to bardziej
+profesjonalne"), values only; keys and code names (`favorites`, `isFavorite`,
+`Routes.FAVORITES`) stay, and the star icon stays until S3-B. Routes, enums and
+`DocumentListOrigin.Folders` keep their names. The Redesign B look of the whole
+tab is the separate slice S3-B.
+
 ## Core Loop
 
 ```text
 First launch: App Lock -> Poznaj BeamDocs -> Start
 Start -> Scan / Import -> PostScanReview -> Save -> Start
-Start / Foldery / Ulubione -> Document Detail -> Open / Share / Sign / Organize
+Start / Dokumenty / Ważne -> Document Detail -> Open / Share / Sign / Organize
 Ustawienia -> Appearance / Language / Privacy / Data & Backup / Signature / Free & Pro / Pro
 ```
 
@@ -125,8 +139,9 @@ is normal scanning. PDF import is secondary. Signing is an explicit document
 action, not a question asked during every normal scan.
 
 The loop above is production. Navigation v2 (Redesign Decisions, 2026-12-06)
-changes its third line per slice: S3 replaces `Foldery` with `Dokumenty`, S4
-replaces `Ulubione` with `Terminy`.
+changes its third line per slice: S3 replaced `Foldery` with `Dokumenty` and
+renamed `Ulubione` to `Ważne` (2026-12-07), S4 replaces `Ważne` with
+`Terminy`.
 
 ## Navigation Map
 
@@ -140,8 +155,8 @@ graph TD
     Ocr["WorkManager OCR"]
     Review["PostScanReview"]
     Detail["Document Detail"]
-    Folders["Foldery"]
-    Favorites["Ulubione"]
+    Folders["Dokumenty: Wszystkie / Foldery"]
+    Favorites["Ważne"]
     BulkActions["Selection / Bulk actions"]
     Reminders["Terminy / Due dates list"]
     Sign["Sign Document"]
@@ -160,8 +175,8 @@ graph TD
     Home -->|"Long-press document: multi-select"| BulkActions
     Folders -->|"Terminy shortcut"| Reminders
     Home -->|"Terminy tile"| Reminders
-    Home -->|"Bottom nav: Foldery"| Folders
-    Home -->|"Bottom nav: Ulubione"| Favorites
+    Home -->|"Bottom nav: Dokumenty"| Folders
+    Home -->|"Bottom nav: Ważne"| Favorites
     Home -->|"Bottom nav: Ustawienia"| Settings
     Home -->|"Pro-gated action"| Paywall
     Folders -->|"Open unfiled or folder"| Folders
@@ -216,9 +231,10 @@ graph TD
 ```
 
 The map shows production. Navigation v2 (Redesign Decisions, 2026-12-06)
-changes it per slice: S3 replaces the Foldery destination with Dokumenty, S4
-replaces Ulubione with a Terminy tab in place of the nested Przypomnienia
-list. Each slice redraws its part of the map.
+changes it per slice: S3 replaced the Foldery destination with Dokumenty
+(2026-12-07; the Foldery edges are the `Foldery` segment), S4 replaces Ważne
+with a Terminy tab in place of the nested Przypomnienia list. Each slice
+redraws its part of the map.
 
 ## Screen Roles
 
@@ -667,14 +683,60 @@ slices):**
   its look changes: the App Lock policy, what is composed under it and the
   secure-window rules are unchanged.
 
-### Folders
+### Folders -> Dokumenty
 
-**2026-12-06 navigation v2 (accepted direction, pending S3):** Foldery stop
-being a tab and become part of Dokumenty. Until S3 records its contract here,
-every rule in this section is production; the step 2 Foldery screen is not
-built in Redesign B in this shape.
+**2026-12-07 S3 (supersedes 2026-12-06 for this tab):** the second tab is
+`Dokumenty` (label `documents_header`, a document icon, bar and rail; code
+names `Routes.FOLDERS`, `BottomDestination.Folders`,
+`DocumentsTopLevelMode.Folders`, `DocumentListOrigin.Folders` unchanged). Its
+root:
 
-Foldery is the top-level organization surface:
+- header `Dokumenty` with Search on both segments, plus the segment's action:
+  on `Foldery` the folder sort/show sheet with its active indicator (as
+  before), on `Wszystkie` the shared document sort (one app-wide sort, same
+  options and dialog; no new preference)
+- a segment switch `Wszystkie N / Foldery M`: N committed documents in the
+  library, M custom folders. While the library is still read it shows no
+  number. TalkBack reads each option once as one phrase with its count and
+  its selected/disabled state
+- `Wszystkie`: chips `Ważne`, `Z terminem`, `Bez folderu` above the grouped
+  document list, a count line of the visible documents and the standard
+  saved-document cards (open, card menu, Sign, Edit due date, long-press
+  selection as everywhere). Single-select; tapping the selected chip clears
+  it; all three always visible with their totals over the whole library. `Z
+  terminem` = documents with a committed due date, past or future, with or
+  without a notification (a due date of a missing document counts for
+  nothing); `Bez folderu` = no folder; `Ważne` = the favorite flag. A chip
+  with no document shows `Brak dokumentów w tym filtrze` and `Pokaż wszystkie`,
+  which clears it. An empty library shows the all-documents empty state.
+  Chips are not the shared view filter: Search and nested lists ignore them.
+  Owner of membership and counts: `documentsAllSegmentOf`
+- `Foldery`: the folder hub below, unchanged, both shortcuts included
+- a new entry opens on `Wszystkie` without a chip. Segment and chip are
+  entry-local UI state of the Dokumenty entry: kept on return from Detail,
+  from a drill-down or nested list, from Search and after a tab switch and
+  back. Nothing is promised across process death
+- while selecting, the switch and the chips are disabled, so the selection
+  stays on one result; selection, bulk move, delete confirmation and the
+  all-or-nothing bulk delete keep their owners and contract. Known gap, not
+  widened: a selected row that leaves a list by a background change stays
+  selected (folder drill-down, nested `Bez folderu`, now the chips)
+- a tab reselect is consumed once (`DocumentsScreenState.onTabReselect`): the
+  visible root segment scrolls to its top (the hub also closes a swiped row);
+  in a drill-down it only counts as handled. A segment switch, a return from
+  Detail or a closed drill-down never replays it
+- return map: idle root Back as before (either segment); a folder from the hub
+  -> Back to root `Foldery`; a folder hit in Search closes Search (query and
+  field cleared) and opens the drill-down, Back -> root `Foldery`, never
+  Search again; `Utwórz folder` from Search closes Search on root `Foldery`;
+  the move snackbar `Pokaż` opens the drill-down in the same entry, Back ->
+  the segment and chip it came from; the deleted-folder fallback returns to
+  the root on the same segment; the hub's nested `Bez folderu` and `Terminy`
+  lists (origin `folders`) -> Back to root `Foldery`; Detail returns to the
+  surface it was opened from; Dokumenty stays the selected tab on its root,
+  drill-down and both nested lists
+
+The folder hub (the `Foldery` segment) is the top-level organization surface:
 
 - show the no-folder item (`Unfiled` in code) and all custom folders
 - create folders from the Folders root
@@ -709,9 +771,14 @@ Selection mode:
   prefix of it deleted, and OCR work is cancelled for every selected document
   before anything is written (2026-09-03)
 
-### Ulubione
+### Ulubione -> Ważne
 
-Ulubione is the cross-folder favorite document surface:
+**2026-12-07 S3:** user-facing `Ulubione` is `Ważne` everywhere (tab label
+until S4 removes the tab, card and Detail menu actions `Oznacz jako ważny` /
+`Usuń z ważnych`, empty state, TalkBack, backup scope note); the bullets below
+read with that word. The Ważne filter of Dokumenty is the `Ważne` chip.
+
+Ulubione (`Ważne`) is the cross-folder favorite document surface:
 
 - show only documents with the local favorite flag
 - use the same saved-document open path as Foldery/search lists
