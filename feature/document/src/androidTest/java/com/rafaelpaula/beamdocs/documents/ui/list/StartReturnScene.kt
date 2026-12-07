@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavBackStackEntry
@@ -30,13 +33,20 @@ import androidx.navigation.NavController
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
+import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchStateHolder
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
 import java.io.IOException
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlin.math.abs
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -70,22 +80,46 @@ internal class StartReturnScene(private val composeRule: StartReturnRule) {
     /** Start's preview reads, when [controlRecentReads] replaced them. */
     val recentReads = MutableStateFlow<RecentRead>(RecentRead.Hold)
 
+    /** The shell's Dokumenty tab reselect counter, as `foldersTabReselectionVersion` carries it. */
+    val foldersTabReselectionVersion = mutableIntStateOf(0)
+
+    /** Dokumenty's own search over the fakes, when [start] was asked for it; null keeps a blank stub. */
+    var folderSearchHolder: FolderHubSearchStateHolder? = null
+        private set
+
     /** [recent], when given, replaces Start's preview reads before the first one starts. */
     fun start(
         items: List<DocumentItem>,
         folders: FakeFoldersRepository = FakeFoldersRepository(),
         recent: RecentRead? = null,
+        reminders: List<DocumentReminder> = emptyList(),
+        folderSearch: Boolean = false,
         content: @Composable () -> Unit
     ) {
         repository = FakeDocumentsRepository(items)
         recent?.let(::controlRecentReads)
         composeRule.runOnUiThread {
             lifecycle = RouteLifecycle()
+            val dispatcher = StandardTestDispatcher(scheduler)
             viewModel = createDocumentsViewModel(
-                dispatcher = StandardTestDispatcher(scheduler),
+                dispatcher = dispatcher,
                 repository = repository,
+                remindersRepository = FakeDocumentRemindersRepository(reminders),
                 foldersRepository = folders
             )
+            if (folderSearch) {
+                folderSearchHolder = FolderHubSearchStateHolder(
+                    savedStateHandle = SavedStateHandle(),
+                    foldersRepository = folders,
+                    documentsRepository = repository,
+                    stringResourceProvider = FakeStringResourceProvider(),
+                    dispatchers = CoroutineDispatchers(dispatcher, dispatcher, dispatcher),
+                    dateContextSource = DocumentListDateContextSource(
+                        systemTimeChanges = { emptyFlow() },
+                        clock = Clock.fixed(Instant.parse("2026-09-15T10:00:00Z"), ZoneOffset.UTC)
+                    )
+                )
+            }
         }
         composeRule.setContent { ScannerAppTheme { content() } }
     }
@@ -267,9 +301,19 @@ internal class StartReturnScene(private val composeRule: StartReturnRule) {
             entryResetPending = entryResetPending,
             takeover = takeover
         )
-        // Folders' own search resolves a Hilt state holder; these tests have no Hilt graph.
+        // Folders' own search resolves a Hilt state holder; these tests have no Hilt graph, so a
+        // test that searches gets the holder built over the fakes and the others a blank stub.
         val folderSearch = if (entry.topLevelMode == DocumentsTopLevelMode.Folders) {
-            remember { FolderHubSearchBinding("", FolderHubSearchUiState(), null, 0) {} }
+            val holder = folderSearchHolder
+            val query = holder?.query?.collectAsState()?.value.orEmpty()
+            val searchState = holder?.searchUiState?.collectAsState()?.value ?: FolderHubSearchUiState()
+            FolderHubSearchBinding(
+                query = query,
+                uiState = searchState,
+                createdFromSearch = state.folderCreatedFromSearch,
+                tabReselectionVersion = foldersTabReselectionVersion.intValue,
+                onQueryChange = { holder?.setQuery(it) }
+            )
         } else {
             rememberFolderHubSearch(entry = entry, createdFromSearch = state.folderCreatedFromSearch)
         }

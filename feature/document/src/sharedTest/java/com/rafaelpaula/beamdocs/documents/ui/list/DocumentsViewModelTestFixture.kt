@@ -131,9 +131,12 @@ internal class FakeDocumentsRepository(
     var expiredCacheCleanupCallCount = 0
         private set
 
+    /** Replaces [documents] as the library read when set, e.g. a read that fails on demand. */
+    var librarySource: Flow<List<DocumentItem>>? = null
+
     override fun getDocuments(): Flow<List<DocumentItem>> {
         getDocumentsCallCount += 1
-        return documents
+        return librarySource ?: documents
     }
 
     override fun getRecentDocuments(limit: Int): Flow<List<DocumentItem>> {
