@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -110,6 +111,42 @@ class DocumentsTabInstrumentedTest {
         scene.settle()
         chip(DocumentsChip.Important).assertIsNotSelected()
         assertEquals(ALL_IDS, visibleCards())
+    }
+
+    /** Since S4a the `Ważne` chip is the only place for marked documents (the Ważne tab is gone). */
+    @Test
+    fun theImportantChipShowsOnlyMarkedDocumentsAndDropsOneWhoseFlagIsCleared() {
+        val reads = MutableStateFlow<List<DocumentItem>?>(seed())
+        show(librarySource = reads)
+
+        chip(DocumentsChip.Important).performClick()
+        scene.settle()
+        assertEquals(setOf(1L, 2L), visibleCards())
+
+        reads.value = seed().map { if (it.id == 1L) it.copy(isFavorite = false) else it }
+        scene.settle()
+        chip(DocumentsChip.Important).assertIsSelected()
+        assertEquals(setOf(2L), visibleCards())
+        chip(DocumentsChip.Important).assert(hasContentDescription(documentsLabel(R.string.favorites, 1)))
+    }
+
+    /** S4a removed the hub's `Terminy` shortcut: due dates alone show no shortcut row tile. */
+    @Test
+    fun theHubOffersOnlyBezFolderuAndOnlyWhileUnfiledDocumentsExist() {
+        show(items = seed().map { if (it.folderId == null) it.copy(folderId = 8L) else it })
+        segmentFolders().performClick()
+        scene.settle()
+        assertEquals("due dates exist but no unfiled document", 0, shortcutCount(R.string.folders_shortcut_unfiled_title))
+        assertEquals(0, shortcutCount(R.string.reminders_screen_title))
+    }
+
+    @Test
+    fun theHubShowsBezFolderuWithUnfiledDocumentsAndNoTerminyShortcut() {
+        show()
+        segmentFolders().performClick()
+        scene.settle()
+        assertEquals(1, shortcutCount(R.string.folders_shortcut_unfiled_title))
+        assertEquals(0, shortcutCount(R.string.reminders_screen_title))
     }
 
     @Test
@@ -321,6 +358,10 @@ class DocumentsTabInstrumentedTest {
             .assert(hasContentDescription(documentsLabel(R.string.documents_filter_with_due_date, 3)))
         chip(DocumentsChip.Unfiled).assert(hasContentDescription(documentsLabel(R.string.no_folder, 2)))
     }
+
+    /** A shortcut tile: one clickable node whose description starts with its label. */
+    private fun shortcutCount(labelId: Int): Int =
+        scene.count(hasClickAction() and hasContentDescription("${string(labelId)}, ", substring = true))
 
     private fun visibleCards(): Set<Long> =
         (1L..30L).filter { scene.count(hasTestTag(DocumentListTestTags.card(it))) > 0 }.toSet()
