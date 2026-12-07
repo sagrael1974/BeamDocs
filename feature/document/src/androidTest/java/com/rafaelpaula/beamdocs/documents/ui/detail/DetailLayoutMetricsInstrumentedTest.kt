@@ -96,10 +96,11 @@ class DetailLayoutMetricsInstrumentedTest {
 
     @Test
     fun changingTheActualLabelsReflowsTheSameMountedProvider() {
-        inputs = inputs.copy(width = 300)
+        // 330 dp: EN fits one row, PL ("Udostępnij", "Więcej") needs two; probed 325 and 340 hold, 355 does not.
+        inputs = inputs.copy(width = 330)
         setScene()
         val english = first
-        update(inputs.copy(language = "de"))
+        update(inputs.copy(language = "pl"))
         assertNotSame(english, first)
         assertEquals(BeamLabelledBarLayout.SingleRow, english.bottomChrome.dockLayout)
         assertEquals(BeamLabelledBarLayout.TwoRows, first.bottomChrome.dockLayout)
