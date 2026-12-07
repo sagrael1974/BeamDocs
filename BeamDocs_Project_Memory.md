@@ -56,6 +56,16 @@ Current product decisions:
   destination/tab. Document metadata labels are `Nazwa dokumentu` and `Folder`.
   Use route/code names such as `Home`, `Folders` or `Settings` only when
   referring to existing implementation identifiers.
+  One word per concept (2026-12-07, flow fix 1; supersedes the older reminder
+  and unassigned wording below): the thing attached to a document is a
+  `Termin` (EN `due date`, DE `Frist`, ES `vencimiento`, FR `échéance`, IT
+  `scadenza`, NL `deadline`, PT `prazo`); `przypomnienie` / reminder names only
+  the notification alert. A document without a folder is `Bez folderu` (EN
+  `No folder`, DE `Ohne Ordner`); `Nieprzypisane`, `Brak folderu`, `Unsortiert`
+  and `Unfiled` are retired as UI text. `Wypełnij` (Detail dock) and `Podpisz`
+  (card menu) stay two entries to one editor, `Wypełnij i podpisz`: the dock
+  opens it on the current page, the card menu on the last page in signing mode
+  (`BeamDocs_App_Flow.md` signing contract).
   Navigation v2 (2026-12-06, next bullet) changes these labels per slice: S3
   `Foldery` -> `Dokumenty`, S4 `Ulubione` -> `Terminy` and `Ustawienia` ->
   `Opcje`.
@@ -261,7 +271,8 @@ Current product decisions:
 - **2026-09-25 PostScan intuitive review (implemented, tag
   `device-ok/2026-09-25-postscan-intuitive-review`):** PostScan always shows
   the values Save commits - the name draft and the selected folder or
-  `Brak folderu`, never a proposed folder in that row - and a separate Smart
+  `Bez folderu` (`Brak folderu` until 2026-12-07), never a proposed folder in that
+  row - and a separate Smart
   card below them with the suggested name and folder and one `Sprawdź`.
   The preview gives the form its room: its height is
   `clamp(A - F, 252dp, max(252dp, 70% A))` from the measured form and measured
@@ -867,13 +878,15 @@ Current product decisions:
 - Foldery shortcut direction from 2026-07-23 supersedes the larger
   `Wymaga uwagi` / Action Center treatment for the root. Foldery should stay a
   calm organizer, with only lightweight chips under search when actionable
-  states exist: `Bez folderu` for unassigned documents and `Przypomnienia` for
-  saved reminders. Hide each chip at zero, do not show counts on the root, do
-  not add an `Ostatnie` chip because recent documents belong on Start, and do
-  not use Polish deadline-style wording such as `Terminy`. Localized shortcut
-  labels may be shorter when they fit the document-organizer context, such as
-  German `Unsortiert` and `Fristen`. `Przypomnienia` uses a neutral bell plus a
-  small amber dot for active reminders; stronger amber treatment is reserved
+  states exist: `Bez folderu` for unassigned documents and `Terminy` for
+  saved due dates. Hide each chip at zero, do not show counts on the root, do
+  not add an `Ostatnie` chip because recent documents belong on Start.
+  Superseded 2026-12-07 (flow fix 1, Rafael accepted plan item 1 on 2026-12-06
+  and approved the scope on 2026-12-07): the chip was `Przypomnienia` with a
+  ban on `Terminy`, and German used `Unsortiert`; it is now `Terminy` /
+  `Fristen` and `Bez folderu` / `Ohne Ordner`, the same words as Start's due
+  date tile and the no-folder label. The chip uses a neutral bell plus a
+  small amber dot for active due dates; stronger amber treatment is reserved
   for a later explicit overdue/aged-attention state.
 - Foldery row hierarchy direction from 2026-07-23 keeps custom folders as
   folder objects, not document preview rows. When pinned folders exist, show a
@@ -1356,14 +1369,15 @@ Current product decisions:
   `BeamDocs_App_Flow.md` owns the flow semantics; the privacy boundary lives in
   `BeamDocs_Security_Privacy_Architecture.md`.
 - The document card overflow menu is due-date aware as of 2026-08-30. With no
-  saved due date it offers `Dodaj przypomnienie` / `Erinnerung hinzufügen`; with
+  saved due date it offers `Dodaj termin` / `Frist hinzufügen` (`Dodaj
+  przypomnienie` / `Erinnerung hinzufügen` until 2026-12-07); with
   one it offers edit and a separate remove entry. Removing from a card is a
   request: the route confirms with the shared destructive dialog before the
   ViewModel deletes, the same two-step shape document and folder deletes use.
   The card menu uses the stateful strings of the reminder sheet
   (`reminder_sheet_title`, `reminder_edit_title`, `reminder_delete`); the Detail
-  action rail keeps the short `Przypomnij` / `Erinnern` label
-  (`post_scan_action_add_reminder`) plus its attention marker, because a
+  action rail keeps the short `Termin` / `Frist` label (`Przypomnij` /
+  `Erinnern` until 2026-12-07; `post_scan_action_add_reminder`) plus its attention marker, because a
   four-slot rail cannot carry the longer noun phrase. The canonical label table
   in `BeamDocs_UI_System.md` follows this split as of 2026-10-22.
 - Przypomnienia stopped being a dead end on 2026-08-30. It was reachable only
@@ -1778,7 +1792,7 @@ Home:
 - Empty Ulubione and an empty folder name their existing next step by the menu
   entry's own resource (`Dodaj do ulubionych`, `Przenieś do folderu`), so the
   hint cannot drift from the document menu.
-- Saved local reminders have two entries: the Foldery `Przypomnienia` shortcut
+- Saved local due dates have two entries: the Foldery `Terminy` shortcut
   and Start's single-line summary bar (supersedes 2026-08-30, count semantics
   2026-09-10 - see the reminder entries above). Start still renders no reminder
   card section or list, and the Foldery bottom-nav item shows no clock
@@ -1813,8 +1827,8 @@ Folders:
   plus search, a conditional shortcut row and full-width
   custom folder row cards with icon, name, calm document-count metadata and
   options only. The shortcut row shows only existing actionable states:
-  `Bez folderu` opens unassigned documents and `Przypomnienia` opens the saved
-  reminders list. The row has no heading and no `Ostatnie` shortcut; since
+  `Bez folderu` opens unassigned documents and `Terminy` opens the saved
+  due dates list. The row has no heading and no `Ostatnie` shortcut; since
   Design Slice 11 (2026-09-06) each shortcut shows its count.
 - Folders root must not show a `Recent scans` carousel. Recent documents belong
   on Home; Foldery is a dedicated organizer with its shortcut row and folder
@@ -1826,7 +1840,7 @@ Folders:
   exists. Each group then follows the active sort. The sorting contract is owned
   by `FolderHubUiMapper` so list and grid stay consistent.
 - Pinned custom folders are not root shortcuts: the shortcut row holds only
-  `Bez folderu` and `Przypomnienia` (`FolderHubShortcutKind`), and pinned
+  `Bez folderu` and `Terminy` (`FolderHubShortcutKind`), and pinned
   folders show in the `Przypięte` section with their pinned indicator.
 - Folders root may keep the persisted list/grid preference internally for
   compatibility, but the current production root renders one premium organizer
@@ -2802,11 +2816,17 @@ Two copy decisions supersede the S2.2 canonization pass:
   separates it from the PDF-copies section; `backup_pdf_copies_desc`, which
   contrasts the two; and `encrypted_backup_password_body`, where BeamDocs is
   the actor rather than a label.
-- **Reminder vocabulary.** Three words, one role each: a *reminder* is the
-  whole thing the user adds, edits and deletes; a *due date* is the date it
-  carries; a *notification* is the alert it fires early. A straight rename
-  would have lied, because `DocumentReminderOption.NONE` is always
-  available and a due date can be saved with no alert at all.
+- **Reminder vocabulary.** Superseded 2026-12-07 (flow fix 1; Rafael accepted
+  plan item 1 on 2026-12-06 and approved the scope on 2026-12-07). Before: a
+  *reminder* was the whole thing the user adds, edits and deletes. Now the
+  whole thing is the *termin* (EN due date, DE Frist, ES vencimiento, FR
+  échéance, IT scadenza, NL deadline, PT prazo), the date field inside it keeps
+  its label (`Data terminu`, `Fälligkeit`), and a *notification* /
+  *przypomnienie* is only the alert it fires early. This is now honest wording:
+  `DocumentReminderOption.NONE` is always available, so a termin can exist with
+  no alert at all. The notification channel name and the notification texts
+  keep the reminder word; `reminder_saved_channel_off` quotes that channel name.
+  Keys keep their `reminder_` names.
 
 Localization rules:
 - Do not tie model behavior to localized labels.

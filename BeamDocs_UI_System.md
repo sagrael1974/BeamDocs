@@ -1162,7 +1162,8 @@ Rules:
   icons use `iconSecondary`; selected navigation and Scan use Sage; the
   Smart suggestion sparkle uses Iris; OCR and PRO use Steel; warning uses muted Brass; destructive uses Clay Red;
   disabled uses `textDisabled`. Passive folder icons must not use Sage.
-- `Nieprzypisane` / unfiled is always neutral folder metadata, however long
+- `Bez folderu` (`Nieprzypisane` / unfiled until 2026-12-07, flow fix 1) is
+  always neutral folder metadata, however long
   the document has been unfiled (2026-09-23 supersedes the several-days Brass
   promotion). Muted Brass belongs to due-date/reminder states and real problems.
 - State overlays use `BeamStateAlpha`: pressed `0.12f`, focused `0.12f`,
@@ -1234,7 +1235,7 @@ Rules:
   glyph.
 - **Supersedes, 2026-09-14 (group surface contrast):** the light tonal groups
   without an outline read too weakly against the `#F5F7FA` canvas. Foldery
-  groups (including Nieprzypisane and the loading rows), the Settings sections
+  groups (including Bez folderu and the loading rows), the Settings sections
   and the Pro card take `BeamSurface.groupContainer` and
   `BeamSurface.groupBorder`: light mode is white `surface` with a
   `borderSoft` outline at `borderHairline` (0.5dp), no shadow and no tonal
@@ -1311,10 +1312,10 @@ accessibility, but visible copy should stay consistent:
 
 | Action | English | Polish | Notes |
 | --- | --- | --- | --- |
-| Sign a document | `Sign` | `Podpisz` | Use `Sign document` only for full screen titles or explanatory copy. Do not use `Sign now` for ordinary document actions. The Detail dock opens the Fill and sign editor with the short label `Fill` / `Wypełnij` (`fill_sign_action_short`, #199). |
+| Sign a document | `Sign` | `Podpisz` | Use `Sign document` only for full screen titles or explanatory copy. Do not use `Sign now` for ordinary document actions. The Detail dock opens the Fill and sign editor with the short label `Fill` / `Wypełnij` (`fill_sign_action_short`, #199). `Wypełnij` and `Podpisz` stay two entries to one editor (Rafael, 2026-12-07): the dock opens it on the current page, the card menu on the last page in signing mode; do not unify them (`BeamDocs_App_Flow.md` signing contract). |
 | Move a document into a folder | `Move to folder` | `Przenieś do folderu` | Use this for single-document menus and bulk move actions; avoid a bare `Move` when the destination is specifically a folder. |
-| Remind from the Detail dock | `Remind` | `Przypomnij` | Short label of the four-slot dock (`post_scan_action_add_reminder`) with or without a reminder; the scheduled date goes into the content description. |
-| Add, edit or delete a reminder from a menu | `Add reminder` / `Edit reminder` / `Delete reminder` | `Dodaj przypomnienie` / `Edytuj przypomnienie` / `Usuń przypomnienie` | Stateful menu rows (`reminder_sheet_title`, `reminder_edit_title`, `reminder_delete`) describe the next action, like the favorite labels, and match the reminder sheet title. Rule changed 2026-10-22 to follow the document card menu; it supersedes `Przypomnij` for menus. Field placeholders may say `Add due date` / `Dodaj termin` when the user is editing the date value itself. |
+| Due date from the Detail dock | `Due date` | `Termin` | Short label of the four-slot dock (`post_scan_action_add_reminder`) with or without a due date; the scheduled date goes into the content description. Per locale: DE `Frist`, ES `Vencimiento`, FR `Échéance`, IT `Scadenza`, NL `Deadline`, PT `Prazo`. Superseded 2026-12-07 (flow fix 1): was `Remind` / `Przypomnij`. |
+| Add, edit or delete a due date from a menu | `Add due date` / `Edit due date` / `Delete due date` | `Dodaj termin` / `Edytuj termin` / `Usuń termin` | Stateful menu rows (`reminder_sheet_title`, `reminder_edit_title`, `reminder_delete`) describe the next action, like the favorite labels, and match the sheet title. Rule changed 2026-10-22 to follow the document card menu; superseded 2026-12-07 (flow fix 1, one word per concept): the attached object is the termin, `przypomnienie` / reminder names only the notification alert. Was `Dodaj przypomnienie` / `Edytuj przypomnienie` / `Usuń przypomnienie`. |
 | Favorite state | `Add to favorites` / `Remove from favorites` | `Dodaj do ulubionych` / `Usuń z ulubionych` | Stateful toggle labels may differ because they describe the next action. |
 
 English visible copy uses sentence case: `View all`, not `View All`. Only proper
@@ -1398,7 +1399,7 @@ Start / Home:
   basics as the other list surfaces: tap opens, long-press enters multi-select
   and the three-dot menu owns per-document actions.
 - The bottom-nav target has four labels: `Start`, `Foldery`, `Ulubione` and
-  `Ustawienia`. Przypomnienia stay available as a full screen opened from the
+  `Ustawienia`. Terminy (`Przypomnienia` until 2026-12-07) stay available as a full screen opened from the
   Foldery widget, not as a bottom-nav item. Saved reminders do not add a clock
   badge to the Foldery bottom-nav item.
 - Scan is a primary action, never a navigation tab. Since the 2026-09-24 fixed
@@ -1584,8 +1585,8 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
 - Foldery no longer uses a large `Wymaga uwagi` / Action Center panel on the
   root. Use conditional shortcuts under search instead. Show `Bez folderu`
   only when at least one document is unassigned, and open the unassigned
-  document list on tap. Show `Przypomnienia` only when saved reminders exist,
-  and open the reminders list on tap. Do not show a row heading,
+  document list on tap. Show `Terminy` (`Przypomnienia` until 2026-12-07) only when saved due dates exist,
+  and open the due dates list on tap. Do not show a row heading,
   date/deadline microcopy, or an `Ostatnie` chip; recent documents belong on
   Start. (The former "no counts" rule is superseded: the 2026-09-06 polish
   shows counts, as a `BeamCountBadge` since 2026-09-30.)
@@ -1862,14 +1863,14 @@ Document Detail:
   thumbnail rule); 2026-10-08 a fade with Detail settling from a 1.04 zoom.
   Both are replaced by the 2026-10-09 axis above.
 - Main actions read as one equal row in the dock: `Udostępnij`, `Wypełnij`
-  (the Fill and sign editor, #199), `Przypomnij` and `Więcej`, with stable
+  (the Fill and sign editor, #199), `Termin` (was `Przypomnij` until 2026-12-07) and `Więcej`, with stable
   48dp+ touch targets, equal footprints and large-font reflow to two rows of two
   before truncation (2026-10-10 entry at the top).
-- Reminder visual states are: no reminder = neutral bell and `Przypomnij`;
+- Due-date visual states are: no due date = neutral bell and `Termin`;
   scheduled = neutral rail action with a compact muted Brass bell/dot/badge and the
   date in accessibility/detail copy; overdue = compact attention marker using
   reminder/overdue tokens. Do not use a large Sage selected container for
-  `Przypomnij` unless the user is actually selecting a reminder-editing mode.
+  `Termin` unless the user is actually selecting a due-date-editing mode.
   Today is not overdue; yesterday is overdue, based on the local device date or
   an injected test date.
 - The Detail dock and page indicator share the dark depth model: workspace
