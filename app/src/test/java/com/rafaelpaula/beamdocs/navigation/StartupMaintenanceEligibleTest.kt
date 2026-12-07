@@ -9,9 +9,23 @@ import org.junit.Test
 class StartupMaintenanceEligibleTest {
 
     @Test
-    fun startFoldersAndFavoritesOnScreenAndInUseAreEligible() {
-        for (route in listOf(Routes.DOCUMENTS, Routes.FOLDERS, Routes.FAVORITES)) {
+    fun startAndDokumentyOnScreenAndInUseAreEligible() {
+        for (route in listOf(Routes.DOCUMENTS, Routes.FOLDERS)) {
             assertTrue(route, eligible(route = routeResolutionOf(route, entryId = "entry", hostSettled = true)))
+        }
+    }
+
+    /**
+     * Terminy and Opcje do not report readiness through `DocumentsRoute`, so a dwell there does not
+     * count: with the host settled and every other gate open they stay not eligible. The maintenance
+     * then runs on the next full dwell on Start or Dokumenty (`DocumentsStartupMaintenanceTest`).
+     */
+    @Test
+    fun terminyAndOpcjeAreNotEligibleWithEveryOtherGateOpen() {
+        for (route in listOf(Routes.DUE_DATES, Routes.SETTINGS)) {
+            val resolution = routeResolutionOf(route, entryId = "entry", hostSettled = true)
+            assertTrue(route, resolution == RouteResolution.Other)
+            assertFalse(route, eligible(route = resolution))
         }
     }
 

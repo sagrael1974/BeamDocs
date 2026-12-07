@@ -76,18 +76,14 @@ internal data class BottomNavVisuals(
     val scanContainerColor: Color
 )
 
-internal val bottomDestinations = listOf(
-    BottomDestination.Start,
-    BottomDestination.Folders,
-    BottomDestination.Favorites,
-    BottomDestination.Settings
-)
+/** The tabs the bar and the rail render, in [BottomDestination]'s declared order. */
+internal val bottomDestinations: List<BottomDestination> = BottomDestination.entries
 
 internal val BottomDestination.labelRes: Int
     get() = when (this) {
         BottomDestination.Start -> CoreUiR.string.bottom_nav_home
         BottomDestination.Folders -> CoreUiR.string.documents_header
-        BottomDestination.Favorites -> CoreUiR.string.favorites
+        BottomDestination.DueDates -> CoreUiR.string.reminders_screen_title
         BottomDestination.Settings -> CoreUiR.string.settings
     }
 
@@ -95,14 +91,15 @@ internal val BottomDestination.icon: ImageVector
     get() = when (this) {
         BottomDestination.Start -> BeamIcons.Home
         BottomDestination.Folders -> BeamIcons.Document
-        BottomDestination.Favorites -> BeamIcons.Favorite
+        BottomDestination.DueDates -> BeamIcons.DueDate
         BottomDestination.Settings -> BeamIcons.Settings
     }
 
+/** The selected tab's icon. Terminy has no filled variant yet (its Redesign B slice adds one). */
 internal val BottomDestination.activeIcon: ImageVector
     get() = when (this) {
         BottomDestination.Start -> BeamIcons.HomeActive
         BottomDestination.Folders -> BeamIcons.Document
-        BottomDestination.Favorites -> BeamIcons.FavoriteActive
+        BottomDestination.DueDates -> BeamIcons.DueDate
         BottomDestination.Settings -> BeamIcons.SettingsActive
     }

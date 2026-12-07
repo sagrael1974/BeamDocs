@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
@@ -245,14 +246,34 @@ private fun shellScanActions(launchers: ScanFlowLaunchers): BottomNavActions =
         onImportPdfClick = launchers.startImport
     )
 
-/** A tab tap from the bottom row or the rail: reselecting Folders resets it, anything else navigates. */
-private fun navigateToShellDestination(
+/**
+ * The one tab switch: a tap on the bottom row or the rail, and the Start tile `Terminy` through
+ * [AppNavHostCallbacks.onTopLevelDestinationSelected]. Reselecting Folders resets it; anything else
+ * navigates to the tab, saving the tab left and restoring the tab's own saved stack, with Start
+ * kept at the bottom of the back stack.
+ */
+internal fun navigateToShellDestination(
     route: String,
     state: AppShellSurfaceState,
-    navController: NavHostController
+    navController: NavController
 ) {
-    if (route == Routes.FOLDERS && state.currentRoute == Routes.FOLDERS) {
-        state.shell.foldersTabReselectionVersion += 1
+    switchShellTab(
+        route = route,
+        currentRoute = state.currentRoute,
+        onFoldersReselected = { state.shell.foldersTabReselectionVersion += 1 },
+        navController = navController
+    )
+}
+
+/** The decision and the navigation of [navigateToShellDestination], apart from the shell's state. */
+internal fun switchShellTab(
+    route: String,
+    currentRoute: String?,
+    onFoldersReselected: () -> Unit,
+    navController: NavController
+) {
+    if (route == Routes.FOLDERS && currentRoute == Routes.FOLDERS) {
+        onFoldersReselected()
     } else {
         navController.navigate(route) {
             popUpTo(Routes.DOCUMENTS) {

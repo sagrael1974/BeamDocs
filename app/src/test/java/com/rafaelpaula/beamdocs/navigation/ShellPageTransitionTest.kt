@@ -12,8 +12,8 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ShellPageTransitionTest {
-    private val tabs = listOf(Routes.DOCUMENTS, Routes.FOLDERS, Routes.FAVORITES, Routes.SETTINGS)
-    private val lists = listOf(Routes.DOCUMENT_LIST, Routes.DOCUMENT_REMINDERS)
+    private val tabs = listOf(Routes.DOCUMENTS, Routes.FOLDERS, Routes.DUE_DATES, Routes.SETTINGS)
+    private val lists = listOf(Routes.DOCUMENT_LIST)
     private val pages = tabs + lists
     private val settingsSubpages = listOf(Routes.SETTINGS_PRIVACY, Routes.SETTINGS_BACKUP, Routes.SETTINGS_SIGNATURE)
     private val listRoutes = DocumentDetailListRoutes.toList()

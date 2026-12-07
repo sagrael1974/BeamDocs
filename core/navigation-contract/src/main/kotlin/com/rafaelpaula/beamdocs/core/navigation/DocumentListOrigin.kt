@@ -3,7 +3,7 @@ package com.rafaelpaula.beamdocs.core.navigation
 enum class DocumentListOrigin(val routeKey: String) {
     Start("start"),
     Folders("folders"),
-    Favorites("favorites");
+    DueDates("dueDates");
 
     companion object {
         fun fromRouteKey(routeKey: String?): DocumentListOrigin? =

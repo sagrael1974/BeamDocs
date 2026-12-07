@@ -33,7 +33,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
-import com.rafaelpaula.beamdocs.core.ui.components.BeamSubpageTopBar
+import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
+import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeaderFrame
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSubsectionHeader
 import com.rafaelpaula.beamdocs.core.ui.layout.LocalShellListEndPadding
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -52,7 +53,6 @@ fun DocumentRemindersRoute(
     onNavigateToDetail: (Long, String?) -> Unit,
     onNavigateToDocumentReminder: (Long, String?) -> Unit,
     onNavigateToDocumentList: () -> Unit,
-    onBack: () -> Unit,
     viewModel: DocumentsViewModel = hiltViewModel()
 ) {
     val resources by rememberUpdatedState(LocalResources.current)
@@ -81,8 +81,7 @@ fun DocumentRemindersRoute(
         navigation = ReminderScreenNavigation(
             onOpenDocument = onNavigateToDetail,
             onEditReminder = onNavigateToDocumentReminder,
-            onBrowseDocuments = onNavigateToDocumentList,
-            onBack = onBack
+            onBrowseDocuments = onNavigateToDocumentList
         ),
         thumbnails = ThumbnailCallbacks(
             onRequest = viewModel::requestThumbnail,
@@ -107,12 +106,8 @@ private fun DocumentRemindersScreen(
         .orEmpty()
 
     Scaffold(
-        topBar = {
-            BeamSubpageTopBar(
-                title = stringResource(R.string.reminders_screen_title),
-                onNavigateBack = navigation.onBack
-            )
-        },
+        // Terminy is a tab root: the shared top-level header, no back arrow.
+        topBar = { DueDatesRootTopBar() },
         snackbarHost = {
             if (hostSnackbar) {
                 BeamSnackbarHost(snackbarHostState)
@@ -170,6 +165,19 @@ private fun DocumentRemindersScreen(
                 reminderToDelete = null
             },
             onDismiss = { reminderToDelete = null }
+        )
+    }
+}
+
+@Composable
+private fun DueDatesRootTopBar() {
+    BeamTopLevelHeaderFrame {
+        BeamTopLevelHeader(
+            title = stringResource(R.string.reminders_screen_title),
+            modifier = Modifier.padding(
+                start = BeamUi.space16,
+                end = BeamUi.space16
+            )
         )
     }
 }

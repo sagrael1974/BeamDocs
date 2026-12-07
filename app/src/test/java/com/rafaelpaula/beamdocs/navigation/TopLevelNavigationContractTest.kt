@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.navigation
 
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListOrigin
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import org.junit.Assert.assertEquals
@@ -11,18 +12,69 @@ import org.junit.Test
 class TopLevelNavigationContractTest {
 
     @Test
-    fun `bottom navigation exposes Start Foldery Ulubione and Settings only`() {
+    fun `bottom navigation exposes Start Dokumenty Terminy and Opcje only`() {
         assertEquals(
             setOf(
                 Routes.DOCUMENTS,
                 Routes.FOLDERS,
-                Routes.FAVORITES,
+                Routes.DUE_DATES,
                 Routes.SETTINGS
             ),
             topLevelRoutes
         )
-        assertFalse(topLevelRoutes.contains(Routes.DOCUMENT_REMINDERS))
+        assertFalse(topLevelRoutes.contains(Routes.DOCUMENT_LIST))
         assertFalse(topLevelRoutes.contains(Routes.SCAN))
+    }
+
+    @Test
+    fun `the tab order is declared once and the bar and the rail render it`() {
+        val order = listOf(
+            BottomDestination.Start,
+            BottomDestination.Folders,
+            BottomDestination.DueDates,
+            BottomDestination.Settings
+        )
+        assertEquals(order, BottomDestination.entries)
+        assertEquals(order, bottomDestinations)
+        assertEquals(
+            listOf(Routes.DOCUMENTS, Routes.FOLDERS, Routes.DUE_DATES, Routes.SETTINGS),
+            bottomDestinations.map { it.route }
+        )
+        assertEquals(bottomDestinations.map { it.route }.toSet(), topLevelRoutes)
+    }
+
+    @Test
+    fun `the Start tile Terminy switches to the Terminy tab through the shell tab switch`() {
+        val selected = mutableListOf<String>()
+        val callbacks = AppNavHostCallbacks(
+            onAppLockConfirmed = {},
+            onTrustedExternalActivityStarted = {},
+            onDocumentsFirstFrame = {},
+            onWelcomeBack = {},
+            onTopLevelDestinationSelected = { route -> selected += route }
+        )
+
+        startDueDatesTileAction(callbacks)()
+
+        assertEquals(listOf(Routes.DUE_DATES), selected)
+    }
+
+    @Test
+    fun `Terminy is a top-level tab on the dueDates route`() {
+        assertEquals("dueDates", Routes.DUE_DATES)
+        assertEquals(ShellPresentation.TopLevel, shellPresentationForRoute(Routes.DUE_DATES))
+        assertEquals(
+            BottomDestination.DueDates,
+            selectedBottomDestinationForRoute(Routes.DUE_DATES, null)
+        )
+        assertEquals(BottomDestination.DueDates, BottomDestination.fromRoute("dueDates"))
+        // The old Ważne tab and the nested Terminy list are gone.
+        assertNull(BottomDestination.fromRoute("favorites"))
+        assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute("favorites"))
+        assertEquals(
+            ShellPresentation.TaskFullscreen,
+            shellPresentationForRoute("documents/reminders?origin={origin}")
+        )
     }
 
     @Test
@@ -45,7 +97,15 @@ class TopLevelNavigationContractTest {
         )
         assertTrue(
             shouldMoveTaskToBackOnTopLevelBack(
-                currentRoute = Routes.FAVORITES,
+                currentRoute = Routes.DUE_DATES,
+                preparingReviewTransitionActive = false,
+                appLockInitializing = false,
+                appLocked = false
+            )
+        )
+        assertTrue(
+            shouldMoveTaskToBackOnTopLevelBack(
+                currentRoute = Routes.SETTINGS,
                 preparingReviewTransitionActive = false,
                 appLockInitializing = false,
                 appLocked = false
@@ -53,7 +113,7 @@ class TopLevelNavigationContractTest {
         )
         assertFalse(
             shouldMoveTaskToBackOnTopLevelBack(
-                currentRoute = Routes.DOCUMENT_REMINDERS,
+                currentRoute = Routes.DOCUMENT_LIST,
                 preparingReviewTransitionActive = false,
                 appLockInitializing = false,
                 appLocked = false
@@ -65,7 +125,7 @@ class TopLevelNavigationContractTest {
     fun `top level back is suppressed during app lock and scan review handoff`() {
         assertFalse(
             shouldMoveTaskToBackOnTopLevelBack(
-                currentRoute = Routes.FAVORITES,
+                currentRoute = Routes.DUE_DATES,
                 preparingReviewTransitionActive = true,
                 appLockInitializing = false,
                 appLocked = false
@@ -73,7 +133,7 @@ class TopLevelNavigationContractTest {
         )
         assertFalse(
             shouldMoveTaskToBackOnTopLevelBack(
-                currentRoute = Routes.FAVORITES,
+                currentRoute = Routes.DUE_DATES,
                 preparingReviewTransitionActive = false,
                 appLockInitializing = true,
                 appLocked = false
@@ -81,7 +141,7 @@ class TopLevelNavigationContractTest {
         )
         assertFalse(
             shouldMoveTaskToBackOnTopLevelBack(
-                currentRoute = Routes.FAVORITES,
+                currentRoute = Routes.DUE_DATES,
                 preparingReviewTransitionActive = false,
                 appLockInitializing = false,
                 appLocked = true
@@ -184,8 +244,12 @@ class TopLevelNavigationContractTest {
             selectedBottomDestinationForRoute(Routes.DOCUMENT_LIST, DocumentListOrigin.Folders)
         )
         assertEquals(
-            BottomDestination.Favorites,
-            selectedBottomDestinationForRoute(Routes.DOCUMENT_LIST, DocumentListOrigin.Favorites)
+            BottomDestination.DueDates,
+            selectedBottomDestinationForRoute(Routes.DOCUMENT_LIST, DocumentListOrigin.DueDates)
+        )
+        assertEquals(
+            BottomDestination.Start,
+            selectedBottomDestinationForRoute(Routes.DOCUMENT_LIST, null)
         )
         assertEquals(
             BottomDestination.Folders,
@@ -194,60 +258,25 @@ class TopLevelNavigationContractTest {
     }
 
     @Test
-    fun `reminders keep the shell and follow the origin tab`() {
+    fun `the Terminy empty-state list carries the dueDates origin`() {
         assertEquals(
-            ShellPresentation.NestedWithShell,
-            shellPresentationForRoute(Routes.DOCUMENT_REMINDERS)
+            "documents/list/all?origin=dueDates",
+            Routes.documentList(DocumentListFilter.ALL, DocumentListOrigin.DueDates)
         )
-        assertEquals(
-            BottomDestination.Start,
-            selectedBottomDestinationForRoute(Routes.DOCUMENT_REMINDERS, DocumentListOrigin.Start)
-        )
-        assertEquals(
-            BottomDestination.Folders,
-            selectedBottomDestinationForRoute(Routes.DOCUMENT_REMINDERS, DocumentListOrigin.Folders)
-        )
-        assertEquals(
-            BottomDestination.Favorites,
-            selectedBottomDestinationForRoute(
-                Routes.DOCUMENT_REMINDERS,
-                DocumentListOrigin.Favorites
-            )
-        )
-        assertEquals(
-            BottomDestination.Start,
-            selectedBottomDestinationForRoute(Routes.DOCUMENT_REMINDERS, null)
-        )
-    }
-
-    @Test
-    fun `reminders route carries the origin argument`() {
-        assertEquals("documents/reminders?origin={origin}", Routes.DOCUMENT_REMINDERS)
-        assertEquals(
-            "documents/reminders?origin=start",
-            Routes.documentReminders(DocumentListOrigin.Start)
-        )
-        assertEquals(
-            "documents/reminders?origin=folders",
-            Routes.documentReminders(DocumentListOrigin.Folders)
-        )
-        assertEquals(
-            "documents/reminders?origin=favorites",
-            Routes.documentReminders(DocumentListOrigin.Favorites)
-        )
+        assertEquals(DocumentListOrigin.DueDates, DocumentListOrigin.fromRouteKey("dueDates"))
+        assertNull(DocumentListOrigin.fromRouteKey("favorites"))
+        assertEquals(TopLevelDestinationKey.DueDates, DocumentListOrigin.DueDates.toTopLevelDestinationKey())
+        assertEquals(TopLevelDestinationKey.Home, DocumentListOrigin.Start.toTopLevelDestinationKey())
+        assertEquals(TopLevelDestinationKey.Folders, DocumentListOrigin.Folders.toTopLevelDestinationKey())
     }
 
     @Test
     fun `shell presentation hides bottom shell on task routes`() {
         assertEquals(ShellPresentation.TopLevel, shellPresentationForRoute(Routes.DOCUMENTS))
         assertEquals(ShellPresentation.TopLevel, shellPresentationForRoute(Routes.FOLDERS))
-        assertEquals(ShellPresentation.TopLevel, shellPresentationForRoute(Routes.FAVORITES))
+        assertEquals(ShellPresentation.TopLevel, shellPresentationForRoute(Routes.DUE_DATES))
         assertEquals(ShellPresentation.TopLevel, shellPresentationForRoute(Routes.SETTINGS))
         assertEquals(ShellPresentation.NestedWithShell, shellPresentationForRoute(Routes.DOCUMENT_LIST))
-        assertEquals(
-            ShellPresentation.NestedWithShell,
-            shellPresentationForRoute(Routes.DOCUMENT_REMINDERS)
-        )
 
         assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.PDF_VIEWER))
         assertEquals(ShellPresentation.TaskFullscreen, shellPresentationForRoute(Routes.DOCUMENT_DETAIL))
@@ -273,10 +302,9 @@ class TopLevelNavigationContractTest {
         listOf(
             Routes.DOCUMENTS,
             Routes.FOLDERS,
-            Routes.FAVORITES,
+            Routes.DUE_DATES,
             Routes.SETTINGS,
             Routes.DOCUMENT_LIST,
-            Routes.DOCUMENT_REMINDERS,
             Routes.PDF_VIEWER,
             Routes.POST_SCAN_REVIEW,
             Routes.POST_SCAN_REVIEW_SESSION,

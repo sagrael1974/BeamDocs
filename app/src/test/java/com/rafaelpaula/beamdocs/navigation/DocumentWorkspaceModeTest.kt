@@ -60,7 +60,7 @@ class DocumentWorkspaceModeTest {
             deriveDocumentWorkspaceMode(
                 currentRoute = Routes.DOCUMENT_DETAIL,
                 documentId = 42L,
-                transitionOrigin = origin(43L, TopLevelDestinationKey.Favorites)
+                transitionOrigin = origin(43L, TopLevelDestinationKey.DueDates)
             )
         )
     }
@@ -69,9 +69,10 @@ class DocumentWorkspaceModeTest {
     fun `route mapping uses typed top level destination keys`() {
         assertEquals(TopLevelDestinationKey.Home, topLevelDestinationKeyForRoute(Routes.DOCUMENTS))
         assertEquals(TopLevelDestinationKey.Folders, topLevelDestinationKeyForRoute(Routes.FOLDERS))
-        assertEquals(TopLevelDestinationKey.Favorites, topLevelDestinationKeyForRoute(Routes.FAVORITES))
+        assertEquals(TopLevelDestinationKey.DueDates, topLevelDestinationKeyForRoute(Routes.DUE_DATES))
         assertEquals(TopLevelDestinationKey.Settings, topLevelDestinationKeyForRoute(Routes.SETTINGS))
-        assertEquals(TopLevelDestinationKey.Unknown, topLevelDestinationKeyForRoute(Routes.DOCUMENT_REMINDERS))
+        assertEquals(TopLevelDestinationKey.Unknown, topLevelDestinationKeyForRoute(Routes.DOCUMENT_LIST))
+        assertEquals(TopLevelDestinationKey.Unknown, topLevelDestinationKeyForRoute("favorites"))
         assertEquals(TopLevelDestinationKey.Unknown, topLevelDestinationKeyForRoute(null))
     }
 
@@ -79,7 +80,7 @@ class DocumentWorkspaceModeTest {
     fun `typed origin fallback maps to a safe top level route`() {
         assertEquals(Routes.DOCUMENTS, routeForTopLevelDestinationKey(TopLevelDestinationKey.Home))
         assertEquals(Routes.FOLDERS, routeForTopLevelDestinationKey(TopLevelDestinationKey.Folders))
-        assertEquals(Routes.FAVORITES, routeForTopLevelDestinationKey(TopLevelDestinationKey.Favorites))
+        assertEquals(Routes.DUE_DATES, routeForTopLevelDestinationKey(TopLevelDestinationKey.DueDates))
         assertEquals(Routes.SETTINGS, routeForTopLevelDestinationKey(TopLevelDestinationKey.Settings))
         assertEquals(Routes.DOCUMENTS, routeForTopLevelDestinationKey(TopLevelDestinationKey.Unknown))
     }

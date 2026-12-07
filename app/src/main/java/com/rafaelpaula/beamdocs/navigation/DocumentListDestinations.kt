@@ -9,6 +9,7 @@ import androidx.navigation.navArgument
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListOrigin
 import com.rafaelpaula.beamdocs.core.navigation.Routes
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRoute
@@ -20,7 +21,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
 
 /**
- * Home, filtered list, folders, favorites and reminders. They share the
+ * Start, the filtered list, Dokumenty and Terminy. They share the
  * documents list surface and fade out in place while Detail fades in over them.
  * Between each other and the Settings tab they change page with the shared crossfade
  * ([ShellPageRoutes]).
@@ -80,11 +81,7 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                                 openReminder = true
                             )
                         },
-                        onNavigateToReminders = {
-                            navController.navigate(Routes.documentReminders(DocumentListOrigin.Start)) {
-                                launchSingleTop = true
-                            }
-                        },
+                        onNavigateToReminders = startDueDatesTileAction(graph.callbacks),
                         onNavigateToSettings = {
                             navController.navigate(Routes.SETTINGS) {
                                 launchSingleTop = true
@@ -182,11 +179,8 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                             openReminder = true
                         )
                     },
-                    onNavigateToReminders = {
-                        navController.navigate(Routes.documentReminders(origin)) {
-                            launchSingleTop = true
-                        }
-                    },
+                    // No control on a filtered list opens Terminy.
+                    onNavigateToReminders = noOp(),
                     onNavigateToSettings = {
                         navController.navigate(Routes.SETTINGS) {
                             launchSingleTop = true
@@ -258,11 +252,8 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                             openReminder = true
                         )
                     },
-                    onNavigateToReminders = {
-                        navController.navigate(Routes.documentReminders(DocumentListOrigin.Folders)) {
-                            launchSingleTop = true
-                        }
-                    },
+                    // No control on Dokumenty opens Terminy; the tab does.
+                    onNavigateToReminders = noOp(),
                     onNavigateToSettings = {
                         navController.navigate(Routes.SETTINGS) {
                             launchSingleTop = true
@@ -292,100 +283,19 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
     }
 
     composable(
-        route = Routes.FAVORITES,
+        route = Routes.DUE_DATES,
         enterTransition = { shellPageEnter(graph.reducedMotion()) },
         exitTransition = { listPageExit(graph.detailMotion()) },
         popEnterTransition = { listPagePopEnter(graph.detailMotion()) },
         popExitTransition = { shellPageExit(graph.reducedMotion()) }
-    ) { backStackEntry ->
+    ) {
         val chrome = graph.chrome
-        val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
-        val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
-        TopLevelDestination(chrome.shellPadding) {
-            DocumentsRoute(
-                entry = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Favorites),
-                chrome = DocumentsRouteChrome(
-                    snackbarHostState = chrome.snackbarHostState,
-                    selectionChromeOwnerId = selectionChromeOwnerId,
-                    onSelectionChromeChanged = chrome.onDocumentSelectionChromeChanged,
-                    onScanClick = chrome.onScanClick,
-                    onImportPdfClick = chrome.onImportPdfClick,
-                    currentEntry = navController.documentsCurrentEntry(backStackEntry),
-                    importPdfEnabled = chrome.importPdfEnabled,
-                    onHomeEmptyChanged = { chrome.onHomeEmptyChanged(false) },
-                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
-                    startupReveal = graph.documentsStartupReveal(backStackEntry)
-                ),
-                navigation = DocumentsRouteNavigation(
-                    onNavigateToDetail = { id, thumbnailUri ->
-                        graph.warmUpDetailEntry(id, thumbnailUri)
-                        beginDocumentDetailNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = id,
-                            thumbnailUri = thumbnailUri,
-                            originKey = TopLevelDestinationKey.Favorites
-                        )
-                    },
-                    onNavigateToDocumentReminder = { id, thumbnailUri ->
-                        graph.warmUpDetailEntry(id, thumbnailUri)
-                        beginDocumentDetailFadeNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = id,
-                            thumbnailUri = thumbnailUri,
-                            openReminder = true
-                        )
-                    },
-                    onNavigateToReminders = {
-                        navController.navigate(Routes.documentReminders(DocumentListOrigin.Favorites)) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToSettings = {
-                        navController.navigate(Routes.SETTINGS) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToSignDocument = { id, thumbnailUri ->
-                        graph.warmUpDetailEntry(id, thumbnailUri)
-                        beginDocumentDetailFadeNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = id,
-                            thumbnailUri = thumbnailUri,
-                            startSigning = true
-                        )
-                    }
-                ),
-                viewModel = documentsViewModel
-            )
-        }
-    }
-
-    composable(
-        route = Routes.DOCUMENT_REMINDERS,
-        arguments = listOf(
-            navArgument("origin") {
-                type = NavType.StringType
-                nullable = true
-                defaultValue = null
-            }
-        ),
-        enterTransition = { shellPageEnter(graph.reducedMotion()) },
-        exitTransition = { listPageExit(graph.detailMotion()) },
-        popEnterTransition = { listPagePopEnter(graph.detailMotion()) },
-        popExitTransition = { shellPageExit(graph.reducedMotion()) }
-    ) { backStackEntry ->
-        val chrome = graph.chrome
-        val remindersOrigin =
-            DocumentListOrigin.fromRouteKey(backStackEntry.arguments?.getString("origin"))
-                ?: DocumentListOrigin.Start
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
         TopLevelDestination(chrome.shellPadding) {
             DocumentRemindersRoute(
                 snackbarHostState = chrome.snackbarHostState,
                 hostSnackbar = false,
+                // Detail opened from Terminy carries no origin key: its Back pops to this tab.
                 onNavigateToDetail = { id, thumbnailUri ->
                     graph.warmUpDetailEntry(id, thumbnailUri)
                     beginDocumentDetailFadeNavigation(
@@ -407,12 +317,11 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                 },
                 onNavigateToDocumentList = {
                     navController.navigate(
-                        Routes.documentList(DocumentListFilter.ALL, remindersOrigin)
+                        Routes.documentList(DocumentListFilter.ALL, DocumentListOrigin.DueDates)
                     ) {
                         launchSingleTop = true
                     }
                 },
-                onBack = { navController.popBackStack() },
                 viewModel = documentsViewModel
             )
         }

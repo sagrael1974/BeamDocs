@@ -175,7 +175,7 @@ class NavigationRailInstrumentedTest {
         listOf(
             CoreUiR.string.bottom_nav_home,
             CoreUiR.string.documents_header,
-            CoreUiR.string.favorites,
+            CoreUiR.string.reminders_screen_title,
             CoreUiR.string.settings
         ).forEach { label ->
             val tab = tabBounds(label)

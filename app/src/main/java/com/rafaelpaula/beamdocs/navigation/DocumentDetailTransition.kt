@@ -34,8 +34,7 @@ internal val DocumentDetailListRoutes: Set<String> = setOf(
     Routes.DOCUMENTS,
     Routes.DOCUMENT_LIST,
     Routes.FOLDERS,
-    Routes.FAVORITES,
-    Routes.DOCUMENT_REMINDERS
+    Routes.DUE_DATES
 )
 
 /** How far Detail travels in from the right, and the list out to the left. */

@@ -56,6 +56,11 @@ internal data class AppNavHostCallbacks(
     val onTrustedExternalActivityStarted: () -> Unit,
     val onDocumentsFirstFrame: () -> Unit,
     val onWelcomeBack: () -> Unit,
+    /**
+     * Switches to the tab on [route], the same switch a tab tap makes ([navigateToShellDestination]).
+     * The only in-content caller is the Start tile `Terminy`.
+     */
+    val onTopLevelDestinationSelected: (route: String) -> Unit,
     val onDocumentMenuExpandedChange: (Boolean) -> Unit = noOp1(),
     /** A documents surface, by its back stack entry id, reports how ready it is for the reveal. */
     val onStartupReadiness: (entryId: String, DocumentsReadiness) -> Unit = noOp2(),
@@ -64,6 +69,14 @@ internal data class AppNavHostCallbacks(
 )
 
 private val NeverPending: () -> Boolean = { false }
+
+/**
+ * The Start tile `Terminy`: the same tab switch as a tap on the Terminy tab, never a nested list.
+ * It goes through [AppNavHostCallbacks.onTopLevelDestinationSelected], so the tab switch keeps one
+ * owner ([navigateToShellDestination]).
+ */
+internal fun startDueDatesTileAction(callbacks: AppNavHostCallbacks): () -> Unit =
+    { callbacks.onTopLevelDestinationSelected(Routes.DUE_DATES) }
 
 /**
  * The post-scan review handoff. The shell drives a cover and a preview across
@@ -275,7 +288,7 @@ internal fun DocumentListOrigin.toTopLevelDestinationKey(): TopLevelDestinationK
     when (this) {
         DocumentListOrigin.Start -> TopLevelDestinationKey.Home
         DocumentListOrigin.Folders -> TopLevelDestinationKey.Folders
-        DocumentListOrigin.Favorites -> TopLevelDestinationKey.Favorites
+        DocumentListOrigin.DueDates -> TopLevelDestinationKey.DueDates
     }
 
 @Composable
