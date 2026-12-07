@@ -159,7 +159,7 @@ class HomeStartHeaderInstrumentedTest {
         mark.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
         val layout = layouts.single()
         assertEquals("mark line count", 1, layout.lineCount)
-        assertTrue("the mark is ellipsized", !layout.isLineEllipsized(0))
+        assertTrue("the mark must not be ellipsized", !layout.isLineEllipsized(0))
         val add = bounds(composeRule.onNodeWithContentDescription(importLabel))
         assertEquals("add file width", 48f, add.width, onePixel)
         assertEquals("add file height", 48f, add.height, onePixel)
