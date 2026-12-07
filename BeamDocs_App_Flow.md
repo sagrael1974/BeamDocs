@@ -14,8 +14,8 @@ decision in either owner document. Existing route/code names may still use
 `Foldery`, `Ulubione`, `Ustawienia`, `Nazwa dokumentu` and `Folder`.
 Navigation v2 (2026-12-06, below) changes these tab labels per slice: S3
 (implemented 2026-12-07) replaced `Foldery` with `Dokumenty` and renamed
-`Ulubione` to `Ważne`; S4 replaces the `Ważne` tab with `Terminy` and
-`Ustawienia` with `Opcje`; until S4 lands, those labels are production.
+`Ulubione` to `Ważne`; S4a (implemented 2026-12-07) replaced the `Ważne` tab
+with `Terminy` and `Ustawienia` with `Opcje`.
 
 **2026-09-06 design-consistency target (pending implementation):** the
 navigation states in
@@ -125,13 +125,46 @@ profesjonalne"), values only; keys and code names (`favorites`, `isFavorite`,
 `DocumentListOrigin.Folders` keep their names. The Redesign B look of the whole
 tab is the separate slice S3-B.
 
+**2026-12-07 S4a implemented (Rafael D1-D4: "ok pasuje", "niech będzie
+terminy"; split into S4a and S4b: "Tak, dwie części"; supersedes 2026-12-06
+for the Ulubione tab and the open questions above on the Start `Terminy` tile
+and the nested Przypomnienia list):**
+
+- Tabs in order `Start`, `Dokumenty`, `Terminy`, `Opcje`, bar and rail. The
+  ordered set is declared once, by the entry order of `BottomDestination`
+  (`navigation/BottomShellState.kt`); the bar and rail list
+  (`bottomDestinations`) and `topLevelRoutes` derive from it.
+- The `Ważne` tab is removed (route `favorites`, its root screen, its own
+  search and its empty state). The favorite flag, the `Ważne` chip of
+  Dokumenty, the card and Detail menu actions and the backup of the flag are
+  unchanged.
+- Terminy is a top-level tab on route `dueDates` (label
+  `reminders_screen_title`, the due-date icon in both states). Its root header
+  is the shared tab-root header without a back arrow. The nested route
+  `documents/reminders?origin=` is removed. Contract: the Terminy paragraphs in
+  PostScanReview.
+- One tab-switch owner: the bar, the rail and the Start `Terminy` tile call the
+  same switch (`switchShellTab` through `navigateToShellDestination`,
+  `navigation/AppShellChrome.kt`; the tile reaches it through
+  `AppNavHostCallbacks.onTopLevelDestinationSelected`). The tile is its only
+  in-content caller; it opens the Terminy tab exactly as the tab does and
+  restores Terminy's saved stack (`restoreState`), with the Start entry kept
+  below.
+- The Foldery hub has no `Terminy` shortcut (D2); `Bez folderu` stays.
+- Origin key `favorites` is replaced by `dueDates`, used by the Terminy empty
+  state's "all documents" list: Terminy stays lit and Back returns to the
+  Terminy root.
+- The settings tab and screen title read `Opcje` (key `options`, see
+  Settings). System Back on the idle Terminy root follows the rule for every
+  tab other than Start, unchanged by this slice.
+
 ## Core Loop
 
 ```text
 First launch: App Lock -> Poznaj BeamDocs -> Start
 Start -> Scan / Import -> PostScanReview -> Save -> Start
-Start / Dokumenty / Ważne -> Document Detail -> Open / Share / Sign / Organize
-Ustawienia -> Appearance / Language / Privacy / Data & Backup / Signature / Free & Pro / Pro
+Start / Dokumenty / Terminy -> Document Detail -> Open / Share / Sign / Organize
+Opcje -> Appearance / Language / Privacy / Data & Backup / Signature / Free & Pro / Pro
 ```
 
 BeamDocs should feel like a fast local document desk. The primary Start action
@@ -139,9 +172,9 @@ is normal scanning. PDF import is secondary. Signing is an explicit document
 action, not a question asked during every normal scan.
 
 The loop above is production. Navigation v2 (Redesign Decisions, 2026-12-06)
-changes its third line per slice: S3 replaced `Foldery` with `Dokumenty` and
-renamed `Ulubione` to `Ważne` (2026-12-07), S4 replaces `Ważne` with
-`Terminy`.
+changed its third and fourth lines: S3 replaced `Foldery` with `Dokumenty`
+and S4a replaced the `Ważne` tab with `Terminy` and `Ustawienia` with `Opcje`
+(both 2026-12-07).
 
 ## Navigation Map
 
@@ -156,12 +189,11 @@ graph TD
     Review["PostScanReview"]
     Detail["Document Detail"]
     Folders["Dokumenty: Wszystkie / Foldery"]
-    Favorites["Ważne"]
     BulkActions["Selection / Bulk actions"]
-    Reminders["Terminy / Due dates list"]
+    Reminders["Terminy tab / due dates list"]
     Sign["Sign Document"]
     SignedCopy["Save signed copy"]
-    Settings["Ustawienia"]
+    Settings["Opcje"]
     Backup["Data & Backup"]
     SignatureSettings["Signature Settings"]
     SignatureSource["Signature draw / scan / photo"]
@@ -173,21 +205,16 @@ graph TD
     Home -->|"Skanuj long-press: Importuj PDF menu item"| Import
     Home -->|"Open document"| Detail
     Home -->|"Long-press document: multi-select"| BulkActions
-    Folders -->|"Terminy shortcut"| Reminders
-    Home -->|"Terminy tile"| Reminders
+    Home -->|"Terminy tile: same tab switch as the bar"| Reminders
     Home -->|"Bottom nav: Dokumenty"| Folders
-    Home -->|"Bottom nav: Ważne"| Favorites
-    Home -->|"Bottom nav: Ustawienia"| Settings
+    Home -->|"Bottom nav: Terminy"| Reminders
+    Home -->|"Bottom nav: Opcje"| Settings
     Home -->|"Pro-gated action"| Paywall
     Folders -->|"Open unfiled or folder"| Folders
     Folders -->|"Open document"| Detail
     Folders -->|"Create / rename / delete folder"| Folders
-    Favorites -->|"Open document"| Detail
-    Favorites -->|"Search / multi-select"| Favorites
-    Favorites -->|"Right-side Skanuj action"| Scanner
     Home -->|"Card menu: Sign opens Detail with signing armed"| Sign
     Folders -->|"Card menu: Sign opens Detail with signing armed"| Sign
-    Favorites -->|"Card menu: Sign opens Detail with signing armed"| Sign
 
     Scanner -->|"Cancelled"| Home
     Scanner -->|"Success"| SaveDoc
@@ -205,7 +232,8 @@ graph TD
     Reminders -->|"Open reminded document"| Detail
     Reminders -->|"Card menu: edit due date"| Detail
     Reminders -->|"Delete reminder"| Reminders
-    Reminders -->|"Back arrow / system back"| Home
+    Reminders -->|"Empty state: all documents, Terminy lit"| Reminders
+    Reminders -->|"Right-side Skanuj action"| Scanner
 
     Detail -->|"PDF workspace"| Detail
     Detail -->|"Overflow: Open externally"| Detail
@@ -231,10 +259,10 @@ graph TD
 ```
 
 The map shows production. Navigation v2 (Redesign Decisions, 2026-12-06)
-changes it per slice: S3 replaced the Foldery destination with Dokumenty
-(2026-12-07; the Foldery edges are the `Foldery` segment), S4 replaces Ważne
-with a Terminy tab in place of the nested Przypomnienia list. Each slice
-redraws its part of the map.
+changed it per slice: S3 replaced the Foldery destination with Dokumenty
+(2026-12-07; the Foldery edges are the `Foldery` segment), S4a replaced Ważne
+with the Terminy tab in place of the nested Przypomnienia list (2026-12-07; no
+Foldery shortcut edge, the Start tile edge is the tab switch).
 
 ## Screen Roles
 
@@ -255,9 +283,14 @@ splash lifts once, and never comes back, at the first of these
 6. Welcome, or any other route once the navigation host shows nothing else
    (a reminder opening Detail over Start lifts on Detail, not on Start loading
    under it)
-7. Start, Folders or Favorites have placed their result and every card on the
+7. Start or Dokumenty have placed their result and every card on the
    first screen shows its final thumbnail - no thumbnail, an image loaded or an
    image failed (`READY`)
+
+Since S4a (2026-12-07) the Terminy tab resolves as any other route (item 6):
+it does not report readiness through `DocumentsRoute`, as the nested
+Przypomnienia list did not, and it does not count for the startup-maintenance
+dwell, which runs on the next eligible dwell on Start or Dokumenty.
 
 A pending reminder deep link holds until its navigation happens. Readiness only
 counts from the back-stack entry on screen, so a report from another entry or a
@@ -316,7 +349,8 @@ First launch may show `Poznaj BeamDocs` before Start:
   permanent full-width search field (`Szukaj w tytułach i tekście`); a bento of
   tiles - `Ostatni skan` (the newest committed document, opens it; whether an import counts is
   settled in the Start slice), `Terminy`
-  (due-date count, opens Terminy), `Na tym telefonie` (count of saved
+  (due-date count; since S4a it switches to the Terminy tab through the same
+  tab switch as the bar, restoring Terminy's saved stack), `Na tym telefonie` (count of saved
   documents) and `N dokumentów bez folderu` (opens the unassigned list); then
   an `Ostatnio dodane` heading with a `Wszystkie` link above the recent rows.
   This replaces three bullets below, each marked: the header search action,
@@ -427,8 +461,9 @@ Start is the scanner hub and first screen:
 - do not turn that bar (or, from Redesign B, the `Terminy` tile) into a list:
   no reminder rows, no document cards and no
   per-reminder actions on Start. It is an aggregate and an entry, nothing more
-- use the bottom-navigation pill order `Start`, `Foldery`, `Ulubione`,
-  `Ustawienia`, with a separate right-side `Skanuj` action; only the four
+- use the bottom-navigation pill order `Start`, `Dokumenty`, `Terminy`,
+  `Opcje` (S3 and S4a, 2026-12-07; was `Start`, `Foldery`, `Ulubione`,
+  `Ustawienia`), with a separate right-side `Skanuj` action; only the four
   destinations are selectable
 - **supersedes an icon-only destination fallback:** normal shell composition
   visibly labels all four destinations and keeps Scan separate. At narrow
@@ -442,8 +477,8 @@ Start is the scanner hub and first screen:
   shell is visible; `Skanuj` is not a route, not a tab and not selected
 - **supersedes (2026-09-21) the empty-Foldery hide:** `Skanuj` shows on Start,
   Foldery (with or without custom folders - a scan lands in `Bez folderu`),
-  Ulubione and the document lists nested under them. It is absent on
-  `Ustawienia`, which is not a document surface (M3: a FAB is the screen's
+  Terminy (Ulubione until S4a) and the document lists nested under them. It is
+  absent on `Opcje`, which is not a document surface (M3: a FAB is the screen's
   primary action), and on the first-start Home welcome, which has its own large
   scan button. The shell keeps the action's slot on every tab so the navigation
   bar never changes height. Owner: `shouldShowEmbeddedScanAction`.
@@ -731,10 +766,10 @@ root:
   Search again; `Utwórz folder` from Search closes Search on root `Foldery`;
   the move snackbar `Pokaż` opens the drill-down in the same entry, Back ->
   the segment and chip it came from; the deleted-folder fallback returns to
-  the root on the same segment; the hub's nested `Bez folderu` and `Terminy`
-  lists (origin `folders`) -> Back to root `Foldery`; Detail returns to the
-  surface it was opened from; Dokumenty stays the selected tab on its root,
-  drill-down and both nested lists
+  the root on the same segment; the hub's nested `Bez folderu` list (origin
+  `folders`) -> Back to root `Foldery` (the hub's `Terminy` list is gone since
+  S4a); Detail returns to the surface it was opened from; Dokumenty stays the
+  selected tab on its root, drill-down and nested list
 
 The folder hub (the `Foldery` segment) is the top-level organization surface:
 
@@ -745,8 +780,10 @@ The folder hub (the `Foldery` segment) is the top-level organization surface:
   `DocumentListFilter` contract (`all`, `recent`, `unassigned`) and reset
   shared list search/filter/selection state on entry
 - keep folder rename/delete options in the Folders tab
-- show the `Terminy` shortcut (`Przypomnienia` until 2026-12-07; only while
-  due dates exist) as the entry to the full saved due dates list
+- **superseded 2026-12-07 S4a (D2):** the hub shows no `Terminy` shortcut;
+  due dates are reached through the Terminy tab, the Start `Terminy` tile and
+  the `Z terminem` chip. The shortcut row keeps only `Bez folderu` (shown
+  while unfiled documents exist)
 - do not show a reminder clock badge on the Foldery bottom-nav item
 - use existing folder IDs and filters; no separate folder data model
 - back from a folder drill-down returns to the Folders root
@@ -774,7 +811,7 @@ Selection mode:
 ### Ulubione -> Ważne
 
 **2026-12-07 S3:** user-facing `Ulubione` is `Ważne` everywhere (tab label
-until S4 removes the tab, card and Detail menu actions `Oznacz jako ważny` /
+until S4a removed the tab, card and Detail menu actions `Oznacz jako ważny` /
 `Usuń z ważnych`, empty state, TalkBack, backup scope note); the bullets below
 read with that word. The Ważne filter of Dokumenty is the `Ważne` chip.
 
@@ -797,10 +834,12 @@ Ulubione (`Ważne`) is the cross-folder favorite document surface:
   **Superseded 2026-12-06 (navigation v2):** the chips are not built under the
   Ulubione header; they move to the Dokumenty filters, and S3 settles the
   exact filter set and how filters combine with search and selection.
-- **2026-12-06 navigation v2 (accepted direction, pending S4):** Ulubione stop
-  being a tab and become a filter in Dokumenty; the favorite flag and every
-  rule above stay. Until S4 removes the tab, the bullets above describe
-  production.
+- **2026-12-07 S4a implemented (supersedes the tab surface above):** the
+  Ważne tab is removed; Ważne is only the `Ważne` chip of Dokumenty. The
+  favorite flag rules above (independent of folder, OCR, signature and file
+  state; `Przenieś do folderu` keeps it; the remove action changes only the
+  flag) stay; the tab's own search and multi-select are gone with the tab
+  (Dokumenty has both).
 
 ### Scan / Import
 
@@ -1551,26 +1590,39 @@ Saving a reminder while system notifications are disabled remains valid. The
 reminder UI must offer a clear recovery path to request or enable BeamDocs
 notifications; do not present this only as a missing Settings category.
 
-Saved due dates have two entries: the Foldery `Terminy` shortcut (`Przypomnienia`
-until 2026-12-07; one word per concept, `BeamDocs_Project_Memory.md` Reminder
-vocabulary) and the Start due-date summary bar. The Foldery
-bottom-nav item does not show a saved-reminder clock badge; Terminy remain
-a full screen, not a top-level bottom-nav destination in the redesign target.
+Saved due dates have two entries (S4a, 2026-12-07; supersedes the Foldery
+`Terminy` shortcut and "a full screen, not a top-level bottom-nav
+destination"): the `Terminy` tab and the Start `Terminy` tile, which switches
+to that tab through the same tab switch as the bar and the rail. One word per
+concept: `BeamDocs_Project_Memory.md` Reminder vocabulary. No bottom-nav item
+shows a saved-reminder clock badge.
 The full reminders list groups saved reminders into Overdue, Upcoming and Later,
 sorts each group by `dueDate`, opens the linked document on tap, and can delete a
 reminder with best-effort cancellation of its scheduled WorkManager reminder.
 Status is calculated from the local device calendar date, not reminder permission
 or WorkManager state.
 
-Terminy (the former Przypomnienia list) is a nested route with the shell, not a fullscreen task. Its route
-carries the same optional `?origin=` argument the filtered document list uses, so
-the bottom nav stays visible and keeps the tab the user came from lit; each host
-passes its own origin (Start, the filtered list's forwarded origin, Foldery,
-Ulubione). The scrolled header carries a back arrow through the shared header's
-`navigationIcon` slot - the screen used to offer no way out but the system
-gesture. Because the route is nested and not top level, system back pops normally
-instead of moving the task to the background, and the scan action is present the
-way it is on any other nested list route.
+Terminy (the former Przypomnienia list) is a top-level tab on route
+`dueDates` (S4a, 2026-12-07; supersedes the nested route
+`documents/reminders?origin=`, removed with its origins and back arrow):
+
+- *Purpose:* the one full list of saved due dates.
+- *Invariants:* the root header `Terminy` is the shared tab-root header without
+  a back arrow; the tab and the Start tile restore Terminy's saved stack like
+  every tab; the empty state opens the nested "all documents" list with origin
+  `dueDates`, Terminy stays lit and Back returns to the Terminy root; Detail
+  opened from Terminy returns to Terminy at the same place; system Back on the
+  idle root follows the rule for every top-level tab other than Start; Scan is
+  shown and enabled as on the other document tabs; an idle Terminy clears stale
+  acquisition chrome like the other tabs, while a running scan or import keeps
+  its guard.
+- *Consumers:* bottom bar and rail, the Start `Terminy` tile, Detail return,
+  the shell transitions, startup reveal (Terminy resolves as any other route).
+- *Tests:* `TopLevelNavigationContractTest` (set, order, route, origin, tile
+  action), `ShellTabSwitchInstrumentedTest`, `AppNavGraphHostInstrumentedTest`
+  (forwarder), `BottomNavigationInstrumentedTest`,
+  `NavigationRailInstrumentedTest`, `StartupRevealDecisionTest`,
+  `StartupMaintenanceEligibleTest`.
 
 Each reminder renders as the shared document card. Its menu is narrowed to
 editing and removing the due date, because the other card actions resolve on
@@ -2102,7 +2154,11 @@ place signature -> Add -> Text | Date | Check mark -> (dialog for Text/Date) -> 
 
 ### Settings
 
-Settings owns global choices:
+Settings owns global choices. Its tab label and screen title read `Opcje`
+(key `options`, S4a 2026-12-07, D3: EN `Settings`, DE `Optionen`, ES
+`Ajustes`, FR `Réglages`, IT `Opzioni`, NL `Opties`, PT `Ajustes`). The key
+`settings` (`Ustawienia`) keeps naming Android's system settings in the
+reminder snackbar action that opens the notification settings.
 
 - theme
 - language
