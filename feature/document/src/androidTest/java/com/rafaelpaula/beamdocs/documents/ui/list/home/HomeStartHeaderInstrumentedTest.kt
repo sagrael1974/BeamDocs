@@ -3,16 +3,24 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -60,7 +68,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The Start header is one bar outside the list: the title, `Dodaj plik` and the search field never move while the
+ * The Start header is one bar outside the list: the BeamDocs mark, `Dodaj plik` and the search field never move while the
  * list scrolls, the list viewport starts below the header, the selection count stays visible at
  * any scroll position, and a restored or search-covered list comes back on the same document at
  * the same offset.
@@ -77,6 +85,9 @@ class HomeStartHeaderInstrumentedTest {
     private var importEnabled by mutableStateOf(true)
     private var importClicks = 0
     private val actions = mutableListOf<DocumentsAction>()
+
+    private val inHeader = hasAnyAncestor(hasTestTag(DocumentListTestTags.TopBar))
+    private val markMatcher = hasText("BeamDocs") and inHeader
 
     private fun searchField() = composeRule.onNodeWithTag(DocumentListTestTags.HomeSearchField)
 
@@ -99,6 +110,59 @@ class HomeStartHeaderInstrumentedTest {
         // One copy of each action: no pinned overlay and no invisible placeholder beside it.
         composeRule.onAllNodesWithTag(DocumentListTestTags.HomeSearchField).assertCountEquals(1)
         composeRule.onAllNodesWithContentDescription(importLabel).assertCountEquals(1)
+    }
+
+    /** AC1 of nav v2 S2: the one heading in the header is the BeamDocs mark; the `Start` title is gone. */
+    @Test
+    fun theMarkIsTheOneHeadingInTheHeaderAndTheStartTitleIsGone() {
+        composeRule.setContent { StartScene(documents = Documents) }
+
+        val headings = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and inHeader
+        composeRule.onAllNodes(headings, useUnmergedTree = true).assertCountEquals(1)
+        composeRule.onNode(headings, useUnmergedTree = true).assert(hasText("BeamDocs"))
+        composeRule.onAllNodes(hasText(composeRule.activity.getString(R.string.bottom_nav_home)) and inHeader, useUnmergedTree = true)
+            .assertCountEquals(0)
+    }
+
+    /**
+     * AC2 and AC3 of nav v2 S2: the mark starts at the title inset, selection replaces it with the
+     * count at the same place and leaves no mark semantics, and the header keeps one height.
+     */
+    @Test
+    fun theMarkStartsAtTheTitleInsetAndSelectionReplacesItWithoutMovingTheHeader() {
+        var selectedIds by mutableStateOf(emptySet<Long>())
+        composeRule.setContent { StartScene(documents = Documents, selectedIds = selectedIds) }
+        val header = bounds(composeRule.onNodeWithTag(DocumentListTestTags.TopBar))
+        val mark = bounds(composeRule.onNode(markMatcher))
+        assertTrue("mark starts at ${mark.left}, inside the 20 dp title inset", mark.left >= 20f - onePixel)
+
+        composeRule.runOnIdle { selectedIds = setOf(Documents.first().id) }
+
+        composeRule.onAllNodes(markMatcher, useUnmergedTree = true).assertCountEquals(0)
+        val count = bounds(composeRule.onNodeWithText(composeRule.activity.getString(R.string.selection_count, 1)))
+        assertEquals("count starts where the mark did", mark.left, count.left, onePixel)
+        val inSelection = bounds(composeRule.onNodeWithTag(DocumentListTestTags.TopBar))
+        assertEquals("header height", header.height, inSelection.height, onePixel)
+    }
+
+    /**
+     * AC5 of nav v2 S2: at 200% font scale and 360 dp the mark stays on one line, not ellipsized
+     * (read from its text layout: `hasVisualOverflow` lies for wrap-content text), and `Dodaj plik`
+     * keeps its 48 dp square in the row.
+     */
+    @Test
+    fun theMarkIsNotEllipsizedAtTwoHundredPercentFontScale() {
+        composeRule.setContent { StartScene(documents = Documents, fontScale = 2f) }
+
+        val layouts = mutableListOf<TextLayoutResult>()
+        val mark = composeRule.onNode(markMatcher, useUnmergedTree = true).fetchSemanticsNode()
+        mark.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+        val layout = layouts.single()
+        assertEquals("mark line count", 1, layout.lineCount)
+        assertTrue("the mark must not be ellipsized", !layout.isLineEllipsized(0))
+        val add = bounds(composeRule.onNodeWithContentDescription(importLabel))
+        assertEquals("add file width", 48f, add.width, onePixel)
+        assertEquals("add file height", 48f, add.height, onePixel)
     }
 
     @Test
@@ -130,7 +194,7 @@ class HomeStartHeaderInstrumentedTest {
     fun startReadsHeaderFieldBentoSectionThenRows() {
         composeRule.setContent { StartScene(documents = Documents, counts = HomeViewCounts(all = Documents.size, unfiled = 2)) }
 
-        val title = bounds(composeRule.onNodeWithText(composeRule.activity.getString(R.string.bottom_nav_home)))
+        val title = bounds(composeRule.onNode(markMatcher))
         val field = bounds(searchField())
         val bento = bounds(composeRule.onNodeWithTag(DocumentListTestTags.HomeBento))
         val heading = bounds(composeRule.onNodeWithText(composeRule.activity.getString(R.string.recent_documents)))
@@ -233,19 +297,23 @@ class HomeStartHeaderInstrumentedTest {
     private fun StartScene(
         documents: List<DocumentUiModel>,
         selectedIds: Set<Long> = emptySet(),
-        counts: HomeViewCounts = HomeViewCounts(all = documents.size)
+        counts: HomeViewCounts = HomeViewCounts(all = documents.size),
+        fontScale: Float = 1f
     ) {
-        ScannerAppTheme {
-            Box(modifier = Modifier.size(width = SceneWidth, height = SceneHeight)) {
-                DocumentsScreen(
-                    binding = binding(),
-                    uiState = DocumentsUiState.Success(
-                        documents = documents,
-                        homeViewCounts = counts
-                    ),
-                    selectedIds = selectedIds,
-                    overlays = DocumentsOverlayState(isScanning = false, isSaving = false)
-                )
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+            ScannerAppTheme {
+                Box(modifier = Modifier.size(width = SceneWidth, height = SceneHeight)) {
+                    DocumentsScreen(
+                        binding = binding(),
+                        uiState = DocumentsUiState.Success(
+                            documents = documents,
+                            homeViewCounts = counts
+                        ),
+                        selectedIds = selectedIds,
+                        overlays = DocumentsOverlayState(isScanning = false, isSaving = false)
+                    )
+                }
             }
         }
     }

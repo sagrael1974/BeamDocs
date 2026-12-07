@@ -494,13 +494,35 @@ not scroll under the shell. Not yet in B: the document-menu scrim and the
 rail (deferred); the selection bar followed in 2.3b and the scan covers in
 2.3c (entries above).
 
+## 2026-12-07 Start header mark (nav v2 S2)
+
+Supersedes the title part of the 2026-11-30 entry below: the Start header
+shows the BeamDocs mark, not the word `Start`.
+
+- The mark is `BeamDocsWordmark` with `MaterialTheme.typography.displaySmall`
+  (Bricolage 800, 30/36 sp in B; no new raw sp value): "Beam" in the text
+  colour (`BeamColors.current.text`), "Docs" in `colorScheme.primary` (the B
+  `primary`). The shared wordmark's default (serif `BeamBrandTitleStyle`, used
+  by the welcome screen) is unchanged.
+- It is the header's one heading node; its visible text `BeamDocs` is its
+  accessible name, so there is no new string resource. The tab and rail label
+  stays `Start` (`bottom_nav_home`).
+- Place and height are unchanged: the mark starts at the 20 dp title inset
+  (D1), sits in the same 48 dp minimum row as `Dodaj plik`, and under the
+  selection count it stays in place invisible with no semantics, so the header
+  never changes height. The empty and loading Start show the mark alone.
+- At 200% font scale and 360 dp the mark stays on one line, not ellipsized
+  (checked from its text layout, `HomeStartHeaderInstrumentedTest`), and
+  `Dodaj plik` keeps its 48 dp square.
+
 ## 2026-11-30 Start header in Redesign B (step 2 slice 2.2)
 
 Supersedes the Start wordmark and its `TopActionPill` (Import, Search) below
 for Start only; Folders and Favorites keep the pill.
 
-- The Start header shows the title `Start` (`bottom_nav_home`) in the B
-  `screen-title` style (`BeamType.screenTitle`, Bricolage 800 40/44) and, at
+- The Start header showed the title `Start` (`bottom_nav_home`) in the B
+  `screen-title` style (`BeamType.screenTitle`, Bricolage 800 40/44; the BeamDocs
+  mark replaces it since S2, see above) and, at
   the end of the title row, a 48 dp tonal `Dodaj plik` square
   (`primary-container` / `on-primary-container`, `BeamIcons.Import`) running
   the same import. Under the title, pinned in the header, a full-width search
@@ -2098,7 +2120,7 @@ Common state expectations:
 | State | Preferred pattern |
 | --- | --- |
 | No documents | Calm empty state with Scan as the clear next action. |
-| Start loading | Start header with the title `Start` only (no `Dodaj plik`, no search field); blank for 150 ms (`HOME_SKELETON_DELAY_MS`), then static skeleton rows with the card geometry, starting where the first card starts. No spinner, shimmer, names, counts or folders. The result replaces the skeleton in one change; the title, navigation and top of the list do not move, and header actions arrive with the result. **Exception (slice 2.2):** a result with documents brings the search field and the bento, which push the list down; the title stays in place. After a cold start this is seen only on the slow path, after the splash cap. **Exception (slice `start-search-close-offset`, Rafael 2026-12-02):** once the screen has presented a Start result with documents (`Success` with the library count above 0, the preview or a query result, also with zero hits), a later Start loading keeps the search field in place (disabled in a selection carried out of the search, which then shows the count and Clear in Start's header instead of the plain list bar), and so does the Start header under the search overlay while a query loads; the list top does not move. An empty result, a zero count or the screen-wide error clear it; a cold start, a first entry and Retry after an error show the title alone. `Dodaj plik` stays absent while loading. |
+| Start loading | Start header with the BeamDocs mark only (no `Dodaj plik`, no search field); blank for 150 ms (`HOME_SKELETON_DELAY_MS`), then static skeleton rows with the card geometry, starting where the first card starts. No spinner, shimmer, names, counts or folders. The result replaces the skeleton in one change; the title, navigation and top of the list do not move, and header actions arrive with the result. **Exception (slice 2.2):** a result with documents brings the search field and the bento, which push the list down; the title stays in place. After a cold start this is seen only on the slow path, after the splash cap. **Exception (slice `start-search-close-offset`, Rafael 2026-12-02):** once the screen has presented a Start result with documents (`Success` with the library count above 0, the preview or a query result, also with zero hits), a later Start loading keeps the search field in place (disabled in a selection carried out of the search, which then shows the count and Clear in Start's header instead of the plain list bar), and so does the Start header under the search overlay while a query loads; the list top does not move. An empty result, a zero count or the screen-wide error clear it; a cold start, a first entry and Retry after an error show the title alone. `Dodaj plik` stays absent while loading. |
 | Document list loading | A document list or Favorites opened before its first matching read (seen on Favorites and Unfiled): blank for 150 ms (`LIST_LOADING_INDICATOR_DELAY_MS`), then a centred spinner. A faster read replaces the blank page directly, so entering a list never flashes a spinner (L4 QA, 2026-10-22). |
 | No search results | Suggest a shorter phrase or reset filters. |
 | OCR processing | Status in the Detail OCR row and panel that says processing is local/on this device when appropriate (no shared progress card yet). |

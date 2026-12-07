@@ -93,7 +93,7 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
 
     fun header(): Header = Header(
         bar = if (surface == Surface.Start) bounds(rule.onNodeWithTag(DocumentListTestTags.TopBar)) else null,
-        // In selection the title keeps its place invisibly and leaves the tree: no title then.
+        // In selection the mark keeps its place invisibly and leaves the tree: no mark then.
         title = rule.onAllNodes(startTitle(), useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()
             ?.let { bounds(rule.onNode(startTitle(), useUnmergedTree = true)) },
         field = rule.onAllNodes(startField(), useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()
@@ -265,7 +265,7 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
             !hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchOverlay))
     }
 
-    private fun startTitle() = hasText(string(R.string.bottom_nav_home)) and hasAnyAncestor(hasTestTag(DocumentListTestTags.TopBar))
+    private fun startTitle() = hasText("BeamDocs") and hasAnyAncestor(hasTestTag(DocumentListTestTags.TopBar))
 
     private fun startField() =
         hasTestTag(DocumentListTestTags.HomeSearchField) and hasAnyAncestor(hasTestTag(DocumentListTestTags.TopBar))

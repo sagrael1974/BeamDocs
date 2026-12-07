@@ -171,7 +171,7 @@ class StartReturnErrorInstrumentedTest {
             }
             assertEquals("page", "Loading", page)
             val header = scene.startHeader()
-            assertEquals("title", 1, scene.count(hasText(scene.string(R.string.bottom_nav_home))))
+            assertEquals("mark", 1, scene.count(hasText("BeamDocs")))
             assertEquals("header actions", StartHeader(topBar = 1, searchField = 0, addFile = 0, skeleton = header.skeleton), header)
             val elapsed = (frame - firstLoading) * FRAME_MILLIS
             if (elapsed < HOME_SKELETON_DELAY_MS - FRAME_MILLIS) assertEquals("skeleton at $elapsed ms", 0, header.skeleton)

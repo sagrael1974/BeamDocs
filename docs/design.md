@@ -1121,7 +1121,8 @@ Invariants:
    stay with their owners. The document-menu scrim, the navigation rail, the
    scaffold background and every other destination stay in the root design
    until their slices.
-5. Inside Start in B the Start title reads the B `screen-title` style through
+5. Inside Start in B the BeamDocs mark (S2; the Start title before it) reads
+   `displaySmall`; the bento numerals still read the B `screen-title` style through
    `BeamType.screenTitle` (slice 2.2, picked by the design provided, Quiet
    Professional keeps `BeamScreenTitleStyle`); the selection count keeps
    `BeamScreenTitleStyle`, and `BeamDialogFrame` keeps `BeamRadius.xl`

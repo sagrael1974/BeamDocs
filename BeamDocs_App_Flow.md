@@ -85,8 +85,9 @@ B, 2026-12-01) only two things are accepted:
   Przypomnienia list) gets its own tab in Ulubione's place. The exact
   localized wording of every new label is confirmed in the slice that
   introduces it.
-- Start header: the BeamDocs mark replaces the word `Start` (S2). The tab
-  label stays `Start`.
+- Start header: the BeamDocs mark replaces the word `Start` (S2, implemented
+  2026-12-07: `displaySmall` 30/36, accessible name `BeamDocs`). The tab label
+  stays `Start`.
 
 Not accepted: a two-tile bento, a full-width navigation bar with a labelled
 Scan above it, and the colour experiments. Start's content (slice 2.2) and the
@@ -281,17 +282,21 @@ First launch may show `Poznaj BeamDocs` before Start:
 
 ### Start / Home Route
 
-- **2026-12-06 navigation v2 (accepted, pending slice S2):** the header shows
-  the BeamDocs mark in place of the `Start` title; `Dodaj plik`, the search
-  field and the rest of the 2.2 contract stay, including the screen heading
-  exposed to accessibility services and the 20 dp compact title inset (D1). S2
-  settles the mark's size and accessible label, records them here and in the
-  `BeamDocs_UI_System.md` Start header entry, and needs an explicit decision
-  to change the inset.
+- **2026-12-06 navigation v2 (accepted; slice S2 implemented 2026-12-07,
+  Rafael):** the header shows the BeamDocs mark in place of the `Start` title;
+  `Dodaj plik`, the search field and the rest of the 2.2 contract stay,
+  including the screen heading exposed to accessibility services and the 20 dp
+  compact title inset (D1). The mark is the existing `BeamDocsWordmark` in the
+  B `displaySmall` style (Bricolage 800, 30/36 sp): "Beam" in the text colour,
+  "Docs" in the primary accent. Its accessible name is its visible text,
+  `BeamDocs` (no new string); under the selection count it stays in place,
+  invisible and out of semantics. The tab label stays `Start`. Detail:
+  `BeamDocs_UI_System.md` -> 2026-12-07 Start header mark. Changing the inset
+  still needs an explicit decision.
 - **Supersedes 2026-11-28 (Redesign B, Rafael; implemented in step 2 slice
   2.2 `redesign-b-start-structure`, decisions D1-D5 below, Rafael
   2026-11-30):** populated Start becomes, top to bottom: the
-  `Start` title with a tonal `Dodaj plik` (import) action in the header; a
+  `Start` title (the BeamDocs mark since S2) with a tonal `Dodaj plik` (import) action in the header; a
   permanent full-width search field (`Szukaj w tytułach i tekście`); a bento of
   tiles - `Ostatni skan` (the newest committed document, opens it; whether an import counts is
   settled in the Start slice), `Terminy`
@@ -309,9 +314,9 @@ First launch may show `Poznaj BeamDocs` before Start:
   `documents/list/all` rule unless the Start slice decides otherwise. The
   bento is not the removed carousel or trust card, and the "no folder/filter
   chips on Start" rule stays.
-  - Contract (2.2). Purpose: Start leads with its title, one import action,
+  - Contract (2.2). Purpose: Start leads with the BeamDocs mark, one import action,
     one search entry and whole-library facts before the recent rows.
-    Invariants: (1) the header (title, `Dodaj plik`, search field) is fixed
+    Invariants: (1) the header (the BeamDocs mark, `Dodaj plik`, search field) is fixed
     outside the list and does not move when the list scrolls; `Dodaj plik`
     runs the existing import with the existing enabled state; the field opens
     the existing Search overlay (same scope, Back, rotation and query reset).
@@ -332,7 +337,7 @@ First launch may show `Poznaj BeamDocs` before Start:
     nothing to show is absent; from font scale 1.5 the bento is one column.
     (8) D5: the recent section shows 6 rows; `Wszystkie` appears from 7
     committed documents and opens `documents/list/all`. (9) D1: on compact
-    widths the titles (`Start`, `Ostatnio dodane`) sit 20 dp in and the field,
+    widths the titles (the BeamDocs mark, `Ostatnio dodane`) sit 20 dp in and the field,
     bento and rows 16 dp; medium and expanded keep the screen padding.
     Consumers: `DocumentsScreen`, `HomeRootContent`, the action dispatcher
     (unchanged), the Search overlay, Przypomnienia, the unassigned and all
