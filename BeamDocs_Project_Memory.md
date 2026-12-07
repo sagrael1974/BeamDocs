@@ -56,6 +56,19 @@ Current product decisions:
   destination/tab. Document metadata labels are `Nazwa dokumentu` and `Folder`.
   Use route/code names such as `Home`, `Folders` or `Settings` only when
   referring to existing implementation identifiers.
+  Navigation v2 (2026-12-06, next bullet) changes these labels per slice: S3
+  `Foldery` -> `Dokumenty`, S4 `Ulubione` -> `Terminy` and `Ustawienia` ->
+  `Opcje`.
+- **2026-12-06 navigation v2 (accepted direction, pending step 2 slices
+  S2-S4):** tabs `Start`, `Dokumenty`, `Terminy`, `Opcje` replace `Start`,
+  `Foldery`, `Ulubione`, `Ustawienia`; Foldery become part of Dokumenty,
+  Ulubione a filter there, Terminy a tab in Ulubione's place; the Start header
+  shows the BeamDocs mark instead of the word `Start`. Not accepted: two-tile
+  bento, full-width bar with labelled Scan, colour experiments. Cutover: S2
+  header, S3 Dokumenty, S4 Terminy and `Opcje`. Workflow owner:
+  `BeamDocs_App_Flow.md` -> Redesign Decisions. Until each slice lands, the
+  current destinations, routes, `DocumentListOrigin`, Scan gating and the rail
+  stay as described here.
 - The Foldery bottom navigation label remains the destination name
   (`Foldery`/`Ordner`/`Folders`). The German Foldery root screen header also
   uses `Ordner`. The accepted 2026-09-06 Foldery polish supersedes the earlier
@@ -1770,9 +1783,11 @@ Home:
   2026-09-10 - see the reminder entries above). Start still renders no reminder
   card section or list, and the Foldery bottom-nav item shows no clock
   indicator. Przypomnienia are not a top-level bottom-nav destination in the
-  redesign target.
+  redesign target. (pre-navigation-v2: S4 gives Terminy its own tab; see Shell
+  and navigation, 2026-12-06)
 - Bottom navigation target has four selectable top-level destinations:
-  `Start`, `Foldery`, `Ulubione` and `Ustawienia`.
+  `Start`, `Foldery`, `Ulubione` and `Ustawienia`. (pre-navigation-v2; see
+  Shell and navigation, 2026-12-06)
 - The bottom shell renders `Skanuj` as a separate right-side primary action,
   not a tab. Tap starts scan. **2026-09-21 visibility:** it shows on Start,
   Foldery (also with no custom folders), Ulubione and their nested lists, and
