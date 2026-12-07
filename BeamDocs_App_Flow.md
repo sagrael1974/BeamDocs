@@ -143,7 +143,7 @@ graph TD
     Folders["Foldery"]
     Favorites["Ulubione"]
     BulkActions["Selection / Bulk actions"]
-    Reminders["Przypomnienia / Reminders list"]
+    Reminders["Terminy / Due dates list"]
     Sign["Sign Document"]
     SignedCopy["Save signed copy"]
     Settings["Ustawienia"]
@@ -158,7 +158,7 @@ graph TD
     Home -->|"Skanuj long-press: Importuj PDF menu item"| Import
     Home -->|"Open document"| Detail
     Home -->|"Long-press document: multi-select"| BulkActions
-    Folders -->|"Przypomnienia shortcut"| Reminders
+    Folders -->|"Terminy shortcut"| Reminders
     Home -->|"Terminy tile"| Reminders
     Home -->|"Bottom nav: Foldery"| Folders
     Home -->|"Bottom nav: Ulubione"| Favorites
@@ -300,7 +300,7 @@ First launch may show `Poznaj BeamDocs` before Start:
   permanent full-width search field (`Szukaj w tytułach i tekście`); a bento of
   tiles - `Ostatni skan` (the newest committed document, opens it; whether an import counts is
   settled in the Start slice), `Terminy`
-  (due-date count, opens Przypomnienia), `Na tym telefonie` (count of saved
+  (due-date count, opens Terminy), `Na tym telefonie` (count of saved
   documents) and `N dokumentów bez folderu` (opens the unassigned list); then
   an `Ostatnio dodane` heading with a `Wszystkie` link above the recent rows.
   This replaces three bullets below, each marked: the header search action,
@@ -325,12 +325,12 @@ First launch may show `Poznaj BeamDocs` before Start:
     `Ostatni skan` is the newest committed document whose `sourceType` is
     `scan`, by `createdAt` (a scan restored from a v4 archive keeps `scan` and
     counts; imports and legacy `restore` rows do not); it shows the name, the
-    folder chip (the cards' unfiled label `unfiled_documents`, `Nieprzypisane`, when unfiled), `N stron · <day heading label>`
+    folder chip (the cards' unfiled label `unfiled_documents`, `Bez folderu` (`Nieprzypisane` until 2026-12-07), when unfiled), `N stron · <day heading label>`
     and opens Detail; no scan, no tile, and the right column takes the full
     width. (4) D3: `Terminy` shows the reminder summary count (Later
     included) and the most urgent due date in the document card's words
     (`deadlineWords`: overdue + date, today, tomorrow, compact date with the
-    year in another year); it opens Przypomnienia. (5) `Na tym telefonie` is
+    year in another year); it opens Terminy. (5) `Na tym telefonie` is
     the committed document count, not a button. (6) `N dokumentów bez
     folderu` counts the committed documents in no folder over the whole
     library and opens `documents/list/unassigned` from Start. (7) A tile with
@@ -340,7 +340,7 @@ First launch may show `Poznaj BeamDocs` before Start:
     widths the titles (the BeamDocs mark, `Ostatnio dodane`) sit 20 dp in and the field,
     bento and rows 16 dp; medium and expanded keep the screen padding.
     Consumers: `DocumentsScreen`, `HomeRootContent`, the action dispatcher
-    (unchanged), the Search overlay, Przypomnienia, the unassigned and all
+    (unchanged), the Search overlay, Terminy, the unassigned and all
     lists. Tests: (1, 2) `HomeStartHeaderInstrumentedTest`; (3, 6) the Room
     reads in `DocumentsDaoPendingVisibilityTest` and the stream in
     `HomeStartBentoStreamTest`; (3-5, 7) `HomeBentoInstrumentedTest`,
@@ -676,15 +676,15 @@ built in Redesign B in this shape.
 
 Foldery is the top-level organization surface:
 
-- show `Unfiled` and all custom folders
+- show the no-folder item (`Unfiled` in code) and all custom folders
 - create folders from the Folders root
 - open unfiled documents or a specific folder as a drill-down document list
 - smart document shortcuts should drill down through the shared
   `DocumentListFilter` contract (`all`, `recent`, `unassigned`) and reset
   shared list search/filter/selection state on entry
 - keep folder rename/delete options in the Folders tab
-- show the `Przypomnienia` shortcut (only while reminders exist) as the entry
-  to the full saved reminders list
+- show the `Terminy` shortcut (`Przypomnienia` until 2026-12-07; only while
+  due dates exist) as the entry to the full saved due dates list
 - do not show a reminder clock badge on the Foldery bottom-nav item
 - use existing folder IDs and filters; no separate folder data model
 - back from a folder drill-down returns to the Folders root
@@ -1327,7 +1327,7 @@ not stand in for issuer-specific correction memory.
   implementation; plan `docs/codex/POSTSCAN_INTUITIVE_REVIEW_PLAN.md`):** a safe
   suggestion no longer replaces the metadata rows, and a folder proposal is no
   longer shown in the Folder row. The name field shows the current draft and
-  the Folder row shows only the selected folder or `Brak folderu` - exactly the
+  the Folder row shows only the selected folder or `Bez folderu` (`Brak folderu` until 2026-12-07) - exactly the
   `folderId` Save will write; tapping it still opens the folder picker. The
   proposal is shown separately, below the values, in one Smart card with
   `Sugerowana nazwa` and `Sugerowany folder` built from the existing,
@@ -1336,17 +1336,17 @@ not stand in for issuer-specific correction memory.
   Rendering the folder proposal in that card or the sheet counts as "rendered
   in the review" for correction-memory demotion. In the sheet, `Zamknij` is not
   a rejection and leaves the suggestion pending; `Zastosuj`, `Odrzuć sugestię`,
-  the `DEFERRED` save, explicit `Brak folderu`, folder creation only on
+  the `DEFERRED` save, explicit `Bez folderu`, folder creation only on
   `Zastosuj` and the discard confirmation are unchanged.
 
 - **Supersedes 2026-09-17 (plan slice 11, Rafael):** the PostScanReview Smart
   sheet opens with the proposed folder selected when the document has no folder
-  and the user has not chosen `Brak folderu` in this review. `Zastosuj` is the
+  and the user has not chosen `Bez folderu` in this review. `Zastosuj` is the
   explicit confirmation: a proposal whose name matches an existing folder
   (trimmed, ignoring case) selects that folder and the sheet lists it only once;
   a proposal with no matching folder is created on `Zastosuj`. Choosing
-  `Brak folderu` in the sheet or the folder picker is an explicit choice: the
-  Folder row stops showing the proposal and the sheet reopens on `Brak folderu`.
+  `Bez folderu` in the sheet or the folder picker is an explicit choice: the
+  Folder row stops showing the proposal and the sheet reopens on `Bez folderu`.
   Save still never creates a folder.
 
 - **2026-12-03 PostScanReview folder picker is always fully reachable (Rafael,
@@ -1355,10 +1355,10 @@ not stand in for issuer-specific correction memory.
   Consumers: `FolderPickerSheet`, called only by `PostScanFolderOverlays`
   (from `PostScanReviewOverlays`). Invariants and their tests
   (`FolderPickerSheetInstrumentedTest`, device QA D2): (i) the sheet is one
-  scrolling area; `Brak folderu`, every folder and `Nowy folder` are reachable
+  scrolling area; `Bez folderu`, every folder and `Nowy folder` are reachable
   and tappable (instrumented: 40 synthetic folders; D2: 200% in landscape);
   (ii) tapping a row calls exactly one callback with the right argument and the
-  sheet disappears (instrumented: folder, `Nowy folder`, `Brak folderu`);
+  sheet disappears (instrumented: folder, `Nowy folder`, `Bez folderu`);
   (iii) Back and a drag down close only the sheet and leave the folder as it was
   (D2); (iv) every opening starts at the top of the list (D2; the list state is
   not saved). The order "start `hide()`, then call the callback without waiting
@@ -1368,8 +1368,8 @@ not stand in for issuer-specific correction memory.
 Pre-save header suggestions are provisional. Full OCR may replace a pre-save
 auto-filled name or proposed folder when the user has not edited that field
 manually. Explicit user choices stay authoritative: a typed title, an accepted
-Smart name, a selected folder, or an explicit `Brak folderu` choice must not be
-silently overwritten, and `Brak folderu` saves without a proposed folder name.
+Smart name, a selected folder, or an explicit `Bez folderu` choice must not be
+silently overwritten, and `Bez folderu` saves without a proposed folder name.
 
 Folder auto-suggestions are policy-driven, not label-driven. PostScanReview and
 Detail may expose a proposed new folder only when the category is on the
@@ -1484,9 +1484,10 @@ Saving a reminder while system notifications are disabled remains valid. The
 reminder UI must offer a clear recovery path to request or enable BeamDocs
 notifications; do not present this only as a missing Settings category.
 
-Saved reminders have two entries: the Foldery `Przypomnienia` shortcut and
-the Start due-date summary bar. The Foldery
-bottom-nav item does not show a saved-reminder clock badge; Przypomnienia remain
+Saved due dates have two entries: the Foldery `Terminy` shortcut (`Przypomnienia`
+until 2026-12-07; one word per concept, `BeamDocs_Project_Memory.md` Reminder
+vocabulary) and the Start due-date summary bar. The Foldery
+bottom-nav item does not show a saved-reminder clock badge; Terminy remain
 a full screen, not a top-level bottom-nav destination in the redesign target.
 The full reminders list groups saved reminders into Overdue, Upcoming and Later,
 sorts each group by `dueDate`, opens the linked document on tap, and can delete a
@@ -1494,7 +1495,7 @@ reminder with best-effort cancellation of its scheduled WorkManager reminder.
 Status is calculated from the local device calendar date, not reminder permission
 or WorkManager state.
 
-Przypomnienia is a nested route with the shell, not a fullscreen task. Its route
+Terminy (the former Przypomnienia list) is a nested route with the shell, not a fullscreen task. Its route
 carries the same optional `?origin=` argument the filtered document list uses, so
 the bottom nav stays visible and keeps the tab the user came from lit; each host
 passes its own origin (Start, the filtered list's forwarded origin, Foldery,
@@ -1616,7 +1617,7 @@ Document Viewer flow:
 - as of 2026-09-21 (supersedes the 2026-07-17 crossfade and the shared-element
   thumbnail model, which is removed): Detail opened from Start, a filtered
   list, Folders, Favorites, search results or Reminders - including the card
-  menu's Sign and Remind - slides in from the right edge as one full-screen
+  menu's Sign and Due date - slides in from the right edge as one full-screen
   surface (background, page, top bar, bottom actions) over the list, which
   holds still underneath. Back slides it out to the right, revealing the list.
   220 ms (`BeamMotion.durationScreenTransition`, `easingStandard`); instant
@@ -1730,7 +1731,7 @@ Document Viewer flow:
 - **Detail takes no input once it is not the current entry (Rafael,
   2026-12-06, `detail-exit-input-block`, work order item 13):** *Purpose:* a
   Detail the user has left, or that another destination covers, cannot start
-  Share, Sign, Remind, More (Move, Rename, Delete, Open externally, Document
+  Share, Sign, Due date, More (Move, Rename, Delete, Open externally, Document
   information), OCR panel actions, a snackbar action or the `FileNotFound`
   delete. Before, a popped Detail kept taking touches for its 220 ms exit
   (Share reached the view model, More opened its sheet). *Invariants:* (X1)
@@ -1826,7 +1827,7 @@ Back rules:
 
 Reminder state rules:
 
-- no reminder shows neutral `Przypomnij` / bell treatment
+- no due date shows neutral `Termin` (`Przypomnij` until 2026-12-07) / bell treatment
 - scheduled reminder shows the saved local date with subtle accent treatment
 - overdue reminder uses the dedicated `overdueContent` token, without a
   container or decorative border
@@ -1898,6 +1899,10 @@ Detail: Fill -> Text / Date / Check mark / Signature -> place/edit -> Done -> Sa
 - Entry is `Wypełnij` (Fill), including on already edited documents; editor
   title is `Wypełnij i podpisz` (Fill and sign). Signature source opens only
   after choosing Signature; cancelling it returns to the editor.
+- `Wypełnij` (Detail dock, current page) and `Podpisz` (document card menu,
+  last page, signing armed - see the Detail signing contract below) are two
+  entries to this one editor. Rafael, 2026-12-07 (flow fix 1): keep both labels;
+  do not unify them in a terminology pass.
 - Zoom while editing: R4d1 kept it off. Superseded 2026-10-19 by Slice Z
   (`docs/codex/FILL_AND_SIGN_LITE_PLAN.md`; implemented on
   `codex/editor-zoom`, device QA passed 2026-10-19): two-finger pinch only, no double

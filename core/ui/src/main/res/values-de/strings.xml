@@ -3,8 +3,8 @@
     <string name="recent_documents">Zuletzt hinzugefügt</string>
     <string name="all_documents">Alle Dokumente</string>
     <string name="view_all">Alle anzeigen</string>
-    <string name="reminders_screen_title">Erinnerungen</string>
-    <string name="reminders_empty">Keine gespeicherten Erinnerungen.</string>
+    <string name="reminders_screen_title">Fristen</string>
+    <string name="reminders_empty">Keine gespeicherten Fristen.</string>
     <string name="reminder_group_overdue">Überfällig</string>
     <string name="reminder_group_upcoming">Anstehend</string>
     <string name="reminder_group_later">Später</string>
@@ -27,13 +27,13 @@
         <item quantity="one">%d Dokument ohne Ordner</item>
         <item quantity="other">%d Dokumente ohne Ordner</item>
     </plurals>
-    <string name="reminder_delete">Erinnerung löschen</string>
-    <string name="reminder_delete_title">Erinnerung löschen?</string>
-    <string name="reminder_delete_body">Entfernt den Termin für „%1$s” und bricht die Benachrichtigung ab.</string>
-    <string name="reminder_deleted">Erinnerung gelöscht</string>
+    <string name="reminder_delete">Frist löschen</string>
+    <string name="reminder_delete_title">Frist löschen?</string>
+    <string name="reminder_delete_body">Entfernt die Frist für „%1$s” und bricht die Benachrichtigung ab.</string>
+    <string name="reminder_deleted">Frist gelöscht</string>
     <plurals name="cd_home_reminders_bar_count">
-        <item quantity="one">%d offener Termin</item>
-        <item quantity="other">%d offene Termine</item>
+        <item quantity="one">%d offene Frist</item>
+        <item quantity="other">%d offene Fristen</item>
     </plurals>
     <string name="loading">Wird geladen…</string>
     <string name="saving">Wird gespeichert…</string>
@@ -235,7 +235,7 @@
     <string name="home_folder_hint_title">In Ordnern organisieren</string>
     <string name="home_next_step_hint">Halte ein Dokument gedrückt und tippe dann auf das Ordner-Symbol.</string>
     <string name="filtered_empty_message">Keine Dokumente in dieser Ansicht gefunden.</string>
-    <string name="empty_unsorted_documents">Keine unsortierten Dokumente.</string>
+    <string name="empty_unsorted_documents">Keine Dokumente ohne Ordner.</string>
     <string name="empty_folder_documents">Dieser Ordner ist leer. Wähle „%1$s“ im Dokumentmenü.</string>
     <string name="empty_folder_view_all_documents">Alle Dokumente anzeigen</string>
     <string name="empty_receipts_documents">Keine Belege in dieser Ansicht.</string>
@@ -314,7 +314,7 @@
     <string name="error_folder_already_exists">Ein Ordner mit diesem Namen existiert bereits.</string>
     <string name="error_folder_create_failed">Ordner konnte nicht erstellt werden.</string>
     <string name="error_folder_rename_failed">Ordner konnte nicht umbenannt werden.</string>
-    <string name="unfiled_documents">Unsortiert</string>
+    <string name="unfiled_documents">Ohne Ordner</string>
 
     <!-- Privacy & Transparenz -->
     <string name="privacy">Datenschutz</string>
@@ -382,7 +382,7 @@
     <string name="smart_row_open_review">Vorschlag pr&#252;fen</string>
     <string name="smart_folder">Ordner</string>
     <string name="smart_analyzing_body">OCR l&#228;uft. Vorschl&#228;ge erscheinen hier, sobald der Text bereit ist.</string>
-    <string name="no_folder">Kein Ordner</string>
+    <string name="no_folder">Ohne Ordner</string>
 
     <!-- Smart Suggestions -->
     <string name="no_documents_title">Noch keine Dokumente</string>
@@ -518,7 +518,7 @@
     <string name="encrypted_backup_password_body">W&#228;hle ein Passwort f&#252;r diese lokale Backup-Datei. BeamDocs kann es nicht wiederherstellen, wenn du es vergisst.</string>
     <string name="encrypted_backup_password_label">Backup-Passwort</string>
     <string name="encrypted_backup_password_hint">Verwende mindestens 8 Zeichen. Bewahre es sicher auf.</string>
-    <string name="encrypted_backup_scope_note">Enthalten: Dokumente, Bearbeitungen, Ordner, Favoriten, Erinnerungen und was BeamDocs aus deinem Sortieren gelernt hat. Nicht enthalten: erkannter Text, App-Einstellungen und unfertige Scans.</string>
+    <string name="encrypted_backup_scope_note">Enthalten: Dokumente, Bearbeitungen, Ordner, Favoriten, Fristen und was BeamDocs aus deinem Sortieren gelernt hat. Nicht enthalten: erkannter Text, App-Einstellungen und unfertige Scans.</string>
     <string name="encrypted_backup_include_signature">Gespeicherte Unterschrift einschließen</string>
     <string name="encrypted_backup_finished">Backup erstellt.</string>
     <string name="encrypted_backup_finished_with_issues">Backup erstellt, aber einige PDFs wurden übersprungen.</string>
@@ -615,7 +615,7 @@
     <string name="post_scan_action_share">Teilen</string>
     <string name="post_scan_action_print">Drucken</string>
     <string name="post_scan_action_more">Mehr</string>
-    <string name="post_scan_action_add_reminder">Erinnern</string>
+    <string name="post_scan_action_add_reminder">Frist</string>
     <string name="post_scan_action_document_info">Dokumentinfo</string>
     <string name="post_scan_action_discard">Verwerfen</string>
     <string name="post_scan_more_actions">Weitere Aktionen</string>
@@ -633,10 +633,10 @@
     <string name="smart_postscan_banner_body">Vor dem Speichern prüfen.</string>
     <string name="smart_no_strong_suggestion">Kein starker Vorschlag</string>
     <string name="smart_create_folder">Ordner erstellen</string>
-    <string name="reminder_sheet_title">Erinnerung hinzufügen</string>
-    <string name="reminder_edit_title">Erinnerung bearbeiten</string>
-    <string name="reminder_sheet_body">Lege einen Termin für dieses Dokument fest und wähle, wann BeamDocs dich benachrichtigt. Alles bleibt auf diesem Gerät.</string>
-    <string name="reminder_schedule_edit">Termin und Uhrzeit ändern</string>
+    <string name="reminder_sheet_title">Frist hinzufügen</string>
+    <string name="reminder_edit_title">Frist bearbeiten</string>
+    <string name="reminder_sheet_body">Lege eine Frist für dieses Dokument fest und wähle, wann BeamDocs dich benachrichtigt. Alles bleibt auf diesem Gerät.</string>
+    <string name="reminder_schedule_edit">Frist und Uhrzeit ändern</string>
     <string name="reminder_due_date_label">Fälligkeitsdatum</string>
     <string name="reminder_summary_due_date_label">Fälligkeit</string>
     <string name="reminder_summary_notification_label">Benachrichtigung</string>
@@ -651,11 +651,11 @@
     <string name="reminder_option_three_days">3 Tage vorher</string>
     <string name="reminder_option_seven_days">7 Tage vorher</string>
     <string name="reminder_option_unavailable">Dieser Zeitpunkt ist bereits vorbei</string>
-    <string name="reminder_save">Erinnerung speichern</string>
-    <string name="reminder_saved">Erinnerung gespeichert</string>
-    <string name="reminder_saved_notifications_off">Erinnerung gespeichert. Systembenachrichtigungen sind für BeamDocs deaktiviert.</string>
-    <string name="reminder_saved_permission_denied">Erinnerung gespeichert. BeamDocs darf keine Benachrichtigungen senden.</string>
-    <string name="reminder_saved_channel_off">Erinnerung gespeichert. Die Kategorie „Dokumenterinnerungen” ist deaktiviert.</string>
+    <string name="reminder_save">Frist speichern</string>
+    <string name="reminder_saved">Frist gespeichert</string>
+    <string name="reminder_saved_notifications_off">Frist gespeichert. Systembenachrichtigungen sind für BeamDocs deaktiviert.</string>
+    <string name="reminder_saved_permission_denied">Frist gespeichert. BeamDocs darf keine Benachrichtigungen senden.</string>
+    <string name="reminder_saved_channel_off">Frist gespeichert. Die Kategorie „Dokumenterinnerungen” ist deaktiviert.</string>
     <string name="detail_a4_copy_success">A4-Kopie erstellt. Das Original blieb unverändert.</string>
     <string name="detail_a4_copy_error">A4-Kopie konnte nicht erstellt werden.</string>
     <string name="search_empty_for_query">Keine Ergebnisse für: %1$s</string>
@@ -688,7 +688,7 @@
     <string name="folders_organize_screen_title">Ordner</string>
     <string name="folders_inbox_label">EINGANG</string>
     <string name="folders_unfiled_title">Ohne Ordner</string>
-    <string name="folders_shortcut_unfiled_title">Unsortiert</string>
+    <string name="folders_shortcut_unfiled_title">Ohne Ordner</string>
     <string name="folders_shortcut_reminders_title">Fristen</string>
     <string name="folders_unfiled_subtitle">Dokumente zum Zuordnen</string>
     <string name="folders_empty_no_documents_title">Noch keine Ordner</string>
@@ -731,7 +731,7 @@
     <string name="folder_sort_name_asc">Name A-Z</string>
     <string name="folder_sort_document_count_desc">Dokumentanzahl</string>
     <string name="folder_show_filter_pinned_only">Nur angeheftete</string>
-    <string name="folder_show_filter_with_reminders">Mit Erinnerungen</string>
+    <string name="folder_show_filter_with_reminders">Mit Frist</string>
     <string name="folder_show_filter_empty_folders">Leere Ordner</string>
     <string name="folder_selection_clear">Leeren</string>
     <string name="folder_selection_select_all">Alle auswählen</string>

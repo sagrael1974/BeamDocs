@@ -48,8 +48,8 @@
     <string name="recent_documents">Recently added</string>
     <string name="all_documents">All Documents</string>
     <string name="view_all">View all</string>
-    <string name="reminders_screen_title">Reminders</string>
-    <string name="reminders_empty">No saved reminders.</string>
+    <string name="reminders_screen_title">Due dates</string>
+    <string name="reminders_empty">No saved due dates.</string>
     <string name="reminder_group_overdue">Overdue</string>
     <string name="reminder_group_upcoming">Upcoming</string>
     <string name="reminder_group_later">Later</string>
@@ -72,10 +72,10 @@
         <item quantity="one">%d document in no folder</item>
         <item quantity="other">%d documents in no folder</item>
     </plurals>
-    <string name="reminder_delete">Delete reminder</string>
-    <string name="reminder_delete_title">Delete reminder?</string>
+    <string name="reminder_delete">Delete due date</string>
+    <string name="reminder_delete_title">Delete due date?</string>
     <string name="reminder_delete_body">This clears the due date for “%1$s” and cancels its notification.</string>
-    <string name="reminder_deleted">Reminder deleted</string>
+    <string name="reminder_deleted">Due date deleted</string>
     <plurals name="cd_home_reminders_bar_count">
         <item quantity="one">%d open due date</item>
         <item quantity="other">%d open due dates</item>
@@ -240,7 +240,7 @@
     <string name="home_folder_hint_title">Organize in folders</string>
     <string name="home_next_step_hint">Press and hold a document, then tap the folder icon.</string>
     <string name="filtered_empty_message">No documents found in this view.</string>
-    <string name="empty_unsorted_documents">No unsorted documents.</string>
+    <string name="empty_unsorted_documents">No documents without a folder.</string>
     <string name="empty_folder_documents">This folder is empty. Choose “%1$s” in the document menu.</string>
     <string name="empty_folder_view_all_documents">Show all documents</string>
     <string name="empty_receipts_documents">No receipts in this view.</string>
@@ -322,7 +322,7 @@
     <string name="error_folder_already_exists">A folder with this name already exists.</string>
     <string name="error_folder_create_failed">Could not create the folder.</string>
     <string name="error_folder_rename_failed">Could not rename the folder.</string>
-    <string name="unfiled_documents">Unfiled</string>
+    <string name="unfiled_documents">No folder</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy">Privacy</string>
@@ -536,7 +536,7 @@
     <string name="encrypted_backup_password_body">Choose a password for this local backup file. BeamDocs cannot recover it if you forget it.</string>
     <string name="encrypted_backup_password_label">Backup password</string>
     <string name="encrypted_backup_password_hint">Use at least 8 characters. Keep it somewhere safe.</string>
-    <string name="encrypted_backup_scope_note">Included: documents, edits, folders, favourites, reminders and what BeamDocs learned from your sorting. Not included: recognised text, app settings and unfinished scans.</string>
+    <string name="encrypted_backup_scope_note">Included: documents, edits, folders, favourites, due dates and what BeamDocs learned from your sorting. Not included: recognised text, app settings and unfinished scans.</string>
     <string name="encrypted_backup_include_signature">Include saved signature</string>
     <string name="encrypted_backup_finished">Backup created.</string>
     <string name="encrypted_backup_finished_with_issues">Backup created, but some PDFs were skipped.</string>
@@ -621,7 +621,7 @@
     <string name="post_scan_action_share">Share</string>
     <string name="post_scan_action_print">Print</string>
     <string name="post_scan_action_more">More</string>
-    <string name="post_scan_action_add_reminder">Remind</string>
+    <string name="post_scan_action_add_reminder">Due date</string>
     <string name="post_scan_action_document_info">Document info</string>
     <string name="post_scan_action_discard">Discard</string>
     <string name="post_scan_more_actions">More actions</string>
@@ -639,8 +639,8 @@
     <string name="smart_postscan_banner_body">Review it before saving.</string>
     <string name="smart_no_strong_suggestion">No strong suggestion</string>
     <string name="smart_create_folder">Create folder</string>
-    <string name="reminder_sheet_title">Add reminder</string>
-    <string name="reminder_edit_title">Edit reminder</string>
+    <string name="reminder_sheet_title">Add due date</string>
+    <string name="reminder_edit_title">Edit due date</string>
     <string name="reminder_sheet_body">Set a due date for this document and choose when BeamDocs notifies you. Everything stays on this device.</string>
     <string name="reminder_schedule_edit">Change date and time</string>
     <string name="reminder_due_date_label">Due date</string>
@@ -657,11 +657,11 @@
     <string name="reminder_option_three_days">3 days before</string>
     <string name="reminder_option_seven_days">7 days before</string>
     <string name="reminder_option_unavailable">This time has already passed</string>
-    <string name="reminder_save">Save reminder</string>
-    <string name="reminder_saved">Reminder saved</string>
-    <string name="reminder_saved_notifications_off">Reminder saved. System notifications are off for BeamDocs.</string>
-    <string name="reminder_saved_permission_denied">Reminder saved. BeamDocs is not allowed to send notifications.</string>
-    <string name="reminder_saved_channel_off">Reminder saved. The “Document reminders” category is off.</string>
+    <string name="reminder_save">Save due date</string>
+    <string name="reminder_saved">Due date saved</string>
+    <string name="reminder_saved_notifications_off">Due date saved. System notifications are off for BeamDocs.</string>
+    <string name="reminder_saved_permission_denied">Due date saved. BeamDocs is not allowed to send notifications.</string>
+    <string name="reminder_saved_channel_off">Due date saved. The “Document reminders” category is off.</string>
     <string name="detail_a4_copy_success">A4 copy created. The original stayed unchanged.</string>
     <string name="detail_a4_copy_error">Could not create A4 copy.</string>
     <string name="search_empty_for_query">No results for: %1$s</string>
@@ -693,8 +693,8 @@
     <string name="correction_memory_forget_issuer_done">Learned pattern forgotten.</string>
     <string name="folders_organize_screen_title">Organize</string>
     <string name="folders_inbox_label">Inbox</string>
-    <string name="folders_unfiled_title">Unfiled</string>
-    <string name="folders_shortcut_unfiled_title">Unsorted</string>
+    <string name="folders_unfiled_title">No folder</string>
+    <string name="folders_shortcut_unfiled_title">No folder</string>
     <string name="folders_shortcut_reminders_title">Due dates</string>
     <string name="folders_unfiled_subtitle">Documents to assign</string>
     <string name="folders_empty_no_documents_title">No folders yet</string>
@@ -737,7 +737,7 @@
     <string name="folder_sort_name_asc">Name A-Z</string>
     <string name="folder_sort_document_count_desc">Document count</string>
     <string name="folder_show_filter_pinned_only">Pinned only</string>
-    <string name="folder_show_filter_with_reminders">With reminders</string>
+    <string name="folder_show_filter_with_reminders">With due date</string>
     <string name="folder_show_filter_empty_folders">Empty folders</string>
     <string name="folder_selection_clear">Clear</string>
     <string name="folder_selection_select_all">Select all</string>

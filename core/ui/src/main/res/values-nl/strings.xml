@@ -39,8 +39,8 @@
     <string name="favorites_empty_body">Kies “%1$s” in het documentmenu.</string>
     <string name="documents_header">Documenten</string>
     <string name="view_all">Alles weergeven</string>
-    <string name="reminders_screen_title">Herinneringen</string>
-    <string name="reminders_empty">Geen opgeslagen herinneringen.</string>
+    <string name="reminders_screen_title">Deadlines</string>
+    <string name="reminders_empty">Geen opgeslagen deadlines.</string>
     <string name="reminder_group_overdue">Te laat</string>
     <string name="reminder_group_upcoming">Aankomend</string>
     <string name="reminder_group_later">Later</string>
@@ -63,10 +63,10 @@
         <item quantity="one">%d document zonder map</item>
         <item quantity="other">%d documenten zonder map</item>
     </plurals>
-    <string name="reminder_delete">Herinnering verwijderen</string>
-    <string name="reminder_delete_title">Herinnering verwijderen?</string>
+    <string name="reminder_delete">Deadline verwijderen</string>
+    <string name="reminder_delete_title">Deadline verwijderen?</string>
     <string name="reminder_delete_body">Hiermee wordt de datum van “%1$s” gewist en de melding geannuleerd.</string>
-    <string name="reminder_deleted">Herinnering verwijderd</string>
+    <string name="reminder_deleted">Deadline verwijderd</string>
     <plurals name="cd_home_reminders_bar_count">
         <item quantity="one">%d openstaande datum</item>
         <item quantity="other">%d openstaande datums</item>
@@ -252,7 +252,7 @@
     <string name="error_folder_already_exists">Er bestaat al een map met deze naam.</string>
     <string name="error_folder_create_failed">Map kon niet worden aangemaakt.</string>
     <string name="error_folder_rename_failed">Map kon niet worden hernoemd.</string>
-    <string name="unfiled_documents">Niet ingedeeld</string>
+    <string name="unfiled_documents">Zonder map</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy_local_only">Alleen lokale verwerking</string>
@@ -284,7 +284,7 @@
     <string name="home_folder_hint_title">Organiseren in mappen</string>
     <string name="home_next_step_hint">Houd een document ingedrukt en tik daarna op het mappictogram.</string>
     <string name="filtered_empty_message">Geen documenten gevonden in deze weergave.</string>
-    <string name="empty_unsorted_documents">Geen ongesorteerde documenten.</string>
+    <string name="empty_unsorted_documents">Geen documenten zonder map.</string>
     <string name="empty_folder_documents">Deze map is leeg. Kies “%1$s” in het documentmenu.</string>
     <string name="empty_folder_view_all_documents">Alle documenten tonen</string>
     <string name="empty_receipts_documents">Geen bonnen in deze weergave.</string>
@@ -374,7 +374,7 @@
     <string name="smart_row_open_review">Suggestie bekijken</string>
     <string name="smart_folder">Map</string>
     <string name="smart_analyzing_body">OCR wordt uitgevoerd. Suggesties verschijnen hier zodra de tekst klaar is.</string>
-    <string name="no_folder">Geen map</string>
+    <string name="no_folder">Zonder map</string>
     <string name="sign_document_title">Document ondertekenen</string>
     <string name="add_signature_prompt">Voeg je handtekening toe om deze PDF lokaal te ondertekenen.</string>
     <string name="signature_first_time_body">Teken, scan of kies een foto. De handtekening komt alleen in dit document, tenzij u hem bewaart voor later.</string>
@@ -591,12 +591,12 @@
     <string name="smart_postscan_banner_body">Controleer het voordat je opslaat.</string>
     <string name="post_scan_more_actions">Meer acties</string>
     <string name="post_scan_preview_hint">Tik om voorbeeld te openen</string>
-    <string name="post_scan_action_add_reminder">Herinner</string>
+    <string name="post_scan_action_add_reminder">Deadline</string>
     <string name="post_scan_action_more">Meer</string>
     <string name="post_scan_action_document_info">Documentinfo</string>
     <string name="post_scan_action_discard">Verwerpen</string>
-    <string name="reminder_sheet_title">Herinnering toevoegen</string>
-    <string name="reminder_edit_title">Herinnering bewerken</string>
+    <string name="reminder_sheet_title">Deadline toevoegen</string>
+    <string name="reminder_edit_title">Deadline bewerken</string>
     <string name="reminder_sheet_body">Kies een datum voor dit document en wanneer BeamDocs je een melding stuurt. Alles blijft op dit apparaat.</string>
     <string name="reminder_schedule_edit">Datum en tijd wijzigen</string>
     <string name="reminder_due_date_label">Vervaldatum</string>
@@ -613,15 +613,15 @@
     <string name="reminder_option_three_days">3 dagen eerder</string>
     <string name="reminder_option_seven_days">7 dagen eerder</string>
     <string name="reminder_option_unavailable">Dit moment is al voorbij</string>
-    <string name="reminder_save">Herinnering opslaan</string>
-    <string name="reminder_saved">Herinnering opgeslagen</string>
-    <string name="reminder_saved_notifications_off">Herinnering opgeslagen. Systeemmeldingen zijn uitgeschakeld voor BeamDocs.</string>
-    <string name="reminder_saved_permission_denied">Herinnering opgeslagen. BeamDocs mag geen meldingen versturen.</string>
-    <string name="reminder_saved_channel_off">Herinnering opgeslagen. De categorie “Documentherinneringen” is uitgeschakeld.</string>
+    <string name="reminder_save">Deadline opslaan</string>
+    <string name="reminder_saved">Deadline opgeslagen</string>
+    <string name="reminder_saved_notifications_off">Deadline opgeslagen. Systeemmeldingen zijn uitgeschakeld voor BeamDocs.</string>
+    <string name="reminder_saved_permission_denied">Deadline opgeslagen. BeamDocs mag geen meldingen versturen.</string>
+    <string name="reminder_saved_channel_off">Deadline opgeslagen. De categorie “Documentherinneringen” is uitgeschakeld.</string>
     <string name="folders_inbox_label">INBOX</string>
     <string name="folders_unfiled_title">Zonder map</string>
     <string name="folders_shortcut_unfiled_title">Zonder map</string>
-    <string name="folders_shortcut_reminders_title">Herinneringen</string>
+    <string name="folders_shortcut_reminders_title">Deadlines</string>
     <string name="folders_unfiled_subtitle">Documenten om toe te wijzen</string>
     <string name="folders_empty_no_documents_title">Nog geen mappen</string>
     <string name="folders_empty_with_documents_title">Je hebt nog geen mappen</string>
@@ -663,7 +663,7 @@
     <string name="folder_sort_name_asc">Naam A-Z</string>
     <string name="folder_sort_document_count_desc">Aantal documenten</string>
     <string name="folder_show_filter_pinned_only">Alleen vastgezet</string>
-    <string name="folder_show_filter_with_reminders">Met herinneringen</string>
+    <string name="folder_show_filter_with_reminders">Met deadline</string>
     <string name="folder_show_filter_empty_folders">Lege mappen</string>
     <string name="folder_selection_clear">Wissen</string>
     <string name="folder_selection_select_all">Alles selecteren</string>
@@ -728,7 +728,7 @@
     <string name="encrypted_backup_password_body">Kies een wachtwoord voor dit lokale back-upbestand. BeamDocs kan het niet herstellen als u het vergeet.</string>
     <string name="encrypted_backup_password_label">Back-upwachtwoord</string>
     <string name="encrypted_backup_password_hint">Gebruik minstens 8 tekens. Bewaar het op een veilige plek.</string>
-    <string name="encrypted_backup_scope_note">Inbegrepen: documenten, bewerkingen, mappen, favorieten, herinneringen en wat BeamDocs van je sorteren heeft geleerd. Niet inbegrepen: herkende tekst, app-instellingen en onvoltooide scans.</string>
+    <string name="encrypted_backup_scope_note">Inbegrepen: documenten, bewerkingen, mappen, favorieten, deadlines en wat BeamDocs van je sorteren heeft geleerd. Niet inbegrepen: herkende tekst, app-instellingen en onvoltooide scans.</string>
     <string name="encrypted_backup_include_signature">Opgeslagen handtekening meenemen</string>
     <string name="encrypted_backup_finished">Backup gemaakt.</string>
     <string name="encrypted_backup_finished_with_issues">Backup gemaakt, maar sommige PDF’s zijn overgeslagen.</string>
