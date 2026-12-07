@@ -787,9 +787,11 @@
     <plurals name="documents_option_documents_a11y">
         <item quantity="one">%1$s, %2$d document</item>
         <item quantity="other">%1$s, %2$d documents</item>
+        <item quantity="many">%1$s, %2$d documents</item>
     </plurals>
     <plurals name="documents_option_folders_a11y">
         <item quantity="one">%1$s, %2$d dossier</item>
         <item quantity="other">%1$s, %2$d dossiers</item>
+        <item quantity="many">%1$s, %2$d dossiers</item>
     </plurals>
 </resources>
