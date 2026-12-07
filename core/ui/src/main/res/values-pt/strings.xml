@@ -48,13 +48,13 @@
     <string name="view_all">Ver tudo</string>
     <string name="reminders_screen_title">Prazos</string>
     <string name="reminders_empty">Nenhum prazo guardado.</string>
-    <string name="reminder_group_overdue">Atrasadas</string>
-    <string name="reminder_group_upcoming">Próximas</string>
+    <string name="reminder_group_overdue">Atrasados</string>
+    <string name="reminder_group_upcoming">Próximos</string>
     <string name="reminder_group_later">Mais tarde</string>
-    <string name="reminder_status_overdue">Atrasada</string>
+    <string name="reminder_status_overdue">Atrasado</string>
     <string name="reminder_status_today">Hoje</string>
     <string name="reminder_status_tomorrow">Amanhã</string>
-    <string name="reminder_status_upcoming">Próxima</string>
+    <string name="reminder_status_upcoming">Próximo</string>
     <string name="reminder_status_later">Mais tarde</string>
     <string name="home_add_file">Adicionar arquivo</string>
     <string name="home_search_field_hint">Pesquisar em títulos e texto</string>

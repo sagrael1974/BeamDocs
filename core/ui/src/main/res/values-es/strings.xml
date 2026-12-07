@@ -41,13 +41,13 @@
     <string name="view_all">Ver todo</string>
     <string name="reminders_screen_title">Vencimientos</string>
     <string name="reminders_empty">No hay vencimientos guardados.</string>
-    <string name="reminder_group_overdue">Vencidas</string>
-    <string name="reminder_group_upcoming">Próximas</string>
+    <string name="reminder_group_overdue">Vencidos</string>
+    <string name="reminder_group_upcoming">Próximos</string>
     <string name="reminder_group_later">Más tarde</string>
-    <string name="reminder_status_overdue">Vencida</string>
+    <string name="reminder_status_overdue">Vencido</string>
     <string name="reminder_status_today">Hoy</string>
     <string name="reminder_status_tomorrow">Mañana</string>
-    <string name="reminder_status_upcoming">Próxima</string>
+    <string name="reminder_status_upcoming">Próximo</string>
     <string name="reminder_status_later">Más tarde</string>
     <string name="home_add_file">Añadir archivo</string>
     <string name="home_search_field_hint">Buscar en títulos y texto</string>
