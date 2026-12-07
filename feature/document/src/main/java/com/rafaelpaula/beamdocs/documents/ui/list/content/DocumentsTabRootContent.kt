@@ -15,9 +15,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -31,6 +34,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListData
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAllSegment
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsChipCounts
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsContentState
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListLayout
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsScreenBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsScreenModes
@@ -70,8 +74,13 @@ internal fun DocumentsTabRootContent(
         )
         return
     }
-    // Whatever the root had not acted on is dropped with it, never replayed on its return.
-    DisposableEffect(state) { onDispose { state.onRootLeft() } }
+    val createdFromSearch = binding.folderSearch.createdFromSearch?.version
+    // A folder created from Search counts as already handled if it was there when the root came
+    // back or while "Wszystkie" showed; one created after the switch to "Foldery" reaches the hub.
+    var staleCreatedFromSearch by remember { mutableStateOf(createdFromSearch) }
+    SideEffect {
+        if (state.documentsSegment != DocumentsSegment.Folders) staleCreatedFromSearch = createdFromSearch
+    }
     val success = uiState as? DocumentsUiState.Success
     val loaded = uiState !is DocumentsUiState.Loading
     Column(modifier = Modifier.fillMaxSize()) {
@@ -89,7 +98,13 @@ internal fun DocumentsTabRootContent(
         )
         when (state.documentsSegment) {
             DocumentsSegment.Folders -> Box(modifier = Modifier.weight(1f)) {
-                FoldersSegmentContent(binding = binding, state = state, uiState = uiState, layout = layout)
+                FoldersSegmentContent(
+                    binding = binding,
+                    state = state,
+                    uiState = uiState,
+                    layout = layout,
+                    staleCreatedFromSearch = staleCreatedFromSearch
+                )
             }
             DocumentsSegment.All -> AllDocumentsSegmentContent(
                 binding = binding,
@@ -105,7 +120,9 @@ internal fun DocumentsTabRootContent(
 
 /**
  * Hands each tab reselect to the Dokumenty root once ([DocumentsScreenState.onTabReselect]): the
- * visible root segment scrolls to the top; in a drill-down it only counts as handled.
+ * visible root segment scrolls to the top; in a drill-down it only counts as handled. Whatever the
+ * root had not acted on is dropped when the root leaves (drill-down or error), never replayed on
+ * its return; the root's empty and loaded content are one root here, so a load does not drop it.
  */
 @Composable
 internal fun DocumentsTabReselectEffect(
@@ -114,6 +131,11 @@ internal fun DocumentsTabReselectEffect(
     state: DocumentsScreenState
 ) {
     if (binding.topLevelMode != DocumentsTopLevelMode.Folders) return
+    val rootShown = modes.surface == DocumentsSurface.FoldersHub &&
+        modes.contentState != DocumentsContentState.Error
+    if (rootShown) {
+        DisposableEffect(state) { onDispose { state.onRootLeft() } }
+    }
     val visibleRootSegment = when {
         modes.showFoldersRoot -> DocumentsSegment.Folders
         modes.showAllDocumentsRoot -> DocumentsSegment.All
@@ -126,22 +148,22 @@ internal fun DocumentsTabReselectEffect(
 
 /**
  * The hub, given a reselect only while it is fresh for this segment and a folder created from
- * Search only if it was created after the hub came back: neither replays on a return.
+ * Search only if it is newer than [staleCreatedFromSearch]: neither replays on a return.
  */
 @Composable
 private fun FoldersSegmentContent(
     binding: DocumentsScreenBinding,
     state: DocumentsScreenState,
     uiState: DocumentsUiState,
-    layout: DocumentsListLayout
+    layout: DocumentsListLayout,
+    staleCreatedFromSearch: Int?
 ) {
-    val createdBeforeEntry = remember { binding.folderSearch.createdFromSearch?.version }
     FoldersRootContent(
         bottomContentPadding = layout.bottomContentPadding,
         data = binding.foldersRootData(uiState),
         search = binding.folderSearch.copy(
             createdFromSearch = binding.folderSearch.createdFromSearch
-                ?.takeIf { it.version != createdBeforeEntry },
+                ?.takeIf { it.version != staleCreatedFromSearch },
             tabReselectionVersion = state.rootReselect
                 ?.takeIf { it.segment == DocumentsSegment.Folders }
                 ?.version ?: 0
