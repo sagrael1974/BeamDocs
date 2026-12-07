@@ -48,8 +48,8 @@
     <string name="favorites_empty_body">Wybierz „%1$s” w menu dokumentu.</string>
     <string name="documents_header">Dokumenty</string>
     <string name="view_all">Zobacz wszystkie</string>
-    <string name="reminders_screen_title">Przypomnienia</string>
-    <string name="reminders_empty">Brak przypomnień.</string>
+    <string name="reminders_screen_title">Terminy</string>
+    <string name="reminders_empty">Brak terminów.</string>
     <string name="reminder_group_overdue">Po terminie</string>
     <string name="reminder_group_upcoming">Nadchodzące</string>
     <string name="reminder_group_later">Później</string>
@@ -76,10 +76,10 @@
         <item quantity="many">%d dokumentów bez folderu</item>
         <item quantity="other">%d dokumentu bez folderu</item>
     </plurals>
-    <string name="reminder_delete">Usuń przypomnienie</string>
-    <string name="reminder_delete_title">Usunąć przypomnienie?</string>
+    <string name="reminder_delete">Usuń termin</string>
+    <string name="reminder_delete_title">Usunąć termin?</string>
     <string name="reminder_delete_body">Usuwa termin dla „%1$s” i anuluje jego powiadomienie.</string>
-    <string name="reminder_deleted">Przypomnienie usunięte</string>
+    <string name="reminder_deleted">Termin usunięty</string>
     <plurals name="cd_home_reminders_bar_count">
         <item quantity="one">%d otwarty termin</item>
         <item quantity="few">%d otwarte terminy</item>
@@ -552,7 +552,7 @@
     <string name="encrypted_backup_password_body">Wybierz hasło do tego lokalnego pliku backupu. BeamDocs nie odzyska go, jeśli je zapomnisz.</string>
     <string name="encrypted_backup_password_label">Hasło backupu</string>
     <string name="encrypted_backup_password_hint">Użyj co najmniej 8 znaków. Przechowuj je w bezpiecznym miejscu.</string>
-    <string name="encrypted_backup_scope_note">Zawiera: dokumenty, edycje, foldery, ulubione, przypomnienia i to, czego BeamDocs nauczył się z Twojego porządkowania. Nie zawiera: rozpoznanego tekstu, ustawień aplikacji ani niedokończonych skanów.</string>
+    <string name="encrypted_backup_scope_note">Zawiera: dokumenty, edycje, foldery, ulubione, terminy i to, czego BeamDocs nauczył się z Twojego porządkowania. Nie zawiera: rozpoznanego tekstu, ustawień aplikacji ani niedokończonych skanów.</string>
     <string name="encrypted_backup_include_signature">Dołącz zapisany podpis</string>
     <string name="encrypted_backup_finished">Backup utworzony.</string>
     <string name="encrypted_backup_finished_with_issues">Backup utworzony, ale część PDF-ów pominięto.</string>
@@ -649,7 +649,7 @@
     <string name="post_scan_action_share">Udostępnij</string>
     <string name="post_scan_action_print">Drukuj</string>
     <string name="post_scan_action_more">Więcej</string>
-    <string name="post_scan_action_add_reminder">Przypomnij</string>
+    <string name="post_scan_action_add_reminder">Termin</string>
     <string name="post_scan_action_document_info">Informacje o dokumencie</string>
     <string name="post_scan_action_discard">Odrzuć</string>
     <string name="post_scan_more_actions">Więcej akcji</string>
@@ -667,8 +667,8 @@
     <string name="smart_postscan_banner_body">Sprawdź ją przed zapisaniem.</string>
     <string name="smart_no_strong_suggestion">Brak mocnej propozycji</string>
     <string name="smart_create_folder">Utwórz folder</string>
-    <string name="reminder_sheet_title">Dodaj przypomnienie</string>
-    <string name="reminder_edit_title">Edytuj przypomnienie</string>
+    <string name="reminder_sheet_title">Dodaj termin</string>
+    <string name="reminder_edit_title">Edytuj termin</string>
     <string name="reminder_sheet_body">Wybierz termin dla tego dokumentu i moment powiadomienia. Wszystko zostaje na tym urządzeniu.</string>
     <string name="reminder_schedule_edit">Zmień termin i godzinę</string>
     <string name="reminder_due_date_label">Data terminu</string>
@@ -685,11 +685,11 @@
     <string name="reminder_option_three_days">3 dni wcześniej</string>
     <string name="reminder_option_seven_days">7 dni wcześniej</string>
     <string name="reminder_option_unavailable">Ten moment ju&#380; min&#261;&#322;</string>
-    <string name="reminder_save">Zapisz przypomnienie</string>
-    <string name="reminder_saved">Przypomnienie zapisane</string>
-    <string name="reminder_saved_notifications_off">Przypomnienie zapisane. Powiadomienia systemowe są wyłączone dla BeamDocs.</string>
-    <string name="reminder_saved_permission_denied">Przypomnienie zapisane. BeamDocs nie ma zgody na wysyłanie powiadomień.</string>
-    <string name="reminder_saved_channel_off">Przypomnienie zapisane. Kategoria „Przypomnienia dokumentów” jest wyłączona.</string>
+    <string name="reminder_save">Zapisz termin</string>
+    <string name="reminder_saved">Termin zapisany</string>
+    <string name="reminder_saved_notifications_off">Termin zapisany. Powiadomienia systemowe są wyłączone dla BeamDocs.</string>
+    <string name="reminder_saved_permission_denied">Termin zapisany. BeamDocs nie ma zgody na wysyłanie powiadomień.</string>
+    <string name="reminder_saved_channel_off">Termin zapisany. Kategoria „Przypomnienia dokumentów” jest wyłączona.</string>
     <string name="detail_a4_copy_success">Kopia A4 została utworzona. Oryginał pozostał bez zmian.</string>
     <string name="detail_a4_copy_error">Nie udało się utworzyć kopii A4.</string>
     <string name="search_empty_for_query">Brak wyników dla: %1$s</string>
@@ -723,7 +723,7 @@
     <string name="folders_inbox_label">Skrzynka</string>
     <string name="folders_unfiled_title">Bez folderu</string>
     <string name="folders_shortcut_unfiled_title">Bez folderu</string>
-    <string name="folders_shortcut_reminders_title">Przypomnienia</string>
+    <string name="folders_shortcut_reminders_title">Terminy</string>
     <string name="folders_unfiled_subtitle">Dokumenty do przypisania</string>
     <string name="folders_empty_no_documents_title">Brak folderów</string>
     <string name="folders_empty_with_documents_title">Nie masz jeszcze folderów</string>
@@ -767,7 +767,7 @@
     <string name="folder_sort_name_asc">Nazwa A-Z</string>
     <string name="folder_sort_document_count_desc">Liczba dokumentów</string>
     <string name="folder_show_filter_pinned_only">Tylko przypięte</string>
-    <string name="folder_show_filter_with_reminders">Z przypomnieniami</string>
+    <string name="folder_show_filter_with_reminders">Z terminem</string>
     <string name="folder_show_filter_empty_folders">Puste foldery</string>
     <string name="folder_selection_clear">Wyczyść</string>
     <string name="folder_selection_select_all">Zaznacz wszystko</string>
