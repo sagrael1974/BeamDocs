@@ -74,6 +74,67 @@ class DocumentsScreenModesTest {
     }
 
     @Test
+    fun `the dokumenty root renders the segment it is on, the list also while selecting`() {
+        val loaded = DocumentsUiState.Success(documents = listOf(document(id = 1L)))
+        val all = modesOf(DocumentsTopLevelMode.Folders, loaded, rootSegment = DocumentsSegment.All)
+        val allSelecting = modesOf(
+            DocumentsTopLevelMode.Folders,
+            loaded,
+            selectedIds = setOf(1L),
+            rootSegment = DocumentsSegment.All
+        )
+        val hub = modesOf(DocumentsTopLevelMode.Folders, loaded, rootSegment = DocumentsSegment.Folders)
+        val hubSelecting = modesOf(
+            DocumentsTopLevelMode.Folders,
+            loaded,
+            selectedIds = setOf(1L),
+            rootSegment = DocumentsSegment.Folders
+        )
+
+        assertEquals(DocumentsSurface.FoldersHub, all.surface)
+        assertTrue(all.isFoldersRoot)
+        assertTrue(all.showAllDocumentsRoot)
+        assertFalse(all.showFoldersRoot)
+        assertTrue(allSelecting.showAllDocumentsRoot)
+        assertFalse(allSelecting.isFoldersRoot)
+        assertTrue(hub.isFoldersRoot)
+        assertTrue(hub.showFoldersRoot)
+        assertFalse(hub.showAllDocumentsRoot)
+        assertFalse(hubSelecting.showFoldersRoot)
+        assertFalse(hubSelecting.showAllDocumentsRoot)
+    }
+
+    @Test
+    fun `wszystkie keeps loading and empty on its root but leaves an error to the retry page`() {
+        fun all(uiState: DocumentsUiState) =
+            modesOf(DocumentsTopLevelMode.Folders, uiState, rootSegment = DocumentsSegment.All)
+
+        assertTrue(all(DocumentsUiState.Loading).showAllDocumentsRoot)
+        assertEquals(DocumentsContentState.Empty, all(DocumentsUiState.Loading).contentState)
+        assertTrue(all(DocumentsUiState.Empty()).showAllDocumentsRoot)
+        assertFalse(all(DocumentsUiState.Error(0)).showAllDocumentsRoot)
+        assertEquals(DocumentsContentState.Error, all(DocumentsUiState.Error(0)).contentState)
+    }
+
+    @Test
+    fun `a drill-down and the other tabs never show the dokumenty root`() {
+        val loaded = DocumentsUiState.Success(documents = listOf(document(id = 1L)))
+        val drillDown = modesOf(
+            DocumentsTopLevelMode.Folders,
+            loaded,
+            currentFilter = FolderFilter.Folder(7L, "Folder"),
+            rootSegment = DocumentsSegment.All
+        )
+        val start = modesOf(DocumentsTopLevelMode.Home, loaded, rootSegment = DocumentsSegment.All)
+        val favorites = modesOf(DocumentsTopLevelMode.Favorites, loaded, rootSegment = DocumentsSegment.All)
+
+        listOf(drillDown, start, favorites).forEach { modes ->
+            assertFalse(modes.showAllDocumentsRoot)
+            assertFalse(modes.showFoldersRoot)
+        }
+    }
+
+    @Test
     fun `loading start keeps the start header without welcome or spinner`() {
         val modes = modesOf(
             topLevelMode = DocumentsTopLevelMode.Home,
@@ -176,7 +237,8 @@ class DocumentsScreenModesTest {
         selectedIds: Set<Long> = emptySet(),
         currentFilter: FolderFilter = FolderFilter.All,
         categoryFilter: String? = null,
-        quickFilter: QuickFilter? = null
+        quickFilter: QuickFilter? = null,
+        rootSegment: DocumentsSegment = DocumentsSegment.Folders
     ): DocumentsScreenModes =
         documentsScreenModesOf(
             topLevelMode = topLevelMode,
@@ -186,7 +248,8 @@ class DocumentsScreenModesTest {
             selectedIds = selectedIds,
             currentFilter = currentFilter,
             categoryFilter = categoryFilter,
-            quickFilter = quickFilter
+            quickFilter = quickFilter,
+            rootSegment = rootSegment
         )
 
     private fun document(id: Long): DocumentUiModel =

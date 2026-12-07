@@ -18,8 +18,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.components.ErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.list.components.LoadingContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.DocumentListSurface
 import com.rafaelpaula.beamdocs.documents.ui.list.content.FavoritesRootContent
-import com.rafaelpaula.beamdocs.documents.ui.list.content.FoldersRootContent
-import com.rafaelpaula.beamdocs.documents.ui.list.content.foldersRootData
+import com.rafaelpaula.beamdocs.documents.ui.list.content.DocumentsTabRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootData
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeLoadingContent
@@ -159,13 +158,13 @@ private fun DocumentsEmptyContent(
     layout: DocumentsListLayout
 ) {
     when {
-        binding.topLevelMode == DocumentsTopLevelMode.Folders -> FoldersRootContent(
-            bottomContentPadding = layout.bottomContentPadding,
-            data = binding.foldersRootData(if (isLoading) DocumentsUiState.Loading else DocumentsUiState.Empty()),
-            search = binding.folderSearch,
-            onSearchClose = binding.folderSearchBinding(state).onClose,
-            screenState = state,
-            callbacks = binding.callbacks
+        binding.topLevelMode == DocumentsTopLevelMode.Folders -> DocumentsTabRootContent(
+            binding = binding,
+            modes = modes,
+            state = state,
+            uiState = if (isLoading) DocumentsUiState.Loading else DocumentsUiState.Empty(),
+            selectedIds = selectedIds,
+            layout = layout
         )
         binding.topLevelMode == DocumentsTopLevelMode.Favorites -> FavoritesRootContent(
             data = DocumentListData.Empty,
@@ -235,13 +234,13 @@ private fun DocumentsSuccessContent(
             documentInteractionsEnabled = true,
             enterAtRest = binding.startupReveal.pendingNow
         )
-        modes.showFoldersRoot -> FoldersRootContent(
-            bottomContentPadding = layout.bottomContentPadding,
-            data = binding.foldersRootData(success),
-            search = binding.folderSearch,
-            onSearchClose = binding.folderSearchBinding(state).onClose,
-            screenState = state,
-            callbacks = binding.callbacks
+        modes.showFoldersRoot || modes.showAllDocumentsRoot -> DocumentsTabRootContent(
+            binding = binding,
+            modes = modes,
+            state = state,
+            uiState = success,
+            selectedIds = selectedIds,
+            layout = layout
         )
         binding.topLevelMode == DocumentsTopLevelMode.Favorites -> FavoritesRootContent(
             data = DocumentListData(success.documents, success.listItems),

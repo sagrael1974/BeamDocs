@@ -8,10 +8,10 @@
     <string name="search_documents_pro">Search documents</string>
     <string name="bottom_nav_home">Start</string>
     <string name="folders">Folders</string>
-    <string name="favorites">Favorites</string>
-    <string name="action_add_to_favorites">Add to favorites</string>
-    <string name="action_remove_from_favorites">Remove from favorites</string>
-    <string name="favorites_empty_title">No favorites yet</string>
+    <string name="favorites">Important</string>
+    <string name="action_add_to_favorites">Mark as important</string>
+    <string name="action_remove_from_favorites">Remove from important</string>
+    <string name="favorites_empty_title">No important documents</string>
     <string name="favorites_empty_body">Choose “%1$s” in the document menu.</string>
     <string name="documents_header">Documents</string>
 
@@ -536,7 +536,7 @@
     <string name="encrypted_backup_password_body">Choose a password for this local backup file. BeamDocs cannot recover it if you forget it.</string>
     <string name="encrypted_backup_password_label">Backup password</string>
     <string name="encrypted_backup_password_hint">Use at least 8 characters. Keep it somewhere safe.</string>
-    <string name="encrypted_backup_scope_note">Included: documents, edits, folders, favourites, due dates and what BeamDocs learned from your sorting. Not included: recognised text, app settings and unfinished scans.</string>
+    <string name="encrypted_backup_scope_note">Included: documents, edits, folders, important marks, due dates and what BeamDocs learned from your sorting. Not included: recognised text, app settings and unfinished scans.</string>
     <string name="encrypted_backup_include_signature">Include saved signature</string>
     <string name="encrypted_backup_finished">Backup created.</string>
     <string name="encrypted_backup_finished_with_issues">Backup created, but some PDFs were skipped.</string>
@@ -784,4 +784,16 @@
     <string name="settings_free_pro_info_desc_pro">Pro is active: unlimited documents</string>
     <string name="document_list_today">Today</string>
     <string name="document_list_yesterday">Yesterday</string>
+    <string name="documents_segment_all">All</string>
+    <string name="documents_filter_with_due_date">With due date</string>
+    <string name="documents_filter_empty_title">No documents in this filter</string>
+    <string name="documents_filter_show_all">Show all</string>
+    <plurals name="documents_option_documents_a11y">
+        <item quantity="one">%1$s, %2$d document</item>
+        <item quantity="other">%1$s, %2$d documents</item>
+    </plurals>
+    <plurals name="documents_option_folders_a11y">
+        <item quantity="one">%1$s, %2$d folder</item>
+        <item quantity="other">%1$s, %2$d folders</item>
+    </plurals>
 </resources>

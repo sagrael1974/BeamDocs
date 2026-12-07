@@ -17,6 +17,8 @@ internal enum class ShellPresentation {
 
 internal enum class BottomDestination(val route: String) {
     Start(Routes.DOCUMENTS),
+
+    /** Dokumenty tab (historical name): its root offers "Wszystkie" and the folder hub "Foldery". */
     Folders(Routes.FOLDERS),
     Favorites(Routes.FAVORITES),
     Settings(Routes.SETTINGS);

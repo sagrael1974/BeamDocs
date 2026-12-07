@@ -6,6 +6,8 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.rememberShareManager
 
 enum class DocumentsTopLevelMode {
     Home,
+
+    /** Dokumenty tab (historical name): its root offers "Wszystkie" and the folder hub "Foldery". */
     Folders,
     Favorites
 }

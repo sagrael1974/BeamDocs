@@ -32,10 +32,10 @@
     <string name="search_documents_pro">Rechercher documents</string>
     <string name="bottom_nav_home">Accueil</string>
     <string name="folders">Dossiers</string>
-    <string name="favorites">Favoris</string>
-    <string name="action_add_to_favorites">Ajouter aux favoris</string>
-    <string name="action_remove_from_favorites">Retirer des favoris</string>
-    <string name="favorites_empty_title">Aucun favori</string>
+    <string name="favorites">Importants</string>
+    <string name="action_add_to_favorites">Marquer comme important</string>
+    <string name="action_remove_from_favorites">Retirer des importants</string>
+    <string name="favorites_empty_title">Aucun document important</string>
     <string name="favorites_empty_body">Choisissez « %1$s » dans le menu du document.</string>
     <string name="documents_header">Documents</string>
     <string name="view_all">Tout voir</string>
@@ -739,7 +739,7 @@
     <string name="encrypted_backup_password_body">Choisissez un mot de passe pour ce fichier de sauvegarde local. BeamDocs ne peut pas le récupérer si vous l’oubliez.</string>
     <string name="encrypted_backup_password_label">Mot de passe de sauvegarde</string>
     <string name="encrypted_backup_password_hint">Utilisez au moins 8 caractères. Conservez-le en lieu sûr.</string>
-    <string name="encrypted_backup_scope_note">Inclus : documents, modifications, dossiers, favoris, échéances et ce que BeamDocs a appris de votre classement. Non inclus : texte reconnu, réglages de l’app et numérisations inachevées.</string>
+    <string name="encrypted_backup_scope_note">Inclus : documents, modifications, dossiers, marques d’importance, échéances et ce que BeamDocs a appris de votre classement. Non inclus : texte reconnu, réglages de l’app et numérisations inachevées.</string>
     <string name="encrypted_backup_include_signature">Inclure la signature enregistrée</string>
     <string name="encrypted_backup_finished">Backup créé.</string>
     <string name="encrypted_backup_finished_with_issues">Backup créé, mais certains PDF ont été ignorés.</string>
@@ -780,4 +780,16 @@
     <string name="encrypted_restore_failed">Échec de la restauration. La bibliothèque actuelle n’a pas été remplacée.</string>
     <string name="document_list_today">Aujourd’hui</string>
     <string name="document_list_yesterday">Hier</string>
+    <string name="documents_segment_all">Tous</string>
+    <string name="documents_filter_with_due_date">Avec échéance</string>
+    <string name="documents_filter_empty_title">Aucun document dans ce filtre</string>
+    <string name="documents_filter_show_all">Tout afficher</string>
+    <plurals name="documents_option_documents_a11y">
+        <item quantity="one">%1$s, %2$d document</item>
+        <item quantity="other">%1$s, %2$d documents</item>
+    </plurals>
+    <plurals name="documents_option_folders_a11y">
+        <item quantity="one">%1$s, %2$d dossier</item>
+        <item quantity="other">%1$s, %2$d dossiers</item>
+    </plurals>
 </resources>

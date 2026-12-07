@@ -15,6 +15,8 @@ internal enum class DocumentsContentState {
 /** Which documents surface a view is drawn on, whatever its result or selection. */
 internal enum class DocumentsSurface {
     Start,
+
+    /** The Dokumenty tab root (historical name): both segments, "Wszystkie" and the folder hub. */
     FoldersHub,
     DocumentList,
     Favorites
@@ -22,7 +24,7 @@ internal enum class DocumentsSurface {
 
 /**
  * The surface of a view. A nested list ([forceDocumentList]) never shows the Start dashboard; the
- * Folders tab shows its hub until a folder or filter is chosen.
+ * Dokumenty tab shows its root, either segment, until a folder or filter is chosen.
  */
 internal fun documentsSurfaceOf(
     topLevelMode: DocumentsTopLevelMode,
@@ -53,8 +55,14 @@ internal data class DocumentsScreenModes(
     val isHomeInlineSearchActive: Boolean,
     val showHomeDashboard: Boolean,
     val showHomeEmptyWelcome: Boolean,
+    /** The Dokumenty root header (either segment) is up: at the root, not selecting. */
     val isFoldersRoot: Boolean,
+
+    /** The folder hub segment renders the content. */
     val showFoldersRoot: Boolean,
+
+    /** The "Wszystkie" segment renders the content, also while selecting (switch and chips disabled). */
+    val showAllDocumentsRoot: Boolean,
     val isFavoritesRoot: Boolean,
     val hasDocumentsForOverflow: Boolean
 )
@@ -67,7 +75,8 @@ internal fun documentsScreenModesOf(
     selectedIds: Set<Long>,
     currentFilter: FolderFilter,
     categoryFilter: String?,
-    quickFilter: QuickFilter?
+    quickFilter: QuickFilter?,
+    rootSegment: DocumentsSegment
 ): DocumentsScreenModes {
     val isSelectionMode = selectedIds.isNotEmpty()
     val isAtTopLevelRoot =
@@ -107,12 +116,16 @@ internal fun documentsScreenModesOf(
             !isSelectionMode &&
             isAtTopLevelRoot,
         showFoldersRoot = surface == DocumentsSurface.FoldersHub &&
+            rootSegment == DocumentsSegment.Folders &&
             !isSelectionMode &&
             (
                 uiState is DocumentsUiState.Success ||
                     uiState is DocumentsUiState.Empty ||
                     uiState is DocumentsUiState.Loading
                 ),
+        showAllDocumentsRoot = surface == DocumentsSurface.FoldersHub &&
+            rootSegment == DocumentsSegment.All &&
+            uiState !is DocumentsUiState.Error,
         isFavoritesRoot = topLevelMode == DocumentsTopLevelMode.Favorites &&
             !isSelectionMode &&
             isAtTopLevelRoot,

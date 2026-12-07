@@ -12,36 +12,52 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeaderFrame
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsScreenState
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsSegment
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.isFolderViewAdjusted
 
+/**
+ * The Dokumenty root header: the tab's title and Search on both segments, plus the segment's own
+ * action - the folder sort/show sheet with its active indicator on "Foldery", the shared document
+ * sort on "Wszystkie".
+ */
 @Composable
-internal fun FoldersRootTopBar(
-    onSearchClick: () -> Unit,
-    showFilterAction: Boolean,
-    filterAdjusted: Boolean,
-    onFilterClick: () -> Unit
-) {
+internal fun DocumentsTabRootTopBar(state: DocumentsScreenState) {
+    val segment = state.documentsSegment
     BeamTopLevelHeaderFrame {
-        FoldersSummaryTopBarContent(
-            onSearchClick = onSearchClick,
-            showFilterAction = showFilterAction,
-            filterAdjusted = filterAdjusted,
-            onFilterClick = onFilterClick
+        DocumentsTabRootTopBarContent(
+            onSearchClick = state::openFolderSearch,
+            segmentAction = when (segment) {
+                DocumentsSegment.Folders -> if (state.folderFilterActionAvailable) {
+                    val adjusted = isFolderViewAdjusted(state.folderSort, state.folderShowFilters)
+                    TopActionPillAction(
+                        icon = BeamIcons.Tune,
+                        contentDescription = stringResource(R.string.folder_filter_sort),
+                        showActiveDot = adjusted,
+                        stateDescription = stringResource(R.string.folder_filter_state_active).takeIf { adjusted },
+                        onClick = { state.showFolderFilterSheet = true }
+                    )
+                } else {
+                    null
+                }
+                DocumentsSegment.All -> TopActionPillAction(
+                    icon = BeamIcons.Sort,
+                    contentDescription = stringResource(R.string.sort_title),
+                    onClick = { state.showSortDialog = true }
+                )
+            }
         )
     }
 }
 
 @Composable
-private fun FoldersSummaryTopBarContent(
+private fun DocumentsTabRootTopBarContent(
     onSearchClick: () -> Unit,
-    showFilterAction: Boolean,
-    filterAdjusted: Boolean,
-    onFilterClick: () -> Unit
+    segmentAction: TopActionPillAction?
 ) {
     val searchLabel = stringResource(R.string.folder_search_placeholder)
-    val filterLabel = stringResource(R.string.folder_filter_sort)
-    val filterActiveState = stringResource(R.string.folder_filter_state_active)
     BeamTopLevelHeader(
-        title = stringResource(R.string.folders),
+        title = stringResource(R.string.documents_header),
         modifier = Modifier
             .padding(
                 start = BeamUi.space16,
@@ -57,17 +73,7 @@ private fun FoldersSummaryTopBarContent(
                             onClick = onSearchClick
                         )
                     )
-                    if (showFilterAction) {
-                        add(
-                            TopActionPillAction(
-                                icon = BeamIcons.Tune,
-                                contentDescription = filterLabel,
-                                showActiveDot = filterAdjusted,
-                                stateDescription = filterActiveState.takeIf { filterAdjusted },
-                                onClick = onFilterClick
-                            )
-                        )
-                    }
+                    segmentAction?.let(::add)
                 }
             )
         }

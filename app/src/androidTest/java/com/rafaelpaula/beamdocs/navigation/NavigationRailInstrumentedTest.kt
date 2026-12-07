@@ -174,7 +174,7 @@ class NavigationRailInstrumentedTest {
         val rail = railBounds()
         listOf(
             CoreUiR.string.bottom_nav_home,
-            CoreUiR.string.folders,
+            CoreUiR.string.documents_header,
             CoreUiR.string.favorites,
             CoreUiR.string.settings
         ).forEach { label ->

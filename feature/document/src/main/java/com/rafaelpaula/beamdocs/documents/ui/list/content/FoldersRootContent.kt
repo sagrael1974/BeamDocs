@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListLayout
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsScreenBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsScreenState
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsSegment
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsUiState
 import com.rafaelpaula.beamdocs.documents.ui.list.FolderHubSearchBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
@@ -84,11 +85,19 @@ internal fun FoldersSearchResultsContent(
         data = data.toHubData(),
         search = search.toHubInput(query = search.query),
         filters = data.toFilterInput(screenState),
+        // A folder hit leaves Search for good: the drill-down's Back returns to the root "Foldery".
         actions = folderHubActionsOf(
             screenState = screenState,
             callbacks = callbacks,
             onSearchClose = onSearchClose
-        ),
+        ).let { actions ->
+            actions.copy(
+                onFolderClick = { folder ->
+                    onSearchClose()
+                    actions.onFolderClick(folder)
+                }
+            )
+        },
         horizontalPadding = layout.horizontalContentPadding,
         bottomContentPadding = layout.bottomContentPadding
     )
@@ -135,12 +144,16 @@ private fun folderHubActionsOf(
         onDocumentPressStart = callbacks.onDocumentPressStart,
         onDocumentAction = callbacks.onAction,
         thumbnails = callbacks.thumbnails,
+        // A folder opens from the "Foldery" segment, so its Back always lands there.
         onFolderClick = {
+            screenState.selectDocumentsSegment(DocumentsSegment.Folders)
             callbacks.onAction(DocumentsAction.SetFilter(FolderFilter.Folder(it.id, it.name)))
         },
         onFolderOptionsClick = { callbacks.onAction(DocumentsAction.RequestDeleteFolder(it)) },
         onCreateFolder = { callbacks.onAction(DocumentsAction.CreateFolder(it)) },
+        // The hub shows the created folder, so Search hands over to the "Foldery" segment.
         onCreateFolderFromSearch = {
+            screenState.selectDocumentsSegment(DocumentsSegment.Folders)
             callbacks.onAction(DocumentsAction.CreateFolderFromSearch(it))
         }
     )
