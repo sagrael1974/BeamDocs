@@ -156,7 +156,8 @@ and the nested Przypomnienia list):**
   Terminy root.
 - The settings tab and screen title read `Opcje` (key `options`, see
   Settings). System Back on the idle Terminy root follows the rule for every
-  tab other than Start, unchanged by this slice.
+  tab other than Start, unchanged by this slice: the task moves to the
+  background and resume shows Terminy (Back to Start is S4b).
 
 ## Core Loop
 
@@ -1612,7 +1613,8 @@ Terminy (the former Przypomnienia list) is a top-level tab on route
   every tab; the empty state opens the nested "all documents" list with origin
   `dueDates`, Terminy stays lit and Back returns to the Terminy root; Detail
   opened from Terminy returns to Terminy at the same place; system Back on the
-  idle root follows the rule for every top-level tab other than Start; Scan is
+  idle root follows the rule for every top-level tab other than Start (the task
+  moves to the background, resume shows Terminy); Scan is
   shown and enabled as on the other document tabs; an idle Terminy clears stale
   acquisition chrome like the other tabs, while a running scan or import keeps
   its guard.
