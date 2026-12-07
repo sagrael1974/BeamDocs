@@ -84,7 +84,7 @@ internal val BottomDestination.labelRes: Int
         BottomDestination.Start -> CoreUiR.string.bottom_nav_home
         BottomDestination.Folders -> CoreUiR.string.documents_header
         BottomDestination.DueDates -> CoreUiR.string.reminders_screen_title
-        BottomDestination.Settings -> CoreUiR.string.settings
+        BottomDestination.Settings -> CoreUiR.string.options
     }
 
 internal val BottomDestination.icon: ImageVector

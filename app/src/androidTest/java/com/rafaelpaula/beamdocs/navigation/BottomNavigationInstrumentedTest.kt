@@ -52,7 +52,7 @@ class BottomNavigationInstrumentedTest {
     private val startLabel get() = string(CoreUiR.string.bottom_nav_home)
     private val documentsLabel get() = string(CoreUiR.string.documents_header)
     private val dueDatesLabel get() = string(CoreUiR.string.reminders_screen_title)
-    private val settingsLabel get() = string(CoreUiR.string.settings)
+    private val settingsLabel get() = string(CoreUiR.string.options)
     private val scanDescription get() = string(CoreUiR.string.cd_scan_fab)
     private val importPdfLabel get() = string(CoreUiR.string.import_pdf)
 

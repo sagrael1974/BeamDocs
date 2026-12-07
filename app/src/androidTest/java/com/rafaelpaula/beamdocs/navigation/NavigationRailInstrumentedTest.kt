@@ -99,7 +99,7 @@ class NavigationRailInstrumentedTest {
         // under its icon, on Scan's axis, not moved beside it. The rail's own bounds include the
         // start inset, so its centre is not the column's.
         val axis = (scan.left + scan.right) / 2
-        listOf(start, tabBounds(CoreUiR.string.settings)).forEach { label ->
+        listOf(start, tabBounds(CoreUiR.string.options)).forEach { label ->
             assertEquals("label $label is off Scan's axis", axis.value, ((label.left + label.right) / 2).value, 2f)
         }
     }
@@ -156,12 +156,12 @@ class NavigationRailInstrumentedTest {
     @Test
     fun aHiddenScanKeepsTheTabsWhereTheyWere() {
         composeRule.setContent { RailOverContent(scene) }
-        val settingsBefore = tabBounds(CoreUiR.string.settings)
+        val settingsBefore = tabBounds(CoreUiR.string.options)
 
         composeRule.runOnIdle { scene.scanVisible.value = false }
         composeRule.waitForIdle()
 
-        assertEquals(settingsBefore, tabBounds(CoreUiR.string.settings))
+        assertEquals(settingsBefore, tabBounds(CoreUiR.string.options))
         composeRule.assertNoAccessibleNode(string(CoreUiR.string.cd_scan_fab))
         assertEquals(4, composeRule.accessibleTabCount())
     }
@@ -176,7 +176,7 @@ class NavigationRailInstrumentedTest {
             CoreUiR.string.bottom_nav_home,
             CoreUiR.string.documents_header,
             CoreUiR.string.reminders_screen_title,
-            CoreUiR.string.settings
+            CoreUiR.string.options
         ).forEach { label ->
             val tab = tabBounds(label)
             assertTrue("${string(label)} ends at ${tab.bottom}, below the rail ending at ${rail.bottom}", tab.bottom <= rail.bottom)

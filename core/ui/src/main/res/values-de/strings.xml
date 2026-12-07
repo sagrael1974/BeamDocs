@@ -187,6 +187,8 @@
 
     <!-- Settings -->
     <string name="settings">Einstellungen</string>
+    <!-- The in-app settings tab and screen title (S4, 2026-12-07); `settings` names the phone's own settings. -->
+    <string name="options">Optionen</string>
     <string name="appearance">Erscheinungsbild</string>
     <string name="theme">Design</string>
     <string name="theme_system">Standard</string>
