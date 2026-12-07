@@ -129,8 +129,8 @@ class DocumentsStartBInstrumentedTest {
             assertTrue("$chosen view all link in ${hex(b.primaryLabel.toArgb())}", contains(link, b.primaryLabel))
             val heading = composeRule.onNode(hasText(string(R.string.recent_documents)), useUnmergedTree = true)
             assertTrue("$chosen section heading in on-surface", contains(heading, b.onSurface))
-            val title = composeRule.onNode(hasText(string(R.string.bottom_nav_home)) and hasAnyAncestor(hasTestTag(DocumentListTestTags.TopBar)))
-            assertTrue("$chosen Start title in on-surface", contains(title, b.onSurface))
+            val title = composeRule.onNode(hasText("BeamDocs") and hasAnyAncestor(hasTestTag(DocumentListTestTags.TopBar)))
+            assertTrue("$chosen BeamDocs mark in on-surface", contains(title, b.onSurface))
         }
     }
 

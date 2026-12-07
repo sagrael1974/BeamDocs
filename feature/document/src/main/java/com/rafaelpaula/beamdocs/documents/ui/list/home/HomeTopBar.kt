@@ -28,22 +28,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDocsWordmark
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeaderFrame
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTitleStyle
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsImportAction
 
 /**
- * The Start header: one opaque bar under the status bar, outside the list, so the title, the
+ * The Start header: one opaque bar under the status bar, outside the list, so the BeamDocs mark, the
  * `Dodaj plik` action, the search field and the selection count never scroll. It owns the
- * status-bar inset of the Start screen. The title row sits at [HomeStartInsets.title], the search
+ * status-bar inset of the Start screen. The mark row sits at [HomeStartInsets.title], the search
  * field at [HomeStartInsets.content] (D1 of step 2 slice 2.2).
  *
- * In selection the count and Clear replace the title and the action; the field stays in place,
+ * In selection the count and Clear replace the mark and the action; the field stays in place,
  * disabled, so the list below does not jump.
  */
 @Composable
@@ -73,14 +73,14 @@ internal fun HomeTopBar(
                     .semantics { if (selectionActive) liveRegion = LiveRegionMode.Polite },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // At least the action's height, so the title does not move when the action arrives.
+                // At least the action's height, so the mark does not move when the action arrives.
                 Box(
                     modifier = Modifier.weight(1f).heightIn(min = BeamUi.minTouchTarget),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    // The Start title keeps its place (invisible) under the count, so the header
+                    // The Start mark keeps its place (invisible) under the count, so the header
                     // has one height in and out of selection and the field below never jumps.
-                    StartTitle(visible = !selectionActive)
+                    StartMark(visible = !selectionActive)
                     if (selectionActive) SelectionTitle(selectionCount)
                 }
                 when {
@@ -111,19 +111,22 @@ internal fun HomeTopBar(
     }
 }
 
+/**
+ * The BeamDocs mark in the place of the screen title (navigation v2 S2): the one wordmark, at the
+ * `displaySmall` 30/36 size, "Beam" in the text colour and "Docs" in the primary accent. It is the
+ * screen's heading and its visible text is its accessible name, so no string resource is added.
+ * Under the selection count it keeps its place invisible and out of semantics.
+ */
 @Composable
-private fun StartTitle(visible: Boolean) {
-    Text(
-        text = stringResource(R.string.bottom_nav_home),
+private fun StartMark(visible: Boolean) {
+    BeamDocsWordmark(
         modifier = if (visible) {
             Modifier.semantics { heading() }
         } else {
             Modifier.alpha(0f).clearAndSetSemantics {}
         },
-        style = BeamType.screenTitle,
-        color = BeamColors.current.text,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
+        style = MaterialTheme.typography.displaySmall,
+        color = BeamColors.current.text
     )
 }
 

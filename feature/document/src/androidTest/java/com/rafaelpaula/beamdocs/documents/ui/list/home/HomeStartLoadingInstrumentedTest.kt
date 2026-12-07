@@ -19,6 +19,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -149,7 +150,7 @@ class HomeStartLoadingInstrumentedTest(private val fontScale: Float) {
     }
 
     private fun startTitle(): Rect =
-        bounds(composeRule.onNodeWithText(composeRule.activity.getString(R.string.bottom_nav_home)))
+        bounds(composeRule.onNode(hasText("BeamDocs") and hasAnyAncestor(hasTestTag(DocumentListTestTags.TopBar))))
 
     @Test
     fun emptyResultNeverShowsTheHeaderActions() {
