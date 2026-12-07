@@ -235,7 +235,7 @@
     <string name="home_folder_hint_title">In Ordnern organisieren</string>
     <string name="home_next_step_hint">Halte ein Dokument gedrückt und tippe dann auf das Ordner-Symbol.</string>
     <string name="filtered_empty_message">Keine Dokumente in dieser Ansicht gefunden.</string>
-    <string name="empty_unsorted_documents">Keine unsortierten Dokumente.</string>
+    <string name="empty_unsorted_documents">Keine Dokumente ohne Ordner.</string>
     <string name="empty_folder_documents">Dieser Ordner ist leer. Wähle „%1$s“ im Dokumentmenü.</string>
     <string name="empty_folder_view_all_documents">Alle Dokumente anzeigen</string>
     <string name="empty_receipts_documents">Keine Belege in dieser Ansicht.</string>
@@ -314,7 +314,7 @@
     <string name="error_folder_already_exists">Ein Ordner mit diesem Namen existiert bereits.</string>
     <string name="error_folder_create_failed">Ordner konnte nicht erstellt werden.</string>
     <string name="error_folder_rename_failed">Ordner konnte nicht umbenannt werden.</string>
-    <string name="unfiled_documents">Unsortiert</string>
+    <string name="unfiled_documents">Ohne Ordner</string>
 
     <!-- Privacy & Transparenz -->
     <string name="privacy">Datenschutz</string>
@@ -382,7 +382,7 @@
     <string name="smart_row_open_review">Vorschlag pr&#252;fen</string>
     <string name="smart_folder">Ordner</string>
     <string name="smart_analyzing_body">OCR l&#228;uft. Vorschl&#228;ge erscheinen hier, sobald der Text bereit ist.</string>
-    <string name="no_folder">Kein Ordner</string>
+    <string name="no_folder">Ohne Ordner</string>
 
     <!-- Smart Suggestions -->
     <string name="no_documents_title">Noch keine Dokumente</string>
@@ -688,7 +688,7 @@
     <string name="folders_organize_screen_title">Ordner</string>
     <string name="folders_inbox_label">EINGANG</string>
     <string name="folders_unfiled_title">Ohne Ordner</string>
-    <string name="folders_shortcut_unfiled_title">Unsortiert</string>
+    <string name="folders_shortcut_unfiled_title">Ohne Ordner</string>
     <string name="folders_shortcut_reminders_title">Fristen</string>
     <string name="folders_unfiled_subtitle">Dokumente zum Zuordnen</string>
     <string name="folders_empty_no_documents_title">Noch keine Ordner</string>

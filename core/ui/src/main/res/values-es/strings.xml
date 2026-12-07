@@ -255,7 +255,7 @@
     <string name="error_folder_already_exists">Ya existe una carpeta con este nombre.</string>
     <string name="error_folder_create_failed">No se pudo crear la carpeta.</string>
     <string name="error_folder_rename_failed">No se pudo cambiar el nombre de la carpeta.</string>
-    <string name="unfiled_documents">Sin clasificar</string>
+    <string name="unfiled_documents">Sin carpeta</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy_local_only">Solo procesamiento local</string>
@@ -287,7 +287,7 @@
     <string name="home_folder_hint_title">Organizar en carpetas</string>
     <string name="home_next_step_hint">Mantén pulsado un documento y toca el icono de carpeta.</string>
     <string name="filtered_empty_message">No se encontraron documentos en esta vista.</string>
-    <string name="empty_unsorted_documents">No hay documentos sin clasificar.</string>
+    <string name="empty_unsorted_documents">No hay documentos sin carpeta.</string>
     <string name="empty_folder_documents">Esta carpeta está vacía. Elige «%1$s» en el menú del documento.</string>
     <string name="empty_folder_view_all_documents">Mostrar todos los documentos</string>
     <string name="empty_receipts_documents">No hay recibos en esta vista.</string>

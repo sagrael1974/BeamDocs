@@ -254,7 +254,7 @@
     <string name="error_folder_already_exists">Un dossier avec ce nom existe déjà.</string>
     <string name="error_folder_create_failed">Impossible de créer le dossier.</string>
     <string name="error_folder_rename_failed">Impossible de renommer le dossier.</string>
-    <string name="unfiled_documents">Non classé</string>
+    <string name="unfiled_documents">Sans dossier</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy_local_only">Traitement local uniquement</string>
@@ -287,7 +287,7 @@
     <string name="home_folder_hint_title">Organiser en dossiers</string>
     <string name="home_next_step_hint">Maintenez un document appuyé, puis touchez l’icône de dossier.</string>
     <string name="filtered_empty_message">Aucun document trouvé dans cette vue.</string>
-    <string name="empty_unsorted_documents">Aucun document non classé.</string>
+    <string name="empty_unsorted_documents">Aucun document sans dossier.</string>
     <string name="empty_folder_documents">Ce dossier est vide. Choisissez « %1$s » dans le menu du document.</string>
     <string name="empty_folder_view_all_documents">Afficher tous les documents</string>
     <string name="empty_receipts_documents">Aucun reçu dans cette vue.</string>
@@ -377,7 +377,7 @@
     <string name="smart_row_open_review">Vérifier la suggestion</string>
     <string name="smart_folder">Dossier</string>
     <string name="smart_analyzing_body">L’OCR est en cours. Les suggestions apparaîtront ici lorsque le texte sera prêt.</string>
-    <string name="no_folder">Aucun dossier</string>
+    <string name="no_folder">Sans dossier</string>
     <string name="sign_document_title">Signer le document</string>
     <string name="add_signature_prompt">Ajoutez votre signature pour signer ce PDF localement.</string>
     <string name="signature_first_time_body">Dessinez, numérisez ou choisissez une photo. La signature va uniquement dans ce document, sauf si vous l\'enregistrez pour la prochaine fois.</string>

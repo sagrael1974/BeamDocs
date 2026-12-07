@@ -255,7 +255,7 @@
     <string name="error_folder_already_exists">Esiste già una cartella con questo nome.</string>
     <string name="error_folder_create_failed">Impossibile creare la cartella.</string>
     <string name="error_folder_rename_failed">Impossibile rinominare la cartella.</string>
-    <string name="unfiled_documents">Non archiviato</string>
+    <string name="unfiled_documents">Senza cartella</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy_local_only">Solo elaborazione locale</string>
@@ -287,7 +287,7 @@
     <string name="home_folder_hint_title">Organizza in cartelle</string>
     <string name="home_next_step_hint">Tieni premuto un documento, poi tocca l?icona della cartella.</string>
     <string name="filtered_empty_message">Nessun documento trovato in questa vista.</string>
-    <string name="empty_unsorted_documents">Nessun documento non ordinato.</string>
+    <string name="empty_unsorted_documents">Nessun documento senza cartella.</string>
     <string name="empty_folder_documents">Questa cartella è vuota. Scegli «%1$s» nel menu del documento.</string>
     <string name="empty_folder_view_all_documents">Mostra tutti i documenti</string>
     <string name="empty_receipts_documents">Nessuna ricevuta in questa vista.</string>
@@ -377,7 +377,7 @@
     <string name="smart_row_open_review">Controlla il suggerimento</string>
     <string name="smart_folder">Cartella</string>
     <string name="smart_analyzing_body">OCR è in corso. I suggerimenti appariranno qui quando il testo sarà pronto.</string>
-    <string name="no_folder">Nessuna cartella</string>
+    <string name="no_folder">Senza cartella</string>
     <string name="sign_document_title">Firma documento</string>
     <string name="add_signature_prompt">Aggiungi la tua firma per firmare questo PDF localmente.</string>
     <string name="signature_first_time_body">Disegna, digitalizza o scegli una foto. La firma va solo in questo documento, a meno che tu non la salvi per la prossima volta.</string>

@@ -240,7 +240,7 @@
     <string name="home_folder_hint_title">Organize in folders</string>
     <string name="home_next_step_hint">Press and hold a document, then tap the folder icon.</string>
     <string name="filtered_empty_message">No documents found in this view.</string>
-    <string name="empty_unsorted_documents">No unsorted documents.</string>
+    <string name="empty_unsorted_documents">No documents without a folder.</string>
     <string name="empty_folder_documents">This folder is empty. Choose “%1$s” in the document menu.</string>
     <string name="empty_folder_view_all_documents">Show all documents</string>
     <string name="empty_receipts_documents">No receipts in this view.</string>
@@ -322,7 +322,7 @@
     <string name="error_folder_already_exists">A folder with this name already exists.</string>
     <string name="error_folder_create_failed">Could not create the folder.</string>
     <string name="error_folder_rename_failed">Could not rename the folder.</string>
-    <string name="unfiled_documents">Unfiled</string>
+    <string name="unfiled_documents">No folder</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy">Privacy</string>
@@ -693,8 +693,8 @@
     <string name="correction_memory_forget_issuer_done">Learned pattern forgotten.</string>
     <string name="folders_organize_screen_title">Organize</string>
     <string name="folders_inbox_label">Inbox</string>
-    <string name="folders_unfiled_title">Unfiled</string>
-    <string name="folders_shortcut_unfiled_title">Unsorted</string>
+    <string name="folders_unfiled_title">No folder</string>
+    <string name="folders_shortcut_unfiled_title">No folder</string>
     <string name="folders_shortcut_reminders_title">Due dates</string>
     <string name="folders_unfiled_subtitle">Documents to assign</string>
     <string name="folders_empty_no_documents_title">No folders yet</string>

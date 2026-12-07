@@ -254,7 +254,7 @@
     <string name="home_folder_hint_title">Organizuj w folderach</string>
     <string name="home_next_step_hint">Przytrzymaj dokument, a potem stuknij ikonę folderu.</string>
     <string name="filtered_empty_message">Nie znaleziono dokumentów w tym widoku.</string>
-    <string name="empty_unsorted_documents">Brak nieprzypisanych dokumentów.</string>
+    <string name="empty_unsorted_documents">Brak dokumentów bez folderu.</string>
     <string name="empty_folder_documents">Ten folder jest pusty. Wybierz „%1$s” w menu dokumentu.</string>
     <string name="empty_folder_view_all_documents">Pokaż wszystkie dokumenty</string>
     <string name="empty_receipts_documents">Brak rachunków w tym widoku.</string>
@@ -331,7 +331,7 @@
     <string name="error_folder_already_exists">Folder o tej nazwie juz istnieje.</string>
     <string name="error_folder_create_failed">Nie udało się utworzyć folderu.</string>
     <string name="error_folder_rename_failed">Nie udało się zmienić nazwy folderu.</string>
-    <string name="unfiled_documents">Nieprzypisane</string>
+    <string name="unfiled_documents">Bez folderu</string>
     
     <!-- Privacy & Transparency -->
     <string name="privacy">Prywatność</string>
@@ -399,7 +399,7 @@
     <string name="smart_row_open_review">Sprawd&#378; sugesti&#281;</string>
     <string name="smart_folder">Folder</string>
     <string name="smart_analyzing_body">OCR jest w toku. Sugestie pojawi&#261; si&#281; tutaj, gdy tekst b&#281;dzie gotowy.</string>
-    <string name="no_folder">Brak folderu</string>
+    <string name="no_folder">Bez folderu</string>
 
     <!-- Smart Suggestions -->
     <string name="share">Udostępnij</string>

@@ -287,7 +287,7 @@
     <string name="home_folder_hint_title">Organizar em pastas</string>
     <string name="home_next_step_hint">Pressione e segure um documento, depois toque no ícone de pasta.</string>
     <string name="filtered_empty_message">Nenhum documento encontrado nesta visualização.</string>
-    <string name="empty_unsorted_documents">Nenhum documento não classificado.</string>
+    <string name="empty_unsorted_documents">Nenhum documento sem pasta.</string>
     <string name="empty_folder_documents">Esta pasta está vazia. Escolha “%1$s” no menu do documento.</string>
     <string name="empty_folder_view_all_documents">Mostrar todos os documentos</string>
     <string name="empty_receipts_documents">Nenhum recibo nesta visualização.</string>
