@@ -12,6 +12,9 @@ an implementation reference until its accepted decision is promoted here or to
 decision in either owner document. Existing route/code names may still use
 `Home`, `Folders` and `Settings`, but user-facing redesign copy uses `Start`,
 `Foldery`, `Ulubione`, `Ustawienia`, `Nazwa dokumentu` and `Folder`.
+Navigation v2 (2026-12-06, below) changes these tab labels per slice: S3
+replaces `Foldery` with `Dokumenty`, S4 replaces `Ulubione` with `Terminy` and
+`Ustawienia` with `Opcje`; until each lands, the current label is production.
 
 **2026-09-06 design-consistency target (pending implementation):** the
 navigation states in
@@ -56,10 +59,14 @@ recorded in their sections below with `supersedes 2026-11-28`:
   replace the header search action, the due-date bar and the no-heading rule
   (Start / Home Route).
 - Ulubione: filter chips are a new feature in the redesign (Ulubione).
+  *(superseded 2026-12-06: the chips move to the Dokumenty filters, see
+  navigation v2 below)*
 - Szukaj: a one-line recognized-text snippet under a result whose match is in
   the recognized text (Start / Home Route, search bullet).
 - Onboarding: three screens accepted as the direction, built only with the
   Free/Pro plan (First Launch / Welcome Value).
+  *(withdrawn 2026-12-06: first run stays one screen, see First Launch /
+  Welcome Value)*
 - Group 2: wrong-password error inside the restore dialog, tonal "Przywróć z
   kopii", navy App Lock screen, spinner inside "Utwórz backup" (Settings).
 
@@ -67,6 +74,41 @@ Not superseded: routes, tab order, selected origin, Scan/import ownership, the
 full-screen search overlay and its Back behaviour, selection mode and bulk
 actions, App Lock policy, backup/restore semantics and every storage or
 security workflow. Each screen slice in step 2 plans its own details first.
+
+**2026-12-06 navigation v2 (accepted direction, Rafael; pending work order
+step 2 slices S2-S4):** from the canvas proposal "Start i nawigacja v2" (page
+B, 2026-12-01) only two things are accepted:
+
+- Tabs: `Start`, `Dokumenty`, `Terminy`, `Opcje` replace `Start`, `Foldery`,
+  `Ulubione`, `Ustawienia`. Foldery become part of Dokumenty; Ulubione stop
+  being a tab and become a filter in Dokumenty; Terminy (today the nested
+  Przypomnienia list) gets its own tab in Ulubione's place. The exact
+  localized wording of every new label is confirmed in the slice that
+  introduces it.
+- Start header: the BeamDocs mark replaces the word `Start` (S2). The tab
+  label stays `Start`.
+
+Not accepted: a two-tile bento, a full-width navigation bar with a labelled
+Scan above it, and the colour experiments. Start's content (slice 2.2) and the
+2.3a pill bar stay.
+
+Cutover per slice: S2 the Start header; S3 Dokumenty in place of Foldery; S4
+Terminy in place of Ulubione, removal of the Ulubione tab and the `Opcje`
+label. Until each lands, the routes, tab order, selected origin
+(`DocumentListOrigin`), reselect, the navigation rail, the Przypomnienia
+entries and the Foldery and Ulubione sections describe production and stay in
+force. Routes are protected: S3 and S4 each record their own contract here
+with `supersedes 2026-12-06` items and their own scope. The 2026-11-28
+Ulubione filter chips move to the Dokumenty filters. Open until those slices:
+what Dokumenty holds and its exact filter set (board B-Dokumenty-v2 is a
+proposal: a `Wszystkie / Foldery` switch and filters Ulubione, Z terminem, Bez
+folderu, Podpisane); whether Ulubione is renamed `Ważne`; what the Start
+`Terminy` tile opens once Terminy is a tab (S4); what selected origin and Back
+from the nested Przypomnienia list become (S3, S4). The reminder notification
+keeps opening Document Detail over Start with its current gating; changing
+that needs its own decision. The step 2 screens Foldery and Ulubione are not
+built in Redesign B in their current shape. Until the Free/Pro plan (step 6),
+Terminy works for everyone.
 
 ## Core Loop
 
@@ -80,6 +122,10 @@ Ustawienia -> Appearance / Language / Privacy / Data & Backup / Signature / Free
 BeamDocs should feel like a fast local document desk. The primary Start action
 is normal scanning. PDF import is secondary. Signing is an explicit document
 action, not a question asked during every normal scan.
+
+The loop above is production. Navigation v2 (Redesign Decisions, 2026-12-06)
+changes its third line per slice: S3 replaces `Foldery` with `Dokumenty`, S4
+replaces `Ulubione` with `Terminy`.
 
 ## Navigation Map
 
@@ -112,7 +158,7 @@ graph TD
     Home -->|"Open document"| Detail
     Home -->|"Long-press document: multi-select"| BulkActions
     Folders -->|"Przypomnienia shortcut"| Reminders
-    Home -->|"Due-date summary bar"| Reminders
+    Home -->|"Terminy tile"| Reminders
     Home -->|"Bottom nav: Foldery"| Folders
     Home -->|"Bottom nav: Ulubione"| Favorites
     Home -->|"Bottom nav: Ustawienia"| Settings
@@ -168,6 +214,11 @@ graph TD
     SignatureSettings --> Settings
 ```
 
+The map shows production. Navigation v2 (Redesign Decisions, 2026-12-06)
+changes it per slice: S3 replaces the Foldery destination with Dokumenty, S4
+replaces Ulubione with a Terminy tab in place of the nested Przypomnienia
+list. Each slice redraws its part of the map.
+
 ## Screen Roles
 
 ### Cold Start Reveal
@@ -220,18 +271,23 @@ First launch may show `Poznaj BeamDocs` before Start:
   sits behind a labelled disclosure, collapsed on first run and expanded from
   Settings, and expanding it neither marks first run as seen nor navigates; it
   must not launch purchase or Google Play Billing work
-- **2026-11-28 accepted direction, not scheduled (Rafael):** the first-run
-  screen becomes three explanatory screens (canvas B-Onboarding-1/2/3): scan or
-  import; organise and find, with a Smart suggestion; everything stays on this
-  phone, ending in `Zacznij za darmo` and `Porównaj Free i Pro`. Screens 1-2
-  offer `Pomiń`, page dots and `Dalej`. It is implemented only together with the
-  Free/Pro plan, because screen 3 depends on it. Until then every rule above
-  stays in force. Onboarding is a protected flow: the new copy means new
-  localization keys, and the flag, Back and Settings-entry rules need their own
-  plan and explicit scope.
+- **Supersedes 2026-11-28 (Rafael, 2026-12-06): first run stays one screen.**
+  The accepted direction of three explanatory screens (canvas
+  B-Onboarding-1/2/3, to be built with the Free/Pro plan) is withdrawn:
+  tutorials do not improve task results and are skipped (NN/g), so the effort
+  goes into the empty Start instead. The boards stay on the canvas, unused.
+  Every rule above stays in force; a later onboarding change still needs its
+  own plan and explicit scope (flag, Back, Settings entry, localization keys).
 
 ### Start / Home Route
 
+- **2026-12-06 navigation v2 (accepted, pending slice S2):** the header shows
+  the BeamDocs mark in place of the `Start` title; `Dodaj plik`, the search
+  field and the rest of the 2.2 contract stay, including the screen heading
+  exposed to accessibility services and the 20 dp compact title inset (D1). S2
+  settles the mark's size and accessible label, records them here and in the
+  `BeamDocs_UI_System.md` Start header entry, and needs an explicit decision
+  to change the inset.
 - **Supersedes 2026-11-28 (Redesign B, Rafael; implemented in step 2 slice
   2.2 `redesign-b-start-structure`, decisions D1-D5 below, Rafael
   2026-11-30):** populated Start becomes, top to bottom: the
@@ -610,6 +666,11 @@ slices):**
 
 Foldery is the top-level organization surface:
 
+**2026-12-06 navigation v2 (accepted direction, pending S3):** Foldery stop
+being a tab and become part of Dokumenty. Until S3 records its contract here,
+every rule in this section is production; the step 2 Foldery screen is not
+built in Redesign B in this shape.
+
 - show `Unfiled` and all custom folders
 - create folders from the Folders root
 - open unfiled documents or a specific folder as a drill-down document list
@@ -661,6 +722,13 @@ Ulubione is the cross-folder favorite document surface:
   overflow, how a chip combines with search and selection mode, whether the
   chip survives a return from Detail like the shared list state, and the
   empty result. This does not lift the "no folder/filter chips on Start" rule.
+  **Superseded 2026-12-06 (navigation v2):** the chips are not built under the
+  Ulubione header; they move to the Dokumenty filters, and S3 settles the
+  exact filter set and how filters combine with search and selection.
+- **2026-12-06 navigation v2 (accepted direction, pending S4):** Ulubione stop
+  being a tab and become a filter in Dokumenty; the favorite flag and every
+  rule above stay. Until S4 removes the tab, the bullets above describe
+  production.
 
 ### Scan / Import
 
