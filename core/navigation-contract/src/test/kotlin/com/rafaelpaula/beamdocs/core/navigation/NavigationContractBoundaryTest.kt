@@ -23,11 +23,12 @@ class NavigationContractBoundaryTest {
     fun documentListOriginAcceptsOnlyAllowlistedRouteKeys() {
         assertEquals(DocumentListOrigin.Start, DocumentListOrigin.fromRouteKey("start"))
         assertEquals(DocumentListOrigin.Folders, DocumentListOrigin.fromRouteKey("folders"))
-        assertEquals(DocumentListOrigin.Favorites, DocumentListOrigin.fromRouteKey("favorites"))
+        assertEquals(DocumentListOrigin.DueDates, DocumentListOrigin.fromRouteKey("dueDates"))
 
         assertNull(DocumentListOrigin.fromRouteKey(null))
         assertNull(DocumentListOrigin.fromRouteKey(""))
         assertNull(DocumentListOrigin.fromRouteKey("settings"))
+        assertNull(DocumentListOrigin.fromRouteKey("favorites"))
         assertNull(DocumentListOrigin.fromRouteKey("../folders"))
     }
 

@@ -4,7 +4,8 @@ object Routes {
     const val DOCUMENTS = "documents"
     const val DOCUMENT_LIST = "documents/list/{filter}?origin={origin}"
     const val FOLDERS = "folders"
-    const val FAVORITES = "favorites"
+    /** The Terminy tab: every saved due date, grouped by when it falls. */
+    const val DUE_DATES = "dueDates"
     const val SCAN = "scan"
     const val WELCOME_VALUE = "welcome/value"
     const val SETTINGS = "settings"
@@ -12,7 +13,6 @@ object Routes {
     const val SETTINGS_PRIVACY = "settings/privacy"
     const val SETTINGS_BACKUP = "settings/backup"
     const val SETTINGS_SIGNATURE = "settings/signature"
-    const val DOCUMENT_REMINDERS = "documents/reminders?origin={origin}"
     const val DOCUMENT_DETAIL = "documentDetail/{id}"
     // Reserved route, currently unreachable from the UI - see DOCUMENT_OPEN_PERFORMANCE_PLAN §10.1.
     const val PDF_VIEWER = "pdfViewer/{id}"
@@ -25,9 +25,6 @@ object Routes {
         filter: DocumentListFilter,
         origin: DocumentListOrigin = DocumentListOrigin.Start
     ) = "documents/list/${filter.routeKey}?origin=${origin.routeKey}"
-    fun documentReminders(
-        origin: DocumentListOrigin = DocumentListOrigin.Start
-    ) = "documents/reminders?origin=${origin.routeKey}"
     fun pdfViewer(id: Long) = "pdfViewer/$id"
     fun postScanReview(id: Long) = "postScanReview/$id"
     fun postScanReviewSession(sessionId: String) = "postScanReview/session/$sessionId"

@@ -234,7 +234,8 @@ the status row, at the meta-line end at 16 dp, at 20 dp). **Supersedes** the
   was retired on 2026-10-19 (Fill and Sign R4g2, #199).
 - Known cost: at 200 % the star's width wraps the folder line a little sooner.
 - TalkBack hears `Favoriten` after the page count. `FavoritesList` still drops
-  the star.
+  the star. (**2026-12-07 S4a:** `FavoritesList` is removed with the Ważne
+  tab; every list shows the star.)
 
 ## 2026-10-01 dimmed thumbnails in dark mode (accepted)
 
@@ -1398,10 +1399,10 @@ Start / Home:
 - Start is not a full library, but saved-document cards keep the same management
   basics as the other list surfaces: tap opens, long-press enters multi-select
   and the three-dot menu owns per-document actions.
-- The bottom-nav target has four labels: `Start`, `Foldery`, `Ulubione` and
-  `Ustawienia`. Terminy (`Przypomnienia` until 2026-12-07) stay available as a full screen opened from the
-  Foldery widget, not as a bottom-nav item. Saved reminders do not add a clock
-  badge to the Foldery bottom-nav item.
+- The bottom nav has four labels: `Start`, `Dokumenty`, `Terminy` and `Opcje`
+  (navigation v2 S3 and S4a, 2026-12-07; supersedes `Start`, `Foldery`,
+  `Ulubione`, `Ustawienia` and Terminy as a full screen opened from the
+  Foldery widget). Saved reminders add no clock badge to any bottom-nav item.
 - Scan is a primary action, never a navigation tab. Since the 2026-09-24 fixed
   shell it is the shell Scaffold's floating action above the four labelled tabs
   (`ShellScanFloatingAction`); beside the page in a landscape phone it heads the
@@ -1543,6 +1544,9 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
 - Root title uses the existing localized Foldery destination label. Remove the
   redundant library title; the utility area exposes `+ New folder` with the
   existing create action and keeps active-filter reset available.
+- **2026-12-07 S4a:** only the `Bez folderu` shortcut remains (the `Terminy`
+  shortcut is removed); the rules below apply to it, and "two tiles" reads as
+  one tile.
 - The two conditional navigation shortcuts use borderless tonal tiles,
   `BeamRadius.lg` (16dp), existing visible counts (`BeamCountBadge` since
   2026-09-30) and neutral icons. No amber
@@ -1690,10 +1694,10 @@ Ulubione:
   thumbnail (`documentCardMenuTopInset`), not on the row, so it stays on one
   line down the list when a row grows. Status marks have no border, shadow or
   button role.
-- The document card has three named presentation variants: `Standard` (Home,
-  Foldery, search), `FavoritesList` (Ulubione) and `RemindersList` (the due-date
-  screen). `FavoritesList` omits the favorite marker: on Ulubione every document
-  is a favorite, so a star on every card is noise. A difference between surfaces
+- The document card has two named presentation variants: `Standard` (Home,
+  Dokumenty, search) and `RemindersList` (the Terminy tab). `FavoritesList`
+  (Ulubione, which omitted the favorite marker) was removed with the Ważne tab
+  in S4a, 2026-12-07. A difference between surfaces
   MUST be a property of `DocumentCardPresentation`, never an extra parameter
   passed beside it, and a new member requires an entry here. Without that rule
   the enum becomes a bag of per-screen exceptions.

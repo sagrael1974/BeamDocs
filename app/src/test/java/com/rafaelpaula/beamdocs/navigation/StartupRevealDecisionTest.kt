@@ -125,12 +125,12 @@ class StartupRevealDecisionTest {
     fun routesResolveInOnePlace() {
         assertEquals(RouteResolution.Pending, resolve(route = null, entryId = null))
         assertEquals(RouteResolution.Pending, resolve(route = Routes.DOCUMENTS, entryId = null))
-        for (tab in listOf(Routes.DOCUMENTS, Routes.FOLDERS, Routes.FAVORITES)) {
+        for (tab in listOf(Routes.DOCUMENTS, Routes.FOLDERS)) {
             assertEquals(RouteResolution.DocumentsTab("id"), resolve(route = tab))
             assertEquals(RouteResolution.DocumentsTab("id"), resolve(route = tab, hostSettled = false))
         }
         assertEquals(RouteResolution.Welcome, resolve(route = Routes.WELCOME_VALUE))
-        for (other in listOf(Routes.DOCUMENT_DETAIL, Routes.DOCUMENT_LIST, Routes.SETTINGS)) {
+        for (other in listOf(Routes.DOCUMENT_DETAIL, Routes.DOCUMENT_LIST, Routes.DUE_DATES, Routes.SETTINGS)) {
             assertEquals(other, RouteResolution.Other, resolve(route = other))
         }
     }

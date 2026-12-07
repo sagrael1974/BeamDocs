@@ -14,7 +14,7 @@ internal sealed interface DocumentWorkspaceMode {
 internal enum class TopLevelDestinationKey {
     Home,
     Folders,
-    Favorites,
+    DueDates,
     Settings,
     Unknown
 }
@@ -23,7 +23,7 @@ internal fun topLevelDestinationKeyForRoute(route: String?): TopLevelDestination
     when (route) {
         Routes.DOCUMENTS -> TopLevelDestinationKey.Home
         Routes.FOLDERS -> TopLevelDestinationKey.Folders
-        Routes.FAVORITES -> TopLevelDestinationKey.Favorites
+        Routes.DUE_DATES -> TopLevelDestinationKey.DueDates
         Routes.SETTINGS -> TopLevelDestinationKey.Settings
         else -> TopLevelDestinationKey.Unknown
     }
@@ -33,7 +33,7 @@ internal fun routeForTopLevelDestinationKey(key: TopLevelDestinationKey): String
         TopLevelDestinationKey.Home,
         TopLevelDestinationKey.Unknown -> Routes.DOCUMENTS
         TopLevelDestinationKey.Folders -> Routes.FOLDERS
-        TopLevelDestinationKey.Favorites -> Routes.FAVORITES
+        TopLevelDestinationKey.DueDates -> Routes.DUE_DATES
         TopLevelDestinationKey.Settings -> Routes.SETTINGS
     }
 

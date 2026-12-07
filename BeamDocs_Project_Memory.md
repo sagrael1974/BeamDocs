@@ -67,8 +67,11 @@ Current product decisions:
   opens it on the current page, the card menu on the last page in signing mode
   (`BeamDocs_App_Flow.md` signing contract).
   Navigation v2 (2026-12-06, next bullet) changes these labels per slice: S3
-  `Foldery` -> `Dokumenty` (implemented 2026-12-07), S4 `Ważne` -> `Terminy`
-  and `Ustawienia` -> `Opcje`. One word for a marked document (2026-12-07,
+  `Foldery` -> `Dokumenty` (implemented 2026-12-07), S4a `Ważne` -> `Terminy`
+  and `Ustawienia` -> `Opcje` (implemented 2026-12-07; `Opcje` per locale: EN
+  `Settings`, DE `Optionen`, ES `Ajustes`, FR `Réglages`, IT `Opzioni`, NL
+  `Opties`, PT `Ajustes`, key `options`; `settings` keeps naming Android's
+  system settings). One word for a marked document (2026-12-07,
   S3; supersedes the step-6 `Ważne` idea and the 2026-12-06 open question):
   `Ważne` replaces `Ulubione` (EN `Important`, DE `Wichtig`, ES/PT
   `Importantes`, FR `Importants`, IT `Importanti`, NL `Belangrijk`); keys and
@@ -86,6 +89,13 @@ Current product decisions:
   root a `Wszystkie / Foldery` switch with the chips `Ważne`, `Z terminem`,
   `Bez folderu` on `Wszystkie` and the folder hub as `Foldery`; `Podpisane`
   is not built; contract in `BeamDocs_App_Flow.md` -> Folders -> Dokumenty.
+  S4a (2026-12-07): tabs `Start`, `Dokumenty`, `Terminy`, `Opcje`, declared
+  once by `BottomDestination`; the Ważne tab and route `favorites` are removed
+  (the `Ważne` chip and the flag stay); Terminy is a tab root on `dueDates`
+  without a back arrow; the Start `Terminy` tile switches tabs through the one
+  tab-switch owner of the bar and rail; the Foldery hub loses its `Terminy`
+  shortcut; origin `dueDates` replaces `favorites`. Contract:
+  `BeamDocs_App_Flow.md` -> Redesign Decisions, 2026-12-07 S4a.
 - **Superseded 2026-12-07 (S3) for the tab label:** the second tab reads
   `Dokumenty`; `Foldery` names the hub segment. The Foldery bottom navigation
   label remains the destination name
@@ -97,8 +107,9 @@ Current product decisions:
   dated Foldery decision in `BeamDocs_UI_System.md`.
 - The primary shell action opens ML Kit Scanner directly. The bottom shell has
   four selectable destinations plus one separate Scan action (layout: the
-  2026-09-24 fixed shell below). `Start`, `Foldery`, `Ulubione` and
-  `Ustawienia` are selectable destinations; `Skanuj` is a button in the shell,
+  2026-09-24 fixed shell below). `Start`, `Dokumenty`, `Terminy` and `Opcje`
+  (S4a, 2026-12-07; were `Start`, `Foldery`, `Ulubione`, `Ustawienia`) are
+  selectable destinations; `Skanuj` is a button in the shell,
   not a route and not a selected tab. Tapping `Skanuj` starts the normal ML Kit
   scan immediately. Long-press opens an anchored import menu; it must not launch
   the SAF picker directly. The menu exposes `Importuj PDF`, and the picker
@@ -107,7 +118,7 @@ Current product decisions:
   separates `visible`, `scanEnabled` and `selectedDestination`; `ShellPresentation`
   distinguishes top-level, nested-with-shell and task-fullscreen routes; and
   `DocumentListOrigin` carries whether shared document lists came from Start,
-  Foldery or Ulubione. Scan and Import use the same document-acquisition
+  Dokumenty or Terminy (`dueDates` replaced `favorites` in S4a, 2026-12-07). Scan and Import use the same document-acquisition
   in-progress guard so scanner/import handoff can disable actions without
   changing shell selection.
 - **2026-09-24 navigation rail in landscape (fixed shell stage 6):** in a
@@ -219,7 +230,8 @@ Current product decisions:
 - Startup maintenance polish from 2026-07-12 keeps Home/List first render ahead
   of non-critical maintenance. Since F4 (2026-11-21) the `@Singleton`
   `DocumentsStartupMaintenance` owns it, not `DocumentsViewModel`. The shell
-  (`StartupMaintenanceTrigger.kt`) starts it once Start, Folders or Favorites
+  (`StartupMaintenanceTrigger.kt`) starts it once Start or Dokumenty (Favorites
+  until the S4a tab removal, 2026-12-07; Terminy does not count)
   has been visible and active for 2 500 ms without a break: the current
   route, the splash lifted, no pending reminder deep link, the activity
   resumed, `StartupState.Documents` (not locked, Welcome done) and no
@@ -888,7 +900,8 @@ Current product decisions:
   `Wymaga uwagi` / Action Center treatment for the root. Foldery should stay a
   calm organizer, with only lightweight chips under search when actionable
   states exist: `Bez folderu` for unassigned documents and `Terminy` for
-  saved due dates. Hide each chip at zero, do not show counts on the root, do
+  saved due dates (**superseded 2026-12-07 S4a:** the `Terminy` shortcut is
+  removed; due dates have their own tab). Hide each chip at zero, do not show counts on the root, do
   not add an `Ostatnie` chip because recent documents belong on Start.
   Superseded 2026-12-07 (flow fix 1, Rafael accepted plan item 1 on 2026-12-06
   and approved the scope on 2026-12-07): the chip was `Przypomnienia` with a
@@ -1394,7 +1407,10 @@ Current product decisions:
   drawn with a top-level header that carried no back arrow, so the system gesture
   was the only way out. It is now a nested route with the shell, carrying the
   same `?origin=` argument the filtered document list uses so the tab the user
-  came from stays lit, and its header has a back arrow. Start gained a
+  came from stays lit, and its header has a back arrow. (**Superseded
+  2026-12-07 S4a:** Terminy is a top-level tab on `dueDates`, root header
+  without a back arrow, the nested route and its origins are removed;
+  `BeamDocs_App_Flow.md` -> PostScanReview, Terminy.) Start gained a
   single-line due-date summary bar as a second entry - a count and the most
   urgent date, never a list. This supersedes the older `no reminder widget on
   Start` rule; `BeamDocs_App_Flow.md` records why and what still stands.
@@ -1801,16 +1817,15 @@ Home:
 - Empty Ulubione and an empty folder name their existing next step by the menu
   entry's own resource (`Dodaj do ulubionych`, `Przenieś do folderu`), so the
   hint cannot drift from the document menu.
-- Saved local due dates have two entries: the Foldery `Terminy` shortcut
-  and Start's single-line summary bar (supersedes 2026-08-30, count semantics
-  2026-09-10 - see the reminder entries above). Start still renders no reminder
-  card section or list, and the Foldery bottom-nav item shows no clock
-  indicator. Przypomnienia are not a top-level bottom-nav destination in the
-  redesign target. (pre-navigation-v2: S4 gives Terminy its own tab; see Shell
-  and navigation, 2026-12-06)
-- Bottom navigation target has four selectable top-level destinations:
-  `Start`, `Foldery`, `Ulubione` and `Ustawienia`. (pre-navigation-v2; see
-  Shell and navigation, 2026-12-06)
+- Saved local due dates have two entries: the `Terminy` tab and Start's
+  `Terminy` tile, which switches to that tab (S4a, 2026-12-07; supersedes the
+  Foldery `Terminy` shortcut and the "not a top-level destination" rule; count
+  semantics 2026-09-10 - see the reminder entries above). Start still renders
+  no reminder card section or list, and no bottom-nav item shows a clock
+  indicator.
+- Bottom navigation has four selectable top-level destinations: `Start`,
+  `Dokumenty`, `Terminy` and `Opcje` (S3 and S4a, 2026-12-07; see Shell and
+  navigation).
 - The bottom shell renders `Skanuj` as a separate right-side primary action,
   not a tab. Tap starts scan. **2026-09-21 visibility:** it shows on Start,
   Foldery (also with no custom folders), Ulubione and their nested lists, and
@@ -1836,8 +1851,8 @@ Folders:
   plus search, a conditional shortcut row and full-width
   custom folder row cards with icon, name, calm document-count metadata and
   options only. The shortcut row shows only existing actionable states:
-  `Bez folderu` opens unassigned documents and `Terminy` opens the saved
-  due dates list. The row has no heading and no `Ostatnie` shortcut; since
+  `Bez folderu` opens unassigned documents (the `Terminy` shortcut was removed
+  2026-12-07 in S4a). The row has no heading and no `Ostatnie` shortcut; since
   Design Slice 11 (2026-09-06) each shortcut shows its count.
 - Folders root must not show a `Recent scans` carousel. Recent documents belong
   on Home; Foldery is a dedicated organizer with its shortcut row and folder
@@ -1849,7 +1864,7 @@ Folders:
   exists. Each group then follows the active sort. The sorting contract is owned
   by `FolderHubUiMapper` so list and grid stay consistent.
 - Pinned custom folders are not root shortcuts: the shortcut row holds only
-  `Bez folderu` and `Terminy` (`FolderHubShortcutKind`), and pinned
+  `Bez folderu` (`FolderHubShortcutKind`; `Terminy` removed in S4a), and pinned
   folders show in the `Przypięte` section with their pinned indicator.
 - Folders root may keep the persisted list/grid preference internally for
   compatibility, but the current production root renders one premium organizer
@@ -1857,6 +1872,8 @@ Folders:
 
 Ulubione:
 - `Ulubione` is the redesign target for the third bottom-nav tab.
+  **Superseded 2026-12-07 (S3 renamed it `Ważne`, S4a removed the tab):**
+  Ważne is the `Ważne` chip of Dokumenty; the flag rules below stay.
 - It is a cross-folder saved-document list filtered by a local favorite flag.
   Favorite state must not change the document file, folder assignment, OCR,
   signature status or metadata.

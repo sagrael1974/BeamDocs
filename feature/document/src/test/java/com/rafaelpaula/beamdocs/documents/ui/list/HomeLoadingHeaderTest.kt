@@ -31,8 +31,8 @@ class HomeLoadingHeaderTest {
 
     @Test
     fun `a result of another view or without identity does not count`() {
-        val favorites = library("", topLevelMode = DocumentsTopLevelMode.Favorites)
-        assertEquals(false, after(success(favorites, all = 3), DocumentsUiState.Loading))
+        val dokumenty = library("", topLevelMode = DocumentsTopLevelMode.Folders)
+        assertEquals(false, after(success(dokumenty, all = 3), DocumentsUiState.Loading))
         assertEquals(false, after(success(null, all = 3), DocumentsUiState.Loading))
     }
 
@@ -49,8 +49,8 @@ class HomeLoadingHeaderTest {
             false,
             startModes(success(DocumentsResultIdentity.HomePreview, all = 3), selected).showsStartLoadingHeader(true)
         )
-        val favorites = documentsScreenModesOf(
-            topLevelMode = DocumentsTopLevelMode.Favorites,
+        val dokumenty = documentsScreenModesOf(
+            topLevelMode = DocumentsTopLevelMode.Folders,
             uiState = DocumentsUiState.Loading,
             forceDocumentList = false,
             searchQuery = "",
@@ -60,7 +60,7 @@ class HomeLoadingHeaderTest {
             quickFilter = null,
             rootSegment = DocumentsSegment.All
         )
-        assertEquals(false, favorites.showsStartLoadingHeader(startHasDocuments = true))
+        assertEquals(false, dokumenty.showsStartLoadingHeader(startHasDocuments = true))
     }
 
     private fun startModes(uiState: DocumentsUiState, selectedIds: Set<Long>) = documentsScreenModesOf(

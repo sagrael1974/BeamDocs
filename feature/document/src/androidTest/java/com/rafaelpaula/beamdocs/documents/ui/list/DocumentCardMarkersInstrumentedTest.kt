@@ -81,16 +81,6 @@ class DocumentCardMarkersInstrumentedTest {
     }
 
     @Test
-    fun favoritesListPresentationDropsTheStarAndKeepsTheDeadline() {
-        composeRule.setContent {
-            CardScene(presentation = DocumentCardPresentation.FavoritesList)
-        }
-
-        star().assertDoesNotExist()
-        deadline().assertIsDisplayed()
-    }
-
-    @Test
     fun bothMarkersSurviveTheLargestSupportedFontScale() {
         composeRule.setContent { CardScene(fontScale = 2f) }
 

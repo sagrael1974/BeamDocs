@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
 import org.junit.Assert.assertEquals
@@ -108,7 +109,7 @@ class AppNavGraphHostInstrumentedTest {
         assertEquals(
             listOf(
                 "scan-2", "import-2", "homeEmpty-2", "searchOverlay-2", "selection-2",
-                "appLock-2", "external-2", "firstFrame-2", "welcomeBack-2", "menu-2",
+                "appLock-2", "external-2", "firstFrame-2", "welcomeBack-2", "tab-dueDates-2", "menu-2",
                 "handoff-2", "contentReady-2", "ready-2", "exitStarted-2", "exitCancelled-2",
                 "finished-2"
             ),
@@ -162,6 +163,7 @@ private fun Host(shell: ShellInputs, probe: DestinationProbe) {
             onTrustedExternalActivityStarted = { calls += "external-$generation" },
             onDocumentsFirstFrame = { calls += "firstFrame-$generation" },
             onWelcomeBack = { calls += "welcomeBack-$generation" },
+            onTopLevelDestinationSelected = { route -> calls += "tab-$route-$generation" },
             onDocumentMenuExpandedChange = { calls += "menu-$generation" }
         ),
         postScanReview = PostScanReviewCallbacks(
@@ -197,6 +199,7 @@ private fun Host(shell: ShellInputs, probe: DestinationProbe) {
                     graph.callbacks.onTrustedExternalActivityStarted()
                     graph.callbacks.onDocumentsFirstFrame()
                     graph.callbacks.onWelcomeBack()
+                    graph.callbacks.onTopLevelDestinationSelected(Routes.DUE_DATES)
                     graph.callbacks.onDocumentMenuExpandedChange(true)
                     graph.postScanReview.onSessionHandoffPreviewReady("s", HandoffPreviewForTest)
                     graph.postScanReview.onSessionFinalContentReady("s")

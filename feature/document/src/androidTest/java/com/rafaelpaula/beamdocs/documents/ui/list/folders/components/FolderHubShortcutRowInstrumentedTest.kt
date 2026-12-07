@@ -49,79 +49,13 @@ import org.junit.runner.RunWith
 class FolderHubShortcutRowInstrumentedTest {
     @get:Rule val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    @Test
-    fun standardTextKeepsTwoColumnsAtTheBaselineWidth() {
-        val language = mutableStateOf("de")
-        val shortcuts = folderHubShortcutItems(1, 1, isSearchActive = false)
-        composeRule.setContent {
-            val config = Configuration(LocalConfiguration.current).apply {
-                setLocale(Locale.forLanguageTag(language.value))
-            }
-            val context = composeRule.activity.createConfigurationContext(config)
-            val base = LocalDensity.current
-            CompositionLocalProvider(
-                LocalContext provides context,
-                LocalConfiguration provides config,
-                LocalDensity provides Density(base.density, 1f)
-            ) {
-                ScannerAppTheme(themeMode = ThemeMode.DARK) {
-                    Box(Modifier.width(379.dp).background(BeamColors.current.bg).testTag("standard-shortcuts")) {
-                        FolderHubShortcutRow(shortcuts, onShortcutClick = {})
-                    }
-                }
-            }
-        }
-        listOf("pl", "de", "en").forEach { locale ->
-            composeRule.runOnIdle { language.value = locale }
-            composeRule.waitForIdle()
-            val config = Configuration(composeRule.activity.resources.configuration).apply {
-                setLocale(Locale.forLanguageTag(locale))
-            }
-            val resources = composeRule.activity.createConfigurationContext(config).resources
-            val tiles = listOf(R.string.folders_shortcut_unfiled_title, R.string.folders_shortcut_reminders_title)
-                .map { id ->
-                    composeRule.onNodeWithContentDescription("${resources.getString(id)}, 1")
-                        .getUnclippedBoundsInRoot()
-                }
-            assertEquals("$locale: standard text must keep one row", tiles[0].top.value, tiles[1].top.value, 0.5f)
-            assertTrue("$locale: shortcuts must be side by side", tiles[0].right <= tiles[1].left)
-            val countNodes = composeRule.onAllNodes(hasText("1"), useUnmergedTree = true)
-            countNodes.assertCountEquals(2)
-            tiles.forEachIndexed { index, tile ->
-                val number = countNodes[index]
-                number.assertIsDisplayed()
-                val bounds = number.getUnclippedBoundsInRoot()
-                assertTrue("$locale: the full count must stay inside tile $index",
-                    bounds.left >= tile.left && bounds.right <= tile.right &&
-                        bounds.top >= tile.top && bounds.bottom <= tile.bottom)
-            }
-            listOf(R.string.folders_shortcut_unfiled_title, R.string.folders_shortcut_reminders_title)
-                .forEachIndexed { index, id ->
-                    val label = resources.getString(id)
-                    val node = composeRule.onNodeWithText(label, useUnmergedTree = true)
-                    val layouts = mutableListOf<TextLayoutResult>()
-                    node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-                    val layout = layouts.single()
-                    assertTrue("$locale: label must remain whole in two columns", !layout.didOverflowHeight)
-                    val bounds = node.getUnclippedBoundsInRoot()
-                    assertTrue("$locale: label must stay inside tile $index",
-                        bounds.left >= tiles[index].left && bounds.right <= tiles[index].right &&
-                            bounds.top >= tiles[index].top && bounds.bottom <= tiles[index].bottom)
-                }
-            val bitmap = composeRule.onNodeWithTag("standard-shortcuts").captureToImage().asAndroidBitmap()
-            File(
-                InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
-                    ?: composeRule.activity.cacheDir.path,
-                "shortcuts-$locale-baseline-width.png"
-            ).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        }
-    }
     private data class Scene(val locale: String, val theme: ThemeMode, val scale: Float)
 
     @Test
     fun labelsAndFullCountsFitWithOneActionPerTileAcrossTheMatrix() {
         val scene = mutableStateOf(Scene("pl", ThemeMode.LIGHT, 1f))
-        val shortcuts = folderHubShortcutItems(1000, 60, isSearchActive = false)
+        // Since S4 the hub has one shortcut, `Bez folderu`; due dates have their own tab.
+        val shortcuts = folderHubShortcutItems(1000, isSearchActive = false)
         val clicked = mutableListOf<FolderHubShortcutTarget>()
         composeRule.setContent {
             val current = scene.value
@@ -151,12 +85,9 @@ class FolderHubShortcutRowInstrumentedTest {
                         setLocale(Locale.forLanguageTag(locale))
                     }
                     val resources = composeRule.activity.createConfigurationContext(config).resources
-                    val labels = listOf(
-                        resources.getString(R.string.folders_shortcut_unfiled_title),
-                        resources.getString(R.string.folders_shortcut_reminders_title)
-                    )
-                    composeRule.onAllNodes(hasClickAction()).assertCountEquals(2)
-                    labels.zip(listOf(1000, 60)).forEach { (label, count) ->
+                    val labels = listOf(resources.getString(R.string.folders_shortcut_unfiled_title))
+                    composeRule.onAllNodes(hasClickAction()).assertCountEquals(1)
+                    labels.zip(listOf(1000)).forEach { (label, count) ->
                         val tile = composeRule.onNodeWithContentDescription("$label, $count")
                         tile.assertIsDisplayed()
                         val tileBounds = tile.getUnclippedBoundsInRoot()
@@ -184,17 +115,10 @@ class FolderHubShortcutRowInstrumentedTest {
                         }
                         tile.performClick()
                     }
-                    val tiles = labels.zip(listOf(1000, 60)).map { (label, count) ->
-                        composeRule.onNodeWithContentDescription("$label, $count").getUnclippedBoundsInRoot()
-                    }
+                    val tile = composeRule.onNodeWithContentDescription("${labels.single()}, 1000")
+                        .getUnclippedBoundsInRoot()
                     if (scale >= 1.5f) {
-                        assertEquals(288f, (tiles[0].right - tiles[0].left).value, 0.5f)
-                        assertEquals(288f, (tiles[1].right - tiles[1].left).value, 0.5f)
-                        assertTrue("large text must stack tiles", tiles[1].top >= tiles[0].bottom)
-                    } else {
-                        // FlowRow can wrap earlier when a narrow viewport or full count needs it.
-                        assertTrue("unfiled stays before reminders",
-                            tiles[0].right <= tiles[1].left || tiles[1].top >= tiles[0].bottom)
+                        assertEquals(288f, (tile.right - tile.left).value, 0.5f)
                     }
                     val bitmap = composeRule.onNodeWithTag("shortcut-scene").captureToImage().asAndroidBitmap()
                     File(

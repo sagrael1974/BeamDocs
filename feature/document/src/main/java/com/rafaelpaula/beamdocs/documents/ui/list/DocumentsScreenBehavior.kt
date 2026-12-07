@@ -54,15 +54,6 @@ internal fun DocumentsScreenBackHandlers(
         onClose = homeSearch.onClose
     )
 
-    val favoritesSearch = binding.favoritesSearchBinding(state)
-    InlineSearchBackHandler(
-        enabled = modes.isFavoritesRoot,
-        focused = favoritesSearch.state.focused,
-        expanded = favoritesSearch.state.expanded,
-        query = favoritesSearch.query,
-        onClose = favoritesSearch.onClose
-    )
-
     val folderSearch = binding.folderSearchBinding(state)
     InlineSearchBackHandler(
         enabled = modes.isFoldersRoot,

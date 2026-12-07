@@ -35,8 +35,6 @@
     <string name="favorites">Belangrijk</string>
     <string name="action_add_to_favorites">Markeren als belangrijk</string>
     <string name="action_remove_from_favorites">Verwijderen uit belangrijk</string>
-    <string name="favorites_empty_title">Geen belangrijke documenten</string>
-    <string name="favorites_empty_body">Kies “%1$s” in het documentmenu.</string>
     <string name="documents_header">Documenten</string>
     <string name="view_all">Alles weergeven</string>
     <string name="reminders_screen_title">Deadlines</string>
@@ -183,6 +181,8 @@
 
     <!-- Settings -->
     <string name="settings">Instellingen</string>
+    <!-- The in-app settings tab and screen title (S4, 2026-12-07); `settings` names the phone's own settings. -->
+    <string name="options">Opties</string>
     <string name="appearance">Uiterlijk</string>
     <string name="theme">Thema</string>
     <string name="theme_system">Standaard</string>
@@ -621,7 +621,6 @@
     <string name="folders_inbox_label">INBOX</string>
     <string name="folders_unfiled_title">Zonder map</string>
     <string name="folders_shortcut_unfiled_title">Zonder map</string>
-    <string name="folders_shortcut_reminders_title">Deadlines</string>
     <string name="folders_unfiled_subtitle">Documenten om toe te wijzen</string>
     <string name="folders_empty_no_documents_title">Nog geen mappen</string>
     <string name="folders_empty_with_documents_title">Je hebt nog geen mappen</string>

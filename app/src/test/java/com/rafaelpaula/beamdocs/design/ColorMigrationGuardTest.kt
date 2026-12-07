@@ -93,15 +93,11 @@ class ColorMigrationGuardTest {
             Regex("""tint = palette\.iconSecondary""")
         )
         // 2026-09-21 superseded the flat `surfaceMuted` pill: the fill is a gradient
-        // from a quiet blue-grey (Unsortiert) or sage (Fristen) tint into the group
-        // surface. The roles are pinned so the tint cannot drift to amber.
+        // from a quiet blue-grey (Unsortiert) tint into the group surface. The role is
+        // pinned so the tint cannot drift to amber. The Fristen shortcut left in S4.
         assertMatches(
             folderShortcutRow,
             Regex("""UNFILED -> palette\.secondaryCont""")
-        )
-        assertMatches(
-            folderShortcutRow,
-            Regex("""REMINDERS -> palette\.primaryCont""")
         )
         assertMatches(
             folderShortcutRow,
@@ -112,7 +108,6 @@ class ColorMigrationGuardTest {
         assertContains(folderShortcutRow, "BeamCountBadge(")
         assertContains(folderShortcutRow, "count = presentation.visibleCount")
         assertContains(folderShortcutRow, "UNFILED -> BeamCountBadgeVariant.Secondary")
-        assertContains(folderShortcutRow, "REMINDERS -> BeamCountBadgeVariant.Primary")
         val countBadge = source(
             "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/components/BeamCountBadge.kt"
         )

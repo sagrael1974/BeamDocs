@@ -15,12 +15,20 @@ internal enum class ShellPresentation {
     TaskFullscreen
 }
 
+/**
+ * The top-level tabs, in the order the bar and the rail show them. This entry order is the one
+ * declaration of the tab set and its order; [bottomDestinations] and [topLevelRoutes] derive from it.
+ */
 internal enum class BottomDestination(val route: String) {
     Start(Routes.DOCUMENTS),
 
     /** Dokumenty tab (historical name): its root offers "Wszystkie" and the folder hub "Foldery". */
     Folders(Routes.FOLDERS),
-    Favorites(Routes.FAVORITES),
+
+    /** Terminy tab: every saved due date. */
+    DueDates(Routes.DUE_DATES),
+
+    /** Opcje tab: the in-app settings. */
     Settings(Routes.SETTINGS);
 
     companion object {
@@ -35,8 +43,7 @@ internal val topLevelRoutes: Set<String> = BottomDestination.entries
 
 internal fun shellPresentationForRoute(route: String?): ShellPresentation = when {
     route in topLevelRoutes -> ShellPresentation.TopLevel
-    route == Routes.DOCUMENT_LIST || route == Routes.DOCUMENT_REMINDERS ->
-        ShellPresentation.NestedWithShell
+    route == Routes.DOCUMENT_LIST -> ShellPresentation.NestedWithShell
     else -> ShellPresentation.TaskFullscreen
 }
 
@@ -55,8 +62,7 @@ internal fun selectedBottomDestinationForRoute(
     route: String?,
     documentListOrigin: DocumentListOrigin?
 ): BottomDestination? = when {
-    route == Routes.DOCUMENT_LIST || route == Routes.DOCUMENT_REMINDERS ->
-        documentListOrigin.toBottomDestination()
+    route == Routes.DOCUMENT_LIST -> documentListOrigin.toBottomDestination()
     else -> BottomDestination.fromRoute(route)
 }
 
@@ -87,7 +93,7 @@ internal fun deriveBottomShellState(
 private fun DocumentListOrigin?.toBottomDestination(): BottomDestination =
     when (this) {
         DocumentListOrigin.Folders -> BottomDestination.Folders
-        DocumentListOrigin.Favorites -> BottomDestination.Favorites
+        DocumentListOrigin.DueDates -> BottomDestination.DueDates
         DocumentListOrigin.Start,
         null -> BottomDestination.Start
     }

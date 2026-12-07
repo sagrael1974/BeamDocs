@@ -27,13 +27,11 @@ internal enum class FolderNameValidationIssue {
 }
 
 internal enum class FolderHubShortcutKind {
-    UNFILED,
-    REMINDERS
+    UNFILED
 }
 
 internal sealed interface FolderHubShortcutTarget {
     data class DocumentList(val filter: DocumentListFilter) : FolderHubShortcutTarget
-    data object Reminders : FolderHubShortcutTarget
 }
 
 internal data class FolderHubShortcutItem(
@@ -61,13 +59,13 @@ internal data class FolderRootSections(
 }
 
 /**
- * Visibility is intentional: only non-empty destinations appear, and search hides
- * both shortcuts. The 2026-09-06 visual polish changes counts and styling only.
- * Keep this routing policy aligned with the Foldery contract in BeamDocs_UI_System.md.
+ * Visibility is intentional: only a non-empty destination appears, and search hides
+ * the shortcut. `Bez folderu` is the only shortcut since S4 (2026-12-07): due dates
+ * have their own tab, Terminy, and the `Z terminem` chip. Keep this routing policy
+ * aligned with the Foldery contract in BeamDocs_UI_System.md.
  */
 internal fun folderHubShortcutItems(
     unfiledDocumentCount: Int,
-    reminderCount: Int,
     isSearchActive: Boolean
 ): List<FolderHubShortcutItem> =
     if (isSearchActive) {
@@ -80,15 +78,6 @@ internal fun folderHubShortcutItems(
                         kind = FolderHubShortcutKind.UNFILED,
                         target = FolderHubShortcutTarget.DocumentList(DocumentListFilter.UNASSIGNED),
                         count = unfiledDocumentCount
-                    )
-                )
-            }
-            if (reminderCount > 0) {
-                add(
-                    FolderHubShortcutItem(
-                        kind = FolderHubShortcutKind.REMINDERS,
-                        target = FolderHubShortcutTarget.Reminders,
-                        count = reminderCount
                     )
                 )
             }

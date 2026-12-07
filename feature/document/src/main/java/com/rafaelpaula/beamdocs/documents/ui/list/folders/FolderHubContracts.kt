@@ -49,7 +49,6 @@ internal data class FolderHubActions(
     val onSearchClose: () -> Unit,
     val onQuickFilterSelected: (QuickFilter?) -> Unit,
     val onDocumentListFilterSelected: (DocumentListFilter) -> Unit,
-    val onViewAllRemindersClick: () -> Unit,
     val onDocumentPressStart: (DocumentUiModel) -> Unit,
     val onDocumentAction: (DocumentsAction) -> Unit,
     val thumbnails: ThumbnailCallbacks,

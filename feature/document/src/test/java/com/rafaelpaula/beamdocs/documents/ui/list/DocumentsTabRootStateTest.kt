@@ -94,7 +94,6 @@ class DocumentsTabRootStateTest {
             folderShowFilterKeys = emptyList(),
             searchStates = DocumentsSearchStates(
                 home = mutableStateOf(InlineSearchState()),
-                favorites = mutableStateOf(InlineSearchState()),
                 folders = mutableStateOf(InlineSearchState()),
                 listSearchMode = mutableStateOf(false)
             ),

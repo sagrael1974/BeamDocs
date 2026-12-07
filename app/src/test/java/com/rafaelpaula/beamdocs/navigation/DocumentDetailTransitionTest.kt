@@ -22,8 +22,7 @@ class DocumentDetailTransitionTest {
         Routes.DOCUMENTS,
         Routes.DOCUMENT_LIST,
         Routes.FOLDERS,
-        Routes.FAVORITES,
-        Routes.DOCUMENT_REMINDERS
+        Routes.DUE_DATES
     )
     private val motion = DocumentDetailMotion(reducedMotion = false, shiftPx = SHIFT_PX)
     private val reduced = DocumentDetailMotion(reducedMotion = true, shiftPx = SHIFT_PX)

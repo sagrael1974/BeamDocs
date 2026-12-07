@@ -183,25 +183,6 @@ class DocumentsViewModelThumbnailTest {
     }
 
     @Test
-    fun `favorites mode emits only favorite documents across folders`() = runTest(dispatcher) {
-        val repository = FakeDocumentsRepository(
-            initialDocuments = listOf(
-                document(id = 1L, thumbnailRef = null, folderId = 10L, isFavorite = true),
-                document(id = 2L, thumbnailRef = null, folderId = null, isFavorite = false),
-                document(id = 3L, thumbnailRef = null, folderId = 20L, isFavorite = true)
-            )
-        )
-        val viewModel = createViewModel(repository)
-
-        viewModel.setTopLevelMode(DocumentsTopLevelMode.Favorites)
-
-        val state = viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
-
-        assertEquals(listOf(3L, 1L), state.documents.map { it.id })
-        assertEquals(listOf(true, true), state.documents.map { it.isFavorite })
-    }
-
-    @Test
     fun `moving favorite document to folder preserves favorite flag`() = runTest(dispatcher) {
         val repository = FakeDocumentsRepository(
             initialDocuments = listOf(
@@ -212,7 +193,7 @@ class DocumentsViewModelThumbnailTest {
 
         viewModel.onAction(DocumentsAction.MoveDocumentToFolder(documentId = 1L, folderId = 10L))
         runCurrent()
-        viewModel.setTopLevelMode(DocumentsTopLevelMode.Favorites)
+        viewModel.setTopLevelMode(DocumentsTopLevelMode.Folders)
 
         val state = viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
 
@@ -233,7 +214,7 @@ class DocumentsViewModelThumbnailTest {
 
         viewModel.onAction(DocumentsAction.ToggleFavorite(id = 1L, isFavorite = true))
         runCurrent()
-        viewModel.setTopLevelMode(DocumentsTopLevelMode.Favorites)
+        viewModel.setTopLevelMode(DocumentsTopLevelMode.Folders)
 
         val state = viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
 
@@ -315,7 +296,7 @@ class DocumentsViewModelThumbnailTest {
         assertNull(viewModel.quickFilter.value)
         assertTrue(viewModel.selectedDocumentIds.value.isEmpty())
 
-        viewModel.setTopLevelMode(DocumentsTopLevelMode.Favorites)
+        viewModel.setTopLevelMode(DocumentsTopLevelMode.Folders)
         viewModel.setSearchQuery("receipt")
         viewModel.onAction(DocumentsAction.SetFilter(FolderFilter.Unfiled))
         viewModel.onAction(DocumentsAction.SetCategoryFilter("receipt"))

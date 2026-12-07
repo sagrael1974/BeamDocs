@@ -126,9 +126,7 @@ class DocumentsScreenModesTest {
             rootSegment = DocumentsSegment.All
         )
         val start = modesOf(DocumentsTopLevelMode.Home, loaded, rootSegment = DocumentsSegment.All)
-        val favorites = modesOf(DocumentsTopLevelMode.Favorites, loaded, rootSegment = DocumentsSegment.All)
-
-        listOf(drillDown, start, favorites).forEach { modes ->
+        listOf(drillDown, start).forEach { modes ->
             assertFalse(modes.showAllDocumentsRoot)
             assertFalse(modes.showFoldersRoot)
         }
@@ -160,14 +158,9 @@ class DocumentsScreenModesTest {
             uiState = DocumentsUiState.Loading,
             searchQuery = "invoice"
         )
-        val favorites = modesOf(
-            topLevelMode = DocumentsTopLevelMode.Favorites,
-            uiState = DocumentsUiState.Loading
-        )
 
         assertEquals(DocumentsContentState.Loading, forcedList.contentState)
         assertEquals(DocumentsContentState.Loading, search.contentState)
-        assertEquals(DocumentsContentState.Loading, favorites.contentState)
     }
 
     @Test
@@ -178,7 +171,7 @@ class DocumentsScreenModesTest {
             currentFilter = FolderFilter.Folder(id = 7L, name = "Taxes")
         )
         val selection = modesOf(
-            topLevelMode = DocumentsTopLevelMode.Favorites,
+            topLevelMode = DocumentsTopLevelMode.Home,
             uiState = DocumentsUiState.Success(documents = emptyList()),
             selectedIds = setOf(3L)
         )
@@ -188,7 +181,7 @@ class DocumentsScreenModesTest {
         assertFalse(drillDown.isFoldersRoot)
         assertFalse(drillDown.showFoldersRoot)
         assertTrue(selection.isSelectionMode)
-        assertFalse(selection.isFavoritesRoot)
+        assertFalse(selection.isHomeRoot)
     }
 
     @Test

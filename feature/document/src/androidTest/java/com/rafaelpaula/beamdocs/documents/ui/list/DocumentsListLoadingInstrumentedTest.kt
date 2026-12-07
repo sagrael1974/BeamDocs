@@ -27,8 +27,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * A document list opened before its first matching read - Favorites entered from Start, as on A065
- * (L4 QA, 2026-10-22) - stays blank, and its spinner shows only once the read outlasts
+ * A document list opened before its first matching read - first seen on the former Ważne tab on
+ * A065 (L4 QA, 2026-10-22), here the nested "all documents" list - stays blank, and its spinner shows only once the read outlasts
  * [LIST_LOADING_INDICATOR_DELAY_MS]. A fast read replaces the blank page without a spinner frame.
  *
  * The clock is driven by hand: the delay is not something `waitForIdle` waits for.
@@ -63,7 +63,7 @@ class DocumentsListLoadingInstrumentedTest {
         setScene()
         composeRule.mainClock.advanceTimeBy(LIST_LOADING_INDICATOR_DELAY_MS - FrameMillis)
 
-        uiState = DocumentsUiState.Success(documents = Favorites)
+        uiState = DocumentsUiState.Success(documents = ListDocuments)
         repeat(FramesToSettle) {
             composeRule.mainClock.advanceTimeByFrame()
             spinners().assertCountEquals(0)
@@ -72,11 +72,11 @@ class DocumentsListLoadingInstrumentedTest {
     }
 
     private fun setScene() {
-        composeRule.setContent { FavoritesScene() }
+        composeRule.setContent { ListScene() }
     }
 
     @Composable
-    private fun FavoritesScene() {
+    private fun ListScene() {
         ScannerAppTheme {
             Box(modifier = Modifier.size(width = SceneWidth, height = SceneHeight)) {
                 DocumentsScreen(
@@ -93,8 +93,8 @@ class DocumentsListLoadingInstrumentedTest {
         composeRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
 
     private fun binding() = DocumentsScreenBinding(
-        topLevelMode = DocumentsTopLevelMode.Favorites,
-        forceDocumentList = false,
+        topLevelMode = DocumentsTopLevelMode.Home,
+        forceDocumentList = true,
         sortOrder = SortOrder.DATE_DESC,
         folders = emptyList(),
         filters = DocumentsFilterBinding(
@@ -129,7 +129,7 @@ class DocumentsListLoadingInstrumentedTest {
         val SceneWidth: Dp = 360.dp
         val SceneHeight: Dp = 640.dp
 
-        val Favorites: List<DocumentUiModel> = (1..2).map { index ->
+        val ListDocuments: List<DocumentUiModel> = (1..2).map { index ->
             DocumentUiModel(
                 id = index.toLong(),
                 fileName = "document-$index.pdf",

@@ -51,8 +51,8 @@ class BottomNavigationInstrumentedTest {
     // matched the resource in any language for a long time without anything noticing.
     private val startLabel get() = string(CoreUiR.string.bottom_nav_home)
     private val documentsLabel get() = string(CoreUiR.string.documents_header)
-    private val favoritesLabel get() = string(CoreUiR.string.favorites)
-    private val settingsLabel get() = string(CoreUiR.string.settings)
+    private val dueDatesLabel get() = string(CoreUiR.string.reminders_screen_title)
+    private val settingsLabel get() = string(CoreUiR.string.options)
     private val scanDescription get() = string(CoreUiR.string.cd_scan_fab)
     private val importPdfLabel get() = string(CoreUiR.string.import_pdf)
 
@@ -73,10 +73,22 @@ class BottomNavigationInstrumentedTest {
 
         assertDestinationVisible(startLabel)
         assertDestinationVisible(documentsLabel)
-        assertDestinationVisible(favoritesLabel)
+        assertDestinationVisible(dueDatesLabel)
         assertDestinationVisible(settingsLabel)
         // Since slice 2.3a Scan is a round icon button: TalkBack reads cd_scan_fab, no visible text.
         composeRule.onNodeWithContentDescription(scanDescription).assertIsDisplayed()
+    }
+
+    @Test
+    fun theTabsReadStartDokumentyTerminyOpcjeInThatOrderWithoutWazne() {
+        composeRule.setContent { BottomNavigationTestScene() }
+
+        val lefts = listOf(startLabel, documentsLabel, dueDatesLabel, settingsLabel).map { label ->
+            composeRule.onAllNodes(hasText(label)).onFirst().getUnclippedBoundsInRoot().left
+        }
+        assertEquals("tab order", lefts.sorted(), lefts)
+        assertEquals("four distinct tabs", 4, lefts.distinct().size)
+        composeRule.onAllNodes(hasText(string(CoreUiR.string.favorites))).assertCountEquals(0)
     }
 
     @Test

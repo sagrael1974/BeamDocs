@@ -140,7 +140,6 @@ private fun folderHubActionsOf(
         onDocumentListFilterSelected = {
             callbacks.onAction(DocumentsAction.OpenDocumentListFilter(it))
         },
-        onViewAllRemindersClick = { callbacks.onAction(DocumentsAction.ViewAllRemindersClick) },
         onDocumentPressStart = callbacks.onDocumentPressStart,
         onDocumentAction = callbacks.onAction,
         thumbnails = callbacks.thumbnails,

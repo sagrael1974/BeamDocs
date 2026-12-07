@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Whether the library is on screen and in use, so the startup maintenance may count its dwell:
- * Start, Folders or Favorites is the current route, the splash has lifted, no reminder waits to
+ * Start or Dokumenty is the current route (Terminy and Opcje are not), the splash has lifted, no reminder waits to
  * open Detail, the activity is resumed, App Lock and Welcome are behind (`StartupState.Documents`)
  * and no scan or import is acquiring a document. A Start that only sits under the splash or under
  * a pending reminder, PostScan, a running scan, the lock and a paused activity all keep the

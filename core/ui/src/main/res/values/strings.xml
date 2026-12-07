@@ -11,8 +11,6 @@
     <string name="favorites">Important</string>
     <string name="action_add_to_favorites">Mark as important</string>
     <string name="action_remove_from_favorites">Remove from important</string>
-    <string name="favorites_empty_title">No important documents</string>
-    <string name="favorites_empty_body">Choose “%1$s” in the document menu.</string>
     <string name="documents_header">Documents</string>
 
     <!-- Document Messages -->
@@ -194,6 +192,8 @@
 
     <!-- Settings -->
     <string name="settings">Settings</string>
+    <!-- The in-app settings tab and screen title (S4, 2026-12-07); `settings` names the phone's own settings. -->
+    <string name="options">Settings</string>
     <string name="appearance">Appearance</string>
     <string name="theme">Theme</string>
     <string name="theme_system">Default</string>
@@ -695,7 +695,6 @@
     <string name="folders_inbox_label">Inbox</string>
     <string name="folders_unfiled_title">No folder</string>
     <string name="folders_shortcut_unfiled_title">No folder</string>
-    <string name="folders_shortcut_reminders_title">Due dates</string>
     <string name="folders_unfiled_subtitle">Documents to assign</string>
     <string name="folders_empty_no_documents_title">No folders yet</string>
     <string name="folders_empty_with_documents_title">No folders yet</string>

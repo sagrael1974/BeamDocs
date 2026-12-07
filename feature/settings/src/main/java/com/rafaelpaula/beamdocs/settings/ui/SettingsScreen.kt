@@ -209,7 +209,7 @@ private fun ScreenshotPermissionConsentDialog(
 private fun SettingsTopBar() {
     BeamTopLevelHeaderFrame {
         BeamTopLevelHeader(
-            title = stringResource(R.string.settings),
+            title = stringResource(R.string.options),
             modifier = Modifier.padding(
                 start = BeamUi.space16,
                 end = BeamUi.space16

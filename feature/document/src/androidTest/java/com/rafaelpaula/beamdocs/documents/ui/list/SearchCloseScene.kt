@@ -45,7 +45,7 @@ import kotlin.math.abs
 internal typealias SearchCloseRule = AndroidComposeTestRule<ActivityScenarioRule<ComponentActivity>, ComponentActivity>
 
 /**
- * Start or Favorites shown as the route shows them ([DocumentsRouteTestHost]), with the steps and
+ * Start shown as the route shows it ([DocumentsRouteTestHost]), with the steps and
  * measurements of the search-close tests (App Flow, Start / Home Route, search overlay). The
  * reference is taken on the scrolled tab before the search opens; every later measurement is
  * compared with it. Synthetic documents only.
@@ -110,7 +110,6 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
     fun openSearch() {
         when (surface) {
             Surface.Start -> rule.onNode(startField(), useUnmergedTree = true).performClick()
-            Surface.Favorites -> rule.onNodeWithContentDescription(string(R.string.search_documents_pro)).performClick()
         }
         rule.waitForIdle()
         rule.onNodeWithTag(DocumentListTestTags.SearchOverlay).assertExists()
@@ -127,7 +126,7 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
     }
 
     fun assertOverlayShowsExactly(hits: List<DocumentUiModel>) {
-        (surface.documents + MatchingOutsideFavorites).forEach { document ->
+        (surface.documents + MatchingOutsideTheView).forEach { document ->
             val node = rule.onNodeWithTag(DocumentListTestTags.card(document.id))
             if (document in hits) node.assertExists() else node.assertDoesNotExist()
         }
@@ -257,9 +256,6 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
     private fun card(name: String): SemanticsMatcher {
         val tag = when (surface) {
             Surface.Start -> hasTestTag(DocumentListTestTags.HomeRecentCard)
-            Surface.Favorites -> SemanticsMatcher("a document list card") { node ->
-                node.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(ListCardTagPrefix) == true
-            }
         }
         return tag and hasAnyDescendant(hasText(name)) and
             !hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchOverlay))
@@ -298,8 +294,7 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
     )
 
     enum class Surface(val entry: DocumentsRouteEntry, val documents: List<DocumentUiModel>) {
-        Start(DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Home), StartDocuments),
-        Favorites(DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Favorites), FavoriteDocuments);
+        Start(DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Home), StartDocuments);
 
         /**
          * A result as the stream emits it: identified by the view it was computed for, with the
@@ -327,7 +322,6 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
 
     companion object {
         const val Query = "Beta"
-        const val LateFrames = 3
         const val EndSwipes = 8
         const val MiddleIndex = 3
 
@@ -336,8 +330,6 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
 
         /** Frames past the 220 ms page fade, at 16 ms each. */
         const val CrossfadeFrames = 30
-
-        private val ListCardTagPrefix = DocumentListTestTags.card(0).removeSuffix("0")
 
         fun filters(query: String) = DocumentsFilterBinding(
             searchQuery = query,
@@ -368,11 +360,6 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
             (1L..12L).map { id -> document(id, if (id == 2L) "Synthetic note $Query" else "Synthetic document $id") }
         val StartHits: List<DocumentUiModel> = listOf(StartDocuments[1])
 
-        val MatchingFavorite = document(id = 102L, name = "Favorite note $Query", isFavorite = true)
-        val MatchingOutsideFavorites = document(id = 200L, name = "Plain note $Query")
-        val FavoriteDocuments: List<DocumentUiModel> =
-            (101L..112L).map { id ->
-                if (id == MatchingFavorite.id) MatchingFavorite else document(id, "Favorite document $id", isFavorite = true)
-            }
+        val MatchingOutsideTheView = document(id = 200L, name = "Plain note $Query")
     }
 }

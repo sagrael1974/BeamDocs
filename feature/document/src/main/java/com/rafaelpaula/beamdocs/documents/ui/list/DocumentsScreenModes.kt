@@ -18,8 +18,7 @@ internal enum class DocumentsSurface {
 
     /** The Dokumenty tab root (historical name): both segments, "Wszystkie" and the folder hub. */
     FoldersHub,
-    DocumentList,
-    Favorites
+    DocumentList
 }
 
 /**
@@ -34,7 +33,6 @@ internal fun documentsSurfaceOf(
     when {
         topLevelMode == DocumentsTopLevelMode.Home && isAtTopLevelRoot && !forceDocumentList -> DocumentsSurface.Start
         topLevelMode == DocumentsTopLevelMode.Folders && isAtTopLevelRoot -> DocumentsSurface.FoldersHub
-        topLevelMode == DocumentsTopLevelMode.Favorites -> DocumentsSurface.Favorites
         else -> DocumentsSurface.DocumentList
     }
 
@@ -63,7 +61,6 @@ internal data class DocumentsScreenModes(
 
     /** The "Wszystkie" segment renders the content, also while selecting (switch and chips disabled). */
     val showAllDocumentsRoot: Boolean,
-    val isFavoritesRoot: Boolean,
     val hasDocumentsForOverflow: Boolean
 )
 
@@ -126,9 +123,6 @@ internal fun documentsScreenModesOf(
         showAllDocumentsRoot = surface == DocumentsSurface.FoldersHub &&
             rootSegment == DocumentsSegment.All &&
             uiState !is DocumentsUiState.Error,
-        isFavoritesRoot = topLevelMode == DocumentsTopLevelMode.Favorites &&
-            !isSelectionMode &&
-            isAtTopLevelRoot,
         hasDocumentsForOverflow = (uiState as? DocumentsUiState.Success)
             ?.documents
             .orEmpty()

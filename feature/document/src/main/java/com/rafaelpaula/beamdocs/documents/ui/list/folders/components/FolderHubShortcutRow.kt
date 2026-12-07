@@ -129,7 +129,6 @@ private fun FolderHubShortcutTile(
                 count = presentation.visibleCount,
                 variant = when (shortcut.kind) {
                     FolderHubShortcutKind.UNFILED -> BeamCountBadgeVariant.Secondary
-                    FolderHubShortcutKind.REMINDERS -> BeamCountBadgeVariant.Primary
                 }
             )
         }
@@ -140,8 +139,7 @@ private fun FolderHubShortcutTile(
  * A quiet tint that is strongest behind the icon and fades into the group
  * surface towards the trailing edge. The fill and the group outline carry the
  * separation from the canvas; the tint is only a finish. Unsortiert takes the
- * neutral blue-grey, Fristen the BeamDocs sage. Never amber: the tile exists
- * whenever reminders exist, and amber is reserved for a status that needs
+ * neutral blue-grey. Never amber: amber is reserved for a status that needs
  * attention.
  */
 @Composable
@@ -149,7 +147,6 @@ private fun shortcutTileBrush(kind: FolderHubShortcutKind): Brush {
     val palette = BeamColors.current
     val tint = when (kind) {
         FolderHubShortcutKind.UNFILED -> palette.secondaryCont
-        FolderHubShortcutKind.REMINDERS -> palette.primaryCont
     }
     val colors = listOf(tint, BeamSurface.groupContainer)
     return Brush.horizontalGradient(
@@ -160,11 +157,9 @@ private fun shortcutTileBrush(kind: FolderHubShortcutKind): Brush {
 private fun FolderHubShortcutItem.labelRes(): Int =
     when (kind) {
         FolderHubShortcutKind.UNFILED -> R.string.folders_shortcut_unfiled_title
-        FolderHubShortcutKind.REMINDERS -> R.string.folders_shortcut_reminders_title
     }
 
 private fun FolderHubShortcutItem.icon(): ImageVector =
     when (kind) {
         FolderHubShortcutKind.UNFILED -> BeamIcons.Archive
-        FolderHubShortcutKind.REMINDERS -> BeamIcons.Reminder
     }

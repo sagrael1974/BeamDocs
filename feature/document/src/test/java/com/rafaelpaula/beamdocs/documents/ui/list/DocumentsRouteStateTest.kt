@@ -141,7 +141,6 @@ class DocumentsRouteStateTest {
         val entries = DocumentListFilter.entries.map { filter ->
             DocumentsRouteEntry(DocumentsTopLevelMode.Home, documentListFilter = filter)
         } + listOf(
-            DocumentsRouteEntry(DocumentsTopLevelMode.Favorites),
             DocumentsRouteEntry(DocumentsTopLevelMode.Folders)
         )
         val takeovers = listOf(true to false, true to true, false to false, false to true)

@@ -51,18 +51,6 @@ class DocumentsViewModelSelectionTest {
     }
 
     @Test
-    fun `entering Favorites clears query and selection and lists only favorites`() = runTest(dispatcher) {
-        val viewModel = createDocumentsViewModel(dispatcher, FakeDocumentsRepository(threeDocuments()))
-        narrowTheList(viewModel)
-
-        viewModel.enterTopLevel(DocumentsTopLevelMode.Favorites)
-
-        assertTopLevelEntryState(viewModel)
-        val state = viewModel.uiState.filterIsInstance<DocumentsUiState.Success>().first()
-        assertEquals(listOf(2L), state.documents.map { it.id })
-    }
-
-    @Test
     fun `toggling a document adds it and toggling it again removes it`() = runTest(dispatcher) {
         val viewModel = createDocumentsViewModel(dispatcher, FakeDocumentsRepository(threeDocuments()))
 

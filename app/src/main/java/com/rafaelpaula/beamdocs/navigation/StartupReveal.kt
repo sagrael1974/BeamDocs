@@ -61,13 +61,15 @@ internal sealed interface RouteResolution {
     /** The host has no entry yet. */
     data object Pending : RouteResolution
 
-    /** Start, Folders or Favorites: a documents surface that reports its own readiness. */
+    /** Start or Dokumenty: a documents surface that reports its own readiness. */
     data class DocumentsTab(val entryId: String) : RouteResolution
     data object Welcome : RouteResolution
+
+    /** Any other route, Terminy and Opcje included: neither reports readiness through `DocumentsRoute`. */
     data object Other : RouteResolution
 }
 
-private val DocumentsTabRoutes = setOf(Routes.DOCUMENTS, Routes.FOLDERS, Routes.FAVORITES)
+private val DocumentsTabRoutes = setOf(Routes.DOCUMENTS, Routes.FOLDERS)
 
 /**
  * The one place a back stack entry becomes a [RouteResolution]. Welcome and other routes count only

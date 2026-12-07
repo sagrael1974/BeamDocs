@@ -70,10 +70,7 @@ internal enum class DocumentCardPresentation(
     /** Home, Folders, search: the favorite state still carries information. */
     Standard(showsFavoriteMarker = true, menuScope = DocumentCardMenuScope.Full),
 
-    /** Favorites: every document is a favorite, so the marker would be noise. */
-    FavoritesList(showsFavoriteMarker = false, menuScope = DocumentCardMenuScope.Full),
-
-    /** The due-date screen, which hosts the reminder actions and nothing else. */
+    /** The Terminy tab, which hosts the reminder actions and nothing else. */
     RemindersList(showsFavoriteMarker = true, menuScope = DocumentCardMenuScope.Reminder)
 }
 

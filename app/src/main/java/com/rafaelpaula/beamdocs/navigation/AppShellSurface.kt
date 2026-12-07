@@ -229,6 +229,9 @@ private fun AppShellContent(
                         }
                     },
                     onWelcomeBack = { activity?.moveTaskToBack(true) },
+                    onTopLevelDestinationSelected = { route ->
+                        navigateToShellDestination(route, state, navController)
+                    },
                     onDocumentMenuExpandedChange = { expanded ->
                         shell.documentMenuScrimVisible = expanded
                     },

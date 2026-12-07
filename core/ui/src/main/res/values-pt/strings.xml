@@ -42,8 +42,6 @@
     <string name="favorites">Importantes</string>
     <string name="action_add_to_favorites">Marcar como importante</string>
     <string name="action_remove_from_favorites">Remover dos importantes</string>
-    <string name="favorites_empty_title">Nenhum documento importante</string>
-    <string name="favorites_empty_body">Escolha “%1$s” no menu do documento.</string>
     <string name="documents_header">Documentos</string>
     <string name="view_all">Ver tudo</string>
     <string name="reminders_screen_title">Prazos</string>
@@ -186,6 +184,8 @@
 
     <!-- Settings -->
     <string name="settings">Configurações</string>
+    <!-- The in-app settings tab and screen title (S4, 2026-12-07); `settings` names the phone's own settings. -->
+    <string name="options">Ajustes</string>
     <string name="appearance">Aparência</string>
     <string name="theme">Tema</string>
     <string name="theme_system">Padrão</string>
@@ -632,7 +632,6 @@
     <string name="folders_inbox_label">ENTRADA</string>
     <string name="folders_unfiled_title">Sem pasta</string>
     <string name="folders_shortcut_unfiled_title">Sem pasta</string>
-    <string name="folders_shortcut_reminders_title">Prazos</string>
     <string name="folders_unfiled_subtitle">Documentos para atribuir</string>
     <string name="folders_empty_no_documents_title">Nenhuma pasta</string>
     <string name="folders_empty_with_documents_title">Você ainda não tem pastas</string>

@@ -28,8 +28,6 @@ internal fun LazyListScope.folderHubSections(
             when (target) {
                 is FolderHubShortcutTarget.DocumentList ->
                     actions.onDocumentListFilterSelected(target.filter)
-                FolderHubShortcutTarget.Reminders ->
-                    actions.onViewAllRemindersClick()
             }
         }
     )

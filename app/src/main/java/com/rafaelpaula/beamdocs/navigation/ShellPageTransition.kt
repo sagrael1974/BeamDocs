@@ -8,7 +8,7 @@ import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPageTransition
 
 /**
- * The routes that change page with [BeamPageTransition]: the four tabs and the two document lists
+ * The routes that change page with [BeamPageTransition]: the four tabs and the document list
  * opened from them (`docs/codex/LIST_ENTRY_MOTION_PLAN.md`, L3). Any pair among them, either way,
  * is a tab switch or a drill-down and back; so is Settings to one of [SettingsSubpageRoutes] and
  * back. Every other pair keeps the navigation host's default, and Detail keeps its own pair
@@ -17,10 +17,9 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamPageTransition
 internal val ShellPageRoutes: Set<String> = setOf(
     Routes.DOCUMENTS,
     Routes.FOLDERS,
-    Routes.FAVORITES,
+    Routes.DUE_DATES,
     Routes.SETTINGS,
-    Routes.DOCUMENT_LIST,
-    Routes.DOCUMENT_REMINDERS
+    Routes.DOCUMENT_LIST
 )
 
 /**

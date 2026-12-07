@@ -16,8 +16,7 @@ internal data class ReminderScreenNavigation(
     /** Both take the card's thumbnail, which stands in for the page while Detail opens. */
     val onOpenDocument: (Long, String?) -> Unit,
     val onEditReminder: (Long, String?) -> Unit,
-    val onBrowseDocuments: () -> Unit,
-    val onBack: () -> Unit
+    val onBrowseDocuments: () -> Unit
 )
 
 /**
