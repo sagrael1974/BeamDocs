@@ -57,3 +57,12 @@ the lesson once the owner document and an automated gate make it redundant.
   luminance; pair it with `logcat` for the window and lifecycle marks. Black
   frames with a surviving PID mean an activity relaunch with no starting
   window, not a wrong theme colour.
+- A Back rule is measured on a device before it is written into an owner
+  document or a scope table. A written rule and a handler that looks like it
+  decides Back are not what the app does: the dispatcher picks the handler
+  registered last, so composition order decides (S4b, 2026-12-07: four
+  statements said a tab root backgrounds the task; the host popped to Start).
+  Measure with `adb shell input keyevent 4` and the resumed activity, then pin
+  it with a dispatcher-driven instrumented test on a real `NavHost`. Owner:
+  `BeamDocs_App_Flow.md` "Back on a tab root"; gate: none, the pin test
+  `ShellTabSwitchInstrumentedTest` is behavioural, run by hand.

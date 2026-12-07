@@ -80,6 +80,9 @@ internal class StartReturnScene(private val composeRule: StartReturnRule) {
     /** Start's preview reads, when [controlRecentReads] replaced them. */
     val recentReads = MutableStateFlow<RecentRead>(RecentRead.Hold)
 
+    /** Each route's `onHomeEmptyChanged` report, as the app's Start destination forwards it to the shell. */
+    var onHomeEmptyChanged: (RouteEntryResetGuard.SurfaceKey, Boolean) -> Unit = { _, _ -> }
+
     /** The shell's Dokumenty tab reselect counter, as `foldersTabReselectionVersion` carries it. */
     val foldersTabReselectionVersion = mutableIntStateOf(0)
 
@@ -358,7 +361,8 @@ internal class StartReturnScene(private val composeRule: StartReturnRule) {
             binding = binding,
             page = page,
             selectedIds = viewState.selectedIds,
-            overlays = DocumentsOverlayState(isScanning = false, isSaving = false)
+            overlays = DocumentsOverlayState(isScanning = false, isSaving = false),
+            onHomeEmptyChanged = { onHomeEmptyChanged(entry.surfaceKey, it) }
         )
     }
 
