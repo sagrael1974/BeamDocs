@@ -78,7 +78,7 @@ class TopLevelNavigationContractTest {
     }
 
     @Test
-    fun `back from secondary top level tabs moves task back instead of returning home`() {
+    fun `move task back handler is enabled only on top level routes other than Start`() {
         assertFalse(
             shouldMoveTaskToBackOnTopLevelBack(
                 currentRoute = Routes.DOCUMENTS,
