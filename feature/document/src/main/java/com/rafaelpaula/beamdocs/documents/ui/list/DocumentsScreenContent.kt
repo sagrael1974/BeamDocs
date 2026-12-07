@@ -17,7 +17,6 @@ import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.components.ErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.list.components.LoadingContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.DocumentListSurface
-import com.rafaelpaula.beamdocs.documents.ui.list.content.FavoritesRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.DocumentsTabRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootData
@@ -166,15 +165,6 @@ private fun DocumentsEmptyContent(
             selectedIds = selectedIds,
             layout = layout
         )
-        binding.topLevelMode == DocumentsTopLevelMode.Favorites -> FavoritesRootContent(
-            data = DocumentListData.Empty,
-            selectedIds = selectedIds,
-            filters = binding.filters,
-            layout = layout,
-            callbacks = binding.callbacks,
-            remindersByDocumentId = emptyMap(),
-            showEmptyState = binding.filters.searchQuery.isBlank()
-        )
         binding.forceDocumentList -> DocumentListSurface(
             data = DocumentListData.Empty,
             selectedIds = selectedIds,
@@ -242,15 +232,6 @@ private fun DocumentsSuccessContent(
             selectedIds = selectedIds,
             layout = layout
         )
-        binding.topLevelMode == DocumentsTopLevelMode.Favorites -> FavoritesRootContent(
-            data = DocumentListData(success.documents, success.listItems),
-            selectedIds = selectedIds,
-            filters = binding.filters,
-            layout = layout,
-            callbacks = binding.callbacks,
-            remindersByDocumentId = remindersByDocumentId,
-            showEmptyState = success.documents.isEmpty() && binding.filters.searchQuery.isBlank()
-        )
         else -> DocumentListSurface(
             data = DocumentListData(success.documents, success.listItems),
             selectedIds = selectedIds,
@@ -281,7 +262,6 @@ private fun DocumentsScreenBinding.isListHeaderVisible(
     documentCount: Int
 ): Boolean =
     !state.isSearchMode &&
-        topLevelMode != DocumentsTopLevelMode.Favorites &&
         !forceDocumentList &&
         !shouldHideHeaderToolbarForEmptyFolder(
             isSearchMode = state.isSearchMode,
@@ -344,20 +324,5 @@ internal fun DocumentsScreenBinding.folderSearchBinding(
         onClose = {
             state.collapseFolderSearch()
             folderSearch.onQueryChange("")
-        }
-    )
-
-internal fun DocumentsScreenBinding.favoritesSearchBinding(
-    state: DocumentsScreenState
-): InlineSearchBinding =
-    InlineSearchBinding(
-        query = filters.searchQuery,
-        state = state.favoritesSearch,
-        onOpen = state::openFavoritesSearch,
-        onQueryChange = { callbacks.onAction(DocumentsAction.SearchQueryChanged(it)) },
-        onFocusChanged = state::setFavoritesSearchFocused,
-        onClose = {
-            state.collapseFavoritesSearch()
-            callbacks.onAction(DocumentsAction.SearchQueryChanged(""))
         }
     )

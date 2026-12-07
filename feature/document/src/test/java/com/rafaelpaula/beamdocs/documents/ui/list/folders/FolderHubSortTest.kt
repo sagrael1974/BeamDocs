@@ -402,7 +402,6 @@ class FolderHubSortTest {
     fun `folder shortcuts are hidden when there is nothing to route to`() {
         val shortcuts = folderHubShortcutItems(
             unfiledDocumentCount = 0,
-            reminderCount = 0,
             isSearchActive = false
         )
 
@@ -413,7 +412,6 @@ class FolderHubSortTest {
     fun `folder shortcuts expose unfiled routing only when unfiled documents exist`() {
         val shortcuts = folderHubShortcutItems(
             unfiledDocumentCount = 2,
-            reminderCount = 0,
             isSearchActive = false
         )
 
@@ -425,32 +423,17 @@ class FolderHubSortTest {
         assertEquals(2, shortcuts.single().count)
     }
 
+    /** S4: due dates have the Terminy tab; the hub offers only `Bez folderu`. */
     @Test
-    fun `folder shortcuts expose reminders routing only when reminders exist`() {
-        val shortcuts = folderHubShortcutItems(
-            unfiledDocumentCount = 0,
-            reminderCount = 1,
-            isSearchActive = false
-        )
-
-        assertEquals(listOf(FolderHubShortcutKind.REMINDERS), shortcuts.map { it.kind })
-        assertEquals(FolderHubShortcutTarget.Reminders, shortcuts.single().target)
-        assertEquals(1, shortcuts.single().count)
-    }
-
-    @Test
-    fun `folder shortcuts keep unfiled before reminders when both exist`() {
+    fun `the hub offers no Terminy shortcut and only Bez folderu`() {
+        assertEquals(listOf(FolderHubShortcutKind.UNFILED), FolderHubShortcutKind.entries)
         val shortcuts = folderHubShortcutItems(
             unfiledDocumentCount = 3,
-            reminderCount = 2,
             isSearchActive = false
         )
 
-        assertEquals(
-            listOf(FolderHubShortcutKind.UNFILED, FolderHubShortcutKind.REMINDERS),
-            shortcuts.map { it.kind }
-        )
-        assertEquals(listOf(3, 2), shortcuts.map { it.count })
+        assertEquals(listOf(FolderHubShortcutKind.UNFILED), shortcuts.map { it.kind })
+        assertEquals(listOf(3), shortcuts.map { it.count })
     }
 
     @Test
@@ -460,16 +443,9 @@ class FolderHubSortTest {
             target = FolderHubShortcutTarget.DocumentList(DocumentListFilter.UNASSIGNED),
             count = 24
         ).presentation()
-        val remindersPresentation = FolderHubShortcutItem(
-            kind = FolderHubShortcutKind.REMINDERS,
-            target = FolderHubShortcutTarget.Reminders,
-            count = 1
-        ).presentation()
 
         assertEquals(24, unfiledPresentation.visibleCount)
         assertEquals(24, unfiledPresentation.semanticCount)
-        assertEquals(1, remindersPresentation.visibleCount)
-        assertEquals(1, remindersPresentation.semanticCount)
     }
 
     @Test
@@ -495,7 +471,6 @@ class FolderHubSortTest {
     fun `folder shortcuts are hidden during search`() {
         val shortcuts = folderHubShortcutItems(
             unfiledDocumentCount = 2,
-            reminderCount = 1,
             isSearchActive = true
         )
 

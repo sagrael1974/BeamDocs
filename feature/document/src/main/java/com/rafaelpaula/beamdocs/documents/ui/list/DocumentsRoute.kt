@@ -8,12 +8,11 @@ enum class DocumentsTopLevelMode {
     Home,
 
     /** Dokumenty tab (historical name): its root offers "Wszystkie" and the folder hub "Foldery". */
-    Folders,
-    Favorites
+    Folders
 }
 
 /**
- * Entry point of every documents surface: home, folders, favorites and the filtered document list.
+ * Entry point of every documents surface: Start, Dokumenty and the filtered document list.
  *
  * The route owns what only it can own — the ViewModel, the shell contract and the confirmations the
  * ViewModel requests through events — and hands the screen one grouped binding.

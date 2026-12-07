@@ -137,9 +137,9 @@ class StartReturnErrorInstrumentedTest {
         assertSettledStart()
     }
 
-    /** Ulubione with "Ostatnie" in front, then a failing preview read Start does not see. */
+    /** Dokumenty with "Ostatnie" in front, then a failing preview read Start does not see. */
     private fun awayBehindAFilteredTabWhileThePreviewFails() {
-        composeRule.runOnUiThread { screen = Screen.Favorites }
+        composeRule.runOnUiThread { screen = Screen.Dokumenty }
         scene.settle()
         composeRule.runOnUiThread { scene.viewModel.onAction(DocumentsAction.SetQuickFilter(QuickFilter.Recent)) }
         scene.settle()
@@ -191,13 +191,13 @@ class StartReturnErrorInstrumentedTest {
         Box(modifier = Modifier.fillMaxSize()) {
             when (screen) {
                 Screen.Start -> scene.ProductionBindingRoute(startEntry, isCurrentBackStackEntry = true)
-                Screen.Favorites -> scene.ProductionBindingRoute(DocumentsRouteEntry(DocumentsTopLevelMode.Favorites), isCurrentBackStackEntry = true)
+                Screen.Dokumenty -> scene.ProductionBindingRoute(DocumentsRouteEntry(DocumentsTopLevelMode.Folders), isCurrentBackStackEntry = true)
                 Screen.Away -> Text("Another tab")
             }
         }
     }
 
-    private enum class Screen { Start, Favorites, Away }
+    private enum class Screen { Start, Dokumenty, Away }
 
     private companion object {
         const val NEWEST = 8L

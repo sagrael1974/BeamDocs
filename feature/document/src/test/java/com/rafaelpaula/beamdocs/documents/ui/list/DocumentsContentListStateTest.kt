@@ -5,12 +5,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Which results a covered Start or Favorites tab draws on a throwaway scroll state (App Flow, search overlay). */
+/** Which results a covered Start tab draws on a throwaway scroll state (App Flow, search overlay). */
 class DocumentsContentListStateTest {
 
     @Test
-    fun `a query's result on Start or Favorites draws on the throwaway state`() {
-        listOf(DocumentsSearchSurface.Home, DocumentsSearchSurface.Favorites).forEach { surface ->
+    fun `a query's result on Start draws on the throwaway state`() {
+        listOf(DocumentsSearchSurface.Home).forEach { surface ->
             assertTrue(drawsCoveredQueryResult(surface, library(query = "beta")))
             assertTrue("spaces are a query", drawsCoveredQueryResult(surface, library(query = "  ")))
         }
@@ -18,7 +18,7 @@ class DocumentsContentListStateTest {
 
     @Test
     fun `the tab's own view and the states without a result draw on the saved state`() {
-        listOf(DocumentsSearchSurface.Home, DocumentsSearchSurface.Favorites).forEach { surface ->
+        listOf(DocumentsSearchSurface.Home).forEach { surface ->
             assertFalse(drawsCoveredQueryResult(surface, library(query = "")))
             assertFalse(drawsCoveredQueryResult(surface, DocumentsResultIdentity.HomePreview))
             assertFalse("loading and the error have no identity", drawsCoveredQueryResult(surface, null))
@@ -34,31 +34,13 @@ class DocumentsContentListStateTest {
         assertTrue(drawsCoveredQueryResult(DocumentsSearchSurface.Home, empty.resultIdentity))
     }
 
-    /** Favorites presents the query's result under the cleared field until its own result arrives. */
-    @Test
-    fun `a late result of the query after close goes by its identity, not by the cleared field`() {
-        val favorites = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Favorites)
-        val cleared = filters(query = "")
-        val late = DocumentsUiState.Success(
-            documents = emptyList(),
-            identity = requestedIdentityOf(favorites, filters(query = "beta"))
-        )
-        val page = presentedPageOf(requestedIdentityOf(favorites, cleared), cleared, late, held = null)
-
-        assertTrue(page.uiState === late)
-        assertTrue(drawsCoveredQueryResult(DocumentsSearchSurface.Favorites, page.uiState.resultIdentity))
-    }
-
     @Test
     fun `Folders, a drill-down and a nested list always draw on the saved state`() {
         val query = library(query = "beta")
         val folders = documentsSearchSurfaceOf(DocumentsTopLevelMode.Folders, forceDocumentList = false, hasActiveViewFilter = false)
         val drillDown = documentsSearchSurfaceOf(DocumentsTopLevelMode.Home, forceDocumentList = false, hasActiveViewFilter = true)
         val nested = documentsSearchSurfaceOf(DocumentsTopLevelMode.Home, forceDocumentList = true, hasActiveViewFilter = false)
-        val favoritesDrillDown =
-            documentsSearchSurfaceOf(DocumentsTopLevelMode.Favorites, forceDocumentList = false, hasActiveViewFilter = true)
-
-        listOf(folders, drillDown, nested, favoritesDrillDown).forEach { surface ->
+        listOf(folders, drillDown, nested).forEach { surface ->
             assertFalse("$surface", drawsCoveredQueryResult(surface, query))
         }
     }

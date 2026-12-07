@@ -143,7 +143,7 @@ class DocumentsTabInstrumentedTest {
         chip(DocumentsChip.Unfiled).assertIsSelected()
         assertEquals(setOf(1L, 3L), visibleCards())
 
-        switchTab(FAVORITES)
+        switchTab(START)
         switchTab(FOLDERS)
         segmentAll().assertIsSelected()
         chip(DocumentsChip.Unfiled).assertIsSelected()
@@ -151,7 +151,7 @@ class DocumentsTabInstrumentedTest {
 
         segmentFolders().performClick()
         scene.settle()
-        switchTab(FAVORITES)
+        switchTab(START)
         switchTab(FOLDERS)
         segmentFolders().assertIsSelected()
         composeRule.onAllNodesWithText(FOLDER_ALPHA).onFirst().assertExists()
@@ -268,7 +268,6 @@ class DocumentsTabInstrumentedTest {
         NavHost(navController = navController, startDestination = START) {
             route(START, startEntry, navController)
             route(FOLDERS, DocumentsRouteEntry(DocumentsTopLevelMode.Folders), navController)
-            route(FAVORITES, DocumentsRouteEntry(DocumentsTopLevelMode.Favorites), navController)
             composable(DETAIL) { Text("Detail cover") }
         }
     }
@@ -359,7 +358,6 @@ class DocumentsTabInstrumentedTest {
     private companion object {
         const val START = "start"
         const val FOLDERS = "folders"
-        const val FAVORITES = "favorites"
         const val DETAIL = "detail"
         const val SCROLL_INDEX = 25
         const val FOLDER_ALPHA = "Synthetic Alpha"

@@ -41,8 +41,6 @@ internal class DocumentsScreenState(
 
     var homeSearch by searchStates.home
         private set
-    var favoritesSearch by searchStates.favorites
-        private set
     var folderSearch by searchStates.folders
         private set
 
@@ -115,18 +113,6 @@ internal class DocumentsScreenState(
         homeSearch = homeSearch.copy(focused = focused)
     }
 
-    fun openFavoritesSearch() {
-        favoritesSearch = favoritesSearch.opened()
-    }
-
-    fun collapseFavoritesSearch() {
-        favoritesSearch = favoritesSearch.copy(expanded = false)
-    }
-
-    fun setFavoritesSearchFocused(focused: Boolean) {
-        favoritesSearch = favoritesSearch.copy(focused = focused)
-    }
-
     fun openFolderSearch() {
         folderSearch = folderSearch.opened()
     }
@@ -190,12 +176,11 @@ internal data class InlineSearchState(
 }
 
 /**
- * The saved field state of the three overlay searches and of a nested list's search bar, which
+ * The saved field state of the two overlay searches and of a nested list's search bar, which
  * stays open, like its query, after a rotation or a return from Detail.
  */
 internal class DocumentsSearchStates(
     val home: MutableState<InlineSearchState>,
-    val favorites: MutableState<InlineSearchState>,
     val folders: MutableState<InlineSearchState>,
     val listSearchMode: MutableState<Boolean>
 )
@@ -223,7 +208,6 @@ internal fun rememberDocumentsScreenState(tabReselectionVersion: Int = 0): Docum
     var folderShowFilterKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val searchStates = DocumentsSearchStates(
         home = rememberSaveable(stateSaver = InlineSearchState.Saver) { mutableStateOf(InlineSearchState()) },
-        favorites = rememberSaveable(stateSaver = InlineSearchState.Saver) { mutableStateOf(InlineSearchState()) },
         folders = rememberSaveable(stateSaver = InlineSearchState.Saver) { mutableStateOf(InlineSearchState()) },
         listSearchMode = rememberSaveable { mutableStateOf(false) }
     )

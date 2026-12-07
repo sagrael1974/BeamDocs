@@ -24,7 +24,6 @@ import com.rafaelpaula.beamdocs.core.ui.layout.LocalShellListEndPadding
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentsTopBar
 import com.rafaelpaula.beamdocs.documents.ui.list.content.DocumentsTabReselectEffect
-import com.rafaelpaula.beamdocs.documents.ui.list.components.FavoritesRootTopBar
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentsTabRootTopBar
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SavingOverlay
 import com.rafaelpaula.beamdocs.documents.ui.list.components.ScannerLoadingOverlay
@@ -288,10 +287,6 @@ private fun DocumentsScreenTopBar(
     val selectionCount = frame.selectionCount
     when {
         modes.isFoldersRoot -> DocumentsTabRootTopBar(state)
-        modes.isFavoritesRoot -> FavoritesRootTopBar(
-            scrolled = frame.scrolled,
-            onSearchClick = state::openFavoritesSearch
-        )
         // Until the first read the actions are unknown: the empty Start drops them, so none show.
         // A reload after a result with documents keeps the field in place, so the list does not
         // grow under it; `Dodaj plik` stays absent, the title row has one height either way.

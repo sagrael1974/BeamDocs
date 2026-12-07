@@ -6,20 +6,20 @@ import androidx.compose.runtime.remember
 
 /**
  * Whether the content of a tab draws a result computed for a typed query (App Flow, Start / Home
- * Route, search overlay). On Start and Favorites such a result belongs to the search overlay that
+ * Route, search overlay). On Start such a result belongs to the search overlay that
  * covers the tab; drawn on the tab's saved scroll state it would clamp the position the tab
  * returns to when the search closes.
  *
- * It goes by the result's identity, never by the live field: after close Favorites still presents
- * the query's result until its own arrives. Only `""` is the tab's own view; spaces are a query.
- * Folders, a drill-down and a nested list ([documentsSearchSurfaceOf] gives no Start or Favorites
- * surface for them) always use the saved state.
+ * It goes by the result's identity, never by the live field. Only `""` is the tab's own view;
+ * spaces are a query.
+ * Folders, a drill-down and a nested list ([documentsSearchSurfaceOf] gives no Start surface for
+ * them) always use the saved state.
  */
 internal fun drawsCoveredQueryResult(
     surface: DocumentsSearchSurface?,
     identity: DocumentsResultIdentity?
 ): Boolean =
-    (surface == DocumentsSearchSurface.Home || surface == DocumentsSearchSurface.Favorites) &&
+    surface == DocumentsSearchSurface.Home &&
         identity is DocumentsResultIdentity.Library &&
         identity.searchQuery.isNotEmpty()
 

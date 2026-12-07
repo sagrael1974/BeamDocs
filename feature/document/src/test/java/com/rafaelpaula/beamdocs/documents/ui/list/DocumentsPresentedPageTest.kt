@@ -15,7 +15,10 @@ import org.junit.Test
 class DocumentsPresentedPageTest {
 
     private val folders = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Folders)
-    private val favorites = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Favorites)
+    private val allList = DocumentsRouteEntry(
+        topLevelMode = DocumentsTopLevelMode.Home,
+        documentListFilter = DocumentListFilter.ALL
+    )
     private val start = DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Home)
     private val unfiledList = DocumentsRouteEntry(
         topLevelMode = DocumentsTopLevelMode.Folders,
@@ -43,23 +46,6 @@ class DocumentsPresentedPageTest {
         assertEquals(folderA(), arrived.filters.currentFilter)
         assertTrue(arrived.documents.all { it.folderId == FOLDER_A })
         listOf(hub, whileLoading, arrived).forEach { page -> assertOwnView(folders, page) }
-    }
-
-    @Test
-    fun `favorites from another tab never presents a non-favorite card`() {
-        val route = RouteHold(favorites)
-        val leftByTheList = filters(folder = FolderFilter.Unfiled)
-
-        val firstFrame = route.request(leftByTheList, entryResetPending = true)
-            .deliver(result(unfiledList, leftByTheList, listOf(unfiled)))
-        val entered = route.request(filters())
-        val stillForeign = entered.deliver(result(unfiledList, leftByTheList, listOf(unfiled)))
-        val arrived = entered.deliver(result(favorites, filters(), listOf(favorite)))
-
-        assertEquals(DocumentsUiState.Loading, firstFrame.uiState)
-        assertEquals(DocumentsUiState.Loading, stillForeign.uiState)
-        assertEquals(listOf(favorite), arrived.documents)
-        assertTrue(arrived.documents.all { it.isFavorite })
     }
 
     @Test
@@ -179,11 +165,11 @@ class DocumentsPresentedPageTest {
 
     @Test
     fun `an empty result is a page of its own view only`() {
-        val route = RouteHold(favorites)
+        val route = RouteHold(allList)
         val emptyLibrary = DocumentsUiState.Empty(requestedIdentityOf(folders, filters()))
 
         val foreign = route.request(filters()).deliver(emptyLibrary)
-        val own = route.request(filters()).deliver(DocumentsUiState.Empty(requestedIdentityOf(favorites, filters())))
+        val own = route.request(filters()).deliver(DocumentsUiState.Empty(requestedIdentityOf(allList, filters())))
 
         assertEquals(DocumentsUiState.Loading, foreign.uiState)
         assertTrue(own.uiState is DocumentsUiState.Empty)
@@ -226,7 +212,7 @@ class DocumentsPresentedPageTest {
         assertTrue(view.answers(requestedIdentityOf(folders, filters(folder = folderA(), query = "x"))))
         assertFalse(view.answers(requestedIdentityOf(folders, filters(folder = folderB()))))
         assertFalse(view.answers(requestedIdentityOf(folders, filters(folder = folderA(), sort = SortOrder.NAME_ASC))))
-        assertFalse(view.answers(requestedIdentityOf(favorites, filters(folder = folderA()))))
+        assertFalse(view.answers(requestedIdentityOf(allList, filters(folder = folderA()))))
         assertFalse(view.answers(DocumentsResultIdentity.HomePreview))
         assertEquals(DocumentsResultIdentity.HomePreview, requestedIdentityOf(start, filters()))
         assertEquals("[documents-result-identity]", view.toString())

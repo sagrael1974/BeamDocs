@@ -104,12 +104,10 @@ internal fun rememberFolderHubContentState(
     val remindersByDocumentId = remember(data.reminders) {
         data.reminders.associateBy { it.documentId }
     }
-    val savedReminderCount = remember(data.reminders) { data.reminders.size }
     val query = search.query.trim()
     val isSearchActive = search.isActive || query.isNotBlank()
     val shortcuts = rememberFolderHubShortcuts(
         unfiledDocumentCount = hub.summary.unfiledDocuments,
-        savedReminderCount = savedReminderCount,
         isSearchActive = isSearchActive
     )
     val visibleFolderItems = rememberVisibleFolderItems(
@@ -174,22 +172,19 @@ private data class FolderHubShortcuts(
 @Composable
 private fun rememberFolderHubShortcuts(
     unfiledDocumentCount: Int,
-    savedReminderCount: Int,
     isSearchActive: Boolean
 ): FolderHubShortcuts {
-    val items = remember(unfiledDocumentCount, savedReminderCount, isSearchActive) {
+    val items = remember(unfiledDocumentCount, isSearchActive) {
         folderHubShortcutItems(
             unfiledDocumentCount = unfiledDocumentCount,
-            reminderCount = savedReminderCount,
             isSearchActive = isSearchActive
         )
     }
     // The root row keeps its own derivation: search hides the pills, but the row is
     // still what the scroll-to-folder index counts.
-    val hasRootRow = remember(unfiledDocumentCount, savedReminderCount) {
+    val hasRootRow = remember(unfiledDocumentCount) {
         folderHubShortcutItems(
             unfiledDocumentCount = unfiledDocumentCount,
-            reminderCount = savedReminderCount,
             isSearchActive = false
         ).isNotEmpty()
     }

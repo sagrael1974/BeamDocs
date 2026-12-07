@@ -81,34 +81,6 @@ private fun DocumentsTabRootTopBarContent(
 }
 
 @Composable
-internal fun FavoritesRootTopBar(
-    scrolled: Boolean,
-    onSearchClick: () -> Unit
-) {
-    BeamTopLevelHeaderFrame {
-        BeamTopLevelHeader(
-            title = stringResource(R.string.favorites),
-            scrolled = scrolled,
-            modifier = Modifier.padding(
-                start = BeamUi.space16,
-                end = BeamUi.space16
-            ),
-            action = {
-                TopActionPill(
-                    actions = listOf(
-                        TopActionPillAction(
-                            icon = BeamIcons.Search,
-                            contentDescription = stringResource(R.string.search_documents_pro),
-                            onClick = onSearchClick
-                        )
-                    )
-                )
-            }
-        )
-    }
-}
-
-@Composable
 internal fun SearchTopAppBar(
     query: String,
     onQueryChange: (String) -> Unit,

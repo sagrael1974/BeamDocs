@@ -43,8 +43,6 @@
     <string name="favorites">Wichtig</string>
     <string name="action_add_to_favorites">Als wichtig markieren</string>
     <string name="action_remove_from_favorites">Nicht mehr wichtig</string>
-    <string name="favorites_empty_title">Keine wichtigen Dokumente</string>
-    <string name="favorites_empty_body">Wähle „%1$s“ im Dokumentmenü.</string>
     <string name="documents_header">Dokumente</string>
 
     <!-- Error Codes used in UI -->
@@ -689,7 +687,6 @@
     <string name="folders_inbox_label">EINGANG</string>
     <string name="folders_unfiled_title">Ohne Ordner</string>
     <string name="folders_shortcut_unfiled_title">Ohne Ordner</string>
-    <string name="folders_shortcut_reminders_title">Fristen</string>
     <string name="folders_unfiled_subtitle">Dokumente zum Zuordnen</string>
     <string name="folders_empty_no_documents_title">Noch keine Ordner</string>
     <string name="folders_empty_with_documents_title">Du hast noch keine Ordner</string>

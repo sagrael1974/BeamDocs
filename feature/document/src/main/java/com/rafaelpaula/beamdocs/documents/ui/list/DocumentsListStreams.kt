@@ -161,14 +161,10 @@ class DocumentsListStreams @Inject constructor(
                 invoices = applyQuickFilter(mapped, QuickFilter.Invoices, nowMillis).size
             )
 
-            val filteredByView = when (filters.topLevelMode) {
-                DocumentsTopLevelMode.Favorites -> mapped.filter { it.isFavorite }
-                DocumentsTopLevelMode.Home,
-                DocumentsTopLevelMode.Folders -> when (filter) {
-                    is FolderFilter.All -> mapped
-                    is FolderFilter.Unfiled -> mapped.filter { it.folderId == null }
-                    is FolderFilter.Folder -> mapped.filter { it.folderId == filter.id }
-                }
+            val filteredByView = when (filter) {
+                is FolderFilter.All -> mapped
+                is FolderFilter.Unfiled -> mapped.filter { it.folderId == null }
+                is FolderFilter.Folder -> mapped.filter { it.folderId == filter.id }
             }
 
             val filteredByCat = if (catFilter != null) {
@@ -194,7 +190,6 @@ class DocumentsListStreams @Inject constructor(
 
             val state = if (
                 finalDocs.isEmpty() &&
-                filters.topLevelMode != DocumentsTopLevelMode.Favorites &&
                 filter is FolderFilter.All &&
                 query.isEmpty() &&
                 mapped.isEmpty() &&

@@ -35,8 +35,6 @@
     <string name="favorites">Importanti</string>
     <string name="action_add_to_favorites">Segna come importante</string>
     <string name="action_remove_from_favorites">Rimuovi dagli importanti</string>
-    <string name="favorites_empty_title">Nessun documento importante</string>
-    <string name="favorites_empty_body">Scegli «%1$s» nel menu del documento.</string>
     <string name="documents_header">Documenti</string>
     <string name="view_all">Vedi tutti</string>
     <string name="reminders_screen_title">Scadenze</string>
@@ -630,7 +628,6 @@
     <string name="folders_inbox_label">IN ARRIVO</string>
     <string name="folders_unfiled_title">Senza cartella</string>
     <string name="folders_shortcut_unfiled_title">Senza cartella</string>
-    <string name="folders_shortcut_reminders_title">Scadenze</string>
     <string name="folders_unfiled_subtitle">Documenti da assegnare</string>
     <string name="folders_empty_no_documents_title">Nessuna cartella</string>
     <string name="folders_empty_with_documents_title">Non hai ancora cartelle</string>

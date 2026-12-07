@@ -7,8 +7,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.documents.ui.list.SearchCloseScene.Companion.LateFrames
-import com.rafaelpaula.beamdocs.documents.ui.list.SearchCloseScene.Companion.MatchingFavorite
 import com.rafaelpaula.beamdocs.documents.ui.list.SearchCloseScene.Companion.Query
 import com.rafaelpaula.beamdocs.documents.ui.list.SearchCloseScene.Companion.StartHits
 import com.rafaelpaula.beamdocs.documents.ui.list.SearchCloseScene.Surface
@@ -18,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Closing the search overlay returns Start and Favorites to the same document at the same offset,
+ * Closing the search overlay returns Start to the same document at the same offset,
  * in the list and on the screen, also after a query whose result could not hold that position and
  * with the position near the list end (App Flow, Start / Home Route, search overlay, invariants
  * (i) and (ii)). The page goes through the route's hold and the results are emitted by the test
@@ -80,12 +78,6 @@ class SearchCloseOffsetInstrumentedTest {
         assertLoadingHeaderKeptTheField(scene, reference, loading!!)
     }
 
-    @Test
-    fun favoritesArrowCloseAfterAQueryReturnsToTheSameDocument() = favoritesTrial { it.closeWithArrow() }
-
-    @Test
-    fun favoritesDoubleBackCloseAfterAQueryReturnsToTheSameDocument() = favoritesTrial { it.closeWithTwoBacks() }
-
     /** Start asks for the library while a query is typed, then loads its preview again after close. */
     private fun startTrial(
         nearEnd: Boolean,
@@ -103,19 +95,6 @@ class SearchCloseOffsetInstrumentedTest {
         scene.holdStartLoading { loading = LoadingHeader(scene.header(), scene.addFileCount()) }
         scene.returnAndAssertAnchor(reference)
         assertLoadingHeaderKeptTheField(scene, reference, loading!!)
-    }
-
-    /** Favorites keeps receiving the query's result for a few frames after close, then its own. */
-    private fun favoritesTrial(close: (SearchCloseScene) -> Unit) {
-        val scene = SearchCloseScene(composeRule, Surface.Favorites)
-        scene.show()
-        scene.scrollToMiddle()
-        val reference = scene.reference()
-
-        scene.search(listOf(MatchingFavorite))
-        close(scene)
-        repeat(LateFrames) { scene.emit(Surface.Favorites.result(listOf(MatchingFavorite), Query)) }
-        scene.returnAndAssertAnchor(reference)
     }
 
     /**

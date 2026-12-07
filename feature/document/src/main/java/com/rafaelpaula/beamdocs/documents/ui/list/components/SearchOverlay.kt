@@ -68,7 +68,7 @@ internal data class SearchOverlaySelection(
 )
 
 /**
- * Full-screen search shared by Start, Favorites and Folders. It opens from the top-end
+ * Full-screen search shared by Start and Folders. It opens from the top-end
  * corner, where each tab keeps its search action, and covers the tab's own header, so the
  * field never depends on how far the tab's list was scrolled.
  *

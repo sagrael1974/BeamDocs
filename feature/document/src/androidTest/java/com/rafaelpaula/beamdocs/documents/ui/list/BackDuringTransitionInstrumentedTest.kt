@@ -185,8 +185,8 @@ class BackDuringTransitionInstrumentedTest {
     }
 
     /**
-     * Back, then Ulubione before the returning Start left: Ulubione owns the state after the
-     * returning Start is disposed; the next valid return to Start claims once.
+     * Back, then a third surface (the Ostatnie list) before the returning Start left: it owns the
+     * state after the returning Start is disposed; the next valid return to Start claims once.
      */
     @Test
     fun aThirdSurfaceDuringTheReturnKeepsTheStateAndTheNextReturnClaimsOnce() {
@@ -194,10 +194,10 @@ class BackDuringTransitionInstrumentedTest {
         val start = scene.instances.getValue(startKey)
         assertOverlap(UNFILED, unfiledKey, start)
         frames(2, change = { nav.popBackStack() })
-        frames(RETURN_FRAMES, change = { nav.navigate(FAVORITES) })
+        frames(RETURN_FRAMES, change = { nav.navigate(RECENT) })
         release()
         assertFalse("the returning Start left", start in scene.composedInstances)
-        assertFalse("Ulubione owns", guard.isResetPending(favoritesKey))
+        assertFalse("the third surface owns", guard.isResetPending(recentKey))
         assertTrue("Start is pending", guard.isResetPending(startKey))
 
         val claims = startClaims()
@@ -404,7 +404,6 @@ class BackDuringTransitionInstrumentedTest {
             route(RECENT, DocumentsRouteEntry(DocumentsTopLevelMode.Home, DocumentListFilter.RECENT), navController)
             route(FOLDERS, foldersEntry, navController)
             route(FOLDERS_UNFILED, unfiledEntry, navController)
-            route(FAVORITES, DocumentsRouteEntry(DocumentsTopLevelMode.Favorites), navController)
             composable(DETAIL) { Text("Detail cover") }
         }
     }
@@ -461,7 +460,6 @@ class BackDuringTransitionInstrumentedTest {
         const val RECENT = "list-recent"
         const val FOLDERS = "folders"
         const val FOLDERS_UNFILED = "folders-list-unfiled"
-        const val FAVORITES = "favorites"
         const val DETAIL = "detail"
         const val NEWEST = 8L
         const val QUERY = "Document"
@@ -481,6 +479,6 @@ class BackDuringTransitionInstrumentedTest {
         val startKey = startEntry.surfaceKey
         val unfiledKey = unfiledEntry.surfaceKey
         val foldersKey = foldersEntry.surfaceKey
-        val favoritesKey = DocumentsRouteEntry(DocumentsTopLevelMode.Favorites).surfaceKey
+        val recentKey = DocumentsRouteEntry(DocumentsTopLevelMode.Home, DocumentListFilter.RECENT).surfaceKey
     }
 }

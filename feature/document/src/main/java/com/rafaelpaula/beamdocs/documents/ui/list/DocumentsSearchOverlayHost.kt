@@ -22,7 +22,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.content.foldersRootData
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardPresentation
 
 /** A top-level tab whose search opens as the full-screen [SearchOverlay]. */
-internal enum class DocumentsSearchSurface { Home, Favorites, Folders }
+internal enum class DocumentsSearchSurface { Home, Folders }
 
 /**
  * The tab whose overlay search is available, or null. A nested list or a drill-down keeps the
@@ -38,7 +38,6 @@ internal fun documentsSearchSurfaceOf(
     } else {
         when (topLevelMode) {
             DocumentsTopLevelMode.Home -> DocumentsSearchSurface.Home
-            DocumentsTopLevelMode.Favorites -> DocumentsSearchSurface.Favorites
             DocumentsTopLevelMode.Folders -> DocumentsSearchSurface.Folders
         }
     }
@@ -67,7 +66,6 @@ internal fun DocumentsSearchOverlayHost(
     )
     val search = when (surface) {
         DocumentsSearchSurface.Home -> binding.homeSearchBinding(state)
-        DocumentsSearchSurface.Favorites -> binding.favoritesSearchBinding(state)
         DocumentsSearchSurface.Folders -> binding.folderSearchBinding(state)
         null -> null
     }
@@ -120,13 +118,7 @@ internal fun DocumentsSearchOverlayHost(
                     uiState = uiState,
                     selectedIds = selectedIds,
                     layout = layout,
-                    presentation = DocumentsListPresentation(
-                        card = if (surface == DocumentsSearchSurface.Favorites) {
-                            DocumentCardPresentation.FavoritesList
-                        } else {
-                            DocumentCardPresentation.Standard
-                        }
-                    )
+                    presentation = DocumentsListPresentation(card = DocumentCardPresentation.Standard)
                 )
             }
         }

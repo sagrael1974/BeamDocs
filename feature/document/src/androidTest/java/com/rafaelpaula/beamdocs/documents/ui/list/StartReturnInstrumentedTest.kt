@@ -118,10 +118,10 @@ class StartReturnInstrumentedTest {
      * finished before the return, is gone from f0 and the bento counts are the new ones.
      */
     @Test
-    fun startFromFavoritesWithTheRecentFilterIsSettledFromTheFirstFrame() {
+    fun startFromDokumentyWithTheRecentFilterIsSettledFromTheFirstFrame() {
         show(StartReturnScene.documents(8))
         val split = topBarBottom()
-        composeRule.runOnUiThread { screen = Screen.Favorites }
+        composeRule.runOnUiThread { screen = Screen.Dokumenty }
         scene.settle()
         composeRule.runOnUiThread { scene.viewModel.onAction(DocumentsAction.SetQuickFilter(QuickFilter.Recent)) }
         scene.settle()
@@ -129,7 +129,7 @@ class StartReturnInstrumentedTest {
         scene.settle()
         assertEquals("filter of the path", QuickFilter.Recent, scene.viewModel.quickFilter.value)
 
-        val frames = returnToStartAndAssertSettledFrames("favorites with recent", split)
+        val frames = returnToStartAndAssertSettledFrames("dokumenty with recent", split)
 
         frames.forEachIndexed { index, frame ->
             assertTrue("f$index: card of the deleted document", NEWEST !in frame.cards)
@@ -289,8 +289,8 @@ class StartReturnInstrumentedTest {
         Box(modifier = Modifier.fillMaxSize()) {
             when (val current = screen) {
                 Screen.Start -> holder.SaveableStateProvider("start") { scene.ProductionBindingRoute(startEntry, isCurrentBackStackEntry = startCurrent) }
-                Screen.Favorites -> holder.SaveableStateProvider("favorites") {
-                    scene.ProductionBindingRoute(DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Favorites), isCurrentBackStackEntry = true)
+                Screen.Dokumenty -> holder.SaveableStateProvider("dokumenty") {
+                    scene.ProductionBindingRoute(DocumentsRouteEntry(topLevelMode = DocumentsTopLevelMode.Folders), isCurrentBackStackEntry = true)
                 }
                 is Screen.Nested -> holder.SaveableStateProvider("nested-${current.filter.routeKey}") {
                     scene.ProductionBindingRoute(
@@ -368,7 +368,7 @@ class StartReturnInstrumentedTest {
 
     private sealed interface Screen {
         data object Start : Screen
-        data object Favorites : Screen
+        data object Dokumenty : Screen
         data class Nested(val filter: DocumentListFilter) : Screen
         data object Other : Screen
     }
