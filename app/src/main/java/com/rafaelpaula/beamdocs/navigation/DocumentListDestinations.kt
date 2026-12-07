@@ -31,6 +31,9 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
     val documentTransitionCoordinator = graph.documentTransitionCoordinator
     val onDocumentMenuExpandedChange = graph.callbacks.onDocumentMenuExpandedChange
     val onDocumentsFirstFrame = graph.callbacks.onDocumentsFirstFrame
+    // Built once per graph, like the two callbacks above: a lambda made inside the destination
+    // would differ on every composition and break [DocumentsRouteNavigation] equality.
+    val onDueDatesTile = startDueDatesTileAction(graph.callbacks)
 
     composable(
         route = Routes.DOCUMENTS,
@@ -81,7 +84,7 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                                 openReminder = true
                             )
                         },
-                        onNavigateToReminders = startDueDatesTileAction(graph.callbacks),
+                        onNavigateToReminders = onDueDatesTile,
                         onNavigateToSettings = {
                             navController.navigate(Routes.SETTINGS) {
                                 launchSingleTop = true
