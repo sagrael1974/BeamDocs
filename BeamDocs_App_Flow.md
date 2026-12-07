@@ -664,12 +664,12 @@ slices):**
 
 ### Folders
 
-Foldery is the top-level organization surface:
-
 **2026-12-06 navigation v2 (accepted direction, pending S3):** Foldery stop
 being a tab and become part of Dokumenty. Until S3 records its contract here,
 every rule in this section is production; the step 2 Foldery screen is not
 built in Redesign B in this shape.
+
+Foldery is the top-level organization surface:
 
 - show `Unfiled` and all custom folders
 - create folders from the Folders root

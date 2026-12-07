@@ -1783,7 +1783,8 @@ Home:
   2026-09-10 - see the reminder entries above). Start still renders no reminder
   card section or list, and the Foldery bottom-nav item shows no clock
   indicator. Przypomnienia are not a top-level bottom-nav destination in the
-  redesign target.
+  redesign target. (pre-navigation-v2: S4 gives Terminy its own tab; see Shell
+  and navigation, 2026-12-06)
 - Bottom navigation target has four selectable top-level destinations:
   `Start`, `Foldery`, `Ulubione` and `Ustawienia`. (pre-navigation-v2; see
   Shell and navigation, 2026-12-06)
