@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.core.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -30,10 +33,14 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.graphics.Color
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamBrandTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamDesign
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRootControls
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTitleStyle
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.theme.LocalBeamDesign
 
 @Composable
 fun BeamDocsWordmark(
@@ -90,7 +97,12 @@ fun BeamTopLevelHeader(
         titleContent = {
             Text(
                 text = title,
-                style = BeamScreenTitleStyle.copy(fontWeight = FontWeight.Bold),
+                // Redesign B reads its own 40 sp title; Quiet Professional keeps the bold style.
+                style = if (LocalBeamDesign.current == BeamDesign.RedesignB) {
+                    BeamType.screenTitle
+                } else {
+                    BeamScreenTitleStyle.copy(fontWeight = FontWeight.Bold)
+                },
                 color = BeamColors.current.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -143,21 +155,9 @@ fun BeamTopLevelHeader(
         contentColor = palette.text,
         shadowElevation = if (scrolled) BeamElevation.raised else BeamElevation.none
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = headerHeight),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        val titleColumn: @Composable () -> Unit = {
             Column(
-                modifier = (if (action == null) {
-                    Modifier.weight(1f)
-                } else {
-                    Modifier
-                        .weight(1f)
-                        .padding(end = BeamUi.space12)
-                })
-                    .semantics(mergeDescendants = true) { heading() }
+                modifier = Modifier.semantics(mergeDescendants = true) { heading() }
             ) {
                 titleContent()
                 if (hasSubtitle) {
@@ -176,13 +176,87 @@ fun BeamTopLevelHeader(
                     }
                 }
             }
-            if (action != null) {
-                Row(
-                    modifier = Modifier.widthIn(min = BeamUi.minTouchTarget),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    action()
+        }
+        if (action != null && LocalBeamDesign.current == BeamDesign.RedesignB) {
+            BeamReflowHeaderRow(
+                title = titleColumn,
+                action = action,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = headerHeight)
+            )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = headerHeight),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = if (action == null) {
+                        Modifier.weight(1f)
+                    } else {
+                        Modifier
+                            .weight(1f)
+                            .padding(end = BeamUi.space12)
+                    }
+                ) { titleColumn() }
+                if (action != null) {
+                    Row(
+                        modifier = Modifier.widthIn(min = BeamUi.minTouchTarget),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        action()
+                    }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * The Redesign B header row: the title and the actions on one line when the title's natural
+ * single-line width, [BeamRootControls.headerGap] and the actions fit the row, otherwise the title
+ * takes the row and the actions sit start-aligned [BeamRootControls.headerReflowGap] under it. The
+ * title stays one node: its natural width is read through intrinsics, not a hidden copy, and it
+ * ellipsizes only when it is wider than the whole row. The row starts [BeamRootControls.pageTextInset]
+ * inside the controls' edge.
+ */
+@Composable
+private fun BeamReflowHeaderRow(
+    title: @Composable () -> Unit,
+    action: @Composable () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Layout(
+        content = {
+            Box { title() }
+            Box { action() }
+        },
+        modifier = modifier.padding(start = BeamRootControls.pageTextInset)
+    ) { measurables, constraints ->
+        val gap = BeamRootControls.headerGap.roundToPx()
+        val below = BeamRootControls.headerReflowGap.roundToPx()
+        val width = constraints.maxWidth
+        val actions = measurables[1].measure(Constraints(maxWidth = width))
+        val natural = measurables[0].maxIntrinsicWidth(Constraints.Infinity)
+        val sameLine = natural + gap + actions.width <= width
+        val titleMax = if (sameLine) width - gap - actions.width else width
+        val titlePlaceable = measurables[0].measure(Constraints(maxWidth = titleMax.coerceAtLeast(0)))
+        val content = if (sameLine) {
+            maxOf(titlePlaceable.height, actions.height)
+        } else {
+            titlePlaceable.height + below + actions.height
+        }
+        val height = maxOf(content, constraints.minHeight)
+        layout(width, height) {
+            if (sameLine) {
+                titlePlaceable.placeRelative(0, (height - titlePlaceable.height) / 2)
+                actions.placeRelative(width - actions.width, (height - actions.height) / 2)
+            } else {
+                val top = (height - content) / 2
+                titlePlaceable.placeRelative(0, top)
+                actions.placeRelative(0, top + titlePlaceable.height + below)
             }
         }
     }
