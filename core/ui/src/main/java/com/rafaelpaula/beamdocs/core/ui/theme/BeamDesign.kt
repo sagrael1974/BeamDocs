@@ -50,3 +50,11 @@ internal fun currentScreenTitleStyle(): TextStyle = when (LocalBeamDesign.curren
     BeamDesign.QuietProfessional -> BeamScreenTitleStyle
     BeamDesign.RedesignB -> RedesignBType.screenTitle
 }
+
+/**
+ * Whether the design provided here is Redesign B. Components that lay out differently under it (the
+ * root header's reflow) read this, so no component names [BeamDesign] (`RedesignBAdoptionGuardTest`).
+ */
+@Composable
+@ReadOnlyComposable
+internal fun isBDesignProvided(): Boolean = LocalBeamDesign.current == BeamDesign.RedesignB

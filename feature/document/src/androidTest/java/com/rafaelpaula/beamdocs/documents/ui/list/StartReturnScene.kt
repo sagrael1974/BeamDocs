@@ -83,6 +83,9 @@ internal class StartReturnScene(private val composeRule: StartReturnRule) {
     /** Each route's `onHomeEmptyChanged` report, as the app's Start destination forwards it to the shell. */
     var onHomeEmptyChanged: (RouteEntryResetGuard.SurfaceKey, Boolean) -> Unit = { _, _ -> }
 
+    /** Sees every action the screen sends before the ViewModel does (S3-B2a, A2: one `ChangeSortOrder`). */
+    var actionObserver: ((DocumentsAction) -> Unit)? = null
+
     /** The shell's Dokumenty tab reselect counter, as `foldersTabReselectionVersion` carries it. */
     val foldersTabReselectionVersion = mutableIntStateOf(0)
 
@@ -334,7 +337,10 @@ internal class StartReturnScene(private val composeRule: StartReturnRule) {
             viewState = viewState,
             folderSearch = folderSearch,
             callbacks = DocumentsListCallbacks(
-                onAction = viewModel::onAction,
+                onAction = { action ->
+                    actionObserver?.invoke(action)
+                    viewModel.onAction(action)
+                },
                 onDocumentPressStart = {},
                 thumbnails = ThumbnailCallbacks(
                     onRequest = viewModel::requestThumbnail,

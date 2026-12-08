@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRootControls
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListData
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
@@ -238,13 +239,14 @@ private fun ColumnScope.AllDocumentsSegmentContent(
             val count = segment.visible.documents.size
             Text(
                 text = pluralStringResource(R.plurals.folder_document_count, count, count),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = BeamRootControls.countLine,
+                color = BeamColors.current.textSub,
                 modifier = Modifier
                     .padding(
-                        start = layout.horizontalContentPadding,
+                        start = layout.horizontalContentPadding + BeamRootControls.pageTextInset,
                         end = layout.horizontalContentPadding,
-                        top = BeamUi.space12
+                        top = BeamRootControls.countLineTop,
+                        bottom = BeamRootControls.countLineBottom
                     )
                     .testTag(DocumentListTestTags.CountLine)
             )

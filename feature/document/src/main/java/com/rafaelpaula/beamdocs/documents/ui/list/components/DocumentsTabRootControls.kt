@@ -1,26 +1,45 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRootControls
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsChip
@@ -28,8 +47,9 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsChipCounts
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsSegment
 
 /**
- * The "Wszystkie N / Foldery M" switch of the Dokumenty root. A count is null while the library is
- * still read, so no false number shows. Disabled while selecting: the selection stays on one result.
+ * The "Wszystkie N / Foldery M" pill switch of the Dokumenty root. A count is null while the library
+ * is still read, so no false number shows; once read, the count shows on both segments. Disabled
+ * while selecting: the selection stays on one result.
  */
 @Composable
 internal fun DocumentsSegmentSwitch(
@@ -40,9 +60,18 @@ internal fun DocumentsSegmentSwitch(
     onSelect: (DocumentsSegment) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val segments = DocumentsSegment.entries
-    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
-        segments.forEachIndexed { index, segment ->
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = BeamRootControls.switchTrackMinHeight)
+            .height(IntrinsicSize.Min)
+            .clip(RoundedCornerShape(BeamRootControls.switchTrackRadius))
+            .background(BeamColors.current.surfaceLow)
+            .padding(BeamRootControls.switchPadding)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(BeamRootControls.switchGap)
+    ) {
+        DocumentsSegment.entries.forEach { segment ->
             val label = stringResource(segment.labelRes)
             val count = if (segment == DocumentsSegment.All) documentCount else folderCount
             val description = when {
@@ -51,24 +80,72 @@ internal fun DocumentsSegmentSwitch(
                     pluralStringResource(R.plurals.documents_option_documents_a11y, count, label, count)
                 else -> pluralStringResource(R.plurals.documents_option_folders_a11y, count, label, count)
             }
-            SegmentedButton(
+            SwitchSegment(
+                label = label,
+                count = count,
+                description = description,
                 selected = segment == selected,
-                onClick = { onSelect(segment) },
                 enabled = enabled,
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = segments.size),
-                modifier = Modifier
-                    .heightIn(min = BeamUi.minTouchTarget)
-                    .testTag(segment.testTag)
-                    .semantics { contentDescription = description },
-                label = { OptionLabel(label = label, count = count) }
+                onClick = { onSelect(segment) },
+                modifier = Modifier.weight(1f).testTag(segment.testTag)
             )
         }
     }
 }
 
+@Composable
+private fun SwitchSegment(
+    label: String,
+    count: Int?,
+    description: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = BeamColors.current
+    val shape = RoundedCornerShape(BeamRootControls.segmentRadius)
+    val labelColor = when {
+        !enabled -> palette.disabledContent
+        selected -> palette.text
+        else -> palette.textSub
+    }
+    Box(
+        modifier = modifier
+            .fillMaxHeight()
+            .heightIn(min = BeamRootControls.segmentMinHeight)
+            .then(
+                if (selected) {
+                    Modifier.shadow(
+                        elevation = BeamElevation.raised,
+                        shape = shape,
+                        ambientColor = BeamRootControls.segmentSelectedShadowColor,
+                        spotColor = BeamRootControls.segmentSelectedShadowColor
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .clip(shape)
+            .then(if (selected) Modifier.background(palette.surface) else Modifier)
+            .semantics { contentDescription = description }
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = BeamUi.space8),
+        contentAlignment = Alignment.Center
+    ) {
+        OptionLabelAndCount(
+            label = label,
+            count = count,
+            labelStyle = if (selected) BeamRootControls.optionLabelSelected else BeamRootControls.optionLabelIdle,
+            labelColor = labelColor,
+            countColor = if (enabled) palette.textSub else palette.disabledContent
+        )
+    }
+}
+
 /**
  * The chips over "Wszystkie": always all three, single-select, each with its total over the whole
- * library. They wrap rather than shrink at a large font.
+ * library. They wrap rather than shrink at a large font; each is a 48 dp target around a 40 dp pill.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -81,7 +158,7 @@ internal fun DocumentsChipRow(
 ) {
     FlowRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        horizontalArrangement = Arrangement.spacedBy(BeamRootControls.chipSpacing)
     ) {
         DocumentsChip.entries.forEach { chip ->
             val label = stringResource(chip.labelRes)
@@ -91,33 +168,84 @@ internal fun DocumentsChipRow(
             } else {
                 pluralStringResource(R.plurals.documents_option_documents_a11y, count, label, count)
             }
-            FilterChip(
+            RootChip(
+                label = label,
+                count = count,
+                description = description,
+                withStar = chip == DocumentsChip.Important,
                 selected = chip == selected,
-                onClick = { onToggle(chip) },
                 enabled = enabled,
-                modifier = Modifier
-                    .heightIn(min = BeamUi.minTouchTarget)
-                    .testTag(DocumentListTestTags.chip(chip.name))
-                    .semantics { contentDescription = description },
-                label = { OptionLabel(label = label, count = count) }
+                onClick = { onToggle(chip) },
+                modifier = Modifier.testTag(DocumentListTestTags.chip(chip.name))
             )
         }
     }
 }
 
-/** Label and count as two texts; the parent's description reads them once, as one phrase. */
 @Composable
-private fun OptionLabel(label: String, count: Int?) {
-    Row(
-        modifier = Modifier.clearAndSetSemantics {},
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space6)
+private fun RootChip(
+    label: String,
+    count: Int?,
+    description: String,
+    withStar: Boolean,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = BeamColors.current
+    val shape = RoundedCornerShape(BeamRootControls.chipRadius)
+    val interaction = remember { MutableInteractionSource() }
+    val ink = when {
+        selected -> palette.onPrimary
+        !enabled -> palette.disabledContent
+        else -> palette.text
+    }
+    val countInk = when {
+        selected -> palette.onPrimary
+        !enabled -> palette.disabledContent
+        else -> palette.textSub
+    }
+    Box(
+        modifier = modifier
+            .heightIn(min = BeamRootControls.chipTarget)
+            .semantics { contentDescription = description }
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.Checkbox,
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
     ) {
-        Text(text = label, style = MaterialTheme.typography.labelLarge)
-        if (count != null) {
-            Text(
-                text = count.toString(),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        Row(
+            modifier = Modifier
+                .heightIn(min = BeamRootControls.chipMinHeight)
+                .then(if (selected && !enabled) Modifier.alpha(BeamStateAlpha.DisabledContent) else Modifier)
+                .clip(shape)
+                .background(if (selected) palette.primary else palette.surface)
+                .border(BorderStroke(BeamUi.borderThin, if (selected) palette.primary else palette.outline), shape)
+                .indication(interaction, ripple())
+                .padding(
+                    start = if (withStar) BeamRootControls.chipStarPaddingStart else BeamRootControls.chipPadding,
+                    end = BeamRootControls.chipPadding,
+                    top = BeamUi.space8,
+                    bottom = BeamUi.space8
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (withStar) {
+                ImportantChipStar(selected = selected, enabled = enabled, selectedColor = palette.onPrimary)
+                Spacer(Modifier.width(BeamRootControls.optionCountGap))
+            }
+            OptionLabelAndCount(
+                label = label,
+                count = count,
+                labelStyle = BeamRootControls.optionLabelIdle,
+                labelColor = ink,
+                countColor = countInk
             )
         }
     }
