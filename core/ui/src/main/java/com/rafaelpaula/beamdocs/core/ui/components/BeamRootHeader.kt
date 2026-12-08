@@ -33,14 +33,13 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.graphics.Color
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamBrandTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamDesign
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRootControls
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.LocalBeamDesign
+import com.rafaelpaula.beamdocs.core.ui.theme.isBDesignProvided
 
 @Composable
 fun BeamDocsWordmark(
@@ -98,7 +97,7 @@ fun BeamTopLevelHeader(
             Text(
                 text = title,
                 // Redesign B reads its own 40 sp title; Quiet Professional keeps the bold style.
-                style = if (LocalBeamDesign.current == BeamDesign.RedesignB) {
+                style = if (isBDesignProvided()) {
                     BeamType.screenTitle
                 } else {
                     BeamScreenTitleStyle.copy(fontWeight = FontWeight.Bold)
@@ -177,7 +176,7 @@ fun BeamTopLevelHeader(
                 }
             }
         }
-        if (action != null && LocalBeamDesign.current == BeamDesign.RedesignB) {
+        if (action != null && isBDesignProvided()) {
             BeamReflowHeaderRow(
                 title = { titleColumn(Modifier) },
                 action = action,
