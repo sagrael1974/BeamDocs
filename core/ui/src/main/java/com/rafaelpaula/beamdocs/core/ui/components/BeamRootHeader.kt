@@ -234,12 +234,13 @@ private fun BeamReflowHeaderRow(
         },
         modifier = modifier.padding(start = BeamRootControls.pageTextInset)
     ) { measurables, constraints ->
-        val gap = BeamRootControls.headerGap.roundToPx()
-        val below = BeamRootControls.headerReflowGap.roundToPx()
         val width = constraints.maxWidth
         val actions = measurables[1].measure(Constraints(maxWidth = width))
+        // No visible actions: no gap, no reflow, the title owns the row.
+        val gap = if (actions.width == 0) 0 else BeamRootControls.headerGap.roundToPx()
+        val below = BeamRootControls.headerReflowGap.roundToPx()
         val natural = measurables[0].maxIntrinsicWidth(Constraints.Infinity)
-        val sameLine = natural + gap + actions.width <= width
+        val sameLine = actions.width == 0 || natural + gap + actions.width <= width
         val titleMax = if (sameLine) width - gap - actions.width else width
         val titlePlaceable = measurables[0].measure(Constraints(maxWidth = titleMax.coerceAtLeast(0)))
         val content = if (sameLine) {
