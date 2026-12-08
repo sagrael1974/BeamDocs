@@ -41,7 +41,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentCard
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
@@ -188,15 +187,16 @@ class DocumentCardBInstrumentedTest {
             val image = capture()
             val label = if (dark) "dark" else "light"
             // Minimum 78 dp, and a one-line card is exactly the minimum; the gap above the second is 8 dp.
-            assertDp("B $label one-line card height", BeamDocumentCard.minHeight, a.height)
-            assertDp("B $label second card plus gap", BeamDocumentCard.minHeight + BeamDocumentCard.gap, second.height)
+            // The design's literals, not the tokens: a changed token must turn this red.
+            assertDp("B $label one-line card height", 78.dp, a.height)
+            assertDp("B $label second card plus gap", 86.dp, second.height)
             assertPixel("B $label surface", roles.surface, image, a.left + 64.dp.px, a.center.y)
             assertTrue("B $label outline", near(roles.borderSoft, column(image, a.left + 40.dp.px, a.top)))
             assertPixel("B $label radius cuts the corner", roles.bg, image, a.left + 1, a.top + 1)
             assertPixel("B $label gap is page", roles.bg, image, second.left + 40.dp.px, second.top + 3.dp.px)
             assertTrue(
                 "B $label second outline below the gap",
-                near(roles.borderSoft, column(image, second.left + 40.dp.px, second.top + BeamDocumentCard.gap.px))
+                near(roles.borderSoft, column(image, second.left + 40.dp.px, second.top + 8.dp.px))
             )
 
             show(dark = dark, b = false) { Card(doc, "a"); Card(doc.copy(id = 99), "b", gapAbove = true) }
@@ -234,29 +234,29 @@ class DocumentCardBInstrumentedTest {
                 val image = capture()
                 listOf("short", "long").forEach { tag ->
                     val label = "$tag@$scale ${if (dark) "dark" else "light"}"
-                    val card = bounds(tag).let { if (tag == "long") it.copy(top = it.top + BeamDocumentCard.gap.px) else it }
+                    val card = bounds(tag).let { if (tag == "long") it.copy(top = it.top + 8.dp.px) else it }
                     val tray = bounds(DOCUMENT_CARD_TRAY_TAG, within = tag)
-                    assertDp("$label tray width", BeamDocumentCard.trayWidth, tray.width)
-                    assertDp("$label tray height", BeamDocumentCard.trayHeight, tray.height)
+                    assertDp("$label tray width", 48.dp, tray.width)
+                    assertDp("$label tray height", 58.dp, tray.height)
                     assertNear("$label tray centred in the card", card.center.y, tray.center.y)
-                    assertTrue("$label card at least the minimum", card.height >= BeamDocumentCard.minHeight.px - 1)
-                    assertNear("$label tray starts after the 10 dp padding", card.left + BeamDocumentCard.paddingStart.px, tray.left)
+                    assertTrue("$label card at least the minimum", card.height >= 78.dp.px - 1)
+                    assertNear("$label tray starts after the 10 dp padding", card.left + 10.dp.px, tray.left)
                     val page = pageBox(image, tray)
-                    assertDp("$label page width", BeamDocumentCard.pageWidth, page.width, 1.5f)
-                    assertDp("$label page height", BeamDocumentCard.pageHeight, page.height, 1.5f)
+                    assertDp("$label page width", 40.dp, page.width, 1.5f)
+                    assertDp("$label page height", 52.dp, page.height, 1.5f)
                     assertNear("$label page bottom-aligned in the tray", tray.bottom, page.bottom, 1.5f * density)
                     val menu = unmerged(string(R.string.cd_document_options), within = tag)
                     assertDp("$label menu width", 48.dp, menu.width)
                     assertDp("$label menu height", 48.dp, menu.height)
                     assertNear("$label menu centred", card.center.y, menu.center.y)
-                    assertNear("$label menu ends 6 dp before the card edge", card.right - BeamDocumentCard.paddingEnd.px, menu.right)
+                    assertNear("$label menu ends 6 dp before the card edge", card.right - 6.dp.px, menu.right)
                 }
                 val star = unmerged(string(R.string.favorites), within = "long")
                 val menu = unmerged(string(R.string.cd_document_options), within = "long")
-                val card = bounds("long").let { it.copy(top = it.top + BeamDocumentCard.gap.px) }
-                assertDp("star size", BeamDocumentCard.star, star.width)
+                val card = bounds("long").let { it.copy(top = it.top + 8.dp.px) }
+                assertDp("star size", 22.dp, star.width)
                 assertNear("star centred", card.center.y, star.center.y)
-                assertNear("star 2 dp before the menu", menu.left - BeamDocumentCard.starGap.px, star.right)
+                assertNear("star 2 dp before the menu", menu.left - 2.dp.px, star.right)
                 // The short, non-favorite card has no star at all.
                 composeRule.onNodeWithTag("short").assertExists()
                 assertEquals(
@@ -284,8 +284,8 @@ class DocumentCardBInstrumentedTest {
             val check = colourBox(image, tray, roles.primary)
             // 20 dp circle = 2 dp surface ring + 16 dp primary, 2 dp inside the tray's bottom end.
             assertTrue("$label check fills 14-17 dp ${check.width / density}", check.width / density in 14f..17f)
-            assertNear("$label check right edge", tray.right - (BeamDocumentCard.checkInset + 2.dp).px, check.right, 2f)
-            assertNear("$label check bottom edge", tray.bottom - (BeamDocumentCard.checkInset + 2.dp).px, check.bottom, 2f)
+            assertNear("$label check right edge", tray.right - (2.dp + 2.dp).px, check.right, 2f)
+            assertNear("$label check bottom edge", tray.bottom - (2.dp + 2.dp).px, check.bottom, 2f)
             // Selection hides the menu and disables it.
             unmergedNode(string(R.string.cd_document_options), "c").assertIsNotEnabled()
         }
@@ -373,7 +373,7 @@ class DocumentCardBInstrumentedTest {
                     val first = bounds("card-1")
                     val second = bounds("card-2")
                     val third = bounds("card-3")
-                    val expectedGap = if (b) BeamDocumentCard.gap.px else 0.5f.dp.px
+                    val expectedGap = if (b) 8.dp.px else 0.5f.dp.px
                     assertNear("$label second card carries the gap", first.height + expectedGap, second.height, 1.5f)
                     assertNear("$label third card carries the gap", first.height + expectedGap, third.height, 1.5f)
                     val headings = composeRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
@@ -489,7 +489,7 @@ class DocumentCardBInstrumentedTest {
         var top = Float.MAX_VALUE
         var right = 0f
         var bottom = 0f
-        val radius = BeamDocumentCard.trayRadius.px
+        val radius = 12.dp.px
         // Two pixels in from the tray's own edge, where its anti-aliased boundary lies.
         for (y in tray.top.toInt() + 2 until tray.bottom.toInt() - 2) for (x in tray.left.toInt() + 2 until tray.right.toInt() - 2) {
             val dx = maxOf(tray.left + radius - x, x - (tray.right - radius), 0f)
