@@ -886,9 +886,14 @@ The 150 and 200 percent variants of the F2 type render and of this sheet use
 Compose's `Density(density, fontScale)`, which applies the Android 14
 nonlinear font scaling: at 200 percent a 14 sp text grows 1.85 times and a
 30 sp text 1.27 times. So the renders show what Android 14 and newer draw, not
-a linear worst case. Android 10 to 13 (minSdk 29) scales linearly, a 30 sp
-title is 60 sp there at 200 percent, and no render covers that yet: each step 2
-screen slice checks 200 percent on an Android version below 14 as well.
+a linear worst case. Measured again in S3-B2a (2026-12-08, this Compose build,
+the 40 sp `screen-title` style, system font scale set with
+`settings put system font_scale`, `BeamDocs_D2` API 33 and `BeamDocs_D1`
+API 34, identical on both): the title is 105 px at 100 and 150 percent and 123
+px (46.9 sp) at 200 percent, so "Android 10 to 13 scales linearly" does NOT
+hold for this style on API 33. API 29 to 32 and the other text roles are
+unmeasured; each step 2 screen slice checks 200 percent on an Android version
+below 14 as well.
 
 Colour:
 
@@ -950,7 +955,11 @@ Colour:
   - Exempt from 3:1 as decorative (D4c), each with its cue: the default light
     outline (1.82:1; cards separate by tone and shape), the overdue card
     outline above, and the dark sheet edge over the scrim (1.22:1; cue: the
-    sheet shape and its drag handle). `text-disabled` has no floor.
+    sheet shape and its drag handle). `text-disabled` has no floor. Added in
+    S3-B2a (Rafael accepts it with the difference list): the idle chip outline
+    of the Dokumenty root (`outline` on `surface`, 1.82:1 light and 1.57:1
+    dark; cue: the chip's label and count, 4.5:1, identify the control and the
+    outline only groups them). No role value changed.
 - The favourite star fill `#E0A100` reaches only 2.3:1 on white; its
   `#7A5600` outline carries the shape and must stay.
 
@@ -1132,9 +1141,16 @@ Invariants:
    (20 dp) until the group 1 slice. The `BeamRadius` reads on the rendered Start
    path were `md` and `lg` when 2.1 was planned (observed, not held by a source
    check), and those two are equal in both designs. Dokumenty and the nested list
-   in B (S3-B1) keep today's layout: titles stay `BeamScreenTitleStyle`, the
-   selection count and `BeamDialogFrame` keep their values, and the same two
-   radii are equal in both designs.
+   in B (S3-B1) keep today's layout except the Dokumenty ROOT header (both
+   segments, S3-B2a, Rafael 2026-12-08): that title reads `BeamType.screenTitle`.
+   The choice is made inside `BeamTopLevelHeader` (`BeamRootHeader.kt`, `:core:ui`)
+   from the design provided, never by a parameter from a feature, so Terminy,
+   Opcje and the Search overlay, which call the same composable under Quiet
+   Professional, keep `BeamScreenTitleStyle` bold and their row
+   (`DocumentsRootBHeaderInstrumentedTest` asserts both). Nested-list and
+   selection titles stay `BeamScreenTitleStyle`, the selection count and
+   `BeamDialogFrame` keep their values, and the same two radii are equal in
+   both designs.
 6. Inside Start, Dokumenty and the nested list in B, primary-coloured text and links (and an icon that is part
    of a link) read `primary-label` through `BeamColors.current.primaryLabel`
    (D4d; consumers in Redesign B -> named roles above); fills with an
@@ -1227,12 +1243,63 @@ Start's Import PDF label in the `primary-label` literal per mode) and
 `DocumentsDokumentyBInstrumentedTest` (the Dokumenty text buttons in the
 `primary-label` literal per mode).
 
+**Dokumenty root controls (S3-B2a, 2026-12-08).** Header, switch, chips and
+count line of the Dokumenty root (`Wszystkie` and `Foldery`) follow board
+B-Dokumenty-v2; sizes live in `BeamRootControls` (`:core:ui`), roles come from
+`BeamColors.current`.
+
+- Header: title `BeamType.screenTitle` (4 dp inside the controls' edge), two
+  48 dp round buttons on `surface` (no outline, no shadow; 22 dp icon in
+  `icon-primary`; the active dot and state description unchanged), 8 dp apart.
+  On one line when the title's natural single-line width + 8 dp + the buttons
+  fit the row; otherwise the title takes the row and the buttons sit
+  start-aligned 4 dp under it (reflow, D-G; no font-scale cap). Ellipsis only
+  for a title wider than the whole row. Measured on API 33 and 34 (8
+  `documents_header` locales x 360 / 412 dp x 100 / 150 / 200 percent x 1 / 2
+  buttons, 32 cells per scale): never ellipsized; at 360 dp with two buttons
+  every locale but `it` reflows at 100 and 150 percent and every locale at 200
+  percent; at 412 dp only `es`, `pt` and `nl` with two buttons reflow, and
+  only at 200 percent; at 360 dp and 200 percent `es`, `pt` and `nl` reflow
+  with one button too. PL and DE at 412 dp, 100 percent do not reflow.
+- Switch: track min height 56, radius 28, `surface-low`, padding 4, gap 4;
+  segments min 48, radius 24; selected `surface` with a 2 dp shadow
+  (`0x1F0B1640`, no role covers it), label 14 sp / 700 `on-surface`; unselected
+  label 14 sp / 600 `text-sub`; the count (13 sp / 700 `text-sub`, 6 dp after
+  the label) shows on BOTH segments once loaded, zero included; no count while
+  loading. A pair that does not fit one line stacks the count under the label.
+  Tags, one content description per option, single choice and disabled rules
+  are unchanged.
+- Chips: 48 dp target around a pill of min height 40, radius 20, `surface`,
+  1 dp `outline`, padding 14; selected chip (Rafael, 2026-12-08, sheet P6,
+  "1, niebieski"): container and outline `primary`, label, count and the
+  `Ważne` star `on-primary`, no check mark (6.70:1 light / 4.61:1 dark for the
+  label; container against the idle chip 6.70 / 3.81 and against the page
+  6.14 / 4.16, which carries the state, WCAG 1.4.1; pinned by
+  `RootControlsContrastTest`). The `Ważne` chip's star is decorative, 18 dp:
+  idle the filled glyph in `favorite-star-fill` under the outline glyph in
+  `favorite-star-outline`, selected the filled glyph alone in `on-primary` (the
+  gold star fails 3:1 on `primary`: 2.96 / 2.03 fill, 1.01 / 1.44 outline).
+- Count line: text only, `text-sub` 14 sp / 600, 4 dp inside the chips' edge,
+  14 dp above and 8 dp below; no trailing control (D-E 0: Sort stays in the
+  header).
+- Derived (S3-B2), not on the board: the dark switch (the selected pill,
+  `surface`, is darker than the track, `surface-low`) and the disabled
+  controls: on idle chips and on the switch label, count and star take
+  `text-disabled`, containers and outlines unchanged; a disabled SELECTED chip
+  keeps `primary` / `on-primary` and is drawn as a whole at 38 percent opacity
+  (`BeamStateAlpha.DisabledContent`), so it stays the marked one. Role
+  substitutions: chip outline `outline` (board `#C3CCE0`), switch track
+  `surface-low` (board `#E1E7F4`).
+- Held by `DocumentsRootBControlsInstrumentedTest` (actions, switch, chips,
+  count line, Retry), `DocumentsRootBHeaderInstrumentedTest` (title, reflow,
+  Quiet Professional callers) and `RootControlsContrastTest` (role pairs).
+
 #### Screen registry
 
 | Screen (`BeamScreen`) | Design | Slice |
 |---|---|---|
 | `Start` | `RedesignB` | step 2 slice 2.1 (`redesign-b-start-optin`); structure since slice 2.2 (`redesign-b-start-structure`) |
-| `Folders` | `RedesignB` | S3-B1 (`redesign-b-dokumenty-optin`): the Dokumenty tab (`Routes.FOLDERS`: both segments, the folder hub and a folder's documents) in today's layout; the board layout follows in S3-B2 and S3-B3 |
+| `Folders` | `RedesignB` | S3-B1 (`redesign-b-dokumenty-optin`): the Dokumenty tab (`Routes.FOLDERS`: both segments, the folder hub and a folder's documents) in today's layout; the root header, pill switch, chips and count line follow the board since S3-B2a (`redesign-b-dokumenty-root-controls`); the card follows in S3-B2b and the hub and folder interior in S3-B3 |
 | `Favorites` | `QuietProfessional` | - |
 | `Folder` | `QuietProfessional` | - |
 | `DocumentList` | `RedesignB` | S3-B1 (`redesign-b-dokumenty-optin`): the nested list route `documents/list/*` (opened from Start, Dokumenty and Terminy; the one from Terminy turns B while Terminy stays Quiet Professional) |

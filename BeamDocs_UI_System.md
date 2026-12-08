@@ -574,6 +574,11 @@ tonal capsule (`surfaceHigh` light / `surfaceMuted` dark) behind header actions.
   above (24 dp `textPrimary`; this entry had kept `textSub`).
 - Open: 200% font on the full shell, touch and TalkBack on a device; the
   Compose probe covers only the rendered header.
+- Superseded 2026-12-08 (S3-B2a, Rafael) for the Dokumenty root header only,
+  both segments, in Redesign B: its Search and Sort / folder sort-show actions
+  are 48 dp round buttons on `surface` (22 dp icon in `iconPrimary`, 8 dp
+  apart, no outline or shadow; descriptions, active dot and state description
+  unchanged). Every other header keeps the bare icons above.
 
 ## 2026-09-25 section header link (Luma polish stage 2)
 
