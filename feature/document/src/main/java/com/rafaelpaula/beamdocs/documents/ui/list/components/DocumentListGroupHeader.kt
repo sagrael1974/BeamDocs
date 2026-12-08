@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -16,6 +17,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentRowStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDayFormat
@@ -55,7 +57,9 @@ internal fun DocumentListGroupHeader(
             .semantics {
                 heading()
                 label.weekday?.let { contentDescription = "${label.primary}, $it" }
-            },
+            }
+            // Under a card style the text starts inside the cards' start edge; a row style adds nothing.
+            .padding(start = BeamDocumentRowStyle.current().headingInset),
         style = BeamType.documentListDayHeading,
         color = if (header.isCurrentDay) palette.textPrimary else palette.textSub
     )

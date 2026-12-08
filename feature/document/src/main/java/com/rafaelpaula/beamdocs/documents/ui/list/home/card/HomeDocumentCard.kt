@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home.card
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -31,14 +33,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeCard
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentCard
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentRowStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.theme.DocumentMarkerPosition
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 /**
- * One saved document as a row on the page background: no container at rest, a tonal fill when
- * selected, and - when [showSeparatorAbove] - the hairline to the row above, from the text column.
+ * One saved document. Under a row style it is a row on the page background: no container at rest, a
+ * tonal fill when selected, and - when [showSeparatorAbove] - the hairline to the row above, from the
+ * text column. Under a card style it is a container with an outline, and [showSeparatorAbove] is the
+ * gap to the card above instead. The design decides which ([BeamDocumentRowStyle]).
  */
 @Composable
 internal fun HomeDocumentCard(
@@ -63,22 +70,31 @@ internal fun HomeDocumentCard(
         thumbnailUri = document.thumbnailUri
     )
     val palette = BeamColors.current
-    val shape = RoundedCornerShape(BeamUi.documentCardRadius)
+    val style = BeamDocumentRowStyle.current()
+    val shape = RoundedCornerShape(if (style.isCard) BeamDocumentCard.radius else BeamUi.documentCardRadius)
     Column(modifier = modifier.fillMaxWidth()) {
         if (showSeparatorAbove) {
-            HorizontalDivider(
-                modifier = Modifier.padding(start = documentRowTextStart(metrics.stableThumbnailSize)),
-                thickness = BeamUi.borderHairline,
-                color = palette.borderSoft
-            )
+            if (style.isCard) {
+                Spacer(Modifier.height(style.gap))
+            } else {
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = documentRowTextStart(metrics.stableThumbnailSize)),
+                    thickness = BeamUi.borderHairline,
+                    color = palette.borderSoft
+                )
+            }
         }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = metrics.outerMinHeight)
+                .heightIn(min = metrics.outerMinHeight(style))
                 .clip(shape)
+                .then(if (style.isCard) Modifier.background(palette.surface) else Modifier)
                 .background(
                     if (selection.isSelected) BeamStateLayer.current.selectedContainerSoft else Color.Transparent
+                )
+                .then(
+                    if (style.isCard) Modifier.border(BeamUi.borderThin, palette.borderSoft, shape) else Modifier
                 )
         ) {
             CompositionLocalProvider(LocalContentColor provides palette.text) {
@@ -102,9 +118,10 @@ internal fun HomeDocumentCard(
 internal fun documentRowTextStart(thumbnailSize: Dp): Dp = thumbnailSize + BeamUi.space12
 
 /**
- * One saved document: the top-aligned thumbnail with its corner badges, flush with the row start,
- * the text column with the name, the folder/page line and the statuses, and the menu centred on the
- * thumbnail.
+ * One saved document. A row: the top-aligned thumbnail with its corner badges, flush with the row
+ * start, the text column with the name, the folder/page line and the statuses, and the menu centred
+ * on the thumbnail. A card: the tray, the text column, then the favorite star and the menu at the row
+ * end, all vertically centred.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -116,21 +133,19 @@ internal fun HomeDocumentRow(
     reminder: DocumentReminderUiModel? = null,
     presentation: DocumentCardPresentation = DocumentCardPresentation.Standard
 ) {
+    val style = BeamDocumentRowStyle.current()
+    val isCard = style.isCard
     val policy = BeamUi.adaptivePolicyFor(
         width = Dp.Unspecified,
         fontScale = LocalDensity.current.fontScale
     )
     val isSelectionMode = selection.isSelectionMode
+    val showStar = document.isFavorite && presentation.showsFavoriteMarker
+    val starAtEnd = showStar && style.markerPosition == DocumentMarkerPosition.RowEnd
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(
-                min = if (policy.useLargeTextRows) {
-                    BeamUi.largeTextRowMinHeight
-                } else {
-                    BeamUi.documentRowMinHeight
-                }
-            )
+            .then(if (isCard) Modifier else Modifier.heightIn(min = rowMinHeight(policy.useLargeTextRows)))
             .semantics {
                 selected = selection.isSelected
             }
@@ -143,8 +158,23 @@ internal fun HomeDocumentRow(
                 }
             }
             .combinedClickable(onClick = callbacks.onClick, onLongClick = callbacks.onLongClick)
-            .padding(end = BeamUi.space12, top = metrics.verticalPadding, bottom = metrics.verticalPadding),
-        verticalAlignment = Alignment.Top
+            .then(
+                if (isCard) {
+                    Modifier.padding(
+                        start = BeamDocumentCard.paddingStart,
+                        top = BeamDocumentCard.paddingTop,
+                        end = BeamDocumentCard.paddingEnd,
+                        bottom = BeamDocumentCard.paddingBottom
+                    )
+                } else {
+                    Modifier.padding(
+                        end = BeamUi.space12,
+                        top = metrics.verticalPadding,
+                        bottom = metrics.verticalPadding
+                    )
+                }
+            ),
+        verticalAlignment = if (isCard) Alignment.CenterVertically else Alignment.Top
     ) {
         DocumentCardThumbnail(
             document = document,
@@ -159,13 +189,17 @@ internal fun HomeDocumentRow(
                 { document.thumbnailUri?.let(startup::imageSettled) }
             }
         )
-        Spacer(Modifier.width(BeamUi.space12))
+        Spacer(Modifier.width(if (isCard) BeamDocumentCard.textGap else BeamUi.space12))
         DocumentCardHeadline(
             document = document,
             reminder = reminder,
-            showFavoriteMarker = document.isFavorite && presentation.showsFavoriteMarker,
+            showFavoriteMarker = showStar && !starAtEnd,
             modifier = Modifier.weight(1f)
         )
+        if (starAtEnd) {
+            DocumentFavoriteStar(size = BeamDocumentCard.star)
+            Spacer(Modifier.width(BeamDocumentCard.starGap))
+        }
         DocumentTrailingSlot(
             document = document,
             reminder = reminder,
@@ -173,7 +207,14 @@ internal fun HomeDocumentRow(
             presentation = presentation,
             onAction = callbacks.onAction,
             onMenuExpandedChange = callbacks.onMenuExpandedChange,
-            modifier = Modifier.padding(top = documentCardMenuTopInset(metrics.stableThumbnailSize))
+            modifier = if (isCard) {
+                Modifier
+            } else {
+                Modifier.padding(top = documentCardMenuTopInset(metrics.stableThumbnailSize))
+            }
         )
     }
 }
+
+private fun rowMinHeight(largeText: Boolean): Dp =
+    if (largeText) BeamUi.largeTextRowMinHeight else BeamUi.documentRowMinHeight

@@ -51,6 +51,14 @@ internal fun currentScreenTitleStyle(): TextStyle = when (LocalBeamDesign.curren
     BeamDesign.RedesignB -> RedesignBType.screenTitle
 }
 
+/** The document row style of the design provided here; `BeamDocumentRowStyle.current` reads it. */
+@Composable
+@ReadOnlyComposable
+internal fun currentDocumentRowStyle(): BeamDocumentRowStyle = when (LocalBeamDesign.current) {
+    BeamDesign.QuietProfessional -> BeamDocumentRowStyle.Row
+    BeamDesign.RedesignB -> BeamDocumentRowStyle.Card
+}
+
 /**
  * Whether the design provided here is Redesign B. Components that lay out differently under it (the
  * root header's reflow) read this, so no component names [BeamDesign] (`RedesignBAdoptionGuardTest`).

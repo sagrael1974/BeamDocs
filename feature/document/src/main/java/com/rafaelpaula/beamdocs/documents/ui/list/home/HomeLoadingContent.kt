@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,11 +14,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -25,6 +29,8 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeSurface
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentCard
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentRowStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
@@ -38,6 +44,9 @@ import com.rafaelpaula.beamdocs.documents.ui.list.home.card.documentRowTextStart
  * blank page directly, so a fast read never flashes placeholders.
  */
 internal const val HOME_SKELETON_DELAY_MS = 150L
+
+/** Marks the tray-sized slot of a card-style skeleton row, for the test that matches it to the card. */
+internal const val HOME_SKELETON_TRAY_TAG = "home_loading_skeleton_tray"
 
 /**
  * Start before its first read: blank, then - once the read takes [HOME_SKELETON_DELAY_MS] - a
@@ -102,6 +111,11 @@ private fun sectionHeadingLineHeight(): Dp {
 
 @Composable
 private fun HomeSkeletonRow(index: Int, metrics: DocumentCardMetrics) {
+    val style = BeamDocumentRowStyle.current()
+    if (style.isCard) {
+        HomeSkeletonCard(index = index, style = style)
+        return
+    }
     val thumbnailSize = metrics.stableThumbnailSize
     Column(
         modifier = Modifier
@@ -127,24 +141,68 @@ private fun HomeSkeletonRow(index: Int, metrics: DocumentCardMetrics) {
                 radius = BeamUi.thumbnailRadius
             )
             Spacer(Modifier.width(BeamUi.space12))
-            Column(
+            SkeletonTextLines(
+                index = index,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(top = BeamUi.space4),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-            ) {
-                ListSkeletonBlock(
-                    modifier = Modifier
-                        .fillMaxWidth(TitleWidthFractions[index % TitleWidthFractions.size])
-                        .height(BeamUi.space16)
-                )
-                ListSkeletonBlock(
-                    modifier = Modifier
-                        .fillMaxWidth(MetaWidthFraction)
-                        .height(BeamUi.space12)
-                )
-            }
+                    .padding(top = BeamUi.space4)
+            )
         }
+    }
+}
+
+/**
+ * The skeleton row under a card style: the card's container (radius, outline, gap above), its
+ * minimum height and a tray-sized slot, so the result replaces it without a jump. The container and
+ * the slot are tagged for the test that holds them to the loaded card's bounds.
+ */
+@Composable
+private fun HomeSkeletonCard(index: Int, style: BeamDocumentRowStyle) {
+    val palette = BeamColors.current
+    val shape = RoundedCornerShape(BeamDocumentCard.radius)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (index > 0) Spacer(Modifier.height(style.gap))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(DocumentListTestTags.HomeLoadingSkeletonRow)
+                .heightIn(min = style.minHeight ?: BeamDocumentCard.minHeight)
+                .clip(shape)
+                .background(palette.surface)
+                .border(BeamUi.borderThin, palette.borderSoft, shape)
+                .padding(
+                    start = BeamDocumentCard.paddingStart,
+                    top = BeamDocumentCard.paddingTop,
+                    end = BeamDocumentCard.paddingEnd,
+                    bottom = BeamDocumentCard.paddingBottom
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ListSkeletonBlock(
+                modifier = Modifier
+                    .size(width = BeamDocumentCard.trayWidth, height = BeamDocumentCard.trayHeight)
+                    .testTag(HOME_SKELETON_TRAY_TAG),
+                radius = BeamDocumentCard.trayRadius
+            )
+            Spacer(Modifier.width(BeamDocumentCard.textGap))
+            SkeletonTextLines(index = index, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun SkeletonTextLines(index: Int, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
+        ListSkeletonBlock(
+            modifier = Modifier
+                .fillMaxWidth(TitleWidthFractions[index % TitleWidthFractions.size])
+                .height(BeamUi.space16)
+        )
+        ListSkeletonBlock(
+            modifier = Modifier
+                .fillMaxWidth(MetaWidthFraction)
+                .height(BeamUi.space12)
+        )
     }
 }
 

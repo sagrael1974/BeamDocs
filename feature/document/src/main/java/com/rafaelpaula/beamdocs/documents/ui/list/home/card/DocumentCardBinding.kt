@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentRowStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.ThumbnailCallbacks
@@ -28,6 +29,9 @@ internal data class DocumentCardMetrics(
             BeamUi.documentCardOuterMinHeight,
             stableThumbnailSize + verticalPadding + verticalPadding
         )
+
+    /** The minimum the design's container asks for; a row, which has none of its own, keeps [outerMinHeight]. */
+    fun outerMinHeight(style: BeamDocumentRowStyle): Dp = style.minHeight ?: outerMinHeight
 }
 
 /**
