@@ -285,7 +285,10 @@ class DocumentsRootBControlsInstrumentedTest {
             val idle = bounds(tag)
             assertPixel("$chosen idle chip surface", b.surface, capture(), idle.right - 7.dp.px, idle.center.y)
             assertPixel("$chosen idle chip outline", b.outline, capture(), idle.left + 1f, idle.center.y, tolerance = 8)
-            assertPixel("$chosen pill is 40 dp: page above it", b.page, capture(), idle.center.x, idle.center.y - 21.dp.px)
+            // The pill grows with a large font (and non-linearly on Android 14): its 40 dp is exact at 100% only.
+            if (composeRule.density.fontScale <= 1.01f) {
+                assertPixel("$chosen pill is 40 dp: page above it", b.page, capture(), idle.center.x, idle.center.y - 21.dp.px)
+            }
             assertPixel("$chosen idle star fill", GOLD, capture(), idle.left + 19.dp.px, idle.center.y, tolerance = 24)
             chip(DocumentsChip.Important).performClick()
             r.scene.settle()
