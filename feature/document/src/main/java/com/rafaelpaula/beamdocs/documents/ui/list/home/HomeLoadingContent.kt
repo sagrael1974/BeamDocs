@@ -31,6 +31,7 @@ import com.rafaelpaula.beamdocs.core.ui.debug.StartupSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentCard
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentRowStyle
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
@@ -47,6 +48,9 @@ internal const val HOME_SKELETON_DELAY_MS = 150L
 
 /** Marks the tray-sized slot of a card-style skeleton row, for the test that matches it to the card. */
 internal const val HOME_SKELETON_TRAY_TAG = "home_loading_skeleton_tray"
+
+/** Marks the title bar of a card-style skeleton row, for the test that holds it to the tray's role. */
+internal const val HOME_SKELETON_BAR_TAG = "home_loading_skeleton_bar"
 
 /**
  * Start before its first read: blank, then - once the read takes [HOME_SKELETON_DELAY_MS] - a
@@ -178,31 +182,41 @@ private fun HomeSkeletonCard(index: Int, style: BeamDocumentRowStyle) {
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ListSkeletonBlock(
+            // On the card the blocks take the loaded card's tray role, so they stand out from its fill.
+            CardSkeletonBlock(
                 modifier = Modifier
                     .size(width = BeamDocumentCard.trayWidth, height = BeamDocumentCard.trayHeight)
                     .testTag(HOME_SKELETON_TRAY_TAG),
                 radius = BeamDocumentCard.trayRadius
             )
             Spacer(Modifier.width(BeamDocumentCard.textGap))
-            SkeletonTextLines(index = index, modifier = Modifier.weight(1f))
+            SkeletonTextLines(index = index, modifier = Modifier.weight(1f), onCard = true)
         }
     }
 }
 
+/** A placeholder block on a card: the loaded card's tray fill (`surfaceRaised`), static like [ListSkeletonBlock]. */
 @Composable
-private fun SkeletonTextLines(index: Int, modifier: Modifier = Modifier) {
+private fun CardSkeletonBlock(modifier: Modifier, radius: Dp = BeamRadius.sm) {
+    Box(modifier = modifier.clip(RoundedCornerShape(radius)).background(BeamColors.current.surfaceRaised))
+}
+
+@Composable
+private fun SkeletonTextLines(index: Int, modifier: Modifier = Modifier, onCard: Boolean = false) {
+    val titleModifier = Modifier
+        .fillMaxWidth(TitleWidthFractions[index % TitleWidthFractions.size])
+        .height(BeamUi.space16)
+    val metaModifier = Modifier
+        .fillMaxWidth(MetaWidthFraction)
+        .height(BeamUi.space12)
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
-        ListSkeletonBlock(
-            modifier = Modifier
-                .fillMaxWidth(TitleWidthFractions[index % TitleWidthFractions.size])
-                .height(BeamUi.space16)
-        )
-        ListSkeletonBlock(
-            modifier = Modifier
-                .fillMaxWidth(MetaWidthFraction)
-                .height(BeamUi.space12)
-        )
+        if (onCard) {
+            CardSkeletonBlock(titleModifier.testTag(HOME_SKELETON_BAR_TAG))
+            CardSkeletonBlock(metaModifier)
+        } else {
+            ListSkeletonBlock(titleModifier)
+            ListSkeletonBlock(metaModifier)
+        }
     }
 }
 

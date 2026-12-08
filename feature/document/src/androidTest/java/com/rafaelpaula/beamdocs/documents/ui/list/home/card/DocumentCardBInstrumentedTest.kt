@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
@@ -56,6 +57,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.buildDocumentListItems
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentListGroupHeader
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HOME_SKELETON_DELAY_MS
+import com.rafaelpaula.beamdocs.documents.ui.list.home.HOME_SKELETON_BAR_TAG
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HOME_SKELETON_TRAY_TAG
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeLoadingContent
 import com.rafaelpaula.beamdocs.documents.ui.list.documentListGapBefore
@@ -434,6 +436,26 @@ class DocumentCardBInstrumentedTest {
         assertDp("tray offset y", (cardTray.top - card.top).toDp(), skeletonTray.top - skeleton.top, 1f)
     }
 
+    @Test
+    fun theStartSkeletonBlocksOnACardTakeTheTrayRoleAndStandOutFromTheCardInLightAndDark() {
+        listOf(false, true).forEach { dark ->
+            val label = if (dark) "dark" else "light"
+            show(dark = dark) { HomeLoadingContent(leaving = false) }
+            composeRule.mainClock.advanceTimeBy(HOME_SKELETON_DELAY_MS + 350)
+            composeRule.waitForIdle()
+            val image = capture()
+            val tray = firstBounds(HOME_SKELETON_TRAY_TAG)
+            val bar = firstBounds(HOME_SKELETON_BAR_TAG)
+            // The loaded card's tray fill, on the same pixels the card's own surface surrounds.
+            assertPixel("$label skeleton tray slot", roles.surfaceRaised, image, tray.center.x, tray.center.y)
+            assertPixel("$label skeleton text bar", roles.surfaceRaised, image, bar.center.x, bar.center.y)
+            val ratio = contrast(roles.surfaceRaised, roles.surface)
+            // The dark ladder keeps a 1.07 floor between these two roles (RedesignBPaletteContractTest).
+            assertTrue("$label block against card contrast $ratio", ratio >= 1.07)
+            println("S3B2B skeleton contrast $label ${"%.3f".format(ratio)}")
+        }
+    }
+
     // ---- helpers ------------------------------------------------------------------------------
 
     private fun Float.toDp(): Dp = (this / density).dp
@@ -541,6 +563,12 @@ class DocumentCardBInstrumentedTest {
 
     private fun assertNear(label: String, expected: Float, actual: Float, tolerancePx: Float = 1.5f) =
         assertTrue("$label: $actual px, expected $expected (+-$tolerancePx)", abs(actual - expected) <= tolerancePx)
+
+    private fun contrast(a: Color, b: Color): Double {
+        val x = a.luminance().toDouble()
+        val y = b.luminance().toDouble()
+        return (maxOf(x, y) + 0.05) / (minOf(x, y) + 0.05)
+    }
 
     private fun hex(c: Color) = "#%06X".format(c.toArgb() and 0xFFFFFF)
 
