@@ -342,23 +342,44 @@ class DocumentCardBInstrumentedTest {
     // ---- B4 -----------------------------------------------------------------------------------
 
     @Test
-    fun theOcrCornerIconAndTheCheckSitOnTheFinalTrayWhenThePageCannotLoad() {
-        val doc = fixtures[3].doc.copy(
-            thumbnailUri = "file:///synthetic/missing.png",
-            ocrStatus = OcrStatus.PROCESSING,
-            isFavorite = false
-        )
-        show { Card(doc, "c", selected = true, selectionMode = true) }
+    fun onlyFailedOcrShowsAMarkerOnTheThumbnailAtTheTopStartAwayFromTheCheck() {
+        val running = string(R.string.ocr_status_running)
+        val failed = string(R.string.ocr_status_failed)
+        listOf(true, false).forEach { b ->
+            val design = if (b) "B" else "QP"
+            val base = fixtures[3].doc.copy(thumbnailUri = "file:///synthetic/missing.png", isFavorite = false)
+            // FAILED: one marker, 14 dp, at the thumbnail's top start; the selected check does not overlap it.
+            show(b = b) { Card(base.copy(ocrStatus = OcrStatus.FAILED), "c", selected = true, selectionMode = true) }
+            settle()
+            assertEquals("$design failed marker count", 1, composeRule.onAllNodesWithContentDescriptionCount(failed))
+            val marker = unmerged(failed, within = "c")
+            val card = bounds("c")
+            assertDp("$design marker width", 14.dp, marker.width)
+            assertDp("$design marker height", 14.dp, marker.height)
+            if (b) {
+                val tray = bounds(DOCUMENT_CARD_TRAY_TAG, within = "c")
+                assertNear("$design marker inset x", tray.left + 2.dp.px, marker.left, 2f)
+                assertNear("$design marker inset y", tray.top + 2.dp.px, marker.top, 2f)
+            } else {
+                // The square thumbnail starts inside the row; the marker is 4 dp in from its corner.
+                assertTrue("$design marker at the row's top start", marker.left < card.left + 40.dp.px && marker.top < card.top + 40.dp.px)
+            }
+            val check = colourBox(capture(), card, roles.primary)
+            assertTrue("$design marker and check do not overlap", marker.bottom <= check.top || marker.right <= check.left)
+            // PENDING and PROCESSING: nothing at all.
+            listOf(OcrStatus.PENDING, OcrStatus.PROCESSING).forEach { status ->
+                show(b = b) { Card(base.copy(ocrStatus = status), "c") }
+                settle()
+                assertEquals("$design $status no running description", 0, composeRule.onAllNodesWithContentDescriptionCount(running))
+                assertEquals("$design $status no failed marker", 0, composeRule.onAllNodesWithContentDescriptionCount(failed))
+            }
+        }
+    }
+
+    private fun settle() {
         composeRule.waitForIdle()
         Thread.sleep(600)
         composeRule.waitForIdle()
-        val tray = bounds(DOCUMENT_CARD_TRAY_TAG, within = "c")
-        val ocr = unmerged(string(R.string.ocr_status_running), within = "c")
-        assertTrue("OCR icon inside the tray $ocr $tray", ocr.left >= tray.left - 1 && ocr.top >= tray.top - 1 && ocr.right <= tray.right + 1 && ocr.bottom <= tray.bottom + 1)
-        assertNear("OCR icon sits at the tray's top start (4 dp)", tray.left + 4.dp.px, ocr.left, 2f)
-        val check = colourBox(capture(), tray, roles.primary)
-        assertTrue("the check is inside the tray", check.right <= tray.right && check.bottom <= tray.bottom)
-        assertTrue("OCR icon and check do not overlap", ocr.bottom <= check.top || ocr.right <= check.left)
     }
 
     // ---- B6 -----------------------------------------------------------------------------------

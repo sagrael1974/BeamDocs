@@ -107,7 +107,7 @@ class DocumentCardBCaptureInstrumentedTest {
         body = { CardList(entries, selectedId = 2L) }
         capture("list-selected", DOCUMENT_CARD_TRAY_TAG)
         body = { CardList(entries.filter { it.doc.id >= 5 }, selectedId = 6L) }
-        capture("ocr-tray", DOCUMENT_CARD_TRAY_TAG)
+        capture("ocr-states", DOCUMENT_CARD_TRAY_TAG)
         body = { Box(Modifier.height(520.dp)) { HomeLoadingContent(leaving = false) } }
         capture("start-skeleton", DocumentListTestTags.HomeLoadingSkeletonRow)
         body = { CardList(entries.take(4), selectedId = null, heading = false) }

@@ -587,8 +587,8 @@ Current product decisions:
   statuses. **2026-09-15 card columns (stage 1 of
   `docs/codex/PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md`) supersedes the reserved
   second title line, the status region under the whole row, the star beside the
-  name and the top-aligned menu:** the card is thumbnail (OCR top-left, favorite
-  bottom-left, selection check bottom-right) + one text column (title without a
+  name and the top-aligned menu:** the card is thumbnail (failed-OCR marker top-start, favorite
+  bottom-left, selection check bottom-right; **2026-12-08, Rafael: list cards and rows show the OCR status only when OCR failed, as a 14 dp neutral marker on the thumbnail; running OCR is not shown on lists; Podgląd shows every state. Supersedes the 24 dp OCR corner badge.**) + one text column (title without a
   reserved line, folder + page count, then the status chips) + the menu centred
   on the thumbnail. Row and thumbnail sizes: the 2026-09-24 rows entry above.
   Content under the bottom shell (stage 3) and the edge fade (stage 2 of the

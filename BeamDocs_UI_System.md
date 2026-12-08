@@ -651,8 +651,8 @@ the document is a card, not a row; Quiet Professional surfaces (Search, Terminy)
   8 dp apart where the row had its hairline (the card draws its own gap through `showSeparatorAbove`).
 - Thumbnail (supersedes the 80 dp square for Redesign B): a 48x58 `surfaceRaised` tray, radius 12, holding the
   same `BeamThumbnail` loader at 40x52, bottom-centred, top corners 8, cropped. Neutral until S3-B3 brings the
-  folder-colour frame. OCR corner icon top-start and the 20 dp selected check bottom-end (2 dp inset) sit on the
-  tray.
+  folder-colour frame. The failed-OCR marker (14 dp, 2 dp inset, top-start; see the 2026-12-08 decision below)
+  and the 20 dp selected check bottom-end (2 dp inset) sit on the tray.
 - Menu alignment (supersedes the "centred on the thumbnail" rule of the two-columns entry for Redesign B): the
   favorite star (22 dp, 2 dp before the menu, only for a `Ważne` document whose presentation shows the marker)
   and the 48 dp menu stand at the row end, vertically centred in the card.
@@ -1700,9 +1700,8 @@ Ulubione:
   selection/menu split: long-press enters multi-select, while the three-dot menu
   opens single-document actions.
 - Saved PDF rows keep structural metadata in the row: folder, page count and
-  status marks. The thumbnail carries only OCR pending/processing or failed in
-  its top-left corner (OCR done renders nothing) and the multi-select check in
-  its bottom-right corner. The favorite is a star at the end of the folder line
+  status marks. The thumbnail carries only the failed-OCR marker in its top-left
+  corner and the multi-select check in its bottom-right corner. **2026-12-08, Rafael: list cards and rows show the OCR status only when OCR failed, as a 14 dp neutral marker on the thumbnail; running OCR is not shown on lists; Podgląd shows every state. Supersedes the 24 dp OCR corner badge.** The favorite is a star at the end of the folder line
   and the deadline a bare mark in the status region (both 2026-10-01, entries
   at the top). Each marker has an icon plus a content description, so no state
   is colour-only. History: the 2026-08-10 badge decision moved reminder,

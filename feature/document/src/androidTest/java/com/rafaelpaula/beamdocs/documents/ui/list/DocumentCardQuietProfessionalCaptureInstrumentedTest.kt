@@ -25,6 +25,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentsList
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.DocumentSearchStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.searchResultRows
@@ -73,6 +74,32 @@ class DocumentCardQuietProfessionalCaptureInstrumentedTest {
                 onDocumentMenuExpandedChange = {}
             ),
             remindersByDocumentId = entries.mapNotNull { e -> e.reminder?.let { e.doc.id to it } }.toMap()
+        )
+    }
+
+    /**
+     * The one expected difference of B5 after the OCR status left the list rows (2026-12-08): the first
+     * rows of the same fixture with one failed and one running OCR. Before the change the square thumbnail
+     * carried the status icon; at the final head it must not.
+     */
+    @Test
+    fun searchDocumentListWithOcrStates() = capture(
+        "search-list-ocr",
+        ocr = mapOf(1L to OcrStatus.FAILED, 2L to OcrStatus.PROCESSING)
+    ) { entries ->
+        val docs = entries.map { it.doc }
+        DocumentsList(
+            data = DocumentListData(docs, items(docs)),
+            selectedIds = emptySet(),
+            filters = FILTERS,
+            layout = DocumentsListLayout(rememberLazyListState(), 16.dp, 0.dp),
+            callbacks = DocumentsListCallbacks(
+                onAction = {},
+                onDocumentPressStart = {},
+                thumbnails = ThumbnailCallbacks(),
+                onDocumentMenuExpandedChange = {}
+            ),
+            remindersByDocumentId = emptyMap()
         )
     }
 
@@ -135,9 +162,13 @@ class DocumentCardQuietProfessionalCaptureInstrumentedTest {
         DocumentListDateContext(LocalDate.of(2026, 12, 8), ZoneOffset.UTC)
     )
 
-    private fun capture(name: String, content: @Composable (List<DocumentCardBFixtures.Entry>) -> Unit) {
+    private fun capture(
+        name: String,
+        ocr: Map<Long, OcrStatus> = emptyMap(),
+        content: @Composable (List<DocumentCardBFixtures.Entry>) -> Unit
+    ) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val entries = DocumentCardBFixtures.entries(context)
+        val entries = DocumentCardBFixtures.entries(context, ocr)
         var mode by mutableStateOf(ThemeMode.LIGHT)
         composeRule.setContent {
             ScannerAppTheme(themeMode = mode) {
