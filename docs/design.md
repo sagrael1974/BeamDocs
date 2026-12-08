@@ -1089,8 +1089,11 @@ Invariants:
    content, loading, skeleton, empty and error states, the saving and scanner
    overlays, the row menu, the Move sheet and the delete confirmation drawn by
    the screen, and the filtered list Start shows in its own destination (for
-   example after "Show" on the move snackbar). The same list on its own route
-   (`documents/list/*`) stays Quiet Professional until its slice. A pinned overlay wraps itself in its own screen and keeps that
+   example after "Show" on the move snackbar). Since S3-B1 the same list on its
+   own route (`documents/list/*`) renders `BeamScreen.DocumentList` (Redesign B),
+   so the lists Start, Dokumenty and Terminy open are in B, while Terminy itself
+   stays Quiet Professional. Dokumenty (`Routes.FOLDERS`, both segments, the
+   folder hub and a folder's documents) renders `BeamScreen.Folders`. A pinned overlay wraps itself in its own screen and keeps that
    design over a screen in B: Search (`DocumentsSearchOverlayHost`) renders
    `BeamScreen.Search`, Quiet Professional; its visibility report stays outside
    the wrapper.
@@ -1128,23 +1131,32 @@ Invariants:
    `BeamScreenTitleStyle`, and `BeamDialogFrame` keeps `BeamRadius.xl`
    (20 dp) until the group 1 slice. The `BeamRadius` reads on the rendered Start
    path were `md` and `lg` when 2.1 was planned (observed, not held by a source
-   check), and those two are equal in both designs.
-6. Inside Start in B, primary-coloured text and links (and an icon that is part
+   check), and those two are equal in both designs. Dokumenty and the nested list
+   in B (S3-B1) keep today's layout: titles stay `BeamScreenTitleStyle`, the
+   selection count and `BeamDialogFrame` keep their values, and the same two
+   radii are equal in both designs.
+6. Inside Start, Dokumenty and the nested list in B, primary-coloured text and links (and an icon that is part
    of a link) read `primary-label` through `BeamColors.current.primaryLabel`
    (D4d; consumers in Redesign B -> named roles above); fills with an
    `on-primary` label keep `primary`. Large text may stay on `primary` at 3:1
    or more: the wordmark "Docs" (24 sp) measures 4.16:1 on the dark page. Quiet
    Professional's `primaryLabel` equals its `primary`, so the shared components
-   (Move sheet, dialogs, section header) stay unchanged on Folders, Favorites
-   and every other Quiet Professional screen.
+   (Move sheet, dialogs, section header) stay unchanged on Favorites
+   and every other Quiet Professional screen. Since S3-B1 the Dokumenty sweep
+   covers the text buttons (default Material content colour is `colorScheme.primary`)
+   of the folder hub header, the folder selection bar and the create-folder sheet
+   and the filtered-empty "show all", the selection count chip and the swipe
+   "options" action of a folder row, the section header title default and the
+   rename dialog's focused label; fills, spinners, radio and check controls and
+   the decorative folder hint icon keep `primary`.
 
-Consumers: the Start destination (`DocumentListDestinations.kt`), the Search
+Consumers: the Start, Dokumenty and nested list destinations (`DocumentListDestinations.kt`), the Search
 overlay host, `BeamColors.current`, `BeamSurface`, the `BeamType` getters,
 `BeamSnackbarHost` instances inside a destination and the shell host (inside `ShellTheme`),
 the shell's slot, tabs and Scan (`BottomShellSlot`, `BottomNavTabs`, `ShellScanFab`),
 the selection bar and its More sheet (`BulkActionBar`, `BulkSelectionMoreSheet`; since 2.3b),
 the scan-flow covers (`ScanFlowCovers`, drawn by `ScanFlowOverlays`; since 2.3c),
-the dialogs and sheets hosted by Start, `SavingOverlay` and
+the dialogs and sheets hosted by Start, Dokumenty and the nested list, `SavingOverlay` and
 `ScannerLoadingOverlay`. Test doubles: none (no interface); the Compose tests of
 the Start components wrap them in `ScannerAppTheme()` and keep testing Quiet
 Professional.
@@ -1153,19 +1165,26 @@ Tests per invariant: (1) `BeamScreenRegistryTest` (the registry equals the
 table below in both directions and has a row per `BeamScreen` value;
 `beamDesignFor` gives B exactly for the set; the Start radii are equal) and
 `BeamScreenThemeCallSiteTest` in `:app` (every wrapper names a literal
-`BeamScreen.X`; one Start wrapper inside the `Routes.DOCUMENTS` destination
-around `DocumentsRoute`; one Search wrapper in the host around `SearchOverlay`;
-no other screen wrapped yet) and `RedesignBAdoptionGuardTest`; (2, 3)
+`BeamScreen.X`; one Start wrapper inside the `Routes.DOCUMENTS` destination,
+one Folders wrapper inside `Routes.FOLDERS` and one DocumentList wrapper inside
+`Routes.DOCUMENT_LIST`, each around `DocumentsRoute`, and no `DocumentsRoute`
+outside the wrapper of its destination; one Search wrapper in the host around
+`SearchOverlay`; no other screen wrapped yet) and `RedesignBAdoptionGuardTest`; (2, 3)
 `BeamScreenThemeInstrumentedTest` (B roles, typography, shapes and palette
-under Start; Quiet Professional roles for Search nested in Start; the parent's
+under Start, Folders and DocumentList; Quiet Professional roles for Search nested in Start; the parent's
 instances for an unregistered screen; a mode change with Search open) and
 `DocumentsStartBInstrumentedTest` (page background, row separator, selected row
 and reminder bar, skeleton, empty and error states of Start in B, against
 literals of the `redesignB` group; `RetryClick` once; the Search overlay over
-Start in Quiet Professional and its visibility report); (4)
+Start in Quiet Professional and its visibility report) and
+`DocumentsDokumentyBInstrumentedTest` (S3-B1: page, both segments, hub, a folder's
+documents, selected row, skeleton, empty states and error state of Dokumenty in B
+against `redesignB` literals, light and dark; the sheets and dialogs it hosts; the
+Search overlay over Dokumenty in Quiet Professional with its report unchanged;
+`primary-label` for the changed text buttons); (4)
 `BeamScreenThemeInstrumentedTest` (a status bar colour and `FLAG_SECURE`, set
 and unset, painted before the first composition, and the root's icons,
-unchanged after the root mounts, in Start, in Search and after both wrappers
+unchanged after the root mounts, in Start, in Folders, in DocumentList, in Search and after the wrappers
 leave), `BeamScreenThemeCallSiteTest` (the one Shell wrapper in
 `ShellTheme.kt`; `ShellTheme` only around the band, the tabs' layer, the
 selection bar, Scan and the snackbar host, exactly three in the slot and the
@@ -1196,16 +1215,19 @@ sheet tests under `BeamScreenTheme(BeamScreen.Shell)`, `SharedSurfaceOwnershipTe
 `BeamThemeValuesTest` (Quiet Professional `primaryLabel` equals its scheme's
 `primary` in both modes; Redesign B gives the `primary-label` literals) and
 `DocumentsStartBInstrumentedTest` (the "Zobacz wszystkie" link and the empty
-Start's Import PDF label in the `primary-label` literal per mode).
+Start's Import PDF label in the `primary-label` literal per mode) and
+`DocumentsDokumentyBInstrumentedTest` (the Dokumenty text buttons in the
+`primary-label` literal per mode).
 
 #### Screen registry
 
 | Screen (`BeamScreen`) | Design | Slice |
 |---|---|---|
 | `Start` | `RedesignB` | step 2 slice 2.1 (`redesign-b-start-optin`); structure since slice 2.2 (`redesign-b-start-structure`) |
-| `Folders` | `QuietProfessional` | - |
+| `Folders` | `RedesignB` | S3-B1 (`redesign-b-dokumenty-optin`): the Dokumenty tab (`Routes.FOLDERS`: both segments, the folder hub and a folder's documents) in today's layout; the board layout follows in S3-B2 and S3-B3 |
 | `Favorites` | `QuietProfessional` | - |
 | `Folder` | `QuietProfessional` | - |
+| `DocumentList` | `RedesignB` | S3-B1 (`redesign-b-dokumenty-optin`): the nested list route `documents/list/*` (opened from Start, Dokumenty and Terminy; the one from Terminy turns B while Terminy stays Quiet Professional) |
 | `PostScan` | `QuietProfessional` | - |
 | `Detail` | `QuietProfessional` | - |
 | `Search` | `QuietProfessional` | pinned overlay, wrapped since 2.1 |

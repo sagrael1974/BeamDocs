@@ -42,6 +42,9 @@ class BeamScreenRegistryTest {
         }
         assertTrue("Start is registered since 2.1", BeamScreen.Start in RedesignBScreens)
         assertEquals(BeamDesign.RedesignB, beamDesignFor(BeamScreen.Start))
+        assertTrue("Dokumenty and its nested list route are registered since S3-B1", BeamScreen.Folders in RedesignBScreens)
+        assertEquals(BeamDesign.RedesignB, beamDesignFor(BeamScreen.Folders))
+        assertEquals(BeamDesign.RedesignB, beamDesignFor(BeamScreen.DocumentList))
         assertEquals(BeamDesign.QuietProfessional, beamDesignFor(BeamScreen.Search))
     }
 
