@@ -181,7 +181,7 @@ class DocumentsDokumentyBInstrumentedTest {
     }
 
     @Test
-    fun searchOverDokumentyStaysQuietProfessionalAndReportsItsVisibility() {
+    fun searchOverDokumentyStaysQuietProfessional() {
         show(folderSearch = true)
         composeRule.onNodeWithTag(DocumentListTestTags.SegmentFolders).performClick()
         scene.settle()

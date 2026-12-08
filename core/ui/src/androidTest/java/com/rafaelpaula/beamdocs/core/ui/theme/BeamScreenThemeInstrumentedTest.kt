@@ -31,16 +31,17 @@ import org.junit.runner.RunWith
  * Emulator `BeamDocs_D1` (API 34) only, no text or data. The root is the production default,
  * `ScannerAppTheme` without a design (Quiet Professional).
  *
- * - [startRendersRedesignBAndNestedSearchQuietProfessional]: under Start the scheme roles, typography,
+ * - [startRendersRedesignBAndNestedSearchQuietProfessional]: under Start, Dokumenty (`Folders`) and the
+ *   nested document list (`DocumentList`) the scheme roles, typography,
  *   shapes and `BeamColors.current` are Redesign B; Search nested in Start is Quiet Professional again
  *   (roles compared, a nested `MaterialTheme` copies the scheme), in light and dark, and the content
  *   colour is each design's `onBackground`.
- * - [anUnregisteredScreenReadsTheParentInstances]: a screen outside the registry, and Start inside
+ * - [anUnregisteredScreenReadsTheParentInstances]: a screen outside the registry (`Favorites`), and Start inside
  *   Start, run their content as it is, so it reads the very instances of the parent.
  * - [theWindowIsUntouchedWithFlagSecureSet], [theWindowIsUntouchedWithFlagSecureUnset] (both modes;
  *   the status bar colour and `FLAG_SECURE` are set before the first composition): the status bar
  *   colour stays the one the window had, the icons follow the root's mode and `FLAG_SECURE` stays as
- *   set, after the root mounts, in Start, in Search and after both wrappers leave the composition.
+ *   set, after the root mounts, in Start, Dokumenty and the document list (all three siblings), in Search and after the wrappers leave the composition.
  * - [aModeChangeWithSearchOpenRecomposesBothDesignsInTheNewMode].
  */
 @RunWith(AndroidJUnit4::class)
@@ -84,6 +85,8 @@ class BeamScreenThemeInstrumentedTest {
                         Probe(START)
                         if (showSearch.value) BeamScreenTheme(BeamScreen.Search) { Probe(SEARCH) }
                     }
+                    BeamScreenTheme(BeamScreen.Folders) { Probe(FOLDERS) }
+                    BeamScreenTheme(BeamScreen.DocumentList) { Probe(DOCUMENT_LIST) }
                 }
             }
         }
@@ -113,6 +116,10 @@ class BeamScreenThemeInstrumentedTest {
             assertDesign("root $chosen", quietProfessional(dark), ROOT)
             assertDesign("Start $chosen", redesignB(dark), START)
             assertDesign("Search in Start $chosen", quietProfessional(dark), SEARCH)
+            assertDesign("Dokumenty (Folders) $chosen", redesignB(dark), FOLDERS)
+            assertDesign("Document list $chosen", redesignB(dark), DOCUMENT_LIST)
+            assertEquals("Dokumenty content colour $chosen", redesignB(dark).scheme.onBackground, snapshot("Dokumenty", FOLDERS).content)
+            assertEquals("Document list content colour $chosen", redesignB(dark).scheme.onBackground, snapshot("Document list", DOCUMENT_LIST).content)
             assertEquals("Start content colour $chosen", redesignB(dark).scheme.onBackground, snapshot("Start", START).content)
             assertEquals("Search content colour $chosen", quietProfessional(dark).scheme.onBackground, snapshot("Search", SEARCH).content)
         }
@@ -123,7 +130,7 @@ class BeamScreenThemeInstrumentedTest {
         rule.setContent {
             ScannerAppTheme(themeMode = mode.value) {
                 Probe(ROOT)
-                BeamScreenTheme(BeamScreen.Folders) { Probe(FOLDERS) }
+                BeamScreenTheme(BeamScreen.Favorites) { Probe(UNREGISTERED) }
                 BeamScreenTheme(BeamScreen.Search) { Probe(SEARCH_AT_ROOT) }
                 BeamScreenTheme(BeamScreen.Start) {
                     Probe(START)
@@ -133,7 +140,7 @@ class BeamScreenThemeInstrumentedTest {
         }
         listOf(ThemeMode.LIGHT, ThemeMode.DARK).forEach { chosen ->
             update { mode.value = chosen }
-            listOf(FOLDERS, SEARCH_AT_ROOT).forEach { key -> assertSameInstances("$chosen $key", ROOT, key) }
+            listOf(UNREGISTERED, SEARCH_AT_ROOT).forEach { key -> assertSameInstances("$chosen $key", ROOT, key) }
             assertSameInstances("$chosen $START_IN_START", START, START_IN_START)
         }
     }
@@ -223,6 +230,8 @@ class BeamScreenThemeInstrumentedTest {
         const val START = "start"
         const val SEARCH = "search"
         const val FOLDERS = "folders"
+        const val DOCUMENT_LIST = "document list"
+        const val UNREGISTERED = "unregistered (Favorites)"
         const val SEARCH_AT_ROOT = "search at root"
         const val START_IN_START = "start in start"
     }

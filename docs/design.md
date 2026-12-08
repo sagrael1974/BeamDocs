@@ -1179,9 +1179,17 @@ literals of the `redesignB` group; `RetryClick` once; the Search overlay over
 Start in Quiet Professional and its visibility report) and
 `DocumentsDokumentyBInstrumentedTest` (S3-B1: page, both segments, hub, a folder's
 documents, selected row, skeleton, empty states and error state of Dokumenty in B
-against `redesignB` literals, light and dark; the sheets and dialogs it hosts; the
-Search overlay over Dokumenty in Quiet Professional with its report unchanged;
-`primary-label` for the changed text buttons); (4)
+against `redesignB` literals, light and dark; the Search overlay over Dokumenty in
+Quiet Professional; `primary-label` for the changed text buttons),
+`DocumentsDokumentyBHostedSurfacesInstrumentedTest` (S3-B1: the container of each
+sheet, dialog and the row menu the tab hosts - document sort, folder sort/show, create
+folder, folder options, Move, rename and delete folder, delete confirmation - is
+`surface-high` / `surface-raised` in the `redesignB` literal, light and dark, read from
+pixels and differing from Quiet Professional; the row menu is a popup window that the
+headless emulator does not capture, so its container role `surface-floating` is read in
+the composition `BeamDropdownMenu` reads it from) and, for the Search overlay's visibility report,
+`DocumentsStartBInstrumentedTest`, which stays the test of that report because
+`DocumentsSearchOverlayHost.kt` is untouched by S3-B1; (4)
 `BeamScreenThemeInstrumentedTest` (a status bar colour and `FLAG_SECURE`, set
 and unset, painted before the first composition, and the root's icons,
 unchanged after the root mounts, in Start, in Folders, in DocumentList, in Search and after the wrappers
