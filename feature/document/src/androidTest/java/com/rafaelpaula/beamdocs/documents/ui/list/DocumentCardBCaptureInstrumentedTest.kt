@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.Locales
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.intl.LocaleList
@@ -32,6 +33,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeLoadingContent
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DOCUMENT_CARD_TRAY_TAG
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardSelection
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.HomeDocumentCard
@@ -78,7 +80,7 @@ class DocumentCardBCaptureInstrumentedTest {
     fun wszystkie() {
         val r = DocumentsRootBScene(composeRule).also { scene = it }
         r.show(items = DocumentsRootBScene.many(64))
-        forEachCell { m, tag -> r.update { r.mode = m; r.localeTag = tag; r.widthDp = null } }
+        forEachCell(DOCUMENT_CARD_TRAY_TAG) { m, tag -> r.update { r.mode = m; r.localeTag = tag; r.widthDp = null } }
             .forEach { cell -> write("wszystkie__$cell") }
     }
 
@@ -101,15 +103,15 @@ class DocumentCardBCaptureInstrumentedTest {
         }
         // The list surfaces (Wszystkie, filtered, folder drill-down, nested list) share DocumentsList.
         body = { CardList(entries, selectedId = null) }
-        capture("list")
+        capture("list", DOCUMENT_CARD_TRAY_TAG)
         body = { CardList(entries, selectedId = 2L) }
-        capture("list-selected")
+        capture("list-selected", DOCUMENT_CARD_TRAY_TAG)
         body = { CardList(entries.filter { it.doc.id >= 5 }, selectedId = 6L) }
-        capture("ocr-tray")
-        body = { Box(Modifier.height(360.dp)) { HomeLoadingContent(leaving = false) } }
-        capture("start-skeleton")
-        body = { CardList(entries.take(3), selectedId = null, heading = false) }
-        capture("start-loaded")
+        capture("ocr-tray", DOCUMENT_CARD_TRAY_TAG)
+        body = { Box(Modifier.height(520.dp)) { HomeLoadingContent(leaving = false) } }
+        capture("start-skeleton", DocumentListTestTags.HomeLoadingSkeletonRow)
+        body = { CardList(entries.take(4), selectedId = null, heading = false) }
+        capture("start-loaded", DOCUMENT_CARD_TRAY_TAG)
     }
 
     @Composable
@@ -145,20 +147,26 @@ class DocumentCardBCaptureInstrumentedTest {
     private fun headerTop(gap: DocumentListGap, cardOnly: Boolean = false) =
         if (gap == DocumentListGap.HeaderToCard || (!cardOnly && gap == DocumentListGap.BeforeGroup)) 8.dp else 0.dp
 
-    private fun capture(surface: String) {
-        forEachCell { m, tag -> composeRule.runOnIdle { mode = m; localeTag = tag } }
+    private fun capture(surface: String, subjectTag: String) {
+        forEachCell(subjectTag) { m, tag -> composeRule.runOnIdle { mode = m; localeTag = tag } }
             .forEach { cell -> write("${surface}__$cell") }
     }
 
     /** Runs [apply] for each light/dark x PL/DE cell, waits for images, and returns each cell's file label. */
-    private fun forEachCell(apply: (ThemeMode, String) -> Unit): List<String> {
+    private fun forEachCell(subjectTag: String, apply: (ThemeMode, String) -> Unit): List<String> {
         val cells = mutableListOf<String>()
         listOf(ThemeMode.LIGHT, ThemeMode.DARK).forEach { m ->
             listOf("pl-PL" to "pl", "de-DE" to "de").forEach { (tag, short) ->
                 apply(m, tag)
                 composeRule.waitForIdle()
+                // Past the skeleton's reveal delay (150 ms) on the test clock, then real time for images.
+                composeRule.mainClock.advanceTimeBy(500)
                 Thread.sleep(700)
                 composeRule.waitForIdle()
+                check(
+                    composeRule.onAllNodes(hasTestTag(subjectTag), useUnmergedTree = true)
+                        .fetchSemanticsNodes().isNotEmpty()
+                ) { "capture subject '$subjectTag' is not on screen in ${m.name}/$tag" }
                 cells += "${m.name.lowercase()}_${short}_fs$percent"
                 pending += composeRule.onRoot().captureToImage().asAndroidBitmap()
             }
