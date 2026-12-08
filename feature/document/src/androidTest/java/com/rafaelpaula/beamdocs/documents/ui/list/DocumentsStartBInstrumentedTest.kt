@@ -176,9 +176,9 @@ class DocumentsStartBInstrumentedTest {
             uiState = DocumentsUiState.Loading
             composeRule.mainClock.advanceTimeBy(HOME_SKELETON_DELAY_MS + FRAME_MILLIS)
             val row = bounds(composeRule.onAllNodesWithTag(DocumentListTestTags.HomeLoadingSkeletonRow)[0])
-            // The tray-sized slot of the card-shaped skeleton row (S3-B2b), at its centre: the block's
-            // alpha lies on the card's `surface` now, not on the page.
-            val block = if (dark) over(b.surface, 0.48f, b.surface) else over(b.surfaceLow, 0.82f, b.surface)
+            // The tray-sized slot of the card-shaped skeleton row (S3-B2b), at its centre: on a card the
+            // block is opaque `surfaceRaised`, the loaded card's tray role (e7f163c1).
+            val block = b.surfaceRaised
             assertPixel(
                 "$chosen skeleton block", block, capture(),
                 row.left + SKELETON_TRAY_CENTER_X.px, row.center.y, tolerance = 2
@@ -304,14 +304,6 @@ class DocumentsStartBInstrumentedTest {
         assertTrue("$label: ${hex(actual)}, expected ${hex(want)} (tolerance $tolerance)", distance <= tolerance)
     }
 
-    /** [top] with [alpha] drawn on the opaque [bottom], per sRGB channel, as the skeleton block paints. */
-    private fun over(top: Color, alpha: Float, bottom: Color): Color =
-        Color(
-            red = top.red * alpha + bottom.red * (1 - alpha),
-            green = top.green * alpha + bottom.green * (1 - alpha),
-            blue = top.blue * alpha + bottom.blue * (1 - alpha)
-        )
-
     private fun hex(argb: Int): String = "#%06X".format(argb and 0xFFFFFF)
 
     private fun string(id: Int): String = composeRule.activity.getString(id)
@@ -357,6 +349,7 @@ class DocumentsStartBInstrumentedTest {
         val surface: Color,
         val surfaceLow: Color,
         val surfaceMuted: Color,
+        val surfaceRaised: Color,
         val divider: Color,
         val selectedContainer: Color,
         val onSurface: Color,
@@ -391,6 +384,7 @@ class DocumentsStartBInstrumentedTest {
             surface = Color(0xFFFFFFFF),
             surfaceLow = Color(0xFFE6EBF5),
             surfaceMuted = Color(0xFFE6EBF5),
+            surfaceRaised = Color(0xFFE6EBF5),
             divider = Color(0xFFDBE2F2),
             selectedContainer = Color(0xFFD6E2FF),
             onSurface = Color(0xFF0B1530),
@@ -407,6 +401,7 @@ class DocumentsStartBInstrumentedTest {
             surface = Color(0xFF151924),
             surfaceLow = Color(0xFF1B2030),
             surfaceMuted = Color(0xFF1B2030),
+            surfaceRaised = Color(0xFF1B2030),
             divider = Color(0xFF252B3A),
             selectedContainer = Color(0xFF1E2C57),
             onSurface = Color(0xFFE8EBF2),
