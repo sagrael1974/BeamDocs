@@ -180,7 +180,8 @@ private fun CreateFolderActions(
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = BeamUi.buttonHeight),
-            shape = RoundedCornerShape(BeamRadius.pill)
+            shape = RoundedCornerShape(BeamRadius.pill),
+            colors = ButtonDefaults.textButtonColors(contentColor = BeamColors.current.primaryLabel)
         ) {
             Text(text = stringResource(R.string.cancel))
         }

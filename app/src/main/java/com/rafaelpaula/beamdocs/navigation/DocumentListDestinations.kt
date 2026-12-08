@@ -145,64 +145,66 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
         val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
         TopLevelDestination(chrome.shellPadding) {
-            DocumentsRoute(
-                entry = DocumentsRouteEntry(
-                    topLevelMode = DocumentsTopLevelMode.Home,
-                    documentListFilter = filter
-                ),
-                chrome = DocumentsRouteChrome(
-                    snackbarHostState = chrome.snackbarHostState,
-                    selectionChromeOwnerId = selectionChromeOwnerId,
-                    onSelectionChromeChanged = chrome.onDocumentSelectionChromeChanged,
-                    onScanClick = chrome.onScanClick,
-                    onImportPdfClick = chrome.onImportPdfClick,
-                    currentEntry = navController.documentsCurrentEntry(backStackEntry),
-                    importPdfEnabled = chrome.importPdfEnabled,
-                    onHomeEmptyChanged = { chrome.onHomeEmptyChanged(false) },
-                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
-                ),
-                navigation = DocumentsRouteNavigation(
-                    onNavigateToDetail = { id, thumbnailUri ->
-                        graph.warmUpDetailEntry(id, thumbnailUri)
-                        beginDocumentDetailNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = id,
-                            thumbnailUri = thumbnailUri,
-                            originKey = origin.toTopLevelDestinationKey()
-                        )
-                    },
-                    onNavigateToDocumentReminder = { id, thumbnailUri ->
-                        graph.warmUpDetailEntry(id, thumbnailUri)
-                        beginDocumentDetailFadeNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = id,
-                            thumbnailUri = thumbnailUri,
-                            openReminder = true
-                        )
-                    },
-                    // No control on a filtered list opens Terminy.
-                    onNavigateToReminders = noOp(),
-                    onNavigateToSettings = {
-                        navController.navigate(Routes.SETTINGS) {
-                            launchSingleTop = true
-                        }
-                    },
-                    onNavigateToSignDocument = { id, thumbnailUri ->
-                        graph.warmUpDetailEntry(id, thumbnailUri)
-                        beginDocumentDetailFadeNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = id,
-                            thumbnailUri = thumbnailUri,
-                            startSigning = true
-                        )
-                    },
-                    onNavigateBackFromDocumentList = { navController.popBackStack() }
-                ),
-                viewModel = documentsViewModel
-            )
+            BeamScreenTheme(BeamScreen.DocumentList) {
+                DocumentsRoute(
+                    entry = DocumentsRouteEntry(
+                        topLevelMode = DocumentsTopLevelMode.Home,
+                        documentListFilter = filter
+                    ),
+                    chrome = DocumentsRouteChrome(
+                        snackbarHostState = chrome.snackbarHostState,
+                        selectionChromeOwnerId = selectionChromeOwnerId,
+                        onSelectionChromeChanged = chrome.onDocumentSelectionChromeChanged,
+                        onScanClick = chrome.onScanClick,
+                        onImportPdfClick = chrome.onImportPdfClick,
+                        currentEntry = navController.documentsCurrentEntry(backStackEntry),
+                        importPdfEnabled = chrome.importPdfEnabled,
+                        onHomeEmptyChanged = { chrome.onHomeEmptyChanged(false) },
+                        onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
+                    ),
+                    navigation = DocumentsRouteNavigation(
+                        onNavigateToDetail = { id, thumbnailUri ->
+                            graph.warmUpDetailEntry(id, thumbnailUri)
+                            beginDocumentDetailNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                documentId = id,
+                                thumbnailUri = thumbnailUri,
+                                originKey = origin.toTopLevelDestinationKey()
+                            )
+                        },
+                        onNavigateToDocumentReminder = { id, thumbnailUri ->
+                            graph.warmUpDetailEntry(id, thumbnailUri)
+                            beginDocumentDetailFadeNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                documentId = id,
+                                thumbnailUri = thumbnailUri,
+                                openReminder = true
+                            )
+                        },
+                        // No control on a filtered list opens Terminy.
+                        onNavigateToReminders = noOp(),
+                        onNavigateToSettings = {
+                            navController.navigate(Routes.SETTINGS) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToSignDocument = { id, thumbnailUri ->
+                            graph.warmUpDetailEntry(id, thumbnailUri)
+                            beginDocumentDetailFadeNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                documentId = id,
+                                thumbnailUri = thumbnailUri,
+                                startSigning = true
+                            )
+                        },
+                        onNavigateBackFromDocumentList = { navController.popBackStack() }
+                    ),
+                    viewModel = documentsViewModel
+                )
+            }
         }
     }
 
@@ -217,71 +219,73 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
         val selectionChromeOwnerId = rememberSelectionChromeOwnerId(backStackEntry)
         TopLevelDestination(chrome.shellPadding) {
-            DocumentsRoute(
-                entry = DocumentsRouteEntry(
-                    topLevelMode = DocumentsTopLevelMode.Folders,
-                    foldersTabReselectionVersion = chrome.foldersTabReselectionVersion
-                ),
-                chrome = DocumentsRouteChrome(
-                    snackbarHostState = chrome.snackbarHostState,
-                    selectionChromeOwnerId = selectionChromeOwnerId,
-                    onSelectionChromeChanged = chrome.onDocumentSelectionChromeChanged,
-                    onScanClick = chrome.onScanClick,
-                    onImportPdfClick = chrome.onImportPdfClick,
-                    currentEntry = navController.documentsCurrentEntry(backStackEntry),
-                    importPdfEnabled = chrome.importPdfEnabled,
-                    onHomeEmptyChanged = { chrome.onHomeEmptyChanged(false) },
-                    onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
-                    startupReveal = graph.documentsStartupReveal(backStackEntry)
-                ),
-                navigation = DocumentsRouteNavigation(
-                    onNavigateToDetail = { id, thumbnailUri ->
-                        graph.warmUpDetailEntry(id, thumbnailUri)
-                        beginDocumentDetailNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = id,
-                            thumbnailUri = thumbnailUri,
-                            originKey = TopLevelDestinationKey.Folders
-                        )
-                    },
-                    onNavigateToDocumentReminder = { id, thumbnailUri ->
-                        graph.warmUpDetailEntry(id, thumbnailUri)
-                        beginDocumentDetailFadeNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = id,
-                            thumbnailUri = thumbnailUri,
-                            openReminder = true
-                        )
-                    },
-                    // No control on Dokumenty opens Terminy; the tab does.
-                    onNavigateToReminders = noOp(),
-                    onNavigateToSettings = {
-                        navController.navigate(Routes.SETTINGS) {
-                            launchSingleTop = true
+            BeamScreenTheme(BeamScreen.Folders) {
+                DocumentsRoute(
+                    entry = DocumentsRouteEntry(
+                        topLevelMode = DocumentsTopLevelMode.Folders,
+                        foldersTabReselectionVersion = chrome.foldersTabReselectionVersion
+                    ),
+                    chrome = DocumentsRouteChrome(
+                        snackbarHostState = chrome.snackbarHostState,
+                        selectionChromeOwnerId = selectionChromeOwnerId,
+                        onSelectionChromeChanged = chrome.onDocumentSelectionChromeChanged,
+                        onScanClick = chrome.onScanClick,
+                        onImportPdfClick = chrome.onImportPdfClick,
+                        currentEntry = navController.documentsCurrentEntry(backStackEntry),
+                        importPdfEnabled = chrome.importPdfEnabled,
+                        onHomeEmptyChanged = { chrome.onHomeEmptyChanged(false) },
+                        onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
+                        startupReveal = graph.documentsStartupReveal(backStackEntry)
+                    ),
+                    navigation = DocumentsRouteNavigation(
+                        onNavigateToDetail = { id, thumbnailUri ->
+                            graph.warmUpDetailEntry(id, thumbnailUri)
+                            beginDocumentDetailNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                documentId = id,
+                                thumbnailUri = thumbnailUri,
+                                originKey = TopLevelDestinationKey.Folders
+                            )
+                        },
+                        onNavigateToDocumentReminder = { id, thumbnailUri ->
+                            graph.warmUpDetailEntry(id, thumbnailUri)
+                            beginDocumentDetailFadeNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                documentId = id,
+                                thumbnailUri = thumbnailUri,
+                                openReminder = true
+                            )
+                        },
+                        // No control on Dokumenty opens Terminy; the tab does.
+                        onNavigateToReminders = noOp(),
+                        onNavigateToSettings = {
+                            navController.navigate(Routes.SETTINGS) {
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToSignDocument = { id, thumbnailUri ->
+                            graph.warmUpDetailEntry(id, thumbnailUri)
+                            beginDocumentDetailFadeNavigation(
+                                navController = navController,
+                                documentTransitionCoordinator = documentTransitionCoordinator,
+                                documentId = id,
+                                thumbnailUri = thumbnailUri,
+                                startSigning = true
+                            )
+                        },
+                        onNavigateToDocumentList = { filter ->
+                            navController.navigate(
+                                Routes.documentList(filter, DocumentListOrigin.Folders)
+                            ) {
+                                launchSingleTop = true
+                            }
                         }
-                    },
-                    onNavigateToSignDocument = { id, thumbnailUri ->
-                        graph.warmUpDetailEntry(id, thumbnailUri)
-                        beginDocumentDetailFadeNavigation(
-                            navController = navController,
-                            documentTransitionCoordinator = documentTransitionCoordinator,
-                            documentId = id,
-                            thumbnailUri = thumbnailUri,
-                            startSigning = true
-                        )
-                    },
-                    onNavigateToDocumentList = { filter ->
-                        navController.navigate(
-                            Routes.documentList(filter, DocumentListOrigin.Folders)
-                        ) {
-                            launchSingleTop = true
-                        }
-                    }
-                ),
-                viewModel = documentsViewModel
-            )
+                    ),
+                    viewModel = documentsViewModel
+                )
+            }
         }
     }
 

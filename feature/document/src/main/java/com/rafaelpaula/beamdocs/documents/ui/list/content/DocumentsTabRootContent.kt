@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListData
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
@@ -289,7 +291,10 @@ private fun DocumentsFilterEmptyState(
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(BeamUi.space16))
-        TextButton(onClick = onShowAll) {
+        TextButton(
+            onClick = onShowAll,
+            colors = ButtonDefaults.textButtonColors(contentColor = BeamColors.current.primaryLabel)
+        ) {
             Text(stringResource(R.string.documents_filter_show_all))
         }
     }

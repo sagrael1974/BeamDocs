@@ -18,7 +18,10 @@ import org.junit.Test
  * Where a screen opts into its design (Redesign B step 2, `docs/design.md` -> Screen opt-in
  * (step 2)). Every `BeamScreenTheme` call in the shipped and debug Kotlin of every module names its
  * screen as a literal `BeamScreen.X`; Start has exactly one wrapper, inside the `Routes.DOCUMENTS`
- * destination lambda of `DocumentListDestinations.kt`, around its `DocumentsRoute`; Search has
+ * destination lambda of `DocumentListDestinations.kt`, around its `DocumentsRoute`; since S3-B1
+ * Folders (Dokumenty) has exactly one inside the `Routes.FOLDERS` destination and DocumentList (the
+ * nested list route) exactly one inside the `Routes.DOCUMENT_LIST` destination, each around its
+ * `DocumentsRoute`, and no `DocumentsRoute` call sits outside the wrapper of its destination; Search has
  * exactly one, in `DocumentsSearchOverlayHost.kt`, around its `SearchOverlay`; Shell has exactly one, the
  * body of `ShellTheme` in `ShellTheme.kt`, called around the shell parts and, since slice 2.3c, once in
  * `ScanFlowCovers.kt` by `ScanCoverSurface`, which never encloses the review handoff curtain; no
@@ -67,6 +70,24 @@ class BeamScreenThemeCallSiteTest {
     }
 
     @Test
+    fun theGateFailsForADestinationWrapperInTheWrongDestinationOrWithoutTheRoute() {
+        val swapped = destinations(folders = "BeamScreenTheme(BeamScreen.DocumentList) { DocumentsRoute(entry = folders) }")
+        val problems = violations(listOf(swapped, host(), shellTheme()))
+        assertTrue(problems.toString(), problems.any { "DocumentList wrapper outside the Routes.DOCUMENT_LIST destination" in it })
+        assertTrue(problems.toString(), problems.any { "Folders: 0 wrappers" in it })
+        assertTrue(problems.toString(), problems.any { "DocumentsRoute outside the Folders wrapper" in it })
+
+        val bare = destinations(list = "DocumentsRoute(entry = list)", folders = "DocumentsRoute(entry = folders)")
+        val bareProblems = violations(listOf(bare, host(), shellTheme()))
+        assertTrue(bareProblems.toString(), bareProblems.any { "DocumentsRoute outside the DocumentList wrapper" in it })
+        assertTrue(bareProblems.toString(), bareProblems.any { "DocumentsRoute outside the Folders wrapper" in it })
+
+        val sibling = destinations(folders = "BeamScreenTheme(BeamScreen.Folders) { }\nDocumentsRoute(entry = folders)")
+        val siblingProblems = violations(listOf(sibling, host(), shellTheme()))
+        assertTrue(siblingProblems.toString(), siblingProblems.any { "Folders wrapper does not enclose DocumentsRoute" in it })
+    }
+
+    @Test
     fun theGateFailsForAComputedScreen() {
         val computed = destinations(start = "val screen = BeamScreen.Start\nBeamScreenTheme(screen) { DocumentsRoute(entry = home) }")
         assertTrue(violations(listOf(computed, host(), shellTheme())).any { "not a literal BeamScreen" in it })
@@ -90,11 +111,11 @@ class BeamScreenThemeCallSiteTest {
         assertTrue(problems.toString(), problems.any { "Search: 0 wrappers" in it })
         assertTrue(problems.toString(), problems.any { "SearchOverlay outside the Search wrapper" in it })
 
-        val folders = source(
-            "feature/x/src/main/java/Folders.kt",
-            "package x\nimport $THEME.BeamScreen\nimport $THEME.BeamScreenTheme\nfun F() { BeamScreenTheme(BeamScreen.Folders) { } }"
+        val favorites = source(
+            "feature/x/src/main/java/Favorites.kt",
+            "package x\nimport $THEME.BeamScreen\nimport $THEME.BeamScreenTheme\nfun F() { BeamScreenTheme(BeamScreen.Favorites) { } }"
         )
-        assertTrue(violations(listOf(destinations(), host(), folders, shellTheme())).any { "Folders: 1 wrappers" in it })
+        assertTrue(violations(listOf(destinations(), host(), favorites, shellTheme())).any { "Favorites: 1 wrappers" in it })
     }
 
     @Test
@@ -258,11 +279,15 @@ class BeamScreenThemeCallSiteTest {
             val expected = if (screen in WRAPPED) 1 else 0
             if (count != expected) problems += "${screen.name}: $count wrappers, expected $expected"
         }
-        byScreen[BeamScreen.Start.name].orEmpty().forEach { wrapper ->
-            if (wrapper.key != DESTINATIONS || !isInStartDestination(wrapper.call)) {
-                problems += "${wrapper.key}: Start wrapper outside the Routes.DOCUMENTS destination"
+        DESTINATION_SCREENS.forEach { (screen, route) ->
+            byScreen[screen.name].orEmpty().forEach { wrapper ->
+                if (wrapper.key != DESTINATIONS || routeOf(wrapper.call) != route) {
+                    problems += "${wrapper.key}: ${screen.name} wrapper outside the $route destination"
+                }
+                if (!encloses(wrapper.call, START_CONTENT)) {
+                    problems += "${wrapper.key}: ${screen.name} wrapper does not enclose $START_CONTENT"
+                }
             }
-            if (!encloses(wrapper.call, START_CONTENT)) problems += "${wrapper.key}: Start wrapper does not enclose $START_CONTENT"
         }
         byScreen[BeamScreen.Shell.name].orEmpty().forEach { wrapper ->
             if (wrapper.key != SHELL_THEME) problems += "${wrapper.key}: Shell wrapper outside $SHELL_THEME"
@@ -272,9 +297,11 @@ class BeamScreenThemeCallSiteTest {
             if (!encloses(wrapper.call, SEARCH_CONTENT)) problems += "${wrapper.key}: Search wrapper does not enclose $SEARCH_CONTENT"
         }
         files.firstOrNull { it.key == DESTINATIONS }?.let { source ->
-            calls(source.file, setOf(START_CONTENT)).filter { isInStartDestination(it) }
-                .filterNot { route -> wrappers.any { it.screen == BeamScreen.Start.name && insideLambdaOf(route, it.call) } }
-                .forEach { _ -> problems += "$DESTINATIONS: $START_CONTENT outside the Start wrapper" }
+            calls(source.file, setOf(START_CONTENT)).forEach { content ->
+                val screen = DESTINATION_SCREENS.entries.firstOrNull { it.value == routeOf(content) }?.key
+                val wrapped = wrappers.any { it.screen == screen?.name && insideLambdaOf(content, it.call) }
+                if (!wrapped) problems += "$DESTINATIONS: $START_CONTENT outside the ${screen?.name ?: "destination"} wrapper"
+            }
         }
         files.firstOrNull { it.key == HOST }?.let { source ->
             calls(source.file, setOf(SEARCH_CONTENT))
@@ -327,25 +354,26 @@ class BeamScreenThemeCallSiteTest {
     private fun insideLambdaOf(element: PsiElement, call: KtCallExpression): Boolean =
         lambdasOf(call).any { PsiTreeUtil.isAncestor(it, element, true) }
 
-    /** Whether the nearest enclosing `composable(...)` call is the `Routes.DOCUMENTS` destination, with [element] in its lambda. */
-    private fun isInStartDestination(element: PsiElement): Boolean {
+    /** The route text (as written, for example `Routes.DOCUMENTS`) of the nearest enclosing `composable(...)` call with [element] in its lambda, or null. */
+    private fun routeOf(element: PsiElement): String? {
         var parent = PsiTreeUtil.getParentOfType(element, KtCallExpression::class.java, true)
         while (parent != null) {
             if ((parent.calleeExpression as? KtNameReferenceExpression)?.getReferencedName() == "composable") {
                 val route = parent.valueArguments.firstOrNull { it.getArgumentName()?.asName?.asString() == "route" }
                     ?: parent.valueArguments.firstOrNull()
                 val routeText = route?.getArgumentExpression()?.text?.filterNot(Char::isWhitespace)
-                return routeText == "Routes.DOCUMENTS" && insideLambdaOf(element, parent)
+                return if (insideLambdaOf(element, parent)) routeText else null
             }
             parent = PsiTreeUtil.getParentOfType(parent, KtCallExpression::class.java, true)
         }
-        return false
+        return null
     }
 
     private fun destinations(
         imports: String = "import $THEME.BeamScreen\nimport $THEME.BeamScreenTheme",
         start: String = "BeamScreenTheme(BeamScreen.Start) { DocumentsRoute(entry = home) }",
-        list: String = "DocumentsRoute(entry = list)"
+        list: String = "BeamScreenTheme(BeamScreen.DocumentList) { DocumentsRoute(entry = list) }",
+        folders: String = "BeamScreenTheme(BeamScreen.Folders) { DocumentsRoute(entry = folders) }"
     ): Source = source(
         DESTINATIONS,
         """
@@ -360,6 +388,11 @@ class BeamScreenThemeCallSiteTest {
             composable(route = Routes.DOCUMENT_LIST) { entry ->
                 TopLevelDestination(padding) {
                     $list
+                }
+            }
+            composable(route = Routes.FOLDERS) { entry ->
+                TopLevelDestination(padding) {
+                    $folders
                 }
             }
         }
@@ -382,7 +415,16 @@ class BeamScreenThemeCallSiteTest {
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsSearchOverlayHost.kt"
 
         /** The screens with a wrapper today: one each. Every other value has none until its slice. */
-        val WRAPPED = setOf(BeamScreen.Start, BeamScreen.Search, BeamScreen.Shell)
+        val WRAPPED = setOf(
+            BeamScreen.Start, BeamScreen.Folders, BeamScreen.DocumentList, BeamScreen.Search, BeamScreen.Shell
+        )
+
+        /** The destination screens of `DocumentListDestinations.kt` and the route each one's wrapper sits in. */
+        val DESTINATION_SCREENS = mapOf(
+            BeamScreen.Start to "Routes.DOCUMENTS",
+            BeamScreen.Folders to "Routes.FOLDERS",
+            BeamScreen.DocumentList to "Routes.DOCUMENT_LIST"
+        )
         const val SHELL_THEME = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/ShellTheme.kt"
         const val SHELL_SLOT = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/BottomShellSlot.kt"
         const val SHELL_CHROME = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppShellChrome.kt"

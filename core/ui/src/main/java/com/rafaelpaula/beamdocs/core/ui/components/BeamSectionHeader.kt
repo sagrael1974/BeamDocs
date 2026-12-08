@@ -42,7 +42,7 @@ fun BeamSectionHeader(
     actionText: String? = null,
     onActionClick: (() -> Unit)? = null,
     titleStyle: TextStyle = BeamType.sectionHeader,
-    titleColor: Color = BeamColors.current.primary,
+    titleColor: Color = BeamColors.current.primaryLabel,
     titleFontWeight: FontWeight? = null,
     actionPresentation: BeamSectionActionPresentation = BeamSectionActionPresentation.Button
 ) {
