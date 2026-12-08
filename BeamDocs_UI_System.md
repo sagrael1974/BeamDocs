@@ -637,6 +637,28 @@ page. Portrait and tall windows keep the bottom shell unchanged.
 - List end padding keeps `topLevelBottomShellListPadding` in the rail window;
   reducing it is a separate decision.
 
+## 2026-12-08 the shared B document card (S3-B2b; supersedes 2026-09-24 for Redesign B screens only)
+
+Rafael's decisions D-B and D-F on the S3-B2 render probe. On every list that renders `HomeDocumentCard` under
+Redesign B (`Start` recent section and skeleton, `Folders` incl. a folder's documents, the nested document list)
+the document is a card, not a row; Quiet Professional surfaces (Search, Terminy) keep the row below unchanged.
+
+- Look by design is theme-owned: `BeamDocumentRowStyle.current()` (`:core:ui`, row | card) decides container,
+  thumbnail slot, minimum height, gap and marker position. Its variants have no public constructor and no
+  composition local, so no screen can pick one; no call site passes a look parameter (a review rule, not a gate).
+- Card: `surface`, 1 dp `borderSoft` outline, radius 24 (`document-row`), padding 10 start / 10 top / 10 bottom
+  / 6 end, content vertically centred, minimum 78 dp (tray 58 + 20), growing with the text. Cards of one group are
+  8 dp apart where the row had its hairline (the card draws its own gap through `showSeparatorAbove`).
+- Thumbnail (supersedes the 80 dp square for Redesign B): a 48x58 `surfaceRaised` tray, radius 12, holding the
+  same `BeamThumbnail` loader at 40x52, bottom-centred, top corners 8, cropped. Neutral until S3-B3 brings the
+  folder-colour frame. OCR corner icon top-start and the 20 dp selected check bottom-end (2 dp inset) sit on the
+  tray.
+- Menu alignment (supersedes the "centred on the thumbnail" rule of the two-columns entry for Redesign B): the
+  favorite star (22 dp, 2 dp before the menu, only for a `Ważne` document whose presentation shows the marker)
+  and the 48 dp menu stand at the row end, vertically centred in the card.
+- Day headings: the composable and the grouping rule are unchanged; under Redesign B the heading text starts
+  4 dp inside the cards' start edge. Start's skeleton rows take the card container, gap, minimum and a tray slot.
+
 ## 2026-09-24 saved documents are rows, not cards (fixed shell stage 5, variant B)
 
 Rafael chose variant B of the stage 4 comparison
@@ -1689,6 +1711,8 @@ Ulubione:
   2026-09-15 card columns briefly made the favorite a thumbnail badge and the
   statuses chips; 2026-09-30/10-01 replaced both; the signed-copy status was
   retired on 2026-10-19.
+- **Superseded for Redesign B (2026-12-08 entry at the top): the menu is no longer centred on the thumbnail, the star
+  stands at the row end and the thumbnail is the 48x58 tray.**
 - **Two columns (2026-09-15 card columns, `PDF_CARD_COLUMNS_AND_SHELL_FADE_PLAN.md`
   stage 1):** the thumbnail, and one text column holding the name (2 lines, 3
   from 130 % - **supersedes 2026-09-17** the 150 % threshold, because a 320 dp
@@ -1706,6 +1730,8 @@ Ulubione:
   MUST be a property of `DocumentCardPresentation`, never an extra parameter
   passed beside it, and a new member requires an entry here. Without that rule
   the enum becomes a bag of per-screen exceptions.
+  What a surface looks like by design (row or card) is not a presentation member: it is theme-owned
+  (`BeamDocumentRowStyle`, 2026-12-08) and is never decided at a call site.
 - A presentation also carries its menu scope. The card's full menu is not a
   property of the card but of its host: signing, moving to a folder, sharing and
   deleting resolve on `DocumentsRoute`, together with the dialogs, the folder
