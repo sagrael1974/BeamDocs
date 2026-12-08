@@ -22,9 +22,12 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.Locales
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -256,6 +259,17 @@ class DocumentsRootBHeaderInstrumentedTest {
             "QP action keeps its 48 dp slot at the row end",
             with(composeRule.density) { (360.dp - 16.dp - 48.dp).toPx() },
             action.left,
+            1f
+        )
+        // The heading node keeps the weighted slot of the row (row width - action - 12 dp), not the text width.
+        val heading = composeRule.onNode(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and hasAnyDescendant(hasText(composeRule.activity.titleFor("pl-PL"))),
+            useUnmergedTree = true
+        ).fetchSemanticsNode().boundsInRoot
+        assertEquals(
+            "QP heading width = row width - action slot - 12 dp padding: $heading",
+            with(composeRule.density) { (360.dp - 32.dp - 48.dp - 12.dp).toPx() },
+            heading.width,
             1f
         )
     }

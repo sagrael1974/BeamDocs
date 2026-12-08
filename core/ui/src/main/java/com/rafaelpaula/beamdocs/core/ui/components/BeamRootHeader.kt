@@ -155,9 +155,9 @@ fun BeamTopLevelHeader(
         contentColor = palette.text,
         shadowElevation = if (scrolled) BeamElevation.raised else BeamElevation.none
     ) {
-        val titleColumn: @Composable () -> Unit = {
+        val titleColumn: @Composable (Modifier) -> Unit = { columnModifier ->
             Column(
-                modifier = Modifier.semantics(mergeDescendants = true) { heading() }
+                modifier = columnModifier.semantics(mergeDescendants = true) { heading() }
             ) {
                 titleContent()
                 if (hasSubtitle) {
@@ -179,7 +179,7 @@ fun BeamTopLevelHeader(
         }
         if (action != null && LocalBeamDesign.current == BeamDesign.RedesignB) {
             BeamReflowHeaderRow(
-                title = titleColumn,
+                title = { titleColumn(Modifier) },
                 action = action,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -192,15 +192,15 @@ fun BeamTopLevelHeader(
                     .heightIn(min = headerHeight),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = if (action == null) {
+                titleColumn(
+                    if (action == null) {
                         Modifier.weight(1f)
                     } else {
                         Modifier
                             .weight(1f)
                             .padding(end = BeamUi.space12)
                     }
-                ) { titleColumn() }
+                )
                 if (action != null) {
                     Row(
                         modifier = Modifier.widthIn(min = BeamUi.minTouchTarget),
