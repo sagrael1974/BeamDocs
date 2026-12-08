@@ -42,14 +42,13 @@ fun BeamThumbnail(
     shape: Shape = RoundedCornerShape(BeamUi.thumbnailRadius)
 ) {
     val palette = BeamColors.current
-    val thumbnailShape = shape
     val brightness = palette.thumbnailBrightness
     // The filter sits on the drawn image, not in the request, so Coil's cache key does not change.
     val dimming = remember(brightness) { thumbnailDimming(brightness) }
     Box(
         modifier = modifier
             .size(size)
-            .clip(thumbnailShape)
+            .clip(shape)
             .background(palette.surfaceRaised),
         contentAlignment = Alignment.Center
     ) {
@@ -91,7 +90,7 @@ fun BeamThumbnail(
                     if (palette.isDark) Modifier else Modifier.border(
                         BeamUi.borderThin,
                         palette.documentThumbnailBorder,
-                        thumbnailShape
+                        shape
                     )
                 )
         )
