@@ -54,12 +54,12 @@ internal fun DocumentListGroupHeader(
         text = text,
         modifier = modifier
             .fillMaxWidth()
+            // Under a card style the text starts inside the cards' start edge; a row style adds nothing.
+            .padding(start = BeamDocumentRowStyle.current().headingInset)
             .semantics {
                 heading()
                 label.weekday?.let { contentDescription = "${label.primary}, $it" }
-            }
-            // Under a card style the text starts inside the cards' start edge; a row style adds nothing.
-            .padding(start = BeamDocumentRowStyle.current().headingInset),
+            },
         style = BeamType.documentListDayHeading,
         color = if (header.isCurrentDay) palette.textPrimary else palette.textSub
     )
