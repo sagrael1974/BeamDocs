@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import coil3.compose.SubcomposeAsyncImage
@@ -27,6 +28,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
  * [onLoadFailed] fires when the loader could not read [thumbnailUri]. This component only reports
  * that; what it means is the caller's business. [onLoadSettled] fires once the image for
  * [thumbnailUri] loaded (`true`) or failed (`false`): either way the thumbnail shows its final state.
+ * [shape] clips the page and carries its light-mode frame; a caller that places the page in a tray of
+ * its own passes the page's corners.
  */
 @Composable
 fun BeamThumbnail(
@@ -35,17 +38,17 @@ fun BeamThumbnail(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
     onLoadFailed: (() -> Unit)? = null,
-    onLoadSettled: ((success: Boolean) -> Unit)? = null
+    onLoadSettled: ((success: Boolean) -> Unit)? = null,
+    shape: Shape = RoundedCornerShape(BeamUi.thumbnailRadius)
 ) {
     val palette = BeamColors.current
-    val thumbnailShape = RoundedCornerShape(BeamUi.thumbnailRadius)
     val brightness = palette.thumbnailBrightness
     // The filter sits on the drawn image, not in the request, so Coil's cache key does not change.
     val dimming = remember(brightness) { thumbnailDimming(brightness) }
     Box(
         modifier = modifier
             .size(size)
-            .clip(thumbnailShape)
+            .clip(shape)
             .background(palette.surfaceRaised),
         contentAlignment = Alignment.Center
     ) {
@@ -87,7 +90,7 @@ fun BeamThumbnail(
                     if (palette.isDark) Modifier else Modifier.border(
                         BeamUi.borderThin,
                         palette.documentThumbnailBorder,
-                        thumbnailShape
+                        shape
                     )
                 )
         )

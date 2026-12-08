@@ -33,14 +33,11 @@ import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HOME_SKELETON_DELAY_MS
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeLatestScan
-import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardMetrics
-import com.rafaelpaula.beamdocs.documents.ui.list.home.card.documentRowTextStart
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderStatus
 import com.rafaelpaula.beamdocs.documents.ui.reminders.ReminderSummary
@@ -59,10 +56,10 @@ import org.junit.runner.RunWith
  * `docs/design.md` (`redesignB`, and the Quiet Professional `colors` for Search), never read from
  * the registry or a palette, so a wrong pick cannot move the expectation.
  *
- * Points per AC1, light and dark: the page background (the page margin beside a resting row, which
- * is transparent), the separator above the second row (`border-soft`, equal to `divider`), the fill of
- * a selected row (`BeamStateLayer.selectedContainerSoft`: `surface` blended halfway to
- * `selected-container`) and the due-date tile (2.2); the skeleton (`groupInset` with its
+ * Points per AC1, light and dark: the page background beside a card, the card's `surface`, its
+ * `border-soft` outline (equal to `divider`) and the page-coloured gap above it (S3-B2b), the fill of
+ * a selected card (`BeamStateLayer.selectedContainerSoft`: `surface` blended halfway to
+ * `selected-container`) and the due-date tile (2.2); the card-shaped skeleton (`groupInset` with its
  * alpha on the page), the empty state and the error state with exactly one `RetryClick`; the Search
  * overlay over Start in Quiet Professional, its visibility report, and no "no results" message
  * while the query result is loading or failed. Text and links read `primary-label` (D4d), not the
@@ -93,13 +90,17 @@ class DocumentsStartBInstrumentedTest {
             val rows = rows()
             val image = capture()
             val third = rows[2]
-            // The thumbnail sits flush with the page margin: the margin beside a row is page background.
-            assertPixel("$chosen page background", b.background, image, 2.dp.px, third.center.y)
-            val separatorX = rows[1].left + documentRowTextStart(HomeRowMetrics.stableThumbnailSize).px + 24.dp.px
-            val separatorRows = (rows[1].top.toInt() - 1..rows[1].top.toInt() + 2).map { image.getPixel(separatorX.toInt(), it) }
+            // A card (S3-B2b): the page margin beside it is page background, its inside is `surface`,
+            // its top edge is the 1 dp `border-soft` outline, and the 8 dp gap above it (part of the
+            // row's own bounds) is page background again: no hairline between cards.
+            assertPixel("$chosen page background", b.background, image, third.left - 2.dp.px, third.center.y)
+            assertPixel("$chosen card surface", b.surface, image, third.left + CARD_SAMPLE_X.px, third.center.y)
+            val gapTop = third.top
+            assertPixel("$chosen gap between cards", b.background, image, third.left + CARD_SAMPLE_X.px, gapTop + 4.dp.px)
+            val outlineRows = column(image, third.left + CARD_SAMPLE_X.px, gapTop + CARD_GAP.px)
             assertTrue(
-                "$chosen separator ${separatorRows.map(::hex)} has no ${hex(b.divider.toArgb())}",
-                b.divider.toArgb() in separatorRows
+                "$chosen card outline ${outlineRows.map(::hex)} has no ${hex(b.divider.toArgb())}",
+                b.divider.toArgb() in outlineRows
             )
             val due = bounds(composeRule.onNodeWithTag(DocumentListTestTags.HomeTileDueDates))
             assertPixel("$chosen due-date tile", b.dueTile, image, due.left + 12.dp.px, due.center.y)
@@ -110,8 +111,8 @@ class DocumentsStartBInstrumentedTest {
                 "$chosen selected row",
                 lerp(b.surface, b.selectedContainer, 0.5f),
                 capture(),
-                // The gap between the thumbnail and the text column, inside the row fill.
-                selected.left + HomeRowMetrics.stableThumbnailSize.px + 6.dp.px,
+                // The gap between the tray and the text column, inside the card fill.
+                selected.left + CARD_SAMPLE_X.px,
                 selected.center.y,
                 tolerance = 2
             )
@@ -175,11 +176,12 @@ class DocumentsStartBInstrumentedTest {
             uiState = DocumentsUiState.Loading
             composeRule.mainClock.advanceTimeBy(HOME_SKELETON_DELAY_MS + FRAME_MILLIS)
             val row = bounds(composeRule.onAllNodesWithTag(DocumentListTestTags.HomeLoadingSkeletonRow)[0])
-            val metrics = DocumentCardMetrics()
-            val block = if (dark) over(b.surface, 0.48f, b.background) else over(b.surfaceLow, 0.82f, b.background)
+            // The tray-sized slot of the card-shaped skeleton row (S3-B2b), at its centre: on a card the
+            // block is opaque `surfaceRaised`, the loaded card's tray role (e7f163c1).
+            val block = b.surfaceRaised
             assertPixel(
                 "$chosen skeleton block", block, capture(),
-                row.left + 8.dp.px, row.top + metrics.verticalPadding.px + metrics.stableThumbnailSize.px / 2, tolerance = 2
+                row.left + SKELETON_TRAY_CENTER_X.px, row.center.y, tolerance = 2
             )
 
             uiState = DocumentsUiState.Empty()
@@ -302,14 +304,6 @@ class DocumentsStartBInstrumentedTest {
         assertTrue("$label: ${hex(actual)}, expected ${hex(want)} (tolerance $tolerance)", distance <= tolerance)
     }
 
-    /** [top] with [alpha] drawn on the opaque [bottom], per sRGB channel, as the skeleton block paints. */
-    private fun over(top: Color, alpha: Float, bottom: Color): Color =
-        Color(
-            red = top.red * alpha + bottom.red * (1 - alpha),
-            green = top.green * alpha + bottom.green * (1 - alpha),
-            blue = top.blue * alpha + bottom.blue * (1 - alpha)
-        )
-
     private fun hex(argb: Int): String = "#%06X".format(argb and 0xFFFFFF)
 
     private fun string(id: Int): String = composeRule.activity.getString(id)
@@ -355,6 +349,7 @@ class DocumentsStartBInstrumentedTest {
         val surface: Color,
         val surfaceLow: Color,
         val surfaceMuted: Color,
+        val surfaceRaised: Color,
         val divider: Color,
         val selectedContainer: Color,
         val onSurface: Color,
@@ -375,17 +370,21 @@ class DocumentsStartBInstrumentedTest {
 
         val MODES = listOf(ThemeMode.LIGHT to false, ThemeMode.DARK to true)
 
-        /** The metrics of a Start row (`RecentDocumentsSection`). */
-        val HomeRowMetrics = DocumentCardMetrics(
-            thumbnailSize = BeamUi.homeCardThumbnailSize,
-            verticalPadding = BeamUi.homeCardVerticalPadding
-        )
+        /** Inside a card, between the 48 dp tray (10 dp in) and the text column 14 dp after it. */
+        val CARD_SAMPLE_X = 64.dp
+
+        /** The 8 dp gap above every card after the first of a group. */
+        val CARD_GAP = 8.dp
+
+        /** The centre of the skeleton's tray slot: 10 dp padding plus half of 48 dp. */
+        val SKELETON_TRAY_CENTER_X = 34.dp
 
         val B_LIGHT = Roles(
             background = Color(0xFFF2F5FC),
             surface = Color(0xFFFFFFFF),
             surfaceLow = Color(0xFFE6EBF5),
             surfaceMuted = Color(0xFFE6EBF5),
+            surfaceRaised = Color(0xFFE6EBF5),
             divider = Color(0xFFDBE2F2),
             selectedContainer = Color(0xFFD6E2FF),
             onSurface = Color(0xFF0B1530),
@@ -402,6 +401,7 @@ class DocumentsStartBInstrumentedTest {
             surface = Color(0xFF151924),
             surfaceLow = Color(0xFF1B2030),
             surfaceMuted = Color(0xFF1B2030),
+            surfaceRaised = Color(0xFF1B2030),
             divider = Color(0xFF252B3A),
             selectedContainer = Color(0xFF1E2C57),
             onSurface = Color(0xFFE8EBF2),

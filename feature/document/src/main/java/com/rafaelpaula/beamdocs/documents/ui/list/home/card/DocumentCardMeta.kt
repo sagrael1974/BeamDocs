@@ -137,12 +137,12 @@ private fun DocumentFolderAndPages(
  * carries it on the dark card and the gold-brown outline on the light one.
  */
 @Composable
-private fun DocumentFavoriteStar() {
+internal fun DocumentFavoriteStar(size: Dp = BeamUi.iconMd) {
     val palette = BeamColors.current
     val description = stringResource(R.string.favorites)
     Box(
         modifier = Modifier
-            .size(BeamUi.iconMd)
+            .size(size)
             .semantics { contentDescription = description }
     ) {
         Icon(imageVector = BeamIcons.FavoriteFilled, contentDescription = null, tint = palette.favoriteStarFill)

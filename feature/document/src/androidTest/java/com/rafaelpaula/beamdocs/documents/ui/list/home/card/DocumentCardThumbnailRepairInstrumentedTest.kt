@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -21,6 +22,9 @@ import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import com.rafaelpaula.beamdocs.core.ui.components.beamImageLoaderBuilder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
+import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentThumbnailResolver
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
@@ -57,11 +61,15 @@ class DocumentCardThumbnailRepairInstrumentedTest {
     private lateinit var imageLoader: ImageLoader
     private val resolves = AtomicInteger()
     private val loadFailures = AtomicInteger()
+    private val settlements = AtomicInteger()
 
     /** Whether resolving writes the readable copy, as a decrypt does; false models an unreadable source. */
     @Volatile
     private var resolveWritesCopy = true
     private var cardComposed by mutableStateOf(true)
+
+    /** Draws the card under Redesign B instead of the default Quiet Professional. */
+    private var useB = false
 
     @Before
     fun setUp() {
@@ -91,7 +99,25 @@ class DocumentCardThumbnailRepairInstrumentedTest {
     }
 
     @Test
-    fun aCopyRemovedWhileLockedRepairsItselfWhenTheCardComesBack() {
+    fun aCopyRemovedWhileLockedRepairsItselfWhenTheCardComesBack() = repairAfterLock()
+
+    @Test
+    fun aThumbnailWhoseRepairFailedLoadsAgainAfterTheNextStart() = repairAfterNextStart()
+
+    /** The same two repairs with the card drawn by Redesign B: the page sits in the 48x58 tray (S3-B2b, B4). */
+    @Test
+    fun aCopyRemovedWhileLockedRepairsItselfInTheBTray() {
+        useB = true
+        repairAfterLock()
+    }
+
+    @Test
+    fun aThumbnailWhoseRepairFailedLoadsAgainAfterTheNextStartInTheBTray() {
+        useB = true
+        repairAfterNextStart()
+    }
+
+    private fun repairAfterLock() {
         setCard()
         awaitThumbnailShown()
 
@@ -107,14 +133,15 @@ class DocumentCardThumbnailRepairInstrumentedTest {
         composeRule.runOnIdle { assertEquals("initial resolve and one repair", 2, resolves.get()) }
     }
 
-    @Test
-    fun aThumbnailWhoseRepairFailedLoadsAgainAfterTheNextStart() {
+    private fun repairAfterNextStart() {
         resolveWritesCopy = false
         setCard()
         // The first load fails, the one re-resolve finds nothing either: the card holds its failure.
         composeRule.waitUntil(TIMEOUT_MS) { resolves.get() == 2 && loadFailures.get() == 2 }
         composeRule.waitForIdle()
         assertEquals(false, thumbnailShown())
+        // One settlement per failed load, never more: each failure settled that load once.
+        assertEquals("settlements match the failed loads", loadFailures.get(), settlements.get())
 
         resolveWritesCopy = true
         composeRule.runOnIdle { resolver.onForegrounded() }
@@ -126,28 +153,40 @@ class DocumentCardThumbnailRepairInstrumentedTest {
     /** The card's own request effect and thumbnail, fed from the resolver as the list maps it. */
     private fun setCard() {
         composeRule.setContent {
-            if (cardComposed) {
-                val resolved by resolver.resolvedThumbnails.collectAsState()
-                val thumbnail = resolved[DOCUMENT_ID]
-                val document = documentUiModel(
-                    thumbnailUri = thumbnail?.readablePath,
-                    generation = thumbnail?.generation ?: 0
-                )
-                LaunchedEffect(document.id, document.thumbnailRef, document.thumbnailUri) {
-                    resolver.requestThumbnail(document.id, document.thumbnailRef)
-                }
-                Box(Modifier.testTag(THUMBNAIL_TAG)) {
-                    DocumentCardThumbnail(
-                        document = document,
-                        isSelected = false,
-                        size = THUMBNAIL_SIZE,
-                        onThumbnailLoadFailed = {
-                            loadFailures.incrementAndGet()
-                            resolver.onThumbnailLoadFailed(document.id, THUMBNAIL_REF)
-                        }
+            CardTheme {
+                if (cardComposed) {
+                    val resolved by resolver.resolvedThumbnails.collectAsState()
+                    val thumbnail = resolved[DOCUMENT_ID]
+                    val document = documentUiModel(
+                        thumbnailUri = thumbnail?.readablePath,
+                        generation = thumbnail?.generation ?: 0
                     )
+                    LaunchedEffect(document.id, document.thumbnailRef, document.thumbnailUri) {
+                        resolver.requestThumbnail(document.id, document.thumbnailRef)
+                    }
+                    Box(Modifier.testTag(THUMBNAIL_TAG)) {
+                        DocumentCardThumbnail(
+                            document = document,
+                            isSelected = false,
+                            size = THUMBNAIL_SIZE,
+                            onThumbnailLoadFailed = {
+                                loadFailures.incrementAndGet()
+                                resolver.onThumbnailLoadFailed(document.id, THUMBNAIL_REF)
+                            },
+                            onThumbnailSettled = { settlements.incrementAndGet() }
+                        )
+                    }
                 }
             }
+        }
+    }
+
+    @Composable
+    private fun CardTheme(content: @Composable () -> Unit) {
+        if (useB) {
+            ScannerAppTheme { BeamScreenTheme(BeamScreen.Folders) { content() } }
+        } else {
+            content()
         }
     }
 

@@ -621,7 +621,7 @@ redesignB:
     fab-and-settings-icons: circle
     chips-navigation-commit-buttons: pill
     favorites-header-counter: sunny 12-point shape, the only place it is used
-    document-thumbnail: paper with a thin frame in the folder colour, never a filled tile
+    document-thumbnail: paper with a thin frame in the folder colour, never a filled tile (interim note 2026-12-08, S3-B2b, Rafael D-F - on Redesign B document lists the thumbnail is until S3-B3 a 48x58 neutral filled tray, surfaceRaised radius 12, holding a 40x52 page preview bottom-centred with top corners 8; S3-B3 brings the folder-colour frame back and replaces the tray; Quiet Professional keeps the 80 dp square)
   largeFont:
     bento-tiles: min height, never a fixed height; one column from font scale 1.5
     navigation-labels: navigation and selection-bar labels scale at most 1.3x (one cap, cappedShellLabelStyle in :core:ui; the selection bar since slice 2.3b); at large font the Scan FAB floats above the bar so the bar gets the full width. Selection bar layout measured in BulkActionBarLayoutInstrumentedTest (added in 2.3b; measured 2026-12-06 at 5fb7fd4b on BeamDocs_D1, API 34, and BeamDocs_D2, API 33, same result on both) at font scales 1.0, 1.3, 1.5 and 2.0: three columns at 412 dp at all four scales (PL and DE) and at 360 dp for PL at all four scales; DE 360, PL/DE 320 and PL 280 keep columns at 1.0 and take three rows at 1.3, 1.5 and 2.0; DE 280 takes rows at all four scales
@@ -1310,6 +1310,15 @@ B-Dokumenty-v2; sizes live in `BeamRootControls` (`:core:ui`), roles come from
 | `Reminders` | `QuietProfessional` | - |
 | `FillSign` | `QuietProfessional` | - |
 | `Shell` | `RedesignB` | step 2 slice 2.3a (`redesign-b-shell`): the bottom bar's band and tabs, the floating Scan and the shell snackbar host, through `ShellTheme` |
+
+Document card (S3-B2b, 2026-12-08): every `HomeDocumentCard` list rendered under `RedesignB` (`Start`'s
+recent section and its loading skeleton, `Folders` incl. a folder's documents, `DocumentList`) draws the shared
+B card; a Quiet Professional surface (Search, Terminy) keeps the row. The look is decided in `:core:ui` by
+`BeamDocumentRowStyle` (sizes in `BeamDocumentCard`), never at a call site: container `surface`, 1 dp
+`borderSoft` outline, radius 24 (`document-row`), 8 dp between cards of one group, padding 10 / 10 / 10 / 6,
+minimum height 78 dp (a card grows with its text); tray 48x58 with the page 40x52; star 22 dp and the 48 dp
+menu at the row end, vertically centred; selected: `selectedContainerSoft` inside the shape and a 20 dp
+check at the tray's bottom end; a day heading's text starts 4 dp inside the cards' start edge.
 
 Logo (Rafael, 2026-11-25, canvas board B-Logo-Kolory): option **A Granat
 nocny** - the existing B + beam shape (`splash_logo` paths) on a navy
