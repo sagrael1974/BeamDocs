@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -67,7 +68,8 @@ internal fun FolderHubSelectionBar(
             Spacer(Modifier.weight(1f))
             TextButton(
                 onClick = onClearSelection,
-                modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
+                modifier = Modifier.heightIn(min = BeamUi.minTouchTarget),
+                colors = ButtonDefaults.textButtonColors(contentColor = BeamColors.current.primaryLabel)
             ) {
                 Text(
                     text = stringResource(R.string.folder_selection_clear),
@@ -104,7 +106,7 @@ private fun FolderSelectionCountChip(selectedCount: Int) {
     val stateLayer = BeamStateLayer.current
     Surface(
         color = stateLayer.selectedContainer,
-        contentColor = palette.primary,
+        contentColor = palette.primaryLabel,
         shape = RoundedCornerShape(BeamRadius.pill),
         border = BorderStroke(
             BeamUi.borderHairline,

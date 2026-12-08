@@ -149,7 +149,7 @@ private fun FolderRevealOptionsSurface(
             .width(revealVisibleWidth)
             .heightIn(min = BeamUi.folderHubRowMinHeight),
         color = BeamSurface.groupInset.copy(alpha = if (palette.isDark) 0.86f else 0.72f),
-        contentColor = palette.primary,
+        contentColor = palette.primaryLabel,
         shape = RoundedCornerShape(
             topStart = 0.dp,
             topEnd = BeamRadius.lg,

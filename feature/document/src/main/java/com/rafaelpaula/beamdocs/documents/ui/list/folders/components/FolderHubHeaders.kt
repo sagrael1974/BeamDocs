@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -53,6 +54,7 @@ internal fun FolderHubLibraryHeader(
             TextButton(
                 onClick = onCreateFolderClick,
                 modifier = Modifier.heightIn(min = BeamUi.minTouchTarget),
+                colors = ButtonDefaults.textButtonColors(contentColor = BeamColors.current.primaryLabel),
                 contentPadding = PaddingValues(horizontal = BeamUi.space8)
             ) {
                 Icon(
