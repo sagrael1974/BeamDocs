@@ -25,34 +25,40 @@ internal object BeamFolderGlyphIcons {
     val Percent = glyphIcon(
         "BeamPercent",
         "M17.5 6.5l-11 11",
-        "M5 7.5a2.5 2.5 0 105 0 2.5 2.5 0 10-5 0z",
-        "M14 16.5a2.5 2.5 0 105 0 2.5 2.5 0 10-5 0z"
+        "M5 7.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z",
+        "M14 16.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z"
     )
 
     /** Outline heart (health, medical). */
-    val Heart = glyphIcon("BeamHeart", "M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z")
+    val Heart = glyphIcon("BeamHeart", "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z")
 
     /** Wallet with a flap and a clasp (bank, finance). */
-    val Wallet = glyphIcon("BeamWallet", "M4 7h14a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2zM4 7l11-3v3", "M15 13.5h2")
+    val Wallet = glyphIcon("BeamWallet", "M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7l11-3v3", "M15 13.5h2")
 
     /** Umbrella with a hooked handle (insurance). */
-    val Umbrella = glyphIcon("BeamUmbrella", "M3 12a9 9 0 0118 0z", "M12 12v6a2 2 0 01-4 0")
+    val Umbrella = glyphIcon("BeamUmbrella", "M3 12a9 9 0 0 1 18 0z", "M12 12v6a2 2 0 0 1-4 0")
 
     /** Closed envelope with its flap (official letters). */
     val Envelope = glyphIcon(
         "BeamEnvelope",
-        "M5 6h14a1.5 1.5 0 011.5 1.5v9a1.5 1.5 0 01-1.5 1.5H5a1.5 1.5 0 01-1.5-1.5v-9A1.5 1.5 0 015 6z",
+        "M5 6h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 6z",
         "M4 7.5l8 6 8-6"
     )
 
-    /** Car seen from the front: roof, body, lights (car). */
-    val Car = glyphIcon("BeamCar", "M5 16v-5l2-5h10l2 5v5", "M3 16h18v3H3z", "M7.5 13h1M15.5 13h1")
+    /** Car seen from the front: roof, body, wheels, lights (car). */
+    val Car = glyphIcon(
+        "BeamCar",
+        "M5.5 11l1.6-4.2A1.5 1.5 0 0 1 8.5 5.8h7a1.5 1.5 0 0 1 1.4 1l1.6 4.2",
+        "M4.5 11h15a1 1 0 0 1 1 1v4.5h-17V12a1 1 0 0 1 1-1z",
+        "M6.5 16.5v2M17.5 16.5v2",
+        "M7 13.75h1M16 13.75h1"
+    )
 
     /** Briefcase with a handle and a belt line (work). */
     val Briefcase = glyphIcon(
         "BeamBriefcase",
-        "M5 8h14a1.5 1.5 0 011.5 1.5v8a1.5 1.5 0 01-1.5 1.5H5a1.5 1.5 0 01-1.5-1.5v-8A1.5 1.5 0 015 8z",
-        "M9 8V6a1 1 0 011-1h4a1 1 0 011 1v2",
+        "M5 8h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 5 8z",
+        "M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2",
         "M3.5 13h17"
     )
 
