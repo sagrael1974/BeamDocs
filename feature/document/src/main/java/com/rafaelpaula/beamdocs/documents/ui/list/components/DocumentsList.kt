@@ -62,8 +62,10 @@ import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.documentListGapBefore
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardCallbacks
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardPresentation
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardSelection
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.HomeDocumentCard
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.documentCardPresentationForList
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 internal enum class DocumentListEmptyStateKind {
@@ -127,7 +129,7 @@ internal fun DocumentsList(
         selectedIds = selectedIds,
         callbacks = callbacks,
         remindersByDocumentId = remindersByDocumentId,
-        presentation = presentation
+        card = documentCardPresentationForList(presentation.card, filters.currentFilter, filters.documentListFilter)
     )
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -181,7 +183,7 @@ private class DocumentListCards(
     val selectedIds: Set<Long>,
     val callbacks: DocumentsListCallbacks,
     val remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
-    val presentation: DocumentsListPresentation
+    val card: DocumentCardPresentation
 )
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -228,7 +230,7 @@ private fun LazyListScope.documentListItems(items: List<DocumentListItem>, cards
                 isSelectionMode = selectedIds.isNotEmpty()
             ),
             reminder = cards.remindersByDocumentId[doc.id],
-            presentation = cards.presentation.card,
+            presentation = cards.card,
             showSeparatorAbove = gapKind == DocumentListGap.BetweenRows,
             modifier = Modifier
                 .testTag(DocumentListTestTags.card(doc.id))

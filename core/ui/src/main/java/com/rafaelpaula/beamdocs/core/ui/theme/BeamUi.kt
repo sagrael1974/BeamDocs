@@ -251,6 +251,10 @@ object BeamType {
     val documentCardMeta: TextStyle
         get() = BeamDocumentListType.cardMeta
 
+    /** The folder badge of a Redesign B document card. */
+    val documentFolderBadge: TextStyle
+        get() = BeamDocumentListType.folderBadge
+
     /** Saved-document card deadline. */
     val documentCardStatus: TextStyle
         get() = BeamDocumentListType.cardStatus

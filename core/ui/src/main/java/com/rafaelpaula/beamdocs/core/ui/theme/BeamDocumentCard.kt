@@ -41,4 +41,13 @@ object BeamDocumentCard {
     /** The selected check at the tray's bottom end. */
     val check = 20.dp
     val checkInset = 2.dp
+
+    /**
+     * The folder badge in the meta line (S3-B3a1): the folder name in its tone, one line. The page
+     * count follows it after [badgeGap], with no separator dot.
+     */
+    val badgePaddingHorizontal = 10.dp
+    val badgePaddingVertical = 3.dp
+    val badgeRadius = 10.dp
+    val badgeGap = 8.dp
 }

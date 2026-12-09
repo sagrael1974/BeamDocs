@@ -15,6 +15,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -31,6 +32,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.DocumentThumbnailSlot
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.folderToneOf
 
 /**
  * The thumbnail of a document card plus its corner badges: the failed-OCR marker top-start (no other
@@ -49,7 +51,7 @@ internal fun DocumentCardThumbnail(
     onThumbnailSettled: (() -> Unit)? = null
 ) {
     val tray = BeamDocumentRowStyle.current().thumbnailSlot == DocumentThumbnailSlot.Tray
-    Box(modifier = if (tray) modifier.trayFrame() else modifier) {
+    Box(modifier = if (tray) modifier.trayFrame(fill = folderToneOf(document.folderId).container) else modifier) {
         // A re-resolve returns the same readable path, so only the generation can restart a load
         // that already failed. It stays here and never reaches the image request.
         key(document.thumbnailGeneration) {
@@ -95,13 +97,16 @@ internal fun DocumentCardThumbnail(
 /** Marks the tray of a card-style document, for the tests that measure it. */
 internal const val DOCUMENT_CARD_TRAY_TAG = "document_card_tray"
 
-/** The 48x58 tray: a neutral filled slot, clipped, with the page preview inside. */
-@Composable
-private fun Modifier.trayFrame(): Modifier = this
+/**
+ * The 48x58 tray: a slot filled with the document's folder tone (S3-B3a1; unfiled = the neutral
+ * pair), clipped, with the page preview inside. The fill is decoration: the badge or the list's
+ * scope names the folder in text.
+ */
+private fun Modifier.trayFrame(fill: Color): Modifier = this
     .testTag(DOCUMENT_CARD_TRAY_TAG)
     .size(width = BeamDocumentCard.trayWidth, height = BeamDocumentCard.trayHeight)
     .clip(RoundedCornerShape(BeamDocumentCard.trayRadius))
-    .background(BeamColors.current.surfaceRaised)
+    .background(fill)
 
 @Composable
 private fun SelectedThumbnailIndicator(inset: Dp, diameter: Dp, modifier: Modifier = Modifier) {
