@@ -5,6 +5,7 @@ import com.rafaelpaula.beamdocs.core.ui.icons.actions.BeamActionIcons
 import com.rafaelpaula.beamdocs.core.ui.icons.documents.BeamDocumentIcons
 import com.rafaelpaula.beamdocs.core.ui.icons.navigation.BeamNavigationIcons
 import com.rafaelpaula.beamdocs.core.ui.icons.operations.BeamDocumentOperationIcons
+import com.rafaelpaula.beamdocs.core.ui.icons.organization.BeamFolderGlyphIcons
 import com.rafaelpaula.beamdocs.core.ui.icons.organization.BeamOrganizationIcons
 import com.rafaelpaula.beamdocs.core.ui.icons.status.BeamStatusIcons
 import com.rafaelpaula.beamdocs.core.ui.icons.storage.BeamStorageIcons
@@ -30,6 +31,18 @@ object BeamIcons {
     val FolderSelectedActive: ImageVector get() = BeamOrganizationIcons.FolderSelectedActive
     val FolderPlus: ImageVector get() = BeamOrganizationIcons.FolderPlus
     val Pin: ImageVector get() = BeamOrganizationIcons.Pin
+
+    // Folder-topic glyphs (S3-B3a2); which folder gets which is the document feature's mapping.
+    val Receipt: ImageVector get() = BeamFolderGlyphIcons.Receipt
+    val Contract: ImageVector get() = BeamFolderGlyphIcons.Contract
+    val Percent: ImageVector get() = BeamFolderGlyphIcons.Percent
+    val Heart: ImageVector get() = BeamFolderGlyphIcons.Heart
+    val Wallet: ImageVector get() = BeamFolderGlyphIcons.Wallet
+    val Umbrella: ImageVector get() = BeamFolderGlyphIcons.Umbrella
+    val Envelope: ImageVector get() = BeamFolderGlyphIcons.Envelope
+    val Car: ImageVector get() = BeamFolderGlyphIcons.Car
+    val Briefcase: ImageVector get() = BeamFolderGlyphIcons.Briefcase
+    val ShieldCheck: ImageVector get() = BeamFolderGlyphIcons.ShieldCheck
 
     val Document: ImageVector get() = BeamDocumentIcons.Document
     val PagesStack: ImageVector get() = BeamDocumentIcons.PagesStack
