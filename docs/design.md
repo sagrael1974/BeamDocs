@@ -1332,7 +1332,9 @@ Folder appearance (S3-B3a1, Rafael D4 and D8, 2026-12-09; the glyph half follows
      zdrowie, praca, gwarancje`; any id, 0 and negative included, gets a slot. Repeats side by side are
      accepted. (observed) Ids are not kept across a restore, so a restored folder may get another colour.
   2. No folder (unfiled) = the neutral `bez-folderu` pair, the palette's own `folderChipContainer` /
-     `folderChipContent` values.
+     `folderChipContent` values. A card whose folder name is not resolved (folders not loaded yet, or
+     an id that points at no folder) says `Bez folderu` and takes the neutral pair as well, so text
+     and colour never disagree (`documentFolderToneOf`).
   3. Colour is never the only cue: wherever the badge shows, the folder name is its text; the tray
      fill is decoration.
   4. A list scoped to one folder (a folder drill-down, the unfiled list: the nested `Bez folderu`
@@ -1349,7 +1351,7 @@ Folder appearance (S3-B3a1, Rafael D4 and D8, 2026-12-09; the glyph half follows
   count moves under the badge.
 - Owners: `FolderAppearance.kt` in `:domain:folders` (slot), `BeamFolderTone.kt` in `:core:ui` (the one
   public door to the pairs; `RedesignB*` stays internal), `FolderVisuals.kt` in `:feature:document`
-  (`folderToneOf`, the single id -> tone mapping), `documentCardPresentationForList` (invariant 4).
+  (`folderToneOf`, the single id -> tone mapping; `documentFolderToneOf` for the card), `documentCardPresentationForList` (invariant 4).
 - Consumers: the shared document card (`DocumentCardThumbnail`, `DocumentFolderBadge.kt`) on Start,
   `Wszystkie` (any chip), the nested `Wszystkie` / `Ostatnie` lists (badge), and without the badge on a
   folder drill-down, the nested `Bez folderu` route and the unfiled list reached through the Move

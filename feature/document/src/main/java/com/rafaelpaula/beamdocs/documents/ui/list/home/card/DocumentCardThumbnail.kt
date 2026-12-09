@@ -32,7 +32,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.DocumentThumbnailSlot
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.folderToneOf
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.documentFolderToneOf
 
 /**
  * The thumbnail of a document card plus its corner badges: the failed-OCR marker top-start (no other
@@ -51,7 +51,7 @@ internal fun DocumentCardThumbnail(
     onThumbnailSettled: (() -> Unit)? = null
 ) {
     val tray = BeamDocumentRowStyle.current().thumbnailSlot == DocumentThumbnailSlot.Tray
-    Box(modifier = if (tray) modifier.trayFrame(fill = folderToneOf(document.folderId).container) else modifier) {
+    Box(modifier = if (tray) modifier.trayFrame(fill = documentFolderToneOf(document.folderId, document.folderName).container) else modifier) {
         // A re-resolve returns the same readable path, so only the generation can restart a load
         // that already failed. It stays here and never reaches the image request.
         key(document.thumbnailGeneration) {

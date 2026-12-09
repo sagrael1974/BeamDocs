@@ -33,7 +33,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentRowStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.folderToneOf
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.documentFolderToneOf
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 /**
@@ -62,7 +62,7 @@ internal fun DocumentCardHeadline(
             if (BeamDocumentRowStyle.current().isCard) {
                 DocumentFolderBadgeAndPages(
                     folderName = folderName.takeIf { presentation.showsFolder },
-                    tone = folderToneOf(document.folderId),
+                    tone = documentFolderToneOf(document.folderId, document.folderName),
                     pageCount = document.pageCount,
                     showStar = showFavoriteMarker
                 )

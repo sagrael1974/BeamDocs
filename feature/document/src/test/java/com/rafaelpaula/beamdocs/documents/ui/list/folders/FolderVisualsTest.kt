@@ -27,6 +27,14 @@ class FolderVisualsTest {
         assertEquals(BeamFolderTone.Neutral, folderToneOf(null))
     }
 
+    /** A card that cannot name its folder says `Bez folderu`, so it takes the neutral pair too. */
+    @Test
+    fun aDocumentWhoseFolderNameIsNotResolvedTakesTheNeutralTone() {
+        assertEquals(BeamFolderTone.Finanse, documentFolderToneOf(folderId = 2L, folderName = "Finanse"))
+        assertEquals(BeamFolderTone.Neutral, documentFolderToneOf(folderId = 2L, folderName = null))
+        assertEquals(BeamFolderTone.Neutral, documentFolderToneOf(folderId = null, folderName = null))
+    }
+
     @Test
     fun anyIdGetsAFolderToneNeverTheNeutralOne() {
         listOf(0L, -1L, Long.MIN_VALUE, Long.MAX_VALUE).forEach { id ->
