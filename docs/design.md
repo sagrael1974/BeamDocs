@@ -463,7 +463,7 @@ redesignB:
       favorites-counter-container: "#3D3418"
       favorites-counter-content: "#EBD38A"
   folders:
-    # one fixed colour per folder as [container, content]; no folder colour assignment exists in code yet (F1 adds the pairs only)
+    # one fixed colour pair per folder as [container, content]; assignment (S3-B3a1, D4, 2026-12-09): slot = floorMod(id - 1, 6) over dom, finanse, auto, zdrowie, praca, gwarancje, no folder = bez-folderu; owners FolderAppearance.kt (slot), BeamFolderTone.kt (colours), FolderVisuals.kt (mapping) - see "Folder appearance" under Redesign B
     light:
       dom: ["#FFB4A8", "#4A0E07"]
       finanse: ["#5FBF72", "#0B3311"]
@@ -621,7 +621,7 @@ redesignB:
     fab-and-settings-icons: circle
     chips-navigation-commit-buttons: pill
     favorites-header-counter: sunny 12-point shape, the only place it is used
-    document-thumbnail: paper with a thin frame in the folder colour, never a filled tile (interim note 2026-12-08, S3-B2b, Rafael D-F - on Redesign B document lists the thumbnail is until S3-B3 a 48x58 neutral filled tray, surfaceRaised radius 12, holding a 40x52 page preview bottom-centred with top corners 8; S3-B3 brings the folder-colour frame back and replaces the tray; Quiet Professional keeps the 80 dp square)
+    document-thumbnail: on Redesign B document lists a 48x58 tray, radius 12, filled with the document's folder tone container (unfiled = bez-folderu), holding a 40x52 page preview bottom-centred with top corners 8 (S3-B3a1, Rafael D8 2026-12-09, supersedes the 2026-12-08 interim neutral surfaceRaised tray and the thin-frame-only rule); Quiet Professional keeps the 80 dp square
   largeFont:
     bento-tiles: min height, never a fixed height; one column from font scale 1.5
     navigation-labels: navigation and selection-bar labels scale at most 1.3x (one cap, cappedShellLabelStyle in :core:ui; the selection bar since slice 2.3b); at large font the Scan FAB floats above the bar so the bar gets the full width. Selection bar layout measured in BulkActionBarLayoutInstrumentedTest (added in 2.3b; measured 2026-12-06 at 5fb7fd4b on BeamDocs_D1, API 34, and BeamDocs_D2, API 33, same result on both) at font scales 1.0, 1.3, 1.5 and 2.0: three columns at 412 dp at all four scales (PL and DE) and at 360 dp for PL at all four scales; DE 360, PL/DE 320 and PL 280 keep columns at 1.0 and take three rows at 1.3, 1.5 and 2.0; DE 280 takes rows at all four scales
@@ -910,8 +910,11 @@ Colour:
   use muted containers with light ink. Document paper thumbnails stay light in
   both themes.
 - Every folder has one fixed colour pair (`redesignB.folders`) on every
-  screen: folder icon, chip and thumbnail frame. On a thumbnail the folder
-  colour is a thin frame only, never a filled tile.
+  Redesign B screen: folder icon, badge and thumbnail tray. **2026-12-09
+  supersedes** "on a thumbnail a thin frame only, never a filled tile" (Rafael,
+  D8): the card's tray is filled with the folder tone container. In dark the
+  tray is practically invisible against the card (1.24-1.42:1); the badge and,
+  inside a folder, the list's scope carry the folder, never the colour alone.
 - Contrast computed on 2026-11-28. Light: text on background 16.5:1,
   secondary text 8.1, primary action text 6.7, link 6.1, tonal 9.6, inactive
   nav 8.9, deadline 9.3, error text 6.0, active nav indicator 5.4 against the
@@ -1319,6 +1322,44 @@ B card; a Quiet Professional surface (Search, Terminy) keeps the row. The look i
 minimum height 78 dp (a card grows with its text); tray 48x58 with the page 40x52; star 22 dp and the 48 dp
 menu at the row end, vertically centred; selected: `selectedContainerSoft` inside the shape and a 20 dp
 check at the tray's bottom end; a day heading's text starts 4 dp inside the cards' start edge.
+
+Folder appearance (S3-B3a1, Rafael D4 and D8, 2026-12-09; the glyph half follows in S3-B3a2):
+
+- Purpose: give each folder one colour that the Redesign B document card shows in its tray and in a
+  folder badge, without a stored field and without colour ever being the only cue.
+- Invariants:
+  1. The tone depends only on the folder id: slot `floorMod(id - 1, 6)` over `dom, finanse, auto,
+     zdrowie, praca, gwarancje`; any id, 0 and negative included, gets a slot. Repeats side by side are
+     accepted. (observed) Ids are not kept across a restore, so a restored folder may get another colour.
+  2. No folder (unfiled) = the neutral `bez-folderu` pair, the palette's own `folderChipContainer` /
+     `folderChipContent` values.
+  3. Colour is never the only cue: wherever the badge shows, the folder name is its text; the tray
+     fill is decoration.
+  4. A list scoped to one folder (a folder drill-down, the unfiled list incl. the nested `Bez folderu`
+     route) draws no badge; the page count stands alone. Every other list keeps it, the `Bez folderu`
+     chip of `Wszystkie` included. Decided from the kind of list, never from the documents.
+  5. Quiet Professional rows (Search, Terminy) are unchanged: square thumbnail, neutral folder icon and
+     name.
+- Look: tray as `document-thumbnail` above; badge in place of the folder icon + text: fill = tone
+  container, text = tone content in `document-folder-badge` (Roboto Flex 13 / 18, Bold;
+  `BeamType.documentFolderBadge`), padding 10 dp horizontal and 3 dp vertical, radius 10
+  (`BeamDocumentCard.badge*`), one line with an ellipsis; then the page count in the meta role after
+  8 dp, no separator dot. Badge and count share a line while their measured widths fit, otherwise the
+  count moves under the badge.
+- Owners: `FolderAppearance.kt` in `:domain:folders` (slot), `BeamFolderTone.kt` in `:core:ui` (the one
+  public door to the pairs; `RedesignB*` stays internal), `FolderVisuals.kt` in `:feature:document`
+  (`folderToneOf`, the single id -> tone mapping), `documentCardPresentationForList` (invariant 4).
+- Consumers: the shared document card (`DocumentCardThumbnail`, `DocumentFolderBadge.kt`); the hub
+  tile and the folder hero (S3-B3b, S3-B3c) later.
+- Tests per invariant: 1 `FolderAppearanceTest`, `FolderVisualsTest`, `BeamFolderToneTest`; 2
+  `BeamFolderToneTest`, `DocumentCardFolderToneInstrumentedTest`; 3 `DocumentCardFolderToneInstrumentedTest`
+  (badge text and merged semantics), `DocumentCardFolderBadgeLayoutInstrumentedTest`; 4
+  `DocumentCardPresentationTest`, `DocumentCardFolderBadgeEntryPointsInstrumentedTest`; 5
+  `DocumentCardQuietProfessionalInstrumentedTest` and the base-to-head PNGs of
+  `DocumentCardQuietProfessionalCaptureInstrumentedTest`. Tray kept through a thumbnail repair:
+  `DocumentCardThumbnailRepairInstrumentedTest`.
+- Privacy: folder names are only drawn; never logged, stored anew or sent. No Smart rule, alias or
+  decision is read or changed; no data model, backup, route, string or permission change.
 
 Logo (Rafael, 2026-11-25, canvas board B-Logo-Kolory): option **A Granat
 nocny** - the existing B + beam shape (`splash_logo` paths) on a navy
