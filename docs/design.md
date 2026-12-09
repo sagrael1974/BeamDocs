@@ -610,7 +610,7 @@ redesignB:
     modal-scrim-dark: 0.60  # alpha of the dark scrim colour (black) over the page (D4d)
   shapes:
     foundation:
-      squircle: circular corners of 29/100 of the side (not a superellipse); in Kotlin RoundedCornerShape(percent = 29), RedesignBFolderIconShape
+      squircle: circular corners of 29/100 of the side (not a superellipse); in Kotlin RoundedCornerShape(percent = 29), RedesignBFolderIconShape; its one public door is BeamFolderIconShape (theme/BeamFolderIconShape.kt), drawn by the BeamFolderSquircle composable, and no other production file writes the 29 % corner (BeamFolderIconShapeTest, S3-B3a2)
       sunny: polar curve r(theta) = R * (0.95 + 0.05 * cos 12 theta), 12 arms, valleys at 0.9 R; the first arm points up and the polygon runs clockwise; it fills the centred square whose side is the shorter side of the field (R = half that side), is a closed polygon of 360 points (one per degree), and an empty field (width or height <= 0) gives an empty outline; RedesignBSunnyShape
       circle: CircleShape
       full-rounding: the 999dp token (Compose clamps it to half the shorter side), no separate pill shape
@@ -1323,10 +1323,11 @@ minimum height 78 dp (a card grows with its text); tray 48x58 with the page 40x5
 menu at the row end, vertically centred; selected: `selectedContainerSoft` inside the shape and a 20 dp
 check at the tray's bottom end; a day heading's text starts 4 dp inside the cards' start edge.
 
-Folder appearance (S3-B3a1, Rafael D4 and D8, 2026-12-09; the glyph half follows in S3-B3a2):
+Folder appearance (colour: S3-B3a1, Rafael D4 and D8; glyph: S3-B3a2, Rafael D3; 2026-12-09):
 
 - Purpose: give each folder one colour that the Redesign B document card shows in its tray and in a
-  folder badge, without a stored field and without colour ever being the only cue.
+  folder badge, and one glyph chosen from its name for the folder squircle of the hub tile and the
+  folder hero, without a stored field and without colour or glyph ever being the only cue.
 - Invariants:
   1. The tone depends only on the folder id: slot `floorMod(id - 1, 6)` over `dom, finanse, auto,
      zdrowie, praca, gwarancje`; any id, 0 and negative included, gets a slot. Repeats side by side are
@@ -1343,6 +1344,20 @@ Folder appearance (S3-B3a1, Rafael D4 and D8, 2026-12-09; the glyph half follows
      chip of `Wszystkie` included. Decided from the kind of list, never from the documents.
   5. Quiet Professional rows (Search, Terminy) are unchanged: square thumbnail, neutral folder icon and
      name.
+  6. The glyph depends only on the folder name: the whole name, compared by
+     `CategoryFolderAliases.matchKey`, is looked up first in the Smart alias table for the eleven
+     category keys (`CategoryFolderAliases.matches`), then in the everyday table of the glyph rule; no
+     partial match, no stemming; no match = the plain folder glyph. The word table is the one in
+     `BeamDocs_Project_Memory.md` -> Foldery (2026-12-09, S3-B3a2). A rename changes the glyph and never
+     the colour.
+  7. No folder (`Bez folderu`) has no name-based glyph: the neutral pair with the archive glyph
+     (`BeamIcons.Archive`).
+  8. The folder icon shape (29 %) has one public accessor, `BeamFolderIconShape`, and one composable,
+     `BeamFolderSquircle` (size, tone, glyph, glyph size): fill = tone content, glyph = tone container,
+     decorative (no semantics of its own; the tile or hero names the folder). Sizes: tile 36 with an
+     18 dp glyph, hero 64 with a 32 dp glyph.
+  9. The glyph rule only reads the alias table: it never files, suggests or learns anything, and no
+     Smart rule, alias or decision depends on it.
 - Look: tray as `document-thumbnail` above; badge in place of the folder icon + text: fill = tone
   container, text = tone content in `document-folder-badge` (Roboto Flex 13 / 18, Bold;
   `BeamType.documentFolderBadge`), padding 10 dp horizontal and 3 dp vertical, radius 10
@@ -1352,19 +1367,33 @@ Folder appearance (S3-B3a1, Rafael D4 and D8, 2026-12-09; the glyph half follows
 - Owners: `FolderAppearance.kt` in `:domain:folders` (slot), `BeamFolderTone.kt` in `:core:ui` (the one
   public door to the pairs; `RedesignB*` stays internal), `FolderVisuals.kt` in `:feature:document`
   (`folderToneOf`, the single id -> tone mapping; `documentFolderToneOf` for the card), `documentCardPresentationForList` (invariant 4).
+  Glyph half: `FolderGlyph` and `folderGlyphOf` with the everyday table in `FolderAppearance.kt`;
+  `BeamFolderIconShape.kt` and `components/BeamFolderSquircle.kt` in `:core:ui` (shape, squircle); the
+  ten vectors in `icons/organization/BeamFolderGlyphIcons.kt` behind `BeamIcons`; in `FolderVisuals.kt`
+  `folderVisualsOf(folderId, folderName)` (tone and glyph vector of a tile or hero) and
+  `folderGlyphVector`, the one exhaustive `FolderGlyph` -> vector choice (`:core:ui` does not know the
+  domain).
 - Consumers: the shared document card (`DocumentCardThumbnail`, `DocumentFolderBadge.kt`) on Start,
   `Wszystkie` (any chip), the nested `Wszystkie` / `Ostatnie` lists (badge), and without the badge on a
   folder drill-down, the nested `Bez folderu` route and the unfiled list reached through the Move
-  snackbar's `Pokaż`; the hub tile and the folder hero (S3-B3b, S3-B3c) later.
+  snackbar's `Pokaż`; the hub tile and the folder hero (S3-B3b, S3-B3c) later. Glyph half: no screen yet
+  (tile in S3-B3b, hero in S3-B3c).
 - Tests per invariant: 1 `FolderAppearanceTest`, `FolderVisualsTest`, `BeamFolderToneTest`; 2
   `BeamFolderToneTest`, `DocumentCardFolderToneInstrumentedTest`; 3 `DocumentCardFolderToneInstrumentedTest`
   (badge text and merged semantics), `DocumentCardFolderBadgeLayoutInstrumentedTest`; 4
   `DocumentCardPresentationTest`, `DocumentCardFolderBadgeEntryPointsInstrumentedTest`; 5
   `DocumentCardQuietProfessionalInstrumentedTest` and the base-to-head PNGs of
   `DocumentCardQuietProfessionalCaptureInstrumentedTest`. Tray kept through a thumbnail repair:
-  `DocumentCardThumbnailRepairInstrumentedTest`.
-- Privacy: folder names are only drawn; never logged, stored anew or sent. No Smart rule, alias or
-  decision is read or changed; no data model, backup, route, string or permission change.
+  `DocumentCardThumbnailRepairInstrumentedTest`. 6 `FolderAppearanceTest` (independent expected table,
+  every Smart alias of the eleven keys, partial and fallback names, no name with two glyphs, rename);
+  6 and 7 `FolderVisualsTest` (vector per glyph, 14 distinct vectors, `Bez folderu`); 8
+  `BeamFolderIconShapeTest`, `RedesignBShapeGeometryTest`, `BeamFolderSquircleInstrumentedTest` (pixels,
+  light and dark), `BeamFolderGlyphIconsTest` (house style of the ten vectors); 9
+  `CategoryFolderAliasesTest`, `FolderDecisionPolicyTest`, `FolderSuggestionPolicyTest` pass unmodified.
+  Review sheets: `FolderGlyphSheetCaptureInstrumentedTest` (Rafael's answer on them is open).
+- Privacy: folder names are only drawn and, for the glyph, read in memory by a pure function; never
+  logged, stored anew or sent. The glyph rule is a read-only caller of `CategoryFolderAliases.matches`;
+  no Smart rule, alias or decision is changed; no data model, backup, route, string or permission change.
 
 Logo (Rafael, 2026-11-25, canvas board B-Logo-Kolory): option **A Granat
 nocny** - the existing B + beam shape (`splash_logo` paths) on a navy
