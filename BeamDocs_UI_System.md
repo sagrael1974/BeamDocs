@@ -879,6 +879,17 @@ Rules:
 Detailed geometry and slice ownership live in
 `docs/design/BeamDocs_Icon_System.md`.
 
+Folder-topic glyphs (S3-B3a2, 2026-12-09): `Receipt`, `Contract`, `Percent`,
+`Heart`, `Wallet`, `Umbrella`, `Envelope`, `Car`, `Briefcase` and `ShieldCheck`
+(`icons/organization/BeamFolderGlyphIcons.kt`), outline on the 24 grid with the
+organization icons' stroke, round caps and joins, drawn for 18 dp inside the
+36 dp folder squircle (`BeamFolderSquircle`). With `Edit`, `Home` and `Folder`
+they are the 13 folder glyphs; which folder gets which is decided only by the
+glyph rule (`docs/design.md` -> Redesign B -> "Folder appearance") and the one
+`FolderGlyph` -> vector choice in `FolderVisuals.kt`. Arcs in their path data
+spell the flags out (`a2.5 2.5 0 1 0 5 0`): (observed) the packed form
+`0 105 0` drew half circles on the first glyph sheet.
+
 ---
 
 ## Spacing And Layout Scale

@@ -871,7 +871,8 @@ Current product decisions:
   and options affordance; the previous two-column custom-folder grid is no
   longer exposed in the production Foldery root. Quick shortcuts keep explicit
   document marks for recent and unfiled. The prior loose name-based
-  custom-folder icon mapping was removed.
+  custom-folder icon mapping was removed. (Superseded for Redesign B screens on
+  2026-12-09 by the folder glyph rule of S3-B3a2 below.)
 - Folders Slice 11 from 2026-06-29 adds behavior-preserving custom-folder
   selection, swipe reveal and motion polish to the Foldery root. Selection mode
   is feature-local UI state for custom folders only, shows a tonal contextual
@@ -935,6 +936,44 @@ Current product decisions:
   neutral folder look. (observed) A restored folder may get another colour,
   because restore does not keep ids. Contract: `docs/design.md` -> Redesign B
   -> "Folder appearance".
+- **2026-12-09 (S3-B3a2, Rafael D3, "Tak, buduj") supersedes, for Redesign B
+  screens,** "The prior loose name-based custom-folder icon mapping was removed"
+  (2026-06-29) above: each folder gets a glyph chosen automatically from its
+  name, for the folder squircle of the hub tile and the folder hero (no screen
+  shows it before S3-B3b / S3-B3c). Rule (`folderGlyphOf`, `FolderAppearance.kt`):
+  the whole name, compared by `CategoryFolderAliases.matchKey` (NFKC, lowercase,
+  collapsed whitespace, diacritics kept), is looked up first in the Smart alias
+  table through `CategoryFolderAliases.matches` for the eleven keys below, in
+  this order, then in the everyday table the glyph rule owns. No partial match,
+  no stemming: `Faktury 2025`, `Samochod` (no diacritic), `Other`, `Inne` and
+  `Sonstiges` get the folder glyph. A rename changes the glyph; the colour
+  follows the id. `Bez folderu` has no name-based glyph: neutral pair and the
+  archive glyph. The rule only reads the alias table: it never files, suggests
+  or learns anything. Word table (approved as proposed: invoices and receipts
+  share one glyph, bank and finance share the wallet, notes reuse the pencil,
+  the house reuses the navigation outline, the "added" words):
+
+  | Glyph | From | Folder names |
+  |---|---|---|
+  | Receipt | Smart `invoice`, `receipt` | Invoices, Faktury, Rechnungen, Facturas, Factures, Fatture, Faturas, Facturen; Receipts, Rachunki, Paragony, Belege, Quittungen, Recibos, Reçus, Ricevute, Scontrini, Bonnen, Kassabonnen |
+  | Contract | Smart `contract` | Contracts, Umowy, Verträge, Contratos, Contrats, Contratti, Contracten |
+  | Percent | Smart `tax` | Taxes, Podatki, Steuern, Impuestos, Impôts, Tasse, Impostos, Belasting, Belastingen |
+  | Pencil (`BeamIcons.Edit`) | Smart `note` | Notes, Notatki, Notizen, Notas, Note, Notities |
+  | Heart | Smart `medical` + everyday | Medical, Medical Documents, Medyczne, Dokumenty medyczne, Gesundheit, Medizinisch, Medico, Médico, Médical, Salud, Santé, Salute, Saúde, Medisch, Gezondheid; added: Health, Zdrowie |
+  | Wallet | Smart `bank` + everyday | Bank, Banking, Bank Documents, Bankowe, Dokumenty bankowe, Bankunterlagen, Banco, Banque, Banca; added: Finance, Finances, Finanse, Finanzen, Finanzas, Finanze, Finanças, Financiën |
+  | Umbrella | Smart `insurance` | Insurance, Ubezpieczenia, Versicherungen, Seguros, Assurances, Assicurazioni, Verzekeringen |
+  | Envelope | Smart `official_letter` | Official letters, Pisma urzędowe, Behördenschreiben, Cartas oficiales, Courriers officiels, Lettere ufficiali, Cartas oficiais, Officiële brieven |
+  | Car | Smart `car` | Car, Samochód, Auto, Coche, Voiture, Carro |
+  | Briefcase | Smart `work` | Work, Praca, Arbeit, Trabajo, Travail, Lavoro, Trabalho, Werk |
+  | House (`BeamIcons.Home`) | everyday | Home, Dom, Zuhause, Haus, Casa, Maison, Huis, Thuis, Mieszkanie, Wohnung |
+  | Shield with a check | everyday | Warranty, Warranties, Gwarancja, Gwarancje, Garantie, Garantien, Garanties, Garantía, Garantías, Garanzia, Garanzie, Garantia, Garantias |
+  | Folder (`BeamIcons.Folder`) | no match | everything else |
+
+  The Smart rows are the lists of `CategoryFolderAliases` on 2026-12-09; an
+  alias added there later takes its key's glyph. Whether each glyph is
+  recognisable at the tile size waits for Rafael's answer on the glyph sheet
+  (G4) before S3-B3b starts. Contract: `docs/design.md` -> Redesign B ->
+  "Folder appearance" (invariants 6-9).
 
 ### Smart Naming, OCR and Smart Organization
 
