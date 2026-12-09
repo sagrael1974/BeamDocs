@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +23,7 @@ import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import com.rafaelpaula.beamdocs.core.ui.components.beamImageLoaderBuilder
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamFolderTone
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
@@ -36,6 +38,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -71,6 +74,10 @@ class DocumentCardThumbnailRepairInstrumentedTest {
     /** Draws the card under Redesign B instead of the default Quiet Professional. */
     private var useB = false
 
+    /** The `finanse` container the B composition resolved (S3-B3a1, A8). */
+    @Volatile
+    private var trayTone = androidx.compose.ui.graphics.Color.Unspecified
+
     @Before
     fun setUp() {
         imageLoader = beamImageLoaderBuilder(composeRule.activity).build()
@@ -104,7 +111,11 @@ class DocumentCardThumbnailRepairInstrumentedTest {
     @Test
     fun aThumbnailWhoseRepairFailedLoadsAgainAfterTheNextStart() = repairAfterNextStart()
 
-    /** The same two repairs with the card drawn by Redesign B: the page sits in the 48x58 tray (S3-B2b, B4). */
+    /**
+     * The same two repairs with the card drawn by Redesign B: the page sits in the 48x58 tray (S3-B2b,
+     * B4), and the tray keeps the document's folder tone before, during and after the repair (S3-B3a1,
+     * A8: a document of folder id 2, the `finanse` container).
+     */
     @Test
     fun aCopyRemovedWhileLockedRepairsItselfInTheBTray() {
         useB = true
@@ -119,7 +130,9 @@ class DocumentCardThumbnailRepairInstrumentedTest {
 
     private fun repairAfterLock() {
         setCard()
+        assertTrayTone("before the first load")
         awaitThumbnailShown()
+        assertTrayTone("with the thumbnail shown")
 
         // App Lock: the shell drops the list while locked and the cleanup deletes readable copies.
         composeRule.runOnIdle { cardComposed = false }
@@ -128,18 +141,22 @@ class DocumentCardThumbnailRepairInstrumentedTest {
             resolver.onForegrounded()
         }
         composeRule.runOnIdle { cardComposed = true }
+        assertTrayTone("while the repair runs")
 
         awaitThumbnailShown()
+        assertTrayTone("after the repair")
         composeRule.runOnIdle { assertEquals("initial resolve and one repair", 2, resolves.get()) }
     }
 
     private fun repairAfterNextStart() {
         resolveWritesCopy = false
         setCard()
+        assertTrayTone("before the first load")
         // The first load fails, the one re-resolve finds nothing either: the card holds its failure.
         composeRule.waitUntil(TIMEOUT_MS) { resolves.get() == 2 && loadFailures.get() == 2 }
         composeRule.waitForIdle()
         assertEquals(false, thumbnailShown())
+        assertTrayTone("while the failure is held")
         // One settlement per failed load, never more: each failure settled that load once.
         assertEquals("settlements match the failed loads", loadFailures.get(), settlements.get())
 
@@ -147,7 +164,24 @@ class DocumentCardThumbnailRepairInstrumentedTest {
         composeRule.runOnIdle { resolver.onForegrounded() }
 
         awaitThumbnailShown()
+        assertTrayTone("after the next start")
         composeRule.runOnIdle { assertEquals(3, resolves.get()) }
+    }
+
+    /**
+     * Under B, the tray's 4 dp side band at mid-height is the `finanse` container (folder id 2); the
+     * tray fills the tagged box from its top start. Nothing to check for the Quiet Professional square.
+     */
+    private fun assertTrayTone(phase: String) {
+        if (!useB) return
+        composeRule.waitForIdle()
+        val pixels = composeRule.onNodeWithTag(THUMBNAIL_TAG).captureToImage().toPixelMap()
+        val density = composeRule.density.density
+        val sample = pixels[(2f * density).toInt(), (29f * density).toInt()]
+        val expected = trayTone
+        val close = listOf(sample.red to expected.red, sample.green to expected.green, sample.blue to expected.blue)
+            .all { (a, b) -> kotlin.math.abs(a - b) <= 2f / 255f }
+        assertTrue("$phase: tray side band $sample, expected the folder tone $expected", close)
     }
 
     /** The card's own request effect and thumbnail, fed from the resolver as the list maps it. */
@@ -184,7 +218,13 @@ class DocumentCardThumbnailRepairInstrumentedTest {
     @Composable
     private fun CardTheme(content: @Composable () -> Unit) {
         if (useB) {
-            ScannerAppTheme { BeamScreenTheme(BeamScreen.Folders) { content() } }
+            ScannerAppTheme {
+                BeamScreenTheme(BeamScreen.Folders) {
+                    val tone = BeamFolderTone.Finanse.container
+                    SideEffect { trayTone = tone }
+                    content()
+                }
+            }
         } else {
             content()
         }
@@ -230,11 +270,14 @@ class DocumentCardThumbnailRepairInstrumentedTest {
         ocrStatus = OcrStatus.DONE,
         extractedText = null,
         thumbnailRef = THUMBNAIL_REF,
-        thumbnailGeneration = generation
+        thumbnailGeneration = generation,
+        folderId = if (useB) FOLDER_ID else null,
+        folderName = if (useB) "Finanse" else null
     )
 
     private companion object {
         const val DOCUMENT_ID = 1L
+        const val FOLDER_ID = 2L
         const val THUMBNAIL_REF = "secure/synthetic.bdthumb"
         const val THUMBNAIL_TAG = "thumbnail"
         const val TIMEOUT_MS = 5_000L
