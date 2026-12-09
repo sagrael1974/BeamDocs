@@ -64,7 +64,13 @@ class FolderGlyphSheetCaptureInstrumentedTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
-    private val out: File by lazy { File(context.getExternalFilesDir(null), "s3b3a2/captures").apply { mkdirs() } }
+    /** Emptied first, so a pull never mixes in a page of an earlier run. */
+    private val out: File by lazy {
+        File(context.getExternalFilesDir(null), "s3b3a2/captures").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+    }
 
     private var mode by mutableStateOf(ThemeMode.LIGHT)
     private var sheet by mutableStateOf(Sheet.Tile)

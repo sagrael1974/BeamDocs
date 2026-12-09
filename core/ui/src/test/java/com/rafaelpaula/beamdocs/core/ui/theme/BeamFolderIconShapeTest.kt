@@ -47,6 +47,6 @@ class BeamFolderIconShapeTest {
 
     private companion object {
         const val SHAPE_OWNER = "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/theme/RedesignBShape.kt"
-        val TWENTY_NINE_PERCENT = Regex("""percent\s*=\s*29\b|RoundedCornerShape\(\s*29\s*\)|\b0?\.29f\b""")
+        val TWENTY_NINE_PERCENT = Regex("""percent\s*=\s*29\b|(RoundedCornerShape|CornerSize)\(\s*29\s*\)|(?<![\d.])0?\.29[fF]\b""")
     }
 }
