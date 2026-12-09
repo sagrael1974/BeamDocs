@@ -1734,7 +1734,9 @@ Ulubione:
   (`BeamDocumentRowStyle`, 2026-12-08) and is never decided at a call site.
 - **2026-12-09 (S3-B3a1):** a third member, `FolderScoped`, is `Standard` with
   `showsFolder = false`: a card-style card on a list scoped to one folder (a
-  folder drill-down, the unfiled list incl. the nested `Bez folderu` route)
+  folder drill-down, the unfiled list: the nested `Bez folderu` route and the
+  unfiled list reached through the Move snackbar's `Pokaż` after a move to no
+  folder, which sets `FolderFilter.Unfiled` outside the nested route)
   draws no folder badge, because every card would repeat the same name; its
   page count stands alone. `showsFolder` is a property of the presentation, and
   one function decides the member from the kind of list, never from the

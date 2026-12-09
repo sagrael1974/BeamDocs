@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
@@ -32,6 +33,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
+import kotlin.math.ceil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -75,18 +77,30 @@ class DocumentCardFolderBadgeLayoutInstrumentedTest {
                         1,
                         layout.lineCount
                     )
-                    if (width == 360.dp) {
-                        assertTrue(
-                            "$label the 32-character name must end in an ellipsis: lines=${layout.lineCount} " +
-                                "ellipsized=$ellipsized textWidth=${layout.size.width} px badge=${badge.width} px",
-                            ellipsized
-                        )
-                    }
+                    // Whether the name fits is measured, not guessed per width: its one-line width
+                    // against the room the badge's text was given.
+                    val nameWidth = layout.multiParagraph.intrinsics.maxIntrinsicWidth
+                    val textRoom = layout.layoutInput.constraints.maxWidth
+                    val nameFits = ceil(nameWidth) <= textRoom
+                    assertEquals(
+                        "$label ellipsis: name needs $nameWidth px, the badge text has $textRoom px " +
+                            "(fits=$nameFits), ellipsized=$ellipsized",
+                        !nameFits,
+                        ellipsized
+                    )
                     val pages = pageCountBounds()
                     assertInside("$label page count", pages, card)
-                    assertTrue(
-                        "$label page count top ${pages.top} must be under the badge bottom ${badge.bottom}",
-                        pages.top >= badge.bottom - 0.5f
+                    // Badge and count share a line only while both fit the meta row (the title's width).
+                    val rowWidth = titleBounds().width
+                    val countWidth = pageCountLayout().multiParagraph.intrinsics.maxIntrinsicWidth
+                    val oneLine = ceil(nameWidth) + ceil(countWidth) + (2 * 10f + 8f) * density
+                    val stacked = pages.top >= badge.bottom - 0.5f
+                    assertEquals(
+                        "$label count under the badge: one line needs $oneLine px (name $nameWidth + count " +
+                            "$countWidth + chrome), the row has $rowWidth px; count top ${pages.top}, " +
+                            "badge bottom ${badge.bottom}",
+                        oneLine > rowWidth,
+                        stacked
                     )
                 }
             }
@@ -144,8 +158,8 @@ class DocumentCardFolderBadgeLayoutInstrumentedTest {
 
     private fun document(folder: String) = DocumentUiModel(
         id = 31L,
-        fileName = "Zeznanie roczne.pdf",
-        displayName = "Zeznanie roczne",
+        fileName = "$TITLE.pdf",
+        displayName = TITLE,
         formattedDate = "9 gru 2026",
         pageCount = 12,
         thumbnailUri = null,
@@ -175,13 +189,24 @@ class DocumentCardFolderBadgeLayoutInstrumentedTest {
     }
 
     /** "12 stron" / "12 Seiten": the one text of the card that starts with the page count. */
-    private fun pageCountBounds(): Rect {
-        val node = composeRule.onAllNodes(
-            hasText("12 ", substring = true) and hasAnyAncestor(hasTestTag(CARD)),
-            useUnmergedTree = true
-        ).fetchSemanticsNodes().single { it.config[SemanticsProperties.Text].first().text.startsWith("12 ") }
-        return node.boundsInRoot
+    private fun pageCountNode(): SemanticsNode = composeRule.onAllNodes(
+        hasText("12 ", substring = true) and hasAnyAncestor(hasTestTag(CARD)),
+        useUnmergedTree = true
+    ).fetchSemanticsNodes().single { it.config[SemanticsProperties.Text].first().text.startsWith("12 ") }
+
+    private fun pageCountBounds(): Rect = pageCountNode().boundsInRoot
+
+    private fun pageCountLayout(): TextLayoutResult {
+        val layouts = mutableListOf<TextLayoutResult>()
+        pageCountNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        return layouts.single()
     }
+
+    /** The title fills the text column's width, which the meta row shares. */
+    private fun titleBounds(): Rect = composeRule.onNode(
+        hasText(TITLE) and hasAnyAncestor(hasTestTag(CARD)),
+        useUnmergedTree = true
+    ).fetchSemanticsNode().boundsInRoot
 
     private fun bounds(tag: String): Rect = composeRule.onNode(hasTestTag(tag), useUnmergedTree = true)
         .fetchSemanticsNode().boundsInRoot
@@ -196,6 +221,7 @@ class DocumentCardFolderBadgeLayoutInstrumentedTest {
 
     private companion object {
         const val CARD = "badge_layout_card"
+        const val TITLE = "Zeznanie roczne"
         const val LONG_NAME = "Dokumenty podatkowe za rok 2025!"
         const val SHORT_NAME = "Dom"
         val LOCALES = listOf("pl-PL", "de-DE")

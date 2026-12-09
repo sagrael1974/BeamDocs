@@ -32,6 +32,22 @@ class DocumentCardPresentationTest {
         assertFalse(presentation.showsFolder)
     }
 
+    /**
+     * The Move snackbar's `Pokaż` after a move to no folder sets [FolderFilter.Unfiled] outside the
+     * nested route: that list holds unfiled documents only, so it is scoped to one folder too.
+     */
+    @Test
+    fun theUnfiledListOutsideTheNestedRouteDrawsNoFolderBadge() {
+        val presentation = documentCardPresentationForList(
+            base = DocumentCardPresentation.Standard,
+            currentFilter = FolderFilter.Unfiled,
+            documentListFilter = null
+        )
+
+        assertEquals(DocumentCardPresentation.FolderScoped, presentation)
+        assertFalse(presentation.showsFolder)
+    }
+
     @Test
     fun theWholeLibraryAndItsChipsKeepTheBadge() {
         listOf(null, DocumentListFilter.ALL, DocumentListFilter.RECENT).forEach { listFilter ->

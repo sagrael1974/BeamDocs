@@ -1335,8 +1335,9 @@ Folder appearance (S3-B3a1, Rafael D4 and D8, 2026-12-09; the glyph half follows
      `folderChipContent` values.
   3. Colour is never the only cue: wherever the badge shows, the folder name is its text; the tray
      fill is decoration.
-  4. A list scoped to one folder (a folder drill-down, the unfiled list incl. the nested `Bez folderu`
-     route) draws no badge; the page count stands alone. Every other list keeps it, the `Bez folderu`
+  4. A list scoped to one folder (a folder drill-down, the unfiled list: the nested `Bez folderu`
+     route and the unfiled list reached through the Move snackbar's `Pokaż` after a move to no
+     folder) draws no badge; the page count stands alone. Every other list keeps it, the `Bez folderu`
      chip of `Wszystkie` included. Decided from the kind of list, never from the documents.
   5. Quiet Professional rows (Search, Terminy) are unchanged: square thumbnail, neutral folder icon and
      name.
@@ -1349,8 +1350,10 @@ Folder appearance (S3-B3a1, Rafael D4 and D8, 2026-12-09; the glyph half follows
 - Owners: `FolderAppearance.kt` in `:domain:folders` (slot), `BeamFolderTone.kt` in `:core:ui` (the one
   public door to the pairs; `RedesignB*` stays internal), `FolderVisuals.kt` in `:feature:document`
   (`folderToneOf`, the single id -> tone mapping), `documentCardPresentationForList` (invariant 4).
-- Consumers: the shared document card (`DocumentCardThumbnail`, `DocumentFolderBadge.kt`); the hub
-  tile and the folder hero (S3-B3b, S3-B3c) later.
+- Consumers: the shared document card (`DocumentCardThumbnail`, `DocumentFolderBadge.kt`) on Start,
+  `Wszystkie` (any chip), the nested `Wszystkie` / `Ostatnie` lists (badge), and without the badge on a
+  folder drill-down, the nested `Bez folderu` route and the unfiled list reached through the Move
+  snackbar's `Pokaż`; the hub tile and the folder hero (S3-B3b, S3-B3c) later.
 - Tests per invariant: 1 `FolderAppearanceTest`, `FolderVisualsTest`, `BeamFolderToneTest`; 2
   `BeamFolderToneTest`, `DocumentCardFolderToneInstrumentedTest`; 3 `DocumentCardFolderToneInstrumentedTest`
   (badge text and merged semantics), `DocumentCardFolderBadgeLayoutInstrumentedTest`; 4
