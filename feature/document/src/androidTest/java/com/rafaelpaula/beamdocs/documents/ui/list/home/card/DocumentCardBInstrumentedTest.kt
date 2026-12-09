@@ -521,10 +521,18 @@ class DocumentCardBInstrumentedTest {
     private fun waitForPages(card: String) {
         composeRule.waitUntil(5_000) {
             val tray = bounds(DOCUMENT_CARD_TRAY_TAG, within = card)
-            val pixel = Color(capture().getPixel(tray.center.x.toInt(), tray.center.y.toInt()))
-            !close(pixel, roles.surfaceRaised, 3)
+            val image = capture()
+            val pixel = Color(image.getPixel(tray.center.x.toInt(), tray.center.y.toInt()))
+            !close(pixel, trayFill(image, tray), 3)
         }
     }
+
+    /**
+     * The tray's own fill, read in its 4 dp side band beside the page: the folder tone since S3-B3a1
+     * (`DocumentCardFolderToneInstrumentedTest` asserts which tone).
+     */
+    private fun trayFill(image: Bitmap, tray: Rect): Color =
+        Color(image.getPixel((tray.left + 2.dp.px).toInt(), tray.center.y.toInt()))
 
     /** The box of pixels in [tray] that differ from the tray fill, outside its rounded corners: the page preview. */
     private fun pageBox(image: Bitmap, tray: Rect): Rect {
@@ -533,6 +541,7 @@ class DocumentCardBInstrumentedTest {
         var right = 0f
         var bottom = 0f
         val radius = 12.dp.px
+        val fill = trayFill(image, tray)
         // Two pixels in from the tray's own edge, where its anti-aliased boundary lies.
         for (y in tray.top.toInt() + 2 until tray.bottom.toInt() - 2) for (x in tray.left.toInt() + 2 until tray.right.toInt() - 2) {
             val dx = maxOf(tray.left + radius - x, x - (tray.right - radius), 0f)
@@ -540,7 +549,7 @@ class DocumentCardBInstrumentedTest {
             // Anti-aliased arc pixels differ from the fill too: stay 3 px inside the arc.
             val inner = radius - 3f
             if (dx * dx + dy * dy > inner * inner) continue
-            if (!close(Color(image.getPixel(x, y)), roles.surfaceRaised, 3)) {
+            if (!close(Color(image.getPixel(x, y)), fill, 3)) {
                 left = minOf(left, x.toFloat()); right = maxOf(right, x + 1f)
                 top = minOf(top, y.toFloat()); bottom = maxOf(bottom, y + 1f)
             }

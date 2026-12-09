@@ -173,6 +173,12 @@ object BeamDocumentListType {
         lineHeight = 20.sp,
         fontWeight = FontWeight.Medium
     )
+    /** The folder badge of a Redesign B card (S3-B3a1): 13 / 18, Bold, `document-folder-badge` in design.md. */
+    val folderBadge: TextStyle = AppTypography.labelMedium.copy(
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        fontWeight = FontWeight.Bold
+    )
     /** Larger than [cardTitle], as in Luma: the day opens its group of documents (2026-10-01). */
     val dayHeading: TextStyle = AppTypography.bodyMedium.copy(
         fontSize = 18.sp,

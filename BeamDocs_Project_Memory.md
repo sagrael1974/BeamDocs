@@ -924,6 +924,17 @@ Current product decisions:
   subtle cool blue-neutral shadow or hairline depth treatment, while keeping
   icons clearly visible and avoiding colorful per-folder identities. Smart-made
   and manually created folders look the same.
+- **2026-12-09 (S3-B3a1, Rafael D4/D8) supersedes, for Redesign B screens,**
+  "avoiding colorful per-folder identities" above: each folder gets one of six
+  colour pairs automatically from its id (`floorMod(id - 1, 6)`), unfiled the
+  neutral pair; on the Redesign B document card the thumbnail tray takes the
+  folder colour and the folder is a coloured badge with its name, and a list
+  scoped to one folder (drill-down, `Bez folderu`) shows no badge. Colour is
+  never the only cue; no colour is stored and the user cannot pick one yet
+  (D9, later slice). Quiet Professional surfaces (Search, Terminy) keep the
+  neutral folder look. (observed) A restored folder may get another colour,
+  because restore does not keep ids. Contract: `docs/design.md` -> Redesign B
+  -> "Folder appearance".
 
 ### Smart Naming, OCR and Smart Organization
 

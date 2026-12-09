@@ -29,35 +29,50 @@ import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentRowStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.documentFolderToneOf
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
 /**
  * The text column beside a card's thumbnail: the name, the folder and the page count, then the
  * statuses. Everything but the thumbnail starts at this column's edge, so nothing else ever sits
  * under the thumbnail. The favorite star ends the folder line, so it takes no width from the name,
- * covers nothing on the page and needs no line of its own.
+ * covers nothing on the page and needs no line of its own. Under a card style the folder is a badge
+ * in its tone, left out where [presentation] scopes the list to one folder; a row keeps its neutral
+ * folder label on every surface.
  */
 @Composable
 internal fun DocumentCardHeadline(
     document: DocumentUiModel,
     reminder: DocumentReminderUiModel?,
     showFavoriteMarker: Boolean,
+    presentation: DocumentCardPresentation,
     modifier: Modifier = Modifier
 ) {
+    val folderName = document.folderName ?: stringResource(R.string.unfiled_documents)
     Column(modifier = modifier) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
         ) {
             DocumentCardTitle(title = document.listTitle)
-            DocumentFolderAndPages(
-                folderName = document.folderName ?: stringResource(R.string.unfiled_documents),
-                pageCount = document.pageCount,
-                showStar = showFavoriteMarker
-            )
+            if (BeamDocumentRowStyle.current().isCard) {
+                DocumentFolderBadgeAndPages(
+                    folderName = folderName.takeIf { presentation.showsFolder },
+                    tone = documentFolderToneOf(document.folderId, document.folderName),
+                    pageCount = document.pageCount,
+                    showStar = showFavoriteMarker
+                )
+            } else {
+                DocumentFolderAndPages(
+                    folderName = folderName,
+                    pageCount = document.pageCount,
+                    showStar = showFavoriteMarker
+                )
+            }
         }
         DocumentCardStatusRegion(reminder = reminder)
     }
@@ -192,8 +207,9 @@ private const val TITLE_SEPARATOR_KEPT_WITH_PREVIOUS = "\u00A0\u00B7 "
 internal const val DOCUMENT_META_SEPARATOR = " \u00B7 "
 
 /**
- * The folder of one document: a neutral icon and a name, no container, because the folder is not
- * a filter the user set. Unfiled is ordinary metadata too, however long the document has been
+ * The folder of one document in a row (Quiet Professional): a neutral icon and a name, no container,
+ * because the folder is not a filter the user set. A card shows a badge instead
+ * ([DocumentFolderBadgeAndPages]). Unfiled is ordinary metadata too, however long the document has been
  * unfiled - the warning colour belongs to reminders and real problems, not to sorting.
  */
 @Composable

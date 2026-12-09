@@ -1722,8 +1722,9 @@ Ulubione:
   thumbnail (`documentCardMenuTopInset`), not on the row, so it stays on one
   line down the list when a row grows. Status marks have no border, shadow or
   button role.
-- The document card has two named presentation variants: `Standard` (Home,
-  Dokumenty, search) and `RemindersList` (the Terminy tab). `FavoritesList`
+- The document card has three named presentation variants: `Standard` (Home,
+  Dokumenty, search), `RemindersList` (the Terminy tab) and, since 2026-12-09,
+  `FolderScoped` (a list scoped to one folder, below). `FavoritesList`
   (Ulubione, which omitted the favorite marker) was removed with the Ważne tab
   in S4a, 2026-12-07. A difference between surfaces
   MUST be a property of `DocumentCardPresentation`, never an extra parameter
@@ -1731,6 +1732,19 @@ Ulubione:
   the enum becomes a bag of per-screen exceptions.
   What a surface looks like by design (row or card) is not a presentation member: it is theme-owned
   (`BeamDocumentRowStyle`, 2026-12-08) and is never decided at a call site.
+- **2026-12-09 (S3-B3a1):** a third member, `FolderScoped`, is `Standard` with
+  `showsFolder = false`: a card-style card on a list scoped to one folder (a
+  folder drill-down, the unfiled list: the nested `Bez folderu` route and the
+  unfiled list reached through the Move snackbar's `Pokaż` after a move to no
+  folder, which sets `FolderFilter.Unfiled` outside the nested route)
+  draws no folder badge, because every card would repeat the same name; its
+  page count stands alone. `showsFolder` is a property of the presentation, and
+  one function decides the member from the kind of list, never from the
+  documents: `documentCardPresentationForList` (`DocumentCardBinding.kt`),
+  called by `DocumentsList`; Start passes `Standard`. The `Bez folderu` chip of
+  `Wszystkie` filters the whole library and keeps the badge. The row style
+  (Quiet Professional) does not read `showsFolder`: its folder label is the
+  same on every surface.
 - A presentation also carries its menu scope. The card's full menu is not a
   property of the card but of its host: signing, moving to a folder, sharing and
   deleting resolve on `DocumentsRoute`, together with the dialogs, the folder
@@ -1750,7 +1764,13 @@ Ulubione:
 - Folder metadata and page count should remain functionally distinct at a
   glance: the folder is a neutral icon and name, the page count follows as text.
   They share one line while they fit; otherwise the count moves under the folder,
-  which may take two lines. Unfiled uses the same neutral treatment.
+  which may take two lines. Unfiled uses the same neutral treatment. This is
+  the row (Quiet Professional). **2026-12-09 (S3-B3a1):** the Redesign B card
+  shows the folder as a badge in the folder's tone (unfiled: the neutral pair)
+  with no icon, one line with an ellipsis, then the page count after 8 dp with
+  no separator dot; the count moves under the badge when both do not fit. The
+  card's tray is filled with the same tone. Values and invariants:
+  `docs/design.md` -> Redesign B -> "Folder appearance".
 - **2026-09-15 supersedes the card date line:** a saved PDF card shows neither
   the date added nor the document date. The date added is the list heading and
   both dates stay in the document information sheet.

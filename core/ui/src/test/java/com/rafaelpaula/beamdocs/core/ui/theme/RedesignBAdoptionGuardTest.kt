@@ -91,7 +91,9 @@ class RedesignBAdoptionGuardTest {
         val REDESIGN_B_SOURCES = setOf("$THEME/RedesignBColor.kt", "$THEME/RedesignBPalette.kt", "$THEME/RedesignBType.kt", "$THEME/RedesignBShape.kt")
         val SCREEN_OPT_IN_FILES = setOf("$THEME/BeamScreen.kt", "$THEME/BeamScreenTheme.kt")
         val REDESIGN_B_FILES =
-            REDESIGN_B_SOURCES + setOf("$THEME/BeamDesign.kt", "$THEME/BeamSnackbarColors.kt") + SCREEN_OPT_IN_FILES
+            REDESIGN_B_SOURCES + setOf("$THEME/BeamDesign.kt", "$THEME/BeamSnackbarColors.kt") + SCREEN_OPT_IN_FILES +
+                // The public folder-tone door (S3-B3a1): reads the folder pairs so no feature file has to.
+                "$THEME/BeamFolderTone.kt"
         val BEAM_DESIGN_FILES = setOf(
             "$THEME/BeamDesign.kt",
             "$THEME/Theme.kt",

@@ -2,12 +2,14 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home.card
 
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.unit.Dp
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentRowStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.ThumbnailCallbacks
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 
 /**
  * Sizing of one document card. The thumbnail is clamped to the shared contract, so a caller may ask
@@ -69,13 +71,45 @@ internal data class DocumentCardCallbacks(
  */
 internal enum class DocumentCardPresentation(
     val showsFavoriteMarker: Boolean,
-    val menuScope: DocumentCardMenuScope
+    val menuScope: DocumentCardMenuScope,
+    /**
+     * Whether a card-style card names its folder in a badge (S3-B3a1). False on a list scoped to
+     * one folder, where every card would repeat the same name. The row style keeps its folder
+     * label on every surface: Quiet Professional does not read this.
+     */
+    val showsFolder: Boolean = true
 ) {
     /** Home, Folders, search: the favorite state still carries information. */
     Standard(showsFavoriteMarker = true, menuScope = DocumentCardMenuScope.Full),
 
     /** The Terminy tab, which hosts the reminder actions and nothing else. */
-    RemindersList(showsFavoriteMarker = true, menuScope = DocumentCardMenuScope.Reminder)
+    RemindersList(showsFavoriteMarker = true, menuScope = DocumentCardMenuScope.Reminder),
+
+    /** A list scoped to one folder: a folder drill-down or the unfiled list. As [Standard], no folder badge. */
+    FolderScoped(showsFavoriteMarker = true, menuScope = DocumentCardMenuScope.Full, showsFolder = false)
+}
+
+/**
+ * The one place that decides from the kind of list, never from its documents, whether a list's
+ * cards show their folder (S3-B3a1): a folder drill-down ([FolderFilter.Folder]) and the unfiled
+ * list (the nested `Bez folderu` route, [DocumentListFilter.UNASSIGNED], which reads
+ * [FolderFilter.Unfiled]) are scoped to one folder and take [DocumentCardPresentation.FolderScoped].
+ * Every other list keeps [base], so the `Bez folderu` chip of `Wszystkie`, a quick filter over the
+ * whole library, keeps the badge.
+ */
+internal fun documentCardPresentationForList(
+    base: DocumentCardPresentation,
+    currentFilter: FolderFilter,
+    documentListFilter: DocumentListFilter?
+): DocumentCardPresentation {
+    val scopedToOneFolder = currentFilter is FolderFilter.Folder ||
+        currentFilter is FolderFilter.Unfiled ||
+        documentListFilter == DocumentListFilter.UNASSIGNED
+    return if (scopedToOneFolder && base == DocumentCardPresentation.Standard) {
+        DocumentCardPresentation.FolderScoped
+    } else {
+        base
+    }
 }
 
 /**

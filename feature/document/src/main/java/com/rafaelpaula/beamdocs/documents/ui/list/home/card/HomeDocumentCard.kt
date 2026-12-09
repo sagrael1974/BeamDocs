@@ -194,6 +194,7 @@ internal fun HomeDocumentRow(
             document = document,
             reminder = reminder,
             showFavoriteMarker = showStar && !starAtEnd,
+            presentation = presentation,
             modifier = Modifier.weight(1f)
         )
         if (starAtEnd) {

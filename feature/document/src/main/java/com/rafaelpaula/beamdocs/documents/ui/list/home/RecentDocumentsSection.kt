@@ -24,6 +24,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.components.spacing
 import com.rafaelpaula.beamdocs.documents.ui.list.documentListGapBefore
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardMetrics
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardPresentation
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardSelection
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.HomeDocumentCard
 
@@ -120,6 +121,8 @@ private fun RecentDocumentCard(
             isSelectionMode = selectionActive
         ),
         reminder = data.remindersByDocumentId[document.id],
+        // Start lists the whole library: its cards name their folder.
+        presentation = DocumentCardPresentation.Standard,
         showSeparatorAbove = showSeparatorAbove,
         modifier = modifier.testTag(DocumentListTestTags.HomeRecentCard)
     )
