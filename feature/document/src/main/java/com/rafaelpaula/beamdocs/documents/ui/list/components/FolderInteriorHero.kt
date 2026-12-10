@@ -34,10 +34,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamFolderSquircle
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamFolderInterior
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.folderVisualsOf
 
@@ -78,15 +78,15 @@ internal fun FolderInteriorHero(interior: FolderInterior, modifier: Modifier = M
             .background(tone.container)
             .semantics(mergeDescendants = true) {}
             .testTag(FolderInteriorTestTags.Hero)
-            .padding(horizontal = BeamUi.space20, vertical = FolderHeroPaddingVertical),
+            .padding(horizontal = BeamUi.space20, vertical = BeamFolderInterior.heroPaddingVertical),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space16)
     ) {
         BeamFolderSquircle(
             tone = tone,
             glyph = visuals.glyph,
-            size = FolderHeroSquircleSize,
-            glyphSize = FolderHeroGlyphSize
+            size = BeamFolderInterior.heroSquircle,
+            glyphSize = BeamFolderInterior.heroGlyph
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -177,7 +177,7 @@ private fun FolderSortPillFace(label: String) {
     ) {
         Row(
             modifier = Modifier
-                .heightIn(min = FolderSortPillMinHeight)
+                .heightIn(min = BeamFolderInterior.sortPillMinHeight)
                 .padding(horizontal = BeamUi.space16, vertical = BeamUi.space8),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(BeamUi.space6)
@@ -192,7 +192,7 @@ private fun FolderSortPillFace(label: String) {
             Icon(
                 imageVector = BeamIcons.ChevronDown,
                 contentDescription = null,
-                modifier = Modifier.size(FolderSortChevronSize)
+                modifier = Modifier.size(BeamFolderInterior.sortPillChevron)
             )
         }
     }
@@ -211,11 +211,6 @@ internal object FolderInteriorTestTags {
     const val ViewAllButton = "folder_interior_view_all"
 }
 
-/** Sheet R2 a values (scope section 4); no `docs/design.md` token exists for them. */
-private val FolderHeroShape = RoundedCornerShape(32.dp)
-private val FolderHeroPaddingVertical = 18.dp
-private val FolderHeroSquircleSize = 64.dp
-private val FolderHeroGlyphSize = 32.dp
-private val FolderSortPillShape = RoundedCornerShape(22.dp)
-private val FolderSortPillMinHeight = 44.dp
-private val FolderSortChevronSize = 14.dp
+/** Sheet R2 a shapes; the sizes live in [BeamFolderInterior]. */
+private val FolderHeroShape = RoundedCornerShape(BeamFolderInterior.heroRadius)
+private val FolderSortPillShape = RoundedCornerShape(BeamFolderInterior.sortPillRadius)
