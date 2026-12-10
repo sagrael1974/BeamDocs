@@ -9,6 +9,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentRowStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
 import com.rafaelpaula.beamdocs.documents.ui.list.ThumbnailCallbacks
+import com.rafaelpaula.beamdocs.documents.ui.list.isScopedToOneFolder
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 
 /**
@@ -90,22 +91,17 @@ internal enum class DocumentCardPresentation(
 }
 
 /**
- * The one place that decides from the kind of list, never from its documents, whether a list's
- * cards show their folder (S3-B3a1): a folder drill-down ([FolderFilter.Folder]) and the unfiled
- * list (the nested `Bez folderu` route, [DocumentListFilter.UNASSIGNED], which reads
- * [FolderFilter.Unfiled]) are scoped to one folder and take [DocumentCardPresentation.FolderScoped].
- * Every other list keeps [base], so the `Bez folderu` chip of `Wszystkie`, a quick filter over the
- * whole library, keeps the badge.
+ * Whether a list's cards show their folder (S3-B3a1): a list scoped to one folder
+ * ([isScopedToOneFolder], the one owner of that condition) takes
+ * [DocumentCardPresentation.FolderScoped]. Every other list keeps [base], so the `Bez folderu` chip
+ * of `Wszystkie`, a quick filter over the whole library, keeps the badge.
  */
 internal fun documentCardPresentationForList(
     base: DocumentCardPresentation,
     currentFilter: FolderFilter,
     documentListFilter: DocumentListFilter?
 ): DocumentCardPresentation {
-    val scopedToOneFolder = currentFilter is FolderFilter.Folder ||
-        currentFilter is FolderFilter.Unfiled ||
-        documentListFilter == DocumentListFilter.UNASSIGNED
-    return if (scopedToOneFolder && base == DocumentCardPresentation.Standard) {
+    return if (isScopedToOneFolder(currentFilter, documentListFilter) && base == DocumentCardPresentation.Standard) {
         DocumentCardPresentation.FolderScoped
     } else {
         base
