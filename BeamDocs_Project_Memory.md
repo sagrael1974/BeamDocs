@@ -974,6 +974,27 @@ Current product decisions:
   recognisable at the tile size waits for Rafael's answer on the glyph sheet
   (G4) before S3-B3b starts. Contract: `docs/design.md` -> Redesign B ->
   "Folder appearance" (invariants 6-9).
+- **2026-12-10 (S3-B3b, Rafael D2/D5 on 2026-12-09, build "Tak, buduj" on
+  2026-12-10) supersedes, for the Redesign B `Foldery` hub,** the row-card
+  root and "no grid" (Slice 3/4 and final polish, 2026-06-29), selection mode
+  and swipe reveal on the root (Slice 11 2026-06-29, swipe polish 2026-06-30;
+  both stay for the Search overlay's folder rows, P7) and the `Przypięte`
+  section (2026-07-23). The hub is one grid of colour tiles (sheet R8 b):
+  `Bez folderu` first (hidden at zero), pinned folders, the rest by the chosen
+  sort, a dashed `Nowy folder` tile last; no section headings, no list rows;
+  two columns below 600 dp, three from 600 dp, four from 840 dp, from font
+  scale 1.5 one, two, two. A tile shows the folder squircle, the name (two
+  lines, ellipsis) and the count with a small pin glyph when pinned; tap opens
+  the folder; the options button (three dots) and the tile's accessibility
+  action are the hub's only ways to pin, rename and delete; long press and
+  swipe on a tile do nothing (long press is reserved for a later
+  drag-to-reorder, D9). Empty hub: illustration, title, body and `Utwórz
+  folder` (P1); loading: four static skeleton tiles filled with
+  `surface-low` (P2, B12 variant b, Rafael 2026-12-10); an active show filter
+  adds one status line above the grid and never shows the "no folders" empty
+  state (P4); a folder created from Search is outlined for 1.2 s (P3). Contract:
+  `BeamDocs_App_Flow.md` -> Folders -> Dokumenty -> "Folder hub (S3-B3b)";
+  tile geometry: `BeamDocs_UI_System.md` -> "Folder hub tile grid".
 
 ### Smart Naming, OCR and Smart Organization
 
@@ -1919,6 +1940,12 @@ Folders:
 - Folders root may keep the persisted list/grid preference internally for
   compatibility, but the current production root renders one premium organizer
   list of full-width folder row cards and does not expose grid/list controls.
+- **2026-12-10 (S3-B3b) supersedes the three bullets above for the Redesign B
+  hub:** no shortcut row, no `Przypięte` section and no row cards; `Bez
+  folderu` is the grid's first tile while unfiled documents exist, pinned
+  folders are the next tiles with a pin glyph in their count line, then the
+  rest by the chosen sort (the order is still `sortFolderCards`), then the
+  `Nowy folder` tile (see the S3-B3b entry under Foldery).
 
 Ulubione:
 - `Ulubione` is the redesign target for the third bottom-nav tab.
