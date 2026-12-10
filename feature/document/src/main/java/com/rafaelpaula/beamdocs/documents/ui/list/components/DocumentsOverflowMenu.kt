@@ -9,8 +9,9 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListActions
 
 /**
- * The document list overflow entries. Stated once so the list top bar and the header toolbar cannot
- * drift apart: both offer import and sort, in this order, and both close the menu before acting.
+ * The document list overflow entries. Stated once so the list top bar, the header toolbar and the
+ * folder interior's bar (S3-B3c) cannot drift apart: all offer import and sort, in this order, and
+ * all close the menu before acting.
  */
 @Composable
 internal fun DocumentsOverflowMenu(

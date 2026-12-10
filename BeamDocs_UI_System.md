@@ -1371,6 +1371,7 @@ future extraction, not a component to import.
 | `BeamDocumentRow` | Compact document list item for dense library/search/folder views. | none separate: `HomeDocumentCard` is the row (2026-09-24) |
 | `BeamFolderCard` / `BeamFolderRow` | Folder entry with count, status and system-folder handling. | `FolderHubRow` (Search overlay folder rows only since S3-B3b), `FolderPickerRow` (pickers) |
 | Folder hub tile (S3-B3b) | Redesign B `Foldery` hub: colour tile per folder, neutral `Bez folderu` tile, dashed `Nowy folder` tile. | `FolderHubFolderTile`, `FolderHubUnfiledTile`, `FolderHubNewFolderTile` (`folders/components/FolderHubTile.kt`) |
+| Folder interior (S3-B3c) | Redesign B list scoped to one folder: hero card, heading with outline sort pill, round interior bar, empty folder. | `FolderInteriorHero`, `FolderInteriorHeading` (`components/FolderInteriorHero.kt`), `FolderInteriorTopBar`, `FolderEmptyState` (`components/FolderInteriorEmpty.kt`) |
 | `BeamPrivacyBadge` | Short semantic trust signal such as on-device, local OCR or no cloud. | none yet |
 | `BeamStatusBanner` | Inline state message for info, success, warning or error. | none yet |
 | `BeamProgressCard` | OCR, export, backup or restore work status with retry when relevant. | none yet (`OcrStatusPill`, `BackupStatusRow` are feature-local) |
@@ -1721,6 +1722,48 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
   until its follow-up is decided (P7). Radius 24, squircle 36, glyph 18, pin
   14 and the dash have no `docs/design.md` token (local constants in
   `FolderHubTile.kt`; difference list of S3-B3b).
+- **Folder interior (S3-B3c, 2026-12-10; sheet R2 a, Rafael D6/D7, Q-c1, P8,
+  P12, P13)** applies to the lists `isScopedToOneFolder` names (folder
+  drill-down, nested `Bez folderu`, the `Pokaż` unfiled list); nested
+  `Wszystkie` / `Ostatnie` keep the Material bar. Sizes without an older
+  token live in `BeamFolderInterior` (`core/ui/.../theme/BeamFolderInterior.kt`:
+  hero radius 32, vertical padding 18, squircle 64, glyph 32; sort pill radius
+  22, min height 44, chevron 14); the round buttons use `BeamRootControls`.
+  - Interior bar (`FolderInteriorTopBar.kt`): round Back at the start, round
+    Search and the round overflow at the end, each a `TopActionPill`
+    (`BeamRootControls.roundButtonSize` on `surface`, icon `iconPrimary`), as
+    the Dokumenty root header. No title while the hero is on screen; the
+    folder name in one line (`titleLarge`) while it is off screen
+    (`DocumentsScreenState.folderHeroOffScreenPage`, one field, written by
+    the list). Selection: count and Close; Search and the overflow keep their
+    place but cannot be reached and are hidden from accessibility. The
+    overflow holds `DocumentsOverflowMenu`'s two items only (`Importuj PDF`,
+    `Sortuj`), never a folder option.
+  - Hero (`FolderInteriorHero.kt`, first list item): page margin 16, radius 32,
+    fill `BeamFolderTone.container`, padding 20 horizontal / 18 vertical;
+    `BeamFolderSquircle` 64 with a 32 dp glyph from `folderVisualsOf`; 16 dp
+    gap; name `displayMedium` in tone content, at most three lines with an
+    ellipsis, the full name in semantics; count `labelLarge` in tone content,
+    4 dp under the name, `folder_document_count` of the folder's own total. No
+    pin mark. The sheet's 36 / 38 name is a board literal; the token
+    `displayMedium` (34 / 40) wins.
+  - Heading (second list item): `documents_header` in `titleLarge` and the
+    outline sort pill: at least 44 dp high inside a target of at least 48 dp
+    (it grows when its label wraps, never an ellipsis), radius 22, 1 dp
+    `outline`, label `labelLarge` = the current sort label, `BeamIcons.ChevronDown`
+    14 dp. When heading and pill do not fit one line the pill goes under the
+    heading. Pill and overflow item open the one sort dialog.
+  - Empty folder (`FolderInteriorEmpty.kt`): the hero with `0 dokumentów`, the
+    folder motif, the sentence `empty_folder_documents` (`bodyMedium`,
+    `onSurfaceVariant`) and a tonal pill (`primaryCont` / `onPrimaryCont`)
+    with `empty_folder_view_all_documents`.
+  - Inline Search hides hero and heading (P12). (observed, not decided) After a
+    query that filtered the rows the list comes back at its first row with
+    hero and heading above the viewport, as on the base (contract 7 of
+    "Folder interior (S3-B3c)" in `BeamDocs_App_Flow.md`).
+  - (observed) At 360 dp and font scale 2.0 a long first word of a folder name
+    can break inside the word in the hero (`Dokument` / `y`); three lines and
+    the ellipsis hold (difference list of S3-B3c, follow-up).
 - Keep the same global bottom shell on Folders, including the floating Scan
   action when the shell is visible. The Foldery item is selected; Scan remains
   an action, not a tab. Folders should be judged screen-to-screen against Start

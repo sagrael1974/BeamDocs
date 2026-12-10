@@ -995,6 +995,24 @@ Current product decisions:
   state (P4); a folder created from Search is outlined for 1.2 s (P3). Contract:
   `BeamDocs_App_Flow.md` -> Folders -> Dokumenty -> "Folder hub (S3-B3b)";
   tile geometry: `BeamDocs_UI_System.md` -> "Folder hub tile grid".
+- **2026-12-10 (S3-B3c, Rafael D6/D7 on 2026-12-09, build "Tak, buduj" on
+  2026-12-10 with Q-c1 = the overflow as a third round button, P8, P9, P12,
+  P13) supersedes, for a folder's documents and the nested `Bez folderu`
+  list,** the Material bar with the folder title and the list header's count
+  line, folder-name line and overflow. The list opens with a hero card in the
+  folder's colour (glyph, name, the folder's own document count, no pin) and
+  the heading `Dokumenty` with a sort pill; the bar has round Back, Search and
+  the overflow (`Importuj PDF`, `Sortuj`: the same import and sort as before,
+  moved from the list header) and shows the folder name only after the hero
+  has scrolled off. No folder options (pin, rename, delete) inside a folder;
+  they stay on the hub tile. An empty folder shows the hero with `0
+  dokumentów`, one sentence and `Pokaż wszystkie dokumenty`. Inline Search
+  hides hero and heading. (observed, not decided) After a query that filtered
+  the rows the list returns at its first row, as before S3-B3c; Rafael decides
+  whether to keep the position. Nested `Wszystkie` / `Ostatnie` keep today's
+  bar. Contract: `BeamDocs_App_Flow.md` -> Folders -> Dokumenty -> "Folder
+  interior (S3-B3c)"; look: `BeamDocs_UI_System.md` -> "Folder interior
+  (S3-B3c)".
 
 ### Smart Naming, OCR and Smart Organization
 
