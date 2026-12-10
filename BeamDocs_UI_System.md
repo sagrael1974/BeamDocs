@@ -1768,11 +1768,10 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
     folder motif, the sentence `empty_folder_documents` (`bodyMedium`,
     `onSurfaceVariant`) and a tonal pill (`primaryCont` / `onPrimaryCont`)
     with `empty_folder_view_all_documents`.
-  - Inline Search hides hero and heading (P12). (observed, not decided) After a
-    query that filtered the rows the list comes back at its first row with
-    hero and heading above the viewport, as on the base (contract 7 of
-    "Folder interior (S3-B3c)" in `BeamDocs_App_Flow.md`); a separate slice is queued for it
-    (Rafael, 2026-12-10).
+  - Inline Search hides hero and heading (P12); leaving it returns the list to
+    the card, offset, hero and heading it showed before Search (slice C7,
+    Rafael 2026-12-10; contract 7 of "Folder interior (S3-B3c)" in
+    `BeamDocs_App_Flow.md`).
   - (observed) At 360 dp and font scale 2.0 a long first word of a folder name
     can break inside the word in the hero (`Dokument` / `y`); three lines and
     the ellipsis hold (difference list of S3-B3c, follow-up).

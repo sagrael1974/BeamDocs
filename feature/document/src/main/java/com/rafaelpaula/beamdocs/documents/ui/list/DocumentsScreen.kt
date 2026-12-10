@@ -142,8 +142,8 @@ private fun DocumentsScreenScaffold(
     // reusing the previous page's state would slide its rows in from where that page had them.
     // Back from Detail returns to the same page and restores its position.
     val listState = rememberSaveable(binding.pageKey, saver = LazyListState.Saver) { LazyListState() }
-    // A query's result under the search overlay never moves the saved position; the header reads it.
-    val contentListState = rememberContentListState(saved = listState, binding = binding, uiState = uiState)
+    // Start's covered query result and a folder's inline Search never move the saved position.
+    val contentList = rememberContentListState(saved = listState, binding = binding, uiState = uiState, state = state)
     var searchOverlayVisible by remember { mutableStateOf(false) }
     val topLevelHeaderScrolled by remember(listState) {
         derivedStateOf {
@@ -154,6 +154,7 @@ private fun DocumentsScreenScaffold(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val overlayLayout = DocumentsListLayout(
             listState = listState,
+            isSearchMode = state.isSearchMode,
             horizontalContentPadding = BeamUi.layoutFor(
                 width = maxWidth,
                 height = maxHeight,
@@ -187,8 +188,7 @@ private fun DocumentsScreenScaffold(
                     height = maxHeight,
                     fontScale = LocalDensity.current.fontScale
                 )
-                val layout = DocumentsListLayout(
-                    listState = contentListState,
+                val layout = contentList.layout(
                     horizontalContentPadding = layoutMetrics.screenPaddingHorizontal,
                     bottomContentPadding = LocalShellListEndPadding.current
                 )

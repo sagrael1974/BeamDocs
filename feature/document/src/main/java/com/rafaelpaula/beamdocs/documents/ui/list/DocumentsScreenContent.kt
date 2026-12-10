@@ -175,7 +175,7 @@ private fun DocumentsEmptyContent(
             callbacks = binding.callbacks,
             header = binding.listHeader(modes, state, visible = false),
             presentation = DocumentsListPresentation(
-                interior = binding.folderInterior(modes, state, folderTotal = 0)
+                interior = binding.folderInterior(modes, state, layout, folderTotal = 0)
             )
         )
         else -> HomeRootContent(
@@ -255,7 +255,7 @@ private fun DocumentsSuccessContent(
                     binding.filters.searchQuery.isEmpty() &&
                     binding.filters.currentFilter is FolderFilter.All &&
                     !modes.isSelectionMode,
-                interior = binding.folderInterior(modes, state, folderTotal = success.homeViewCounts.inView)
+                interior = binding.folderInterior(modes, state, layout, folderTotal = success.homeViewCounts.inView)
             )
         )
     }
@@ -292,7 +292,9 @@ private fun DocumentsScreenBinding.listHeader(
 
 /**
  * The hero and heading of a list scoped to one folder ([isScopedToOneFolder], the one owner), or
- * `null`: on every other list and while inline Search is open (P12). The name is the bar's
+ * `null`: on every other list and while inline Search is open (P12), by the flag the frame's scroll
+ * state was chosen with ([DocumentsListLayout.isSearchMode]), never the live one, so the saved state
+ * only draws the folder's own view (App Flow, folder interior item 7). The name is the bar's
  * [folderInteriorName]; the count is the folder's own total; the pill calls the one sort dialog;
  * the list reports the hero on screen to [DocumentsScreenState.reportFolderHero] for the bar.
  */
@@ -300,9 +302,10 @@ private fun DocumentsScreenBinding.listHeader(
 private fun DocumentsScreenBinding.folderInterior(
     modes: DocumentsScreenModes,
     state: DocumentsScreenState,
+    layout: DocumentsListLayout,
     folderTotal: Int
 ): FolderInterior? {
-    if (state.isSearchMode || !isFolderInterior) return null
+    if (layout.isSearchMode || !isFolderInterior) return null
     val page = pageKey
     return FolderInterior(
         folderId = (filters.currentFilter as? FolderFilter.Folder)?.id,

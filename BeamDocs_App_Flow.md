@@ -572,7 +572,9 @@ Start is the scanner hub and first screen:
   saved documents, Ulubione favorites only, Foldery custom folders plus the
   documents search and `Create folder` from an empty result, which closes the
   overlay and scrolls the root to the new folder. A blank query shows no
-  results. Nested document lists keep their search top bar. Delivery:
+  results. Nested document lists keep their search top bar; a folder list
+  keeps its position after it (Folders -> Dokumenty -> "Folder interior
+  (S3-B3c)", item 7). Delivery:
   `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md`.
   - **Closing the overlay keeps the covered list's position (decided in slice
     `start-search-close-offset`, Rafael 2026-11-30 and 2026-12-02).**
@@ -980,14 +982,57 @@ colour, with round bar buttons as the Dokumenty root draws them. Contracts
 7. **Inline Search** (P12). While inline Search is open the hero and the
    heading are not drawn, with or without hits; Back closes it through the
    existing sequence and they return; the hero count stays the folder's
-   total. Opened and closed without a query, the list keeps its position.
-   (observed, not decided) After a query that filtered the rows, the list
-   comes back at its first row with hero and heading above the viewport (the
-   bar shows the folder name), not at its earlier position; base c8479efb
-   behaves the same (its first row at the top, measured on `BeamDocs_D1`
-   2026-12-10). The saved-list-state rule (`DocumentsContentListState.kt`) is
-   unchanged; Rafael decided on 2026-12-10 ("Osobny slice") that keeping the
-   position is a separate later slice (plan queue), not part of S3-B3c.
+   total.
+   - **Leaving inline Search keeps the folder's position (decided in slice C7
+     `folder-search-position`, Rafael 2026-12-10: "Osobny slice", "Ok c7",
+     "Tak, buduj" with Q1 a, Q2 a, Q3 a).**
+     *Purpose:* what is typed in a folder's inline Search never moves the
+     folder's list.
+     *Invariants:* (1) A folder list (`isScopedToOneFolder`: a folder
+     drill-down, the unfiled list of `Pokaż`, nested `Bez folderu`) draws on
+     its page's search state while inline Search is open or the drawn result's
+     identity has a non-empty query (spaces are a query), and on the page's
+     saved state otherwise; the rule reads the result's identity and the
+     Search flag, never the live query field (`drawsFolderSearchState`).
+     (2) The scroll state and the decision "no hero, no heading" of one frame
+     come from the same value of the Search flag (`DocumentsListLayout.isSearchMode`,
+     also in a frame held by a crossfade), so the saved state draws only the
+     folder's own view; the empty folder and the no-hit state are as before.
+     (3) Leaving Search by Back or by the arrow, with or without a query, with
+     hits or none, after `clear_search` and after a failed read, returns to
+     the anchor before Search (the first card in the viewport and its offset,
+     hero and heading where they were) while the folder's list is the same and
+     the offset reachable. (4) The search state belongs to the page, lives
+     while (1) holds and is saved with the page: a Search opened from the
+     folder's own view starts at the start of the list (Q1 a), one reopened
+     before the folder's list has returned continues, and a change of page
+     starts anew. (5) Start, the `Foldery` hub, the Dokumenty overlay, the
+     `Wszystkie` root segment, nested `Wszystkie` / `Ostatnie` and category or
+     quick-filter drill-downs are unchanged: they draw on the saved state
+     (Q2 a; their position after inline Search is a queued follow-up).
+     *Consumers:* `rememberContentListState` -> the content's
+     `DocumentsListLayout` -> `DocumentListSurface` -> `DocumentsList`;
+     `folderInterior()` (the frame's flag); through the list's state
+     `ReportFolderHeroOnScreen`, so the bar title follows the drawn list one
+     effect later, as after any return.
+     *Tests:* (1) `DocumentsContentListStateTest` (JVM); (2)-(4)
+     `FolderSearchPositionHostedInstrumentedTest`,
+     `FolderInteriorBarHostedInstrumentedTest.c7InlineSearchHidesHeroAndHeadingAndBackRestoresThem`;
+     (5) `DocumentsContentListStateTest`, `SearchCloseOffsetInstrumentedTest`.
+     *Conflict named:* commit a45d5954 (PR #384, slice
+     `start-search-close-offset`) wrote "always the saved state" for
+     drill-downs and nested lists on purpose; C7 reverses that for folder
+     lists only. It stays true for the hub and nested `Wszystkie` /
+     `Ostatnie`.
+     (observed) Between Back and the unfiltered result (300 ms debounce, then
+     the result) hero and heading are drawn over the still-filtered rows, on
+     the search state; after a no-hit query that time shows the hero with the
+     folder's total and the empty-folder sentence. C7 does not change it.
+     (observed) A folder list entered while another surface's query is still
+     set (a move out of Start's overlay and `Pokaż`) draws that query's
+     result with Search closed, on the search state (Q3 a: one rule, no
+     session marker); when the query is cleared the folder's own view starts
+     at the start of its list.
    Tests: C7 (`FolderInteriorBarHostedInstrumentedTest.c7InlineSearchHidesHeroAndHeadingAndBackRestoresThem`,
    `c7SelectionKeepsCountAndCloseAndCancellingTheMoveWritesNothing`,
    `c7DetailKeepsTheFolderAndPositionAndRetryShowsTheSameFolder`).

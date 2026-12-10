@@ -82,10 +82,17 @@ internal data class DocumentsListCallbacks(
     val onDocumentMenuExpandedChange: (Boolean) -> Unit
 )
 
-/** Scroll state and adaptive paddings shared by every list surface of the screen. */
+/**
+ * Scroll state and adaptive paddings shared by every list surface of the screen. In the content
+ * frame's layout, [isSearchMode] is the inline Search flag [listState] was chosen with
+ * ([rememberContentListState]); a folder's hero and heading read it, never the live flag. The search
+ * overlay's layout carries the live flag beside the page's saved state; nothing reads its
+ * [isSearchMode] (the overlay builds no folder interior).
+ */
 @Stable
 internal data class DocumentsListLayout(
     val listState: LazyListState,
+    val isSearchMode: Boolean,
     val horizontalContentPadding: Dp,
     val bottomContentPadding: Dp
 )
