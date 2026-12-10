@@ -165,8 +165,8 @@ class FolderInteriorBarHostedInstrumentedTest {
     /**
      * C7: inline Search hides hero and heading, shows only matching rows or the no-hit state; the
      * Back sequence brings both back with the bar title that matches the hero, and the folder total.
-     * Opened and closed without a query, the list keeps its position. OPEN (stage 2 QUESTION): after
-     * a query that filtered the rows the list comes back at the top, not at its earlier position.
+     * Opened and closed without a query, and after a query that filtered the rows, the list keeps its
+     * position: the hero stays off screen and the bar names the folder (App Flow, folder interior item 7).
      */
     @Test
     fun c7InlineSearchHidesHeroAndHeadingAndBackRestoresThem() {
@@ -196,8 +196,8 @@ class FolderInteriorBarHostedInstrumentedTest {
         assertEquals("the no-hit state", 1, scene.count(hasText(scene.string(R.string.clear_search))))
         assertEquals(0, scene.count(hasTestTag(FolderInteriorTestTags.Hero)))
         leaveSearch()
-        val heroShown = scene.count(hasTestTag(FolderInteriorTestTags.Hero)) > 0
-        assertEquals("the bar title matches the hero", !heroShown, scene.count(hasTestTag(FolderInteriorTestTags.BarTitle)) == 1)
+        assertEquals("hero off screen", 0, scene.count(hasTestTag(FolderInteriorTestTags.Hero)))
+        assertBarTitle(DOM_NAME)
         scrollTo(0)
         composeRule.onNodeWithTag(FolderInteriorTestTags.Heading).assertExists()
         assertHeroCount(DOM_COUNT)
