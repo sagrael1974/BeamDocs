@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHost
@@ -23,7 +24,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.espresso.Espresso
 import com.rafaelpaula.beamdocs.core.common.CoroutineDispatchers
+import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.ShareManager
+import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
@@ -36,6 +39,9 @@ import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import java.lang.reflect.Proxy
+import kotlin.time.TimeSource
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -50,7 +56,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
  * cover; each destination composes the production route pieces in [DocumentsRoute]'s order — the
  * route action handler, the event announcer and the route dialogs included — over the real
  * [DocumentsViewModel] and a [FolderLibraryFake]. Only Hilt is replaced: the ViewModel and
- * Search's state holder are built over the fakes, and the share manager is an unused stand-in.
+ * Search's state holder are built over the fakes, and the share manager is built over stores that fail on use.
  * One shared snackbar host stands for the shell's. Synthetic names only; nothing is logged.
  */
 internal class DocumentsHostedRouteScene(private val composeRule: StartReturnRule) {
@@ -230,7 +236,7 @@ internal class DocumentsHostedRouteScene(private val composeRule: StartReturnRul
             takeover = takeover
         )
         val platform = rememberDocumentsRoutePlatform()
-        val share = remember(platform) { DocumentsRouteShare(platform, unusedShareManager()) }
+        val share = remember(platform) { DocumentsRouteShare(platform, unusedShareManager(composeRule.activity)) }
         val onAction = rememberDocumentsRouteActionHandler(
             chrome = chrome,
             navigation = navigation,
@@ -301,16 +307,24 @@ internal class DocumentsHostedRouteScene(private val composeRule: StartReturnRul
         const val DETAIL = "detail"
 
         /**
-         * These tests never share. [ShareManager] has an internal constructor and comes from the
-         * app's Hilt graph, which this test APK has not, so an instance allocated without its
-         * constructor stands in for the share path the announcer is built with; any call into it
-         * would fail at once rather than share anything.
+         * These tests never share. A real [ShareManager], built through its public constructor
+         * (the one Hilt calls in the app) over a document store and a key provider that fail on
+         * any call, stands in for the share path the announcer is built with: constructing it
+         * touches neither; a share would fail at once rather than share anything.
          */
-        fun unusedShareManager(): ShareManager {
-            val unsafeClass = Class.forName("sun.misc.Unsafe")
-            val unsafe = unsafeClass.getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null)
-            return unsafeClass.getMethod("allocateInstance", Class::class.java)
-                .invoke(unsafe, ShareManager::class.java) as ShareManager
-        }
+        fun unusedShareManager(context: Context): ShareManager = ShareManager(
+            context = context.applicationContext,
+            documentStore = unsupported(),
+            privacyLogger = PrivacyLogger(),
+            dispatchers = CoroutineDispatchers(Dispatchers.Main, Dispatchers.IO, Dispatchers.Default),
+            cipher = DocumentEnvelopeCipher(unsupported()),
+            clock = Clock.systemUTC(),
+            elapsedRealtime = TimeSource.Monotonic
+        )
+
+        private inline fun <reified T : Any> unsupported(): T = Proxy.newProxyInstance(
+            T::class.java.classLoader,
+            arrayOf(T::class.java)
+        ) { _, method, _ -> throw UnsupportedOperationException("hosted route test: ${method.name}") } as T
     }
 }

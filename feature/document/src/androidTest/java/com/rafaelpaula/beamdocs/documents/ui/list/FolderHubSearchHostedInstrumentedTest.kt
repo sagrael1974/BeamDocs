@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -124,6 +126,11 @@ class FolderHubSearchHostedInstrumentedTest {
 
         row(ALPHA_NAME).performTouchInput { longClick() }
         scene.settle()
+        assertTrue("the long press selected the row", rowDescription(ALPHA_NAME).contains(scene.string(R.string.cd_document_selected)))
+        // Observed, unchanged Search code: the bar is the results list's first item and appears
+        // above the row the list keeps in view, so it is reached by scrolling the results up.
+        resultsList().performScrollToIndex(0)
+        scene.settle()
         composeRule.onNode(selectionBar()).performClick()
         scene.settle()
         composeRule.onNode(selectionOptions() and hasClickAction()).performClick()
@@ -132,6 +139,8 @@ class FolderHubSearchHostedInstrumentedTest {
         scene.dismissSheet()
 
         row(ALPHA_NAME).performTouchInput { longClick() }
+        scene.settle()
+        resultsList().performScrollToIndex(0)
         scene.settle()
         assertEquals("the selection bar is shown", 1, scene.count(selectionBar()))
         searchField().performTextClearance()
@@ -232,6 +241,12 @@ class FolderHubSearchHostedInstrumentedTest {
 
     private fun row(name: String): SemanticsNodeInteraction =
         composeRule.onAllNodes(hasClickAction() and hasText(name, substring = true)).onFirst()
+
+    private fun resultsList(): SemanticsNodeInteraction =
+        composeRule.onNode(hasScrollToIndexAction() and hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchOverlay)))
+
+    private fun rowDescription(name: String): String =
+        row(name).fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString()
 
     private fun assertSheetFor(name: String) {
         composeRule.onNodeWithText(scene.string(R.string.rename)).assertExists()

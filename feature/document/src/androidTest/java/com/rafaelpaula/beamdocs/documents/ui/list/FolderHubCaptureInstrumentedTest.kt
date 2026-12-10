@@ -99,17 +99,24 @@ class FolderHubCaptureInstrumentedTest {
         start(R8_FOLDERS, r8Documents())
         composeRule.onNodeWithTag(DocumentListTestTags.SegmentFolders).performClick()
         scene.settle()
+        // The host forces pl-PL, so the labels are looked up in Polish, not in the device locale.
         composeRule.onNode(
-            androidx.compose.ui.test.hasContentDescription(scene.string(com.rafaelpaula.beamdocs.core.ui.R.string.folder_filter_sort), substring = true)
+            androidx.compose.ui.test.hasContentDescription(polish(com.rafaelpaula.beamdocs.core.ui.R.string.folder_filter_sort), substring = true)
         ).performClick()
         scene.settle()
+        val pinnedOnly = com.rafaelpaula.beamdocs.core.ui.R.string.folder_show_filter_pinned_only
         composeRule.onNode(
-            androidx.compose.ui.test.hasText(scene.string(com.rafaelpaula.beamdocs.core.ui.R.string.folder_show_filter_pinned_only))
+            androidx.compose.ui.test.hasText(polish(pinnedOnly)) or androidx.compose.ui.test.hasText(scene.string(pinnedOnly)),
+            useUnmergedTree = true
         ).performClick()
         scene.settle()
         scene.dismissSheet()
         capture("filtered-pinned", CELLS[0], hasTestTag(FolderHubTestTags.Status))
     }
+
+    private fun polish(id: Int): String = composeRule.activity.createConfigurationContext(
+        android.content.res.Configuration(composeRule.activity.resources.configuration).apply { setLocale(java.util.Locale.forLanguageTag("pl-PL")) }
+    ).resources.getString(id)
 
     private fun start(folders: List<FolderItem>, documents: List<DocumentItem>, prepare: (FolderLibraryFake) -> Unit = {}) {
         scene.start(folders = folders, documents = documents, prepare = prepare) { content ->
