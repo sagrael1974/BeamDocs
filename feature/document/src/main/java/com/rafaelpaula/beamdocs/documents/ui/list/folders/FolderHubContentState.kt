@@ -63,18 +63,18 @@ internal data class FolderHubContentState(
     val query: String,
     val isSearchActive: Boolean,
     val isLoading: Boolean,
-    val shortcutItems: List<FolderHubShortcutItem>,
-    val hasRootShortcutRow: Boolean,
+    /** Unfiled documents: the `Bez folderu` tile exists only above zero. */
+    val unfiledDocumentCount: Int,
+    /** Custom folders before any filter; zero (and no filter) is the empty hub. */
+    val customFolderCount: Int,
     val visibleFolderItems: List<FolderHubItemUiModel>,
     val visibleDocumentItems: List<DocumentUiModel>,
     val visibleDocumentListItems: List<DocumentListItem>,
     val remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
     val selectableFolderIds: Set<Long>,
     val showSearchGlobalEmpty: Boolean,
-    val showFolderUtilityHeader: Boolean,
     val isFilterActionAvailable: Boolean,
-    val hasAnyDocuments: Boolean,
-    val usePinnedSections: Boolean
+    val hasAnyDocuments: Boolean
 )
 
 /**
@@ -106,10 +106,6 @@ internal fun rememberFolderHubContentState(
     }
     val query = search.query.trim()
     val isSearchActive = search.isActive || query.isNotBlank()
-    val shortcuts = rememberFolderHubShortcuts(
-        unfiledDocumentCount = hub.summary.unfiledDocuments,
-        isSearchActive = isSearchActive
-    )
     val visibleFolderItems = rememberVisibleFolderItems(
         hubItems = hub.items,
         customItems = customItems,
@@ -128,8 +124,8 @@ internal fun rememberFolderHubContentState(
         query = query,
         isSearchActive = isSearchActive,
         isLoading = data.isLoading,
-        shortcutItems = shortcuts.items,
-        hasRootShortcutRow = shortcuts.hasRootRow,
+        unfiledDocumentCount = hub.summary.unfiledDocuments,
+        customFolderCount = customItems.size,
         visibleFolderItems = visibleFolderItems,
         visibleDocumentItems = visibleDocumentItems,
         visibleDocumentListItems = visibleDocumentListItems,
@@ -139,13 +135,6 @@ internal fun rememberFolderHubContentState(
             search.uiState.documentSearchStatus == DocumentSearchStatus.Completed &&
             visibleFolderItems.isEmpty() &&
             visibleDocumentItems.isEmpty(),
-        showFolderUtilityHeader = shouldShowFolderRootUtilityHeader(
-            isSearchActive = isSearchActive,
-            activeQuickFilter = filters.activeQuickFilter,
-            showFilters = filters.showFilters,
-            customFolderCount = customItems.size,
-            query = query
-        ),
         isFilterActionAvailable = shouldShowFolderFilterAction(
             isSearchActive = isSearchActive,
             activeQuickFilter = filters.activeQuickFilter,
@@ -153,42 +142,8 @@ internal fun rememberFolderHubContentState(
             customFolderCount = customItems.size,
             query = query
         ),
-        hasAnyDocuments = hub.summary.totalDocuments > 0,
-        usePinnedSections = shouldUsePinnedFolderSections(
-            isSearchActive = isSearchActive,
-            activeQuickFilter = filters.activeQuickFilter,
-            showFilters = filters.showFilters,
-            items = visibleFolderItems
-        )
+        hasAnyDocuments = hub.summary.totalDocuments > 0
     )
-}
-
-/** Shortcut pills of the folders root, and whether the root shows a shortcut row at all. */
-private data class FolderHubShortcuts(
-    val items: List<FolderHubShortcutItem>,
-    val hasRootRow: Boolean
-)
-
-@Composable
-private fun rememberFolderHubShortcuts(
-    unfiledDocumentCount: Int,
-    isSearchActive: Boolean
-): FolderHubShortcuts {
-    val items = remember(unfiledDocumentCount, isSearchActive) {
-        folderHubShortcutItems(
-            unfiledDocumentCount = unfiledDocumentCount,
-            isSearchActive = isSearchActive
-        )
-    }
-    // The root row keeps its own derivation: search hides the pills, but the row is
-    // still what the scroll-to-folder index counts.
-    val hasRootRow = remember(unfiledDocumentCount) {
-        folderHubShortcutItems(
-            unfiledDocumentCount = unfiledDocumentCount,
-            isSearchActive = false
-        ).isNotEmpty()
-    }
-    return FolderHubShortcuts(items = items, hasRootRow = hasRootRow)
 }
 
 /**
@@ -252,14 +207,3 @@ private fun rememberVisibleFolderItems(
         }
     }
 }
-
-internal fun shouldUsePinnedFolderSections(
-    isSearchActive: Boolean,
-    activeQuickFilter: QuickFilter?,
-    showFilters: Set<FolderHubShowFilter>,
-    items: List<FolderHubItemUiModel>
-): Boolean =
-    !isSearchActive &&
-        activeQuickFilter == null &&
-        showFilters.isEmpty() &&
-        splitPinnedFolderSections(items).hasBothGroups

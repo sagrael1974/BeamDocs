@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders
 
-import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.folders.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
@@ -26,64 +25,6 @@ internal enum class FolderNameValidationIssue {
     TOO_LONG
 }
 
-internal enum class FolderHubShortcutKind {
-    UNFILED
-}
-
-internal sealed interface FolderHubShortcutTarget {
-    data class DocumentList(val filter: DocumentListFilter) : FolderHubShortcutTarget
-}
-
-internal data class FolderHubShortcutItem(
-    val kind: FolderHubShortcutKind,
-    val target: FolderHubShortcutTarget,
-    val count: Int
-)
-
-internal data class FolderHubShortcutPresentation(
-    val visibleCount: Int,
-    val semanticCount: Int
-)
-
-internal fun FolderHubShortcutItem.presentation(): FolderHubShortcutPresentation =
-    FolderHubShortcutPresentation(
-        visibleCount = count,
-        semanticCount = count
-    )
-
-internal data class FolderRootSections(
-    val pinnedItems: List<FolderHubItemUiModel>,
-    val regularItems: List<FolderHubItemUiModel>
-) {
-    val hasBothGroups: Boolean get() = pinnedItems.isNotEmpty() && regularItems.isNotEmpty()
-}
-
-/**
- * Visibility is intentional: only a non-empty destination appears, and search hides
- * the shortcut. `Bez folderu` is the only shortcut since S4 (2026-12-07): due dates
- * have their own tab, Terminy, and the `Z terminem` chip. Keep this routing policy
- * aligned with the Foldery contract in BeamDocs_UI_System.md.
- */
-internal fun folderHubShortcutItems(
-    unfiledDocumentCount: Int,
-    isSearchActive: Boolean
-): List<FolderHubShortcutItem> =
-    if (isSearchActive) {
-        emptyList()
-    } else {
-        buildList {
-            if (unfiledDocumentCount > 0) {
-                add(
-                    FolderHubShortcutItem(
-                        kind = FolderHubShortcutKind.UNFILED,
-                        target = FolderHubShortcutTarget.DocumentList(DocumentListFilter.UNASSIGNED),
-                        count = unfiledDocumentCount
-                    )
-                )
-            }
-        }
-    }
-
 /**
  * Show filters are persisted as enum names so they survive process death. Keys from an older
  * build are dropped instead of crashing, and [folderShowFilterKeysOf] always writes them back in
@@ -103,17 +44,6 @@ internal fun visibleActiveFolderFilterCount(
     isSearchActive: Boolean
 ): Int =
     if (isSearchActive) 0 else activeFolderFilterCount(filters)
-
-internal fun folderLibraryTitleRes(
-    isSearchActive: Boolean,
-    activeQuickFilter: QuickFilter?
-): Int =
-    when {
-        isSearchActive -> R.string.folders_search_results_title
-        activeQuickFilter == QuickFilter.Unfiled -> R.string.unfiled_documents
-        activeQuickFilter == QuickFilter.Recent -> R.string.quick_filter_recent
-        else -> R.string.folders_your_folders_section
-    }
 
 internal fun shouldShowFolderRootUtilityHeader(
     isSearchActive: Boolean,
@@ -174,14 +104,6 @@ internal fun FolderNameValidationIssue.errorTextRes(): Int =
         FolderNameValidationIssue.EMPTY -> R.string.rename_empty_error
         FolderNameValidationIssue.TOO_LONG -> R.string.error_folder_name_too_long
     }
-
-internal fun splitPinnedFolderSections(
-    items: List<FolderHubItemUiModel>
-): FolderRootSections =
-    FolderRootSections(
-        pinnedItems = items.filter { it.isPinned && it.kind == FolderHubItemKind.CUSTOM_FOLDER },
-        regularItems = items.filterNot { it.isPinned && it.kind == FolderHubItemKind.CUSTOM_FOLDER }
-    )
 
 fun sortFolderCards(
     customItems: List<FolderHubItemUiModel>,

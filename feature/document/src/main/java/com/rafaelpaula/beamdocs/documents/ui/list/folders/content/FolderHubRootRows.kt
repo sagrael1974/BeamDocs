@@ -2,94 +2,13 @@ package com.rafaelpaula.beamdocs.documents.ui.list.folders.content
 
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.ui.res.stringResource
-import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemKind
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemUiModel
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubRootGroupHeader
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubRow
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubRowActions
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubRowState
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.folderGroupPositionFor
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.splitPinnedFolderSections
-
-internal fun LazyListScope.folderRootRows(
-    items: List<FolderHubItemUiModel>,
-    usePinnedSections: Boolean,
-    selectedFolderIds: Set<Long>,
-    isSelectionMode: Boolean,
-    openSwipeFolderId: Long?,
-    onSwipeFolderChange: (Long?) -> Unit,
-    onFolderClick: (FolderItem) -> Unit,
-    onSystemUnfiledClick: () -> Unit,
-    onFolderOptionsClick: (FolderItem) -> Unit,
-    onFolderSelectionChange: (Long) -> Unit,
-    highlightedFolderId: Long? = null
-) {
-    val sections = splitPinnedFolderSections(items)
-    if (!usePinnedSections || !sections.hasBothGroups) {
-        folderRows(
-            items = items,
-            selectedFolderIds = selectedFolderIds,
-            isSelectionMode = isSelectionMode,
-            openSwipeFolderId = openSwipeFolderId,
-            onSwipeFolderChange = onSwipeFolderChange,
-            onFolderClick = onFolderClick,
-            onSystemUnfiledClick = onSystemUnfiledClick,
-            onFolderOptionsClick = onFolderOptionsClick,
-            onFolderSelectionChange = onFolderSelectionChange,
-            highlightedFolderId = highlightedFolderId
-        )
-        return
-    }
-
-    val pinnedItems = sections.pinnedItems
-    val regularItems = sections.regularItems
-    if (pinnedItems.isNotEmpty()) {
-        item(key = "folder_section_pinned") {
-            FolderHubRootGroupHeader(title = stringResource(R.string.folders_section_pinned))
-        }
-        folderRows(
-            items = pinnedItems,
-            keyPrefix = "pinned-folder",
-            showPinnedIndicator = false,
-            selectedFolderIds = selectedFolderIds,
-            isSelectionMode = isSelectionMode,
-            openSwipeFolderId = openSwipeFolderId,
-            onSwipeFolderChange = onSwipeFolderChange,
-            onFolderClick = onFolderClick,
-            onSystemUnfiledClick = onSystemUnfiledClick,
-            onFolderOptionsClick = onFolderOptionsClick,
-            onFolderSelectionChange = onFolderSelectionChange,
-            highlightedFolderId = highlightedFolderId
-        )
-    }
-    if (regularItems.isNotEmpty()) {
-        if (pinnedItems.isNotEmpty()) {
-            item(key = "folder_section_other") {
-                FolderHubRootGroupHeader(
-                    title = stringResource(R.string.folders_section_other),
-                    topPadding = BeamUi.space12
-                )
-            }
-        }
-        folderRows(
-            items = regularItems,
-            keyPrefix = "regular-folder",
-            selectedFolderIds = selectedFolderIds,
-            isSelectionMode = isSelectionMode,
-            openSwipeFolderId = openSwipeFolderId,
-            onSwipeFolderChange = onSwipeFolderChange,
-            onFolderClick = onFolderClick,
-            onSystemUnfiledClick = onSystemUnfiledClick,
-            onFolderOptionsClick = onFolderOptionsClick,
-            onFolderSelectionChange = onFolderSelectionChange,
-            highlightedFolderId = highlightedFolderId
-        )
-    }
-}
 
 internal fun LazyListScope.folderRows(
     items: List<FolderHubItemUiModel>,

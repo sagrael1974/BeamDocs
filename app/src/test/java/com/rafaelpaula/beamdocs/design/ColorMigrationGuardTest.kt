@@ -80,34 +80,17 @@ class ColorMigrationGuardTest {
             assertDoesNotContain(detailSource, ".tertiary")
         }
 
-        // The organizer redesign inlined the former attention-panel helpers into the
-        // shortcut pills and folder rows, but the approved semantic roles must survive:
-        // secondary ink for folder/system content and the muted neutral surface for
-        // status containers. The pills live in
-        // `folders/components/FolderHubShortcutRow.kt`.
-        val folderShortcutRow = source(
-            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubShortcutRow.kt"
+        // S3-B3b (2026-12-10) replaced the `Bez folderu` shortcut pill by the neutral tile of the
+        // hub grid. Its colours come only through the folder tone accessor (no folder = the
+        // neutral `bez-folderu` pair); the gradient of the pill and every warning role are gone.
+        val folderHubTile = source(
+            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/folders/components/FolderHubTile.kt"
         )
-        assertMatches(
-            folderShortcutRow,
-            Regex("""tint = palette\.iconSecondary""")
-        )
-        // 2026-09-21 superseded the flat `surfaceMuted` pill: the fill is a gradient
-        // from a quiet blue-grey (Unsortiert) tint into the group surface. The role is
-        // pinned so the tint cannot drift to amber. The Fristen shortcut left in S4.
-        assertMatches(
-            folderShortcutRow,
-            Regex("""UNFILED -> palette\.secondaryCont""")
-        )
-        assertMatches(
-            folderShortcutRow,
-            Regex("""BeamSurface\.groupContainer""")
-        )
-        // 2026-09-30 readability: the shared badge owns the full number; shortcuts
-        // keep their primary/secondary mapping and never use warning for existence.
-        assertContains(folderShortcutRow, "BeamCountBadge(")
-        assertContains(folderShortcutRow, "count = presentation.visibleCount")
-        assertContains(folderShortcutRow, "UNFILED -> BeamCountBadgeVariant.Secondary")
+        assertContains(folderHubTile, "folderVisualsOf(folderId = null, folderName = null)")
+        assertContains(folderHubTile, ".background(tone.container)")
+        assertDoesNotContain(folderHubTile, "Brush")
+        assertDoesNotContain(folderHubTile, "Gradient")
+        assertDoesNotContain(folderHubTile, "palette.warning")
         val countBadge = source(
             "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/components/BeamCountBadge.kt"
         )
@@ -115,7 +98,6 @@ class ColorMigrationGuardTest {
         // 2026-09-30 evening: tonal containers replace the solid primary/secondary fills.
         assertContains(countBadge, "Primary -> primaryCont to onPrimaryCont")
         assertContains(countBadge, "Secondary -> secondaryCont to onSecondaryCont")
-        assertDoesNotContain(folderShortcutRow, "palette.warning")
 
         // The secondary-ink rule for folder content belongs to the folder hub, not to
         // one file in it: `805e48ee` moved the row rendering into
