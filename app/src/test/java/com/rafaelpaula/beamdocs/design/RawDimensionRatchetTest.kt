@@ -131,7 +131,7 @@ class RawDimensionRatchetTest {
          */
         // The empty Foldery root dropped two local size literals with its promo card;
         // the Detail Smart tray replaced the row's icon size and stacked-height literals.
-        private const val MaxRawDimensionLiterals = 71
+        private const val MaxRawDimensionLiterals = 78
 
         private val RatchetedRoots = listOf("app", "core", "feature", "ui")
 

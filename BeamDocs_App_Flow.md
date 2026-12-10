@@ -800,7 +800,9 @@ root:
   which clears it. An empty library shows the all-documents empty state.
   Chips are not the shared view filter: Search and nested lists ignore them.
   Owner of membership and counts: `documentsAllSegmentOf`
-- `Foldery`: the folder hub below, unchanged, both shortcuts included
+- `Foldery`: the folder hub below (**2026-12-10 S3-B3b supersedes**
+  "unchanged, both shortcuts included": a grid of colour tiles, contract
+  "Folder hub (S3-B3b)" below)
 - a new entry opens on `Wszystkie` without a chip. Segment and chip are
   entry-local UI state of the Dokumenty entry: kept on return from Detail,
   from a drill-down or nested list, from Search and after a tab switch and
@@ -811,8 +813,8 @@ root:
   widened: a selected row that leaves a list by a background change stays
   selected (folder drill-down, nested `Bez folderu`, now the chips)
 - a tab reselect is consumed once (`DocumentsScreenState.onTabReselect`): the
-  visible root segment scrolls to its top (the hub also closes a swiped row);
-  in a drill-down it only counts as handled. A segment switch, a return from
+  visible root segment scrolls to its top (since S3-B3b the hub has no
+  swiped row to close); in a drill-down it only counts as handled. A segment switch, a return from
   Detail or a closed drill-down never replays it
 - return map: idle root Back (either segment) returns to Start and the tab
   opens fresh on its next visit ("Back on a tab root" in Redesign Decisions,
@@ -835,14 +837,85 @@ The folder hub (the `Foldery` segment) is the top-level organization surface:
 - smart document shortcuts should drill down through the shared
   `DocumentListFilter` contract (`all`, `recent`, `unassigned`) and reset
   shared list search/filter/selection state on entry
-- keep folder rename/delete options in the Folders tab
+- keep folder rename/delete options in the Folders tab (since S3-B3b reached
+  on the hub only through a tile's options button or its accessibility
+  action; contract 1 below)
 - **superseded 2026-12-07 S4a (D2):** the hub shows no `Terminy` shortcut;
   due dates are reached through the Terminy tab, the Start `Terminy` tile and
   the `Z terminem` chip. The shortcut row keeps only `Bez folderu` (shown
-  while unfiled documents exist)
+  while unfiled documents exist). **Superseded 2026-12-10 S3-B3b:** no
+  shortcut row; `Bez folderu` is the grid's first tile, at the same rule
 - do not show a reminder clock badge on the Foldery bottom-nav item
-- use existing folder IDs and filters; no separate folder data model
 - back from a folder drill-down returns to the Folders root
+- use existing folder IDs and filters; no separate folder data model
+
+Folder hub (S3-B3b, 2026-12-10; Rafael D2/D5 on 2026-12-09, P1-P6, P10, P11
+accepted with the build on 2026-12-10). The hub is one grid of tiles, one lazy
+item per line (`FolderHubGridEntries.kt` builds the keyed entries and lines,
+`components/FolderHubGrid.kt` and `FolderHubTile.kt` draw them): `Bez folderu`
+(only while unfiled documents exist), pinned folders, the rest by the chosen
+sort (`sortFolderCards`), `Nowy folder`; two columns below 600 dp, three from
+600 dp, four from 840 dp, from font scale 1.5 one, two, two. Show filters apply
+to custom folders only. With no custom folder and no filter the empty hub
+(illustration, title, body, `Utwórz folder`) stands in for the folder tiles and
+`Nowy folder`. Contracts (purpose, invariants, consumers, tests):
+
+1. **Folder options entry** (protected: destructive action flow; registered in
+   `docs/codex/PROTECTED_DECISION_REGISTRY.md`). Purpose: pin, rename and
+   delete a folder through one chain. Invariants: every trigger calls
+   `DocumentsAction.RequestDeleteFolder(folder)` -> `DocumentsFolderActions.requestDelete`,
+   which counts the folder's documents and, on success, sends `ShowFolderOptions`
+   -> `FolderOptionsBottomSheet` (pin / unpin, rename, delete with the count);
+   a failed count shows the existing error and no sheet; opening the sheet
+   writes nothing; delete always passes the shared confirmation dialog and
+   keeps the documents (they become unfiled). On the hub the only triggers are
+   the tile's options button (48 dp, top end) and the tile's accessibility
+   action of the same label (`cd_folder_options`); a tap opens the folder, a
+   long press and a horizontal swipe on a tile do nothing, and the hub shows no
+   selection bar. In the Search overlay the row's options button, its swipe
+   surface and the selection bar's single-folder action stay (P7: Search is
+   the known exception to "three dots = one item, long press = multi-select
+   only where bulk actions exist" until Rafael decides its follow-up).
+   `Bez folderu` and `Nowy folder` have no options. Consumers: the hub tile
+   (`FolderHubTile.kt`), the Search rows (`FolderHubRow`, `FolderHubSwipeRevealRow`,
+   `FolderHubSelectionBar`). (observed) The Search selection bar is the
+   results list's first item; after a long press it appears above the row the
+   list keeps in view and is reached by scrolling the results up. Tests:
+   `FolderHubGridInstrumentedTest` (B5, B7, B9), `FolderHubHostedInstrumentedTest`
+   (B6), `FolderHubSearchHostedInstrumentedTest` (B15).
+2. **Hub open and create.** Invariants: a folder tile calls `onFolderClick`
+   (`SetFilter(Folder)` on the `Foldery` segment, Back returns to it); the
+   `Bez folderu` tile calls `OpenDocumentListFilter(UNASSIGNED)` (the nested
+   list, Back returns to `Foldery`); `Nowy folder` and the empty hub's button
+   open `CreateFolderBottomSheet`, whose confirm calls `CreateFolder`;
+   dismissing the sheet creates nothing; a rejected or failed create shows the
+   existing error and the hub stays. (observed, F14) A successful create opens
+   the new folder once; no tile is outlined afterwards. Tests:
+   `FolderHubHostedInstrumentedTest` (B3, B4).
+3. **Search handoff.** Invariants: a folder created from Search closes Search
+   on the `Foldery` segment; the hub waits up to 1.5 s for the folder's tile in
+   the grid's keyed entries, scrolls until it is in the viewport, outlines it
+   (2 dp `primary`) for 1.2 s, once; a show filter that excludes it means no
+   scroll and no outline, also when the filter is removed later; leaving to a
+   folder and returning replays nothing. Owners: `DocumentsRouteState.onFolderCreatedFromSearch`,
+   `DocumentsTabRootContent` (stale-event guard), `FolderHubContent` (lookup by
+   folder id in the entries the grid renders, `folderHubGridTarget`).
+   (observed) Created from `Wszystkie`, the route switches to `Foldery` before
+   the create action. (observed) The route's event announcer handles one event
+   at a time and waits for each snackbar, so a second creation from Search
+   reaches the hub only after the first creation's snackbar is gone (about
+   4 s, after the 1.2 s outline); the outline then moves to the newer tile.
+   Tests: `FolderHubSearchHostedInstrumentedTest` (B13), `FolderHubGridEntriesTest`
+   (lookup with and without the status line and `Bez folderu`, second column).
+4. **Tab reselect.** Invariants: consumed once (`DocumentsScreenState.onTabReselect`);
+   on the hub it scrolls the grid to the top; inside a drill-down it does not
+   scroll the hub; nothing replays it, and scrolling the hub afterwards is not
+   undone. (observed) After opening a folder and Back the hub is at its top, as
+   on the base 09340c8a. Tests: `FolderHubHostedInstrumentedTest` (B14),
+   `DocumentsTabInstrumentedTest#oneReselectScrollsOnceAndIsNeverReplayed`.
+
+Removed hub triggers in S3-B3b: the swipe surface and the selection bar. The
+sheet, the rename and delete dialogs and the delete use case are unchanged.
 
 Selection mode:
 

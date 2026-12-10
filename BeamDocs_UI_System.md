@@ -1369,7 +1369,8 @@ future extraction, not a component to import.
 | `BeamScanFab` | Global primary scan action, never a bottom-nav tab. | `ShellScanFloatingAction`, `ShellRailScanAction` (`app/.../navigation/BottomNavScanAction.kt`) |
 | `BeamDocumentCard` | Rich document summary with thumbnail, title, metadata and status. | `HomeDocumentCard` with `DocumentCardPresentation`, one row for every saved-document list |
 | `BeamDocumentRow` | Compact document list item for dense library/search/folder views. | none separate: `HomeDocumentCard` is the row (2026-09-24) |
-| `BeamFolderCard` / `BeamFolderRow` | Folder entry with count, status and system-folder handling. | `FolderHubRow` (Foldery), `FolderPickerRow` (pickers) |
+| `BeamFolderCard` / `BeamFolderRow` | Folder entry with count, status and system-folder handling. | `FolderHubRow` (Search overlay folder rows only since S3-B3b), `FolderPickerRow` (pickers) |
+| Folder hub tile (S3-B3b) | Redesign B `Foldery` hub: colour tile per folder, neutral `Bez folderu` tile, dashed `Nowy folder` tile. | `FolderHubFolderTile`, `FolderHubUnfiledTile`, `FolderHubNewFolderTile` (`folders/components/FolderHubTile.kt`) |
 | `BeamPrivacyBadge` | Short semantic trust signal such as on-device, local OCR or no cloud. | none yet |
 | `BeamStatusBanner` | Inline state message for info, success, warning or error. | none yet |
 | `BeamProgressCard` | OCR, export, backup or restore work status with retry when relevant. | none yet (`OcrStatusPill`, `BackupStatusRow` are feature-local) |
@@ -1682,6 +1683,42 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
   Do not add swipe delete, full-swipe auto-open or multiple revealed actions.
   The in-row kebab must fade, disable or otherwise stop competing while reveal
   is open.
+- **Folder hub tile grid (S3-B3b, 2026-12-10; sheet R8 b, Rafael D2/D5)
+  supersedes, for the Redesign B `Foldery` hub,** the shortcut row, the
+  `Przypięte` section, "Custom folder row cards are the production Foldery
+  library layout ... do not reintroduce the two-column grid", "Avoid colorful
+  user-folder identities" and the swipe reveal and selection on the root above.
+  `BeamFolderRow`, the swipe rule and the selection bar now describe the
+  Search overlay's folder rows only. Grid: one lazy item per line, gap 10, the
+  hub's page margin; 2 columns below 600 dp, 3 from 600 dp, 4 from 840 dp
+  (`BeamUi.WidthClass` of the hub's width), from font scale 1.5: 1, 2, 2; tiles
+  of one line share one height. Tile: min height 104 (never fixed), radius
+  24, padding 12, fill = `BeamFolderTone.container`, no outline; squircle 36
+  (`BeamFolderSquircle`, glyph 18) at the top; the name (`titleMedium`, two
+  lines, ellipsis) and the count line (`labelMedium` 13 / 600,
+  `folder_document_count`) as one block at the bottom, the count directly
+  under the name, the free space between squircle and name, at least 12
+  (`BeamUi.space12`, sheet R8 b's spacer; also between the `Nowy folder` icon
+  and its label); a one-line tile is padding + squircle + 12 + name + count +
+  padding (or 104 if more), a two-line tile one name line more. Pinned: `BeamIcons.Pin` 14 dp before the count. Options:
+  `BeamIcons.MoreVertical` in tone content inside a 48 dp target at the top
+  end. Tone and glyph come only from `folderVisualsOf`. `Bez folderu`: neutral
+  pair, archive glyph, no options, no pin. `Nowy folder`: no fill, 1.5 dp
+  dashed outline (10 on / 7 off) in `textSub`, `BeamIcons.Add` 24 dp top
+  start, label `titleMedium` in `textSub` at the bottom. Created from Search:
+  2 dp `primary` outline for 1.2 s. Loading: four static tiles of the same
+  shape filled with `surface-low` (dark 1.18:1, light 1.10:1 on the page;
+  Start's skeleton keeps `ListSkeletonBlock`). Active show filter: one
+  full-width status line above the grid (`caption`, `textSub`, tap resets).
+  Accessibility: a tile is one button node reading name, count and, when
+  pinned, `folder_pinned`; it carries a custom action `cd_folder_options`; the
+  visible options button is a node of its own with the same label. Gestures
+  (app rule, stated for the hub): three dots = the actions of one item; long
+  press = multi-select only where bulk actions exist, so the hub tile has no
+  long press and no swipe; Search's folder selection is the existing exception
+  until its follow-up is decided (P7). Radius 24, squircle 36, glyph 18, pin
+  14 and the dash have no `docs/design.md` token (local constants in
+  `FolderHubTile.kt`; difference list of S3-B3b).
 - Keep the same global bottom shell on Folders, including the floating Scan
   action when the shell is visible. The Foldery item is selected; Scan remains
   an action, not a tab. Folders should be judged screen-to-screen against Start

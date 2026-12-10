@@ -1376,8 +1376,10 @@ Folder appearance (colour: S3-B3a1, Rafael D4 and D8; glyph: S3-B3a2, Rafael D3;
 - Consumers: the shared document card (`DocumentCardThumbnail`, `DocumentFolderBadge.kt`) on Start,
   `Wszystkie` (any chip), the nested `Wszystkie` / `Ostatnie` lists (badge), and without the badge on a
   folder drill-down, the nested `Bez folderu` route and the unfiled list reached through the Move
-  snackbar's `Pokaż`; the hub tile and the folder hero (S3-B3b, S3-B3c) later. Glyph half: no screen yet
-  (tile in S3-B3b, hero in S3-B3c).
+  snackbar's `Pokaż`; since S3-B3b (2026-12-10) the `Foldery` hub tile (`FolderHubTile.kt`: tone and glyph
+  through `folderVisualsOf`, remembered per folder id and name; `Bez folderu` neutral with the archive
+  glyph; tests `FolderHubGridInstrumentedTest`, `FolderHubCaptureInstrumentedTest` captures); the folder
+  hero (S3-B3c) later. Glyph half: the hub tile's squircle since S3-B3b; the hero in S3-B3c.
 - Tests per invariant: 1 `FolderAppearanceTest`, `FolderVisualsTest`, `BeamFolderToneTest`; 2
   `BeamFolderToneTest`, `DocumentCardFolderToneInstrumentedTest`; 3 `DocumentCardFolderToneInstrumentedTest`
   (badge text and merged semantics), `DocumentCardFolderBadgeLayoutInstrumentedTest`; 4

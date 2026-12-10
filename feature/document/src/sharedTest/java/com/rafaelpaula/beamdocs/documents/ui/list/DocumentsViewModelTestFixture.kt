@@ -51,7 +51,7 @@ internal fun createDocumentsViewModel(
     dispatcher: TestDispatcher,
     repository: FakeDocumentsRepository,
     remindersRepository: FakeDocumentRemindersRepository = FakeDocumentRemindersRepository(),
-    foldersRepository: FakeFoldersRepository = FakeFoldersRepository(),
+    foldersRepository: FoldersRepository = FakeFoldersRepository(),
     analytics: AnalyticsTracker = AnalyticsTracker()
 ): DocumentsViewModel {
     return DocumentsViewModel(
@@ -250,7 +250,10 @@ internal class FakeDocumentsRepository(
             }
         }
     }
-    override suspend fun getDocumentCountByFolder(folderId: Long): Int = 0
+    /** Answers the folder count lookup when set (the folder library fake); 0 otherwise. */
+    var folderCountSource: (suspend (Long) -> Int)? = null
+
+    override suspend fun getDocumentCountByFolder(folderId: Long): Int = folderCountSource?.invoke(folderId) ?: 0
     override suspend fun updateSmartMetadata(id: Long, category: String?, suggestedName: String?) = Unit
 
     override suspend fun updateManualDocumentType(id: Long, documentType: DocumentType) = Unit
