@@ -1697,8 +1697,10 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
   (`BeamFolderSquircle`, glyph 18) at the top; the name (`titleMedium`, two
   lines, ellipsis) and the count line (`labelMedium` 13 / 600,
   `folder_document_count`) as one block at the bottom, the count directly
-  under the name, the free space between squircle and name; a one-line tile at
-  100 % is 104 dp. Pinned: `BeamIcons.Pin` 14 dp before the count. Options:
+  under the name, the free space between squircle and name, at least 12
+  (`BeamUi.space12`, sheet R8 b's spacer; also between the `Nowy folder` icon
+  and its label); a one-line tile is padding + squircle + 12 + name + count +
+  padding (or 104 if more), a two-line tile one name line more. Pinned: `BeamIcons.Pin` 14 dp before the count. Options:
   `BeamIcons.MoreVertical` in tone content inside a 48 dp target at the top
   end. Tone and glyph come only from `folderVisualsOf`. `Bez folderu`: neutral
   pair, archive glyph, no options, no pin. `Nowy folder`: no fill, 1.5 dp

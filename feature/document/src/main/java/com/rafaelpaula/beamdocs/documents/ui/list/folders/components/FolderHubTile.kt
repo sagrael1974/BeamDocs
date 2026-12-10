@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -101,7 +102,7 @@ internal fun FolderHubFolderTile(
             size = FolderTileSquircleSize,
             glyphSize = FolderTileGlyphSize
         )
-        Spacer(Modifier.weight(1f))
+        FolderHubTileNameGap()
         FolderHubTileName(name = item.name, tone = visuals.tone)
         FolderHubTileCount(countText = countText, tone = visuals.tone, isPinned = item.isPinned)
     }
@@ -129,7 +130,7 @@ internal fun FolderHubUnfiledTile(
             size = FolderTileSquircleSize,
             glyphSize = FolderTileGlyphSize
         )
-        Spacer(Modifier.weight(1f))
+        FolderHubTileNameGap()
         FolderHubTileName(name = label, tone = visuals.tone)
         FolderHubTileCount(countText = countText, tone = visuals.tone, isPinned = false)
     }
@@ -172,7 +173,7 @@ internal fun FolderHubNewFolderTile(
             tint = ink,
             modifier = Modifier.size(BeamUi.iconLg)
         )
-        Spacer(Modifier.weight(1f))
+        FolderHubTileNameGap()
         Text(
             text = stringResource(R.string.new_folder_title),
             style = MaterialTheme.typography.titleMedium,
@@ -208,10 +209,10 @@ private fun FolderHubTileFrame(
             .semantics { contentDescription = description }
     ) {
         // Sheet R8 b: the squircle at the top, name and count as one block at the bottom (the
-        // count directly under the name), the free space between the squircle and the name. The
-        // column carries the minimum and the line's height itself, so the block sits at the
-        // bottom of every tile of a line (B2: tiles of one line have one height); a one-line
-        // tile at 100 % is the minimum, 104 dp.
+        // count directly under the name), the free space between the squircle and the name, at
+        // least the sheet's 12 dp. The column carries the minimum and the line's height itself, so
+        // the block sits at the bottom of every tile of a line (B2: tiles of one line have one
+        // height); the tile is never under 104 dp.
         Column(
             modifier = Modifier
                 .heightIn(min = FolderTileMinHeight)
@@ -231,6 +232,17 @@ private fun FolderHubTileFrame(
             )
         }
     }
+}
+
+/**
+ * Sheet R8 b's space above the name: at least [BeamUi.space12] (the probe's
+ * `Spacer(height(12.dp).weight(1f))`), then the tile's free height, so a two-line name never
+ * touches the squircle or the add icon.
+ */
+@Composable
+private fun ColumnScope.FolderHubTileNameGap() {
+    Spacer(Modifier.height(BeamUi.space12))
+    Spacer(Modifier.weight(1f))
 }
 
 @Composable

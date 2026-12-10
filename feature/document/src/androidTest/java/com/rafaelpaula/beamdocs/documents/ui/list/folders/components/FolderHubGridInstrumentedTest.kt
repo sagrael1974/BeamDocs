@@ -133,27 +133,35 @@ class FolderHubGridInstrumentedTest {
     }
 
     @Test
-    fun b2AOneLineTileIsTheMinimumHeightWithTheCountDirectlyUnderTheNameAtTheBottom() {
-        // Sheet R8 b: squircle at the top, name and count one block at the bottom of the tile.
+    fun b2ATileKeepsTheSheetGapAboveTheNameAndTheCountDirectlyUnderItAtTheBottom() {
+        // Sheet R8 b: squircle at the top, at least 12 dp (the probe's spacer) to the name, name
+        // and count one block at the bottom of the tile; the tile is never under 104 dp.
         val folders = listOf(folder(8L, "Dom"), folder(9L, "Auto"), folder(7L, LONG_NAME), folder(10L, "Praca"))
         show(Scene(folders, documentsIn(folders), width = 360, scale = 1f))
-        val dom = bounds(FolderHubTestTags.tile(8L))
-        assertEquals("one-line tile height at 360 dp / 1.0", 104f, dom.height, 0.5f)
+        fun content(id: Long) =
+            12f + 36f + 12f + part(FolderHubTestTags.Name, id).height + part(FolderHubTestTags.Count, id).height + 12f
         listOf(8L, 9L, 7L, 10L).forEach { id ->
             val name = part(FolderHubTestTags.Name, id)
             val count = part(FolderHubTestTags.Count, id)
             val tile = bounds(FolderHubTestTags.tile(id))
+            assertTrue("tile $id: at least 104 dp (${tile.height})", tile.height >= 104f - 0.5f)
+            val gap = name.top - (tile.top + 12f + 36f)
+            assertTrue("tile $id: squircle -> name at least 12 dp ($gap)", gap >= 12f - 0.5f)
             assertEquals("tile $id: count top = name bottom", name.bottom, count.top, 0.5f)
             assertEquals("tile $id: block at the bottom (padding 12)", tile.bottom - 12f, count.bottom, 0.5f)
         }
-        // Name A-Z: Auto | Dokumenty..., then Dom | Praca. The two-line name grows its line by
-        // one name line and Auto follows it; the Dom line stays at the minimum.
+        // Name A-Z: Auto | Dokumenty..., then Dom | Praca. A one-line tile is padding, squircle,
+        // gap, name, count, padding (or the minimum); the two-line name grows its line by one name
+        // line and Auto follows it.
+        val dom = bounds(FolderHubTestTags.tile(8L))
+        assertEquals("one-line tile at 360 dp / 1.0", maxOf(104f, content(8L)), dom.height, 0.5f)
+        assertEquals(1, nameLayout(8L).lineCount)
         val long = bounds(FolderHubTestTags.tile(7L))
-        val content = 12f + 36f + part(FolderHubTestTags.Name, 7L).height + part(FolderHubTestTags.Count, 7L).height + 12f
-        assertTrue("two-line tile above the minimum (${long.height})", long.height > 104f)
-        assertEquals("two-line tile = padding, squircle, name, count, padding; no gap", content, long.height, 0.5f)
+        assertEquals(2, nameLayout(7L).lineCount)
+        assertEquals("two-line tile = padding, squircle, 12 dp, name, count, padding", content(7L), long.height, 0.5f)
+        assertTrue("two-line tile above the one-line tile", long.height > dom.height)
         assertEquals(long.height, bounds(FolderHubTestTags.tile(9L)).height, 0.5f)
-        assertEquals(104f, bounds(FolderHubTestTags.tile(10L)).height, 0.5f)
+        assertEquals(dom.height, bounds(FolderHubTestTags.tile(10L)).height, 0.5f)
     }
 
     private fun part(tag: String, folderId: Long): Rect = composeRule.onNode(
