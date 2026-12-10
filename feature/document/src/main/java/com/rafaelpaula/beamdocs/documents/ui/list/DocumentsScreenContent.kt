@@ -22,7 +22,6 @@ import com.rafaelpaula.beamdocs.documents.ui.list.content.DocumentsTabRootConten
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootData
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeLoadingContent
-import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
 
 /**
  * Cross-fades between the pages of the documents screen ([DocumentsPageCrossfade]): a new page
@@ -268,6 +267,7 @@ private fun DocumentsScreenBinding.isListHeaderVisible(
 ): Boolean =
     !state.isSearchMode &&
         !forceDocumentList &&
+        !isFolderInterior &&
         !shouldHideHeaderToolbarForEmptyFolder(
             isSearchMode = state.isSearchMode,
             currentFilter = filters.currentFilter,
@@ -293,7 +293,8 @@ private fun DocumentsScreenBinding.listHeader(
 /**
  * The hero and heading of a list scoped to one folder ([isScopedToOneFolder], the one owner), or
  * `null`: on every other list and while inline Search is open (P12). The name is the bar's
- * [selectedViewLabel]; the count is the folder's own total; the pill calls the one sort dialog.
+ * [folderInteriorName]; the count is the folder's own total; the pill calls the one sort dialog;
+ * the list reports the hero on screen to [DocumentsScreenState.reportFolderHero] for the bar.
  */
 @Composable
 private fun DocumentsScreenBinding.folderInterior(
@@ -301,14 +302,16 @@ private fun DocumentsScreenBinding.folderInterior(
     state: DocumentsScreenState,
     folderTotal: Int
 ): FolderInterior? {
-    if (state.isSearchMode || !isScopedToOneFolder(filters.currentFilter, filters.documentListFilter)) return null
+    if (state.isSearchMode || !isFolderInterior) return null
+    val page = pageKey
     return FolderInterior(
         folderId = (filters.currentFilter as? FolderFilter.Folder)?.id,
-        name = selectedViewLabel(filters.currentFilter, filters.quickFilter, folders),
+        name = folderInteriorName(),
         documentCount = folderTotal,
         sortLabel = stringResource(sortOrder.labelRes()),
         onSortClick = listActions(state, overflowVisible = false).onSortClick,
-        sortEnabled = !modes.isSelectionMode
+        sortEnabled = !modes.isSelectionMode,
+        onHeroOnScreenChanged = { onScreen -> state.reportFolderHero(page, onScreen) }
     )
 }
 

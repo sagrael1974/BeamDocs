@@ -75,6 +75,13 @@ internal fun DocumentsList(
     presentation: DocumentsListPresentation = DocumentsListPresentation(),
     modifier: Modifier = Modifier
 ) {
+    presentation.interior?.let { interior ->
+        ReportFolderHeroOnScreen(
+            listState = layout.listState,
+            heroInList = data.documents.isNotEmpty(),
+            onChanged = interior.onHeroOnScreenChanged
+        )
+    }
     if (data.documents.isEmpty()) {
         DocumentsListEmpty(filters, layout, callbacks.onAction, presentation.interior, modifier)
         return

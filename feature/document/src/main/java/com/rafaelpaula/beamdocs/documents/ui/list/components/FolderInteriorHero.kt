@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +23,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +55,8 @@ import com.rafaelpaula.beamdocs.documents.ui.list.folders.folderVisualsOf
  * @property name the folder name as the bar names it (`selectedViewLabel`).
  * @property documentCount the folder's own total (`HomeViewCounts.inView`), never a fraction.
  * @property sortLabel the current sort label; the pill opens the screen's one sort dialog.
+ * @property onHeroOnScreenChanged the list reports here whether the hero is on screen; the bar
+ *   reads it from `DocumentsScreenState` to name the folder once the hero has scrolled off (P8).
  */
 @Immutable
 internal data class FolderInterior(
@@ -58,8 +65,30 @@ internal data class FolderInterior(
     val documentCount: Int,
     val sortLabel: String,
     val onSortClick: () -> Unit,
-    val sortEnabled: Boolean
+    val sortEnabled: Boolean,
+    val onHeroOnScreenChanged: (Boolean) -> Unit
 )
+
+/**
+ * Reports whether the hero is on screen: once on start and again on every change. In a list
+ * ([heroInList]) the hero is the first item of [listState] and counts as off screen once no part
+ * of it is visible; an empty list draws it above its empty state, always on screen.
+ */
+@Composable
+internal fun ReportFolderHeroOnScreen(
+    listState: LazyListState,
+    heroInList: Boolean,
+    onChanged: (Boolean) -> Unit
+) {
+    val report by rememberUpdatedState(onChanged)
+    LaunchedEffect(listState, heroInList) {
+        if (heroInList) {
+            snapshotFlow { listState.firstVisibleItemIndex == 0 }.collect { report(it) }
+        } else {
+            report(true)
+        }
+    }
+}
 
 /** The folder's hero card: squircle, name (at most three lines, full in semantics) and count. */
 @Composable
@@ -209,6 +238,8 @@ internal object FolderInteriorTestTags {
     const val SortLabel = "folder_interior_sort_label"
     const val EmptyFolder = "folder_interior_empty"
     const val ViewAllButton = "folder_interior_view_all"
+    const val Bar = "folder_interior_bar"
+    const val BarTitle = "folder_interior_bar_title"
 }
 
 /** Sheet R2 a shapes; the sizes live in [BeamFolderInterior]. */
