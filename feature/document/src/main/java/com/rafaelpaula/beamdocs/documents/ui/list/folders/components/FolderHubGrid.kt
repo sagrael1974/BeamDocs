@@ -54,7 +54,7 @@ internal fun LazyListScope.folderHubGrid(
     actions: FolderHubGridActions
 ) {
     items(items = lines, key = { it.key }) { line ->
-        val entry = line.entries.single().takeIf { line.isFullWidth }
+        val entry = if (line.isFullWidth) line.entries.single() else null
         when (entry) {
             is FolderHubGridEntry.Status -> FolderHubStatusLine(entry.activeFilterCount, actions.onResetFilters)
             FolderHubGridEntry.Empty -> FolderHubEmptyItem(centerEmpty, actions.onCreateFolderClick)

@@ -25,6 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
@@ -157,6 +161,7 @@ internal fun FolderHubNewFolderTile(
                     )
                 )
             }
+            .noClickAfterLongPressOrDrag()
             .clickable(role = Role.Button, onClick = onClick)
             .testTag(FolderHubTestTags.NewFolder)
             .padding(BeamUi.space12),
@@ -198,6 +203,7 @@ private fun FolderHubTileFrame(
             .heightIn(min = FolderTileMinHeight)
             .clip(FolderTileShape)
             .background(tone.container)
+            .noClickAfterLongPressOrDrag()
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }
     ) {
@@ -259,6 +265,31 @@ private fun FolderHubTileCount(countText: String, tone: BeamFolderTone, isPinned
             color = tone.content,
             modifier = Modifier.testTag(FolderHubTestTags.Count)
         )
+    }
+}
+
+/**
+ * D5: a long press and a drag across a tile do nothing. `clickable` alone would still open the
+ * folder when the finger lifts after a long hold or a sideways swipe inside the tile, so this
+ * modifier, placed before it, consumes such an up in the initial pass and the click never fires.
+ * A plain tap, the semantics click and the keyboard are untouched.
+ */
+private fun Modifier.noClickAfterLongPressOrDrag(): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var cancelled = false
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) cancelled = true
+            if (change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis) {
+                cancelled = true
+            }
+            if (!change.pressed) {
+                if (cancelled) change.consume()
+                break
+            }
+        }
     }
 }
 
