@@ -235,8 +235,8 @@ private fun FolderHubTileFrame(
 }
 
 /**
- * Sheet R8 b's space above the name: at least [BeamUi.space12] (the probe's
- * `Spacer(height(12.dp).weight(1f))`), then the tile's free height, so a two-line name never
+ * Sheet R8 b's space above the name: at least [BeamUi.space12] (the probe's weighted spacer
+ * with a 12 dp height), then the tile's free height, so a two-line name never
  * touches the squircle or the add icon.
  */
 @Composable
