@@ -257,7 +257,13 @@ class FolderHubGridInstrumentedTest {
             composeRule.runOnIdle { action.action() }
             assertEquals(listOf(7L), optionClicks)
             assertEquals(emptyList<Long>(), folderClicks)
-            val target = composeRule.onNodeWithTag(FolderHubTestTags.options(7L)).getUnclippedBoundsInRoot()
+            // TalkBack's activation is the node's click action; the tile's pointer filter
+            // (no click after a long hold or a drag) must not stand in its way.
+            tile.performSemanticsAction(SemanticsActions.OnClick)
+            composeRule.waitForIdle()
+            assertEquals("accessibility click opens the folder", listOf(7L), folderClicks)
+            assertEquals(listOf(7L), optionClicks)
+            val target =composeRule.onNodeWithTag(FolderHubTestTags.options(7L)).getUnclippedBoundsInRoot()
             listOf(FolderHubTestTags.Name, FolderHubTestTags.Count).forEach { part ->
                 val text = composeRule.onNode(
                     hasTestTag(part) and hasAnyAncestor(hasTestTag(FolderHubTestTags.tile(7L))),

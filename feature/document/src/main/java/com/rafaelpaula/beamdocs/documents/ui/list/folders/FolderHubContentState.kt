@@ -73,8 +73,7 @@ internal data class FolderHubContentState(
     val remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
     val selectableFolderIds: Set<Long>,
     val showSearchGlobalEmpty: Boolean,
-    val isFilterActionAvailable: Boolean,
-    val hasAnyDocuments: Boolean
+    val isFilterActionAvailable: Boolean
 )
 
 /**
@@ -141,8 +140,7 @@ internal fun rememberFolderHubContentState(
             showFilters = filters.showFilters,
             customFolderCount = customItems.size,
             query = query
-        ),
-        hasAnyDocuments = hub.summary.totalDocuments > 0
+        )
     )
 }
 
