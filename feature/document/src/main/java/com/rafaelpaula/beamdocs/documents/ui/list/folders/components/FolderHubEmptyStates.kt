@@ -49,7 +49,6 @@ internal fun FolderHubNoCustomFoldersEmpty(
         Text(
             text = stringResource(R.string.folders_empty_no_documents_title),
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center
         )
         Text(
