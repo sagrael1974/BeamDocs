@@ -60,6 +60,37 @@ class FolderSearchPositionHostedInstrumentedTest {
         steps.assertAtRest("AC1 (b)", before, title = DOM_NAME)
     }
 
+    /**
+     * AC1 (a), frames before the stream: the Back sequence goes through the activity's dispatcher
+     * with the stream scheduler held, so frames are drawn after Search closes and before the 300 ms
+     * debounce lets the blank query through, as when a user presses Back.
+     * [ac1aAQueryThatFilteredLeftByBackReturnsToTheAnchor] keeps the settled shape (the scene's `back()` passes the debounce before a frame is drawn),
+     * which stage 1 showed red on the base; only this shape tells the rule that reads the result's
+     * identity from one that reads the live query field (MU3), because they differ only in that window.
+     */
+    @Test
+    fun ac1aFramesBeforeTheStreamLeftByBackReturnToTheAnchor() {
+        val before = steps.scrolledDomWithQ11()
+        steps.leaveByBackHoldingStream()
+        scene.settle()
+        steps.assertAtRest("AC1 (a) frames before the stream", before, title = DOM_NAME)
+    }
+
+    /**
+     * AC1 (b), frames before the stream: the close arrow, then frames drawn before the stream
+     * scheduler passes the debounce, then the stream. Both shapes exist for the reason given at
+     * [ac1aFramesBeforeTheStreamLeftByBackReturnToTheAnchor].
+     */
+    @Test
+    fun ac1bFramesBeforeTheStreamLeftByTheArrowReturnToTheAnchor() {
+        val before = steps.scrolledDomWithQ11()
+        composeRule.onNode(hasContentDescription(scene.string(R.string.cd_search_close))).performClick()
+        composeRule.waitForIdle()
+        steps.assertSearchLeft()
+        scene.settle()
+        steps.assertAtRest("AC1 (b) frames before the stream", before, title = DOM_NAME)
+    }
+
     /** AC3 (a): the top of `Dom`, Search opened and left without a query. */
     @Test
     fun ac3aAtTheTopSearchWithoutAQueryKeepsHeroHeadingAndFirstCard() {
