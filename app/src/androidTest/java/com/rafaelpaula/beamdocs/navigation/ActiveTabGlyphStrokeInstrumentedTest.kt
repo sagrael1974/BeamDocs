@@ -46,23 +46,23 @@ class ActiveTabGlyphStrokeInstrumentedTest {
         File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "s3b2c/captures").apply { mkdirs() }
     }
 
-    @Test fun barLight100() = check(GlyphSurface.Bar, dark = false, scale = 1f)
+    @Test fun barLight100() = assertTabStrokes(GlyphSurface.Bar, dark = false, scale = 1f)
 
-    @Test fun barDark100() = check(GlyphSurface.Bar, dark = true, scale = 1f)
+    @Test fun barDark100() = assertTabStrokes(GlyphSurface.Bar, dark = true, scale = 1f)
 
-    @Test fun barLight200() = check(GlyphSurface.Bar, dark = false, scale = 2f)
+    @Test fun barLight200() = assertTabStrokes(GlyphSurface.Bar, dark = false, scale = 2f)
 
-    @Test fun barDark200() = check(GlyphSurface.Bar, dark = true, scale = 2f)
+    @Test fun barDark200() = assertTabStrokes(GlyphSurface.Bar, dark = true, scale = 2f)
 
-    @Test fun railLight100() = check(GlyphSurface.Rail, dark = false, scale = 1f)
+    @Test fun railLight100() = assertTabStrokes(GlyphSurface.Rail, dark = false, scale = 1f)
 
-    @Test fun railDark100() = check(GlyphSurface.Rail, dark = true, scale = 1f)
+    @Test fun railDark100() = assertTabStrokes(GlyphSurface.Rail, dark = true, scale = 1f)
 
-    @Test fun railLight200() = check(GlyphSurface.Rail, dark = false, scale = 2f)
+    @Test fun railLight200() = assertTabStrokes(GlyphSurface.Rail, dark = false, scale = 2f)
 
-    @Test fun railDark200() = check(GlyphSurface.Rail, dark = true, scale = 2f)
+    @Test fun railDark200() = assertTabStrokes(GlyphSurface.Rail, dark = true, scale = 2f)
 
-    private fun check(surface: GlyphSurface, dark: Boolean, scale: Float) {
+    private fun assertTabStrokes(surface: GlyphSurface, dark: Boolean, scale: Float) {
         val host = GlyphHost(surface, dark, scale)
         composeRule.setContent { host.Content() }
         val name = "${surface.name.lowercase()}_${if (dark) "dark" else "light"}_${(scale * 100).roundToInt()}"
