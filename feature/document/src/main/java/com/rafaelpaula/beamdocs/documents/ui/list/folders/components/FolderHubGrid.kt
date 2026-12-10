@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -19,13 +20,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.list.components.ListSkeletonBlock
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubGridEntry
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubGridLine
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
@@ -102,14 +103,20 @@ private fun FolderHubTileLine(
     }
 }
 
-/** P2: a loading tile, one static block in the tile's shape and minimum height. */
+/**
+ * P2: a loading tile, one static block in the tile's shape and minimum height, no shimmer, no
+ * text, no semantics. Filled with the `surface-low` role (Rafael 2026-12-10, B12 variant b): the
+ * shared list skeleton composites to 1.04:1 on the dark page, under the 1.07:1 floor; Start keeps
+ * the shared block.
+ */
 @Composable
 private fun FolderHubSkeletonTile(modifier: Modifier) {
-    ListSkeletonBlock(
+    Box(
         modifier = modifier
             .heightIn(min = FolderTileMinHeight)
-            .testTag(FolderHubTestTags.Skeleton),
-        radius = FolderTileRadius
+            .clip(FolderTileShape)
+            .background(BeamColors.current.surfaceLow)
+            .testTag(FolderHubTestTags.Skeleton)
     )
 }
 

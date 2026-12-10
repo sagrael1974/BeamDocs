@@ -133,6 +133,35 @@ class FolderHubGridInstrumentedTest {
     }
 
     @Test
+    fun b2AOneLineTileIsTheMinimumHeightWithTheCountDirectlyUnderTheNameAtTheBottom() {
+        // Sheet R8 b: squircle at the top, name and count one block at the bottom of the tile.
+        val folders = listOf(folder(8L, "Dom"), folder(9L, "Auto"), folder(7L, LONG_NAME), folder(10L, "Praca"))
+        show(Scene(folders, documentsIn(folders), width = 360, scale = 1f))
+        val dom = bounds(FolderHubTestTags.tile(8L))
+        assertEquals("one-line tile height at 360 dp / 1.0", 104f, dom.height, 0.5f)
+        listOf(8L, 9L, 7L, 10L).forEach { id ->
+            val name = part(FolderHubTestTags.Name, id)
+            val count = part(FolderHubTestTags.Count, id)
+            val tile = bounds(FolderHubTestTags.tile(id))
+            assertEquals("tile $id: count top = name bottom", name.bottom, count.top, 0.5f)
+            assertEquals("tile $id: block at the bottom (padding 12)", tile.bottom - 12f, count.bottom, 0.5f)
+        }
+        // Name A-Z: Auto | Dokumenty..., then Dom | Praca. The two-line name grows its line by
+        // one name line and Auto follows it; the Dom line stays at the minimum.
+        val long = bounds(FolderHubTestTags.tile(7L))
+        val content = 12f + 36f + part(FolderHubTestTags.Name, 7L).height + part(FolderHubTestTags.Count, 7L).height + 12f
+        assertTrue("two-line tile above the minimum (${long.height})", long.height > 104f)
+        assertEquals("two-line tile = padding, squircle, name, count, padding; no gap", content, long.height, 0.5f)
+        assertEquals(long.height, bounds(FolderHubTestTags.tile(9L)).height, 0.5f)
+        assertEquals(104f, bounds(FolderHubTestTags.tile(10L)).height, 0.5f)
+    }
+
+    private fun part(tag: String, folderId: Long): Rect = composeRule.onNode(
+        hasTestTag(tag) and hasAnyAncestor(hasTestTag(FolderHubTestTags.tile(folderId))),
+        useUnmergedTree = true
+    ).fetchSemanticsNode().boundsInRoot
+
+    @Test
     fun b5TheOptionsButtonCallsTheOptionsOnceAndNeverOpensTheFolder() {
         show(Scene(SIX_FOLDERS, documentsIn(SIX_FOLDERS) + unfiled(2)))
         val options = composeRule.onNodeWithTag(FolderHubTestTags.options(3L))

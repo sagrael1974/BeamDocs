@@ -101,8 +101,8 @@ internal fun FolderHubFolderTile(
             size = FolderTileSquircleSize,
             glyphSize = FolderTileGlyphSize
         )
-        FolderHubTileName(name = item.name, tone = visuals.tone)
         Spacer(Modifier.weight(1f))
+        FolderHubTileName(name = item.name, tone = visuals.tone)
         FolderHubTileCount(countText = countText, tone = visuals.tone, isPinned = item.isPinned)
     }
 }
@@ -129,8 +129,8 @@ internal fun FolderHubUnfiledTile(
             size = FolderTileSquircleSize,
             glyphSize = FolderTileGlyphSize
         )
-        FolderHubTileName(name = label, tone = visuals.tone)
         Spacer(Modifier.weight(1f))
+        FolderHubTileName(name = label, tone = visuals.tone)
         FolderHubTileCount(countText = countText, tone = visuals.tone, isPinned = false)
     }
 }
@@ -164,8 +164,7 @@ internal fun FolderHubNewFolderTile(
             .noClickAfterLongPressOrDrag()
             .clickable(role = Role.Button, onClick = onClick)
             .testTag(FolderHubTestTags.NewFolder)
-            .padding(BeamUi.space12),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+            .padding(BeamUi.space12)
     ) {
         Icon(
             imageVector = BeamIcons.Add,
@@ -173,6 +172,7 @@ internal fun FolderHubNewFolderTile(
             tint = ink,
             modifier = Modifier.size(BeamUi.iconLg)
         )
+        Spacer(Modifier.weight(1f))
         Text(
             text = stringResource(R.string.new_folder_title),
             style = MaterialTheme.typography.titleMedium,
@@ -207,14 +207,16 @@ private fun FolderHubTileFrame(
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }
     ) {
-        // The column carries the minimum and the line's height itself, so the count line sits
-        // at the bottom of every tile of a line (B2: tiles of one line have one height).
+        // Sheet R8 b: the squircle at the top, name and count as one block at the bottom (the
+        // count directly under the name), the free space between the squircle and the name. The
+        // column carries the minimum and the line's height itself, so the block sits at the
+        // bottom of every tile of a line (B2: tiles of one line have one height); a one-line
+        // tile at 100 % is the minimum, 104 dp.
         Column(
             modifier = Modifier
                 .heightIn(min = FolderTileMinHeight)
                 .fillMaxHeight()
                 .padding(BeamUi.space12),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space8),
             content = content
         )
         if (trailing != null) {

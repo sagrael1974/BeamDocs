@@ -1,6 +1,11 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
+import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -166,6 +171,38 @@ class FolderHubHostedInstrumentedTest {
     fun b12LoadingAtFontScale15ShowsFourSkeletonTilesInOneColumn() =
         loadingThenFailedRead(fontScale = 1.5f, columns = 1)
 
+    @Test
+    fun b12InDarkTheSkeletonTileStandsOutFromThePageByAtLeast107() {
+        // Rafael 2026-12-10, variant b: the hub's skeleton tile is filled with `surface-low`; the
+        // check reads the drawn pixels, the tile's centre against the page between the columns.
+        showHosted(fontScale = 1f, themeMode = ThemeMode.DARK) { library ->
+            library.documents.librarySource = MutableStateFlow(0).transform<Int, List<DocumentItem>> { }
+        }
+        segmentFolders().performClick()
+        scene.settle()
+        val tiles = composeRule.onAllNodesWithTag(FolderHubTestTags.Skeleton, useUnmergedTree = true)
+            .fetchSemanticsNodes().map { it.boundsInRoot }.sortedWith(compareBy({ it.top }, { it.left }))
+        assertEquals(4, tiles.size)
+        val (first, second) = tiles[0] to tiles[1]
+        assertEquals("two skeletons in the first line", first.top, second.top)
+        val image = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        val y = first.center.y.toInt()
+        val skeleton = image.getPixel(first.center.x.toInt(), y)
+        val page = image.getPixel(((first.right + second.left) / 2f).toInt(), y)
+        val ratio = contrastRatio(skeleton, page)
+        val raw = "skeleton #%06X, page #%06X, ratio %.3f".format(skeleton and 0xFFFFFF, page and 0xFFFFFF, ratio)
+        assertTrue("dark skeleton tile against the page at least 1.07:1 ($raw)", ratio >= 1.07)
+        println("S3B3B B12 dark $raw")
+    }
+
+    private fun contrastRatio(a: Int, b: Int): Double {
+        fun channel(c: Int): Double = (c / 255.0).let { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
+        fun luminance(c: Int): Double =
+            0.2126 * channel(AndroidColor.red(c)) + 0.7152 * channel(AndroidColor.green(c)) + 0.0722 * channel(AndroidColor.blue(c))
+        val (l1, l2) = luminance(a) to luminance(b)
+        return (maxOf(l1, l2) + 0.05) / (minOf(l1, l2) + 0.05)
+    }
+
     private fun loadingThenFailedRead(fontScale: Float, columns: Int) {
         run {
             val reads = MutableStateFlow<Read>(Read.Hold)
@@ -242,10 +279,16 @@ class FolderHubHostedInstrumentedTest {
         scene.settle()
     }
 
-    private fun showHosted(fontScale: Float, prepare: (FolderLibraryFake) -> Unit) {
+    private fun showHosted(
+        fontScale: Float,
+        themeMode: ThemeMode = ThemeMode.SYSTEM,
+        prepare: (FolderLibraryFake) -> Unit
+    ) {
         val density = composeRule.activity.resources.displayMetrics.density
         scene.start(folders = FOLDERS, documents = seed(), prepare = prepare) { content ->
-            CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) { ScannerAppTheme { content() } }
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
+                ScannerAppTheme(themeMode = themeMode) { content() }
+            }
         }
     }
 
@@ -326,7 +369,13 @@ class FolderHubHostedInstrumentedTest {
         const val GAMMA_ID = 9L
         const val SCROLL_LINE = 8
 
-        /** The hub's scroll offset after opening a folder and returning, recorded on the base 09340c8a. */
+        /**
+         * The hub's position after opening a folder and returning: the top. Recorded on the base
+         * 09340c8a on D1 (2026-12-10, probe: 30 folders, scrolled to item 12 = 6000.0, then open a
+         * folder and Back): 500.0, which is the lazy list's estimate for item 1 at offset 0. Item 0
+         * there is the hidden selection bar, zero high, so item 1 is the first row on screen: the
+         * visual top. The grid has no zero-high item before the first line, so the same top reads 0.
+         */
         const val BASE_RETURN_OFFSET = 0f
 
         val FOLDERS = listOf(
