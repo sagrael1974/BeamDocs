@@ -1747,6 +1747,17 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
     4 dp under the name, `folder_document_count` of the folder's own total. No
     pin mark. The sheet's 36 / 38 name is a board literal; the token
     `displayMedium` (34 / 40) wins.
+  - Hero name role (Rafael 2026-12-10, "Popraw w tym PR"): the name is drawn
+    in the largest of `displayMedium` (34 / 40), `displaySmall` (30 / 36),
+    `headlineLarge` (26 / 32), `headlineMedium` (24 / 30), `headlineSmall`
+    (22 / 28) and `titleLarge` (19 / 24) - existing roles as they are, no new
+    token - in which every whitespace-separated word of the name fits on one
+    line of the name column (`FolderHeroName.kt`, measured with
+    `rememberTextMeasurer` against the column's width; one text node). A name
+    whose words fit keeps `displayMedium`. A line break inside a word is
+    allowed only when a word does not fit even in `titleLarge`. Three lines
+    and the ellipsis stay. Measured: the 32-character name at 360 dp and font
+    scale 2.0 gets `headlineMedium` on API 34 and on API 33.
   - Heading (second list item): `documents_header` in `titleLarge` and the
     outline sort pill: at least 44 dp high inside a target of at least 48 dp
     (it grows when its label wraps, never an ellipsis), radius 22, 1 dp

@@ -1407,7 +1407,10 @@ start, Search and the overflow at the end; the folder name as the title only whi
 screen); an empty folder shows the hero with `0 dokumentów`, the motif, one sentence and a tonal pill.
 Sizes without an older token: `BeamFolderInterior` (hero radius 32, vertical padding 18, squircle 64,
 glyph 32; sort pill radius 22, min height 44, chevron 14). The sheet's 36 / 38 hero name is a board
-literal; the token `displayMedium` (34 / 40) is used. Look and roles: `BeamDocs_UI_System.md` ->
+literal; the token `displayMedium` (34 / 40) is used. The hero name never breaks inside a word
+(Rafael 2026-12-10, "Popraw w tym PR"): it takes the largest of `displayMedium`, `displaySmall`,
+`headlineLarge`, `headlineMedium`, `headlineSmall`, `titleLarge` in which every word fits one line of
+the name column; only a word too wide even for `titleLarge` may break. Look and roles: `BeamDocs_UI_System.md` ->
 "Folder interior (S3-B3c)"; behaviour and tests: `BeamDocs_App_Flow.md` -> Folders -> Dokumenty ->
 "Folder interior (S3-B3c)".
 
