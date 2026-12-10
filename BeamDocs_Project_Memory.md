@@ -1008,8 +1008,8 @@ Current product decisions:
   they stay on the hub tile. An empty folder shows the hero with `0
   dokumentów`, one sentence and `Pokaż wszystkie dokumenty`. Inline Search
   hides hero and heading. (observed, not decided) After a query that filtered
-  the rows the list returns at its first row, as before S3-B3c; Rafael decides
-  whether to keep the position. Nested `Wszystkie` / `Ostatnie` keep today's
+  the rows the list returns at its first row, as before S3-B3c; keeping the
+  position is a separate slice (Rafael 2026-12-10, "Osobny slice"). Nested `Wszystkie` / `Ostatnie` keep today's
   bar. Contract: `BeamDocs_App_Flow.md` -> Folders -> Dokumenty -> "Folder
   interior (S3-B3c)"; look: `BeamDocs_UI_System.md` -> "Folder interior
   (S3-B3c)".

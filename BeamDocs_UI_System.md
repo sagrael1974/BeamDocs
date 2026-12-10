@@ -1760,7 +1760,8 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
   - Inline Search hides hero and heading (P12). (observed, not decided) After a
     query that filtered the rows the list comes back at its first row with
     hero and heading above the viewport, as on the base (contract 7 of
-    "Folder interior (S3-B3c)" in `BeamDocs_App_Flow.md`).
+    "Folder interior (S3-B3c)" in `BeamDocs_App_Flow.md`); a separate slice is queued for it
+    (Rafael, 2026-12-10).
   - (observed) At 360 dp and font scale 2.0 a long first word of a folder name
     can break inside the word in the hero (`Dokument` / `y`); three lines and
     the ellipsis hold (difference list of S3-B3c, follow-up).

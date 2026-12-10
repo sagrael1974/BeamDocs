@@ -30,8 +30,9 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /**
  * An empty list scoped to one folder (S3-B3c): the hero (count `0`) at the top, then [message]
- * centred in the space below. The list hosts no `LazyColumn` when it is empty, so the hero is drawn
- * here, at the list's page margin.
+ * directly under it, centred horizontally (not vertically: the column scrolls, so it has no height
+ * to centre in). The list hosts no `LazyColumn` when it is empty, so the hero is drawn here, at the
+ * list's page margin.
  */
 @Composable
 internal fun FolderInteriorEmptyContent(

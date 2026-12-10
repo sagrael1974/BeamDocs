@@ -986,7 +986,8 @@ colour, with round bar buttons as the Dokumenty root draws them. Contracts
    bar shows the folder name), not at its earlier position; base c8479efb
    behaves the same (its first row at the top, measured on `BeamDocs_D1`
    2026-12-10). The saved-list-state rule (`DocumentsContentListState.kt`) is
-   unchanged; whether to keep the position is Rafael's decision (plan queue).
+   unchanged; Rafael decided on 2026-12-10 ("Osobny slice") that keeping the
+   position is a separate later slice (plan queue), not part of S3-B3c.
    Tests: C7 (`FolderInteriorBarHostedInstrumentedTest.c7InlineSearchHidesHeroAndHeadingAndBackRestoresThem`,
    `c7SelectionKeepsCountAndCloseAndCancellingTheMoveWritesNothing`,
    `c7DetailKeepsTheFolderAndPositionAndRetryShowsTheSameFolder`).
