@@ -120,14 +120,16 @@ class FolderHubCaptureInstrumentedTest {
 
     private fun start(folders: List<FolderItem>, documents: List<DocumentItem>, prepare: (FolderLibraryFake) -> Unit = {}) {
         scene.start(folders = folders, documents = documents, prepare = prepare) { content ->
-            val base = LocalDensity.current
             val metrics = composeRule.activity.resources.displayMetrics
-            val density = if (widthDp == 0) base else Density(metrics.widthPixels.toFloat() / widthDp, base.fontScale)
-            CompositionLocalProvider(LocalDensity provides density) {
-                DeviceConfigurationOverride(
-                    DeviceConfigurationOverride.FontScale(fontScale) then
-                        DeviceConfigurationOverride.Locales(LocaleList(localeTag))
-                ) {
+            DeviceConfigurationOverride(
+                DeviceConfigurationOverride.FontScale(fontScale) then
+                    DeviceConfigurationOverride.Locales(LocaleList(localeTag))
+            ) {
+                // Inside the override: it provides its own density from the configuration, so a
+                // width set outside it was dropped and the 600 / 840 dp cells drew at 411 dp.
+                val base = LocalDensity.current
+                val density = if (widthDp == 0) base else Density(metrics.widthPixels.toFloat() / widthDp, base.fontScale)
+                CompositionLocalProvider(LocalDensity provides density) {
                     ScannerAppTheme(themeMode = mode) { content() }
                 }
             }
