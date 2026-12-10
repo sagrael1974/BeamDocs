@@ -51,6 +51,14 @@ internal class FolderSearchPositionProbe(private val rule: StartReturnRule, priv
     /** True when [id]'s card is composed in the list and intersects its viewport. */
     fun cardVisible(id: Long): Boolean = span(hasTestTag(DocumentListTestTags.card(id)), viewport()) != null
 
+    /** The ids of the cards that intersect the list's viewport, from the top. */
+    fun cardsFromTop(): List<Long> {
+        val list = viewport()
+        return ids.mapNotNull { id -> span(hasTestTag(DocumentListTestTags.card(id)), list)?.let { id to it.top } }
+            .sortedBy { it.second }
+            .map { it.first }
+    }
+
     /** The ids of every card composed in the list, whatever its position. */
     fun composedCards(): List<Long> = ids.filter { count(hasTestTag(DocumentListTestTags.card(it)) and inList) > 0 }
 

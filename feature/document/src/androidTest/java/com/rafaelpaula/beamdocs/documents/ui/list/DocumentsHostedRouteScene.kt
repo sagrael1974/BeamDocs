@@ -15,6 +15,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavBackStackEntry
@@ -90,12 +91,17 @@ internal class DocumentsHostedRouteScene(private val composeRule: StartReturnRul
     var selectionChrome: DocumentSelectionChrome? = null
         private set
 
-    /** [wrap] puts the theme (and any forced configuration) around the host; the app theme by default. */
+    /**
+     * [wrap] puts the theme (and any forced configuration) around the host; the app theme by default.
+     * With [restoration] the host is set through it, so a test can emulate a saved-instance-state
+     * recreation of the whole content ([StateRestorationTester.emulateSavedInstanceStateRestore]).
+     */
     fun start(
         folders: List<FolderItem>,
         documents: List<DocumentItem>,
         folderSearch: Boolean = false,
         prepare: (FolderLibraryFake) -> Unit = {},
+        restoration: StateRestorationTester? = null,
         wrap: @Composable (@Composable () -> Unit) -> Unit = { content -> ScannerAppTheme { content() } }
     ) {
         library = FolderLibraryFake(folders, documents).also(prepare)
@@ -120,8 +126,10 @@ internal class DocumentsHostedRouteScene(private val composeRule: StartReturnRul
                 )
             }
         }
-        composeRule.setContent {
-            wrap { Host() }
+        if (restoration != null) {
+            restoration.setContent { wrap { Host() } }
+        } else {
+            composeRule.setContent { wrap { Host() } }
         }
         settle()
     }
@@ -143,6 +151,16 @@ internal class DocumentsHostedRouteScene(private val composeRule: StartReturnRul
     fun back() {
         composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
         settle()
+    }
+
+    /**
+     * Back as the system sends it, without running the streams' held work: the query it clears has
+     * not passed the debounce yet, so the result drawn before the Back is still the presented one.
+     * Only the main thread is let idle.
+     */
+    fun backHoldingStream() {
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeRule.waitForIdle()
     }
 
     /** Back to the focused window, so an open bottom sheet or dialog is dismissed, not the activity. */
