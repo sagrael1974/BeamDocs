@@ -200,20 +200,22 @@ class ColorMigrationGuardTest {
      */
     @Test
     fun `document list helper text carries no alpha`() {
-        val documentsList = source(
-            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/components/DocumentsList.kt"
-        )
+        val listComponents = "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/components"
+        val documentsList = source("$listComponents/DocumentsList.kt")
+        val filteredEmptyState = source("$listComponents/FilteredEmptyState.kt")
 
-        val fadedTextColors = Regex("""color = [^,\n]*\.copy\(alpha""")
-            .findAll(documentsList)
-            .map { match -> match.value }
-            .toList()
+        val fadedTextColors = listOf(documentsList, filteredEmptyState).flatMap { file ->
+            Regex("""color = [^,\n]*\.copy\(alpha""")
+                .findAll(file)
+                .map { match -> match.value }
+                .toList()
+        }
         assertTrue(
             "Readable helper text must not be faded with alpha: $fadedTextColors",
             fadedTextColors.isEmpty()
         )
 
-        assertContains(documentsList, "tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)")
+        assertContains(filteredEmptyState, "tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)")
     }
     private fun productionKotlinSources(): List<File> =
         ProductionRoots.flatMap { rootName ->

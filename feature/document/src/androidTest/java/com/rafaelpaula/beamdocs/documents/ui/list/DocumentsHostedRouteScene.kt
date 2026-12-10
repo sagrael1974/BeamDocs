@@ -33,6 +33,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.ChromeOwnerId
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchStateHolder
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
@@ -79,6 +80,15 @@ internal class DocumentsHostedRouteScene(private val composeRule: StartReturnRul
 
     /** Every route the nested list destination was asked to open, in order. */
     val openedLists = mutableListOf<DocumentListFilter>()
+
+    /** The route's import (`DocumentsAction.ImportPdfClick`): how often it ran, and whether it is offered enabled. */
+    var importClicks = 0
+        private set
+    var importEnabled = true
+
+    /** The selection chrome the shell would draw (count, Close, `Przenieś`, ...), or null. */
+    var selectionChrome: DocumentSelectionChrome? = null
+        private set
 
     /** [wrap] puts the theme (and any forced configuration) around the host; the app theme by default. */
     fun start(
@@ -207,10 +217,11 @@ internal class DocumentsHostedRouteScene(private val composeRule: StartReturnRul
         val chrome = DocumentsRouteChrome(
             snackbarHostState = snackbar,
             selectionChromeOwnerId = ChromeOwnerId("hosted-${backStackEntry.id}"),
-            onSelectionChromeChanged = { _, _ -> },
+            onSelectionChromeChanged = { _, published -> selectionChrome = published },
             onScanClick = {},
-            onImportPdfClick = {},
-            currentEntry = currentEntry
+            onImportPdfClick = { importClicks += 1 },
+            currentEntry = currentEntry,
+            importPdfEnabled = importEnabled
         )
         val navigation = remember(navController) {
             DocumentsRouteNavigation(

@@ -1302,7 +1302,7 @@ B-Dokumenty-v2; sizes live in `BeamRootControls` (`:core:ui`), roles come from
 | Screen (`BeamScreen`) | Design | Slice |
 |---|---|---|
 | `Start` | `RedesignB` | step 2 slice 2.1 (`redesign-b-start-optin`); structure since slice 2.2 (`redesign-b-start-structure`) |
-| `Folders` | `RedesignB` | S3-B1 (`redesign-b-dokumenty-optin`): the Dokumenty tab (`Routes.FOLDERS`: both segments, the folder hub and a folder's documents) in today's layout; the root header, pill switch, chips and count line follow the board since S3-B2a (`redesign-b-dokumenty-root-controls`); the card follows in S3-B2b and the hub and folder interior in S3-B3 |
+| `Folders` | `RedesignB` | S3-B1 (`redesign-b-dokumenty-optin`): the Dokumenty tab (`Routes.FOLDERS`: both segments, the folder hub and a folder's documents) in today's layout; the root header, pill switch, chips and count line follow the board since S3-B2a (`redesign-b-dokumenty-root-controls`); the card follows in S3-B2b, the hub in S3-B3b and the folder interior (hero, heading with sort pill, round interior bar, empty folder; also on the nested `Bez folderu` route of `DocumentList`) in S3-B3c (`redesign-b-folder-interior`, "Folder interior" below) |
 | `Favorites` | `QuietProfessional` | - |
 | `Folder` | `QuietProfessional` | - |
 | `DocumentList` | `RedesignB` | S3-B1 (`redesign-b-dokumenty-optin`): the nested list route `documents/list/*` (opened from Start, Dokumenty and Terminy; the one from Terminy turns B while Terminy stays Quiet Professional) |
@@ -1366,7 +1366,7 @@ Folder appearance (colour: S3-B3a1, Rafael D4 and D8; glyph: S3-B3a2, Rafael D3;
   count moves under the badge.
 - Owners: `FolderAppearance.kt` in `:domain:folders` (slot), `BeamFolderTone.kt` in `:core:ui` (the one
   public door to the pairs; `RedesignB*` stays internal), `FolderVisuals.kt` in `:feature:document`
-  (`folderToneOf`, the single id -> tone mapping; `documentFolderToneOf` for the card), `documentCardPresentationForList` (invariant 4).
+  (`folderToneOf`, the single id -> tone mapping; `documentFolderToneOf` for the card), `isScopedToOneFolder` (`ui/list/FolderScopedList.kt`, invariant 4; read by `documentCardPresentationForList`, the folder hero and the interior bar since S3-B3c).
   Glyph half: `FolderGlyph` and `folderGlyphOf` with the everyday table in `FolderAppearance.kt`;
   `BeamFolderIconShape.kt` and `components/BeamFolderSquircle.kt` in `:core:ui` (shape, squircle); the
   ten vectors in `icons/organization/BeamFolderGlyphIcons.kt` behind `BeamIcons`; in `FolderVisuals.kt`
@@ -1379,7 +1379,10 @@ Folder appearance (colour: S3-B3a1, Rafael D4 and D8; glyph: S3-B3a2, Rafael D3;
   snackbar's `Pokaż`; since S3-B3b (2026-12-10) the `Foldery` hub tile (`FolderHubTile.kt`: tone and glyph
   through `folderVisualsOf`, remembered per folder id and name; `Bez folderu` neutral with the archive
   glyph; tests `FolderHubGridInstrumentedTest`, `FolderHubCaptureInstrumentedTest` captures); the folder
-  hero (S3-B3c) later. Glyph half: the hub tile's squircle since S3-B3b; the hero in S3-B3c.
+  hero since S3-B3c (2026-12-10: `FolderInteriorHero.kt`, tone and glyph through `folderVisualsOf`,
+  remembered per folder id and name; the unfiled lists neutral with the archive glyph; tests
+  `FolderInteriorHostedInstrumentedTest` C2, `FolderInteriorCaptureInstrumentedTest` captures). Glyph
+  half: the hub tile's squircle since S3-B3b; the hero's since S3-B3c.
 - Tests per invariant: 1 `FolderAppearanceTest`, `FolderVisualsTest`, `BeamFolderToneTest`; 2
   `BeamFolderToneTest`, `DocumentCardFolderToneInstrumentedTest`; 3 `DocumentCardFolderToneInstrumentedTest`
   (badge text and merged semantics), `DocumentCardFolderBadgeLayoutInstrumentedTest`; 4
@@ -1396,6 +1399,20 @@ Folder appearance (colour: S3-B3a1, Rafael D4 and D8; glyph: S3-B3a2, Rafael D3;
 - Privacy: folder names are only drawn and, for the glyph, read in memory by a pure function; never
   logged, stored anew or sent. The glyph rule is a read-only caller of `CategoryFolderAliases.matches`;
   no Smart rule, alias or decision is changed; no data model, backup, route, string or permission change.
+
+Folder interior (S3-B3c, 2026-12-10; sheet R2 a, Rafael D6/D7, build approved with Q-c1, P8, P9, P12, P13):
+the lists scoped to one folder (`isScopedToOneFolder`) draw the hero as the first list item and the
+heading `Dokumenty` with the outline sort pill as the second, under a round interior bar (Back at the
+start, Search and the overflow at the end; the folder name as the title only while the hero is off
+screen); an empty folder shows the hero with `0 dokumentów`, the motif, one sentence and a tonal pill.
+Sizes without an older token: `BeamFolderInterior` (hero radius 32, vertical padding 18, squircle 64,
+glyph 32; sort pill radius 22, min height 44, chevron 14). The sheet's 36 / 38 hero name is a board
+literal; the token `displayMedium` (34 / 40) is used. The hero name never breaks inside a word
+(Rafael 2026-12-10, "Popraw w tym PR"): it takes the largest of `displayMedium`, `displaySmall`,
+`headlineLarge`, `headlineMedium`, `headlineSmall`, `titleLarge` in which every word fits one line of
+the name column; only a word too wide even for `titleLarge` may break. Look and roles: `BeamDocs_UI_System.md` ->
+"Folder interior (S3-B3c)"; behaviour and tests: `BeamDocs_App_Flow.md` -> Folders -> Dokumenty ->
+"Folder interior (S3-B3c)".
 
 Logo (Rafael, 2026-11-25, canvas board B-Logo-Kolory): option **A Granat
 nocny** - the existing B + beam shape (`splash_logo` paths) on a navy

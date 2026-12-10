@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
@@ -112,7 +113,9 @@ class DocumentsListPageMotionInstrumentedTest {
 
     @Test
     fun aFrameOfTheIncomingPageDuringTheCrossfadeWaitsForItsEnd() {
-        composeRule.setContent { ListScene() }
+        // S3-B3c: the folder's hero and heading stand above the rows; a taller scene keeps the
+        // fourth row on screen, where its arrival is visible.
+        composeRule.setContent { ListScene(height = TALL_SCENE_HEIGHT) }
         composeRule.waitForIdle()
         composeRule.mainClock.autoAdvance = false
 
@@ -167,9 +170,9 @@ class DocumentsListPageMotionInstrumentedTest {
     }
 
     @Composable
-    private fun ListScene() {
+    private fun ListScene(height: Dp = 640.dp) {
         ScannerAppTheme {
-            Box(modifier = Modifier.size(width = 360.dp, height = 640.dp)) {
+            Box(modifier = Modifier.size(width = 360.dp, height = height)) {
                 val current = scene
                 DocumentsScreen(
                     binding = binding(current.filters, current.folders),
@@ -279,6 +282,8 @@ class DocumentsListPageMotionInstrumentedTest {
 
         /** Inside the incoming page's 220 ms fade and the outgoing page's 120 ms one. */
         const val MID_CROSSFADE_MILLIS = 60L
+
+        val TALL_SCENE_HEIGHT = 880.dp
 
         /** Longer than any list placement or fade animation. */
         const val SETTLE_MILLIS = 2_000L

@@ -324,6 +324,8 @@ private fun DocumentsScreenTopBar(
                 binding.callbacks.onAction(DocumentsAction.SearchQueryChanged(""))
             }
         )
+        // A list scoped to one folder has its own bar (S3-B3c); nested Wszystkie / Ostatnie keep theirs.
+        binding.isFolderInterior -> FolderInteriorTopBarHost(binding, modes, state, selectionCount)
         else -> DocumentsTopBar(
             title = binding.documentsTopBarTitle(),
             selectionCount = selectionCount,

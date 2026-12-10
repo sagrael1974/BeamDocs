@@ -39,6 +39,24 @@ internal class DocumentsScreenState(
     var isSearchMode by searchStates.listSearchMode
     var folderFilterActionAvailable by mutableStateOf(false)
 
+    /**
+     * The page whose folder hero has scrolled off screen, or null (S3-B3c, P8). The one source of
+     * "hero on screen": the list writes it ([reportFolderHero]), the interior bar reads it
+     * ([isFolderHeroOnScreen]) to name the folder. Keyed by page, so a page never reads another's.
+     */
+    var folderHeroOffScreenPage by mutableStateOf<DocumentsPageKey?>(null)
+        private set
+
+    fun isFolderHeroOnScreen(page: DocumentsPageKey): Boolean = folderHeroOffScreenPage != page
+
+    fun reportFolderHero(page: DocumentsPageKey, onScreen: Boolean) {
+        if (!onScreen) {
+            folderHeroOffScreenPage = page
+        } else if (folderHeroOffScreenPage == page) {
+            folderHeroOffScreenPage = null
+        }
+    }
+
     var homeSearch by searchStates.home
         private set
     var folderSearch by searchStates.folders

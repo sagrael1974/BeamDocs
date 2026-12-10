@@ -917,6 +917,84 @@ to custom folders only. With no custom folder and no filter the empty hub
 Removed hub triggers in S3-B3b: the swipe surface and the selection bar. The
 sheet, the rename and delete dialogs and the delete use case are unchanged.
 
+Folder interior (S3-B3c, 2026-12-10; Rafael D6/D7 on 2026-12-09, build approved
+2026-12-10 with Q-c1 = the overflow as a third round button, P8, P9, P12 and
+P13). Applies to the lists scoped to one folder only: the folder drill-down,
+the nested `Bez folderu` list and the unfiled list the Move snackbar's `Pokaż`
+opens. Nested `Wszystkie` and `Ostatnie` keep the Material bar, its title and
+its overflow. Purpose: the folder's documents under a hero card in the folder's
+colour, with round bar buttons as the Dokumenty root draws them. Contracts
+(purpose, invariants, consumers, tests):
+
+1. **Which list has a hero.** One function, `isScopedToOneFolder`
+   (`ui/list/FolderScopedList.kt`), decides from the kind of list, never from
+   its documents: `FolderFilter.Folder`, `FolderFilter.Unfiled` or the nested
+   `DocumentListFilter.UNASSIGNED` route; not `Wszystkie`, `Ostatnie` or the
+   `Bez folderu` chip. Consumers: the card binding (no folder badge,
+   `documentCardPresentationForList`), the list's hero and heading items
+   (`DocumentsScreenContent`), the interior bar (`DocumentsScreen` ->
+   `FolderInteriorTopBarHost`). Tests: `FolderScopedListTest` (six cases),
+   C1, C2.
+2. **Folder name.** `selectedViewLabel` through `folderInteriorName()`, read by
+   the hero and by the bar title. (observed) Nested `Bez folderu` therefore
+   reads `unfiled_documents`, the old Material bar read `folders_unfiled_title`;
+   both keys hold the same text in every value folder. Tests: C2, C6.
+3. **Hero.** First list item: tone container card, `BeamFolderSquircle` with
+   the folder's glyph (`folderVisualsOf`; neutral pair and archive glyph for
+   unfiled lists), the name in at most three lines with an ellipsis and in full
+   in semantics, and the count `folder_document_count` of
+   `HomeViewCounts.inView` (the rows of the folder's unsearched list, never
+   the library count, never a fraction). No pin mark and no folder option (D6,
+   D7). Second list item: heading `documents_header` with the outline sort
+   pill, which moves under the heading when both do not fit one line. The old
+   count line, folder-name line and the header toolbar are not drawn on these
+   lists. Tests: C2 (`FolderInteriorHostedInstrumentedTest.c2HeroInLight`,
+   `c2HeroInDark`), C3 and C4 (`FolderInteriorLayoutInstrumentedTest`).
+4. **Bar.** Round Back at the start; round Search and the round overflow at the
+   end (P13). No title while the hero is on screen; the folder name in one line
+   while it is off screen (P8). The state is one field,
+   `DocumentsScreenState.folderHeroOffScreenPage` (keyed by page, so a stale
+   write of another page never shows), written by the list and read by the
+   bar. Selection shows the count and Close; Search and the overflow cannot be
+   reached then. Back returns where it returned before (return map above).
+   Tests: C1, C6, C7 (`FolderInteriorBarHostedInstrumentedTest`).
+5. **Overflow and sort** (protected: the place of a scan/import entry). The
+   overflow holds today's two items with today's visibility: `Importuj PDF`
+   (the screen's existing import, `DocumentsImportAction` ->
+   `DocumentsAction.ImportPdfClick`; (observed) not folder-scoped, the import
+   does not file into the open folder; disabled while import is disabled) and
+   `Sortuj`. Shown in a folder with documents and in an unfiled list with
+   documents; absent in an empty list; not reachable while selecting. The
+   pill and the overflow item open the one screen-owned sort dialog
+   (`DocumentsListActions.onSortClick`). No entry point is added or removed:
+   the entry moved from the list header to the bar. Tests: C5
+   (`FolderInteriorBarHostedInstrumentedTest.c5TheOverflowOffersImportAndSortWithTodaysVisibility`,
+   `c5DisabledImportDispatchesNothingAndAnEmptyBezFolderuHasNoOverflow`), C4.
+6. **Empty folder.** Hero with `0 dokumentów`, the folder motif, the sentence
+   `empty_folder_documents` and a tonal pill `empty_folder_view_all_documents`
+   calling the existing reset (query, folder filter, category filter, quick
+   filter), which shows root `Foldery` in the same entry. A search without
+   hits keeps `clear_search`; an empty unfiled list keeps its own sentence
+   under the neutral hero. Tests: C8 (`FolderInteriorHostedInstrumentedTest.c8*`,
+   `FilteredEmptyStateActionInstrumentedTest`).
+7. **Inline Search** (P12). While inline Search is open the hero and the
+   heading are not drawn, with or without hits; Back closes it through the
+   existing sequence and they return; the hero count stays the folder's
+   total. Opened and closed without a query, the list keeps its position.
+   (observed, not decided) After a query that filtered the rows, the list
+   comes back at its first row with hero and heading above the viewport (the
+   bar shows the folder name), not at its earlier position; base c8479efb
+   behaves the same (its first row at the top, measured on `BeamDocs_D1`
+   2026-12-10). The saved-list-state rule (`DocumentsContentListState.kt`) is
+   unchanged; Rafael decided on 2026-12-10 ("Osobny slice") that keeping the
+   position is a separate later slice (plan queue), not part of S3-B3c.
+   Tests: C7 (`FolderInteriorBarHostedInstrumentedTest.c7InlineSearchHidesHeroAndHeadingAndBackRestoresThem`,
+   `c7SelectionKeepsCountAndCloseAndCancellingTheMoveWritesNothing`,
+   `c7DetailKeepsTheFolderAndPositionAndRetryShowsTheSameFolder`).
+
+Not changed by S3-B3c: routes, the return map, selection and bulk actions,
+inline search rules (`DocumentsScreenBehavior.kt`), data model, strings.
+
 Selection mode:
 
 - top bar shows selected count and clear action
