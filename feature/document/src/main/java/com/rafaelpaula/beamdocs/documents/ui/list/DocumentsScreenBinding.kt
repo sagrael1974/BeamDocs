@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
+import com.rafaelpaula.beamdocs.documents.ui.list.components.FolderInterior
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreatedFolderEvent
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardPresentation
@@ -37,7 +38,9 @@ internal data class DocumentsScreenBinding(
 @Stable
 internal data class DocumentsListPresentation(
     val card: DocumentCardPresentation = DocumentCardPresentation.Standard,
-    val showNextStepHint: Boolean = false
+    val showNextStepHint: Boolean = false,
+    /** The hero and heading of a list scoped to one folder (S3-B3c); `null` on every other list. */
+    val interior: FolderInterior? = null
 )
 
 /** The active view filter and ordering, as the document surfaces read them. */

@@ -75,32 +75,8 @@ internal fun DocumentsList(
     presentation: DocumentsListPresentation = DocumentsListPresentation(),
     modifier: Modifier = Modifier
 ) {
-    val onAction = callbacks.onAction
     if (data.documents.isEmpty()) {
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(bottom = layout.bottomContentPadding),
-            contentAlignment = Alignment.Center
-        ) {
-            FilteredEmptyState(
-                query = filters.searchQuery,
-                documentListFilter = filters.documentListFilter,
-                currentFilter = filters.currentFilter,
-                quickFilter = filters.quickFilter,
-                hasActiveViewFilter = filters.hasActiveViewFilter,
-                onClearSearch = { onAction(DocumentsAction.SearchQueryChanged("")) },
-                onResetFilters = {
-                    onAction(DocumentsAction.SearchQueryChanged(""))
-                    onAction(DocumentsAction.SetFilter(FolderFilter.All))
-                    onAction(DocumentsAction.SetCategoryFilter(null))
-                    onAction(DocumentsAction.SetQuickFilter(null))
-                },
-                modifier = Modifier.padding(
-                    horizontal = layout.horizontalContentPadding + BeamUi.space12
-                )
-            )
-        }
+        DocumentsListEmpty(filters, layout, callbacks.onAction, presentation.interior, modifier)
         return
     }
 
@@ -124,6 +100,14 @@ internal fun DocumentsList(
                 bottom = layout.bottomContentPadding
             )
         ) {
+            presentation.interior?.let { interior ->
+                item(key = FolderInteriorHeroKey, contentType = FolderInteriorHeroKey) {
+                    FolderInteriorHero(interior = interior)
+                }
+                item(key = FolderInteriorHeadingKey, contentType = FolderInteriorHeadingKey) {
+                    FolderInteriorHeading(interior = interior, modifier = Modifier.padding(top = BeamUi.space16, bottom = BeamUi.space12))
+                }
+            }
             documentListItems(data.items, cards)
 
             if (data.documents.isNotEmpty() && presentation.showNextStepHint) {
@@ -156,6 +140,65 @@ internal fun DocumentsList(
         }
     }
 }
+
+/**
+ * The empty list. A list scoped to one folder keeps its hero (S3-B3c): an empty folder shows
+ * [FolderEmptyState], an empty `Bez folderu` its own sentence of [FilteredEmptyState] under the
+ * neutral hero. Both ways out call the one reset below.
+ */
+@Composable
+private fun DocumentsListEmpty(
+    filters: DocumentsFilterBinding,
+    layout: DocumentsListLayout,
+    onAction: (DocumentsAction) -> Unit,
+    interior: FolderInterior?,
+    modifier: Modifier
+) {
+    val onResetFilters = {
+        onAction(DocumentsAction.SearchQueryChanged(""))
+        onAction(DocumentsAction.SetFilter(FolderFilter.All))
+        onAction(DocumentsAction.SetCategoryFilter(null))
+        onAction(DocumentsAction.SetQuickFilter(null))
+    }
+    val filteredEmptyState = @Composable { stateModifier: Modifier ->
+        FilteredEmptyState(
+            query = filters.searchQuery,
+            documentListFilter = filters.documentListFilter,
+            currentFilter = filters.currentFilter,
+            quickFilter = filters.quickFilter,
+            hasActiveViewFilter = filters.hasActiveViewFilter,
+            onClearSearch = { onAction(DocumentsAction.SearchQueryChanged("")) },
+            onResetFilters = onResetFilters,
+            modifier = stateModifier
+        )
+    }
+    if (interior != null) {
+        FolderInteriorEmptyContent(
+            interior = interior,
+            horizontalPadding = layout.horizontalContentPadding,
+            bottomPadding = layout.bottomContentPadding,
+            modifier = modifier
+        ) {
+            if (filters.currentFilter is FolderFilter.Folder && filters.searchQuery.isBlank()) {
+                FolderEmptyState(onViewAll = onResetFilters)
+            } else {
+                filteredEmptyState(Modifier)
+            }
+        }
+        return
+    }
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(bottom = layout.bottomContentPadding),
+        contentAlignment = Alignment.Center
+    ) {
+        filteredEmptyState(Modifier.padding(horizontal = layout.horizontalContentPadding + BeamUi.space12))
+    }
+}
+
+private const val FolderInteriorHeroKey = "folder_interior_hero"
+private const val FolderInteriorHeadingKey = "folder_interior_heading"
 
 /** What every card of [DocumentsList] shares, so every prepared list row emits cards consistently. */
 private class DocumentListCards(

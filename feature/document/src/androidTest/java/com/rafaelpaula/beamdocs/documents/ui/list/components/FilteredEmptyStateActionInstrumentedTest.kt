@@ -11,13 +11,15 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
-import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 import kotlin.math.abs
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -25,9 +27,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * An empty folder offers one way out, "Show all documents". It is a secondary action like the
- * sibling "View all" and "Clear search" branches, so it is a text button: the screen background
- * shows through where a filled button would paint its primary container.
+ * An empty folder offers one way out, "Show all documents" (S3-B3c): a tonal pill button, filled
+ * with the tonal container (`primaryCont`), neither the screen background nor the filled primary.
+ * Its action is the list's reset of all four filters (C8, hosted test).
  */
 @RunWith(AndroidJUnit4::class)
 class FilteredEmptyStateActionInstrumentedTest {
@@ -36,36 +38,37 @@ class FilteredEmptyStateActionInstrumentedTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun emptyFolder_showAllDocumentsIsATextButton() {
+    fun emptyFolder_showAllDocumentsIsATonalPillButton() {
         var canvas = Color.Unspecified
         var primary = Color.Unspecified
+        var tonal = Color.Unspecified
+        var clicks = 0
         composeRule.setContent {
             ScannerAppTheme(themeMode = ThemeMode.LIGHT) {
                 CompositionLocalProvider(LocalDensity provides Density(SceneDensity)) {
                     canvas = MaterialTheme.colorScheme.background
                     primary = MaterialTheme.colorScheme.primary
+                    tonal = BeamColors.current.primaryCont
                     Box(Modifier.background(canvas)) {
-                        FilteredEmptyState(
-                            query = "",
-                            documentListFilter = null,
-                            currentFilter = FolderFilter.Folder(id = 1L, name = "Folder"),
-                            quickFilter = null,
-                            hasActiveViewFilter = false,
-                            onClearSearch = {},
-                            onResetFilters = {}
-                        )
+                        FolderEmptyState(onViewAll = { clicks += 1 })
                     }
                 }
             }
         }
 
         val label = composeRule.activity.getString(R.string.empty_folder_view_all_documents)
-        val button = composeRule.onNodeWithText(label).captureToImage().toPixelMap()
-        // A filled pill reaches its left edge at mid-height; a text button paints nothing there.
-        val edge = button[EdgeInsetPx, button.height / 2]
+        composeRule.onNodeWithText(label).assertExists()
+        val buttonNode = composeRule.onNodeWithTag(FolderInteriorTestTags.ViewAllButton)
+        val button = buttonNode.captureToImage().toPixelMap()
+        // Inside the pill's rounded start, before the label: the fill.
+        val fill = button[button.height / 2, button.height / 2]
 
-        assertTrue("action edge is primary $edge, expected a text button", !close(edge, primary))
-        assertTrue("action edge is $edge, expected canvas $canvas", close(edge, canvas))
+        assertTrue("action fill is primary $fill, expected the tonal container", !close(fill, primary))
+        assertTrue("action fill is canvas $fill, expected a filled pill", !close(fill, canvas))
+        assertTrue("action fill $fill, expected tonal $tonal", close(fill, tonal))
+        buttonNode.performClick()
+        composeRule.waitForIdle()
+        assertTrue("one tap, one call of the reset: $clicks", clicks == 1)
     }
 
     private fun close(a: Color, b: Color): Boolean =
@@ -75,7 +78,6 @@ class FilteredEmptyStateActionInstrumentedTest {
 
     private companion object {
         const val SceneDensity = 2f
-        const val EdgeInsetPx = 4
         const val Tolerance = 0.03f
     }
 }

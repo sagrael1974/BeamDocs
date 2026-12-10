@@ -41,5 +41,11 @@ data class HomeViewCounts(
     val recent: Int = 0,
     val thisMonth: Int = 0,
     val receipts: Int = 0,
-    val invoices: Int = 0
+    val invoices: Int = 0,
+    /**
+     * Documents of the open folder view ([FolderFilter][com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter]),
+     * before the category, the quick filter and the search: a folder's own total, the folder
+     * interior hero's count (S3-B3c). Never a fraction of the library.
+     */
+    val inView: Int = 0
 )

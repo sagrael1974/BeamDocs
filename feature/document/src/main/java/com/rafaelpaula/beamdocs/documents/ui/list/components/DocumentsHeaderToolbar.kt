@@ -50,7 +50,8 @@ internal fun DocumentsHeaderToolbar(
     header: DocumentsListHeaderBinding,
     currentFilter: FolderFilter,
     activeQuickFilter: QuickFilter?,
-    selectedDocumentCount: Int
+    selectedDocumentCount: Int,
+    showsTitle: Boolean = true
 ) {
     val enabled = header.enabled
     var overflowExpanded by remember { mutableStateOf(false) }
@@ -79,25 +80,30 @@ internal fun DocumentsHeaderToolbar(
             .semantics { if (!enabled) hideFromAccessibility() },
         verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
     ) {
-        Text(
-            text = documentCountLabel,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        // A list with a folder hero (S3-B3c) draws neither the count line nor the folder name.
+        if (showsTitle) {
+            Text(
+                text = documentCountLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12, Alignment.End),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = selectedViewLabel(currentFilter, activeQuickFilter, header.folders),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
+            if (showsTitle) {
+                Text(
+                    text = selectedViewLabel(currentFilter, activeQuickFilter, header.folders),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
             if (header.actions.overflowVisible) {
                 Box(Modifier.size(BeamUi.minTouchTarget)) {
                     IconButton(

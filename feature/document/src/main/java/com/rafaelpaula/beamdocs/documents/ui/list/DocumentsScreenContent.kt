@@ -15,12 +15,14 @@ import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeSurface
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupSurface
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.components.ErrorContent
+import com.rafaelpaula.beamdocs.documents.ui.list.components.FolderInterior
 import com.rafaelpaula.beamdocs.documents.ui.list.components.LoadingContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.DocumentListSurface
 import com.rafaelpaula.beamdocs.documents.ui.list.content.DocumentsTabRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootContent
 import com.rafaelpaula.beamdocs.documents.ui.list.content.HomeRootData
 import com.rafaelpaula.beamdocs.documents.ui.list.home.HomeLoadingContent
+import com.rafaelpaula.beamdocs.documents.ui.list.home.selectedViewLabel
 
 /**
  * Cross-fades between the pages of the documents screen ([DocumentsPageCrossfade]): a new page
@@ -173,7 +175,9 @@ private fun DocumentsEmptyContent(
             layout = layout,
             callbacks = binding.callbacks,
             header = binding.listHeader(modes, state, visible = false),
-            presentation = DocumentsListPresentation()
+            presentation = DocumentsListPresentation(
+                interior = binding.folderInterior(modes, state, folderTotal = 0)
+            )
         )
         else -> HomeRootContent(
             bottomContentPadding = layout.bottomContentPadding,
@@ -251,7 +255,8 @@ private fun DocumentsSuccessContent(
                     success.documents.isNotEmpty() &&
                     binding.filters.searchQuery.isEmpty() &&
                     binding.filters.currentFilter is FolderFilter.All &&
-                    !modes.isSelectionMode
+                    !modes.isSelectionMode,
+                interior = binding.folderInterior(modes, state, folderTotal = success.homeViewCounts.inView)
             )
         )
     }
@@ -284,6 +289,28 @@ private fun DocumentsScreenBinding.listHeader(
         actions = listActions(state, overflowVisible = showOverflowMenu),
         enabled = !modes.isSelectionMode
     )
+
+/**
+ * The hero and heading of a list scoped to one folder ([isScopedToOneFolder], the one owner), or
+ * `null`: on every other list and while inline Search is open (P12). The name is the bar's
+ * [selectedViewLabel]; the count is the folder's own total; the pill calls the one sort dialog.
+ */
+@Composable
+private fun DocumentsScreenBinding.folderInterior(
+    modes: DocumentsScreenModes,
+    state: DocumentsScreenState,
+    folderTotal: Int
+): FolderInterior? {
+    if (state.isSearchMode || !isScopedToOneFolder(filters.currentFilter, filters.documentListFilter)) return null
+    return FolderInterior(
+        folderId = (filters.currentFilter as? FolderFilter.Folder)?.id,
+        name = selectedViewLabel(filters.currentFilter, filters.quickFilter, folders),
+        documentCount = folderTotal,
+        sortLabel = stringResource(sortOrder.labelRes()),
+        onSortClick = listActions(state, overflowVisible = false).onSortClick,
+        sortEnabled = !modes.isSelectionMode
+    )
+}
 
 /** Import and sort as the list offers them, wired to the screen-owned sort dialog. */
 internal fun DocumentsScreenBinding.listActions(

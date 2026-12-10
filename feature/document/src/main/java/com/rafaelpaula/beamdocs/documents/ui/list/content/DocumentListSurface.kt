@@ -32,7 +32,10 @@ internal fun DocumentListSurface(
                 header = header,
                 currentFilter = filters.currentFilter,
                 activeQuickFilter = filters.quickFilter,
-                selectedDocumentCount = data.documents.size
+                selectedDocumentCount = data.documents.size,
+                // S3-B3c stage 1: where the hero names the folder and counts it, the toolbar keeps
+                // only its overflow; stage 2 moves the overflow into the bar and drops the toolbar.
+                showsTitle = presentation.interior == null
             )
         }
 

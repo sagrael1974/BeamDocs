@@ -151,6 +151,12 @@ class DocumentsListStreams @Inject constructor(
                 includeMissingDocuments = true
             )
 
+            val filteredByView = when (filter) {
+                is FolderFilter.All -> mapped
+                is FolderFilter.Unfiled -> mapped.filter { it.folderId == null }
+                is FolderFilter.Folder -> mapped.filter { it.folderId == filter.id }
+            }
+
             val nowMillis = clock.millis()
             val homeViewCounts = HomeViewCounts(
                 all = mapped.size,
@@ -158,14 +164,9 @@ class DocumentsListStreams @Inject constructor(
                 recent = applyQuickFilter(mapped, QuickFilter.Recent, nowMillis).size,
                 thisMonth = applyQuickFilter(mapped, QuickFilter.ThisMonth, nowMillis).size,
                 receipts = applyQuickFilter(mapped, QuickFilter.Receipts, nowMillis).size,
-                invoices = applyQuickFilter(mapped, QuickFilter.Invoices, nowMillis).size
+                invoices = applyQuickFilter(mapped, QuickFilter.Invoices, nowMillis).size,
+                inView = filteredByView.size
             )
-
-            val filteredByView = when (filter) {
-                is FolderFilter.All -> mapped
-                is FolderFilter.Unfiled -> mapped.filter { it.folderId == null }
-                is FolderFilter.Folder -> mapped.filter { it.folderId == filter.id }
-            }
 
             val filteredByCat = if (catFilter != null) {
                 filteredByView.filter { it.category == catFilter }
