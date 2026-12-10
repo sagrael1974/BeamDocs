@@ -38,7 +38,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamFolderSquircle
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -118,16 +117,7 @@ internal fun FolderInteriorHero(interior: FolderInterior, modifier: Modifier = M
             glyphSize = BeamFolderInterior.heroGlyph
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = interior.name,
-                style = MaterialTheme.typography.displayMedium,
-                color = tone.content,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .semantics { heading() }
-                    .testTag(FolderInteriorTestTags.HeroName)
-            )
+            FolderHeroName(name = interior.name, color = tone.content)
             Spacer(Modifier.height(BeamUi.space4))
             Text(
                 text = countText,

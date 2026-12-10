@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import android.content.res.Configuration
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,6 +24,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
@@ -73,6 +75,38 @@ class FolderInteriorLayoutInstrumentedTest {
 
     @Test
     fun c3LongNameGermanAt360And2() = c3(DE, widthDp = 360, fontScale = 2f)
+
+    @Test
+    fun heroNameBreaksOnlyBetweenWordsPolishAt360And2() = assertNoBreakInsideAWord(PL)
+
+    @Test
+    fun heroNameBreaksOnlyBetweenWordsGermanAt360And2() = assertNoBreakInsideAWord(DE)
+
+    @Test
+    fun heroNameKeepsTheFirstRoleAt412And1() {
+        open(PL, widthDp = 412, fontScale = 1f, order = SortOrder.DATE_DESC)
+        val style = layoutOf(node(FolderInteriorTestTags.HeroName)).layoutInput.style
+        assertEquals("font size", 34.sp, style.fontSize)
+        assertEquals("line height", 40.sp, style.lineHeight)
+    }
+
+    /**
+     * Rafael 2026-12-10: every line of the hero name ends at whitespace or at the end of the text.
+     * A last line cut by the ellipsis is not read.
+     */
+    private fun assertNoBreakInsideAWord(locale: String) {
+        open(locale, widthDp = 360, fontScale = 2f, order = SortOrder.DATE_DESC)
+        val layout = layoutOf(node(FolderInteriorTestTags.HeroName))
+        val text = layout.layoutInput.text.text
+        Log.i(TAG, "hero name role ${layout.layoutInput.style.fontSize} / ${layout.layoutInput.style.lineHeight}, lines ${layout.lineCount}")
+        (0 until layout.lineCount).filterNot { layout.isLineEllipsized(it) }.forEach { line ->
+            val end = layout.getLineEnd(line)
+            assertTrue(
+                "line $line ends inside a word at $end (${layout.layoutInput.style.fontSize})",
+                end >= text.length || text[end - 1].isWhitespace() || text[end].isWhitespace()
+            )
+        }
+    }
 
     @Test
     fun c4ShortestLabelStandsOnTheHeadingLineAt412And1() {
@@ -198,6 +232,7 @@ class FolderInteriorLayoutInstrumentedTest {
         const val DE = "de-DE"
         const val FOLDER = 1L
         const val LONG_NAME = "Dokumenty podatkowe za rok 2025!"
+        const val TAG = "FolderInteriorLayout"
 
         fun documents() = (1L..4L).map { id -> viewModelTestDocument(id = id, thumbnailRef = null, folderId = FOLDER) }
     }
