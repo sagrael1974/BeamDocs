@@ -1473,6 +1473,8 @@ Start / Home:
 - The selected bottom-nav destination uses Sage destination treatment. The
   Scan action owns the primary action treatment so selected tabs do not compete
   with Scan.
+  The selected tab draws its outline glyph at a 2.0 stroke and an unselected tab at 1.8, on the bar
+  and on the rail, for all four tabs (2026-12-10, S3-B2c); nothing is filled.
 - Selection mode replaces the navigation layer in the same measured slot.
   Supersedes (2026-09-19, `docs/codex/SELECTION_ACTION_BAR_PLAN.md`) the
   2026-09-06 bar with a caption naming the mode, a tonal Sage container, a
