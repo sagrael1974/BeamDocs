@@ -45,10 +45,12 @@ object BeamIcons {
     val ShieldCheck: ImageVector get() = BeamFolderGlyphIcons.ShieldCheck
 
     val Document: ImageVector get() = BeamDocumentIcons.Document
+    val DocumentActive: ImageVector get() = BeamDocumentIcons.DocumentActive
     val PagesStack: ImageVector get() = BeamDocumentIcons.PagesStack
     val Search: ImageVector get() = BeamDocumentIcons.Search
     val Reminder: ImageVector get() = BeamDocumentIcons.Reminder
     val DueDate: ImageVector get() = BeamDocumentIcons.DueDate
+    val DueDateActive: ImageVector get() = BeamDocumentIcons.DueDateActive
     val NotificationTime: ImageVector get() = BeamDocumentIcons.NotificationTime
 
     val MoreVertical: ImageVector get() = BeamActionIcons.MoreVertical

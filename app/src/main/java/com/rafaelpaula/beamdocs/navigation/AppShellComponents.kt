@@ -95,11 +95,11 @@ internal val BottomDestination.icon: ImageVector
         BottomDestination.Settings -> BeamIcons.Settings
     }
 
-/** The selected tab's icon. Terminy has no filled variant yet (its Redesign B slice adds one). */
+/** The selected tab's icon: the same outline as [icon], drawn at the 2.0 stroke. No tab has a filled variant. */
 internal val BottomDestination.activeIcon: ImageVector
     get() = when (this) {
         BottomDestination.Start -> BeamIcons.HomeActive
-        BottomDestination.Folders -> BeamIcons.Document
-        BottomDestination.DueDates -> BeamIcons.DueDate
+        BottomDestination.Folders -> BeamIcons.DocumentActive
+        BottomDestination.DueDates -> BeamIcons.DueDateActive
         BottomDestination.Settings -> BeamIcons.SettingsActive
     }
