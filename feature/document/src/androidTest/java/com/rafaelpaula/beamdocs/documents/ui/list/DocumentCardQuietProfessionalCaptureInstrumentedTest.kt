@@ -66,7 +66,7 @@ class DocumentCardQuietProfessionalCaptureInstrumentedTest {
             data = DocumentListData(docs, items(docs)),
             selectedIds = emptySet(),
             filters = FILTERS,
-            layout = DocumentsListLayout(rememberLazyListState(), 16.dp, 0.dp),
+            layout = DocumentsListLayout(rememberLazyListState(), isSearchMode = false, horizontalContentPadding = 16.dp, bottomContentPadding = 0.dp),
             callbacks = DocumentsListCallbacks(
                 onAction = {},
                 onDocumentPressStart = {},
@@ -92,7 +92,7 @@ class DocumentCardQuietProfessionalCaptureInstrumentedTest {
             data = DocumentListData(docs, items(docs)),
             selectedIds = emptySet(),
             filters = FILTERS,
-            layout = DocumentsListLayout(rememberLazyListState(), 16.dp, 0.dp),
+            layout = DocumentsListLayout(rememberLazyListState(), isSearchMode = false, horizontalContentPadding = 16.dp, bottomContentPadding = 0.dp),
             callbacks = DocumentsListCallbacks(
                 onAction = {},
                 onDocumentPressStart = {},
