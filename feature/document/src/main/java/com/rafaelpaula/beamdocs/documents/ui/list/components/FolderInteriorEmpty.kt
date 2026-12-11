@@ -61,13 +61,14 @@ internal fun FolderInteriorEmptyContent(
 }
 
 /**
- * An empty folder's way out: the motif, `empty_folder_documents` and a tonal pill button with
- * `empty_folder_view_all_documents`, whose [onViewAll] is the list's existing reset of the query,
- * the folder, the category and the quick filter.
+ * An empty folder: the motif, `empty_folder_documents` and, when [onViewAll] is not `null`, its
+ * way out, a tonal pill button with `empty_folder_view_all_documents`, whose [onViewAll] is the
+ * list's reset of the query, the folder, the category and the quick filter. A nested list passes
+ * `null` (rule M1, [emptyListOffersReset]): no pill, Back leaves.
  */
 @Composable
 internal fun FolderEmptyState(
-    onViewAll: () -> Unit,
+    onViewAll: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
@@ -90,6 +91,7 @@ internal fun FolderEmptyState(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
+        if (onViewAll == null) return@Column
         Spacer(Modifier.height(BeamUi.space16))
         Button(
             onClick = onViewAll,

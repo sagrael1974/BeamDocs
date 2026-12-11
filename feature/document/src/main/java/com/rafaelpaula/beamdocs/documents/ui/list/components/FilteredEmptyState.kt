@@ -42,6 +42,15 @@ internal fun documentListEmptyStateKind(
         else -> DocumentListEmptyStateKind.Default
     }
 
+/**
+ * Whether an empty list may offer the reset of its four filters, as a link or as the empty
+ * folder's pill (rule M1): never on a nested list ([documentListFilter] not `null`, whatever its
+ * value), with inline Search open or closed; Back leaves a nested list. An eligibility only: the
+ * generic link also needs an active view filter.
+ */
+internal fun emptyListOffersReset(documentListFilter: DocumentListFilter?): Boolean =
+    documentListFilter == null
+
 @Composable
 internal fun FilteredEmptyState(
     query: String,
@@ -50,7 +59,8 @@ internal fun FilteredEmptyState(
     quickFilter: QuickFilter?,
     hasActiveViewFilter: Boolean,
     onClearSearch: () -> Unit,
-    onResetFilters: () -> Unit,
+    /** The reset, `null` where [emptyListOffersReset] says no: then neither link is drawn. */
+    onResetFilters: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -107,12 +117,12 @@ internal fun FilteredEmptyState(
             TextButton(onClick = onClearSearch, colors = linkColors) {
                 Text(stringResource(R.string.clear_search))
             }
-        } else if (emptyStateKind == DocumentListEmptyStateKind.Folder) {
+        } else if (onResetFilters != null && emptyStateKind == DocumentListEmptyStateKind.Folder) {
             Spacer(Modifier.height(BeamUi.space16))
             TextButton(onClick = onResetFilters, colors = linkColors) {
                 Text(stringResource(R.string.empty_folder_view_all_documents))
             }
-        } else if (hasActiveViewFilter) {
+        } else if (onResetFilters != null && hasActiveViewFilter) {
             Spacer(Modifier.height(BeamUi.space16))
             TextButton(onClick = onResetFilters, colors = linkColors) {
                 Text(stringResource(R.string.view_all))
