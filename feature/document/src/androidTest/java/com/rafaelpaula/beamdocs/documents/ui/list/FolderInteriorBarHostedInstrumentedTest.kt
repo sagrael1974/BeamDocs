@@ -241,7 +241,10 @@ class FolderInteriorBarHostedInstrumentedTest {
         assertInteriorBarAtRest("after Close")
     }
 
-    /** C7: Detail and back keeps the folder and its position; after a failed read Retry shows the same folder. */
+    /**
+     * C7: Detail and back keeps the folder and its position; after a failed read Retry shows the same folder.
+     * AC12 (rule M2): the bar offers Search in the error state and after the retry.
+     */
     @Test
     fun c7DetailKeepsTheFolderAndPositionAndRetryShowsTheSameFolder() {
         val reads = MutableStateFlow<List<DocumentItem>?>(seed())
@@ -267,12 +270,17 @@ class FolderInteriorBarHostedInstrumentedTest {
         reads.value = null
         scene.settle()
         composeRule.onNode(hasText(scene.string(R.string.retry))).assertExists()
+        assertEquals("AC12: Search in the error state", 1, barSearchCount())
         reads.value = seed()
         composeRule.onNode(hasText(scene.string(R.string.retry))).performClick()
         scene.settle()
         assertEquals("Retry keeps the folder", FolderFilter.Folder(DOM, DOM_NAME), scene.viewModel.currentFilter.value)
         assertTrue("its cards", visibleCards().isNotEmpty() && visibleCards().all { it <= DOM_COUNT })
+        assertEquals("AC12: Search after the retry", 1, barSearchCount())
     }
+
+    private fun barSearchCount(): Int =
+        mergedCount(hasContentDescription(scene.string(R.string.search_documents_pro)) and inBar and isEnabled())
 
     private fun start(documents: List<DocumentItem> = seed()) {
         scene.start(folders = FOLDERS, documents = documents)
