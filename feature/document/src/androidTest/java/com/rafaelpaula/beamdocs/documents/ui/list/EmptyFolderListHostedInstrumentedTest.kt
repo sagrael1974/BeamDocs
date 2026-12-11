@@ -144,6 +144,8 @@ class EmptyFolderListHostedInstrumentedTest {
         letSnackbarPass()
         val nested = measureBar("empty nested Bez folderu")
         val table = listOf(filled, empty, nested).joinToString("; ")
+        // The measurement as evidence (logcat, tag System.out): bar and Back bounds in px.
+        println("AC9 bars [$table]")
         assertEquals("populated folder: one enabled Search [$table]", 1, filled.enabledSearch)
         listOf(empty, nested).forEach { bar ->
             assertEquals("${bar.where}: one enabled button [$table]", 1, bar.enabledButtons)
