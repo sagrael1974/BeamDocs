@@ -34,6 +34,7 @@ import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
@@ -104,6 +105,22 @@ class FolderInteriorCaptureInstrumentedTest {
         (THEMES + CELLS.drop(2)).forEach { capture("empty", it, hasTestTag(FolderInteriorTestTags.EmptyFolder)) }
     }
 
+    /**
+     * Queue item (xxi): the bar and body of an empty folder and of an empty nested `Bez folderu`
+     * (light and dark, Polish and German, 100 % and 200 %), before and after the slice.
+     */
+    @Test
+    fun emptyFolderAndEmptyNestedBezFolderu() {
+        start(documents().filter { it.folderId != null })
+        composeRule.onNodeWithTag(FolderHubTestTags.tile(EMPTY)).performClick()
+        scene.settle()
+        EMPTY_LISTS.forEach { capture("efl-empty-folder", it, hasTestTag(FolderInteriorTestTags.EmptyFolder)) }
+        scene.back()
+        composeRule.runOnUiThread { scene.nav.navigate("list/${DocumentListFilter.UNASSIGNED.routeKey}") }
+        scene.settle()
+        EMPTY_LISTS.forEach { capture("efl-empty-bez-folderu", it, hasTestTag(FolderInteriorTestTags.Hero)) }
+    }
+
     @Test
     fun barAfterTheHeroScrolledOff() {
         openFolder(DOM)
@@ -150,8 +167,8 @@ class FolderInteriorCaptureInstrumentedTest {
         scene.settle()
     }
 
-    private fun start() {
-        scene.start(folders = FOLDERS, documents = documents()) { content ->
+    private fun start(documents: List<DocumentItem> = documents()) {
+        scene.start(folders = FOLDERS, documents = documents) { content ->
             val metrics = composeRule.activity.resources.displayMetrics
             DeviceConfigurationOverride(
                 DeviceConfigurationOverride.FontScale(fontScale) then
@@ -207,6 +224,9 @@ class FolderInteriorCaptureInstrumentedTest {
             Cell(ThemeMode.LIGHT, "de-DE", 2f)
         )
         val THEMES = CELLS.take(2)
+        val EMPTY_LISTS = listOf(ThemeMode.LIGHT, ThemeMode.DARK).flatMap { mode ->
+            listOf("pl-PL", "de-DE").flatMap { locale -> listOf(1f, 2f).map { Cell(mode, locale, it) } }
+        }
         val NARROW = listOf(
             Cell(ThemeMode.LIGHT, "pl-PL", 2f),
             Cell(ThemeMode.LIGHT, "de-DE", 2f),
