@@ -1732,7 +1732,9 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
   - Interior bar (`FolderInteriorTopBar.kt`): round Back at the start, round
     Search and the round overflow at the end, each a `TopActionPill`
     (`BeamRootControls.roundButtonSize` on `surface`, icon `iconPrimary`), as
-    the Dokumenty root header. No title while the hero is on screen; the
+    the Dokumenty root header. A folder list whose folder total is 0 has no
+    Search button (Rafael 2026-12-11, Q2 a; the overflow is already absent
+    there), so its bar holds Back only, at the same height and place. No title while the hero is on screen; the
     folder name in one line (`titleLarge`) while it is off screen
     (`DocumentsScreenState.folderHeroOffScreenPage`, one field, written by
     the list). Selection: count and Close; Search and the overflow keep their
@@ -1767,7 +1769,9 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
   - Empty folder (`FolderInteriorEmpty.kt`): the hero with `0 dokumentów`, the
     folder motif, the sentence `empty_folder_documents` (`bodyMedium`,
     `onSurfaceVariant`) and a tonal pill (`primaryCont` / `onPrimaryCont`)
-    with `empty_folder_view_all_documents`.
+    with `empty_folder_view_all_documents`. On a nested list the pill and the
+    text links are not drawn (Rafael 2026-12-11, Q1 a): motif and sentence
+    only; Back leaves. Contract: App Flow "Folder interior (S3-B3c)" item 6.
   - Inline Search hides hero and heading (P12); leaving it returns the list to
     the card, offset, hero and heading it showed before Search (slice C7,
     Rafael 2026-12-10; contract 7 of "Folder interior (S3-B3c)" in
