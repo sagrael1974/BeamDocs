@@ -1018,6 +1018,12 @@ colour, with round bar buttons as the Dokumenty root draws them. Contracts
      `FolderInteriorBarHostedInstrumentedTest.c7DetailKeepsTheFolderAndPositionAndRetryShowsTheSameFolder`;
      (3) `FolderInteriorHostedInstrumentedTest.c8*`,
      `EmptyFolderListHostedInstrumentedTest.ac6AnEmptiedUnfiledListOutsideNestedListsKeepsViewAll`.
+     Mutations, each turned the named trials red (2026-12-11, `BeamDocs_D1`):
+     (1) MU1 the rule answers "eligible" for `UNASSIGNED` (JVM rule rows,
+     `ac2`, `ac3`), MU2 the pill ignores the rule (`ac3`); (2) MU4 the rule
+     reads the drawn rows instead of the folder total (the JVM no-hit row,
+     `ac10`), MU5 the rule always answers "Search" (the JVM folder-total-0
+     row, `ac9`); (3) MU3 the eligibility inverted (the JVM rule rows, `ac6`).
      *Conflict named:* S3-B3c item 4 ("round Search") and item 6 ("the
      existing reset"), approved by Rafael on 2026-12-10 ("Tak, buduj"); this
      contract narrows both.
