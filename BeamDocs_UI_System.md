@@ -1929,7 +1929,7 @@ PostScanReview:
   "label above, `BeamRadius.lg`". The review, the recovery screen and the review
   handoff curtain render Redesign B (`BeamScreen.PostScan` through
   `PostScanTheme`; `docs/design.md` -> Screen registry and "PostScan review").
-  The preview keeps the shared tray and its counter until P3 `postscan-b-preview`.
+  The preview: entry "Preview" below (P3 `postscan-b-preview`).
   - Header: Back is a 48dp round `TopActionPill` button on `surface` (22dp
     arrow, `cd_back_button`), then the title in `headlineLarge` (26 / 32 / 800),
     which may take two lines and is never ellipsized. Title by source through
@@ -1975,6 +1975,34 @@ PostScanReview:
     and the recovery screen's Discard in `primary-label`; the Smart sheet's
     `Zamknij` in `text-sub`. Discard keeps `BeamDestructiveConfirmDialog` and
     its callbacks on both surfaces.
+  - Preview (postscan-b P3 `postscan-b-preview`, 2026-12-12; supersedes for
+    PostScan the shared frame of Document Detail and the counter bullet of the
+    2026-09-25 entry below): `PostScanPreviewSurface` picks
+    `PdfWorkspaceAppearance.PostScanBoard` (`:ui:pdf-viewer`), so the live
+    review and the curtain's still draw the same container. Container: radius
+    36 (`previewContainer`, `BeamPreviewContainerRadius`), `surface-low` in both
+    themes; the page inset 24dp at the sides and top and 32dp at the bottom,
+    clear of the arc, and tray height and render width follow the inset page
+    (`PdfWorkspaceTrayHeightTest`). The page stays square-cornered and casts an
+    8dp (`BeamElevation.modal`) shadow drawn outside its clip. Peek (R6): the
+    next page beside the one in view, 12dp apart, at 75% alpha and rotated 3°,
+    drawn from the slot the session already holds - blank paper until that page
+    has rendered, never a render request, no accessibility node, no retry, no
+    touch; it fades out over the first half of a swipe. The last page and the
+    curtain's still (paging off) have none. Counter (B3): a pill at the bottom
+    centre, 14dp above the container's edge, 36dp high, `bottom-nav-container`
+    with the short `1 / N` in `bottom-nav-selected-content` (`labelMedium`,
+    bold); for 2-6 pages a dot per page before the text (selected 18 x 6dp
+    `bottom-nav-selected-container`, others 6dp `bottom-nav-content`), from 7
+    pages the text only; one page shows no pill and the page node carries the
+    description. TalkBack hears one sentence, `pdf_viewer_page_indicator_a11y`,
+    for every counter; the dots and the visible text are hidden from it. The
+    preview's invariants stay: no crop, the 220ms resize hold, page index and
+    bitmap cache identity, manual zoom not reset, the curtain's single frozen
+    still with its page index and full count. Tests:
+    `PdfWorkspacePostScanPreviewInstrumentedTest`,
+    `PdfWorkspacePostScanFrameInstrumentedTest`, `PdfViewerBoardPageCounterTest`,
+    `ScanFlowCoversBInstrumentedTest` (handover, P3-AC4).
   - Tests: `PostScanReviewBInstrumentedTest`, `PostScanSaveBarBInstrumentedTest`,
     `PostScanSurfacesBInstrumentedTest`, `SaveActionsLayoutTest`,
     `ScanFlowCoversBInstrumentedTest`, `PostScanReviewLayoutMatrixInstrumentedTest`,
@@ -2034,6 +2062,9 @@ PostScanReview:
     shared field, multi-line and IME Done unchanged.)
   - The PostScan page counter reads `1 / N` with the full TalkBack description,
     as an opt-in of the shared viewer; Detail keeps its current counter.
+    (Place and look superseded 2026-12-12 by postscan-b P3: the board's pill at
+    the bottom centre with dots, entry above -> Preview; the same TalkBack
+    description.)
 
 Document Detail:
 
@@ -2047,6 +2078,12 @@ Document Detail:
   enough that its arc passes outside the square page corner
   (`PdfWorkspaceTrayHeightTest`); the document itself is never clipped. Colours,
   page proportions, centring, zoom, scroll and the page counter are unchanged.
+  **Superseded for PostScan only, 2026-12-12 (postscan-b P3 `postscan-b-preview`;
+  the board wins, Rafael „robimy według mockupu który stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”):**
+  the PostScan preview picks `PdfWorkspaceAppearance.PostScanBoard`, the
+  board's container (PostScanReview -> Preview). Detail, its opening placeholder
+  and the full-screen viewer keep this frame (`PdfWorkspaceAppearance.Standard`,
+  the default; `PdfWorkspaceTrayGeometryInstrumentedTest`).
 - **Supersedes, 2026-09-25:** the Detail top bar holds Back and the name only
   (its signed-copy marker was retired on 2026-10-19, R4g2); the rail's
   `Więcej` is the single entry to the
