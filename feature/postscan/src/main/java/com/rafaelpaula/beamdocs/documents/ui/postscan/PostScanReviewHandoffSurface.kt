@@ -9,12 +9,14 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSummary
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewHeader
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewTestTags
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSource
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanTitleRes
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfo
@@ -73,6 +75,8 @@ fun PostScanReviewHandoffSurface(
                             // Nothing to call back to: a still has no session to render on and no
                             // retry to offer - which is also why it must not offer to page or zoom.
                             callbacks = remember { PdfWorkspaceCallbacks(onVisiblePageChanged = { _, _ -> }) },
+                            // The live preview's tag, so the handover can be compared box for box.
+                            modifier = Modifier.testTag(PostScanReviewTestTags.Preview),
                             height = Dp.Unspecified,
                             interactive = false
                         )
