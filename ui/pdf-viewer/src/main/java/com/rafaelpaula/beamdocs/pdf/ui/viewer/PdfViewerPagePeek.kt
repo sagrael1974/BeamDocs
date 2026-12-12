@@ -9,7 +9,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -45,9 +44,9 @@ internal fun BoxScope.PdfViewerPagePeekLayer(peek: PdfViewerPagePeek, appearance
             .matchParentSize()
             .clearAndSetSemantics { }
             .graphicsLayer {
-                // Scaled about its left edge's middle: the gap to the page stays one gap.
-                transformOrigin = TransformOrigin(0f, 0.5f)
-                translationX = size.width + PeekGap.toPx()
+                // Scaled and rotated about its centre, as the board draws it; moved right by the
+                // width it lost, so its left edge still lies one gap from the page.
+                translationX = size.width + PeekGap.toPx() - size.width * (1f - PeekScale) / 2f
                 scaleX = PeekScale
                 scaleY = PeekScale
                 rotationZ = PeekRotationDegrees

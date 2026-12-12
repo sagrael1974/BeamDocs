@@ -37,6 +37,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -256,6 +258,27 @@ class PdfWorkspacePostScanPreviewInstrumentedTest {
         assertTrue("no dark paper peek beside the page", pixelsRightOf(image, page).count { (_, _, pixel) -> close(pixel, blended, ColorTolerance) } > MinPeekPixels)
     }
 
+    /** On the light dark-theme paper the loading page's icon and spinner take dark, on-paper ink. */
+    @Test
+    fun aDarkLoadingPageDrawsItsPlaceholderInInkThatReadsOnThePaper() {
+        show(pageCount = 1, slots = emptyMap(), dark = true)
+
+        val image = composeRule.onNodeWithTag(TrayTag).captureToImage().asAndroidBitmap()
+        val tray = trayBounds()
+        val page = composeRule.onNodeWithContentDescription(description(1, 1)).getUnclippedBoundsInRoot()
+        val density = composeRule.density.density
+        fun px(value: Float) = (value * density).roundToInt()
+        // The middle half of the page, where the icon and spinner sit, clear of the corners' arcs.
+        val left = px((page.left - tray.left).value + page.width.value / 4)
+        val top = px((page.top - tray.top).value + page.height.value / 4)
+        val ink = (top until top + px(page.height.value / 2) step 2).sumOf { y ->
+            (left until left + px(page.width.value / 2) step 2).count { x ->
+                luminance(image.getPixel(x, y)) < luminance(paperColor) - MinInkDrop
+            }
+        }
+        assertTrue("only $ink px of ink on the dark-theme paper", ink > MinInkPixels)
+    }
+
     private fun show(
         pageCount: Int,
         slots: Map<Int, PdfViewerPageSlot>,
@@ -416,6 +439,8 @@ class PdfWorkspacePostScanPreviewInstrumentedTest {
         /** tan 3° is 0.052; half of it leaves room for antialiasing at the edge. */
         const val RotationSlopeFloor = 0.026f
         const val PeekColumnInsetPx = 6
+        const val MinInkDrop = 240
+        const val MinInkPixels = 100
         const val PeekLeanFraction = 0.05f
 
         /** The board draws the next page at about nine tenths of the current one. */

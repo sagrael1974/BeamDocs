@@ -15,6 +15,7 @@ import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentPaper
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPreviewContainerRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -191,6 +192,17 @@ fun pdfPageSurfaceColor(): Color = BeamColors.current.surface
 internal fun pdfPageSurfaceColor(appearance: PdfWorkspaceAppearance): Color = when (appearance) {
     PdfWorkspaceAppearance.Standard -> pdfPageSurfaceColor()
     PdfWorkspaceAppearance.PostScanBoard -> BeamDocumentPaper
+}
+
+/**
+ * The ink for what is drawn on [appearance]'s paper before the page arrives (the placeholder's icon
+ * and spinner). The board's paper is light in both themes, so in dark it takes the on-paper palette;
+ * Standard's paper follows the theme, and so does its ink.
+ */
+@Composable
+internal fun pdfPagePaperInk(appearance: PdfWorkspaceAppearance): BeamPalette {
+    val palette = BeamColors.current
+    return if (appearance == PdfWorkspaceAppearance.PostScanBoard && palette.isDark) BeamColors.onPaper else palette
 }
 
 /**

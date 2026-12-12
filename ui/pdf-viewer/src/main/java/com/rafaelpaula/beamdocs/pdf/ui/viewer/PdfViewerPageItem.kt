@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
@@ -38,6 +39,7 @@ import coil3.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageTransformState
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
@@ -122,7 +124,7 @@ internal fun PdfViewerPageItem(
                 modifier = Modifier.fillMaxSize()
             ) {
                 PdfPagePaper(config.appearance) {
-                    PdfPageContent(state, onRetryPage, pdfPageColorFilter(config.appearance))
+                    PdfPageContent(state, onRetryPage, pdfPageLook(config.appearance))
                     // Layered over the page bitmap on the paper, so it shares the page's coordinate
                     // space (fills the same rect as the Fit bitmap); the scale it is drawn at is
                     // passed along for what must keep its size on screen.
@@ -140,11 +142,17 @@ private fun Modifier.pageShadow(appearance: PdfWorkspaceAppearance): Modifier {
 }
 
 @Composable
+private fun pdfPageLook(appearance: PdfWorkspaceAppearance): PdfPageLook {
+    val ink = pdfPagePaperInk(appearance)
+    return PdfPageLook(pdfPageColorFilter(appearance), ink, ownInk = ink != BeamColors.current)
+}
+
+@Composable
 private fun PdfPagePaper(appearance: PdfWorkspaceAppearance, content: @Composable BoxScope.() -> Unit) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = pdfPageSurfaceColor(appearance),
-        contentColor = BeamColors.current.text,
+        contentColor = pdfPagePaperInk(appearance).text,
         shape = appearance.pageShape
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center, content = content)
@@ -152,7 +160,7 @@ private fun PdfPagePaper(appearance: PdfWorkspaceAppearance, content: @Composabl
 }
 
 @Composable
-private fun PdfPageContent(state: PdfViewerPageItemState, onRetryPage: (() -> Unit)?, colorFilter: ColorFilter?) {
+private fun PdfPageContent(state: PdfViewerPageItemState, onRetryPage: (() -> Unit)?, look: PdfPageLook) {
     val thumbnailUri = state.thumbnailUri
     // The new content fades in over the old one, which stays opaque until it is covered:
     // two half-transparent pages let the sheet under them through, a dip measured on
@@ -167,7 +175,7 @@ private fun PdfPageContent(state: PdfViewerPageItemState, onRetryPage: (() -> Un
     ) { renderedSlot ->
         when (renderedSlot) {
             PdfViewerPageSlot.Empty,
-            PdfViewerPageSlot.Loading -> PdfViewerPlaceholder(thumbnailUri = thumbnailUri)
+            PdfViewerPageSlot.Loading -> PdfViewerPlaceholder(thumbnailUri = thumbnailUri, look = look)
 
             is PdfViewerPageSlot.Error -> PdfViewerErrorCard(
                 messageRes = renderedSlot.error.toMessageRes(),
@@ -176,7 +184,7 @@ private fun PdfPageContent(state: PdfViewerPageItemState, onRetryPage: (() -> Un
 
             is PdfViewerPageSlot.Ready -> PdfPageBitmap(
                 bitmap = renderedSlot.bitmap,
-                colorFilter = colorFilter
+                colorFilter = look.colorFilter
             )
         }
     }
@@ -189,6 +197,12 @@ private fun PdfPageContent(state: PdfViewerPageItemState, onRetryPage: (() -> Un
  */
 private fun PdfViewerPageSlot.crossfadeTarget(): PdfViewerPageSlot =
     if (this == PdfViewerPageSlot.Empty) PdfViewerPageSlot.Loading else this
+
+/**
+ * How the page's content is laid on the paper: the render's tone and the placeholder's ink. [ownInk]
+ * is false where the ink is the theme's own, so the spinner keeps its default colour there.
+ */
+private data class PdfPageLook(val colorFilter: ColorFilter?, val ink: BeamPalette, val ownInk: Boolean)
 
 internal data class PdfViewerPageItemState(
     val pageIndex: Int,
@@ -242,7 +256,8 @@ private fun PdfPageBitmap(
  */
 @Composable
 private fun PdfViewerPlaceholder(
-    thumbnailUri: String?
+    thumbnailUri: String?,
+    look: PdfPageLook
 ) {
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -253,6 +268,8 @@ private fun PdfViewerPlaceholder(
                 model = thumbnailUri,
                 contentDescription = stringResource(R.string.cd_document_thumbnail),
                 contentScale = ContentScale.Fit,
+                // The thumbnail takes the render's tone, so the render does not dim it on arrival.
+                colorFilter = look.colorFilter,
                 modifier = Modifier.fillMaxSize()
             )
         } else {
@@ -263,10 +280,13 @@ private fun PdfViewerPlaceholder(
                 Icon(
                     imageVector = BeamIcons.PdfDocument,
                     contentDescription = null,
-                    tint = BeamColors.current.textSub,
+                    tint = look.ink.textSub,
                     modifier = Modifier.size(BeamUi.thumbnailDetail)
                 )
-                CircularProgressIndicator(modifier = Modifier.size(BeamUi.iconLg))
+                CircularProgressIndicator(
+                    modifier = Modifier.size(BeamUi.iconLg),
+                    color = if (look.ownInk) look.ink.primary else ProgressIndicatorDefaults.circularColor
+                )
             }
         }
     }
