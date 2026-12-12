@@ -7,6 +7,11 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.components
  */
 data class PostScanDocumentInfo(
     val name: String,
+    /**
+     * The folder the card draws, from the same resolved folder item as [selectedFolderName]: a UI
+     * value for the card's tone and glyph, never the id Save writes.
+     */
+    val selectedFolderId: Long?,
     val selectedFolderName: String?
 )
 
@@ -47,6 +52,8 @@ data class PostScanSmartSheetInput(
 
     fun nameResult(draftName: String): PostScanSmartSheetNameResult = when {
         !allowsNameSuggestion -> PostScanSmartSheetNameResult(currentName, PostScanSheetDecision.None)
+        // A blank name keeps the current one and records no name decision (Rafael 12.12.2026).
+        draftName.isBlank() -> PostScanSmartSheetNameResult(currentName, PostScanSheetDecision.None)
         draftName.trim() != initialName.trim() ->
             PostScanSmartSheetNameResult(draftName.trim(), PostScanSheetDecision.Corrected)
         else -> PostScanSmartSheetNameResult(draftName.trim(), PostScanSheetDecision.Confirmed)

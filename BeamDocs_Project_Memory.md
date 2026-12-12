@@ -1853,6 +1853,14 @@ Adaptive/layout direction:
   its half on one line (`postScanActionsStacked`, which calls the shared
   `beamLabelledBarLayoutFor`); the busy label is measured too, so the row does
   not flip while saving.
+  **Superseded 2026-12-12 (postscan-b P2; Rafael: „robimy według mockupu który stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”):** the
+  buttons are no longer equal halves and the rule is PostScan's own
+  `postScanBarLayoutFor` (`SaveActions.kt`): Discard keeps its own width, Save
+  takes the rest of one row while the whole measured buttons (label, icon,
+  padding; Save also with its busy label) fit and the font-scale policy does not
+  force a stack; otherwise Save above Discard, full width, 12dp apart.
+  `postScanActionsStacked` is gone; Detail keeps `beamLabelledBarLayoutFor`.
+  Look and metrics: `BeamDocs_UI_System.md` -> PostScanReview.
 - 2026-09-20, a snackbar can be swiped away. Material3's `SnackbarHost` gives
   TalkBack a dismiss action and a finger nothing, so a confirmation sat over the
   bottom of the screen for its whole duration and blocked the controls it
@@ -2004,7 +2012,11 @@ PostScanReview:
   clipped line.
 - Discard is protected/destructive and deletes the pending draft.
 - The sticky bottom decision row keeps Discard and Save document together, with
-  Save document as the dominant primary action.
+  Save document as the dominant primary action. Since 2026-12-12 (postscan-b P2, the
+  board wins: „robimy według mockupu który stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”)
+  Discard is an outlined pill at its own width and Save a filled pill taking
+  the rest of the row, both at least 60dp high, in a `background` band under a
+  1px divider; they stack, Save first, when the row does not fit.
 - Pending scan/import rows stay hidden from Home/list/search/folder counts until
   saved; quota is counted on commit, not initial capture.
 - OCR failure/partial text copy should be honest and recoverable.

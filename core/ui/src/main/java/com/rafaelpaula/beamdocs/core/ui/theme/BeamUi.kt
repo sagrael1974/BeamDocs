@@ -233,6 +233,25 @@ object BeamType {
         @ReadOnlyComposable
         get() = MaterialTheme.typography.labelLarge
 
+    /**
+     * The label of a screen's one decisive action (PostScan's Save) in the design of the surrounding
+     * screen: Redesign B `primary-action-label` (Bricolage 18 / 24 / 800); Quiet Professional `labelLarge`.
+     * [actionLabel] stays the quick actions' label.
+     */
+    val primaryActionLabel: TextStyle
+        @Composable
+        @ReadOnlyComposable
+        get() = currentPrimaryActionLabelStyle()
+
+    /**
+     * The label inside an input card (PostScan's name field) in the design of the surrounding screen:
+     * Redesign B `field-label` (13 / 18 / 700); Quiet Professional `labelMedium`.
+     */
+    val fieldLabel: TextStyle
+        @Composable
+        @ReadOnlyComposable
+        get() = currentFieldLabelStyle()
+
     val statusLabel: TextStyle
         @Composable
         @ReadOnlyComposable

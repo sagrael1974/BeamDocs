@@ -15,12 +15,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.ErrorContent
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.LoadingContent
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSnackbarHost
-import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewTopBar
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewHeader
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSource
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanTitleRes
 import com.rafaelpaula.beamdocs.documents.ui.postscan.content.PostScanReviewContent
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -38,7 +41,8 @@ internal fun PostScanReviewScreen(
     Scaffold(
         containerColor = palette.bg,
         topBar = {
-            PostScanReviewTopBar(
+            PostScanReviewHeader(
+                title = stringResource(postScanTitleRes(state.uiState.reviewSource())),
                 onBack = actions.onBack
             )
         },
@@ -76,4 +80,11 @@ internal fun PostScanReviewScreen(
             }
         }
     }
+}
+
+/** The live review's source: known once its document has loaded (B9 before that). */
+internal fun DocumentDetailUiState.reviewSource(): PostScanReviewSource = when (this) {
+    is DocumentDetailUiState.Success ->
+        if (document.sourceType == SOURCE_TYPE_IMPORT) PostScanReviewSource.Import else PostScanReviewSource.Scan
+    else -> PostScanReviewSource.Unknown
 }

@@ -39,31 +39,33 @@ internal fun NavGraphBuilder.postScanDestinations(graph: AppNavGraphContext) {
     ) { backStackEntry ->
         val id = backStackEntry.arguments?.getLong("id") ?: return@composable
         val postScanViewModel: DocumentDetailViewModel = hiltViewModel()
-        PostScanReviewRoute(
-            documentId = id,
-            navigation = PostScanReviewNavigation(
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToDocuments = {
-                    navController.navigate(Routes.DOCUMENTS) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
+        PostScanTheme {
+            PostScanReviewRoute(
+                documentId = id,
+                navigation = PostScanReviewNavigation(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToDocuments = {
+                        navController.navigate(Routes.DOCUMENTS) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToPaywall = { source ->
+                        navController.navigate(Routes.paywall(source)) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
                     }
-                },
-                onNavigateToPaywall = { source ->
-                    navController.navigate(Routes.paywall(source)) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
-                    }
-                }
-            ),
-            lifecycle = PostScanReviewLifecycle(
-                onReady = {},
-                onExitStarted = onPostScanReviewExitStarted,
-                onExitCancelled = onPostScanReviewExitCancelled,
-                onFinished = onPostScanReviewFinished
-            ),
-            controller = postScanViewModel
-        )
+                ),
+                lifecycle = PostScanReviewLifecycle(
+                    onReady = {},
+                    onExitStarted = onPostScanReviewExitStarted,
+                    onExitCancelled = onPostScanReviewExitCancelled,
+                    onFinished = onPostScanReviewFinished
+                ),
+                controller = postScanViewModel
+            )
+        }
     }
 
     composable(
@@ -76,36 +78,38 @@ internal fun NavGraphBuilder.postScanDestinations(graph: AppNavGraphContext) {
     ) { backStackEntry ->
         val sessionId = backStackEntry.arguments?.getString("sessionId") ?: return@composable
         val postScanViewModel: DocumentDetailViewModel = hiltViewModel()
-        PostScanReviewSessionRoute(
-            sessionId = sessionId,
-            navigation = PostScanReviewNavigation(
-                onNavigateBack = { navController.popBackStack() },
-                onNavigateToDocuments = {
-                    navController.navigate(Routes.DOCUMENTS) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
+        PostScanTheme {
+            PostScanReviewSessionRoute(
+                sessionId = sessionId,
+                navigation = PostScanReviewNavigation(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToDocuments = {
+                        navController.navigate(Routes.DOCUMENTS) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToPaywall = { source ->
+                        navController.navigate(Routes.paywall(source)) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
                     }
+                ),
+                lifecycle = PostScanReviewLifecycle(
+                    onContentReady = {
+                        onPostScanReviewSessionFinalContentReady(sessionId)
+                    },
+                    onReady = { onPostScanReviewSessionReady(sessionId) },
+                    onExitStarted = onPostScanReviewExitStarted,
+                    onExitCancelled = onPostScanReviewExitCancelled,
+                    onFinished = onPostScanReviewFinished
+                ),
+                onHandoffPreviewReady = { snapshot ->
+                    onPostScanReviewSessionHandoffPreviewReady(sessionId, snapshot)
                 },
-                onNavigateToPaywall = { source ->
-                    navController.navigate(Routes.paywall(source)) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
-                    }
-                }
-            ),
-            lifecycle = PostScanReviewLifecycle(
-                onContentReady = {
-                    onPostScanReviewSessionFinalContentReady(sessionId)
-                },
-                onReady = { onPostScanReviewSessionReady(sessionId) },
-                onExitStarted = onPostScanReviewExitStarted,
-                onExitCancelled = onPostScanReviewExitCancelled,
-                onFinished = onPostScanReviewFinished
-            ),
-            onHandoffPreviewReady = { snapshot ->
-                onPostScanReviewSessionHandoffPreviewReady(sessionId, snapshot)
-            },
-            reviewController = postScanViewModel
-        )
+                reviewController = postScanViewModel
+            )
+        }
     }
 }

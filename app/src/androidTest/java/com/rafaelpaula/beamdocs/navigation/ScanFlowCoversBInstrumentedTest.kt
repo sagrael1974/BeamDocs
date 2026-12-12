@@ -29,7 +29,13 @@ import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -43,6 +49,10 @@ import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
+import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
 import java.io.File
 import java.util.Locale
@@ -61,7 +71,8 @@ import org.junit.runner.RunWith
  * AC1: under `ScannerAppTheme`, light and dark, the plain covers paint the `redesignB` literals of
  * `docs/design.md` (within 1/255 per channel): page `background`, message card `surface-highest`,
  * text `on-surface`, spinner `primary`, the right message or no card. The review handoff curtain
- * keeps Quiet Professional's page, and a ready review without a preview paints nothing.
+ * paints PostScan's Redesign B page (`background`, `PostScanTheme` since `postscan-b-screen`), and a
+ * ready review without a preview paints nothing.
  *
  * AC2: every message fits its card and the card its viewport in Polish and German at 150% and 200%
  * font scale, 320 dp and 412 dp wide - full text, no ellipsis, no height overflow.
@@ -71,6 +82,13 @@ import org.junit.runner.RunWith
  * final review is ready without a preview - and so does `PreparingReviewOverlay`. The external
  * capture cover and the exit cover pass it through: the count of 1 was measured on base efdaca9b
  * with this scene before the covers moved to Redesign B, and is pinned here.
+ *
+ * `postscan-b-screen` P2-AC5 (+ F13): the curtain over the hosted live review at the handover, a
+ * two-page synthetic scan: page, counter, header, name and folder cards and the Save bar have the
+ * same bounds (1 px) in both; the curtain eats taps while it is up and the first tap after the
+ * shell is gone reaches the review (one folder picker). P2-AC10 hosted titles: the scan curtain and
+ * its review both read "Sprawdź skan", a fast import with a curtain "Sprawdź dokument" in both and
+ * after the reveal (the recovery screen's neutral title: `PostScanReviewSessionScreenInstrumentedTest`).
  */
 @RunWith(AndroidJUnit4::class)
 class ScanFlowCoversBInstrumentedTest {
@@ -84,12 +102,12 @@ class ScanFlowCoversBInstrumentedTest {
 
     private val light = Literals(
         page = Color(0xFFF2F5FC), card = Color(0xFFDBE2F2), text = Color(0xFF0B1530), spinner = Color(0xFF1D4ED8),
-        curtain = Color(0xFFF5F7FA)
+        curtain = Color(0xFFF2F5FC)
     )
 
     private val dark = Literals(
         page = Color(0xFF0C0F17), card = Color(0xFF212739), text = Color(0xFFE8EBF2), spinner = Color(0xFF3D6BF0),
-        curtain = Color(0xFF090D12)
+        curtain = Color(0xFF0C0F17)
     )
 
     @Test
@@ -109,11 +127,11 @@ class ScanFlowCoversBInstrumentedTest {
         val import = activity.getString(R.string.preparing_review_import)
         val longer = activity.getString(R.string.preparing_review_taking_longer)
         val cases = listOf(
-            Case("scanner_loading", scanning, expected.page) { ScanFlowShell(ScanFlowStage.LaunchingScanner, null, scan, false) },
-            Case("waiting", scanning, expected.page) { ScanFlowShell(ScanFlowStage.WaitingForResult, null, scan, false) },
-            Case("scan preparing", scan, expected.page) { ScanFlowShell(ScanFlowStage.PreparingReview, null, scan, false) },
-            Case("import preparing", import, expected.page) { ScanFlowShell(ScanFlowStage.PreparingReview, null, import, false) },
-            Case("route loading", import, expected.page) { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, null, import, false) },
+            Case("scanner_loading", scanning, expected.page) { ScanFlowShell(ScanFlowStage.LaunchingScanner, null, scan, false, PreparingReviewSource.Scan) },
+            Case("waiting", scanning, expected.page) { ScanFlowShell(ScanFlowStage.WaitingForResult, null, scan, false, PreparingReviewSource.Scan) },
+            Case("scan preparing", scan, expected.page) { ScanFlowShell(ScanFlowStage.PreparingReview, null, scan, false, PreparingReviewSource.Scan) },
+            Case("import preparing", import, expected.page) { ScanFlowShell(ScanFlowStage.PreparingReview, null, import, false, PreparingReviewSource.Import) },
+            Case("route loading", import, expected.page) { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, null, import, false, PreparingReviewSource.Import) },
             Case("preparing overlay", null, expected.page) {
                 PreparingReviewOverlay(PreparingReviewTransition(source = PreparingReviewSource.Import))
             },
@@ -122,11 +140,11 @@ class ScanFlowCoversBInstrumentedTest {
             },
             Case("external capture", null, expected.page) { ExternalCaptureCover() },
             Case("exit_cover", null, expected.page) { PostScanExitCover() },
-            Case("curtain preparing", null, expected.curtain) { ScanFlowShell(ScanFlowStage.PreparingReview, preview, scan, false) },
+            Case("curtain preparing", null, expected.curtain) { ScanFlowShell(ScanFlowStage.PreparingReview, preview, scan, false, PreparingReviewSource.Scan) },
             Case("curtain route loading", null, expected.curtain) {
-                ScanFlowShell(ScanFlowStage.ReviewRouteLoading, preview, scan, false)
+                ScanFlowShell(ScanFlowStage.ReviewRouteLoading, preview, scan, false, PreparingReviewSource.Scan)
             },
-            Case("final ready", null, CoverPageColor) { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, null, scan, true) }
+            Case("final ready", null, CoverPageColor) { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, null, scan, true, PreparingReviewSource.Scan) }
         )
         composeRule.setContent { scene.Content() }
         cases.forEach { case ->
@@ -176,10 +194,10 @@ class ScanFlowCoversBInstrumentedTest {
                 val import = context.getString(R.string.preparing_review_import)
                 listOf<Pair<String, @Composable () -> Unit>>(
                     context.getString(CoreUiR.string.scanner_loading) to {
-                        ScanFlowShell(ScanFlowStage.LaunchingScanner, null, scan, false)
+                        ScanFlowShell(ScanFlowStage.LaunchingScanner, null, scan, false, PreparingReviewSource.Scan)
                     },
-                    scan to { ScanFlowShell(ScanFlowStage.PreparingReview, null, scan, false) },
-                    import to { ScanFlowShell(ScanFlowStage.PreparingReview, null, import, false) },
+                    scan to { ScanFlowShell(ScanFlowStage.PreparingReview, null, scan, false, PreparingReviewSource.Scan) },
+                    import to { ScanFlowShell(ScanFlowStage.PreparingReview, null, import, false, PreparingReviewSource.Import) },
                     context.getString(R.string.preparing_review_taking_longer) to {
                         PreparingReviewOverlay(PreparingReviewTransition(source = PreparingReviewSource.Import, tookLong = true))
                     }
@@ -236,11 +254,11 @@ class ScanFlowCoversBInstrumentedTest {
     fun theShellEatsATapInEveryState() {
         val preview = syntheticPreview()
         val states = listOf<Pair<String, @Composable () -> Unit>>(
-            "launching" to { ScanFlowShell(ScanFlowStage.LaunchingScanner, null, "Preparing", false) },
-            "waiting" to { ScanFlowShell(ScanFlowStage.WaitingForResult, null, "Preparing", false) },
-            "preparing without preview" to { ScanFlowShell(ScanFlowStage.PreparingReview, null, "Preparing", false) },
-            "curtain" to { ScanFlowShell(ScanFlowStage.PreparingReview, preview, "Preparing", false) },
-            "final ready without preview" to { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, null, "Preparing", true) }
+            "launching" to { ScanFlowShell(ScanFlowStage.LaunchingScanner, null, "Preparing", false, PreparingReviewSource.Scan) },
+            "waiting" to { ScanFlowShell(ScanFlowStage.WaitingForResult, null, "Preparing", false, PreparingReviewSource.Scan) },
+            "preparing without preview" to { ScanFlowShell(ScanFlowStage.PreparingReview, null, "Preparing", false, PreparingReviewSource.Scan) },
+            "curtain" to { ScanFlowShell(ScanFlowStage.PreparingReview, preview, "Preparing", false, PreparingReviewSource.Scan) },
+            "final ready without preview" to { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, null, "Preparing", true, PreparingReviewSource.Scan) }
         )
         composeRule.setContent { scene.Content() }
         states.forEach { (name, cover) ->
@@ -252,7 +270,7 @@ class ScanFlowCoversBInstrumentedTest {
     fun theShellEatsATapWhileTheCurtainFades() {
         val preview = syntheticPreview()
         val ready = mutableStateOf(false)
-        scene.cover.value = { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, preview, "Preparing", ready.value) }
+        scene.cover.value = { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, preview, "Preparing", ready.value, PreparingReviewSource.Scan) }
         composeRule.setContent { scene.Content() }
         composeRule.waitForIdle()
         composeRule.mainClock.autoAdvance = false
@@ -281,6 +299,181 @@ class ScanFlowCoversBInstrumentedTest {
         assertEquals("tap on the page without a cover", 1, tapsUnder { })
         assertEquals("tap under the external capture cover", BASE_PASS_THROUGH_TAPS, tapsUnder { ExternalCaptureCover() })
         assertEquals("tap under the exit cover", BASE_PASS_THROUGH_TAPS, tapsUnder { PostScanExitCover() })
+    }
+
+    @Test
+    fun theCurtainHandsOverToTheReviewBoxForBox() {
+        val handover = Handover(syntheticReviewDocument(), PreparingReviewSource.Scan)
+        handover.show()
+        val pairs = listOf<Pair<String, SemanticsMatcher>>(
+            "preview" to hasTestTag(PostScanTags.Preview),
+            "counter" to hasContentDescription(string(CoreUiR.string.pdf_viewer_page_indicator_a11y, 1, 2)),
+            "header" to hasTestTag(PostScanTags.Header),
+            "title" to hasTestTag(PostScanTags.Title),
+            "back" to hasContentDescription(string(CoreUiR.string.cd_back_button)),
+            "name card" to hasTestTag(PostScanTags.NameCard),
+            "folder card" to hasTestTag(PostScanTags.FolderCard),
+            "save bar" to hasTestTag(PostScanTags.SaveBar),
+            "save" to hasTestTag(PostScanTags.SaveAction),
+            "discard" to hasTestTag(PostScanTags.DiscardAction)
+        )
+        pairs.forEach { (what, matcher) ->
+            assertSameBox(what, boundsIn(CurtainLayer, matcher), boundsIn(ReviewLayer, matcher))
+        }
+        assertSameBox("page", visiblePage(CurtainLayer), visiblePage(ReviewLayer))
+        listOf(PostScanTags.SmartCard, PostScanTags.ImportNote).forEach { tag ->
+            assertEquals("matched fixture: no $tag", 0, nodesIn(ReviewLayer, hasTestTag(tag)).size)
+        }
+
+        // Inert while the curtain is up: a tap on the folder card and on Save reaches nothing (the
+        // review's own start-up actions, such as pre-save recognition, are not taps).
+        val startup = handover.controller.actions.toList()
+        val folder = boundsIn(ReviewLayer, hasTestTag(PostScanTags.FolderCard))
+        val save = boundsIn(ReviewLayer, hasTestTag(PostScanTags.SaveAction))
+        tapAtPx(folder.center.x, folder.center.y)
+        tapAtPx(save.center.x, save.center.y)
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText(string(CoreUiR.string.review_folder_picker_title)).assertCountEquals(0)
+        assertEquals("no action while the curtain is up", startup, handover.controller.actions)
+        assertEquals("no exit while the curtain is up", 0, handover.counts.exitStarted)
+
+        // The curtain fades, then the shell goes; the first tap reaches the review: one picker.
+        handover.reveal()
+        assertEquals("the shell is gone", 0, nodesIn(CurtainLayer, hasTestTag(PostScanTags.Header)).size)
+        tapAtPx(folder.center.x, folder.center.y)
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText(string(CoreUiR.string.review_folder_picker_title)).assertCountEquals(1)
+        assertEquals("the tap only opened the picker", startup, handover.controller.actions)
+    }
+
+    /** F13: live-only content after the reveal may shrink the preview; nothing above it moves. */
+    @Test
+    fun liveOnlyContentAfterTheRevealMovesNothingAboveThePreview() {
+        val handover = Handover(syntheticReviewDocument(), PreparingReviewSource.Scan)
+        handover.show()
+        handover.reveal()
+        val header = boundsIn(ReviewLayer, hasTestTag(PostScanTags.Header))
+        val preview = boundsIn(ReviewLayer, hasTestTag(PostScanTags.Preview))
+        composeRule.runOnIdle {
+            handover.controller.uiState.value =
+                DocumentDetailUiState.Success(syntheticReviewDocument(sourceType = SOURCE_TYPE_IMPORT))
+        }
+        composeRule.waitUntil(WAIT_MILLIS) { nodesIn(ReviewLayer, hasTestTag(PostScanTags.ImportNote)).size == 1 }
+        assertSameBox("header", header, boundsIn(ReviewLayer, hasTestTag(PostScanTags.Header)))
+        val after = boundsIn(ReviewLayer, hasTestTag(PostScanTags.Preview))
+        assertEquals("preview top", preview.top, after.top, 1f)
+        assertTrue("the preview may only shrink: $preview -> $after", after.height <= preview.height + 1f)
+    }
+
+    @Test
+    fun aScanCurtainAndItsReviewBothSayReviewScan() =
+        assertHostedTitle(SOURCE_TYPE_SCAN, PreparingReviewSource.Scan, "Sprawdź skan")
+
+    @Test
+    fun aFastImportCurtainAndItsReviewBothSayReviewDocument() =
+        assertHostedTitle(SOURCE_TYPE_IMPORT, PreparingReviewSource.Import, "Sprawdź dokument")
+
+    private fun assertHostedTitle(sourceType: String, source: PreparingReviewSource, expected: String) {
+        val handover = Handover(syntheticReviewDocument(sourceType = sourceType), source, Locale.forLanguageTag("pl"))
+        handover.show()
+        assertEquals("curtain title", expected, titleIn(CurtainLayer))
+        assertEquals("review title under the curtain", expected, titleIn(ReviewLayer))
+        handover.reveal()
+        assertEquals("review title after the reveal", expected, titleIn(ReviewLayer))
+    }
+
+    private fun titleIn(layer: String): String {
+        val node = nodesIn(layer, hasTestTag(PostScanTags.Title)).single()
+        return node.textLayout().layoutInput.text.text
+    }
+
+    /** The hosted review with the shell's curtain over it, in the production order of the shell. */
+    private inner class Handover(
+        document: DocumentDetailUiModel,
+        private val source: PreparingReviewSource,
+        private val locale: Locale? = null
+    ) {
+        val controller = RecordingReviewController(document)
+        val counts = ReviewHostCounts()
+        private val previewViewModel = syntheticPreviewViewModel()
+        private val still = syntheticHandoffPreview()
+        private val ready = mutableStateOf(false)
+        private val shellUp = mutableStateOf(true)
+
+        fun show() {
+            composeRule.setContent {
+                val base = LocalContext.current
+                val context = remember(base) { configuredContext(base, ShellConfig(locale = locale)) }
+                CompositionLocalProvider(
+                    LocalContext provides context,
+                    LocalConfiguration provides context.resources.configuration
+                ) {
+                    ScannerAppTheme(themeMode = ThemeMode.LIGHT) {
+                        Box(Modifier.fillMaxSize()) {
+                            Box(Modifier.fillMaxSize().testTag(ReviewLayer)) {
+                                HostedPostScanReview(controller, previewViewModel, counts)
+                            }
+                            if (shellUp.value) {
+                                Box(Modifier.fillMaxSize().testTag(CurtainLayer)) {
+                                    ScanFlowShell(ScanFlowStage.ReviewRouteLoading, still, "Preparing", ready.value, source)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            // The review's page has rendered, as when the host lifts the curtain.
+            val thumbnail = configuredContext(composeRule.activity, ShellConfig(locale = locale))
+                .getString(CoreUiR.string.cd_document_thumbnail)
+            composeRule.waitUntil(WAIT_MILLIS) { runCatching { visiblePage(ReviewLayer, thumbnail) }.isSuccess }
+            composeRule.waitForIdle()
+        }
+
+        /** The final review is ready: the curtain fades out, then the shell itself is removed. */
+        fun reveal() {
+            composeRule.runOnIdle { ready.value = true }
+            composeRule.mainClock.advanceTimeBy(REVIEW_HANDOFF_CLEAR_AFTER_MILLIS)
+            composeRule.waitForIdle()
+            composeRule.runOnIdle { shellUp.value = false }
+            composeRule.waitForIdle()
+        }
+    }
+
+    private fun string(id: Int, vararg args: Any): String = composeRule.activity.getString(id, *args)
+
+    private fun nodesIn(layer: String, matcher: SemanticsMatcher) =
+        composeRule.onAllNodes(matcher and hasAnyAncestor(hasTestTag(layer)), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+
+    private fun boundsIn(layer: String, matcher: SemanticsMatcher): Rect {
+        val nodes = nodesIn(layer, matcher)
+        assertEquals("one ${matcher.description} in $layer", 1, nodes.size)
+        return nodes.single().boundsInRoot
+    }
+
+    /** The page on screen: the pager may compose a neighbour, clipped to nothing. */
+    private fun visiblePage(layer: String, description: String = string(CoreUiR.string.cd_document_thumbnail)): Rect {
+        val pages = nodesIn(layer, hasContentDescription(description))
+            .map { it.boundsInRoot }
+            .filter { it.width > 1f && it.height > 1f }
+        assertEquals("one visible page in $layer: $pages", 1, pages.size)
+        return pages.single()
+    }
+
+    private fun assertSameBox(what: String, curtain: Rect, review: Rect) {
+        val edges = listOf(curtain.left to review.left, curtain.top to review.top, curtain.right to review.right, curtain.bottom to review.bottom)
+        assertTrue("$what: curtain $curtain, review $review", edges.all { (c, r) -> abs(c - r) <= 1f })
+    }
+
+    /** A down and up injected into the window at ([x], [y]) px of the content view. */
+    private fun tapAtPx(x: Float, y: Float) {
+        val size = IntArray(2)
+        composeRule.runOnUiThread {
+            val content = composeRule.activity.findViewById<ViewGroup>(android.R.id.content)
+            size[0] = content.width
+            size[1] = content.height
+        }
+        physicalTap(x / size[0] to y / size[1])
     }
 
     /**
@@ -325,6 +518,9 @@ class ScanFlowCoversBInstrumentedTest {
 
     private companion object {
         const val BASE_PASS_THROUGH_TAPS = 1
+        const val ReviewLayer = "handover_review"
+        const val CurtainLayer = "handover_curtain"
+        const val WAIT_MILLIS = 5_000L
         val CENTRE = 0.5f to 0.5f
         val EATING_TAPS = listOf(CENTRE, 0.08f to 0.92f)
 

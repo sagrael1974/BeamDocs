@@ -121,6 +121,7 @@ private fun PostScanReviewForm(
             stripRole = presentation.stripRole,
             info = PostScanDocumentInfo(
                 name = draft.name,
+                selectedFolderId = presentation.selectedFolder?.id,
                 selectedFolderName = presentation.selectedFolder?.name
             ),
             smartCard = presentation.smartCard,

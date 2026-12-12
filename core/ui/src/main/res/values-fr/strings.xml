@@ -260,6 +260,8 @@
     <string name="privacy_local_only">Traitement local uniquement</string>
     <string name="privacy_trust_footer">Vos documents sont traités uniquement sur cet appareil</string>
     <string name="post_scan_review_short_title">Vérifier</string>
+    <string name="post_scan_review_scan_title">Vérifier le scan</string>
+    <string name="post_scan_name_label">Nom</string>
     <string name="post_scan_action_share">Partager</string>
     <string name="post_scan_action_print">Imprimer</string>
     <string name="post_scan_save">Enregistrer le document</string>

@@ -618,6 +618,8 @@
 
     <!-- Post-Scan Review -->
     <string name="post_scan_review_short_title">Review document</string>
+    <string name="post_scan_review_scan_title">Review scan</string>
+    <string name="post_scan_name_label">Name</string>
     <string name="post_scan_action_share">Share</string>
     <string name="post_scan_action_print">Print</string>
     <string name="post_scan_action_more">More</string>

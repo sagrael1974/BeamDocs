@@ -157,7 +157,7 @@ internal fun FolderPickerRow(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (accentTint) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                color = if (accentTint) palette.primaryLabel else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)

@@ -1704,6 +1704,27 @@ PostScanReview is a check-decide-save screen:
   overflow menu, quick-action row, OCR chip, full-screen preview or reminder
   sheet. Code owner: `PostScanReviewFormColumn`.
 
+- **Title by source (2026-12-12, postscan-b P2; Rafael: „Skan: „Sprawdź skan”,
+  import: „Sprawdź dokument””; the board wins: „robimy według mockupu który
+  stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”).** Supersedes
+  the one title `Sprawdź dokument` for every review. A scan review, its handoff
+  curtain and the recovery screen of a scan session say
+  `post_scan_review_scan_title` (`Sprawdź skan`); a PDF import review, its
+  curtain and the recovery screen of an import session keep
+  `post_scan_review_short_title` (`Sprawdź dokument`). When the source is not
+  known (the live review before its document loads, a recovery screen whose
+  session is missing, a curtain without a preparing source) the neutral
+  `post_scan_review_short_title` shows. The live review reads
+  `PostScanDocument.sourceType`, the recovery screen the session's source, the
+  curtain the scan-flow shell's preparing source; one selector,
+  `postScanTitleRes` (`PostScanReviewChrome.kt`), owns the choice, so the curtain
+  and the review it hands over to never switch titles. Tests
+  `PostScanTitleResTest`, `ScanFlowCurtainSourceTest`,
+  `ScanFlowCoversBInstrumentedTest` (scan and fast import pairs),
+  `PostScanReviewSessionScreenInstrumentedTest`. Routes, arguments and the
+  transition timing are unchanged. Look: `BeamDocs_UI_System.md` ->
+  PostScanReview.
+
 OCR runs in the background and must not block the user from saving or discarding.
 PostScan may start lightweight pre-save header recognition after the finalized
 pending document is available. This helper reads only the first-page header ROI
@@ -1744,7 +1765,9 @@ not stand in for issuer-specific correction memory.
   the Folder row shows only the selected folder or `Bez folderu` (`Brak folderu` until 2026-12-07) - exactly the
   `folderId` Save will write; tapping it still opens the folder picker. The
   proposal is shown separately, below the values, in one Smart card with
-  `Sugerowana nazwa` and `Sugerowany folder` built from the existing,
+  `Proponowana nazwa` and `Proponowany folder` (the app's copy since the
+  2026-08-22 baseline; corrected here 2026-12-12, observed, the plan had said
+  `Sugerowana` / `Sugerowany`) built from the existing,
   already-filtered suggestion data (no new OCR derivation, no bypass of the
   visibility or privacy policy); `Sprawdź` opens the same review sheet.
   Rendering the folder proposal in that card or the sheet counts as "rendered
@@ -1778,6 +1801,15 @@ not stand in for issuer-specific correction memory.
   not saved). The order "start `hide()`, then call the callback without waiting
   for `hide()`" is observed (observed), not required. No change to Save, Smart
   Organization, strings, App Lock or `FLAG_SECURE`.
+
+- **2026-12-12 a blank name in the Smart sheet keeps the current name (Rafael,
+  postscan-b P2: "Napraw w P2").** On `Zastosuj`, a name that is blank after
+  trimming keeps the review's current name and records no name decision
+  (neither confirmed nor corrected); the folder decision is unchanged. Before:
+  the sheet applied an empty name with a corrected name decision and the review
+  then showed the blank-name error. Owner: `PostScanSmartSheetInput.nameResult`;
+  tests `PostScanSmartSheetInputTest` (JVM) and
+  `PostScanSurfacesBInstrumentedTest.aBlankSheetInputKeepsTheCurrentNameOnApply`.
 
 Pre-save header suggestions are provisional. Full OCR may replace a pre-save
 auto-filled name or proposed folder when the user has not edited that field

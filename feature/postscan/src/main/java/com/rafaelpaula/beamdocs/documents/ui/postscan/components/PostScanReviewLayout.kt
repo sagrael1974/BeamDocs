@@ -170,4 +170,4 @@ private fun PostScanReviewBody(
 }
 
 private val PostScanBodyVerticalPadding = BeamUi.space8
-private val PostScanPreviewFormGap = BeamUi.space12
+private val PostScanPreviewFormGap = BeamUi.space16

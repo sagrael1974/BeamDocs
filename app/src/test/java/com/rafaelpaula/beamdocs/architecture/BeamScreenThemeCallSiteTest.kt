@@ -26,8 +26,13 @@ import org.junit.Test
  * called nowhere else; Search has
  * exactly one, in `DocumentsSearchOverlayHost.kt`, around its `SearchOverlay`; Shell has exactly one, the
  * body of `ShellTheme` in `ShellTheme.kt`, called around the shell parts and, since slice 2.3c, once in
- * `ScanFlowCovers.kt` by `ScanCoverSurface`, which never encloses the review handoff curtain; no
- * other screen has a wrapper yet. A screen slice that adds a wrapper adds its rule here.
+ * `ScanFlowCovers.kt` by `ScanCoverSurface`, which never encloses the review handoff curtain; since
+ * `postscan-b-screen` PostScan has exactly one, the body of `PostScanTheme` in `PostScanTheme.kt`, and
+ * `PostScanTheme` is called exactly three times: once inside each PostScan destination of
+ * `PostScanDestinations.kt` around that destination's route (`PostScanReviewRoute`,
+ * `PostScanReviewSessionRoute`) and once in `ScanFlowCovers.kt` around `PostScanReviewHandoffSurface`,
+ * and none of those callees is called there outside it; no other screen has a wrapper yet. A screen
+ * slice that adds a wrapper adds its rule here.
  *
  * Limits of a parse without type resolution: names are matched as written, with import aliases of
  * `BeamScreenTheme` and `BeamScreen` followed. A wrapper reached through a function reference is
@@ -46,12 +51,12 @@ class BeamScreenThemeCallSiteTest {
 
     @Test
     fun theGateAcceptsTheValidShapeAndAnAliasedScreenType() {
-        assertEquals(emptyList<String>(), violations(listOf(destinations(), host(), shellTheme())))
+        assertEquals(emptyList<String>(), violations(listOf(destinations(), host(), shellTheme(), postScanTheme())))
         val aliased = destinations(
             imports = "import $THEME.BeamScreen as Screen\nimport $THEME.BeamScreenTheme",
             start = "BeamScreenTheme(Screen.Start) { DocumentsRoute(entry = home) }"
         )
-        assertEquals(emptyList<String>(), violations(listOf(aliased, host(), shellTheme())))
+        assertEquals(emptyList<String>(), violations(listOf(aliased, host(), shellTheme(), postScanTheme())))
     }
 
     @Test
@@ -60,13 +65,13 @@ class BeamScreenThemeCallSiteTest {
             start = "DocumentsRoute(entry = home)",
             list = "BeamScreenTheme(BeamScreen.Start) { DocumentsRoute(entry = list) }"
         )
-        assertTrue(violations(listOf(moved, host(), shellTheme())).any { "outside the Routes.DOCUMENTS destination" in it })
+        assertTrue(violations(listOf(moved, host(), shellTheme(), postScanTheme())).any { "outside the Routes.DOCUMENTS destination" in it })
     }
 
     @Test
     fun theGateFailsForAWrapperThatDoesNotEncloseTheRoute() {
         val sibling = destinations(start = "BeamScreenTheme(BeamScreen.Start) { }\nDocumentsRoute(entry = home)")
-        val problems = violations(listOf(sibling, host(), shellTheme()))
+        val problems = violations(listOf(sibling, host(), shellTheme(), postScanTheme()))
         assertTrue(problems.toString(), problems.any { "does not enclose DocumentsRoute" in it })
         assertTrue(problems.toString(), problems.any { "DocumentsRoute outside the Start wrapper" in it })
     }
@@ -74,44 +79,44 @@ class BeamScreenThemeCallSiteTest {
     @Test
     fun theGateFailsForADestinationWrapperInTheWrongDestinationOrWithoutTheRoute() {
         val swapped = destinations(folders = "BeamScreenTheme(BeamScreen.DocumentList) { DocumentsRoute(entry = folders) }")
-        val problems = violations(listOf(swapped, host(), shellTheme()))
+        val problems = violations(listOf(swapped, host(), shellTheme(), postScanTheme()))
         assertTrue(problems.toString(), problems.any { "DocumentList wrapper outside the Routes.DOCUMENT_LIST destination" in it })
         assertTrue(problems.toString(), problems.any { "Folders: 0 wrappers" in it })
         assertTrue(problems.toString(), problems.any { "DocumentsRoute outside the Folders wrapper" in it })
 
         val bare = destinations(list = "DocumentsRoute(entry = list)", folders = "DocumentsRoute(entry = folders)")
-        val bareProblems = violations(listOf(bare, host(), shellTheme()))
+        val bareProblems = violations(listOf(bare, host(), shellTheme(), postScanTheme()))
         assertTrue(bareProblems.toString(), bareProblems.any { "DocumentsRoute outside the DocumentList wrapper" in it })
         assertTrue(bareProblems.toString(), bareProblems.any { "DocumentsRoute outside the Folders wrapper" in it })
 
         val sibling = destinations(folders = "BeamScreenTheme(BeamScreen.Folders) { }\nDocumentsRoute(entry = folders)")
-        val siblingProblems = violations(listOf(sibling, host(), shellTheme()))
+        val siblingProblems = violations(listOf(sibling, host(), shellTheme(), postScanTheme()))
         assertTrue(siblingProblems.toString(), siblingProblems.any { "Folders wrapper does not enclose DocumentsRoute" in it })
     }
 
     @Test
     fun theGateFailsForAMissingOrDuplicatedTerminyWrapper() {
         val bare = destinations(reminders = "DocumentRemindersRoute(snackbarHostState = host)")
-        val missing = violations(listOf(bare, host(), shellTheme()))
+        val missing = violations(listOf(bare, host(), shellTheme(), postScanTheme()))
         assertTrue(missing.toString(), missing.any { "Reminders: 0 wrappers" in it })
         assertTrue(missing.toString(), missing.any { "DocumentRemindersRoute outside the Reminders wrapper" in it })
 
         val twice = destinations(
             reminders = "BeamScreenTheme(BeamScreen.Reminders) { BeamScreenTheme(BeamScreen.Reminders) { DocumentRemindersRoute() } }"
         )
-        assertTrue(violations(listOf(twice, host(), shellTheme())).any { "Reminders: 2 wrappers" in it })
+        assertTrue(violations(listOf(twice, host(), shellTheme(), postScanTheme())).any { "Reminders: 2 wrappers" in it })
 
         val elsewhere = source(
             "feature/x/src/main/java/Elsewhere.kt",
             "package x\nfun E() { DocumentRemindersRoute() }"
         )
-        assertTrue(violations(listOf(destinations(), host(), elsewhere, shellTheme())).any { "outside $DESTINATIONS" in it })
+        assertTrue(violations(listOf(destinations(), host(), elsewhere, shellTheme(), postScanTheme())).any { "outside $DESTINATIONS" in it })
     }
 
     @Test
     fun theGateFailsForAComputedScreen() {
         val computed = destinations(start = "val screen = BeamScreen.Start\nBeamScreenTheme(screen) { DocumentsRoute(entry = home) }")
-        assertTrue(violations(listOf(computed, host(), shellTheme())).any { "not a literal BeamScreen" in it })
+        assertTrue(violations(listOf(computed, host(), shellTheme(), postScanTheme())).any { "not a literal BeamScreen" in it })
     }
 
     @Test
@@ -121,14 +126,14 @@ class BeamScreenThemeCallSiteTest {
             "package x\nimport $THEME.BeamScreen\nimport $THEME.BeamScreenTheme as Themed\n" +
                 "fun Extra() { Themed(BeamScreen.Start) { } }"
         )
-        val problems = violations(listOf(destinations(), host(), extra, shellTheme()))
+        val problems = violations(listOf(destinations(), host(), extra, shellTheme(), postScanTheme()))
         assertTrue(problems.toString(), problems.any { "Start: 2 wrappers" in it })
     }
 
     @Test
     fun theGateFailsForAMissingSearchWrapperAndAnUnregisteredScreen() {
         val bare = source(HOST, "package x\nfun Host() { SearchOverlay(visible = true) { } }")
-        val problems = violations(listOf(destinations(), bare, shellTheme()))
+        val problems = violations(listOf(destinations(), bare, shellTheme(), postScanTheme()))
         assertTrue(problems.toString(), problems.any { "Search: 0 wrappers" in it })
         assertTrue(problems.toString(), problems.any { "SearchOverlay outside the Search wrapper" in it })
 
@@ -136,7 +141,7 @@ class BeamScreenThemeCallSiteTest {
             "feature/x/src/main/java/Favorites.kt",
             "package x\nimport $THEME.BeamScreen\nimport $THEME.BeamScreenTheme\nfun F() { BeamScreenTheme(BeamScreen.Favorites) { } }"
         )
-        assertTrue(violations(listOf(destinations(), host(), favorites, shellTheme())).any { "Favorites: 1 wrappers" in it })
+        assertTrue(violations(listOf(destinations(), host(), favorites, shellTheme(), postScanTheme())).any { "Favorites: 1 wrappers" in it })
     }
 
     @Test
@@ -211,6 +216,120 @@ class BeamScreenThemeCallSiteTest {
         val missing = shellThemeViolations(listOf(slot(), chrome(), source(SCAN_COVERS, "package x\nfun E() { Box() }")))
         assertTrue(missing.toString(), missing.any { "0 ShellTheme wrappers in $SCAN_COVERS, expected 1" in it })
     }
+
+    @Test
+    fun postScanThemeWrapsItsThreeSurfacesInProduction() {
+        val files = ProductionSourceCorpus.files(listOf("main", "release", "debug")).map { file ->
+            val key = file.relativeTo(ProductionSourceCorpus.rootDir).invariantSeparatorsPath
+            Source(key, KotlinSourceAnalyzer.parse(key, file.readText()))
+        }
+        assertTrue("PostScan's destinations are in the corpus", files.any { it.key == POSTSCAN_DESTINATIONS })
+        assertEquals("PostScanTheme call sites", emptyList<String>(), postScanThemeViolations(files))
+    }
+
+    @Test
+    fun thePostScanGateAcceptsTheShapeAndFailsEachMovedWrapper() {
+        assertEquals(emptyList<String>(), postScanThemeViolations(listOf(postScanDestinations(), postScanCovers())))
+
+        val removed = postScanDestinations(session = "PostScanReviewSessionRoute(sessionId)")
+        val missing = postScanThemeViolations(listOf(removed, postScanCovers()))
+        assertTrue(missing.toString(), missing.any { "Routes.POST_SCAN_REVIEW_SESSION: 0 PostScanTheme wrappers, expected 1" in it })
+        assertTrue(missing.toString(), missing.any { "PostScanReviewSessionRoute outside a PostScanTheme" in it })
+        assertTrue(missing.toString(), missing.any { "2 PostScanTheme wrappers, expected 3" in it })
+
+        val extra = postScanDestinations(review = "PostScanTheme { PostScanTheme { PostScanReviewRoute(id) } }")
+        val twice = postScanThemeViolations(listOf(extra, postScanCovers()))
+        assertTrue(twice.toString(), twice.any { "Routes.POST_SCAN_REVIEW: 2 PostScanTheme wrappers, expected 1" in it })
+        assertTrue(twice.toString(), twice.any { "4 PostScanTheme wrappers, expected 3" in it })
+        val doubleCurtain = postScanCovers(curtain = "PostScanTheme { PostScanTheme { PostScanReviewHandoffSurface(preview) } }")
+        val curtainTwice = postScanThemeViolations(listOf(postScanDestinations(), doubleCurtain))
+        assertTrue(curtainTwice.toString(), curtainTwice.any { "$SCAN_COVERS: 2 PostScanTheme wrappers, expected 1" in it })
+
+        val beside = postScanCovers(curtain = "PostScanTheme { }\nPostScanReviewHandoffSurface(preview)")
+        val sibling = postScanThemeViolations(listOf(postScanDestinations(), beside))
+        assertTrue(sibling.toString(), sibling.any { "PostScanTheme does not enclose PostScanReviewHandoffSurface" in it })
+        assertTrue(sibling.toString(), sibling.any { "PostScanReviewHandoffSurface outside a PostScanTheme" in it })
+
+        val elsewhere = source("feature/x/src/main/java/X.kt", "package x\nfun X() { PostScanTheme { PostScanReviewRoute(id) } }")
+        val moved = postScanThemeViolations(listOf(postScanDestinations(), postScanCovers(), elsewhere))
+        assertTrue(moved.toString(), moved.any { "PostScanTheme outside $POSTSCAN_DESTINATIONS and $SCAN_COVERS" in it })
+
+        val screen = source(
+            "feature/x/src/main/java/Y.kt",
+            "package x\nimport $THEME.BeamScreen\nimport $THEME.BeamScreenTheme\nfun Y() { BeamScreenTheme(BeamScreen.PostScan) { } }"
+        )
+        val second = violations(listOf(destinations(), host(), shellTheme(), postScanTheme(), screen))
+        assertTrue(second.toString(), second.any { "PostScan: 2 wrappers" in it })
+        assertTrue(second.toString(), second.any { "PostScan wrapper outside $POSTSCAN_THEME" in it })
+    }
+
+    /**
+     * `PostScanTheme` sits only in PostScan's destinations file and the scan covers' file: exactly one
+     * inside each PostScan destination around that destination's route, exactly one in the covers'
+     * file around the curtain, three in all; every route or curtain call in those files is inside one.
+     */
+    private fun postScanThemeViolations(files: List<Source>): List<String> {
+        val problems = mutableListOf<String>()
+        val wrappers = files.flatMap { source -> calls(source.file, setOf(POSTSCAN_THEME_NAME)).map { source.key to it } }
+        wrappers.filter { (key, _) -> key != POSTSCAN_DESTINATIONS && key != SCAN_COVERS }
+            .forEach { (key, _) -> problems += "$key: PostScanTheme outside $POSTSCAN_DESTINATIONS and $SCAN_COVERS" }
+        if (wrappers.size != POSTSCAN_WRAPPERS) problems += "${wrappers.size} PostScanTheme wrappers, expected $POSTSCAN_WRAPPERS"
+        val inDestinations = wrappers.filter { (key, _) -> key == POSTSCAN_DESTINATIONS }.map { it.second }
+        POSTSCAN_ROUTES.forEach { (route, callee) ->
+            val here = inDestinations.filter { routeOf(it) == route }
+            if (here.size != 1) problems += "$route: ${here.size} PostScanTheme wrappers, expected 1"
+            here.filterNot { encloses(it, callee) }.forEach { _ -> problems += "$route: PostScanTheme does not enclose $callee" }
+        }
+        inDestinations.filter { routeOf(it) !in POSTSCAN_ROUTES.keys }
+            .forEach { _ -> problems += "$POSTSCAN_DESTINATIONS: PostScanTheme outside a PostScan destination" }
+        val inCovers = wrappers.filter { (key, _) -> key == SCAN_COVERS }.map { it.second }
+        if (files.any { it.key == SCAN_COVERS } && inCovers.size != 1) {
+            problems += "$SCAN_COVERS: ${inCovers.size} PostScanTheme wrappers, expected 1"
+        }
+        inCovers.filterNot { encloses(it, POSTSCAN_CURTAIN) }
+            .forEach { _ -> problems += "$SCAN_COVERS: PostScanTheme does not enclose $POSTSCAN_CURTAIN" }
+        val pinned = mapOf(POSTSCAN_DESTINATIONS to POSTSCAN_ROUTES.values.toSet(), SCAN_COVERS to setOf(POSTSCAN_CURTAIN))
+        files.filter { it.key in pinned }.forEach { source ->
+            calls(source.file, pinned.getValue(source.key))
+                .filterNot { callee -> wrappers.any { (key, call) -> key == source.key && insideLambdaOf(callee, call) } }
+                .forEach { callee ->
+                    problems += "${source.key}: ${(callee.calleeExpression as KtNameReferenceExpression).getReferencedName()} outside a PostScanTheme"
+                }
+        }
+        return problems
+    }
+
+    private fun postScanTheme(): Source = source(
+        POSTSCAN_THEME,
+        "package x\nimport $THEME.BeamScreen\nimport $THEME.BeamScreenTheme\n" +
+            "fun PostScanTheme(content: () -> Unit) { BeamScreenTheme(BeamScreen.PostScan, content) }"
+    )
+
+    /** PostScan's destinations in the production shape: one `PostScanTheme` around each route. */
+    private fun postScanDestinations(
+        review: String = "PostScanTheme { PostScanReviewRoute(id) }",
+        session: String = "PostScanTheme { PostScanReviewSessionRoute(sessionId) }"
+    ) = source(
+        POSTSCAN_DESTINATIONS,
+        """
+        package x
+        fun NavGraphBuilder.postScanDestinations() {
+            composable(route = Routes.POST_SCAN_REVIEW) { entry ->
+                val id = entry.id
+                $review
+            }
+            composable(route = Routes.POST_SCAN_REVIEW_SESSION) { entry ->
+                $session
+            }
+        }
+        """.trimIndent()
+    )
+
+    /** The covers' file with the curtain in its `PostScanTheme` and the shell's one `ShellTheme`. */
+    private fun postScanCovers(curtain: String = "PostScanTheme { PostScanReviewHandoffSurface(preview) }") = source(
+        SCAN_COVERS,
+        "package x\nfun ReviewLikeHandoffSurface() { $curtain }\nfun ScanCoverSurface() { ShellTheme { Box() } }"
+    )
 
     /** The covers' file in the production shape: one `ShellTheme`, in `ScanCoverSurface`, called by the four covers. */
     private fun covers(
@@ -313,6 +432,9 @@ class BeamScreenThemeCallSiteTest {
         }
         byScreen[BeamScreen.Shell.name].orEmpty().forEach { wrapper ->
             if (wrapper.key != SHELL_THEME) problems += "${wrapper.key}: Shell wrapper outside $SHELL_THEME"
+        }
+        byScreen[BeamScreen.PostScan.name].orEmpty().forEach { wrapper ->
+            if (wrapper.key != POSTSCAN_THEME) problems += "${wrapper.key}: PostScan wrapper outside $POSTSCAN_THEME"
         }
         byScreen[BeamScreen.Search.name].orEmpty().forEach { wrapper ->
             if (wrapper.key != HOST) problems += "${wrapper.key}: Search wrapper outside $HOST"
@@ -459,7 +581,7 @@ class BeamScreenThemeCallSiteTest {
         /** The screens with a wrapper today: one each. Every other value has none until its slice. */
         val WRAPPED = setOf(
             BeamScreen.Start, BeamScreen.Folders, BeamScreen.DocumentList, BeamScreen.Reminders, BeamScreen.Search,
-            BeamScreen.Shell
+            BeamScreen.Shell, BeamScreen.PostScan
         )
 
         /** The destination screens of `DocumentListDestinations.kt` and the route each one's wrapper sits in. */
@@ -480,6 +602,15 @@ class BeamScreenThemeCallSiteTest {
         const val SLOT_WRAPPERS = 3
         const val SCAN_COVERS = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/ScanFlowCovers.kt"
         const val SCAN_COVER_SURFACE = "ScanCoverSurface"
+        const val POSTSCAN_THEME = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/PostScanTheme.kt"
+        const val POSTSCAN_DESTINATIONS = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/PostScanDestinations.kt"
+        const val POSTSCAN_THEME_NAME = "PostScanTheme"
+        const val POSTSCAN_CURTAIN = "PostScanReviewHandoffSurface"
+        const val POSTSCAN_WRAPPERS = 3
+        val POSTSCAN_ROUTES = mapOf(
+            "Routes.POST_SCAN_REVIEW" to "PostScanReviewRoute",
+            "Routes.POST_SCAN_REVIEW_SESSION" to "PostScanReviewSessionRoute"
+        )
         val CURTAIN = listOf("ReviewLikeHandoffSurface", "PostScanReviewHandoffSurface")
         val SHELL_PARTS = listOf("ShellBand", "ShellNavigationLayer", SELECTION_BAR, "ShellScanFloatingAction", "BeamSnackbarHost")
         val SHELL_FORBIDDEN = listOf(

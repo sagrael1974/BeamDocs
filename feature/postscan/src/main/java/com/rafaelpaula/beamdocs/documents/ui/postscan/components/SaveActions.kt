@@ -1,32 +1,51 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.layout.BeamLabelledBarLayout
-import com.rafaelpaula.beamdocs.core.ui.layout.beamLabelledBarLayoutFor
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamReviewMetrics
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
+/**
+ * Save and Discard of the post-scan review (`postscan-b-screen`, board rows 10-11, B1, B4): Discard
+ * an outlined pill at its own width, Save a filled pill taking the rest of the row. They share one
+ * row while both whole buttons fit and the font-scale policy does not stack them
+ * ([postScanBarLayoutFor]); otherwise a full-width stack, Save above Discard.
+ */
 @Composable
 internal fun SaveActions(
     isNameValid: Boolean,
@@ -34,57 +53,39 @@ internal fun SaveActions(
     onSave: () -> Unit,
     onDiscard: () -> Unit
 ) {
-    val labelWidths = rememberSaveActionLabelWidths()
+    val widths = rememberPostScanBarWidths()
+    val density = LocalDensity.current
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val policy = BeamUi.adaptivePolicyFor(
-            width = maxWidth,
-            fontScale = LocalDensity.current.fontScale
+        val policy = BeamUi.adaptivePolicyFor(width = maxWidth, fontScale = density.fontScale)
+        val layout = postScanBarLayoutFor(
+            discardWidth = widths.discard,
+            saveWidth = widths.save,
+            saveBusyWidth = widths.saveBusy,
+            rowWidth = constraints.maxWidth,
+            gap = with(density) { PostScanBarRowGap.roundToPx() },
+            policyStacksActions = policy.useStackedActionCta
         )
-        val stacked = postScanActionsStacked(
-            policyStacksActions = policy.useStackedActionCta,
-            rowWidth = maxWidth,
-            discardLabelWidth = labelWidths.discard,
-            saveLabelWidth = labelWidths.save
-        )
-        if (stacked) {
-            Column(
+        when (layout) {
+            PostScanBarLayout.Stack -> Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                verticalArrangement = Arrangement.spacedBy(PostScanBarStackGap)
             ) {
-                SaveButton(
-                    isNameValid = isNameValid,
-                    isSaving = isSaving,
-                    onSave = onSave,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                SaveButton(isNameValid, isSaving, onSave, Modifier.fillMaxWidth())
+                DiscardButton(isSaving, onDiscard, Modifier.fillMaxWidth())
+            }
+
+            is PostScanBarLayout.Row -> Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(PostScanBarRowGap),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 DiscardButton(
                     isSaving = isSaving,
                     onDiscard = onDiscard,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.width(with(density) { layout.discardWidth.toDp() })
                 )
+                SaveButton(isNameValid, isSaving, onSave, Modifier.weight(1f))
             }
-            return@BoxWithConstraints
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Equal geometry, unequal emphasis: Save carries the only filled
-            // surface, Discard is legible red text on the canvas. Equal widths
-            // are what keep Discard from reading as a second primary action.
-            DiscardButton(
-                isSaving = isSaving,
-                onDiscard = onDiscard,
-                modifier = Modifier.weight(1f)
-            )
-            SaveButton(
-                isNameValid = isNameValid,
-                isSaving = isSaving,
-                onSave = onSave,
-                modifier = Modifier.weight(1f)
-            )
         }
     }
 }
@@ -95,18 +96,27 @@ private fun DiscardButton(
     onDiscard: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    TextButton(
+    val palette = BeamColors.current
+    val enabled = !isSaving
+    OutlinedButton(
         onClick = onDiscard,
-        enabled = !isSaving,
-        modifier = modifier.heightIn(min = BeamUi.minTouchTarget)
+        enabled = enabled,
+        shape = PostScanBarPillShape,
+        // B1: the board's own border is under 3:1, so the outline is `outline-strong`.
+        border = BorderStroke(
+            width = BeamUi.borderThin,
+            color = if (enabled) palette.outlineStrong else palette.outlineStrong.copy(alpha = BeamStateAlpha.DisabledContent)
+        ),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.error),
+        contentPadding = PostScanBarPillPadding,
+        modifier = modifier
+            .heightIn(min = BeamReviewMetrics.actionMinHeight)
+            .testTag(PostScanReviewTestTags.DiscardAction)
     ) {
-        Text(
-            text = stringResource(R.string.post_scan_action_discard),
-            color = MaterialTheme.colorScheme.error,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
+        PostScanBarActionContent(
+            icon = BeamIcons.Delete,
+            label = stringResource(R.string.post_scan_action_discard),
+            style = MaterialTheme.typography.titleSmall
         )
     }
 }
@@ -118,68 +128,106 @@ private fun SaveButton(
     onSave: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val palette = BeamColors.current
     Button(
         onClick = onSave,
         enabled = isNameValid && !isSaving,
-        modifier = modifier.heightIn(min = BeamUi.minTouchTarget),
+        shape = PostScanBarPillShape,
+        colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.onPrimary),
+        contentPadding = PostScanBarPillPadding,
+        modifier = modifier
+            .heightIn(min = BeamReviewMetrics.actionMinHeight)
+            .testTag(PostScanReviewTestTags.SaveAction)
     ) {
-        Text(
-            text = stringResource(if (isSaving) R.string.saving else R.string.post_scan_save),
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
+        PostScanBarActionContent(
+            icon = BeamIcons.Check,
+            label = stringResource(if (isSaving) R.string.saving else R.string.post_scan_save),
+            style = BeamType.primaryActionLabel
         )
     }
 }
 
+/** Icon, gap, label: the parts [rememberPostScanBarWidths] adds up, in the same order. */
+@Composable
+private fun PostScanBarActionContent(icon: ImageVector, label: String, style: TextStyle) {
+    Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(PostScanBarIcon))
+    Spacer(Modifier.width(BeamReviewMetrics.actionIconGap))
+    Text(
+        text = label,
+        style = style,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center
+    )
+}
+
+/** Where the post-scan bar's two actions go (B4). */
+internal sealed interface PostScanBarLayout {
+    /** One row: Discard at its whole width [discardWidth] (px), Save takes the rest. */
+    data class Row(val discardWidth: Int) : PostScanBarLayout
+
+    /** A full-width stack, Save above Discard. */
+    data object Stack : PostScanBarLayout
+}
+
 /**
- * Save and Discard share one row only while both labels fit their half on a
- * single line. A wrapped label makes the two buttons unequal in height, so the
- * actions stack instead - the measured rule the navigation bar and the Detail
- * dock already use. The font-scale policy still stacks on its own.
+ * B4: one row while the whole measured buttons - label, icon and padding, Save also with its busy
+ * label so the row does not flip to a stack while saving - fit [rowWidth] with [gap] between them,
+ * and today's font-scale policy ([policyStacksActions], `BeamUi.adaptivePolicyFor`) does not force
+ * a stack. All widths in px. Detail keeps its own equal-column rule (`beamLabelledBarLayoutFor`).
  */
-internal fun postScanActionsStacked(
-    policyStacksActions: Boolean,
-    rowWidth: Dp,
-    discardLabelWidth: Dp,
-    saveLabelWidth: Dp
-): Boolean = policyStacksActions ||
-    beamLabelledBarLayoutFor(
-        barInnerWidth = rowWidth - BeamUi.space12,
-        labelWidths = listOf(discardLabelWidth, saveLabelWidth),
-        itemHorizontalPadding = SaveActionLabelPadding
-    ) != BeamLabelledBarLayout.SingleRow
+internal fun postScanBarLayoutFor(
+    discardWidth: Int,
+    saveWidth: Int,
+    saveBusyWidth: Int,
+    rowWidth: Int,
+    gap: Int,
+    policyStacksActions: Boolean
+): PostScanBarLayout {
+    if (policyStacksActions) return PostScanBarLayout.Stack
+    val save = maxOf(saveWidth, saveBusyWidth)
+    return if (discardWidth + gap + save <= rowWidth) PostScanBarLayout.Row(discardWidth) else PostScanBarLayout.Stack
+}
 
-/** The filled button's horizontal content padding, the wider of the two buttons. */
-private val SaveActionLabelPadding = BeamUi.space24
-
-private data class SaveActionLabelWidths(val discard: Dp, val save: Dp)
+private data class PostScanBarWidths(val discard: Int, val save: Int, val saveBusy: Int)
 
 /**
- * Measures the labels as the buttons draw them. Save is measured with its busy
- * label too, so the row does not flip to a stack while saving.
+ * The whole buttons' widths in px, as they draw: padding on both sides, icon, gap and the label on
+ * one line. Each part is rounded the way layout rounds it, so a row the rule accepts fits exactly.
  */
 @Composable
-private fun rememberSaveActionLabelWidths(): SaveActionLabelWidths {
+private fun rememberPostScanBarWidths(): PostScanBarWidths {
     val density = LocalDensity.current
-    val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+    val discardStyle = MaterialTheme.typography.titleSmall
+    val saveStyle = BeamType.primaryActionLabel
     val discard = stringResource(R.string.post_scan_action_discard)
     val save = stringResource(R.string.post_scan_save)
     val saving = stringResource(R.string.saving)
     val textMeasurer = rememberTextMeasurer()
-    return remember(discard, save, saving, density, style) {
-        fun widthOf(label: String): Dp = with(density) {
-            textMeasurer.measure(
-                text = AnnotatedString(label),
-                style = style,
-                maxLines = 1,
-                softWrap = false
-            ).size.width.toDp()
+    return remember(discard, save, saving, density, discardStyle, saveStyle) {
+        val chrome = with(density) {
+            BeamReviewMetrics.actionHorizontalPadding.roundToPx() * 2 +
+                PostScanBarIcon.roundToPx() + BeamReviewMetrics.actionIconGap.roundToPx()
         }
-        SaveActionLabelWidths(
-            discard = widthOf(discard),
-            save = maxOf(widthOf(save), widthOf(saving))
+        fun widthOf(label: String, style: TextStyle): Int = chrome + textMeasurer.measure(
+            text = AnnotatedString(label),
+            style = style,
+            maxLines = 1,
+            softWrap = false
+        ).size.width
+        PostScanBarWidths(
+            discard = widthOf(discard, discardStyle),
+            save = widthOf(save, saveStyle),
+            saveBusy = widthOf(saving, saveStyle)
         )
     }
 }
+
+private val PostScanBarIcon = BeamUi.iconMd
+private val PostScanBarRowGap = BeamUi.space10
+private val PostScanBarStackGap = BeamUi.space12
+private val PostScanBarPillShape = RoundedCornerShape(BeamRadius.pill)
+private val PostScanBarPillPadding = PaddingValues(
+    horizontal = BeamReviewMetrics.actionHorizontalPadding,
+    vertical = BeamUi.space8
+)
