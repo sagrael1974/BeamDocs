@@ -1,8 +1,11 @@
 package com.rafaelpaula.beamdocs.pdf.ui.viewer
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
@@ -10,6 +13,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentPaper
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPreviewContainerRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -63,7 +67,7 @@ enum class PdfWorkspaceAppearance {
 
     /**
      * The PostScan board in Redesign B: the 36 dp preview container in `surfaceLow`, the page set in
-     * far enough that the container's arc passes outside its square corners.
+     * far enough that the container's arc passes outside its corners, the counter pill below it.
      */
     PostScanBoard
 }
@@ -87,12 +91,26 @@ internal val PdfWorkspaceAppearance.trayCornerRadius: Dp
 internal val PdfWorkspaceAppearance.pageInsets: PdfWorkspacePageInsets
     get() = when (this) {
         PdfWorkspaceAppearance.Standard -> PdfWorkspaceMetrics.pageContentPadding.let { PdfWorkspacePageInsets(it, it, it) }
-        // The board sets the page well inside the container; the bottom keeps room for the counter.
+        // The board sets the page well inside the container. The counter pill lies wholly below the
+        // page, not over its bottom edge (Rafael 2026-12-12: "ta pigulka powinna bic ponizej obrazu"),
+        // so the bottom holds the pill and its gap for every page count: no jump when a page is added,
+        // and with one page (no pill) the room stays empty.
         PdfWorkspaceAppearance.PostScanBoard -> PdfWorkspacePageInsets(
             horizontal = BeamUi.space24,
             top = BeamUi.space24,
-            bottom = BeamUi.space32
+            bottom = BoardCounterMetrics.reservedBelowPage
         )
+    }
+
+/**
+ * The page's corner. Standard keeps the square page ([PdfWorkspaceMetrics.pageShape]); the board
+ * rounds paper, shadow and clip at 12 dp (Rafael 2026-12-12: "popraw"). The bitmap is still fitted
+ * whole, never cropped by scaling: only the four corner arcs are clipped.
+ */
+internal val PdfWorkspaceAppearance.pageShape: Shape
+    get() = when (this) {
+        PdfWorkspaceAppearance.Standard -> PdfWorkspaceMetrics.pageShape
+        PdfWorkspaceAppearance.PostScanBoard -> RoundedCornerShape(BeamRadius.md)
     }
 
 /** The page's drop shadow: the board lifts the page off its container; Standard draws none. */
@@ -167,6 +185,26 @@ fun pdfWorkspaceTrayColor(): Color {
 /** The paper the bitmap is drawn on, and the placeholder before it arrives. */
 @Composable
 fun pdfPageSurfaceColor(): Color = BeamColors.current.surface
+
+/** The paper of [appearance]: the board's is `document-paper` (white in light, grey-blue in dark). */
+@Composable
+internal fun pdfPageSurfaceColor(appearance: PdfWorkspaceAppearance): Color = when (appearance) {
+    PdfWorkspaceAppearance.Standard -> pdfPageSurfaceColor()
+    PdfWorkspaceAppearance.PostScanBoard -> BeamDocumentPaper
+}
+
+/**
+ * How [appearance] lays the rendered page on its paper. The board multiplies it by `document-paper`,
+ * so a rendered page's white reads as the dark theme's paper, as the thumbnails are dimmed in dark;
+ * in light the paper is white and the page is drawn as rendered. Standard draws it as rendered.
+ */
+@Composable
+internal fun pdfPageColorFilter(appearance: PdfWorkspaceAppearance): ColorFilter? = when (appearance) {
+    PdfWorkspaceAppearance.Standard -> null
+    PdfWorkspaceAppearance.PostScanBoard -> pdfPageSurfaceColor(appearance)
+        .takeIf { it != Color.White }
+        ?.let { ColorFilter.tint(it, BlendMode.Multiply) }
+}
 
 /**
  * Render width for the page bitmaps, derived from how the pages are actually

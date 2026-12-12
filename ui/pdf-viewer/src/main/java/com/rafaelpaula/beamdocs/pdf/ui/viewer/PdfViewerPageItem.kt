@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -105,12 +106,12 @@ internal fun PdfViewerPageItem(
             // button stays its own stop.
             .then(if (description != null) Modifier.semantics(mergeDescendants = true) { contentDescription = description } else Modifier)
     ) {
-        state.peek?.let { PdfViewerPagePeekLayer(it) }
+        state.peek?.let { PdfViewerPagePeekLayer(it, config.appearance) }
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .pageShadow(config.appearance)
-                .clip(PdfWorkspaceMetrics.pageShape)
+                .clip(config.appearance.pageShape)
         ) {
             ZoomableDocumentTransformBox(
                 transformState = transformState,
@@ -120,8 +121,8 @@ internal fun PdfViewerPageItem(
                 focus = config.focus,
                 modifier = Modifier.fillMaxSize()
             ) {
-                PdfPagePaper {
-                    PdfPageContent(state, onRetryPage)
+                PdfPagePaper(config.appearance) {
+                    PdfPageContent(state, onRetryPage, pdfPageColorFilter(config.appearance))
                     // Layered over the page bitmap on the paper, so it shares the page's coordinate
                     // space (fills the same rect as the Fit bitmap); the scale it is drawn at is
                     // passed along for what must keep its size on screen.
@@ -135,23 +136,23 @@ internal fun PdfViewerPageItem(
 /** The board's page shadow, drawn by the window's own layer and so outside the page clip. */
 private fun Modifier.pageShadow(appearance: PdfWorkspaceAppearance): Modifier {
     val elevation = appearance.pageShadowElevation
-    return if (elevation > BeamElevation.none) shadow(elevation, PdfWorkspaceMetrics.pageShape, clip = false) else this
+    return if (elevation > BeamElevation.none) shadow(elevation, appearance.pageShape, clip = false) else this
 }
 
 @Composable
-private fun PdfPagePaper(content: @Composable BoxScope.() -> Unit) {
+private fun PdfPagePaper(appearance: PdfWorkspaceAppearance, content: @Composable BoxScope.() -> Unit) {
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = pdfPageSurfaceColor(),
+        color = pdfPageSurfaceColor(appearance),
         contentColor = BeamColors.current.text,
-        shape = PdfWorkspaceMetrics.pageShape
+        shape = appearance.pageShape
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center, content = content)
     }
 }
 
 @Composable
-private fun PdfPageContent(state: PdfViewerPageItemState, onRetryPage: (() -> Unit)?) {
+private fun PdfPageContent(state: PdfViewerPageItemState, onRetryPage: (() -> Unit)?, colorFilter: ColorFilter?) {
     val thumbnailUri = state.thumbnailUri
     // The new content fades in over the old one, which stays opaque until it is covered:
     // two half-transparent pages let the sheet under them through, a dip measured on
@@ -174,7 +175,8 @@ private fun PdfPageContent(state: PdfViewerPageItemState, onRetryPage: (() -> Un
             )
 
             is PdfViewerPageSlot.Ready -> PdfPageBitmap(
-                bitmap = renderedSlot.bitmap
+                bitmap = renderedSlot.bitmap,
+                colorFilter = colorFilter
             )
         }
     }
@@ -220,12 +222,14 @@ internal data class PdfViewerPageItemConfig(
 
 @Composable
 private fun PdfPageBitmap(
-    bitmap: Bitmap
+    bitmap: Bitmap,
+    colorFilter: ColorFilter?
 ) {
     androidx.compose.foundation.Image(
         bitmap = bitmap.asImageBitmap(),
         contentDescription = stringResource(R.string.cd_document_thumbnail),
         contentScale = ContentScale.Fit,
+        colorFilter = colorFilter,
         modifier = Modifier.fillMaxSize()
     )
 }

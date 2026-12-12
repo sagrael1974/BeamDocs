@@ -58,7 +58,7 @@ internal const val BoardCounterDotTag = "pdf-board-counter-dot"
 
 /**
  * The PostScan board's page counter (postscan-b P3, B3): a navy pill at the bottom centre of the
- * container with a dot per page for 2-6 pages, then the short "1 / N". The spoken form is the same
+ * container, below the page (`reservedBelowPage`), with a dot per page for 2-6 pages, then the short "1 / N". The spoken form is the same
  * sentence as the standard counter's; the dots and the visible text are hidden from TalkBack.
  */
 @Composable
@@ -124,9 +124,15 @@ internal fun PdfViewerBoardPageCounter(
 }
 
 /** The board's pill, from the spacing tokens: 36 high, 14 above the container's edge, 18 x 6 dots. */
-private object BoardCounterMetrics {
+internal object BoardCounterMetrics {
     val height: Dp = BeamUi.space32 + BeamUi.space4
     val bottomOffset: Dp = BeamUi.space10 + BeamUi.space4
+
+    /** Between the page's bottom edge and the pill's top: the pill lies below the page, never on it. */
+    val pageToPill: Dp = BeamUi.space12
+
+    /** The page's bottom inset in the board's container: gap, pill and the pill's distance to the edge. */
+    val reservedBelowPage: Dp = pageToPill + height + bottomOffset
     val horizontalPadding: Dp = BeamUi.space10 + BeamUi.space4
     val dotsToText: Dp = BeamUi.space10
     val dotGap: Dp = BeamUi.space6

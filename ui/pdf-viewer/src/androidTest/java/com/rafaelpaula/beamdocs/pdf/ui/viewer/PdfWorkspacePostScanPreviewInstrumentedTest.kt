@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -102,7 +104,19 @@ class PdfWorkspacePostScanPreviewInstrumentedTest {
             assertEquals("pill centre", ((tray.left + tray.right) / 2).value, ((pill.left + pill.right) / 2).value, 1f)
             assertEquals("pill above the edge", 14f, (tray.bottom - pill.bottom).value, 1f)
             assertTrue("pill height ${pill.bottom - pill.top}", (pill.bottom - pill.top).value >= 35.5f)
+            assertPillBelowThePage(tray, pill)
         }
+    }
+
+    /**
+     * The pill lies wholly below the page, inside the tray (Rafael 2026-12-12: "ta pigulka powinna
+     * bic ponizej obrazu"): its top at least one gap under the page's bottom edge.
+     */
+    private fun assertPillBelowThePage(tray: DpRect, pill: DpRect) {
+        val page = pageBounds()
+        val gap = BoardCounterMetrics.pageToPill.value
+        assertTrue("pill top ${pill.top} is not $gap dp below the page bottom ${page.bottom}", pill.top.value >= page.bottom.value + gap - 0.5f)
+        assertTrue("pill $pill leaves the tray $tray", pill.left >= tray.left && pill.right <= tray.right && pill.top >= tray.top && pill.bottom <= tray.bottom)
     }
 
     @Test
@@ -180,6 +194,13 @@ class PdfWorkspacePostScanPreviewInstrumentedTest {
         fun leftEdge(row: Int) = green.filter { abs(it.second - row) <= 2 }.minOf { it.first }
         val lean = leftEdge(upperRow) - leftEdge(middleRow)
         assertTrue("left edge leans $lean px over ${middleRow - upperRow} px: not rotated", lean >= (middleRow - upperRow) * RotationSlopeFloor)
+        // About nine tenths of the page, centred on it: one column inside the peek's left edge by more
+        // than the edge's lean over half the peek (tan 3° of 0.45 page heights), so it crosses it whole.
+        val column = leftEdge(middleRow) + (page.height() * PeekLeanFraction).roundToInt() + PeekColumnInsetPx
+        val rows = (0 until image.height).filter { y -> greenish(image.getPixel(column, y)) }
+        val span = rows.last() - rows.first() + 1
+        assertEquals("peek height / page height", BoardPeekScale, span.toFloat() / page.height(), PeekScaleTolerance)
+        assertEquals("peek centre", page.centerY().toFloat(), (rows.first() + rows.last()) / 2f, page.height() * PeekScaleTolerance)
     }
 
     @Test
@@ -219,36 +240,58 @@ class PdfWorkspacePostScanPreviewInstrumentedTest {
         )
     }
 
+    /**
+     * Dark paper is `document-paper` (Rafael 2026-12-12: "popraw"): a white rendered page reads as
+     * that paper, multiplied, and the blank peek beside it is the same paper.
+     */
+    @Test
+    fun theDarkPageLiesOnDocumentPaper() {
+        show(pageCount = 2, slots = mapOf(0 to ready(AndroidColor.WHITE)), dark = true)
+
+        val (image, page) = captureWithPage()
+        assertTrue("not the dark theme's paper: #${Integer.toHexString(paperColor)}", !close(paperColor, AndroidColor.WHITE, OpaqueTolerance))
+        val centre = image.getPixel(page.centerX(), page.centerY())
+        assertTrue("page centre #${Integer.toHexString(centre)} is not document-paper #${Integer.toHexString(paperColor)}", close(centre, paperColor, TrayTolerance))
+        val blended = blend(paperColor, trayColor, PeekAlpha)
+        assertTrue("no dark paper peek beside the page", pixelsRightOf(image, page).count { (_, _, pixel) -> close(pixel, blended, ColorTolerance) } > MinPeekPixels)
+    }
+
     private fun show(
         pageCount: Int,
         slots: Map<Int, PdfViewerPageSlot>,
         visiblePage: Int = 0,
-        interactive: Boolean = true
+        interactive: Boolean = true,
+        dark: Boolean = false
     ) {
         state = PdfViewerUiState(pageCount = pageCount, visiblePage = visiblePage, slots = slots)
         composeRule.setContent {
-            trayColor = BeamColors.current.surfaceLow.toArgb()
-            paperColor = pdfPageSurfaceColor().toArgb()
-            Box(modifier = Modifier.requiredSize(TrayWidth, TrayHeight)) {
-                PdfWorkspaceContent(
-                    uiState = state,
-                    callbacks = PdfWorkspaceCallbacks(
-                        onVisiblePageChanged = { page, _ -> state = state.copy(visiblePage = page) },
-                        onPageNeedsRender = { page, _ -> renderRequests += page },
-                        onRetryPage = { page, _ -> retries += page }
-                    ),
-                    modifier = Modifier.fillMaxSize().testTag(TrayTag),
-                    config = PdfWorkspaceConfig(
-                        pageLayout = PdfWorkspacePageLayout.Horizontal,
-                        pagingEnabled = interactive,
-                        pageIndicatorFormat = PdfViewerPageIndicatorFormat.Compact,
-                        pageOverlay = ScaleProbe,
-                        appearance = PdfWorkspaceAppearance.PostScanBoard
-                    )
-                )
-            }
+            if (dark) MaterialTheme(colorScheme = darkColorScheme()) { Preview(interactive) } else Preview(interactive)
         }
         composeRule.waitForIdle()
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun Preview(interactive: Boolean) {
+        trayColor = BeamColors.current.surfaceLow.toArgb()
+        paperColor = pdfPageSurfaceColor(PdfWorkspaceAppearance.PostScanBoard).toArgb()
+        Box(modifier = Modifier.requiredSize(TrayWidth, TrayHeight)) {
+            PdfWorkspaceContent(
+                uiState = state,
+                callbacks = PdfWorkspaceCallbacks(
+                    onVisiblePageChanged = { page, _ -> state = state.copy(visiblePage = page) },
+                    onPageNeedsRender = { page, _ -> renderRequests += page },
+                    onRetryPage = { page, _ -> retries += page }
+                ),
+                modifier = Modifier.fillMaxSize().testTag(TrayTag),
+                config = PdfWorkspaceConfig(
+                    pageLayout = PdfWorkspacePageLayout.Horizontal,
+                    pagingEnabled = interactive,
+                    pageIndicatorFormat = PdfViewerPageIndicatorFormat.Compact,
+                    pageOverlay = ScaleProbe,
+                    appearance = PdfWorkspaceAppearance.PostScanBoard
+                )
+            )
+        }
     }
 
     private val ScaleProbe: @androidx.compose.runtime.Composable androidx.compose.foundation.layout.BoxScope.(Int, Float) -> Unit =
@@ -372,5 +415,11 @@ class PdfWorkspacePostScanPreviewInstrumentedTest {
 
         /** tan 3° is 0.052; half of it leaves room for antialiasing at the edge. */
         const val RotationSlopeFloor = 0.026f
+        const val PeekColumnInsetPx = 6
+        const val PeekLeanFraction = 0.05f
+
+        /** The board draws the next page at about nine tenths of the current one. */
+        const val BoardPeekScale = 0.9f
+        const val PeekScaleTolerance = 0.03f
     }
 }

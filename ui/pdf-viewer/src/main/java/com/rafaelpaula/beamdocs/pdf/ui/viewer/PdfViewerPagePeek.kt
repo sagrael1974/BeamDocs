@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -29,22 +31,30 @@ internal data class PdfViewerPagePeek(
 )
 
 /**
- * Draws [peek] beside the page window this box fills: one gap to the right, rotated and translucent.
+ * Draws [peek] beside the page window this box fills: one gap to the right, a little smaller than the
+ * page and centred on it vertically, rotated and translucent, on [appearance]'s paper and corner.
  * A layer transform, so it moves nothing in layout - the page keeps its bounds with or without it.
  */
 @Composable
-internal fun BoxScope.PdfViewerPagePeekLayer(peek: PdfViewerPagePeek) {
-    val paper = pdfPageSurfaceColor()
+internal fun BoxScope.PdfViewerPagePeekLayer(peek: PdfViewerPagePeek, appearance: PdfWorkspaceAppearance) {
+    val paper = pdfPageSurfaceColor(appearance)
+    val shape = appearance.pageShape
+    val colorFilter = pdfPageColorFilter(appearance)
     Box(
         modifier = Modifier
             .matchParentSize()
             .clearAndSetSemantics { }
             .graphicsLayer {
+                // Scaled about its left edge's middle: the gap to the page stays one gap.
+                transformOrigin = TransformOrigin(0f, 0.5f)
                 translationX = size.width + PeekGap.toPx()
+                scaleX = PeekScale
+                scaleY = PeekScale
                 rotationZ = PeekRotationDegrees
                 alpha = PeekAlpha * peek.visibility().coerceIn(0f, 1f)
             }
-            .background(paper, PdfWorkspaceMetrics.pageShape)
+            .clip(shape)
+            .background(paper, shape)
     ) {
         val slot = peek.slot
         if (slot is PdfViewerPageSlot.Ready) {
@@ -52,6 +62,7 @@ internal fun BoxScope.PdfViewerPagePeekLayer(peek: PdfViewerPagePeek) {
                 bitmap = slot.bitmap.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
+                colorFilter = colorFilter,
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -66,5 +77,8 @@ internal fun PagerState.peekVisibility(page: Int): Float =
 internal fun pagePeekVisibility(offsetInPages: Float): Float = (1f - abs(offsetInPages) * 2f).coerceIn(0f, 1f)
 
 internal const val PeekAlpha = 0.75f
+
+/** The board draws the next page at about nine tenths of the current one. */
+internal const val PeekScale = 0.9f
 internal const val PeekRotationDegrees = 3f
 private val PeekGap = BeamUi.space12

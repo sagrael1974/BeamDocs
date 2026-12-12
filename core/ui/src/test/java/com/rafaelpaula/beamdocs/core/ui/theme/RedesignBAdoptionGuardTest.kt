@@ -97,7 +97,9 @@ class RedesignBAdoptionGuardTest {
                 // The public folder icon shape door (S3-B3a2): the only way to the 29 % shape.
                 "$THEME/BeamFolderIconShape.kt" +
                 // The public preview container radius door (postscan-b P3): the only way to the 36 dp corner.
-                "$THEME/BeamPreviewContainerRadius.kt"
+                "$THEME/BeamPreviewContainerRadius.kt" +
+                // The public document paper door (postscan-b P3 fix): the only way to `document-paper`.
+                "$THEME/BeamDocumentPaper.kt"
         val BEAM_DESIGN_FILES = setOf(
             "$THEME/BeamDesign.kt",
             "$THEME/Theme.kt",
