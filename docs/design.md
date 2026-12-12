@@ -499,7 +499,7 @@ redesignB:
       fontWeight: 800
       lineHeight: 44sp
       letterSpacing: 0sp
-    action-label:  # postscan-b P2: PostScan's Save (BeamType.primaryActionLabel); not a Material 3 slot
+    primary-action-label:  # postscan-b P2: PostScan's Save (BeamType.primaryActionLabel); not a Material 3 slot
       fontFamily: Bricolage Grotesque
       fontSize: 18sp
       fontWeight: 800

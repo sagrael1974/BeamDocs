@@ -235,7 +235,7 @@ object BeamType {
 
     /**
      * The label of a screen's one decisive action (PostScan's Save) in the design of the surrounding
-     * screen: Redesign B `action-label` (Bricolage 18 / 24 / 800); Quiet Professional `labelLarge`.
+     * screen: Redesign B `primary-action-label` (Bricolage 18 / 24 / 800); Quiet Professional `labelLarge`.
      * [actionLabel] stays the quick actions' label.
      */
     val primaryActionLabel: TextStyle

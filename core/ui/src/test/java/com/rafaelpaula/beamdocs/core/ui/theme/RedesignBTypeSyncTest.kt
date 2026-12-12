@@ -62,7 +62,7 @@ class RedesignBTypeSyncTest {
         val t = RedesignBType.typography
         return linkedMapOf(
             "screen-title" to RedesignBType.screenTitle,
-            "action-label" to RedesignBType.actionLabel, "field-label" to RedesignBType.fieldLabel,
+            "primary-action-label" to RedesignBType.primaryActionLabel, "field-label" to RedesignBType.fieldLabel,
             "display-large" to t.displayLarge, "display-medium" to t.displayMedium, "display-small" to t.displaySmall,
             "headline-large" to t.headlineLarge, "headline-medium" to t.headlineMedium, "headline-small" to t.headlineSmall,
             "title-large" to t.titleLarge, "title-medium" to t.titleMedium, "title-small" to t.titleSmall,
@@ -166,7 +166,7 @@ class RedesignBTypeSyncTest {
         val PROSE_GROUPS = setOf("fonts", "foundation")
 
         /** The B styles that are not a Material 3 typography slot. */
-        val NON_MATERIAL_STYLES = setOf("screen-title", "action-label", "field-label")
+        val NON_MATERIAL_STYLES = setOf("screen-title", "primary-action-label", "field-label")
         val ENTRY = Regex("""([A-Za-z0-9-]+):\s*(.*)""")
     }
 }

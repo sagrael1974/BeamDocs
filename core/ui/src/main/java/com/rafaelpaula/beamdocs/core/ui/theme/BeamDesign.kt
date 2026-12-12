@@ -58,7 +58,7 @@ internal fun currentScreenTitleStyle(): TextStyle = when (LocalBeamDesign.curren
 @ReadOnlyComposable
 internal fun currentPrimaryActionLabelStyle(): TextStyle = when (LocalBeamDesign.current) {
     BeamDesign.QuietProfessional -> MaterialTheme.typography.labelLarge
-    BeamDesign.RedesignB -> RedesignBType.actionLabel
+    BeamDesign.RedesignB -> RedesignBType.primaryActionLabel
 }
 
 /** The in-card field label of the design provided here; `BeamType.fieldLabel` reads it. */

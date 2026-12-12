@@ -32,8 +32,8 @@ internal object RedesignBType {
     /** The 40/44 screen title (`screen-title`), not a Material 3 slot. */
     val screenTitle: TextStyle = bricolage(size = 40, lineHeight = 44, weight = 800)
 
-    /** The label of a screen's one decisive action, PostScan's Save (`action-label`), not a Material 3 slot. */
-    val actionLabel: TextStyle = bricolage(size = 18, lineHeight = 24, weight = 800)
+    /** The label of a screen's one decisive action, PostScan's Save (`primary-action-label`), not a Material 3 slot. */
+    val primaryActionLabel: TextStyle = bricolage(size = 18, lineHeight = 24, weight = 800)
 
     /** The label inside an input card, PostScan's name field (`field-label`), not a Material 3 slot. */
     val fieldLabel: TextStyle = roboto(size = 13, lineHeight = 18, weight = 700)
