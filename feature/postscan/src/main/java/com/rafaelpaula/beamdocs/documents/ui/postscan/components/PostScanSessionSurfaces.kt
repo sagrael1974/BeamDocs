@@ -16,6 +16,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageIndicatorFormat
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceAppearance
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceConfig
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceContent
@@ -29,8 +30,9 @@ import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceTrayBox
  *
  * It renders through the same component as Detail and the full-screen viewer, so the tray colour,
  * the page card, the loading and error treatments and the page counter are the ones that module
- * owns. Nothing about the appearance is decided here - only the height its host gives it, and the
- * fact that post-scan pages sideways.
+ * owns. Nothing about the appearance is decided here beyond picking that module's PostScan board look
+ * ([PdfWorkspaceAppearance.PostScanBoard]) - only the height its host gives it, and the fact that
+ * post-scan pages sideways.
  */
 @Composable
 internal fun PostScanPreviewSurface(
@@ -49,8 +51,12 @@ internal fun PostScanPreviewSurface(
     // needs out of it and leaves the rest as screen background. `Dp.Unspecified` leaves the
     // ceiling to the host's constraints - the review layout sizes it from the measured form. The frame, the counter and the
     // page's fit are the shared surface's own - there is nothing left here to restate.
+    // The board's container (postscan-b P3): picked here and nowhere else, so the live review and the
+    // curtain's still, which both draw through this function, cannot differ.
+    val appearance = PdfWorkspaceAppearance.PostScanBoard
     PdfWorkspaceTrayBox(
         pageLayout = PdfWorkspacePageLayout.Horizontal,
+        appearance = appearance,
         modifier = modifier
             .fillMaxWidth()
             // A ceiling, not a slot: post-scan scrolls, so the row shrinks to the tray instead of
@@ -67,7 +73,8 @@ internal fun PostScanPreviewSurface(
                 pageLayout = PdfWorkspacePageLayout.Horizontal,
                 pagingEnabled = interactive,
                 zoom = if (interactive) DocumentPageZoomGestures.PinchAndDoubleTap else DocumentPageZoomGestures.Off,
-                pageIndicatorFormat = PdfViewerPageIndicatorFormat.Compact
+                pageIndicatorFormat = PdfViewerPageIndicatorFormat.Compact,
+                appearance = appearance
             )
         )
     }

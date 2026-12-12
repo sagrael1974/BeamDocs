@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.pdf.ui.viewer
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -116,5 +118,101 @@ class PdfWorkspaceTrayHeightTest {
         val height = pdfWorkspaceTrayHeight(4.dp, 900.dp, PdfWorkspacePageLayout.Horizontal)
 
         assertEquals(900.dp, height)
+    }
+
+    /** Every host but post-scan keeps the frame it had: one 4 dp inset on all four sides. */
+    @Test
+    fun `the standard appearance keeps the old inset and adds nothing to the render width`() {
+        val insets = PdfWorkspaceAppearance.Standard.pageInsets
+
+        assertEquals(PdfWorkspacePageInsets(4.dp, 4.dp, 4.dp), insets)
+        assertEquals(PdfWorkspaceMetrics.trayCornerRadius, PdfWorkspaceAppearance.Standard.trayCornerRadius)
+        assertEquals(IntSize.Zero, PdfWorkspaceAppearance.Standard.pagePaddingPx(Density(2.625f)))
+        assertEquals(
+            pdfWorkspaceTrayHeight(328.dp, 900.dp, PdfWorkspacePageLayout.Horizontal),
+            pdfWorkspaceTrayHeight(328.dp, 900.dp, PdfWorkspacePageLayout.Horizontal, PdfWorkspaceAppearance.Standard)
+        )
+    }
+
+    /** The board's 36 dp container: its arc must pass outside the page on every side it clips. */
+    @Test
+    fun `the post-scan container corner never clips the square page corner`() {
+        val appearance = PdfWorkspaceAppearance.PostScanBoard
+        val radius = appearance.trayCornerRadius.value
+        val arcInsetOnDiagonal = radius * (1f - 1f / sqrt(2f))
+        val insets = appearance.pageInsets
+
+        assertEquals(36f, radius)
+        listOf(insets.horizontal, insets.top, insets.bottom).forEach { inset ->
+            assertTrue("arc at $arcInsetOnDiagonal dp cuts a page inset by $inset", arcInsetOnDiagonal <= inset.value)
+        }
+    }
+
+    /** Roomy, portrait-shaped room: the tray is one inset page tall, the page as wide as the insets allow. */
+    @Test
+    fun `a roomy post-scan budget gives a tray as tall as the inset page`() {
+        val insets = PdfWorkspaceAppearance.PostScanBoard.pageInsets
+        val height = pdfWorkspaceTrayHeight(380.dp, 900.dp, PdfWorkspacePageLayout.Horizontal, PdfWorkspaceAppearance.PostScanBoard)
+
+        val pageWidth = 380.dp - insets.totalHorizontal
+        val expected = pageWidth / 0.707f + insets.totalVertical
+        assertEquals(expected.value, height.value, 0.01f)
+        // The page across the inset width is shorter than the room, so the tray stops at it.
+        assertTrue(height < 900.dp)
+        // Larger than the standard inset: the same width gives a shorter tray than Detail's.
+        assertTrue(height < pdfWorkspaceTrayHeight(380.dp, 900.dp, PdfWorkspacePageLayout.Horizontal))
+    }
+
+    /** Tight, landscape-shaped room: the budget caps the tray and the page fits its inset height. */
+    @Test
+    fun `a tight post-scan budget caps the tray and the page fits the inset height`() {
+        val insets = PdfWorkspaceAppearance.PostScanBoard.pageInsets
+        val height = pdfWorkspaceTrayHeight(600.dp, 260.dp, PdfWorkspacePageLayout.Horizontal, PdfWorkspaceAppearance.PostScanBoard)
+
+        assertEquals(260.dp, height)
+        val pageHeight = height - insets.totalVertical
+        val pageWidth = pageHeight * 0.707f
+        assertTrue("page $pageWidth wide does not fit the inset width", pageWidth <= 600.dp - insets.totalHorizontal)
+    }
+
+    /** Room that cannot hold the board's own insets holds no page: the budget comes back unchanged. */
+    @Test
+    fun `a post-scan budget below its insets returns the budget`() {
+        val insets = PdfWorkspaceAppearance.PostScanBoard.pageInsets
+
+        assertEquals(
+            900.dp,
+            pdfWorkspaceTrayHeight(insets.totalHorizontal, 900.dp, PdfWorkspacePageLayout.Horizontal, PdfWorkspaceAppearance.PostScanBoard)
+        )
+        assertEquals(
+            insets.totalVertical,
+            pdfWorkspaceTrayHeight(380.dp, insets.totalVertical, PdfWorkspacePageLayout.Horizontal, PdfWorkspaceAppearance.PostScanBoard)
+        )
+    }
+
+    /**
+     * The bitmap follows the inset page, not the container: at 2.625 px/dp a 1080 x 1400 px tray
+     * holds a page of 954 x 1253 px, which renders in the 900 bucket, where the whole tray would ask
+     * for 1000.
+     */
+    @Test
+    fun `the post-scan render width follows the inset page`() {
+        val paddingPx = PdfWorkspaceAppearance.PostScanBoard.pagePaddingPx(Density(2.625f))
+
+        assertEquals(IntSize(126, 147), paddingPx)
+        assertEquals(900, pdfWorkspaceTargetWidthPx(PdfWorkspacePageLayout.Horizontal, 1080, 1400, paddingPx))
+        assertEquals(1000, pdfWorkspaceTargetWidthPx(PdfWorkspacePageLayout.Horizontal, 1080, 1400))
+    }
+
+    /**
+     * Tight room fits the page to its inset height: a 1080 x 900 px tray leaves a page 753 px tall
+     * and 532 px wide, the 600 floor, where the whole tray would ask for 700.
+     */
+    @Test
+    fun `a tight post-scan tray renders at the inset height`() {
+        val paddingPx = PdfWorkspaceAppearance.PostScanBoard.pagePaddingPx(Density(2.625f))
+
+        assertEquals(600, pdfWorkspaceTargetWidthPx(PdfWorkspacePageLayout.Horizontal, 1080, 900, paddingPx))
+        assertEquals(700, pdfWorkspaceTargetWidthPx(PdfWorkspacePageLayout.Horizontal, 1080, 900))
     }
 }

@@ -1,12 +1,16 @@
 package com.rafaelpaula.beamdocs.pdf.ui.viewer
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamPreviewContainerRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
@@ -48,6 +52,68 @@ object PdfWorkspaceMetrics {
 }
 
 /**
+ * The one look a host may pick for the shared surface (postscan-b P3, Rafael 2026-12-12: "Tylko
+ * PostScan teraz"). Every value it decides is resolved below, never passed in, so a host still cannot
+ * restate a radius, a colour or an inset.
+ */
+enum class PdfWorkspaceAppearance {
+    /** Detail, the viewer and the opening placeholder: [PdfWorkspaceMetrics] as it always was. */
+    Standard,
+
+    /**
+     * The PostScan board in Redesign B: the 36 dp preview container in `surfaceLow`, the page set in
+     * far enough that the container's arc passes outside its square corners.
+     */
+    PostScanBoard
+}
+
+/**
+ * The page's distance from the tray's edges. The tray clips to its rounded corner, so each inset
+ * must be at least the arc's depth on the diagonal, r * (1 - 1/sqrt 2), or the arc cuts into the
+ * page (`PdfWorkspaceTrayHeightTest`).
+ */
+data class PdfWorkspacePageInsets(val horizontal: Dp, val top: Dp, val bottom: Dp) {
+    val totalHorizontal: Dp get() = horizontal * 2
+    val totalVertical: Dp get() = top + bottom
+}
+
+internal val PdfWorkspaceAppearance.trayCornerRadius: Dp
+    get() = when (this) {
+        PdfWorkspaceAppearance.Standard -> PdfWorkspaceMetrics.trayCornerRadius
+        PdfWorkspaceAppearance.PostScanBoard -> BeamPreviewContainerRadius
+    }
+
+val PdfWorkspaceAppearance.pageInsets: PdfWorkspacePageInsets
+    get() = when (this) {
+        PdfWorkspaceAppearance.Standard -> PdfWorkspaceMetrics.pageContentPadding.let { PdfWorkspacePageInsets(it, it, it) }
+        // The board sets the page well inside the container; the bottom keeps room for the counter.
+        PdfWorkspaceAppearance.PostScanBoard -> PdfWorkspacePageInsets(
+            horizontal = BeamUi.space24,
+            top = BeamUi.space24,
+            bottom = BeamUi.space32
+        )
+    }
+
+/** The tray colour of [appearance]: the board's container is `surfaceLow` in both themes. */
+@Composable
+internal fun pdfWorkspaceTrayColor(appearance: PdfWorkspaceAppearance): Color = when (appearance) {
+    PdfWorkspaceAppearance.Standard -> pdfWorkspaceTrayColor()
+    PdfWorkspaceAppearance.PostScanBoard -> BeamColors.current.surfaceLow
+}
+
+/** The page's padding inside the tray, per page in the pager and around the vertical list. */
+internal fun PdfWorkspaceAppearance.pagePadding(): PaddingValues =
+    pageInsets.let { PaddingValues(start = it.horizontal, end = it.horizontal, top = it.top, bottom = it.bottom) }
+
+/** What [pdfWorkspaceTargetWidthPx] takes off the tray; Standard measures the whole tray, as before. */
+internal fun PdfWorkspaceAppearance.pagePaddingPx(density: Density): IntSize = when (this) {
+    PdfWorkspaceAppearance.Standard -> IntSize.Zero
+    PdfWorkspaceAppearance.PostScanBoard -> with(density) {
+        IntSize(pageInsets.totalHorizontal.roundToPx(), pageInsets.totalVertical.roundToPx())
+    }
+}
+
+/**
  * How tall a tray has to be to show one whole page across [availableWidth], never more than
  * [availableHeight].
  *
@@ -60,21 +126,21 @@ object PdfWorkspaceMetrics {
  * Only the horizontal layout is page-shaped. A vertical stack scrolls, so there the tray uses the
  * whole budget by definition.
  *
- * The inset is counted twice because it is on both sides of the page card
- * ([PdfWorkspaceMetrics.pageContentPadding]).
+ * The insets are those of [appearance] ([pageInsets]), on both sides of the page card.
  */
 fun pdfWorkspaceTrayHeight(
     availableWidth: Dp,
     availableHeight: Dp,
-    pageLayout: PdfWorkspacePageLayout
+    pageLayout: PdfWorkspacePageLayout,
+    appearance: PdfWorkspaceAppearance = PdfWorkspaceAppearance.Standard
 ): Dp {
     if (pageLayout == PdfWorkspacePageLayout.Vertical) return availableHeight
-    val inset = PdfWorkspaceMetrics.pageContentPadding * 2
+    val insets = appearance.pageInsets
     // Room too small to hold its own inset holds no page either, and this function then has no
     // opinion to offer: the caller keeps whatever it has.
-    if (availableWidth <= inset || availableHeight <= inset) return availableHeight
-    val pageHeight = (availableWidth - inset) / DefaultPdfPageAspectRatio
-    return minOf(pageHeight + inset, availableHeight)
+    if (availableWidth <= insets.totalHorizontal || availableHeight <= insets.totalVertical) return availableHeight
+    val pageHeight = (availableWidth - insets.totalHorizontal) / DefaultPdfPageAspectRatio
+    return minOf(pageHeight + insets.totalVertical, availableHeight)
 }
 
 /**
@@ -99,17 +165,25 @@ fun pdfPageSurfaceColor(): Color = BeamColors.current.surface
  * laid out: a horizontal page is fitted to the tray height, a vertical page
  * fills the tray width. Deriving it from anything else renders at a width the
  * layout never uses.
+ *
+ * [Standard][PdfWorkspaceAppearance.Standard] measures the whole tray, as it always has (its 4 dp
+ * inset is small next to the bucket's 100 px steps). [PostScanBoard][PdfWorkspaceAppearance.PostScanBoard]
+ * takes its insets ([pagePaddingPx]: left + right, top + bottom) off first, so the bitmap follows
+ * the inset page rather than the container around it.
  */
 internal fun pdfWorkspaceTargetWidthPx(
     pageLayout: PdfWorkspacePageLayout,
     availableWidthPx: Int,
-    availableHeightPx: Int
+    availableHeightPx: Int,
+    pagePaddingPx: IntSize = IntSize.Zero
 ): Int {
+    val pageWidthPx = (availableWidthPx - pagePaddingPx.width).coerceAtLeast(0)
+    val pageHeightPx = (availableHeightPx - pagePaddingPx.height).coerceAtLeast(0)
     val widthPx = when (pageLayout) {
         PdfWorkspacePageLayout.Horizontal ->
-            PdfPreviewRenderWidthPolicy.fitHeightWidthPx(availableWidthPx, availableHeightPx)
+            PdfPreviewRenderWidthPolicy.fitHeightWidthPx(pageWidthPx, pageHeightPx)
 
-        PdfWorkspacePageLayout.Vertical -> availableWidthPx
+        PdfWorkspacePageLayout.Vertical -> pageWidthPx
     }
     return PdfPreviewRenderWidthPolicy.bucketWidthPx(widthPx)
 }

@@ -95,7 +95,9 @@ class RedesignBAdoptionGuardTest {
                 // The public folder-tone door (S3-B3a1): reads the folder pairs so no feature file has to.
                 "$THEME/BeamFolderTone.kt" +
                 // The public folder icon shape door (S3-B3a2): the only way to the 29 % shape.
-                "$THEME/BeamFolderIconShape.kt"
+                "$THEME/BeamFolderIconShape.kt" +
+                // The public preview container radius door (postscan-b P3): the only way to the 36 dp corner.
+                "$THEME/BeamPreviewContainerRadius.kt"
         val BEAM_DESIGN_FILES = setOf(
             "$THEME/BeamDesign.kt",
             "$THEME/Theme.kt",
