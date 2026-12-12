@@ -241,6 +241,9 @@ class BeamScreenThemeCallSiteTest {
         val twice = postScanThemeViolations(listOf(extra, postScanCovers()))
         assertTrue(twice.toString(), twice.any { "Routes.POST_SCAN_REVIEW: 2 PostScanTheme wrappers, expected 1" in it })
         assertTrue(twice.toString(), twice.any { "4 PostScanTheme wrappers, expected 3" in it })
+        val doubleCurtain = postScanCovers(curtain = "PostScanTheme { PostScanTheme { PostScanReviewHandoffSurface(preview) } }")
+        val curtainTwice = postScanThemeViolations(listOf(postScanDestinations(), doubleCurtain))
+        assertTrue(curtainTwice.toString(), curtainTwice.any { "$SCAN_COVERS: 2 PostScanTheme wrappers, expected 1" in it })
 
         val beside = postScanCovers(curtain = "PostScanTheme { }\nPostScanReviewHandoffSurface(preview)")
         val sibling = postScanThemeViolations(listOf(postScanDestinations(), beside))
@@ -280,6 +283,9 @@ class BeamScreenThemeCallSiteTest {
         inDestinations.filter { routeOf(it) !in POSTSCAN_ROUTES.keys }
             .forEach { _ -> problems += "$POSTSCAN_DESTINATIONS: PostScanTheme outside a PostScan destination" }
         val inCovers = wrappers.filter { (key, _) -> key == SCAN_COVERS }.map { it.second }
+        if (files.any { it.key == SCAN_COVERS } && inCovers.size != 1) {
+            problems += "$SCAN_COVERS: ${inCovers.size} PostScanTheme wrappers, expected 1"
+        }
         inCovers.filterNot { encloses(it, POSTSCAN_CURTAIN) }
             .forEach { _ -> problems += "$SCAN_COVERS: PostScanTheme does not enclose $POSTSCAN_CURTAIN" }
         val pinned = mapOf(POSTSCAN_DESTINATIONS to POSTSCAN_ROUTES.values.toSet(), SCAN_COVERS to setOf(POSTSCAN_CURTAIN))

@@ -499,6 +499,18 @@ redesignB:
       fontWeight: 800
       lineHeight: 44sp
       letterSpacing: 0sp
+    action-label:  # postscan-b P2: PostScan's Save (BeamType.primaryActionLabel); not a Material 3 slot
+      fontFamily: Bricolage Grotesque
+      fontSize: 18sp
+      fontWeight: 800
+      lineHeight: 24sp
+      letterSpacing: 0sp
+    field-label:  # postscan-b P2: the label inside PostScan's name card (BeamType.fieldLabel); not a Material 3 slot
+      fontFamily: Roboto Flex
+      fontSize: 13sp
+      fontWeight: 700
+      lineHeight: 18sp
+      letterSpacing: 0sp
     display-large:
       fontFamily: Bricolage Grotesque
       fontSize: 40sp

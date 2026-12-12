@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.core.ui.theme
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -8,6 +9,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 
 /**
  * The visual design the theme root renders (F4a of the Redesign B foundation). Quiet Professional is
@@ -49,6 +51,30 @@ internal fun beamThemeValues(design: BeamDesign, dark: Boolean): BeamThemeValues
 internal fun currentScreenTitleStyle(): TextStyle = when (LocalBeamDesign.current) {
     BeamDesign.QuietProfessional -> BeamScreenTitleStyle
     BeamDesign.RedesignB -> RedesignBType.screenTitle
+}
+
+/** The decisive-action label of the design provided here; `BeamType.primaryActionLabel` reads it. */
+@Composable
+@ReadOnlyComposable
+internal fun currentPrimaryActionLabelStyle(): TextStyle = when (LocalBeamDesign.current) {
+    BeamDesign.QuietProfessional -> MaterialTheme.typography.labelLarge
+    BeamDesign.RedesignB -> RedesignBType.actionLabel
+}
+
+/** The in-card field label of the design provided here; `BeamType.fieldLabel` reads it. */
+@Composable
+@ReadOnlyComposable
+internal fun currentFieldLabelStyle(): TextStyle = when (LocalBeamDesign.current) {
+    BeamDesign.QuietProfessional -> MaterialTheme.typography.labelMedium
+    BeamDesign.RedesignB -> RedesignBType.fieldLabel
+}
+
+/** The review card radius of the design provided here; `BeamReviewShapes` reads it. */
+@Composable
+@ReadOnlyComposable
+internal fun currentReviewCardRadius(): Dp = when (LocalBeamDesign.current) {
+    BeamDesign.QuietProfessional -> BeamRadius.lg
+    BeamDesign.RedesignB -> RedesignBRadius.inputField
 }
 
 /** The document row style of the design provided here; `BeamDocumentRowStyle.current` reads it. */
