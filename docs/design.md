@@ -1313,7 +1313,7 @@ B-Dokumenty-v2; sizes live in `BeamRootControls` (`:core:ui`), roles come from
 | `Favorites` | `QuietProfessional` | - |
 | `Folder` | `QuietProfessional` | - |
 | `DocumentList` | `RedesignB` | S3-B1 (`redesign-b-dokumenty-optin`): the nested list route `documents/list/*` (opened from Start, Dokumenty and Terminy; all three are B since `terminy-b`) |
-| `PostScan` | `QuietProfessional` | - |
+| `PostScan` | `RedesignB` | `postscan-b-screen` (P2, 2026-12-12): the finished review and the recovery screen of both PostScan destinations and the review handoff curtain, through `PostScanTheme` (`:app`) around `PostScanReviewRoute`, `PostScanReviewSessionRoute` and `PostScanReviewHandoffSurface`; the preview keeps the shared tray until P3. Held by `BeamScreenThemeCallSiteTest` |
 | `Detail` | `QuietProfessional` | - |
 | `Search` | `QuietProfessional` | pinned overlay, wrapped since 2.1 |
 | `Settings` | `QuietProfessional` | - |

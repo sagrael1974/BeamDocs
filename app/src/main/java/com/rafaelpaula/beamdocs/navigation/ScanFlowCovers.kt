@@ -123,10 +123,12 @@ private fun ScanFlowStage.isReviewHandoffStage(): Boolean =
 private fun ReviewLikeHandoffSurface(
     preview: PostScanHandoffPreview
 ) {
-    PostScanReviewHandoffSurface(
-        preview = preview,
-        modifier = Modifier.fillMaxSize()
-    )
+    PostScanTheme {
+        PostScanReviewHandoffSurface(
+            preview = preview,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
 }
 
 /**

@@ -61,7 +61,8 @@ import org.junit.runner.RunWith
  * AC1: under `ScannerAppTheme`, light and dark, the plain covers paint the `redesignB` literals of
  * `docs/design.md` (within 1/255 per channel): page `background`, message card `surface-highest`,
  * text `on-surface`, spinner `primary`, the right message or no card. The review handoff curtain
- * keeps Quiet Professional's page, and a ready review without a preview paints nothing.
+ * paints PostScan's Redesign B page (`background`, `PostScanTheme` since `postscan-b-screen`), and a
+ * ready review without a preview paints nothing.
  *
  * AC2: every message fits its card and the card its viewport in Polish and German at 150% and 200%
  * font scale, 320 dp and 412 dp wide - full text, no ellipsis, no height overflow.
@@ -84,12 +85,12 @@ class ScanFlowCoversBInstrumentedTest {
 
     private val light = Literals(
         page = Color(0xFFF2F5FC), card = Color(0xFFDBE2F2), text = Color(0xFF0B1530), spinner = Color(0xFF1D4ED8),
-        curtain = Color(0xFFF5F7FA)
+        curtain = Color(0xFFF2F5FC)
     )
 
     private val dark = Literals(
         page = Color(0xFF0C0F17), card = Color(0xFF212739), text = Color(0xFFE8EBF2), spinner = Color(0xFF3D6BF0),
-        curtain = Color(0xFF090D12)
+        curtain = Color(0xFF0C0F17)
     )
 
     @Test
