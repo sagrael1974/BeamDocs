@@ -84,13 +84,13 @@ private fun PostScanReviewFolderCard(
     // is for, so there is nothing here to hit beside it.
     Row(
         modifier = Modifier
+            .testTag(PostScanReviewTestTags.FolderCard)
             .fillMaxWidth()
             .clip(shape)
             .background(palette.surface, shape)
             .clickable(onClick = onClick)
             .heightIn(min = BeamUi.minTouchTarget)
             .padding(start = BeamUi.space10, end = BeamUi.space16, top = BeamUi.space10, bottom = BeamUi.space10)
-            .testTag(PostScanReviewTestTags.FolderCard)
             .semantics { contentDescription = "$label, $value" },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)

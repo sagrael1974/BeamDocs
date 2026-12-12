@@ -2,13 +2,22 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
@@ -80,15 +89,18 @@ class PostScanReviewSessionScreenInstrumentedTest {
         val counts = Counts()
         composeRule.setContent {
             ScannerAppTheme {
-                BackHandler { counts.systemBack += 1 }
-                PostScanReviewSessionScreen(
-                    uiState = uiState,
-                    snackbarHostState = remember { SnackbarHostState() },
-                    previewCallbacks = PdfWorkspaceCallbacks(onVisiblePageChanged = { _, _ -> }),
-                    onBack = { counts.topBarBack += 1 },
-                    onRetryFinalize = { counts.retry += 1 },
-                    onDiscard = {}
-                )
+                BeamScreenTheme(BeamScreen.PostScan) {
+                    errorColor = MaterialTheme.colorScheme.error
+                    BackHandler { counts.systemBack += 1 }
+                    PostScanReviewSessionScreen(
+                        uiState = uiState,
+                        snackbarHostState = remember { SnackbarHostState() },
+                        previewCallbacks = PdfWorkspaceCallbacks(onVisiblePageChanged = { _, _ -> }),
+                        onBack = { counts.topBarBack += 1 },
+                        onRetryFinalize = { counts.retry += 1 },
+                        onDiscard = { counts.discard += 1 }
+                    )
+                }
             }
         }
         composeRule.waitForIdle()
@@ -99,5 +111,58 @@ class PostScanReviewSessionScreenInstrumentedTest {
         var topBarBack = 0
         var systemBack = 0
         var retry = 0
+        var discard = 0
     }
+
+    private var errorColor = Color.Unspecified
+
+    /**
+     * P2-AC4 after the M8 move, in PostScan's B design: a failed finalization retries once, keeps
+     * Save disabled, and every way to Discard asks first; dismissing the question discards nothing
+     * and asks nothing more; toolbar Back asks once and does not navigate.
+     */
+    @Test
+    fun aFailedSessionRetriesOnceAndEveryDiscardAsksFirst() {
+        val counts = show(failedSession())
+        composeRule.onNodeWithText(retryText).performClick()
+        assertEquals(1, counts.retry)
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.post_scan_save)).assertIsNotEnabled()
+
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.post_scan_action_discard)).performClick()
+        composeRule.onAllNodesWithText(discardTitle).assertCountEquals(1)
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.cancel)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(discardTitle).assertDoesNotExist()
+        assertEquals(0, counts.discard)
+
+        composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.cd_back_button)).performClick()
+        composeRule.waitForIdle()
+        composeRule.onAllNodesWithText(discardTitle).assertCountEquals(1)
+        assertEquals(0, counts.topBarBack)
+        assertEquals(0, counts.discard)
+    }
+
+    @Test
+    fun aMissingSessionSaysSoInTheBErrorRoleUnderTheNeutralTitle() {
+        show(PostScanReviewSessionUiState(isLoading = false, error = PostScanReviewSessionError.NotFound))
+        val node = composeRule.onNodeWithText(composeRule.activity.getString(R.string.error_file_missing)).fetchSemanticsNode()
+        val results = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        assertEquals(errorColor, results.single().layoutInput.style.color)
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.post_scan_review_short_title)).assertExists()
+    }
+
+    private fun failedSession() = PostScanReviewSessionUiState(
+        isLoading = false,
+        session = PostScanReviewSessionSummary(
+            sessionId = "session-2",
+            sourceType = PendingScanSessionSourceType.SCAN,
+            displayName = "Scan 2",
+            pageCount = 2,
+            requiresSignature = false,
+            status = PendingScanSessionStatus.FINALIZE_FAILED,
+            documentId = null
+        ),
+        mode = PostScanReviewSessionMode.FinalizeFailed
+    )
 }

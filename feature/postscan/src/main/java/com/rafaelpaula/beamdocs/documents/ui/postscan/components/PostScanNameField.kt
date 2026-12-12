@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,6 +72,8 @@ internal fun PostScanNameField(
     var focused by remember { mutableStateOf(false) }
     val valueStyle = BeamType.sectionHeader
     Column(modifier = modifier.fillMaxWidth()) {
+        // The card's own bounds (the text field's semantics node is its inner text), for tests.
+        Box(Modifier.testTag(PostScanReviewTestTags.NameCard)) {
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -85,6 +88,7 @@ internal fun PostScanNameField(
             ),
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             modifier = Modifier
+                .testTag(PostScanReviewTestTags.NameField)
                 .fillMaxWidth()
                 .heightIn(min = BeamUi.minTouchTarget)
                 .focusRing(visible = focused, color = palette.focusedBorder, radius = radius)
@@ -96,7 +100,6 @@ internal fun PostScanNameField(
                 )
                 .padding(start = BeamUi.space16, end = BeamUi.space12, top = BeamUi.space12, bottom = BeamUi.space12)
                 .onFocusChanged { focused = it.isFocused }
-                .testTag(PostScanReviewTestTags.NameField)
                 .semantics { contentDescription = label },
             decorationBox = { innerTextField ->
                 Column {
@@ -105,7 +108,7 @@ internal fun PostScanNameField(
                         text = label,
                         style = BeamType.fieldLabel,
                         color = BeamColors.current.primaryLabel,
-                        modifier = Modifier.clearAndSetSemantics {}
+                        modifier = Modifier.clearAndSetSemantics { testTag = PostScanReviewTestTags.NameLabel }
                     )
                     Box {
                         if (value.isBlank() && blankIsError) {
@@ -122,6 +125,7 @@ internal fun PostScanNameField(
                 }
             }
         )
+        }
         if (supportingText != null) {
             Text(
                 text = supportingText,

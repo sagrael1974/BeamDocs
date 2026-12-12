@@ -61,6 +61,7 @@ internal fun PostScanReviewFormColumn(
                     PostScanPreviewSurface(
                         preview = state.preview.state,
                         callbacks = state.preview.callbacks,
+                        modifier = Modifier.testTag(PostScanReviewTestTags.Preview),
                         height = Dp.Unspecified
                     )
                 },
