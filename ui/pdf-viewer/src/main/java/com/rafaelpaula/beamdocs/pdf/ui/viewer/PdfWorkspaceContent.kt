@@ -27,7 +27,6 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
@@ -129,28 +128,7 @@ fun PdfWorkspaceContent(
             config.pageLayout == PdfWorkspacePageLayout.Horizontal -> PdfHorizontalWorkspace(model)
             else -> PdfVerticalWorkspace(model)
         }
-        // Placed here rather than by each host: which corner the counter sits in, and how far in,
-        // is the surface's business. A host still decides whether its chrome is faded.
-        if (viewerError == null && uiState.pageCount > 0) {
-            PdfViewerPageIndicator(
-                visiblePage = uiState.visiblePage,
-                pageCount = uiState.pageCount,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .alpha(config.chromeAlpha),
-                format = config.pageIndicatorFormat
-            )
-        }
-        if (config.offersFitPage && viewerError == null) {
-            PdfViewerFitPagePill(
-                page = pageTransforms[uiState.visiblePage],
-                // Half the tray each: the counter keeps the other corner.
-                maxWidth = maxWidth / 2 - PdfWorkspaceMetrics.pageIndicatorPadding * 2,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .alpha(config.chromeAlpha)
-            )
-        }
+        PdfWorkspaceChrome(uiState = uiState, config = config, pageTransforms = pageTransforms, trayWidth = maxWidth)
     }
 }
 
