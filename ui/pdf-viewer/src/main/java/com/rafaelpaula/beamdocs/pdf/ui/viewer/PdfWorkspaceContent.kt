@@ -120,6 +120,11 @@ fun PdfWorkspaceContent(
             targetWidthPx = targetWidthPx,
             pageIndexes = remember(uiState.pageCount) {
                 if (uiState.pageCount > 0) (0 until uiState.pageCount).toList() else listOf(0)
+            },
+            singlePageDescription = if (config.appearance == PdfWorkspaceAppearance.PostScanBoard && uiState.pageCount == 1) {
+                pdfViewerPageDescription(visiblePage = 0, pageCount = 1)
+            } else {
+                null
             }
         )
         val viewerError = uiState.viewerError
@@ -176,7 +181,7 @@ private fun PdfHorizontalWorkspace(model: PdfWorkspaceRenderModel) {
             contentAlignment = Alignment.Center
         ) {
             PdfViewerPageItem(
-                state = model.pageItemState(pageIndex),
+                state = model.pageItemState(pageIndex, peekVisibility = { pagerState.peekVisibility(pageIndex) }),
                 callbacks = model.pageItemCallbacks(pageIndex),
                 config = model.pageItemConfig()
             )
@@ -226,16 +231,23 @@ private data class PdfWorkspaceRenderModel(
     val targetWidthPx: Int,
     val pageIndexes: List<Int>,
     val zoomedPages: MutableMap<Int, Boolean>,
-    val pageTransforms: MutableMap<Int, DocumentPageTransformState>
+    val pageTransforms: MutableMap<Int, DocumentPageTransformState>,
+    val singlePageDescription: String?
 ) {
     val userScrollEnabled: Boolean
         get() = config.pagingEnabled && zoomedPages.values.none { it }
 
-    fun pageItemState(pageIndex: Int) = PdfViewerPageItemState(
+    /** [peekVisibility] comes from the pager; the board peeks only where the user can page on. */
+    fun pageItemState(pageIndex: Int, peekVisibility: (() -> Float)? = null) = PdfViewerPageItemState(
         pageIndex = pageIndex,
         slot = if (uiState.pageCount == 0) PdfViewerPageSlot.Loading else uiState.slots[pageIndex] ?: PdfViewerPageSlot.Empty,
         thumbnailUri = uiState.thumbnailUri.takeIf { pageIndex == 0 },
-        rotationRequest = config.rotationRequests[pageIndex] ?: 0
+        rotationRequest = config.rotationRequests[pageIndex] ?: 0,
+        description = singlePageDescription,
+        peek = peekVisibility
+            ?.takeIf { config.appearance == PdfWorkspaceAppearance.PostScanBoard && config.pagingEnabled }
+            ?.takeIf { pageIndex + 1 < uiState.pageCount }
+            ?.let { PdfViewerPagePeek(slot = uiState.slots[pageIndex + 1] ?: PdfViewerPageSlot.Empty, visibility = it) }
     )
 
     fun pageItemCallbacks(pageIndex: Int) = PdfViewerPageItemCallbacks(
@@ -254,7 +266,8 @@ private data class PdfWorkspaceRenderModel(
         zoom = config.zoom,
         pageOverlay = config.pageOverlay,
         keepScreenSize = config.keepPageScreenSize,
-        focus = config.pageFocus
+        focus = config.pageFocus,
+        appearance = config.appearance
     )
 }
 

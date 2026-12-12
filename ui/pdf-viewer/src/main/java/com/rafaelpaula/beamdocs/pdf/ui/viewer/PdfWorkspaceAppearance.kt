@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import com.rafaelpaula.beamdocs.core.file.PdfPreviewRenderWidthPolicy
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPreviewContainerRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -92,6 +93,13 @@ val PdfWorkspaceAppearance.pageInsets: PdfWorkspacePageInsets
             top = BeamUi.space24,
             bottom = BeamUi.space32
         )
+    }
+
+/** The page's drop shadow: the board lifts the page off its container; Standard draws none. */
+internal val PdfWorkspaceAppearance.pageShadowElevation: Dp
+    get() = when (this) {
+        PdfWorkspaceAppearance.Standard -> BeamElevation.none
+        PdfWorkspaceAppearance.PostScanBoard -> BeamElevation.modal
     }
 
 /** The tray colour of [appearance]: the board's container is `surfaceLow` in both themes. */

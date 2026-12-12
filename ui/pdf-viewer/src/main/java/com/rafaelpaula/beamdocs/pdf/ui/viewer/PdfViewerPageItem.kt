@@ -26,13 +26,17 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import coil3.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageTransformState
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
@@ -92,28 +96,44 @@ internal fun PdfViewerPageItem(
 
     // The window clips; the paper lies inside the zoom. They are one rect unless the page is
     // compensated, when the window keeps the tray's width and the tray shows beside the paper.
+    // The frame around the window is unclipped, so the board's shadow and peek can lie outside it.
+    val description = state.description
     Box(
         modifier = modifier
             .documentPageWindow(DefaultPdfPageAspectRatio, fillWhile = config.keepScreenSize)
-            .clip(PdfWorkspaceMetrics.pageShape)
+            .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
     ) {
-        ZoomableDocumentTransformBox(
-            transformState = transformState,
-            contentAspectRatio = DefaultPdfPageAspectRatio,
-            gestures = zoom,
-            keepScreenSize = config.keepScreenSize,
-            focus = config.focus,
-            modifier = Modifier.fillMaxSize()
+        state.peek?.let { PdfViewerPagePeekLayer(it) }
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .pageShadow(config.appearance)
+                .clip(PdfWorkspaceMetrics.pageShape)
         ) {
-            PdfPagePaper {
-                PdfPageContent(state, onRetryPage)
-                // Layered over the page bitmap on the paper, so it shares the page's coordinate
-                // space (fills the same rect as the Fit bitmap); the scale it is drawn at is
-                // passed along for what must keep its size on screen.
-                pageOverlay(pageIndex, transformState.effectiveScale)
+            ZoomableDocumentTransformBox(
+                transformState = transformState,
+                contentAspectRatio = DefaultPdfPageAspectRatio,
+                gestures = zoom,
+                keepScreenSize = config.keepScreenSize,
+                focus = config.focus,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                PdfPagePaper {
+                    PdfPageContent(state, onRetryPage)
+                    // Layered over the page bitmap on the paper, so it shares the page's coordinate
+                    // space (fills the same rect as the Fit bitmap); the scale it is drawn at is
+                    // passed along for what must keep its size on screen.
+                    pageOverlay(pageIndex, transformState.effectiveScale)
+                }
             }
         }
     }
+}
+
+/** The board's page shadow, drawn by the window's own layer and so outside the page clip. */
+private fun Modifier.pageShadow(appearance: PdfWorkspaceAppearance): Modifier {
+    val elevation = appearance.pageShadowElevation
+    return if (elevation > BeamElevation.none) shadow(elevation, PdfWorkspaceMetrics.pageShape, clip = false) else this
 }
 
 @Composable
@@ -170,7 +190,11 @@ internal data class PdfViewerPageItemState(
     val pageIndex: Int,
     val slot: PdfViewerPageSlot,
     val thumbnailUri: String?,
-    val rotationRequest: Int
+    val rotationRequest: Int,
+    /** The spoken counter, on the page itself where the board shows no counter (one page). */
+    val description: String? = null,
+    /** The next page peeking beside this one (the PostScan board only). */
+    val peek: PdfViewerPagePeek? = null
 )
 
 internal data class PdfViewerPageItemCallbacks(
@@ -188,7 +212,8 @@ internal data class PdfViewerPageItemConfig(
     val zoom: DocumentPageZoomGestures = DocumentPageZoomGestures.PinchAndDoubleTap,
     val pageOverlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = NoPageOverlay,
     val keepScreenSize: () -> Boolean = NeverKeepScreenSize,
-    val focus: () -> Rect? = NoPageFocus
+    val focus: () -> Rect? = NoPageFocus,
+    val appearance: PdfWorkspaceAppearance = PdfWorkspaceAppearance.Standard
 )
 
 @Composable
