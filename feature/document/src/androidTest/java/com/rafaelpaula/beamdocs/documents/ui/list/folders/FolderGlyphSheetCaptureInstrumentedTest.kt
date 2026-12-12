@@ -37,6 +37,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamFolderSquircle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
+import com.rafaelpaula.beamdocs.documents.ui.contract.folders.folderVisualsOf
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderGlyph
 import com.rafaelpaula.beamdocs.folders.domain.model.folderGlyphOf
 import java.io.File

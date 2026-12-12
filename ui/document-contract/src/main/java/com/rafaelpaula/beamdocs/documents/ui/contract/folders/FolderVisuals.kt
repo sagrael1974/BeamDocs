@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.documents.ui.list.folders
+package com.rafaelpaula.beamdocs.documents.ui.contract.folders
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -13,7 +13,7 @@ import com.rafaelpaula.beamdocs.folders.domain.model.folderGlyphOf
  * domain picks the slot from the id alone ([folderColorSlotOf]); the theme owns the colours. No
  * document, unfiled, takes the neutral pair. Nothing else computes a slot.
  */
-internal fun folderToneOf(folderId: Long?): BeamFolderTone {
+fun folderToneOf(folderId: Long?): BeamFolderTone {
     if (folderId == null) return BeamFolderTone.Neutral
     return toneOfSlot(folderId)
 }
@@ -24,7 +24,7 @@ internal fun folderToneOf(folderId: Long?): BeamFolderTone {
  * have not loaded yet, or the id points at no folder) is drawn as unfiled, so the badge text
  * (`Bez folderu`) and its colour never disagree.
  */
-internal fun documentFolderToneOf(folderId: Long?, folderName: String?): BeamFolderTone =
+fun documentFolderToneOf(folderId: Long?, folderName: String?): BeamFolderTone =
     folderToneOf(folderId.takeIf { folderName != null })
 
 /**
@@ -33,16 +33,16 @@ internal fun documentFolderToneOf(folderId: Long?, folderName: String?): BeamFol
  * with the archive glyph and has no name-based glyph. Unlike [documentFolderToneOf], a tile or hero
  * always knows its folder, so the tone follows the id alone.
  */
-internal fun folderVisualsOf(folderId: Long?, folderName: String?): FolderVisuals {
+fun folderVisualsOf(folderId: Long?, folderName: String?): FolderVisuals {
     if (folderId == null) return FolderVisuals(BeamFolderTone.Neutral, BeamIcons.Archive)
     return FolderVisuals(folderToneOf(folderId), folderGlyphVector(folderGlyphOf(folderName.orEmpty())))
 }
 
 /** A folder's tone and glyph vector, as [BeamFolderSquircle][com.rafaelpaula.beamdocs.core.ui.components.BeamFolderSquircle] draws them. */
-internal data class FolderVisuals(val tone: BeamFolderTone, val glyph: ImageVector)
+data class FolderVisuals(val tone: BeamFolderTone, val glyph: ImageVector)
 
 /** The one choice of vector per [FolderGlyph] (`:core:ui` does not know the domain's glyphs). */
-internal fun folderGlyphVector(glyph: FolderGlyph): ImageVector = when (glyph) {
+fun folderGlyphVector(glyph: FolderGlyph): ImageVector = when (glyph) {
     FolderGlyph.Receipt -> BeamIcons.Receipt
     FolderGlyph.Contract -> BeamIcons.Contract
     FolderGlyph.Percent -> BeamIcons.Percent

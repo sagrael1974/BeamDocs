@@ -43,7 +43,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamFolderSquircle
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamFolderInterior
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.folderVisualsOf
+import com.rafaelpaula.beamdocs.documents.ui.contract.folders.folderVisualsOf
 
 /**
  * The hero and heading of a list scoped to one folder (S3-B3c, sheet R2 a): built only where
