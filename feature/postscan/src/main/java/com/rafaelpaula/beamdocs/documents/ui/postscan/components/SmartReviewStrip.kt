@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamReviewShapes
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 
@@ -65,7 +67,7 @@ internal fun SmartReviewStrip(
     modifier: Modifier = Modifier
 ) {
     val palette = postScanPalette()
-    val shape = RoundedCornerShape(BeamRadius.lg)
+    val shape = BeamReviewShapes.card
     val actionLabel = stringResource(R.string.smart_row_action_review)
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val stackAction = BeamUi.adaptivePolicyFor(
@@ -76,6 +78,7 @@ internal fun SmartReviewStrip(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
+                .testTag(PostScanReviewTestTags.SmartCard)
                 .clip(shape)
                 .clickable(
                     onClickLabel = actionLabel,

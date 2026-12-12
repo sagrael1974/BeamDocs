@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemColors
@@ -288,7 +289,8 @@ private fun SmartSheetDecisionButtons(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = BeamUi.minTouchTarget),
-        shape = RoundedCornerShape(BeamUi.dialogButtonRadius)
+        shape = RoundedCornerShape(BeamUi.dialogButtonRadius),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.primaryLabel)
     ) {
         Text(text = stringResource(R.string.smart_reject_suggestion), textAlign = TextAlign.Center)
     }
@@ -296,7 +298,8 @@ private fun SmartSheetDecisionButtons(
         onClick = onDismiss,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = BeamUi.minTouchTarget)
+            .heightIn(min = BeamUi.minTouchTarget),
+        colors = ButtonDefaults.textButtonColors(contentColor = palette.textSub)
     ) {
         Text(text = stringResource(R.string.smart_sheet_close), textAlign = TextAlign.Center)
     }

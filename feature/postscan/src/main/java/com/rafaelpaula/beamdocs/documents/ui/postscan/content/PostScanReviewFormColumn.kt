@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.pointerInput
@@ -18,6 +19,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewTestTags
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
@@ -102,8 +105,10 @@ private fun PostScanReviewFormSections(
     smartStripFocusRequester: FocusRequester
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(PostScanReviewTestTags.Form),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
     ) {
         // Order and presence are decided by postScanReviewSections, not here,
         // so "a proposal never replaces the values Save writes" is an assertion
@@ -130,7 +135,8 @@ private fun PostScanReviewFormSections(
                 PostScanReviewSection.ImportNotice -> Text(
                     text = stringResource(R.string.import_original_unchanged),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = BeamColors.current.textSub,
+                    modifier = Modifier.testTag(PostScanReviewTestTags.ImportNote)
                 )
             }
         }
