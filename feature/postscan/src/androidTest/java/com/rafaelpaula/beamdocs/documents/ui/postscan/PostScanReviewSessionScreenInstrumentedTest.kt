@@ -22,6 +22,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -150,6 +152,64 @@ class PostScanReviewSessionScreenInstrumentedTest {
         node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
         assertEquals(errorColor, results.single().layoutInput.style.color)
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.post_scan_review_short_title)).assertExists()
+    }
+
+    /**
+     * P2-AC4 hosted events: the route's own event handler next to the recovery screen, fed a
+     * failed discard and then a failed cleanup. Each shows its existing message and neither
+     * navigates nor finishes the review.
+     */
+    @Test
+    fun aFailedDiscardAndAFailedCleanupOnlyShowTheirMessages() {
+        val events = Channel<PostScanReviewSessionEvent>(Channel.UNLIMITED)
+        val nav = Counts()
+        var finished = 0
+        composeRule.setContent {
+            ScannerAppTheme {
+                BeamScreenTheme(BeamScreen.PostScan) {
+                    val snackbar = remember { SnackbarHostState() }
+                    PostScanSessionEvents(
+                        events = events.receiveAsFlow(),
+                        navigation = PostScanReviewNavigation(
+                            onNavigateBack = { nav.topBarBack += 1 },
+                            onNavigateToDocuments = { nav.systemBack += 1 },
+                            onNavigateToPaywall = { nav.retry += 1 }
+                        ),
+                        lifecycle = PostScanReviewLifecycle(onFinished = { finished += 1 }),
+                        snackbarHostState = snackbar
+                    )
+                    PostScanReviewSessionScreen(
+                        uiState = failedSession(),
+                        snackbarHostState = snackbar,
+                        previewCallbacks = PdfWorkspaceCallbacks(onVisiblePageChanged = { _, _ -> }),
+                        onBack = { nav.topBarBack += 1 },
+                        onRetryFinalize = {},
+                        onDiscard = { nav.discard += 1 }
+                    )
+                }
+            }
+        }
+        listOf(
+            PostScanReviewSessionEvent.DiscardFailed to R.string.error_delete_failed,
+            PostScanReviewSessionEvent.CleanupFailed to R.string.error_save_changes_failed
+        ).forEach { (event, message) ->
+            val text = composeRule.activity.getString(message)
+            events.trySend(event)
+            composeRule.waitUntil(SNACKBAR_TIMEOUT_MS) {
+                composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.waitUntil(SNACKBAR_TIMEOUT_MS) {
+                composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()
+            }
+        }
+        composeRule.runOnIdle {
+            assertEquals("no navigation", 0, nav.topBarBack + nav.systemBack + nav.retry + nav.discard)
+            assertEquals("the review is not finished", 0, finished)
+        }
+    }
+
+    private companion object {
+        const val SNACKBAR_TIMEOUT_MS = 15_000L
     }
 
     private fun failedSession() = PostScanReviewSessionUiState(

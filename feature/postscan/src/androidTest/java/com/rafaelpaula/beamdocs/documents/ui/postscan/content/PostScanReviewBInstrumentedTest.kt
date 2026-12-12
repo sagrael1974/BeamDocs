@@ -13,13 +13,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
-import androidx.test.espresso.Espresso
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -29,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +40,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamFolderTone
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamReviewMetrics
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
@@ -68,7 +70,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * P2-AC2 (a)-(e), (g): the finished review under `BeamScreenTheme(BeamScreen.PostScan)` (what
+ * P2-AC2 (a)-(e), (g) (the bar, (f), is `PostScanSaveBarBInstrumentedTest`): the finished review under `BeamScreenTheme(BeamScreen.PostScan)` (what
  * `PostScanTheme` provides in `:app`), light and dark, one synthetic scene: two pages, the name
  * "Umowa najmu mieszkania – 16.11.2026", the folder "Dom" and a Smart proposal. Colours are compared
  * with the roles the scene's own B theme provides, and the page with the `redesignB` literal, within
@@ -135,13 +137,28 @@ class PostScanReviewBInstrumentedTest {
         assertEquals("two-line name", 2, layout.lineCount)
         assertTrue("two-line name is not cut", !layout.didOverflowHeight)
 
-        // P2-AC2 (b) focus: the 3 dp outline and the outer ring are still owed a pixel assertion
-        // (handoff-part-a.md): after focus the captured card area read transparent on D1.
-        field.performClick()
-        composeRule.waitForIdle()
-        Espresso.closeSoftKeyboard()
+        // P2-AC2 (b) focus, asserted apart from the rest state (assertNameCard): a 3 dp outline and a
+        // 2 dp ring outside the card in `focused-border` at 40 %. Focus is requested through the
+        // semantics action, not a tap: a tap also opens the cursor handle's popup (a second compose
+        // root), and with it on D1 both the window capture and a UiAutomation screen shot came back
+        // fully transparent (handoff-part-a2.md). The tap path itself is covered by
+        // PostScanSurfacesBInstrumentedTest.
+        field.performSemanticsAction(SemanticsActions.RequestFocus)
         composeRule.waitForIdle()
         field.assertIsFocused()
+        listOf(ThemeMode.LIGHT, ThemeMode.DARK).forEach { themeMode ->
+            mode.value = themeMode
+            composeRule.waitForIdle()
+            field.assertIsFocused()
+            val card = composeRule.onNodeWithTag(PostScanReviewTestTags.NameCard, useUnmergedTree = true).boundsPx()
+            val midY = card.center.y
+            val pixels = capture()
+            assertColor("$themeMode focused outline at 2.5 dp", palette.focusedBorder, pixels.at(card.left + px(2.5.dp), midY))
+            assertColor("$themeMode inside the focused outline", palette.surface, pixels.at(card.left + px(3.5.dp), midY))
+            val ring = palette.focusedBorder.copy(alpha = BeamReviewMetrics.FOCUS_RING_ALPHA).compositeOver(palette.bg)
+            assertColor("$themeMode focus ring 1 dp outside", ring, pixels.at(card.left - px(1.dp), midY))
+            assertColor("$themeMode page beyond the ring", palette.bg, pixels.at(card.left - px(3.dp), midY))
+        }
     }
 
     private fun assertHeader(themeMode: ThemeMode, page: Color) {
@@ -182,6 +199,7 @@ class PostScanReviewBInstrumentedTest {
         val midY = bounds.center.y
         assertColor("$themeMode rest outline", palette.focusedBorder, pixels.at(bounds.left + px(1.dp), midY))
         assertColor("$themeMode inside the rest outline", palette.surface, pixels.at(bounds.left + px(2.5.dp), midY))
+        assertColor("$themeMode no ring at rest", palette.bg, pixels.at(bounds.left - px(1.dp), midY))
     }
 
     private fun assertFolderCard(themeMode: ThemeMode) {

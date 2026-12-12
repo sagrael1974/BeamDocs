@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -68,6 +69,9 @@ class PostScanImportSheetInstrumentedTest(private val language: String, private 
             }
         }
         composeRule.onNodeWithText(context.getString(R.string.review_document_name_label)).assertDoesNotExist()
+        // P2-AC7: the B name card (label "Nazwa" inside) is not drawn for an import either.
+        composeRule.onNodeWithText(context.getString(R.string.post_scan_name_label), useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.post_scan_name_label)).assertDoesNotExist()
         composeRule.onNodeWithText("My manual name").assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.smart_postscan_sheet_body)).assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.smart_apply)).performScrollTo()

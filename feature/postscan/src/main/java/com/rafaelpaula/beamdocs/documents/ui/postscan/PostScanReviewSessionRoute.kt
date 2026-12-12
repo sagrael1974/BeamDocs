@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailController
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
+import kotlinx.coroutines.flow.Flow
 
 @Composable
 fun PostScanReviewSessionRoute(
@@ -51,7 +52,7 @@ fun PostScanReviewSessionRoute(
         onHandoffPreviewReady = onHandoffPreviewReady
     )
     PostScanSessionEvents(
-        viewModel = viewModel,
+        events = viewModel.events,
         navigation = navigation,
         lifecycle = lifecycle,
         snackbarHostState = snackbarHostState
@@ -169,16 +170,21 @@ private fun PostScanSessionEffects(
     }
 }
 
+/**
+ * The session's one-off events. Internal and fed the event flow (not the ViewModel) so a hosted
+ * test drives the same handler: a failed discard or cleanup only shows its message, it never
+ * navigates.
+ */
 @Composable
-private fun PostScanSessionEvents(
-    viewModel: PostScanReviewSessionViewModel,
+internal fun PostScanSessionEvents(
+    events: Flow<PostScanReviewSessionEvent>,
     navigation: PostScanReviewNavigation,
     lifecycle: PostScanReviewLifecycle,
     snackbarHostState: SnackbarHostState
 ) {
     val resources by rememberUpdatedState(LocalResources.current)
     LaunchedEffect(Unit) {
-        viewModel.events.collect { event ->
+        events.collect { event ->
             when (event) {
                 is PostScanReviewSessionEvent.Finalized -> Unit
                 PostScanReviewSessionEvent.Discarded -> {
