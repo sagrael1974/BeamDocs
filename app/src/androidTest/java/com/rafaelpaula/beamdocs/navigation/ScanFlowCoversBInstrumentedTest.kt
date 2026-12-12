@@ -89,6 +89,9 @@ import org.junit.runner.RunWith
  * shell is gone reaches the review (one folder picker). P2-AC10 hosted titles: the scan curtain and
  * its review both read "Sprawdź skan", a fast import with a curtain "Sprawdź dokument" in both and
  * after the reveal (the recovery screen's neutral title: `PostScanReviewSessionScreenInstrumentedTest`).
+ * `postscan-b-preview` P3-AC4 (F13): the same handover with the board's preview - the page and the
+ * counter pill keep their boxes, the curtain's still shows no peek and the live review's page 1 does
+ * (the allowed still differences: no peek, no shadow animation).
  */
 @RunWith(AndroidJUnit4::class)
 class ScanFlowCoversBInstrumentedTest {
@@ -320,7 +323,10 @@ class ScanFlowCoversBInstrumentedTest {
         pairs.forEach { (what, matcher) ->
             assertSameBox(what, boundsIn(CurtainLayer, matcher), boundsIn(ReviewLayer, matcher))
         }
-        assertSameBox("page", visiblePage(CurtainLayer), visiblePage(ReviewLayer))
+        val curtainPage = visiblePage(CurtainLayer)
+        assertSameBox("page", curtainPage, visiblePage(ReviewLayer))
+        // P3-AC4 (F13): the still has no peek beside its page.
+        assertEquals("curtain peek", 0, notTrayBesidePage(CurtainLayer))
         listOf(PostScanTags.SmartCard, PostScanTags.ImportNote).forEach { tag ->
             assertEquals("matched fixture: no $tag", 0, nodesIn(ReviewLayer, hasTestTag(tag)).size)
         }
@@ -340,6 +346,9 @@ class ScanFlowCoversBInstrumentedTest {
         // The curtain fades, then the shell goes; the first tap reaches the review: one picker.
         handover.reveal()
         assertEquals("the shell is gone", 0, nodesIn(CurtainLayer, hasTestTag(PostScanTags.Header)).size)
+        // P3-AC4 (F13): the live review peeks at page 2, and its page is where the curtain's was.
+        assertSameBox("page after the reveal", curtainPage, visiblePage(ReviewLayer))
+        assertTrue("no live peek beside the page", notTrayBesidePage(ReviewLayer) > MIN_PEEK_PIXELS)
         tapAtPx(folder.center.x, folder.center.y)
         composeRule.waitForIdle()
         composeRule.onAllNodesWithText(string(CoreUiR.string.review_folder_picker_title)).assertCountEquals(1)
@@ -460,6 +469,25 @@ class ScanFlowCoversBInstrumentedTest {
         return pages.single()
     }
 
+    /**
+     * Pixels right of the page in [layer] - past its shadow, short of the container's arc - that are
+     * not the container's colour (read in the page's left margin, where nothing else is drawn).
+     */
+    private fun notTrayBesidePage(layer: String): Int {
+        val page = visiblePage(layer)
+        val preview = boundsIn(layer, hasTestTag(PostScanTags.Preview))
+        val pixels = composeRule.onRoot().captureToImage().toPixelMap()
+        val tray = pixels[((preview.left + page.left) / 2).toInt(), page.center.y.toInt()]
+        val from = page.right.toInt() + PAGE_SHADOW_MARGIN.px()
+        val to = preview.right.toInt() - ARC_EDGE_PX
+        return (page.top.toInt() until page.bottom.toInt() step 4).sumOf { y ->
+            (from until to).count { x ->
+                val pixel = pixels[x, y]
+                abs(pixel.red - tray.red) + abs(pixel.green - tray.green) + abs(pixel.blue - tray.blue) > TRAY_TOLERANCE
+            }
+        }
+    }
+
     private fun assertSameBox(what: String, curtain: Rect, review: Rect) {
         val edges = listOf(curtain.left to review.left, curtain.top to review.top, curtain.right to review.right, curtain.bottom to review.bottom)
         assertTrue("$what: curtain $curtain, review $review", edges.all { (c, r) -> abs(c - r) <= 1f })
@@ -523,6 +551,12 @@ class ScanFlowCoversBInstrumentedTest {
         const val WAIT_MILLIS = 5_000L
         val CENTRE = 0.5f to 0.5f
         val EATING_TAPS = listOf(CENTRE, 0.08f to 0.92f)
+
+        /** Beside the page: past its shadow, short of the arc, and how far a pixel may be off the tray. */
+        val PAGE_SHADOW_MARGIN = 16.dp
+        const val ARC_EDGE_PX = 8
+        const val TRAY_TOLERANCE = 12f / 255f
+        const val MIN_PEEK_PIXELS = 200
 
         /** 1/255 per channel, plus float rounding. */
         const val CHANNEL_TOLERANCE = 1.5f / 255f
