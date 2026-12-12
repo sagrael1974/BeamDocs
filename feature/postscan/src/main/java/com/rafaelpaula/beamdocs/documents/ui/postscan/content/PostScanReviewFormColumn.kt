@@ -3,10 +3,8 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.content
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +28,7 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanPreview
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewLayout
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewLayoutSlots
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSummary
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSaveBarFrame
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SaveActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SmartReviewStrip
 
@@ -73,14 +72,14 @@ internal fun PostScanReviewFormColumn(
                     )
                 },
                 actions = {
-                    PostScanSaveBar(
-                        isNameValid = state.isNameValid,
-                        isSaving = state.isSaving,
-                        horizontalPadding = metrics.screenPaddingHorizontal,
-                        bottomPadding = metrics.adaptivePolicy.bottomBarContentPadding,
-                        onSave = actions.onSave,
-                        onDiscard = actions.onDiscard
-                    )
+                    PostScanSaveBarFrame(horizontalPadding = metrics.screenPaddingHorizontal) {
+                        SaveActions(
+                            isNameValid = state.isNameValid,
+                            isSaving = state.isSaving,
+                            onSave = actions.onSave,
+                            onDiscard = actions.onDiscard
+                        )
+                    }
                 }
             ),
             horizontalPadding = metrics.screenPaddingHorizontal,
@@ -141,38 +140,5 @@ private fun PostScanReviewFormSections(
                 )
             }
         }
-    }
-}
-
-/**
- * Save and discard sit directly on the review canvas so the sticky actions stay
- * clear without forming a second visual container below the form.
- */
-@Composable
-private fun PostScanSaveBar(
-    isNameValid: Boolean,
-    isSaving: Boolean,
-    horizontalPadding: Dp,
-    bottomPadding: Dp,
-    onSave: () -> Unit,
-    onDiscard: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                start = horizontalPadding,
-                end = horizontalPadding,
-                top = BeamUi.space8,
-                bottom = BeamUi.space12 + bottomPadding
-            )
-    ) {
-        SaveActions(
-            isNameValid = isNameValid,
-            isSaving = isSaving,
-            onSave = onSave,
-            onDiscard = onDiscard
-        )
     }
 }

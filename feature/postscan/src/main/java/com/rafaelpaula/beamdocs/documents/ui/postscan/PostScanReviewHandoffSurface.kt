@@ -2,9 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan
 
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -15,7 +13,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSummary
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewHeader
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSource
@@ -25,6 +22,7 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumen
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanPreviewSurface
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewLayout
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewLayoutSlots
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSaveBarFrame
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SaveActions
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageSlot
@@ -97,10 +95,7 @@ fun PostScanReviewHandoffSurface(
                         )
                     },
                     actions = {
-                        HandoffSaveBar(
-                            horizontalPadding = metrics.screenPaddingHorizontal,
-                            bottomPadding = metrics.adaptivePolicy.bottomBarContentPadding
-                        )
+                        HandoffSaveBar(horizontalPadding = metrics.screenPaddingHorizontal)
                     }
                 ),
                 horizontalPadding = metrics.screenPaddingHorizontal,
@@ -116,21 +111,9 @@ fun PostScanReviewHandoffSurface(
  * in behind.
  */
 @Composable
-private fun HandoffSaveBar(
-    horizontalPadding: Dp,
-    bottomPadding: Dp,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                start = horizontalPadding,
-                end = horizontalPadding,
-                top = BeamUi.space8,
-                bottom = BeamUi.space12 + bottomPadding
-            )
-    ) {
+private fun HandoffSaveBar(horizontalPadding: Dp) {
+    // The same frame as the live bar, so band, divider and padding cannot drift (B5).
+    PostScanSaveBarFrame(horizontalPadding = horizontalPadding) {
         // Busy, not idle. The curtain is the moment the document is being written, and its
         // buttons cannot do anything - showing them ready to press is what made a slow save look
         // like a screen that had stopped responding.

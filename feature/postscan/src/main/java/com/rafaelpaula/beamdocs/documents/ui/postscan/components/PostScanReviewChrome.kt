@@ -60,6 +60,9 @@ internal object PostScanReviewTestTags {
     const val SmartCard = "post_scan_smart_card"
     const val ImportNote = "post_scan_import_note"
     const val Form = "post_scan_form"
+    const val SaveBar = "post_scan_save_bar"
+    const val SaveAction = "post_scan_save_action"
+    const val DiscardAction = "post_scan_discard_action"
 }
 
 /**

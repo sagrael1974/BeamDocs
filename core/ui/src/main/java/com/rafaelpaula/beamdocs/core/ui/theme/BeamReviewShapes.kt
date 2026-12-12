@@ -25,7 +25,7 @@ object BeamReviewShapes {
         get() = RoundedCornerShape(currentReviewCardRadius())
 }
 
-/** Sizes of the post-scan review's header, name field and folder card (`docs/design.md` -> PostScan). */
+/** Sizes of the post-scan review's header, name field, folder card and action bar (`docs/design.md` -> PostScan). */
 object BeamReviewMetrics {
     /** The name field's outline at rest. */
     val fieldBorderRest: Dp = 2.dp
@@ -44,4 +44,17 @@ object BeamReviewMetrics {
 
     /** The folder card's chevron. */
     val chevron: Dp = 18.dp
+
+    /** The action bar's band padding above and below the actions (B5); the sides follow the screen padding. */
+    val barPaddingTop: Dp = 14.dp
+    val barPaddingBottom: Dp = 20.dp
+
+    /** Save and Discard: pills at least this high (board row 10, 11). */
+    val actionMinHeight: Dp = 60.dp
+
+    /** The start and end padding inside each action pill, around its icon and label. */
+    val actionHorizontalPadding: Dp = 22.dp
+
+    /** The space between an action's icon and its label. */
+    val actionIconGap: Dp = 8.dp
 }
