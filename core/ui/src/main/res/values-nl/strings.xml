@@ -258,6 +258,8 @@
     <string name="privacy_local_only">Alleen lokale verwerking</string>
     <string name="privacy_trust_footer">Je documenten worden alleen op dit apparaat verwerkt</string>
     <string name="post_scan_review_short_title">Controleren</string>
+    <string name="post_scan_review_scan_title">Scan controleren</string>
+    <string name="post_scan_name_label">Naam</string>
     <string name="post_scan_action_share">Delen</string>
     <string name="post_scan_action_print">Afdrukken</string>
     <string name="post_scan_save">Document opslaan</string>

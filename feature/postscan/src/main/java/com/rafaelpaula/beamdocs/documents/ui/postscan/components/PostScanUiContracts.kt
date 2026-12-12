@@ -7,6 +7,11 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan.components
  */
 data class PostScanDocumentInfo(
     val name: String,
+    /**
+     * The folder the card draws, from the same resolved folder item as [selectedFolderName]: a UI
+     * value for the card's tone and glyph, never the id Save writes.
+     */
+    val selectedFolderId: Long?,
     val selectedFolderName: String?
 )
 

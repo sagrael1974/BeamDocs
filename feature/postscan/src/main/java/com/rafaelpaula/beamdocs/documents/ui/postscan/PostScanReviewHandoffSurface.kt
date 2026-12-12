@@ -1,20 +1,13 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan
 
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -24,6 +17,9 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSummary
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewHeader
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSource
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanTitleRes
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfo
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumentInfoActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanPreviewSurface
@@ -41,10 +37,10 @@ import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
  * rendered, placed on the same surface, at the same page number the review will start on. All
  * three come from one snapshot, so the image, the counter and the pager cannot disagree.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PostScanReviewHandoffSurface(
     preview: PostScanHandoffPreview,
+    source: PostScanReviewSource,
     modifier: Modifier = Modifier
 ) {
     val palette = postScanPalette()
@@ -53,23 +49,11 @@ fun PostScanReviewHandoffSurface(
         modifier = modifier.fillMaxSize(),
         containerColor = palette.bg,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(stringResource(R.string.post_scan_review_short_title))
-                },
-                navigationIcon = {
-                    IconButton(onClick = {}) {
-                        Icon(
-                            imageVector = BeamIcons.Back,
-                            contentDescription = stringResource(R.string.cd_back_button)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = palette.bg,
-                    titleContentColor = palette.text,
-                    navigationIconContentColor = palette.text
-                )
+            // The review's own header with the shell's source, so the title never switches when the
+            // curtain lifts. Its Back does nothing: the shell eats every tap while the curtain is up.
+            PostScanReviewHeader(
+                title = stringResource(postScanTitleRes(source)),
+                onBack = {}
             )
         },
         snackbarHost = { BeamSnackbarHost(snackbarHostState) }
@@ -96,13 +80,14 @@ fun PostScanReviewHandoffSurface(
                         )
                     },
                     form = {
-                        // The curtain has no document yet, so the summary carries the
-                        // same placeholder the top bar does. It is drawn anyway:
+                        // The curtain has no document yet, so the summary carries a
+                        // placeholder name and the neutral folder. It is drawn anyway:
                         // leaving it out would make the layout pop the moment the real
                         // review takes over.
                         PostScanReviewSummary(
                             info = PostScanDocumentInfo(
                                 name = preview.documentName,
+                                selectedFolderId = null,
                                 selectedFolderName = null
                             ),
                             actions = PostScanDocumentInfoActions(

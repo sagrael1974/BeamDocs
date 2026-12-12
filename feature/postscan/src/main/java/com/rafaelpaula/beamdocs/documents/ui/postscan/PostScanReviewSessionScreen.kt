@@ -11,16 +11,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,12 +29,15 @@ import androidx.compose.ui.text.font.FontWeight
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
 import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSessionDiscardDialog
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.SessionButtonLabel
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanPreviewSurface
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewHeader
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSource
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.postScanTitleRes
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceCallbacks
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,6 +59,7 @@ internal fun PostScanReviewSessionScreen(
         snackbarHost = { BeamSnackbarHost(snackbarHostState) },
         topBar = {
             PostScanSessionTopBar(
+                source = uiState.reviewSource(),
                 // Only a session that already failed can be left without a
                 // decision; otherwise back has to ask, because leaving discards.
                 onBack = { if (uiState.error != null) onBack() else showDiscardDialog = true }
@@ -87,25 +88,22 @@ internal fun PostScanReviewSessionScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** The review's header with the title of the session's source (R5): the recovery screen follows it. */
 @Composable
-private fun PostScanSessionTopBar(onBack: () -> Unit) {
-    TopAppBar(
-        title = { Text(stringResource(R.string.post_scan_review_short_title)) },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(
-                    imageVector = BeamIcons.Back,
-                    contentDescription = stringResource(R.string.cd_back_button)
-                )
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
-            titleContentColor = MaterialTheme.colorScheme.onSurface,
-            navigationIconContentColor = MaterialTheme.colorScheme.onSurface
-        )
+private fun PostScanSessionTopBar(source: PostScanReviewSource, onBack: () -> Unit) {
+    PostScanReviewHeader(
+        title = stringResource(postScanTitleRes(source)),
+        onBack = onBack
     )
+}
+
+private fun PostScanReviewSessionUiState.reviewSource(): PostScanReviewSource {
+    val current = session ?: return PostScanReviewSource.Unknown
+    return if (current.sourceType == PendingScanSessionSourceType.IMPORT) {
+        PostScanReviewSource.Import
+    } else {
+        PostScanReviewSource.Scan
+    }
 }
 
 @Composable
@@ -181,6 +179,7 @@ private fun PostScanSessionBody(
         OutlinedButton(
             onClick = onRequestDiscard,
             enabled = !uiState.isDiscarding,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = BeamColors.current.primaryLabel),
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = BeamUi.minTouchTarget)

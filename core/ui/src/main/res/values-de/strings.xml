@@ -107,6 +107,8 @@
     <string name="sort_document_date_asc">Dokumentdatum: &#228;lteste zuerst</string>
     <string name="sort_group_without_document_date">Ohne Dokumentdatum</string>
     <string name="post_scan_review_short_title">Dokument prüfen</string>
+    <string name="post_scan_review_scan_title">Scan prüfen</string>
+    <string name="post_scan_name_label">Name</string>
     <string name="post_scan_save">Dokument speichern</string>
     <string name="open_pdf">PDF öffnen</string>
     <string name="detail_action_open_externally">Extern öffnen</string>

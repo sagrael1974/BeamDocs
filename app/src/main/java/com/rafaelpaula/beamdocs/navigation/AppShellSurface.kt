@@ -296,7 +296,8 @@ private fun ScanFlowOverlays(scanFlow: ScanFlowUiState) {
             stage = scanFlow.stage,
             handoffPreview = scanFlow.handoffPreview,
             reviewPreparationMessage = reviewPreparationMessage,
-            finalReviewReady = scanFlow.finalReady
+            finalReviewReady = scanFlow.finalReady,
+            preparingSource = scanFlow.preparingReviewSource
         )
     } else if (!scanFlow.slowImportReviewExposed) {
         if (scanFlow.showExternalCaptureCover) {

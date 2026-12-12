@@ -110,11 +110,11 @@ class ScanFlowCoversBInstrumentedTest {
         val import = activity.getString(R.string.preparing_review_import)
         val longer = activity.getString(R.string.preparing_review_taking_longer)
         val cases = listOf(
-            Case("scanner_loading", scanning, expected.page) { ScanFlowShell(ScanFlowStage.LaunchingScanner, null, scan, false) },
-            Case("waiting", scanning, expected.page) { ScanFlowShell(ScanFlowStage.WaitingForResult, null, scan, false) },
-            Case("scan preparing", scan, expected.page) { ScanFlowShell(ScanFlowStage.PreparingReview, null, scan, false) },
-            Case("import preparing", import, expected.page) { ScanFlowShell(ScanFlowStage.PreparingReview, null, import, false) },
-            Case("route loading", import, expected.page) { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, null, import, false) },
+            Case("scanner_loading", scanning, expected.page) { ScanFlowShell(ScanFlowStage.LaunchingScanner, null, scan, false, PreparingReviewSource.Scan) },
+            Case("waiting", scanning, expected.page) { ScanFlowShell(ScanFlowStage.WaitingForResult, null, scan, false, PreparingReviewSource.Scan) },
+            Case("scan preparing", scan, expected.page) { ScanFlowShell(ScanFlowStage.PreparingReview, null, scan, false, PreparingReviewSource.Scan) },
+            Case("import preparing", import, expected.page) { ScanFlowShell(ScanFlowStage.PreparingReview, null, import, false, PreparingReviewSource.Import) },
+            Case("route loading", import, expected.page) { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, null, import, false, PreparingReviewSource.Import) },
             Case("preparing overlay", null, expected.page) {
                 PreparingReviewOverlay(PreparingReviewTransition(source = PreparingReviewSource.Import))
             },
@@ -123,11 +123,11 @@ class ScanFlowCoversBInstrumentedTest {
             },
             Case("external capture", null, expected.page) { ExternalCaptureCover() },
             Case("exit_cover", null, expected.page) { PostScanExitCover() },
-            Case("curtain preparing", null, expected.curtain) { ScanFlowShell(ScanFlowStage.PreparingReview, preview, scan, false) },
+            Case("curtain preparing", null, expected.curtain) { ScanFlowShell(ScanFlowStage.PreparingReview, preview, scan, false, PreparingReviewSource.Scan) },
             Case("curtain route loading", null, expected.curtain) {
-                ScanFlowShell(ScanFlowStage.ReviewRouteLoading, preview, scan, false)
+                ScanFlowShell(ScanFlowStage.ReviewRouteLoading, preview, scan, false, PreparingReviewSource.Scan)
             },
-            Case("final ready", null, CoverPageColor) { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, null, scan, true) }
+            Case("final ready", null, CoverPageColor) { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, null, scan, true, PreparingReviewSource.Scan) }
         )
         composeRule.setContent { scene.Content() }
         cases.forEach { case ->
@@ -177,10 +177,10 @@ class ScanFlowCoversBInstrumentedTest {
                 val import = context.getString(R.string.preparing_review_import)
                 listOf<Pair<String, @Composable () -> Unit>>(
                     context.getString(CoreUiR.string.scanner_loading) to {
-                        ScanFlowShell(ScanFlowStage.LaunchingScanner, null, scan, false)
+                        ScanFlowShell(ScanFlowStage.LaunchingScanner, null, scan, false, PreparingReviewSource.Scan)
                     },
-                    scan to { ScanFlowShell(ScanFlowStage.PreparingReview, null, scan, false) },
-                    import to { ScanFlowShell(ScanFlowStage.PreparingReview, null, import, false) },
+                    scan to { ScanFlowShell(ScanFlowStage.PreparingReview, null, scan, false, PreparingReviewSource.Scan) },
+                    import to { ScanFlowShell(ScanFlowStage.PreparingReview, null, import, false, PreparingReviewSource.Import) },
                     context.getString(R.string.preparing_review_taking_longer) to {
                         PreparingReviewOverlay(PreparingReviewTransition(source = PreparingReviewSource.Import, tookLong = true))
                     }
@@ -237,11 +237,11 @@ class ScanFlowCoversBInstrumentedTest {
     fun theShellEatsATapInEveryState() {
         val preview = syntheticPreview()
         val states = listOf<Pair<String, @Composable () -> Unit>>(
-            "launching" to { ScanFlowShell(ScanFlowStage.LaunchingScanner, null, "Preparing", false) },
-            "waiting" to { ScanFlowShell(ScanFlowStage.WaitingForResult, null, "Preparing", false) },
-            "preparing without preview" to { ScanFlowShell(ScanFlowStage.PreparingReview, null, "Preparing", false) },
-            "curtain" to { ScanFlowShell(ScanFlowStage.PreparingReview, preview, "Preparing", false) },
-            "final ready without preview" to { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, null, "Preparing", true) }
+            "launching" to { ScanFlowShell(ScanFlowStage.LaunchingScanner, null, "Preparing", false, PreparingReviewSource.Scan) },
+            "waiting" to { ScanFlowShell(ScanFlowStage.WaitingForResult, null, "Preparing", false, PreparingReviewSource.Scan) },
+            "preparing without preview" to { ScanFlowShell(ScanFlowStage.PreparingReview, null, "Preparing", false, PreparingReviewSource.Scan) },
+            "curtain" to { ScanFlowShell(ScanFlowStage.PreparingReview, preview, "Preparing", false, PreparingReviewSource.Scan) },
+            "final ready without preview" to { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, null, "Preparing", true, PreparingReviewSource.Scan) }
         )
         composeRule.setContent { scene.Content() }
         states.forEach { (name, cover) ->
@@ -253,7 +253,7 @@ class ScanFlowCoversBInstrumentedTest {
     fun theShellEatsATapWhileTheCurtainFades() {
         val preview = syntheticPreview()
         val ready = mutableStateOf(false)
-        scene.cover.value = { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, preview, "Preparing", ready.value) }
+        scene.cover.value = { ScanFlowShell(ScanFlowStage.ReviewRouteLoading, preview, "Preparing", ready.value, PreparingReviewSource.Scan) }
         composeRule.setContent { scene.Content() }
         composeRule.waitForIdle()
         composeRule.mainClock.autoAdvance = false

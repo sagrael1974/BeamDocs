@@ -35,6 +35,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanReviewHandoffSurface
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSource
 
 private const val REVIEW_HANDOFF_FADE_OUT_MILLIS = 220
 internal const val REVIEW_HANDOFF_CLEAR_AFTER_MILLIS = REVIEW_HANDOFF_FADE_OUT_MILLIS + 80L
@@ -57,7 +58,8 @@ internal fun ScanFlowShell(
     stage: ScanFlowStage,
     handoffPreview: PostScanHandoffPreview?,
     reviewPreparationMessage: String,
-    finalReviewReady: Boolean
+    finalReviewReady: Boolean,
+    preparingSource: PreparingReviewSource?
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val message = when {
@@ -101,7 +103,7 @@ internal fun ScanFlowShell(
                     enter = EnterTransition.None,
                     exit = fadeOut(animationSpec = tween(REVIEW_HANDOFF_FADE_OUT_MILLIS))
                 ) {
-                    ReviewLikeHandoffSurface(preview = preview)
+                    ReviewLikeHandoffSurface(preview = preview, source = preparingSource)
                 }
             }
             !finalReviewReady -> {
@@ -121,14 +123,23 @@ private fun ScanFlowStage.isReviewHandoffStage(): Boolean =
 
 @Composable
 private fun ReviewLikeHandoffSurface(
-    preview: PostScanHandoffPreview
+    preview: PostScanHandoffPreview,
+    source: PreparingReviewSource?
 ) {
     PostScanTheme {
         PostScanReviewHandoffSurface(
             preview = preview,
+            source = source.toReviewSource(),
             modifier = Modifier.fillMaxSize()
         )
     }
+}
+
+/** The curtain's title source: the flow the shell is preparing (B9 when it does not know). */
+internal fun PreparingReviewSource?.toReviewSource(): PostScanReviewSource = when (this) {
+    PreparingReviewSource.Scan -> PostScanReviewSource.Scan
+    PreparingReviewSource.Import -> PostScanReviewSource.Import
+    null -> PostScanReviewSource.Unknown
 }
 
 /**

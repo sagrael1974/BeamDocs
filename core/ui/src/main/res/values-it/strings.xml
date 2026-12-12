@@ -261,6 +261,8 @@
     <string name="privacy_local_only">Solo elaborazione locale</string>
     <string name="privacy_trust_footer">I tuoi documenti vengono elaborati solo su questo dispositivo</string>
     <string name="post_scan_review_short_title">Rivedi</string>
+    <string name="post_scan_review_scan_title">Rivedi scansione</string>
+    <string name="post_scan_name_label">Nome</string>
     <string name="post_scan_action_share">Condividi</string>
     <string name="post_scan_action_print">Stampa</string>
     <string name="post_scan_save">Salva documento</string>
