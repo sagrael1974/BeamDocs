@@ -1981,16 +1981,27 @@ PostScanReview:
     `PdfWorkspaceAppearance.PostScanBoard` (`:ui:pdf-viewer`), so the live
     review and the curtain's still draw the same container. Container: radius
     36 (`previewContainer`, `BeamPreviewContainerRadius`), `surface-low` in both
-    themes; the page inset 24dp at the sides and top and 32dp at the bottom,
-    clear of the arc, and tray height and render width follow the inset page
-    (`PdfWorkspaceTrayHeightTest`). The page stays square-cornered and casts an
-    8dp (`BeamElevation.modal`) shadow drawn outside its clip. Peek (R6): the
-    next page beside the one in view, 12dp apart, at 75% alpha and rotated 3°,
+    themes; the page inset 24dp at the sides and top and 62dp at the bottom
+    (12dp gap + the 36dp pill + its 14dp to the edge, the same for every page
+    count), clear of the arc, and tray height and render width follow the inset
+    page (`PdfWorkspaceTrayHeightTest`). The page is rounded at 12dp
+    (`BeamRadius.md`: paper, shadow and clip; the bitmap is still fitted whole,
+    only the four corner arcs are clipped), lies on `document-paper`
+    (`BeamDocumentPaper`; white in light, `#EEF1F8` in dark, the rendered page
+    multiplied by it) and casts an 8dp (`BeamElevation.modal`) shadow drawn
+    outside its clip. These three refine the square, `surface` page of the
+    Document Detail frame for PostScan only (Rafael 2026-12-12 after the board
+    side-by-side: „popraw”; the board wins as above). Peek (R6): the next page
+    beside the one in view, 12dp apart, at 0.9 of the page's size and centred on
+    it vertically, at 75% alpha and rotated 3°,
     drawn from the slot the session already holds - blank paper until that page
     has rendered, never a render request, no accessibility node, no retry, no
     touch; it fades out over the first half of a swipe. The last page and the
     curtain's still (paging off) have none. Counter (B3): a pill at the bottom
-    centre, 14dp above the container's edge, 36dp high, `bottom-nav-container`
+    centre, wholly below the page, 12dp under its bottom edge and 14dp above the
+    container's edge, 36dp high (below the page, not over its edge as the board
+    draws it: Rafael 2026-12-12, „ta pigułka powinna być poniżej obrazu, widzę na
+    screenie jeszcze trochę wolnego miejsca”), `bottom-nav-container`
     with the short `1 / N` in `bottom-nav-selected-content` (`labelMedium`,
     bold); for 2-6 pages a dot per page before the text (selected 18 x 6dp
     `bottom-nav-selected-container`, others 6dp `bottom-nav-content`), from 7
@@ -2063,8 +2074,8 @@ PostScanReview:
   - The PostScan page counter reads `1 / N` with the full TalkBack description,
     as an opt-in of the shared viewer; Detail keeps its current counter.
     (Place and look superseded 2026-12-12 by postscan-b P3: the board's pill at
-    the bottom centre with dots, entry above -> Preview; the same TalkBack
-    description.)
+    the bottom centre with dots, below the page, entry above -> Preview; the
+    same TalkBack description.)
 
 Document Detail:
 
@@ -2081,7 +2092,9 @@ Document Detail:
   **Superseded for PostScan only, 2026-12-12 (postscan-b P3 `postscan-b-preview`;
   the board wins, Rafael „robimy według mockupu który stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”):**
   the PostScan preview picks `PdfWorkspaceAppearance.PostScanBoard`, the
-  board's container (PostScanReview -> Preview). Detail, its opening placeholder
+  board's container (PostScanReview -> Preview), and there the page is rounded
+  at 12dp and lies on `document-paper` (Rafael 2026-12-12 after the board
+  side-by-side: „popraw”). Detail, its opening placeholder
   and the full-screen viewer keep this frame (`PdfWorkspaceAppearance.Standard`,
   the default; `PdfWorkspaceTrayGeometryInstrumentedTest`).
 - **Supersedes, 2026-09-25:** the Detail top bar holds Back and the name only
