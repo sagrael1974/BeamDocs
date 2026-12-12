@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.documents.ui.list.folders
+package com.rafaelpaula.beamdocs.documents.ui.contract.folders
 
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamFolderTone

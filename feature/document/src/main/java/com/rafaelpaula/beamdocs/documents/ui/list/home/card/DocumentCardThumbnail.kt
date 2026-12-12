@@ -32,7 +32,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.DocumentThumbnailSlot
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.documentFolderToneOf
+import com.rafaelpaula.beamdocs.documents.ui.contract.folders.documentFolderToneOf
 
 /**
  * The thumbnail of a document card plus its corner badges: the failed-OCR marker top-start (no other

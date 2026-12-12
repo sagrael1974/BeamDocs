@@ -49,7 +49,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamFolderTone
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemUiModel
-import com.rafaelpaula.beamdocs.documents.ui.list.folders.folderVisualsOf
+import com.rafaelpaula.beamdocs.documents.ui.contract.folders.folderVisualsOf
 
 /**
  * A folder's tile on the `Foldery` hub (S3-B3b, sheet R8 b). Tap opens the folder; the options
