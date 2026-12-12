@@ -13,7 +13,9 @@ enum class BeamScreen { Start, Folders, Favorites, Folder, DocumentList, PostSca
  * opt-in (step 2) -> Screen registry lists the same set, and `BeamScreenRegistryTest` holds both equal.
  * A screen slice adds its screen here and to that table together.
  */
-internal val RedesignBScreens: Set<BeamScreen> = setOf(BeamScreen.Start, BeamScreen.Folders, BeamScreen.DocumentList, BeamScreen.Shell)
+internal val RedesignBScreens: Set<BeamScreen> = setOf(
+    BeamScreen.Start, BeamScreen.Folders, BeamScreen.DocumentList, BeamScreen.Reminders, BeamScreen.Shell
+)
 
 /** The design [screen] renders: Redesign B for a registered screen, Quiet Professional otherwise. */
 internal fun beamDesignFor(screen: BeamScreen): BeamDesign =

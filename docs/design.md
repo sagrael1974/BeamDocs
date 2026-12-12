@@ -1103,8 +1103,10 @@ Invariants:
    the screen, and the filtered list Start shows in its own destination (for
    example after "Show" on the move snackbar). Since S3-B1 the same list on its
    own route (`documents/list/*`) renders `BeamScreen.DocumentList` (Redesign B),
-   so the lists Start, Dokumenty and Terminy open are in B, while Terminy itself
-   stays Quiet Professional. Dokumenty (`Routes.FOLDERS`, both segments, the
+   so the lists Start, Dokumenty and Terminy open are in B, and since the Terminy
+   slice (`terminy-b`, 2026-12-12) so is Terminy itself (`BeamScreen.Reminders`,
+   `Routes.DUE_DATES`: header, group headings, loading, error and both empty
+   states, cards, card menu and delete dialog). Dokumenty (`Routes.FOLDERS`, both segments, the
    folder hub and a folder's documents) renders `BeamScreen.Folders`. A pinned overlay wraps itself in its own screen and keeps that
    design over a screen in B: Search (`DocumentsSearchOverlayHost`) renders
    `BeamScreen.Search`, Quiet Professional; its visibility report stays outside
@@ -1147,14 +1149,19 @@ Invariants:
    in B (S3-B1) keep today's layout except the Dokumenty ROOT header (both
    segments, S3-B2a, Rafael 2026-12-08): that title reads `BeamType.screenTitle`.
    The choice is made inside `BeamTopLevelHeader` (`BeamRootHeader.kt`, `:core:ui`)
-   from the design provided, never by a parameter from a feature, so Terminy,
-   Opcje and the Search overlay, which call the same composable under Quiet
+   from the design provided, never by a parameter from a feature, so Opcje and
+   the Search overlay, which call the same composable under Quiet
    Professional, keep `BeamScreenTitleStyle` bold and their row
-   (`DocumentsRootBHeaderInstrumentedTest` asserts both). Nested-list and
+   (`DocumentsRootBHeaderInstrumentedTest` asserts both). A header without an
+   action in B (Terminy, since `terminy-b`) reads `screenTitle` and starts the
+   title `BeamRootControls.pageTextInset` (4 dp) inside the content edge, as the
+   reflow row does for Dokumenty (`DocumentRemindersTitleMatrixInstrumentedTest`:
+   one heading node, the 4 dp inset and no ellipsis, 8 locales x 360 / 412 dp x
+   100 / 150 / 200 %). Nested-list and
    selection titles stay `BeamScreenTitleStyle`, the selection count and
    `BeamDialogFrame` keep their values, and the same two radii are equal in
    both designs.
-6. Inside Start, Dokumenty and the nested list in B, primary-coloured text and links (and an icon that is part
+6. Inside Start, Dokumenty, Terminy and the nested list in B, primary-coloured text and links (and an icon that is part
    of a link) read `primary-label` through `BeamColors.current.primaryLabel`
    (D4d; consumers in Redesign B -> named roles above); fills with an
    `on-primary` label keep `primary`. Large text may stay on `primary` at 3:1
@@ -1305,18 +1312,18 @@ B-Dokumenty-v2; sizes live in `BeamRootControls` (`:core:ui`), roles come from
 | `Folders` | `RedesignB` | S3-B1 (`redesign-b-dokumenty-optin`): the Dokumenty tab (`Routes.FOLDERS`: both segments, the folder hub and a folder's documents) in today's layout; the root header, pill switch, chips and count line follow the board since S3-B2a (`redesign-b-dokumenty-root-controls`); the card follows in S3-B2b, the hub in S3-B3b and the folder interior (hero, heading with sort pill, round interior bar, empty folder; also on the nested `Bez folderu` route of `DocumentList`) in S3-B3c (`redesign-b-folder-interior`, "Folder interior" below) |
 | `Favorites` | `QuietProfessional` | - |
 | `Folder` | `QuietProfessional` | - |
-| `DocumentList` | `RedesignB` | S3-B1 (`redesign-b-dokumenty-optin`): the nested list route `documents/list/*` (opened from Start, Dokumenty and Terminy; the one from Terminy turns B while Terminy stays Quiet Professional) |
+| `DocumentList` | `RedesignB` | S3-B1 (`redesign-b-dokumenty-optin`): the nested list route `documents/list/*` (opened from Start, Dokumenty and Terminy; all three are B since `terminy-b`) |
 | `PostScan` | `QuietProfessional` | - |
 | `Detail` | `QuietProfessional` | - |
 | `Search` | `QuietProfessional` | pinned overlay, wrapped since 2.1 |
 | `Settings` | `QuietProfessional` | - |
-| `Reminders` | `QuietProfessional` | - |
+| `Reminders` | `RedesignB` | `terminy-b` (2026-12-12): the Terminy tab (`Routes.DUE_DATES`) through `BeamScreenTheme(BeamScreen.Reminders)` around `DocumentRemindersRoute`. Header without action: title 4 dp inside the edge (invariant 5). Group headings: `BeamType.sectionHeader` (Bricolage 19 / 24 / 700), `text`; "Po terminie" in `overdueContent`; no glyph, no count badge. Empty state: `textSub` text and the filled `primary` button (minimum 48 dp, grows with its label), no motif. Cards, menu and delete dialog are the shared B ones. Held by `DocumentRemindersBInstrumentedTest` (states, groups, cards, remove flow), `DocumentRemindersTitleMatrixInstrumentedTest` and `BeamScreenThemeCallSiteTest` |
 | `FillSign` | `QuietProfessional` | - |
 | `Shell` | `RedesignB` | step 2 slice 2.3a (`redesign-b-shell`): the bottom bar's band and tabs, the floating Scan and the shell snackbar host, through `ShellTheme` |
 
 Document card (S3-B2b, 2026-12-08): every `HomeDocumentCard` list rendered under `RedesignB` (`Start`'s
 recent section and its loading skeleton, `Folders` incl. a folder's documents, `DocumentList`) draws the shared
-B card; a Quiet Professional surface (Search, Terminy) keeps the row. The look is decided in `:core:ui` by
+B card; a Quiet Professional surface (Search) keeps the row; Terminy draws the card since `terminy-b`. The look is decided in `:core:ui` by
 `BeamDocumentRowStyle` (sizes in `BeamDocumentCard`), never at a call site: container `surface`, 1 dp
 `borderSoft` outline, radius 24 (`document-row`), 8 dp between cards of one group, padding 10 / 10 / 10 / 6,
 minimum height 78 dp (a card grows with its text); tray 48x58 with the page 40x52; star 22 dp and the 48 dp
@@ -1342,7 +1349,7 @@ Folder appearance (colour: S3-B3a1, Rafael D4 and D8; glyph: S3-B3a2, Rafael D3;
      route and the unfiled list reached through the Move snackbar's `Pokaż` after a move to no
      folder) draws no badge; the page count stands alone. Every other list keeps it, the `Bez folderu`
      chip of `Wszystkie` included. Decided from the kind of list, never from the documents.
-  5. Quiet Professional rows (Search, Terminy) are unchanged: square thumbnail, neutral folder icon and
+  5. Quiet Professional rows (Search) are unchanged: square thumbnail, neutral folder icon and
      name.
   6. The glyph depends only on the folder name: the whole name, compared by
      `CategoryFolderAliases.matchKey`, is looked up first in the Smart alias table for the eleven

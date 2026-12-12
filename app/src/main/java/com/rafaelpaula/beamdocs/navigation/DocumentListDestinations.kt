@@ -299,38 +299,40 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
         val chrome = graph.chrome
         val documentsViewModel: DocumentsViewModel = sharedDocumentsViewModelOrLocal(navController)
         TopLevelDestination(chrome.shellPadding) {
-            DocumentRemindersRoute(
-                snackbarHostState = chrome.snackbarHostState,
-                hostSnackbar = false,
-                // Detail opened from Terminy carries no origin key: its Back pops to this tab.
-                onNavigateToDetail = { id, thumbnailUri ->
-                    graph.warmUpDetailEntry(id, thumbnailUri)
-                    beginDocumentDetailFadeNavigation(
-                        navController = navController,
-                        documentTransitionCoordinator = documentTransitionCoordinator,
-                        documentId = id,
-                        thumbnailUri = thumbnailUri
-                    )
-                },
-                onNavigateToDocumentReminder = { id, thumbnailUri ->
-                    graph.warmUpDetailEntry(id, thumbnailUri)
-                    beginDocumentDetailFadeNavigation(
-                        navController = navController,
-                        documentTransitionCoordinator = documentTransitionCoordinator,
-                        documentId = id,
-                        thumbnailUri = thumbnailUri,
-                        openReminder = true
-                    )
-                },
-                onNavigateToDocumentList = {
-                    navController.navigate(
-                        Routes.documentList(DocumentListFilter.ALL, DocumentListOrigin.DueDates)
-                    ) {
-                        launchSingleTop = true
-                    }
-                },
-                viewModel = documentsViewModel
-            )
+            BeamScreenTheme(BeamScreen.Reminders) {
+                DocumentRemindersRoute(
+                    snackbarHostState = chrome.snackbarHostState,
+                    hostSnackbar = false,
+                    // Detail opened from Terminy carries no origin key: its Back pops to this tab.
+                    onNavigateToDetail = { id, thumbnailUri ->
+                        graph.warmUpDetailEntry(id, thumbnailUri)
+                        beginDocumentDetailFadeNavigation(
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            documentId = id,
+                            thumbnailUri = thumbnailUri
+                        )
+                    },
+                    onNavigateToDocumentReminder = { id, thumbnailUri ->
+                        graph.warmUpDetailEntry(id, thumbnailUri)
+                        beginDocumentDetailFadeNavigation(
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            documentId = id,
+                            thumbnailUri = thumbnailUri,
+                            openReminder = true
+                        )
+                    },
+                    onNavigateToDocumentList = {
+                        navController.navigate(
+                            Routes.documentList(DocumentListFilter.ALL, DocumentListOrigin.DueDates)
+                        ) {
+                            launchSingleTop = true
+                        }
+                    },
+                    viewModel = documentsViewModel
+                )
+            }
         }
     }
 }
