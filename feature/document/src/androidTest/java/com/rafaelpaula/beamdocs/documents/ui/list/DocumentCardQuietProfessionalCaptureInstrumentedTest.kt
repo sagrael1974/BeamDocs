@@ -43,7 +43,8 @@ import org.junit.runner.RunWith
 
 /**
  * S3-B2b, B5: the Quiet Professional rows on both Search paths (the document list and the folder
- * hub's result rows) and on Terminy, captured as the first rows of one fixed synthetic fixture under
+ * hub's result rows) and on the due-date list row (`RemindersList` under the default design; Terminy itself is Redesign B since
+ * `terminy-b`), captured as the first rows of one fixed synthetic fixture under
  * the default design. Run at the base and at the final head: the PNGs in `b5/` of the test app's
  * external files directory must be pixel-identical. The test asserts nothing by itself; the host
  * compares the pulled files.
@@ -132,7 +133,7 @@ class DocumentCardQuietProfessionalCaptureInstrumentedTest {
     }
 
     @Test
-    fun terminy() = capture("terminy") { entries ->
+    fun remindersListRows() = capture("reminders_list") { entries ->
         val navigation = ReminderScreenNavigation(
             onOpenDocument = { _, _ -> },
             onEditReminder = { _, _ -> },

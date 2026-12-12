@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
@@ -35,8 +36,9 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeaderFrame
-import com.rafaelpaula.beamdocs.core.ui.components.BeamSubsectionHeader
 import com.rafaelpaula.beamdocs.core.ui.layout.LocalShellListEndPadding
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
@@ -274,11 +276,14 @@ private fun ReminderGroupSection(
     onDeleteRequested: (DocumentReminderUiModel) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        BeamSubsectionHeader(
-            title = stringResource(group.group.titleRes),
+        // The B section style; "Po terminie" reads the overdue role, the other groups the plain text role.
+        Text(
+            text = stringResource(group.group.titleRes),
             modifier = Modifier
                 .padding(horizontal = BeamUi.space4)
-                .padding(bottom = BeamUi.space12)
+                .padding(bottom = BeamUi.space12),
+            style = BeamType.sectionHeader,
+            color = if (group.group == ReminderGroup.OVERDUE) BeamColors.current.overdueContent else BeamColors.current.text
         )
         // A reminder row is cascade-deleted with its document, so a missing entry
         // is not a state the user can reach. The guard is cheap insurance against
@@ -312,13 +317,14 @@ private fun EmptyReminderList(
         Text(
             text = stringResource(R.string.reminders_empty),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = BeamColors.current.textSub,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(BeamUi.space16))
         Button(
             onClick = onBrowseDocuments,
-            modifier = Modifier.height(BeamUi.minTouchTarget)
+            // A minimum, so a long label at a large font scale grows the button instead of clipping.
+            modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
         ) {
             Text(stringResource(R.string.empty_folder_view_all_documents))
         }

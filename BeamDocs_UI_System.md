@@ -641,7 +641,7 @@ page. Portrait and tall windows keep the bottom shell unchanged.
 
 Rafael's decisions D-B and D-F on the S3-B2 render probe. On every list that renders `HomeDocumentCard` under
 Redesign B (`Start` recent section and skeleton, `Folders` incl. a folder's documents, the nested document list)
-the document is a card, not a row; Quiet Professional surfaces (Search, Terminy) keep the row below unchanged.
+the document is a card, not a row; the Quiet Professional surface (Search) keeps the row below unchanged; Terminy has drawn the card since `terminy-b` (2026-12-12).
 
 - Look by design is theme-owned: `BeamDocumentRowStyle.current()` (`:core:ui`, row | card) decides container,
   thumbnail slot, minimum height, gap and marker position. Its variants have no public constructor and no
@@ -986,10 +986,12 @@ Rules:
   `navigationIcon` slot any more. Every screen reached by drilling in uses a
   small, pinned Material top app bar with the back arrow and a `titleLarge`
   title, following the M3 guidance for dense subpages. `BeamSubpageTopBar` in
-  `core:ui` owns it (Settings subpages and the due-date screen);
+  `core:ui` owns it (Settings subpages; the due-date screen is the Terminy tab and
+  uses the top-level header since S4a);
   `DocumentsTopBar` renders the same bar for document lists but stays bound to
   selection, search and overflow. The due-date screen used to scroll a large
-  title with a back arrow inside its list, 8dp lower than the roots.
+  title with a back arrow inside its list, 8dp lower than the roots; since S4a it is a
+  tab root with the top-level header and no back arrow.
 - Use `titleLarge` outside these shared headers for app bars, document titles and
   genuinely important cards.
 - Document names should generally allow two lines before ellipsizing.

@@ -32,7 +32,7 @@ import org.junit.runner.RunWith
  * `ScannerAppTheme` without a design (Quiet Professional).
  *
  * - [startRendersRedesignBAndNestedSearchQuietProfessional]: under Start, Dokumenty (`Folders`) and the
- *   nested document list (`DocumentList`) the scheme roles, typography,
+ *   nested document list (`DocumentList`) and Terminy (`Reminders`) the scheme roles, typography,
  *   shapes and `BeamColors.current` are Redesign B; Search nested in Start is Quiet Professional again
  *   (roles compared, a nested `MaterialTheme` copies the scheme), in light and dark, and the content
  *   colour is each design's `onBackground`.
@@ -41,7 +41,7 @@ import org.junit.runner.RunWith
  * - [theWindowIsUntouchedWithFlagSecureSet], [theWindowIsUntouchedWithFlagSecureUnset] (both modes;
  *   the status bar colour and `FLAG_SECURE` are set before the first composition): the status bar
  *   colour stays the one the window had, the icons follow the root's mode and `FLAG_SECURE` stays as
- *   set, after the root mounts, in Start, Dokumenty and the document list (all three siblings), in Search and after the wrappers leave the composition.
+ *   set, after the root mounts, in Start, Dokumenty, the document list and Terminy (all four siblings), in Search and after the wrappers leave the composition.
  * - [aModeChangeWithSearchOpenRecomposesBothDesignsInTheNewMode].
  */
 @RunWith(AndroidJUnit4::class)
@@ -87,6 +87,7 @@ class BeamScreenThemeInstrumentedTest {
                     }
                     BeamScreenTheme(BeamScreen.Folders) { Probe(FOLDERS) }
                     BeamScreenTheme(BeamScreen.DocumentList) { Probe(DOCUMENT_LIST) }
+                    BeamScreenTheme(BeamScreen.Reminders) { Probe(REMINDERS) }
                 }
             }
         }
@@ -118,6 +119,8 @@ class BeamScreenThemeInstrumentedTest {
             assertDesign("Search in Start $chosen", quietProfessional(dark), SEARCH)
             assertDesign("Dokumenty (Folders) $chosen", redesignB(dark), FOLDERS)
             assertDesign("Document list $chosen", redesignB(dark), DOCUMENT_LIST)
+            assertDesign("Terminy (Reminders) $chosen", redesignB(dark), REMINDERS)
+            assertEquals("Terminy content colour $chosen", redesignB(dark).scheme.onBackground, snapshot("Terminy", REMINDERS).content)
             assertEquals("Dokumenty content colour $chosen", redesignB(dark).scheme.onBackground, snapshot("Dokumenty", FOLDERS).content)
             assertEquals("Document list content colour $chosen", redesignB(dark).scheme.onBackground, snapshot("Document list", DOCUMENT_LIST).content)
             assertEquals("Start content colour $chosen", redesignB(dark).scheme.onBackground, snapshot("Start", START).content)
@@ -231,6 +234,7 @@ class BeamScreenThemeInstrumentedTest {
         const val SEARCH = "search"
         const val FOLDERS = "folders"
         const val DOCUMENT_LIST = "document list"
+        const val REMINDERS = "reminders"
         const val UNREGISTERED = "unregistered (Favorites)"
         const val SEARCH_AT_ROOT = "search at root"
         const val START_IN_START = "start in start"

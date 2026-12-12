@@ -274,7 +274,18 @@ internal class FakeDocumentRemindersRepository(
     override suspend fun getReminder(reminderId: String): DocumentReminder? = null
     override suspend fun upsertReminder(reminder: DocumentReminder): List<String> = emptyList()
     override suspend fun commitPendingReminders(documentId: Long) = Unit
-    override suspend fun deleteReminder(reminderId: String) = Unit
+    /** The ids [deleteReminder] was asked to delete, in order (recorded before a failure is thrown). */
+    val deletedReminderIds = mutableListOf<String>()
+
+    /** When set, the next deletes throw it before writing anything, as a failing database write would. */
+    var deleteFailure: Throwable? = null
+
+    /** Records the id, then removes that reminder from [reminders], so the stream emits the remaining ones. */
+    override suspend fun deleteReminder(reminderId: String) {
+        deletedReminderIds += reminderId
+        deleteFailure?.let { throw it }
+        reminders.value = reminders.value.filterNot { it.reminderId == reminderId }
+    }
 }
 
 internal class FakeFoldersRepository(

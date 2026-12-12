@@ -932,8 +932,9 @@ Current product decisions:
   folder colour and the folder is a coloured badge with its name, and a list
   scoped to one folder (drill-down, `Bez folderu`) shows no badge. Colour is
   never the only cue; no colour is stored and the user cannot pick one yet
-  (D9, later slice). Quiet Professional surfaces (Search, Terminy) keep the
-  neutral folder look. (observed) A restored folder may get another colour,
+  (D9, later slice). Quiet Professional surfaces (Search) keep the
+  neutral folder look (Terminy joined Redesign B in `terminy-b`, 2026-12-12, and
+  shows the coloured badge). (observed) A restored folder may get another colour,
   because restore does not keep ids. Contract: `docs/design.md` -> Redesign B
   -> "Folder appearance".
 - **2026-12-09 (S3-B3a2, Rafael D3, "Tak, buduj") supersedes, for Redesign B

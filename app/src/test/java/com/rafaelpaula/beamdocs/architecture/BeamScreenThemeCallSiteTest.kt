@@ -21,7 +21,9 @@ import org.junit.Test
  * destination lambda of `DocumentListDestinations.kt`, around its `DocumentsRoute`; since S3-B1
  * Folders (Dokumenty) has exactly one inside the `Routes.FOLDERS` destination and DocumentList (the
  * nested list route) exactly one inside the `Routes.DOCUMENT_LIST` destination, each around its
- * `DocumentsRoute`, and no `DocumentsRoute` call sits outside the wrapper of its destination; Search has
+ * `DocumentsRoute`, and no `DocumentsRoute` call sits outside the wrapper of its destination; since `terminy-b`
+ * Reminders (Terminy) has exactly one inside the `Routes.DUE_DATES` destination around `DocumentRemindersRoute`, which is
+ * called nowhere else; Search has
  * exactly one, in `DocumentsSearchOverlayHost.kt`, around its `SearchOverlay`; Shell has exactly one, the
  * body of `ShellTheme` in `ShellTheme.kt`, called around the shell parts and, since slice 2.3c, once in
  * `ScanFlowCovers.kt` by `ScanCoverSurface`, which never encloses the review handoff curtain; no
@@ -85,6 +87,25 @@ class BeamScreenThemeCallSiteTest {
         val sibling = destinations(folders = "BeamScreenTheme(BeamScreen.Folders) { }\nDocumentsRoute(entry = folders)")
         val siblingProblems = violations(listOf(sibling, host(), shellTheme()))
         assertTrue(siblingProblems.toString(), siblingProblems.any { "Folders wrapper does not enclose DocumentsRoute" in it })
+    }
+
+    @Test
+    fun theGateFailsForAMissingOrDuplicatedTerminyWrapper() {
+        val bare = destinations(reminders = "DocumentRemindersRoute(snackbarHostState = host)")
+        val missing = violations(listOf(bare, host(), shellTheme()))
+        assertTrue(missing.toString(), missing.any { "Reminders: 0 wrappers" in it })
+        assertTrue(missing.toString(), missing.any { "DocumentRemindersRoute outside the Reminders wrapper" in it })
+
+        val twice = destinations(
+            reminders = "BeamScreenTheme(BeamScreen.Reminders) { BeamScreenTheme(BeamScreen.Reminders) { DocumentRemindersRoute() } }"
+        )
+        assertTrue(violations(listOf(twice, host(), shellTheme())).any { "Reminders: 2 wrappers" in it })
+
+        val elsewhere = source(
+            "feature/x/src/main/java/Elsewhere.kt",
+            "package x\nfun E() { DocumentRemindersRoute() }"
+        )
+        assertTrue(violations(listOf(destinations(), host(), elsewhere, shellTheme())).any { "outside $DESTINATIONS" in it })
     }
 
     @Test
@@ -284,8 +305,9 @@ class BeamScreenThemeCallSiteTest {
                 if (wrapper.key != DESTINATIONS || routeOf(wrapper.call) != route) {
                     problems += "${wrapper.key}: ${screen.name} wrapper outside the $route destination"
                 }
-                if (!encloses(wrapper.call, START_CONTENT)) {
-                    problems += "${wrapper.key}: ${screen.name} wrapper does not enclose $START_CONTENT"
+                val content = DESTINATION_CONTENT[screen] ?: START_CONTENT
+                if (!encloses(wrapper.call, content)) {
+                    problems += "${wrapper.key}: ${screen.name} wrapper does not enclose $content"
                 }
             }
         }
@@ -301,6 +323,19 @@ class BeamScreenThemeCallSiteTest {
                 val screen = DESTINATION_SCREENS.entries.firstOrNull { it.value == routeOf(content) }?.key
                 val wrapped = wrappers.any { it.screen == screen?.name && insideLambdaOf(content, it.call) }
                 if (!wrapped) problems += "$DESTINATIONS: $START_CONTENT outside the ${screen?.name ?: "destination"} wrapper"
+            }
+        }
+        files.firstOrNull { it.key == DESTINATIONS }?.let { source ->
+            val route = DESTINATION_SCREENS.getValue(BeamScreen.Reminders)
+            calls(source.file, setOf(REMINDERS_CONTENT)).forEach { content ->
+                val wrapped = wrappers.any { it.screen == BeamScreen.Reminders.name && insideLambdaOf(content, it.call) }
+                if (!wrapped) problems += "$DESTINATIONS: $REMINDERS_CONTENT outside the Reminders wrapper"
+                if (routeOf(content) != route) problems += "$DESTINATIONS: $REMINDERS_CONTENT outside the $route destination"
+            }
+        }
+        files.filter { it.key != DESTINATIONS }.forEach { source ->
+            if (calls(source.file, setOf(REMINDERS_CONTENT)).isNotEmpty()) {
+                problems += "${source.key}: $REMINDERS_CONTENT outside $DESTINATIONS"
             }
         }
         files.firstOrNull { it.key == HOST }?.let { source ->
@@ -370,6 +405,7 @@ class BeamScreenThemeCallSiteTest {
     }
 
     private fun destinations(
+        reminders: String = "BeamScreenTheme(BeamScreen.Reminders) { DocumentRemindersRoute(snackbarHostState = host) }",
         imports: String = "import $THEME.BeamScreen\nimport $THEME.BeamScreenTheme",
         start: String = "BeamScreenTheme(BeamScreen.Start) { DocumentsRoute(entry = home) }",
         list: String = "BeamScreenTheme(BeamScreen.DocumentList) { DocumentsRoute(entry = list) }",
@@ -395,6 +431,11 @@ class BeamScreenThemeCallSiteTest {
                     $folders
                 }
             }
+            composable(route = Routes.DUE_DATES) { entry ->
+                TopLevelDestination(padding) {
+                    $reminders
+                }
+            }
         }
         """.trimIndent()
     )
@@ -410,21 +451,27 @@ class BeamScreenThemeCallSiteTest {
         const val WRAPPER = "BeamScreenTheme"
         const val START_CONTENT = "DocumentsRoute"
         const val SEARCH_CONTENT = "SearchOverlay"
+        const val REMINDERS_CONTENT = "DocumentRemindersRoute"
         const val DESTINATIONS = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/DocumentListDestinations.kt"
         const val HOST =
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/DocumentsSearchOverlayHost.kt"
 
         /** The screens with a wrapper today: one each. Every other value has none until its slice. */
         val WRAPPED = setOf(
-            BeamScreen.Start, BeamScreen.Folders, BeamScreen.DocumentList, BeamScreen.Search, BeamScreen.Shell
+            BeamScreen.Start, BeamScreen.Folders, BeamScreen.DocumentList, BeamScreen.Reminders, BeamScreen.Search,
+            BeamScreen.Shell
         )
 
         /** The destination screens of `DocumentListDestinations.kt` and the route each one's wrapper sits in. */
         val DESTINATION_SCREENS = mapOf(
             BeamScreen.Start to "Routes.DOCUMENTS",
             BeamScreen.Folders to "Routes.FOLDERS",
-            BeamScreen.DocumentList to "Routes.DOCUMENT_LIST"
+            BeamScreen.DocumentList to "Routes.DOCUMENT_LIST",
+            BeamScreen.Reminders to "Routes.DUE_DATES"
         )
+
+        /** The route composable each destination wrapper encloses; Start, Folders and DocumentList share one. */
+        val DESTINATION_CONTENT = mapOf(BeamScreen.Reminders to "DocumentRemindersRoute")
         const val SHELL_THEME = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/ShellTheme.kt"
         const val SHELL_SLOT = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/BottomShellSlot.kt"
         const val SHELL_CHROME = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppShellChrome.kt"

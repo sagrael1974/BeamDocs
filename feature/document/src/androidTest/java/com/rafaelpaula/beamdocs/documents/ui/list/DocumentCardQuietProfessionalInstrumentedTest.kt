@@ -53,7 +53,8 @@ import org.junit.runner.RunWith
 
 /**
  * S3-B3a1, A7: Quiet Professional is unchanged by the folder tone. Under the default design, on both
- * Search result paths (the document list and the folder hub's result rows) and on Terminy, a filed
+ * Search result paths (the document list and the folder hub's result rows) and on the due-date list row (`RemindersList`, hosted here under the default design: Terminy itself
+ * has rendered Redesign B since `terminy-b`), a filed
  * document's row keeps the 80 dp square thumbnail slot (no tray), the neutral folder icon and the
  * folder name as plain text at the text column, and no badge. A Search list over a folder drill-down
  * (the scoped presentation) keeps the same label: the row style never reads `showsFolder`. The
@@ -111,7 +112,7 @@ class DocumentCardQuietProfessionalInstrumentedTest {
     }
 
     @Test
-    fun terminyRowsKeepTheFolderLabel() = assertRows(folderName = DUE_FOLDER, margin = 0.dp) { entries ->
+    fun remindersListRowsKeepTheFolderLabelInQuietProfessional() = assertRows(folderName = DUE_FOLDER, margin = 0.dp) { entries ->
         val navigation = ReminderScreenNavigation(onOpenDocument = { _, _ -> }, onEditReminder = { _, _ -> }, onBrowseDocuments = {})
         Column {
             entries.filter { it.reminder != null }.forEachIndexed { index, entry ->
@@ -221,7 +222,7 @@ class DocumentCardQuietProfessionalInstrumentedTest {
         /** The folder of the fixture's newest document, first in both Search paths. */
         const val FIRST_FOLDER = "Mieszkanie"
 
-        /** The folder of the fixture's first document with a due date, first on Terminy. */
+        /** The folder of the fixture's first document with a due date, first in the due-date list. */
         const val DUE_FOLDER = "Rachunki"
         val FILTERS = DocumentsFilterBinding(
             searchQuery = "a",

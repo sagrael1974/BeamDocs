@@ -193,7 +193,12 @@ fun BeamTopLevelHeader(
             ) {
                 titleColumn(
                     if (action == null) {
-                        Modifier.weight(1f)
+                        // Redesign B starts the title where the reflow row does (Dokumenty); Quiet Professional is unchanged.
+                        if (isBDesignProvided()) {
+                            Modifier.weight(1f).padding(start = BeamRootControls.pageTextInset)
+                        } else {
+                            Modifier.weight(1f)
+                        }
                     } else {
                         Modifier
                             .weight(1f)
