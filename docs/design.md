@@ -1317,7 +1317,7 @@ B-Dokumenty-v2; sizes live in `BeamRootControls` (`:core:ui`), roles come from
 | `Detail` | `QuietProfessional` | - |
 | `Search` | `QuietProfessional` | pinned overlay, wrapped since 2.1 |
 | `Settings` | `QuietProfessional` | - |
-| `Reminders` | `RedesignB` | `terminy-b` (2026-12-12): the Terminy tab (`Routes.DUE_DATES`) through `BeamScreenTheme(BeamScreen.Reminders)` around `DocumentRemindersRoute`. Header without action: title 4 dp inside the edge (invariant 5). Group headings: `BeamType.sectionHeader` (Bricolage 19 / 24 / 700), `text`; "Po terminie" in `overdueContent`; no glyph, no count badge. Empty state: `textSub` text and the filled `primary` button (minimum 48 dp, grows with its label), no motif. Cards, menu and delete dialog are the shared B ones. Held by `DocumentRemindersBInstrumentedTest` (states, groups, cards, remove flow), `DocumentRemindersTitleMatrixInstrumentedTest` and `BeamScreenThemeCallSiteTest` |
+| `Reminders` | `RedesignB` | `terminy-b` (2026-12-12): the Terminy tab (`Routes.DUE_DATES`) through `BeamScreenTheme(BeamScreen.Reminders)` around `DocumentRemindersRoute`. Header without action: title 4 dp inside the edge (invariant 5). Group headings: `BeamType.sectionHeader` (Bricolage 19 / 24 / 700), `text`; "Po terminie" in `overdueContent`; no glyph, no count badge. Empty state: `textSub` text and the filled `primary` button (minimum 48 dp, grows with its label), no motif. Cards, menu and delete dialog are the shared B ones. OPEN-1 (16 dp between groups, heading 12 dp above its first card, 16 dp sides) and OPEN-2 (empty state under the header, 32 dp padding) keep the app values (Rafael 2026-12-12, Terminy AC9: "niech zostanie terminy", "i wyglad"). Held by `DocumentRemindersBInstrumentedTest` (states, groups, cards, remove flow), `DocumentRemindersTitleMatrixInstrumentedTest` and `BeamScreenThemeCallSiteTest` |
 | `FillSign` | `QuietProfessional` | - |
 | `Shell` | `RedesignB` | step 2 slice 2.3a (`redesign-b-shell`): the bottom bar's band and tabs, the floating Scan and the shell snackbar host, through `ShellTheme` |
 
@@ -1372,11 +1372,11 @@ Folder appearance (colour: S3-B3a1, Rafael D4 and D8; glyph: S3-B3a2, Rafael D3;
   8 dp, no separator dot. Badge and count share a line while their measured widths fit, otherwise the
   count moves under the badge.
 - Owners: `FolderAppearance.kt` in `:domain:folders` (slot), `BeamFolderTone.kt` in `:core:ui` (the one
-  public door to the pairs; `RedesignB*` stays internal), `FolderVisuals.kt` in `:feature:document`
-  (`folderToneOf`, the single id -> tone mapping; `documentFolderToneOf` for the card), `isScopedToOneFolder` (`ui/list/FolderScopedList.kt`, invariant 4; read by `documentCardPresentationForList`, the folder hero and the interior bar since S3-B3c).
+  public door to the pairs; `RedesignB*` stays internal), `FolderVisuals.kt` in `:ui:document-contract`
+  (test `FolderVisualsTest`; `folderToneOf`, the single id -> tone mapping; `documentFolderToneOf` for the card), `isScopedToOneFolder` (`ui/list/FolderScopedList.kt`, invariant 4; read by `documentCardPresentationForList`, the folder hero and the interior bar since S3-B3c).
   Glyph half: `FolderGlyph` and `folderGlyphOf` with the everyday table in `FolderAppearance.kt`;
   `BeamFolderIconShape.kt` and `components/BeamFolderSquircle.kt` in `:core:ui` (shape, squircle); the
-  ten vectors in `icons/organization/BeamFolderGlyphIcons.kt` behind `BeamIcons`; in `FolderVisuals.kt`
+  ten vectors in `icons/organization/BeamFolderGlyphIcons.kt` behind `BeamIcons`; in `FolderVisuals.kt` (`:ui:document-contract`)
   `folderVisualsOf(folderId, folderName)` (tone and glyph vector of a tile or hero) and
   `folderGlyphVector`, the one exhaustive `FolderGlyph` -> vector choice (`:core:ui` does not know the
   domain).

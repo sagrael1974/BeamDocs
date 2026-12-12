@@ -158,7 +158,7 @@ obramowania miniatury — to trzeba ocenić na zrzutach.
   wymiary i rozmieszczenie obu IconButton, ripple/focus oraz stałą wysokość
   nagłówka. Jeśli odkrywalność spadnie, porównać wariant z subtelnym tonalnym
   tłem z istniejącej palety zamiast zmniejszać obszary dotyku.
-- Pliki: `feature/document/.../list/components/TopActionPill.kt` oraz
+- Pliki: `core/ui/.../components/TopActionPill.kt` (przeniesione z `:feature:document`, postscan-b P1) oraz
   `.../list/home/HomeTopBar.kt`.
 - `DocumentsRootTopBars.kt` również używa TopActionPill. Wariant Startu
   przekazać przez jawny styl prezentacji z dotychczasowym domyślnym wyglądem;
