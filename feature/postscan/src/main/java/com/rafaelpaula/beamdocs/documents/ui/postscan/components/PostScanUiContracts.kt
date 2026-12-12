@@ -52,6 +52,8 @@ data class PostScanSmartSheetInput(
 
     fun nameResult(draftName: String): PostScanSmartSheetNameResult = when {
         !allowsNameSuggestion -> PostScanSmartSheetNameResult(currentName, PostScanSheetDecision.None)
+        // A blank name keeps the current one and records no name decision (Rafael 12.12.2026).
+        draftName.isBlank() -> PostScanSmartSheetNameResult(currentName, PostScanSheetDecision.None)
         draftName.trim() != initialName.trim() ->
             PostScanSmartSheetNameResult(draftName.trim(), PostScanSheetDecision.Corrected)
         else -> PostScanSmartSheetNameResult(draftName.trim(), PostScanSheetDecision.Confirmed)

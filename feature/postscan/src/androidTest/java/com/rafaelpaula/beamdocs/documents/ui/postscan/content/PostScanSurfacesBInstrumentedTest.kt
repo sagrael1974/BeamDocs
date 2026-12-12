@@ -47,6 +47,7 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanDocumen
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewTestTags
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartReviewCard
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetActions
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetInput
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartStripRole
 import com.rafaelpaula.beamdocs.documents.ui.postscan.postScanHandoffViewerState
@@ -175,25 +176,32 @@ class PostScanSurfacesBInstrumentedTest {
     }
 
     /**
-     * P2-AC7 "blank input keeps the current name on apply". RED on 2026-12-12 (a2-d1-run-2.log): the
-     * sheet hands back an empty name (`PostScanSmartSheetInput.nameResult`), against its own comment;
-     * open QUESTION in handoff-part-a2.md.
+     * P2-AC7 "blank input keeps the current name on apply" and records no name decision
+     * (`PostScanSmartSheetInput.nameResult`, Rafael 12.12.2026).
      */
     @Test
     fun aBlankSheetInputKeepsTheCurrentNameOnApply() {
-        val confirmed = mutableListOf<String>()
+        val confirmed = mutableListOf<Pair<String, PostScanSheetDecision>>()
         host {
             PostScanSmartSuggestionSheet(
                 input = smartInput(isAnalyzing = false),
                 folders = listOf(FolderItem(3L, "Dom", 0L)),
                 actions = PostScanSmartSheetActions(
-                    onConfirm = { savedName, _, _ -> confirmed += savedName }, onReject = {}, onDismiss = {}
+                    onConfirm = { savedName, decision, _ -> confirmed += savedName to decision },
+                    onReject = {},
+                    onDismiss = {}
                 )
             )
         }
         composeRule.onNodeWithTag(PostScanReviewTestTags.NameField).performTextClearance()
         text(R.string.smart_apply).performScrollTo().performClick()
-        composeRule.runOnIdle { assertEquals("a blank input keeps the current name", listOf(NAME), confirmed) }
+        composeRule.runOnIdle {
+            assertEquals(
+                "a blank input keeps the current name",
+                listOf(NAME to PostScanSheetDecision.None),
+                confirmed
+            )
+        }
     }
 
     @Test

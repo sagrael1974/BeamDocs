@@ -1779,6 +1779,15 @@ not stand in for issuer-specific correction memory.
   for `hide()`" is observed (observed), not required. No change to Save, Smart
   Organization, strings, App Lock or `FLAG_SECURE`.
 
+- **2026-12-12 a blank name in the Smart sheet keeps the current name (Rafael,
+  postscan-b P2: "Napraw w P2").** On `Zastosuj`, a name that is blank after
+  trimming keeps the review's current name and records no name decision
+  (neither confirmed nor corrected); the folder decision is unchanged. Before:
+  the sheet applied an empty name with a corrected name decision and the review
+  then showed the blank-name error. Owner: `PostScanSmartSheetInput.nameResult`;
+  tests `PostScanSmartSheetInputTest` (JVM) and
+  `PostScanSurfacesBInstrumentedTest.aBlankSheetInputKeepsTheCurrentNameOnApply`.
+
 Pre-save header suggestions are provisional. Full OCR may replace a pre-save
 auto-filled name or proposed folder when the user has not edited that field
 manually. Explicit user choices stay authoritative: a typed title, an accepted
